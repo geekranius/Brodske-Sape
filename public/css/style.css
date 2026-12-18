@@ -740,3 +740,23 @@ body.touchMode .hudBtns{display:none}
 .repDone{text-align:center; padding:14px 6px}
 .repDone .repBig{font-size:46px}
 .repDone a{color:var(--amber2); font-weight:700}
+
+/* izazovi s medaljama: štoperica ispod gornje trake (ne zaklanja obruče) */
+#chTimer{
+  position:absolute; top:62px; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:12px; white-space:nowrap;
+  background:rgba(18,15,12,.86); border:1px solid rgba(242,165,65,.5); border-radius:14px;
+  padding:5px 16px; box-shadow:var(--shadow); pointer-events:none;
+}
+#chTimer b{font-size:13px; color:var(--amber2); letter-spacing:.3px}
+#chTimer span{font-size:13px; color:var(--cream)}
+#chTimer small{font-size:12px; color:rgba(247,239,226,.75); letter-spacing:.5px}
+#chTimer .chTime{font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; min-width:78px; text-align:center}
+#chTimer .chTime.gold{color:#ffc83d}
+#chTimer .chTime.silver{color:#e3e8ee}
+#chTimer .chTime.bronze{color:#e09a5a}
+#chTimer .chTime.late{color:#ff7a6b}
+@media (max-width:760px){
+  #chTimer{gap:8px; padding:4px 10px}
+  #chTimer b, #chTimer small{display:none}
+}

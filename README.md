@@ -236,6 +236,17 @@ Od razine 4, nakon questa „Ključevi Tvrđave”: **Arheologinja Iva** u dvori
 5. **Riznica:** škrinja daje blago svim psima koji su unutra kad se otvori. Prvi put epski privjesak „Ključ katakombi”, poslije dnevna nagrada.
 
 Sanduci, vrata, urne i most dijele se između svih igrača u tamnici. Kamen za vraćanje u svakoj dvorani vrati sanduke na početak ako zapnu.
+
+### Izazovi s medaljama (Brod, od razine 3)
+**Trenerica Ana** na livadi (pokraj Tornja spretnosti) mjeri vrijeme u tri discipline. Obični pas ne stigne ni do bronce: treba mu bolja osobina, oprema, vještina ili poslastica. Uđi u svijetleći startni krug i pritisni **E**. Vrijeme kreće čim izađeš iz kruga.
+
+| Izazov | Gdje | Što odlučuje | 🥉 / 🥈 / 🥇 |
+|---|---|---|---|
+| 🏃 **Sprint po Rivi** | šetnica uz Savu, tri obruča | brzina: Spretnost, teniserke, šilterica, vještina Brzina, kolačić | 7,8 / 7,1 / 6,5 s |
+| 🤸 **Toranj spretnosti** | pet platformi na livadi, zvona na vrhu | skok: Spretnost, planinarske čizme, kaciga, medenjak, Akrobat (dvostruki skok) | zadnji skok 1,75 / 2,15 / 2,7 m |
+| 🏊 **Savski maraton** | sa šetnice oko tri bove i natrag | plivanje: Izdržljivost, savska školjka, vještina Plivač | 23 / 20 / 17 s |
+
+Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan za broncu u svakoj disciplini, a **Brodski trojac** (razina 5) traži srebro u sve tri i daje epsku **Ogrlicu trojca**. Ana u razgovoru pokazuje tvoje rezultate, tvoje trenutne statse i što da poboljšaš.
 ---
 
 ## Oprema, poslastice, skillovi

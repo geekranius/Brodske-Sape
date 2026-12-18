@@ -464,6 +464,10 @@ export const ACHIEVEMENTS = [
   { id: 'katakombe', icon: '🏺', name: 'Čuvar katakombi', desc: 'Otvori škrinju u Katakombama Tvrđave.' },
   { id: 'katakombe_coop', icon: '🤝', name: 'Zajedno do blaga', desc: 'Otvori škrinju katakombi s barem još jednim psom.' },
   { id: 'katakombe_sam', icon: '💪', name: 'Sam kroz tamu', desc: 'Prođi katakombe bez ikoga, samo svojom snagom i pameću.' },
+  { id: 'izazov_trk', icon: '⚡', name: 'Munja s Rive', desc: 'Osvoji zlato u Sprintu po Rivi.' },
+  { id: 'izazov_skok', icon: '🔔', name: 'Do samog neba', desc: 'Zazvoni zlatnim zvonom na vrhu Tornja spretnosti.' },
+  { id: 'izazov_plivanje', icon: '🐬', name: 'Savska strijela', desc: 'Osvoji zlato u Savskom maratonu.' },
+  { id: 'trojac', icon: '🏅', name: 'Brodski trojac', desc: 'Osvoji barem srebro u trčanju, skoku i plivanju.' },
   { id: 'copor', icon: '🐕‍🦺', name: 'Čopor', desc: 'Igraj u isto vrijeme s barem još jednim psom.' },
   { id: 'istrazivac', icon: '🗺️', name: 'Istraživač Broda', desc: 'Posjeti svih 10 zona grada.' },
   { id: 'plivac', icon: '🌊', name: 'Savski plivač', desc: 'Uđi u Savu i zaplivaj.' },
@@ -617,6 +621,7 @@ export const ITEMS = {
   charm_horseshoe: { id: 'charm_horseshoe', slot: 'charm', rarity: 'rare', name: 'Potkova sreće', icon: '🧲', desc: 'Spretnost +1. Skok +10%, brzina +5%. Nagrada zbirke „Ranč i nebo”.', attrs: { spretnost: 1 }, stats: { jump: 1.1, speed: 1.05 } },
   charm_truffle: { id: 'charm_truffle', slot: 'charm', rarity: 'epic', name: 'Tartufarski privjesak', icon: '🟤', desc: 'Njuh (osobina) +2. Njuh +25%, kopanje brže. Nagrada zbirke „Blago Vinogorja”.', attrs: { njuh: 2 }, stats: { sniff: 1.25 }, flags: ['fastdig'] },
   charm_katakombe: { id: 'charm_katakombe', slot: 'charm', rarity: 'epic', name: 'Ključ katakombi', icon: '🗝️', desc: 'Snaga +1, Pamet +1. Njuh +10%. Iz škrinje ispod Tvrđave.', attrs: { snaga: 1, pamet: 1 }, stats: { sniff: 1.1 } },
+  collar_trojac: { id: 'collar_trojac', slot: 'collar', rarity: 'epic', name: 'Ogrlica trojca', icon: '🏅', desc: 'Spretnost +1, Izdržljivost +1. Brzina +6%, skok +8%, plivanje +12%. Za srebro u sve tri discipline.', attrs: { spretnost: 1, izdrzljivost: 1 }, stats: { speed: 1.06, jump: 1.08, swim: 1.12 } },
   charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve osobine +1. Sve +8%. Za psa koji je skupio sve četiri zbirke.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
 };
 
@@ -1669,7 +1674,7 @@ export const KATAKOMBE_NPCS = [
 ];
 export const KATAKOMBE_QUESTS = [
   {
-    id: 'katakombe', region: 'brod', title: 'Katakombe Tvrđave', giver: 'iva', coop: true,
+    id: 'katakombe', region: 'brod', title: 'Katakombe Tvrđave', giver: 'iva', coop: true, soloOk: true,
     require: { quest: 'kljucevi', level: 4 },
     text: 'Siđi u katakombe ispod Tvrđave i otvori staru škrinju. Bez borbe: ploče, sanduci, njuh i plivanje. Lakše u paru.',
     steps: [
@@ -1686,8 +1691,129 @@ export const KATAKOMBE_QUESTS = [
   },
 ];
 
-export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS];
-export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS];
+// ------------------------------------------------------------------ IZAZOVI S MEDALJAMA
+// Tri discipline na livadi i u Savi. Bronca je za quest, srebro i zlato traže jačeg psa
+// (osobine, oprema, vještine, poslastice). Vremena su podešena testom: osnovni pas ne stigne.
+export const MEDALS = [
+  { id: 'bronca', icon: '🥉', name: 'bronca' },
+  { id: 'srebro', icon: '🥈', name: 'srebro' },
+  { id: 'zlato', icon: '🥇', name: 'zlato' },
+];
+export const CHALLENGES = {
+  trk: {
+    id: 'trk', kind: 'run', region: 'brod', icon: '🏃', name: 'Sprint po Rivi',
+    what: 'Ravno po šetnici uz Savu, kroz tri obruča do cilja.',
+    stat: 'speed', statName: 'brzina',
+    help: 'Brzinu dižu Spretnost (C), teniserke, šilterica, vještina Brzina i kolačić iz dućana. Drži Shift za sprint.',
+    start: { x: -78, z: 74 },
+    finish: { x: 5, z: 74 },
+    gates: [{ x: -55, z: 74 }, { x: -32, z: 74 }, { x: -9, z: 74 }],
+    times: [7.8, 7.1, 6.5], maxTime: 30,
+    rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
+  },
+  skok: {
+    id: 'skok', kind: 'jump', region: 'brod', icon: '🤸', name: 'Toranj spretnosti',
+    what: 'Penji se po platformama i zazvoni zvonima. Svako je više od prethodnog.',
+    stat: 'jump', statName: 'skok',
+    help: 'Skok dižu Spretnost (C), planinarske čizme, kaciga, potkova i medenjak. Vještina Akrobat daje dvostruki skok (Space u zraku).',
+    // platforme: x, z, visina vrha; zvono na trećoj (bronca), četvrtoj (srebro) i petoj (zlato)
+    platforms: [
+      { x: 65, z: 19.6, h: 1.0 },
+      { x: 65, z: 17.0, h: 2.2 },
+      { x: 65, z: 14.4, h: 3.95, medal: 0 },
+      { x: 67.6, z: 14.4, h: 6.1, medal: 1 },
+      { x: 70.2, z: 14.4, h: 8.8, medal: 2 },
+    ],
+    size: 2.6,
+    rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
+  },
+  plivanje: {
+    id: 'plivanje', kind: 'swim', region: 'brod', icon: '🏊', name: 'Savski maraton',
+    what: 'Sa šetnice u Savu, oko tri bove i natrag na šetnicu do cilja.',
+    stat: 'swim', statName: 'plivanje',
+    help: 'Plivanje dižu Izdržljivost (C), savska školjka, vještina Plivač i Ogrlica trojca.',
+    start: { x: 38, z: 79.3 },
+    finish: { x: 17, z: 79.3 },
+    gates: [{ x: 38, z: 100 }, { x: 18, z: 111 }, { x: 12, z: 95 }],
+    times: [23, 20, 17], maxTime: 70,
+    rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
+  },
+};
+
+export const CHALLENGE_NPCS = [
+  {
+    id: 'ana', name: 'Trenerica Ana', role: 'izazovi s medaljama', kind: 'human', emoji: '🏅',
+    x: 61.6, z: 22.6, ry: 0.5, region: 'brod', challenges: true,
+    look: { shirt: 0x2f7fc1, pants: 0x232b36, skin: 0xe6b48f, hair: 0xb5652a, hat: 0xf2f2f2 },
+    idle: [
+      'Boris trenira, a ja mjerim. Tri discipline, tri medalje.',
+      'Bronca je za svakog upornog psa. Zlato traži psa koji je stvarno vježbao.',
+      'Ne ide? Pogledaj lik psa (C). Bodovi osobina i oprema rade čuda.',
+    ],
+    intro: [
+      'Bok! Ja sam Ana i mjerim vrijeme. Ovdje se ne pobjeđuje druge pse, nego sebe od jučer.',
+      'Tri discipline: Sprint po Rivi uz Savu, Toranj spretnosti iza mene i Savski maraton u Savi.',
+      'Običan pas neće odmah stići. Skupi bodove osobina, opremu i vještine, pa se vrati.',
+    ],
+    thanks: ['Medalja je tvoja! Vidiš kako se trud isplati?'],
+    busy: ['Startni krugovi svijetle na tlu. Uđi u krug i pritisni E. Vrijeme teče čim izađeš.'],
+  },
+];
+export const CHALLENGE_QUESTS = [
+  {
+    id: 'izazov_trk', region: 'brod', title: 'Sprint po Rivi', giver: 'ana',
+    require: { level: 3 },
+    text: 'Istrči Rivu uz Savu kroz tri obruča brže od 7,8 sekundi.',
+    intro: ['Sprint po Rivi: start je na zapadnom kraju šetnice uz Savu, cilj kod klupa u sredini. Za broncu treba ispod 7,8 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
+    steps: [
+      { type: 'flag', title: 'Istrči Sprint po Rivi ispod 7,8 s (🥉)', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
+      { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
+    ],
+    reward: { bones: 120, xp: 160 },
+    done: 'Riva je istrčana. Srebro je ispod 7,1 s, a zlato ispod 6,5 s.',
+  },
+  {
+    id: 'izazov_skok', region: 'brod', title: 'Toranj spretnosti', giver: 'ana',
+    require: { level: 3 },
+    text: 'Popni se na Toranj spretnosti i zazvoni brončanim zvonom.',
+    intro: ['Toranj iza mene ima pet platformi. Na trećoj je brončano zvono.', 'Zadnji skok do njega je visok. Treba ti jači skok: Spretnost, čizme ili medenjak.'],
+    steps: [
+      { type: 'flag', title: 'Zazvoni brončanim zvonom na tornju (🥉)', flag: 'iz_skok_bronca', region: 'brod', x: 65, z: 19.6 },
+      { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
+    ],
+    reward: { bones: 120, xp: 160 },
+    done: 'Brončano zvono je tvoje. Srebrno i zlatno su još više.',
+  },
+  {
+    id: 'izazov_plivanje', region: 'brod', title: 'Savski maraton', giver: 'ana',
+    require: { level: 3 },
+    text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 23 sekunde.',
+    intro: ['Savski maraton kreće sa šetnice. Tri bove, pa natrag na obalu do cilja.', 'Za broncu treba ispod 23 sekunde. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
+    steps: [
+      { type: 'flag', title: 'Preplivaj Savski maraton ispod 23 s (🥉)', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
+      { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
+    ],
+    reward: { bones: 120, xp: 160 },
+    done: 'Sava te poštuje. Srebro je ispod 20 s, a zlato ispod 17 s.',
+  },
+  {
+    id: 'trojac', region: 'brod', title: 'Brodski trojac', giver: 'ana', finale: true,
+    require: { allQuests: ['izazov_trk', 'izazov_skok', 'izazov_plivanje'], level: 5 },
+    text: 'Osvoji srebro u sve tri discipline. Za to pas mora biti stvarno spreman.',
+    intro: ['Tri bronce? Sad pravi izazov: srebro u trčanju, skoku i plivanju.', 'To ne ide bez treninga. Rasporedi bodove osobina, nosi pravu opremu i uzmi poslasticu prije starta.'],
+    steps: [
+      { type: 'flag', title: 'Srebro u Sprintu po Rivi (ispod 7,1 s)', flag: 'iz_trk_srebro', region: 'brod', x: -78, z: 74 },
+      { type: 'flag', title: 'Srebrno zvono na Tornju spretnosti', flag: 'iz_skok_srebro', region: 'brod', x: 65, z: 19.6 },
+      { type: 'flag', title: 'Srebro u Savskom maratonu (ispod 20 s)', flag: 'iz_plivanje_srebro', region: 'brod', x: 38, z: 79.3 },
+      { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
+    ],
+    reward: { bones: 400, xp: 500, skillPoint: 1, item: 'collar_trojac' },
+    done: 'Brodski trojac! Ogrlica trojca je tvoja, a tvoj pas je pravi sportaš.',
+  },
+];
+
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS];
+export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS];
 
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));

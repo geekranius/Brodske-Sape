@@ -5,6 +5,7 @@ import { createPolojWorld } from './poloj.js';
 import { createRamarinWorld } from './ramarin.js';
 import { createVinogorjeWorld } from './vinogorje.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
+import { addChallengeProps } from './challenges.js';
 import { shareMaterials } from './optimize.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
@@ -48,6 +49,7 @@ vinogorjeWorld.root.visible = false;
 const katakombeWorld = createKatakombeWorld(scene);
 katakombeWorld.root.visible = false;
 addFortEntrance(world);
+addChallengeProps(world);
 for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.

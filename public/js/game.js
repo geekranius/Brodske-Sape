@@ -23,6 +23,7 @@ import { Exploration } from './explore.js';
 import { Flock } from './flock.js';
 import { Ambient } from './ambient.js';
 import { Dungeon } from './dungeon.js';
+import { Challenges } from './challenges.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -493,6 +494,12 @@ export class Game {
       this.trackerProviders.push(() => this.dungeon.trackerItem());
       if (this.region === 'katakombe') this.dungeon.onEnter();
     }
+    // izazovi s medaljama (trk, toranj, Sava)
+    if (this.worlds.brod?.challengeProps) {
+      this.challenges = new Challenges(this);
+      this.interactionProviders.push(() => this.challenges.interactions());
+      this.trackerProviders.push(() => this.challenges.trackerItem());
+    }
 
     this.lastStateSend = 0;
     this.lastHud = 0;
@@ -709,6 +716,7 @@ export class Game {
     if (this.sniffArrow) this.scene.remove(this.sniffArrow);
     if (this.pet) this.scene.remove(this.pet.mesh);
     this.dungeon?.dispose();
+    this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
   }
 
@@ -1841,7 +1849,7 @@ export class Game {
     const available = candidates.find((q) => !this.progress.quests[q.id] && meetsRequire(q, this.progress));
     if (available) {
       let lines = (available.id === npc.quest2 && npc.intro2) || (available.id === npc.quest && npc.intro) || available.intro || [available.text];
-      if (available.coop && this.playersInRegion() < 2) {
+      if (available.coop && !available.soloOk && this.playersInRegion() < 2) {
         lines = [...lines, 'Sada si sam. Quest možeš prihvatiti, ali trebat će ti prijatelj za izazove.'];
       }
       this.ui.openDialogue({
@@ -1853,6 +1861,17 @@ export class Game {
           { label: 'Kasnije', action: () => self.ui.closeDialogue() },
         ],
       });
+      return;
+    }
+
+    // trenerica izazova: pregled medalja, vremena i savjeti
+    if (npc.challenges && this.challenges) {
+      const own = actives.find((q) => q.giver === npc.id);
+      const lines = this.challenges.boardLines();
+      if (own) lines.splice(1, 0, `Tvoj zadatak: ${stepText(own, this.progress.quests[own.id].step, this.progress.quests[own.id])}.`);
+      const locked = candidates.find((q) => !this.progress.quests[q.id] && !meetsRequire(q, this.progress));
+      if (locked && !own) lines.push(locked.id === 'trojac' ? 'Kad osvojiš sve tri bronce i budeš razina 5, imam za tebe pravi izazov: Brodski trojac.' : 'Questove ti dajem od razine 3, ali izazove možeš probati već sada.');
+      this.ui.openDialogue({ npc, questTag: 'IZAZOVI', lines });
       return;
     }
 
@@ -4218,6 +4237,7 @@ export class Game {
     this.updateTraining(dt);
     this.updateCoop(dt);
     this.dungeon?.update(dt);
+    this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
     for (const o of [...this.objectives]) {
