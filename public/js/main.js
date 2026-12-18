@@ -284,6 +284,12 @@ async function boot() {
 let last = performance.now();
 let firstFrame = true;
 function animate(now) {
+  if (window.__brodPause) {
+    // samo za automatske testove: test sam pomiče igru korak po korak
+    last = now;
+    requestAnimationFrame(animate);
+    return;
+  }
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const t = now / 1000;

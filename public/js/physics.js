@@ -77,8 +77,9 @@ function topOf(c) {
 }
 
 /** Prepreka na (x, z) za psa čija su stopala na visini footY, ili null. */
-export function blockedAt(colliders, x, z, r = 0.42, footY = 0) {
+export function blockedAt(colliders, x, z, r = 0.42, footY = 0, ignore = null) {
   for (const c of colliders) {
+    if (c === ignore) continue;
     if (footY >= topOf(c) - STEP_UP) continue; // iznad je ili je dovoljno niska za zakoračiti
     if (hits(c, x, z, r)) return c;
   }
@@ -102,10 +103,11 @@ export function supportAt(colliders, x, z, footY, r = 0.42) {
  * Izgura krug iz prepreka u koje je upao (npr. doskok na ogradu, mrežna korekcija, spawn).
  * Vraća [x, z] nove pozicije.
  */
-export function depenetrate(colliders, x, z, r = 0.42, footY = 0) {
+export function depenetrate(colliders, x, z, r = 0.42, footY = 0, ignore = null) {
   for (let iter = 0; iter < 4; iter++) {
     let moved = false;
     for (const c of colliders) {
+      if (c === ignore) continue;
       if (footY >= topOf(c) - STEP_UP) continue;
       if (!hits(c, x, z, r)) continue;
       if (c.type === 'circle') {
@@ -150,11 +152,41 @@ export function depenetrate(colliders, x, z, r = 0.42, footY = 0) {
   return [x, z];
 }
 
+/**
+ * Traži nisku prepreku točno ispred psa (do ~1.6 m) koju može preskočiti i slobodno mjesto iza nje.
+ * Vraća { c, x, z } (prepreka i točka doskoka) ili null.
+ */
+export function vaultTarget(colliders, x, z, dirX, dirZ, r = 0.42, footY = 0, maxRise = 1.75) {
+  let hit = null;
+  let hitDist = 0;
+  for (let d = 0.15; d <= 1.35; d += 0.12) {
+    const c = blockedAt(colliders, x + dirX * d, z + dirZ * d, r, footY);
+    if (c) {
+      hit = c;
+      hitDist = d;
+      break;
+    }
+  }
+  if (!hit || hit.top) return null;
+  if (topOf(hit) - footY > maxRise) return null; // zid, kuća, visoka ograda
+  // doskok: prvo mjesto iza prepreke koje je slobodno (i od nje i od svega ostalog)
+  for (let d = hitDist + 0.3; d <= hitDist + 3.2; d += 0.15) {
+    const lx = x + dirX * d;
+    const lz = z + dirZ * d;
+    if (hits(hit, lx, lz, r)) continue;
+    if (blockedAt(colliders, lx, lz, r, footY)) return null; // iza je nešto drugo (zid) — bez preskoka
+    return { c: hit, x: lx, z: lz, dist: d };
+  }
+  return null;
+}
+
 /** Dodaje svijetu funkcije isBlocked/supportAt/depenetrate nad njegovim popisom prepreka. */
 export function attachPhysics(world) {
   const list = world.colliders;
-  world.isBlocked = (x, z, r = 0.42, footY = 0) => blockedAt(list, x, z, r, footY);
+  world.isBlocked = (x, z, r = 0.42, footY = 0, ignore = null) => blockedAt(list, x, z, r, footY, ignore);
   world.supportAt = (x, z, footY, r = 0.42) => supportAt(list, x, z, footY, r);
-  world.depenetrate = (x, z, r = 0.42, footY = 0) => depenetrate(list, x, z, r, footY);
+  world.depenetrate = (x, z, r = 0.42, footY = 0, ignore = null) => depenetrate(list, x, z, r, footY, ignore);
+  // niska prepreka ispred (ograda, živica) koju pas može preskočiti zaletom
+  world.vaultTarget = (x, z, dirX, dirZ, r, footY, maxRise) => vaultTarget(list, x, z, dirX, dirZ, r, footY, maxRise);
   return world;
 }

@@ -483,6 +483,8 @@ export const ACHIEVEMENTS = [
   { id: 'heroj_azila', icon: '🧡', name: 'Heroj azila', desc: 'Dovrši glavnu priču „Put kući”.' },
   { id: 'glumac', icon: '🎭', name: 'Glumac', desc: 'Iskoristi pet različitih emocija psa (tipke 1–5).' },
   { id: 'vrijedan', icon: '📅', name: 'Vrijedne šape', desc: 'Dovrši 10 dnevnih zadataka.' },
+  { id: 'golfer', icon: '⛳', name: 'Pas-golfer', desc: 'Odigraj pas-golf na Ramarinu u paru ili bolje.' },
+  { id: 'preskakac', icon: '🦘', name: 'Preskakač', desc: 'Preskoči 10 ograda ili živica.' },
 ];
 
 export const BONES = [
@@ -861,9 +863,9 @@ export const RAMARIN_TREAT_SPAWNS = [
 ];
 
 export const RAMARIN_HORSES = [
-  { id: 'vihor', name: 'Vihor', x: -26, z: -26, ry: 0.4, look: { body: 0x6b4b33, mane: 0x241a12, muzzle: 0xc9a583 } },
-  { id: 'luna', name: 'Luna', x: -16, z: -30, ry: -0.4, look: { body: 0xd9d4cc, mane: 0xb8b0a4, muzzle: 0xe8ddc9 } },
-  { id: 'bagrem', name: 'Bagrem', x: -34, z: -32, ry: 1.1, look: { body: 0x8a5a34, mane: 0x2b211a, muzzle: 0xd0b088 } },
+  { id: 'vihor', name: 'Vihor', gen: 'Vihora', x: -26, z: -26, ry: 0.4, look: { body: 0x6b4b33, mane: 0x241a12, muzzle: 0xc9a583 } },
+  { id: 'luna', name: 'Luna', gen: 'Lune', x: -16, z: -30, ry: -0.4, look: { body: 0xd9d4cc, mane: 0xb8b0a4, muzzle: 0xe8ddc9 } },
+  { id: 'bagrem', name: 'Bagrem', gen: 'Bagrema', x: -34, z: -32, ry: 1.1, look: { body: 0x8a5a34, mane: 0x2b211a, muzzle: 0xd0b088 } },
 ];
 
 export const RAMARIN_GOATS = [

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ZONES, SPAWN } from './content.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
+import { buildFence } from './fences.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -875,36 +876,7 @@ export function createWorld(scene) {
   }
 
   function fence(x1, z1, x2, z2, color = 0x8a6b45, height = 1.1, gap = null) {
-    const g = new THREE.Group();
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const angle = Math.atan2(dx, dz);
-    const segments = Math.max(1, Math.round(len / 2.2));
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const px = x1 + dx * t;
-      const pz = z1 + dz * t;
-      if (gap && t > gap[0] && t < gap[1]) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, height, 0.12), new THREE.MeshLambertMaterial({ color }));
-      post.position.set(px, height / 2, pz);
-      post.castShadow = true;
-      g.add(post);
-    }
-    for (const h of [height * 0.4, height * 0.85]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, len), new THREE.MeshLambertMaterial({ color }));
-      rail.position.set(x1 + dx / 2, h, z1 + dz / 2);
-      rail.rotation.y = angle;
-      g.add(rail);
-    }
-    root.add(g);
-    // ograda je tanka i točno po svojoj liniji (i kad je koso), a može se preskočiti
-    const seg = (a, b) => addSegment(x1 + dx * a, z1 + dz * a, x1 + dx * b, z1 + dz * b, 0.26, height, { kind: 'fence' });
-    if (!gap) seg(0, 1);
-    else {
-      if (gap[0] > 0.01) seg(0, gap[0]);
-      if (gap[1] < 0.99) seg(gap[1], 1);
-    }
+    return buildFence(root, addSegment, { x1, z1, x2, z2, color, height, gap });
   }
 
   function hedge(x1, z1, x2, z2) {

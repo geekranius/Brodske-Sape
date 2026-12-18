@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RAMARIN_ZONES, RAMARIN_SPAWN } from './content.js';
 import { createPlane } from './models.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
+import { buildFence } from './fences.js';
+import { buildGolfCourse } from './golf.js';
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas');
@@ -168,32 +170,7 @@ export function createRamarinWorld(scene) {
   }
 
   function fence(x1, z1, x2, z2, colorMat = whiteFence, height = 1.1, gap = null) {
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const segments = Math.max(1, Math.round(len / 2.4));
-    const angle = Math.atan2(dx, dz);
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      if (gap && t > gap[0] && t < gap[1]) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, height, 0.13), colorMat);
-      post.position.set(x1 + dx * t, height / 2, z1 + dz * t);
-      post.castShadow = true;
-      root.add(post);
-    }
-    for (const h of [height * 0.4, height * 0.85]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, len), colorMat);
-      rail.position.set(x1 + dx / 2, h, z1 + dz / 2);
-      rail.rotation.y = angle;
-      root.add(rail);
-    }
-    // tanka ograda točno po liniji; može se preskočiti
-    const seg = (a, b) => addSegment(x1 + dx * a, z1 + dz * a, x1 + dx * b, z1 + dz * b, 0.26, height, { kind: 'fence' });
-    if (!gap) seg(0, 1);
-    else {
-      if (gap[0] > 0.02) seg(0, gap[0]);
-      if (gap[1] < 0.98) seg(gap[1], 1);
-    }
+    return buildFence(root, addSegment, { x1, z1, x2, z2, color: colorMat, height, gap });
   }
 
   function tree(x, z, scale = 1, kind = 'poplar') {
@@ -402,42 +379,8 @@ export function createRamarinWorld(scene) {
   court(30, -2, 22, 11, 0x3f7d6e);
   court(52, -2, 16, 9, 0x3f5f8a);
   sign('SPORTSKI TERENI', 32, 8, 0, '#7ac77d');
-  // mini golf: zelene staze s rubom, rupom i zastavicom s brojem
-  const golfGreen = new THREE.MeshLambertMaterial({ color: 0x5c9a52 });
-  const golfEdge = new THREE.MeshLambertMaterial({ color: 0xd9cdb4 });
-  const golfHole = new THREE.MeshBasicMaterial({ color: 0x1d1a16 });
-  const golfPole = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 });
-  const golfFlags = [0xd94f3d, 0xf2b33d, 0x3f8fd9, 0x7ac77d];
-  for (let i = 0; i < 4; i++) {
-    const gx = 28 + i * 6;
-    const gz = -16;
-    const edge = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.12, 24), golfEdge);
-    edge.position.set(gx, 0.06, gz);
-    edge.receiveShadow = true;
-    root.add(edge);
-    const green = new THREE.Mesh(new THREE.CircleGeometry(2, 24), golfGreen);
-    green.rotation.x = -Math.PI / 2;
-    green.position.set(gx, 0.125, gz);
-    green.receiveShadow = true;
-    root.add(green);
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), golfHole);
-    hole.rotation.x = -Math.PI / 2;
-    hole.position.set(gx + 0.8, 0.13, gz - 0.4);
-    root.add(hole);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), golfPole);
-    pole.position.set(gx + 0.8, 0.85, gz - 0.4);
-    pole.castShadow = true;
-    root.add(pole);
-    const cloth = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.36, 0), new THREE.Vector3(0.55, -0.18, 0),
-    ]), new THREE.MeshLambertMaterial({ color: golfFlags[i], side: THREE.DoubleSide }));
-    cloth.geometry.computeVertexNormals();
-    cloth.position.set(gx + 0.83, 1.58, gz - 0.4);
-    root.add(cloth);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), golfPole);
-    ball.position.set(gx - 1.1, 0.2, gz + 0.6);
-    root.add(ball);
-  }
+  // pas-golf: četiri staze s rubovima i preprekama (igra je u golf.js)
+  const golf = buildGolfCourse(root, { x0: 27, z0: -9.5, spacing: 3.6 });
 
   // ---------------- staje i paddock
   const stable = new THREE.Group();
@@ -502,7 +445,7 @@ export function createRamarinWorld(scene) {
   fence(28, -40, 42, -40, whiteFence, 0.9);
   fence(28, -40, 28, -28, whiteFence, 0.9);
   fence(42, -40, 42, -28, whiteFence, 0.9);
-  fence(28, -28, 42, -28, whiteFence, 0.9, [0.3, 0.55]);
+  const torGate = fence(28, -28, 42, -28, whiteFence, 0.9, [0.3, 0.55]).gate;
   const goatShelter = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 3), new THREE.MeshLambertMaterial({ color: 0x8a6b45 }));
   goatShelter.position.set(38, 1.2, -37);
   root.add(goatShelter);
@@ -654,6 +597,9 @@ export function createRamarinWorld(scene) {
     id: 'ramarin',
     root,
     colliders,
+    golf,
+    // vrata tora i točka unutra prema kojoj koze skreću
+    goatGate: torGate && { x: torGate.x, z: torGate.z, inX: torGate.x, inZ: torGate.z - 5 },
     roads: [
       { x: -52, z: 55, w: 8, d: 30, kind: 'road' },
       { x: -20, z: 14, w: 45, d: 7, kind: 'road' },

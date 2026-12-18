@@ -11,11 +11,12 @@ import {
   createDog, createNPC, makeMarker, createBone,
   createSpotMarker, createBeacon, createShadow,
   updateDogEquipment, createChest, createTreat, createHoop,
-  createGoat, createBiker, createDuck, createHorse, createPawTrail,
+  createGoat, createBiker, createDuck, createHorse, createPawTrail, createRaceFlag,
 } from './models.js';
 import { Effects } from './effects.js';
 import { STEP_UP } from './physics.js';
 import { shareMaterials } from './optimize.js';
+import { GolfGame } from './golf.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -345,6 +346,12 @@ export class Game {
     this.mounted = null;
     this.activity = null;
     this.convoy = null;
+    // dodatni sustavi: svaki daje svoje radnje na E i retke u trackeru
+    this.interactionProviders = [];
+    this.trackerProviders = [];
+    this.golf = new GolfGame(this);
+    this.interactionProviders.push(() => this.golf.interactions());
+    this.trackerProviders.push(() => this.golf.trackerItem());
     this.sportGroup = new THREE.Group();
     this.sportGroup.visible = false;
     scene.add(this.sportGroup);
@@ -446,7 +453,7 @@ export class Game {
       if (e.code === 'Space') e.preventDefault();
 
       if (this.ui.dialogueOpen) {
-        const num = /^Digit([1-4])$/.exec(e.code);
+        const num = /^Digit([1-9])$/.exec(e.code);
         if (num) {
           e.preventDefault();
           this.ui.chooseOption(Number(num[1]) - 1);
@@ -734,6 +741,7 @@ export class Game {
     if (!r) return;
     this.scene.remove(r.mesh);
     if (r.pet) this.scene.remove(r.pet.mesh);
+    if (r.horse) this.scene.remove(r.horse);
     this.remotes.delete(id);
   }
 
@@ -1335,6 +1343,10 @@ export class Game {
       else if (a.type === 'arena') { text = `Arena: obruč ${a.cp}/5 · ${left}s`; prog = a.cp / 5; }
       items.push({ title: `${SPORTS[a.type]?.icon || '🏟️'} ${SPORTS[a.type]?.name || 'Igra'}`, step: text, progress: prog });
     }
+    for (const fn of this.trackerProviders || []) {
+      const it = fn();
+      if (it) items.push(it);
+    }
     if (this.training) {
       const left = Math.max(0, Math.ceil(this.training.endsAt - this.time));
       items.push({ title: '🏃 Trening', step: `Obruč ${this.training.index + 1}/${TRAINING.hoops.length} · ${left}s`, progress: this.training.index / TRAINING.hoops.length });
@@ -1452,38 +1464,54 @@ export class Game {
     return best;
   }
 
+  // Sve s čime pas može nešto napraviti tipkom E, od najbližeg prema dalje.
+  // Isti popis koriste i natpis na ekranu i sama radnja, pa E uvijek radi ono što piše.
+  interactionCandidates() {
+    const out = [];
+    const near = (x, z) => Math.hypot(x - this.pos.x, z - this.pos.z);
+    const horse = this.nearestHorse();
+    if (horse) out.push({ d: near(horse.mesh.position.x, horse.mesh.position.z), prompt: `jahanje · ${horse.name}`, run: () => this.mountHorse(horse) });
+    const chest = this.nearestChest();
+    if (chest) out.push({ d: near(chest.x, chest.z), prompt: 'otvori škrinju', run: () => this.openChest(chest) });
+    const obj = this.nearestObjective();
+    if (obj) {
+      const verb = obj.kind === 'dig' ? 'iskopaj' : obj.kind === 'bark' ? 'laj na' : 'pretraži';
+      out.push({ d: near(obj.x, obj.z) - 0.01, prompt: `${verb} · ${obj.label}`, run: () => this.collectObjective(obj) });
+    }
+    const npcEntry = this.nearestNpc();
+    if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z), prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
+    for (const it of this.extraInteractions()) out.push(it);
+    out.sort((a, b) => a.d - b.d);
+    return out;
+  }
+
+  // Dodatne radnje (kopanje, mini golf, izgubljene stvari…). Svaki sustav dodaje svoje.
+  extraInteractions() {
+    const out = [];
+    for (const fn of this.interactionProviders || []) {
+      const r = fn();
+      if (Array.isArray(r)) out.push(...r);
+      else if (r) out.push(r);
+    }
+    return out;
+  }
+
   updatePrompt() {
     if (!this.started || this.ui.dialogueOpen || this.traveling) {
       this.ui.prompt(null);
       return;
     }
     if (this.mounted) {
-      this.ui.prompt(`sjaši s ${this.mounted.name} <span style="opacity:.55">(E)</span>`);
+      this.ui.prompt(`sjaši s ${this.mounted.gen || this.mounted.name} <span style="opacity:.55">(E)</span>`);
       return;
     }
-    const npcEntry = this.nearestNpc();
-    const obj = this.nearestObjective();
-    const chest = this.nearestChest();
-    const horse = this.nearestHorse();
-    const npcDist = npcEntry ? Math.hypot(npcEntry.npc.x - this.pos.x, npcEntry.npc.z - this.pos.z) : Infinity;
-    const objDist = obj ? Math.hypot(obj.x - this.pos.x, obj.z - this.pos.z) : Infinity;
-    const chestDist = chest ? Math.hypot(chest.x - this.pos.x, chest.z - this.pos.z) : Infinity;
-    const horseDist = horse ? Math.hypot(horse.mesh.position.x - this.pos.x, horse.mesh.position.z - this.pos.z) : Infinity;
-    if (horse && horseDist <= Math.min(npcDist, objDist, chestDist)) {
-      this.ui.prompt(`jahanje · ${horse.name} <span style="opacity:.55">(E)</span>`);
+    if (this.digging) {
+      this.ui.prompt('kopaš… <span style="opacity:.55">(pomakni se za prekid)</span>');
       return;
     }
-    if (chest && chestDist <= Math.min(npcDist, objDist)) {
-      this.ui.prompt(`otvori škrinju <span style="opacity:.55">(E)</span>`);
-      return;
-    }
-    if (obj && objDist <= npcDist) {
-      const verb = obj.kind === 'dig' ? 'iskopaj' : obj.kind === 'bark' ? 'laj na' : 'pretraži';
-      this.ui.prompt(`${verb} · ${obj.label} <span style="opacity:.55">(E)</span>`);
-      return;
-    }
-    if (npcEntry) {
-      this.ui.prompt(`razgovor · ${npcEntry.npc.name}`);
+    const best = this.interactionCandidates()[0];
+    if (best) {
+      this.ui.prompt(`${best.prompt} <span style="opacity:.55">(E)</span>`);
       return;
     }
     const shadowNear = this.objectives.find((o) => o.kind === 'bark' && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 9);
@@ -1500,28 +1528,9 @@ export class Game {
       this.dismountHorse(false);
       return;
     }
-    const npcEntry = this.nearestNpc();
-    const obj = this.nearestObjective();
-    const chest = this.nearestChest();
-    const horse = this.nearestHorse();
-    const npcDist = npcEntry ? Math.hypot(npcEntry.npc.x - this.pos.x, npcEntry.npc.z - this.pos.z) : Infinity;
-    const objDist = obj ? Math.hypot(obj.x - this.pos.x, obj.z - this.pos.z) : Infinity;
-    const chestDist = chest ? Math.hypot(chest.x - this.pos.x, chest.z - this.pos.z) : Infinity;
-    const horseDist = horse ? Math.hypot(horse.mesh.position.x - this.pos.x, horse.mesh.position.z - this.pos.z) : Infinity;
-    if (horse && horseDist <= Math.min(npcDist, objDist, chestDist)) {
-      this.mountHorse(horse);
-      return;
-    }
-    if (chest && chestDist <= Math.min(npcDist, objDist)) {
-      this.openChest(chest);
-      return;
-    }
-    if (obj && objDist <= npcDist) {
-      this.collectObjective(obj);
-      return;
-    }
-    if (npcEntry) {
-      this.talk(npcEntry);
+    const best = this.interactionCandidates()[0];
+    if (best) {
+      best.run();
       return;
     }
     const near = this.objectives.find((o) => o.kind === 'bark' && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 9);
@@ -1949,6 +1958,7 @@ export class Game {
 
   switchRegion(region, opts = {}) {
     if (!this.worlds[region]) return;
+    this.vault = null;
     this.region = region;
     this.world = this.worlds[region];
     for (const [rid, w] of Object.entries(this.worlds)) {
@@ -2161,15 +2171,35 @@ export class Game {
     const h = this.mounted;
     if (!h) return;
     h.mounted = false;
-    h.mesh.position.set(this.pos.x + 1.3, this.world.groundHeight(this.pos.x + 1.3, this.pos.z), this.pos.z);
+    // konj ostaje gdje je stao, a pas skoči na slobodno mjesto uz njega (ne u ogradu ni zid)
+    h.mesh.position.set(this.pos.x, this.world.groundHeight(this.pos.x, this.pos.z), this.pos.z);
     h.mesh.rotation.y = this.ry;
     h.mesh.visible = true;
     this.mounted = null;
+    const sideX = Math.cos(this.ry);
+    const sideZ = -Math.sin(this.ry);
+    let spot = null;
+    for (const k of [1.5, -1.5, 2.2, -2.2]) {
+      const x = this.pos.x + sideX * k;
+      const z = this.pos.z + sideZ * k;
+      if (!this.world.isBlocked(x, z, 0.45, 0) && !this.world.isWater(x, z)) {
+        spot = { x, z };
+        break;
+      }
+    }
+    spot = spot || this.findFreeSpot(this.world, this.pos.x + sideX * 1.5, this.pos.z + sideZ * 1.5, 0.45);
+    if (spot) {
+      this.pos.x = spot.x;
+      this.pos.z = spot.z;
+      this.pos.y = this.world.groundHeight(spot.x, spot.z);
+    }
+    this.vel.set(0, 0, 0);
+    this.vault = null;
     this.dog.scale.setScalar(1);
     this.dog.position.copy(this.pos);
     if (!silent) {
       this.audio.ui();
-      this.ui.toast({ icon: '🐾', title: `Sjašio/la si s ${h.name}`, text: 'Konj te čeka ovdje.' });
+      this.ui.toast({ icon: '🐾', title: `Sjašio/la si s ${h.gen || h.name}`, text: 'Konj te čeka ovdje.' });
     }
     this.updateTracker();
   }
@@ -2201,13 +2231,33 @@ export class Game {
       const dx = g.x - this.pos.x;
       const dz = g.z - this.pos.z;
       const dist = Math.hypot(dx, dz);
-      if (herding && dist < 6) {
+      // koza u toru se smiri i više ne bježi od psa
+      if (herding && dist < 6 && !g.pen) {
         const push = (6 - dist) * 2.2 * dt;
         g.vx += (dx / (dist || 1)) * push;
         g.vz += (dz / (dist || 1)) * push;
       }
-      g.x += g.vx * dt + Math.sin(this.time * 0.7 + g.id.charCodeAt(1)) * dt * 0.25;
-      g.z += g.vz * dt + Math.cos(this.time * 0.5 + g.id.charCodeAt(1)) * dt * 0.2;
+      // blizu otvorenih vrata koze same skrenu unutra (kao pravo stado)
+      const gate = this.world.goatGate;
+      if (gate) {
+        const gd = Math.hypot(gate.x - g.x, gate.z - g.z);
+        // izvana prema vratima dok traje zadatak; unutra se odmaknu od vrata da ne zakrče prolaz
+        if ((herding && !g.pen && gd < 7) || (g.pen && gd < 3.5)) {
+          const tx = gate.inX - g.x;
+          const tz = gate.inZ - g.z;
+          const td = Math.hypot(tx, tz) || 1;
+          g.vx += (tx / td) * 1.6 * dt;
+          g.vz += (tz / td) * 1.6 * dt;
+        }
+      }
+      // koze se sudaraju s ogradama i kućama: u tor se ulazi samo kroz vrata
+      const w = this.world;
+      const nx = g.x + g.vx * dt + Math.sin(this.time * 0.7 + g.id.charCodeAt(1)) * dt * 0.25;
+      const nz = g.z + g.vz * dt + Math.cos(this.time * 0.5 + g.id.charCodeAt(1)) * dt * 0.2;
+      if (!w.isBlocked(nx, g.z, 0.45, 0)) g.x = nx;
+      else g.vx *= -0.5;
+      if (!w.isBlocked(g.x, nz, 0.45, 0)) g.z = nz;
+      else g.vz *= -0.5;
       g.vx *= 0.9;
       g.vz *= 0.9;
       g.x = THREE.MathUtils.clamp(g.x, this.world.bounds.minX + 2, this.world.bounds.maxX - 2);
@@ -2368,13 +2418,19 @@ export class Game {
     this.clearGroup(this.sportGroup);
     const s = SPORTS[type];
     const act = { type, endsAt: this.time + s.duration, start: this.time, round: 0, cp: 0, carrying: false };
+    const gy = (x, z) => this.world.groundHeight(x, z);
+    // svjetlosni stup pokazuje kamo dalje (loptica, zastavica, bova, obruč ili Rudi)
+    act.beacon = createBeacon(0x7fd4ff);
+    act.beacon.scale.setScalar(0.6);
+    this.sportGroup.add(act.beacon);
     if (type === 'fetch') {
-      act.ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xe8d04a }));
-      act.ball.position.set(SPORTS_FIELD.center.x + 10, 0.4, SPORTS_FIELD.center.z + 2);
+      act.ball = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), new THREE.MeshLambertMaterial({ color: 0xd8e84a, emissive: 0x3a4410 }));
+      act.ball.castShadow = true;
       this.sportGroup.add(act.ball);
       act.ballGoal = { x: SPORTS_FIELD.center.x, z: SPORTS_FIELD.center.z };
+      this.throwBall(act);
     } else if (type === 'race') {
-      this.pos.set(SPORTS_FIELD.raceTrack[0].x, 0, SPORTS_FIELD.raceTrack[0].z);
+      this.pos.set(SPORTS_FIELD.raceTrack[0].x, gy(SPORTS_FIELD.raceTrack[0].x, SPORTS_FIELD.raceTrack[0].z), SPORTS_FIELD.raceTrack[0].z);
       this.dog.position.copy(this.pos);
       const goat = createGoat({ fur: 0x9a968c, horn: 0x6b5a44 });
       goat.position.set(SPORTS_FIELD.raceTrack[0].x + 1.8, 0, SPORTS_FIELD.raceTrack[0].z + 1.8);
@@ -2382,26 +2438,39 @@ export class Game {
       act.goat = goat;
       act.goatCp = 0;
       act.goatPos = { x: SPORTS_FIELD.raceTrack[0].x + 1.8, z: SPORTS_FIELD.raceTrack[0].z + 1.8 };
+      // zastavice s brojevima duž staze
+      act.flags = SPORTS_FIELD.raceTrack.map((cp, i) => {
+        const f = createRaceFlag(i + 1, i === SPORTS_FIELD.raceTrack.length - 1);
+        f.position.set(cp.x, gy(cp.x, cp.z), cp.z);
+        this.sportGroup.add(f);
+        return f;
+      });
     } else if (type === 'swim') {
-      this.pos.set(SPORTS_FIELD.swimStart.x, 0, SPORTS_FIELD.swimStart.z);
+      this.pos.set(SPORTS_FIELD.swimStart.x, gy(SPORTS_FIELD.swimStart.x, SPORTS_FIELD.swimStart.z), SPORTS_FIELD.swimStart.z);
       this.dog.position.copy(this.pos);
       this.swimming = false;
+      act.buoys = [];
       for (const b of SPORTS_FIELD.swimBuoys) {
-        const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7a3d }));
-        buoy.position.set(b.x, 0.1, b.z);
+        const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), new THREE.MeshLambertMaterial({ color: 0xff7a3d, emissive: 0x401a08 }));
+        buoy.position.set(b.x, 0.05, b.z);
         this.sportGroup.add(buoy);
+        act.buoys.push(buoy);
       }
       const duck = createDuck();
       duck.position.set(SPORTS_FIELD.swimBuoys[0].x + 1.5, 0, SPORTS_FIELD.swimBuoys[0].z - 1.5);
       this.sportGroup.add(duck);
       act.duck = duck;
     } else if (type === 'arena') {
-      this.pos.set(SPORTS_FIELD.center.x, 0, SPORTS_FIELD.center.z + 6);
+      this.pos.set(SPORTS_FIELD.center.x, gy(SPORTS_FIELD.center.x, SPORTS_FIELD.center.z + 6), SPORTS_FIELD.center.z + 6);
       this.dog.position.copy(this.pos);
-      SPORTS_FIELD.hoops.forEach((h, i) => {
+      act.hoops = SPORTS_FIELD.hoops.map((h, i) => {
         const hoop = createHoop(i);
-        hoop.position.set(h.x, 0, h.z);
+        hoop.position.set(h.x, gy(h.x, h.z), h.z);
+        // obruč je okrenut prema sljedećem, da se kroz njega trči prirodno
+        const nx = SPORTS_FIELD.hoops[i + 1] || SPORTS_FIELD.center;
+        hoop.rotation.y = Math.atan2(nx.x - h.x, nx.z - h.z);
         this.sportGroup.add(hoop);
+        return hoop;
       });
     }
     this.sportGroup.visible = true;
@@ -2425,16 +2494,42 @@ export class Game {
       this.finishSport(false, 'Vrijeme je isteklo. Rudi kaže: pokušaj ponovno.');
       return;
     }
+    // svjetlosni stup na sljedećem cilju
+    const tgt = this.sportTarget(a);
+    if (a.beacon) {
+      a.beacon.visible = !!tgt;
+      if (tgt) a.beacon.position.set(tgt.x, this.world.groundHeight(tgt.x, tgt.z) + (a.type === 'swim' ? 0.4 : 0), tgt.z);
+      a.beacon.userData.update?.(dt, this.time);
+    }
+    if (a.flags) a.flags.forEach((f, i) => f.userData.setActive?.(i === a.cp, i < a.cp, this.time));
+    if (a.hoops) a.hoops.forEach((h, i) => { h.visible = i >= a.cp; h.scale.setScalar(i === a.cp ? 1.12 + Math.sin(this.time * 4) * 0.04 : 1); });
+    if (a.buoys) a.buoys.forEach((b, i) => { b.visible = i >= a.cp; b.position.y = 0.05 + Math.sin(this.time * 2 + i) * 0.06; });
     if (a.type === 'fetch') {
-      if (!a.carrying) {
+      if (a.throwing) {
+        // loptica leti u luku od Rudija do mjesta pada
+        const th = a.throwing;
+        th.t = Math.min(1, th.t + dt / th.dur);
+        const k = th.t;
+        a.ball.position.set(
+          th.from.x + (th.to.x - th.from.x) * k,
+          th.from.y + (th.to.y - th.from.y) * k + Math.sin(Math.PI * k) * th.h,
+          th.from.z + (th.to.z - th.from.z) * k,
+        );
+        if (k >= 1) {
+          a.throwing = null;
+          this.effects.dust(new THREE.Vector3(th.to.x, th.to.y + 0.05, th.to.z));
+        }
+      } else if (!a.carrying) {
         const d = Math.hypot(a.ball.position.x - this.pos.x, a.ball.position.z - this.pos.z);
-        if (d < 2.2) {
+        if (d < 1.6) {
           a.carrying = true;
           this.audio.pickup();
           this.ui.toast({ icon: '🎾', title: 'Loptica uzeta!', text: 'Vrati je Rudiju.' });
         }
       } else {
-        a.ball.position.set(this.pos.x, this.pos.y + 1.1, this.pos.z);
+        // loptica je u ustima, ispred njuške
+        const sc = this.dog.scale.x * (DOG_BY_ID[this.dogId].look?.size || 1);
+        a.ball.position.set(this.pos.x + Math.sin(this.ry) * 0.72 * sc, this.pos.y + 0.6 * sc, this.pos.z + Math.cos(this.ry) * 0.72 * sc);
         const d = Math.hypot(SPORTS_FIELD.center.x - this.pos.x, SPORTS_FIELD.center.z - this.pos.z);
         if (d < 3.4) {
           a.round++;
@@ -2444,8 +2539,8 @@ export class Game {
             this.finishSport(true, 'Svih 5 lopti vraćeno! Rudi je ponosan.');
             return;
           }
-          a.ball.position.set(SPORTS_FIELD.center.x + 8 + Math.random() * 9, 0.4, SPORTS_FIELD.center.z - 8 + Math.random() * 14);
-          this.ui.toast({ icon: '🎾', title: `Loptica ${a.round + 1}/5`, text: 'Trči!' });
+          this.throwBall(a);
+          this.ui.toast({ icon: '🎾', title: `Loptica ${a.round + 1}/5`, text: 'Rudi baca — trči!' });
           this.updateTracker();
         }
       }
@@ -2463,7 +2558,7 @@ export class Game {
           const step = Math.min(d, 3.4 * dt);
           a.goatPos.x += (dx / d) * step;
           a.goatPos.z += (dz / d) * step;
-          a.goat.position.set(a.goatPos.x, 0, a.goatPos.z);
+          a.goat.position.set(a.goatPos.x, this.world.groundHeight(a.goatPos.x, a.goatPos.z), a.goatPos.z);
           a.goat.rotation.y = Math.atan2(dx, dz);
           a.goat.userData.update?.(dt, this.time);
         }
@@ -2516,6 +2611,60 @@ export class Game {
         if (hoop.userData.ring) hoop.userData.ring.rotation.z += dt * 1.2;
       }
     }
+  }
+
+  dogSize() {
+    return this.dog.scale.x * (DOG_BY_ID[this.dogId].look?.size || 1);
+  }
+
+  // Jednostavna nagrada za mini-igre i nalaze: kosti i XP s bonusima opreme i vještina
+  rewardSimple({ bones = 0, xp = 0, icon = '🎉', title = 'Nagrada', text = '' }) {
+    const stats = this.getStats();
+    const b = Math.round(bones * stats.bones);
+    const x = Math.round(xp * stats.xp);
+    this.progress.bones = (this.progress.bones || 0) + b;
+    if (x) this.addXp(x);
+    this.audio.achievement();
+    this.effects.confetti(new THREE.Vector3(this.pos.x, 1.2, this.pos.z));
+    const parts = [];
+    if (b) parts.push(`+${b} 🦴`);
+    if (x) parts.push(`+${x} XP`);
+    this.ui.toast({ icon, title, text: `${text}${parts.length ? ` (${parts.join(', ')})` : ''}`, kind: 'quest' });
+    this.checkAchievements();
+    this.updateHud(true);
+    this.saveSoon();
+  }
+
+  sportTarget(a) {
+    if (a.type === 'fetch') {
+      if (a.throwing) return null;
+      return a.carrying ? SPORTS_FIELD.center : { x: a.ball.position.x, z: a.ball.position.z };
+    }
+    if (a.type === 'race') return SPORTS_FIELD.raceTrack[a.cp] || null;
+    if (a.type === 'swim') return SPORTS_FIELD.swimBuoys[a.cp] || null;
+    if (a.type === 'arena') return SPORTS_FIELD.hoops[a.cp] || null;
+    return null;
+  }
+
+  // Rudi baca lopticu u luku na slobodno mjesto na travi (ne u vodu ni u kuću)
+  throwBall(a) {
+    const w = this.world;
+    const c = SPORTS_FIELD.center;
+    let to = null;
+    for (let i = 0; i < 40 && !to; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const r = 7 + Math.random() * 9;
+      const x = c.x + Math.cos(ang) * r;
+      const z = c.z + Math.sin(ang) * r;
+      if (!w.isBlocked(x, z, 0.7, 0) && !w.isWater(x, z) && !w.isBlocked(x, z, 0.7, 0.5)) to = { x, z };
+    }
+    to = to || { x: c.x + 8, z: c.z + 2 };
+    to.y = w.groundHeight(to.x, to.z) + 0.24;
+    const from = { x: c.x, y: w.groundHeight(c.x, c.z) + 1.6, z: c.z };
+    a.ball.position.set(from.x, from.y, from.z);
+    a.throwing = { from, to, t: 0, dur: 0.95, h: 3.2 };
+    a.carrying = false;
+    this.audio.ui();
   }
 
   finishSport(win, text) {
@@ -3390,23 +3539,38 @@ export class Game {
     if (this.world.isMud && this.world.isMud(this.pos.x, this.pos.z) && !stats.flags.has('mud')) speed *= 0.38;
     this.vel.x = THREE.MathUtils.lerp(this.vel.x, dx * speed, 1 - Math.exp(-dt * 12));
     this.vel.z = THREE.MathUtils.lerp(this.vel.z, dz * speed, 1 - Math.exp(-dt * 12));
+    // preskok ograde: let je zadan od odraza do doskoka, pas uvijek prijeđe na drugu stranu
+    const vault = this.vault;
+    if (vault) {
+      this.vel.x = vault.dirX * vault.speed;
+      this.vel.z = vault.dirZ * vault.speed;
+    }
 
     // ---- vodoravno kretanje uz sudare (preskakanje niskih prepreka, klizanje uz zid)
     const colRadius = this.mounted ? 0.62 : 0.42;
     const footY = this.pos.y;
     const w = this.world;
-    const stepX = this.vel.x * dt;
-    const stepZ = this.vel.z * dt;
-    if (!w.isBlocked(this.pos.x + stepX, this.pos.z + stepZ, colRadius, footY)) {
-      this.pos.x += stepX;
-      this.pos.z += stepZ;
-    } else {
-      // klizi uz prepreku umjesto da stane
-      if (!w.isBlocked(this.pos.x + stepX, this.pos.z, colRadius, footY)) this.pos.x += stepX;
-      else this.vel.x *= 0.25;
-      if (!w.isBlocked(this.pos.x, this.pos.z + stepZ, colRadius, footY)) this.pos.z += stepZ;
-      else this.vel.z *= 0.25;
+    const ign = vault ? vault.c : null;
+    // u malim koracima, da ni brz konj pri niskom FPS-u ne "proleti" kroz tanku ogradu
+    const subs = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.25));
+    let hitX = false;
+    let hitZ = false;
+    for (let i = 0; i < subs; i++) {
+      const stepX = (this.vel.x * dt) / subs;
+      const stepZ = (this.vel.z * dt) / subs;
+      if (!w.isBlocked(this.pos.x + stepX, this.pos.z + stepZ, colRadius, footY, ign)) {
+        this.pos.x += stepX;
+        this.pos.z += stepZ;
+      } else {
+        // klizi uz prepreku umjesto da stane
+        if (!w.isBlocked(this.pos.x + stepX, this.pos.z, colRadius, footY, ign)) this.pos.x += stepX;
+        else hitX = true;
+        if (!w.isBlocked(this.pos.x, this.pos.z + stepZ, colRadius, footY, ign)) this.pos.z += stepZ;
+        else hitZ = true;
+      }
     }
+    if (hitX) this.vel.x *= 0.25;
+    if (hitZ) this.vel.z *= 0.25;
     this.pos.x = THREE.MathUtils.clamp(this.pos.x, w.bounds.minX, w.bounds.maxX);
     this.pos.z = THREE.MathUtils.clamp(this.pos.z, w.bounds.minZ, w.bounds.maxZ);
 
@@ -3435,14 +3599,28 @@ export class Game {
       const wantJump = this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
       const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
       if (wantJump && canJump && this.vy <= 0.01) {
-        this.vy = 6.6 * (stats.jump || 1);
+        let vy = 6.6 * (stats.jump || 1);
+        // ograda, živica ili niski zid ispred: skok je uvijek dovoljno visok i dug da se prijeđe
+        const fdx = moving ? dx : Math.sin(this.ry);
+        const fdz = moving ? dz : Math.cos(this.ry);
+        const v = w.vaultTarget ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
+        if (v) {
+          const rise = (v.c.h ?? 1) - this.pos.y + 0.22;
+          vy = Math.max(vy, Math.sqrt(2 * 19 * Math.max(0.3, rise)));
+          const flight = (2 * vy) / 19;
+          const cur = Math.hypot(this.vel.x, this.vel.z);
+          this.vault = { c: v.c, dirX: fdx, dirZ: fdz, speed: Math.max((v.dist / flight) * 1.08, Math.min(cur, 9)), start: this.time, until: this.time + flight + 0.3 };
+          this.progress.stats.vaults = (this.progress.stats.vaults || 0) + 1;
+          if (this.progress.stats.vaults >= 10) this.unlock('preskakac');
+        }
+        this.vy = vy;
         this.grounded = false;
         this.lastGrounded = -1;
         this.jumpQueued = null;
         this.audio.ui();
       }
       // kraći skok ako se tipka pusti rano (bolja kontrola)
-      const gravity = this.vy > 0 && !this.keys.has('Space') ? 30 : 19;
+      const gravity = this.vy > 0 && !this.keys.has('Space') && !this.vault ? 30 : 19;
       this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       if (this.pos.y <= gh) {
@@ -3459,9 +3637,11 @@ export class Game {
       }
     }
 
+    if (this.vault && ((this.grounded && this.time - this.vault.start > 0.15) || this.time > this.vault.until || this.swimming)) this.vault = null;
+
     // ---- nikad zaglavljen u zidu (doskok na ogradu, mrežna korekcija, novi spawn)
     if (w.depenetrate) {
-      const [nx, nz] = w.depenetrate(this.pos.x, this.pos.z, colRadius, this.pos.y);
+      const [nx, nz] = w.depenetrate(this.pos.x, this.pos.z, colRadius, this.pos.y, this.vault ? this.vault.c : null);
       this.pos.x = nx;
       this.pos.z = nz;
     }
@@ -3475,13 +3655,14 @@ export class Game {
     this.dog.rotation.y = this.ry;
     const airborne = !this.grounded && !this.swimming;
     if (this.emote && (moving || airborne || this.swimming || this.mounted || this.time > this.emote.until)) this.emote = null;
-    const pose = this.emote ? this.emote.kind : null;
-    this.anim = airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
+    const pose = this.mounted ? 'sit' : this.emote ? this.emote.kind : null;
+    this.anim = this.mounted ? 'ride' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
     this.dog.userData.update(dt, { moving: moving && !this.mounted, running: running && !this.mounted, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose });
     this.updatePet(dt);
     this.updateHorses(dt);
     this.updateGoats(dt);
     this.updateSport(dt);
+    this.golf.update(dt);
     this.updateConvoy(dt);
     if (this.mounted) this.updateRideQuest();
 
@@ -3532,19 +3713,34 @@ export class Game {
     for (const r of this.remotes.values()) {
       const tr = r.target;
       const k = 1 - Math.exp(-dt * 10);
+      const riding = tr.anim === 'ride';
       r.mesh.position.x += (tr.x - r.mesh.position.x) * k;
-      r.mesh.position.y += (tr.y - r.mesh.position.y) * k;
+      r.mesh.position.y += (tr.y + (riding ? 1.4 : 0) - r.mesh.position.y) * k;
       r.mesh.position.z += (tr.z - r.mesh.position.z) * k;
       r.ry = lerpAngle(r.ry, tr.ry, dt * 10);
       r.mesh.rotation.y = r.ry;
+      // prijatelj na konju: i mi vidimo konja ispod njega
+      if (riding && r.mesh.visible && !r.horse) {
+        r.horse = createHorse({ id: 'remote_horse', kind: 'horse', look: { body: 0x7a5236, mane: 0x2a1f16, muzzle: 0xcaa682 } });
+        this.scene.add(r.horse);
+      }
+      if (r.horse && (!riding || !r.mesh.visible)) {
+        this.scene.remove(r.horse);
+        r.horse = null;
+      }
+      if (r.horse) {
+        r.horse.position.set(r.mesh.position.x, r.mesh.position.y - 1.4, r.mesh.position.z);
+        r.horse.rotation.y = r.ry;
+        r.horse.userData.update?.(dt, this.time);
+      }
       if (!r.mesh.visible) continue;
       const spd = Math.hypot(r.mesh.position.x - tr.x, r.mesh.position.z - tr.z);
       r.mesh.userData.update(dt, {
-        moving: tr.anim === 'walk' || tr.anim === 'run',
+        moving: !riding && (tr.anim === 'walk' || tr.anim === 'run'),
         running: tr.anim === 'run',
         airborne: tr.anim === 'jump',
         speed: spd > 0.4 ? 5 : 0,
-        pose: EMOTE_IDS.includes(tr.anim) ? tr.anim : null,
+        pose: riding ? 'sit' : EMOTE_IDS.includes(tr.anim) ? tr.anim : null,
       });
       if (r.pet) r.pet.update(dt, r.mesh.position, this.world, r.ry, EMOTE_IDS.includes(tr.anim) ? 'sit' : 'sit');
       if (r.mesh.userData.tag) {
@@ -3690,9 +3886,11 @@ export class Game {
     const ox = Math.sin(yaw) * Math.cos(pitch);
     const oz = Math.cos(yaw) * Math.cos(pitch);
     // kolizija kamere: idi od psa prema kameri i stani prije prvog zida
-    let d = this.dist;
+    // na konju je kamera malo dalje, da se vidi i konj i put ispred
+    const want = this.dist + (this.mounted ? 1.6 : 0);
+    let d = want;
     const step = 0.35;
-    for (let k = 0.8; k <= this.dist; k += step) {
+    for (let k = 0.8; k <= want; k += step) {
       if (this.world.isBlocked(this.pos.x + ox * k, this.pos.z + oz * k, 0.35, py + 0.9 + Math.sin(pitch) * k)) {
         d = Math.max(1.6, k - step);
         break;

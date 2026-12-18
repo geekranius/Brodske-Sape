@@ -1347,6 +1347,53 @@ export function createHoop(index = 0) {
   return g;
 }
 
+// Zastavica utrke s brojem; aktivna blješti, prijeđene postanu zelene
+export function createRaceFlag(num = 1, finish = false) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.4, 8), mat(0xf2efe8));
+  pole.position.y = 1.2;
+  pole.castShadow = true;
+  g.add(pole);
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 80;
+  const cx = cv.getContext('2d');
+  const paint = (bg) => {
+    cx.fillStyle = bg;
+    cx.fillRect(0, 0, 128, 80);
+    if (finish) {
+      cx.fillStyle = '#1d1d1d';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if ((x + y) % 2) cx.fillRect(x * 21, y * 20, 21, 20);
+    }
+    cx.fillStyle = '#fff';
+    cx.strokeStyle = 'rgba(0,0,0,.45)';
+    cx.lineWidth = 6;
+    cx.font = 'bold 56px system-ui, sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.strokeText(String(num), 64, 42);
+    cx.fillText(String(num), 64, 42);
+  };
+  paint('#e2574c');
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  cloth.position.set(0.52, 2.05, 0);
+  g.add(cloth);
+  let state = '';
+  g.userData.setActive = (active, done, t) => {
+    const next = done ? 'done' : active ? 'active' : 'idle';
+    if (next !== state) {
+      state = next;
+      paint(done ? '#5aa860' : active ? '#ffb02e' : '#e2574c');
+      tex.needsUpdate = true;
+    }
+    cloth.rotation.y = Math.sin(t * 3 + num) * 0.25;
+    g.scale.setScalar(active ? 1.15 : 1);
+  };
+  return g;
+}
+
 // ------------------------------------------------------------------ KOZA / BIKER / AVION / PATKA
 export function createGoat(look = {}) {
   const root = new THREE.Group();
