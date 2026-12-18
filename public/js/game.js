@@ -26,6 +26,7 @@ import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
 import { Maze } from './maze.js';
+import { WATER_TIME } from './water.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -4129,6 +4130,7 @@ export class Game {
 
   // ------------------------------------------------------------ update
   update(dt, t) {
+    WATER_TIME.value = this.time % 3600;
     if (this.disposed) return;
     this.time += dt;
     this.platform?.update(dt);

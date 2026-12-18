@@ -5,6 +5,7 @@ import { createPlane } from './models.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 import { buildFence } from './fences.js';
 import { buildGolfCourse } from './golf.js';
+import { makeWaterMaterial } from './water.js';
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas');
@@ -55,24 +56,6 @@ function woodTexture() {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(s, y);
-      ctx.stroke();
-    }
-  });
-}
-
-function waterTexture() {
-  return canvasTex(128, (ctx, s) => {
-    const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, '#3f7d80');
-    g.addColorStop(1, '#5a9a94');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 26; i++) {
-      ctx.strokeStyle = 'rgba(210,240,230,0.12)';
-      const y = Math.random() * s;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      for (let x = 0; x < s; x += 6) ctx.lineTo(x, y + Math.sin(x / 8 + i) * 2);
       ctx.stroke();
     }
   });
@@ -318,9 +301,7 @@ export function createRamarinWorld(scene) {
   root.add(swing);
 
   // ---------------- jezero i vinarija
-  const lakeTex = waterTexture();
-  lakeTex.repeat.set(6, 6);
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshLambertMaterial({ map: lakeTex, color: 0xcdeee6, transparent: true, opacity: 0.95 }));
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(15, 40), makeWaterMaterial({ shore: { kind: 'circle', x: 8, z: 42, r: 14.7 }, shallow: 0x4c9a96, deep: 0x22606e, flow: [0.06, 0.04], scale: 1.3, opacity: 0.95 }));
   lake.rotation.x = -Math.PI / 2;
   lake.position.set(8, 0.06, 42);
   root.add(lake);
@@ -586,7 +567,6 @@ export function createRamarinWorld(scene) {
     return RAMARIN_ZONES[RAMARIN_ZONES.length - 1];
   }
   function update(dt, t) {
-    lakeTex.offset.x = (lakeTex.offset.x + dt * 0.004) % 1;
     for (const fn of updaters) fn(dt, t);
     for (const w of windTrees) {
       w.g.rotation.z = Math.sin(t * 0.7 + w.phase) * 0.012;

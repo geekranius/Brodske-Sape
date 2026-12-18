@@ -4,6 +4,7 @@ import { ZONES, SPAWN } from './content.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 import { buildFence } from './fences.js';
 import { createTractor } from './models.js';
+import { makeWaterMaterial } from './water.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -90,29 +91,6 @@ function dirtTexture() {
   });
 }
 
-function waterTexture() {
-  return makeCanvas(256, (ctx, s) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, s);
-    grad.addColorStop(0, '#356f7c');
-    grad.addColorStop(0.5, '#2f6774');
-    grad.addColorStop(1, '#3d7d88');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 34; i++) {
-      const y = Math.random() * s;
-      ctx.strokeStyle = `rgba(190,225,225,${0.05 + Math.random() * 0.12})`;
-      ctx.lineWidth = 1 + Math.random() * 2;
-      ctx.beginPath();
-      for (let x = 0; x <= s; x += 8) {
-        const yy = y + Math.sin((x / s) * Math.PI * 4 + i) * 4;
-        if (x === 0) ctx.moveTo(x, yy);
-        else ctx.lineTo(x, yy);
-      }
-      ctx.stroke();
-    }
-  });
-}
-
 function plankTexture() {
   return makeCanvas(256, (ctx, s) => {
     ctx.fillStyle = '#8a6a45';
@@ -170,12 +148,28 @@ function facadeTexture(baseHex, floors, cols, opts = {}) {
         // okvir
         ctx.fillStyle = 'rgba(250,246,236,0.75)';
         ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-        // staklo
+        // staklo: većina tamna, neki prozori topli (svjetlo iza zavjese)
+        const warm = Math.random() < 0.22;
         const g = ctx.createLinearGradient(x, y, x + w, y + h);
-        g.addColorStop(0, '#3e5762');
-        g.addColorStop(1, '#22343d');
+        g.addColorStop(0, warm ? '#f3d58e' : '#46616c');
+        g.addColorStop(1, warm ? '#c98f4e' : '#22343d');
         ctx.fillStyle = g;
         ctx.fillRect(x, y, w, h);
+        if (warm || Math.random() < 0.35) {
+          const cur = ['rgba(255,250,240,0.55)', 'rgba(214,96,86,0.55)', 'rgba(120,160,190,0.5)', 'rgba(240,200,120,0.55)'][Math.floor(Math.random() * 4)];
+          ctx.fillStyle = cur;
+          ctx.fillRect(x, y, w * 0.28, h);
+          ctx.fillRect(x + w * 0.72, y, w * 0.28, h);
+        } else {
+          // odsjaj neba
+          ctx.fillStyle = 'rgba(200,230,240,0.18)';
+          ctx.beginPath();
+          ctx.moveTo(x, y + h * 0.7);
+          ctx.lineTo(x + w * 0.6, y);
+          ctx.lineTo(x + w * 0.85, y);
+          ctx.lineTo(x, y + h);
+          ctx.fill();
+        }
         ctx.strokeStyle = 'rgba(30,30,30,0.35)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -556,7 +550,110 @@ export function createWorld(scene) {
     g.add(doorMesh);
     root.add(g);
     addCollider(x, z, w, d, rotY);
+    addFacadeDecor({ x, z, w, d, h, rotY, floors, cols, door });
     return g;
+  }
+
+  // ------------------------------------------------ cvijeće na prozorima i tende (instancirano)
+  const decor = { boxes: [], flowers: [], awnings: [] };
+  const FLOWER_COLORS = [0xe0465a, 0xf28bb4, 0xf5c542, 0xa86fd6, 0xfff4ec, 0xf07a3a];
+  const AWNING_COLORS = [0xc9453b, 0x2f7d6a, 0x3c6fa3, 0xe0a630, 0x8a4f9e];
+  function addFacadeDecor({ x, z, w, d, h, rotY, floors, cols, door }) {
+    const S = 256;
+    const cw = (S - 44) / cols;
+    const fh = (S - 44) / floors;
+    const winW = Math.min(cw * 0.52, 28);
+    const winH = Math.min(fh * 0.52, 34);
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
+    const toWorld = (lx, lz) => [x + lx * cos + lz * sin, z - lx * sin + lz * cos];
+    for (let f = 0; f < floors; f++) {
+      const ground = f === floors - 1;
+      for (let c = 0; c < cols; c++) {
+        if (Math.random() > (ground ? 0.0 : 0.5)) continue;
+        const u = (22 + c * cw + cw / 2) / S;
+        const v = (22 + f * fh + fh / 2) / S;
+        const lx = -w / 2 + u * w;
+        const yBottom = h * (1 - v) - ((winH / S) * h) / 2;
+        const bw = (winW / S) * w + 0.25;
+        const [wx, wz] = toWorld(lx, d / 2 + 0.2);
+        decor.boxes.push({ x: wx, y: yBottom - 0.1, z: wz, ry: rotY, w: bw });
+        const n = Math.max(2, Math.round(bw / 0.32));
+        for (let i = 0; i < n; i++) {
+          const fl = -bw / 2 + ((i + 0.5) * bw) / n;
+          const [fx, fz] = toWorld(lx + fl, d / 2 + 0.2 + (Math.random() - 0.5) * 0.12);
+          decor.flowers.push({ x: fx, y: yBottom + 0.12 + Math.random() * 0.08, z: fz, s: 0.15 + Math.random() * 0.07, c: FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)] });
+        }
+      }
+    }
+    if (door && Math.random() < 0.7) {
+      const [ax, az] = toWorld(0, d / 2 + 0.62);
+      decor.awnings.push({ x: ax, y: 2.75, z: az, ry: rotY, c: AWNING_COLORS[Math.floor(Math.random() * AWNING_COLORS.length)] });
+    }
+  }
+  function flushFacadeDecor() {
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const pos = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const col = new THREE.Color();
+    if (decor.boxes.length) {
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.26, 0.34), new THREE.MeshLambertMaterial({ color: 0x7a4f2e }), decor.boxes.length);
+      decor.boxes.forEach((b, i) => {
+        e.set(0, b.ry, 0);
+        q.setFromEuler(e);
+        m4.compose(pos.set(b.x, b.y, b.z), q, sc.set(b.w, 1, 1));
+        mesh.setMatrixAt(i, m4);
+      });
+      mesh.userData.uniqueMaterial = true;
+      root.add(mesh);
+    }
+    if (decor.flowers.length) {
+      const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), decor.flowers.length);
+      decor.flowers.forEach((f, i) => {
+        q.identity();
+        m4.compose(pos.set(f.x, f.y, f.z), q, sc.set(f.s, f.s * 0.85, f.s));
+        mesh.setMatrixAt(i, m4);
+        mesh.setColorAt(i, col.setHex(f.c));
+      });
+      mesh.userData.uniqueMaterial = true;
+      root.add(mesh);
+    }
+    if (decor.awnings.length) {
+      const stripes = makeCanvas(64, (ctx, s) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#f3ece0';
+        for (let i = 0; i < 8; i += 2) ctx.fillRect((i * s) / 8, 0, s / 8, s);
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(0, s - 6, s, 6);
+      });
+      stripes.repeat.set(1, 1);
+      const mat = new THREE.MeshLambertMaterial({ map: stripes });
+      const geo = new THREE.BoxGeometry(2.5, 0.08, 1.25);
+      const mesh = new THREE.InstancedMesh(geo, mat, decor.awnings.length);
+      const valance = new THREE.InstancedMesh(new THREE.BoxGeometry(2.5, 0.32, 0.05), mat, decor.awnings.length);
+      decor.awnings.forEach((a, i) => {
+        e.set(0.38, a.ry, 0, 'YXZ');
+        q.setFromEuler(e);
+        m4.compose(pos.set(a.x, a.y, a.z), q, sc.set(1, 1, 1));
+        mesh.setMatrixAt(i, m4);
+        mesh.setColorAt(i, col.setHex(a.c));
+        const fx = a.x + Math.sin(a.ry) * 0.58;
+        const fz = a.z + Math.cos(a.ry) * 0.58;
+        e.set(0, a.ry, 0);
+        q.setFromEuler(e);
+        m4.compose(pos.set(fx, a.y - 0.38, fz), q, sc.set(1, 1, 1));
+        valance.setMatrixAt(i, m4);
+        valance.setColorAt(i, col.setHex(a.c));
+      });
+      for (const m of [mesh, valance]) {
+        m.castShadow = true;
+        m.userData.uniqueMaterial = true;
+        root.add(m);
+      }
+    }
   }
 
   // ------------------------------------------------ crkva / samostan
@@ -789,6 +886,30 @@ export function createWorld(scene) {
     halo.position.copy(head.position);
     root.add(halo);
     addCircle(x, z, 0.2, 5);
+    lampPools.push([x, baseY, z]);
+  }
+  const lampPools = [];
+  // topli krug svjetla na tlu ispod svake lampe (jedan instancirani crtež)
+  function flushLampPools() {
+    if (!lampPools.length) return;
+    const tex = makeCanvas(128, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgba(255,214,140,0.85)');
+      g.addColorStop(0.45, 'rgba(255,196,110,0.35)');
+      g.addColorStop(1, 'rgba(255,190,100,0)');
+      ctx.clearRect(0, 0, s, s);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    const geo = new THREE.PlaneGeometry(6.4, 6.4);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.InstancedMesh(geo, mat, lampPools.length);
+    const m4 = new THREE.Matrix4();
+    lampPools.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x, y + 0.075, z)));
+    mesh.renderOrder = 1;
+    mesh.userData.uniqueMaterial = true;
+    root.add(mesh);
   }
 
   function tree(x, z, scale = 1) {
@@ -1127,11 +1248,9 @@ export function createWorld(scene) {
   }
 
   // ------------------------------------------------ voda
-  const waterTex = waterTexture();
-  waterTex.repeat.set(14, 9);
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(360, 230),
-    new THREE.MeshLambertMaterial({ map: waterTex, color: 0xbfe6e6, transparent: true, opacity: 0.95 })
+    makeWaterMaterial({ shore: { kind: 'band', axis: 'z', lines: [82.4, 295] }, flow: [0.45, 0.04], opacity: 0.94 })
   );
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, -0.85, 195);
@@ -1466,8 +1585,6 @@ export function createWorld(scene) {
   }
 
   function update(dt, t) {
-    waterTex.offset.x = (waterTex.offset.x + dt * 0.008) % 1;
-    waterTex.offset.y = (waterTex.offset.y + dt * 0.004) % 1;
     for (const fn of updaters) fn(dt, t);
     for (let i = 0; i < windTrees.length; i++) {
       const w = windTrees[i];
@@ -1482,6 +1599,9 @@ export function createWorld(scene) {
   tractor.rotation.y = -Math.PI / 2;
   root.add(tractor);
   addCollider(70.5, -30.2, 3.6, 1.9, 0, 2.6);
+
+  flushFacadeDecor();
+  flushLampPools();
 
   return attachPhysics({
     root,

@@ -5,6 +5,7 @@ import { VINOGORJE_ZONES, VINOGORJE_SPAWN, VINOGORJE_PEN } from './content.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 import { buildFence } from './fences.js';
 import { createTractor } from './models.js';
+import { makeWaterMaterial } from './water.js';
 
 function makeCanvas(size, draw) {
   const c = document.createElement('canvas');
@@ -456,7 +457,7 @@ export function createVinogorjeWorld(scene) {
   sign('VIDIKOVAC', 4, -44, 0, '#ffce7a');
 
   // ---------------- ribnjak s trskom
-  const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 32), new THREE.MeshLambertMaterial({ color: 0x3f7f86, transparent: true, opacity: 0.88 }));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 32), makeWaterMaterial({ shore: { kind: 'circle', x: POND.x, z: POND.z, r: POND.r - 0.3 }, shallow: 0x4f8f7e, deep: 0x2c5f62, flow: [0.04, 0.03], scale: 1.5, opacity: 0.9 }));
   water.rotation.x = -Math.PI / 2;
   water.position.set(POND.x, 0.05, POND.z);
   root.add(water);
@@ -472,7 +473,6 @@ export function createVinogorjeWorld(scene) {
     reeds.push({ x: POND.x + Math.cos(a) * r, z: POND.z + Math.sin(a) * r, s: 0.7 + rand() * 0.6 });
   }
   instanced(new THREE.CylinderGeometry(0.03, 0.04, 1.6, 4), reedMat, reeds, (p, d) => { d.position.set(p.x, 0.8 * p.s, p.z); d.rotation.set((p.x % 1) * 0.2, 0, (p.z % 1) * 0.2); d.scale.setScalar(p.s); });
-  updaters.push((dt, t) => { water.material.opacity = 0.84 + Math.sin(t * 0.8) * 0.04; });
 
   // ---------------- traktor kod ulaza i Đurina prikolica
   const tractor = createTractor(0xc4402f);

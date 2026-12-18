@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { POLOJ_ZONES, POLOJ_SPAWN } from './content.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
+import { makeWaterMaterial } from './water.js';
 
 function makeCanvas(size, draw) {
   const c = document.createElement('canvas');
@@ -63,24 +64,6 @@ function woodTexture() {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(s, y);
-      ctx.stroke();
-    }
-  });
-}
-
-function waterTexture() {
-  return makeCanvas(128, (ctx, s) => {
-    const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, '#3c6f70');
-    g.addColorStop(1, '#4a8180');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 22; i++) {
-      ctx.strokeStyle = 'rgba(190,225,215,0.12)';
-      ctx.beginPath();
-      const y = Math.random() * s;
-      ctx.moveTo(0, y);
-      for (let x = 0; x < s; x += 8) ctx.lineTo(x, y + Math.sin(x / 10 + i) * 2);
       ctx.stroke();
     }
   });
@@ -148,11 +131,9 @@ export function createPolojWorld(scene) {
   }
 
   // ---------------- voda
-  const waterTexRiver = waterTexture();
-  waterTexRiver.repeat.set(18, 8);
   const river = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 120),
-    new THREE.MeshLambertMaterial({ map: waterTexRiver, color: 0xcde6df, transparent: true, opacity: 0.95 })
+    makeWaterMaterial({ shore: { kind: 'band', axis: 'z', lines: [71.5] }, shallow: 0x4a9088, deep: 0x2a6068, flow: [0.4, 0.05], opacity: 0.95 })
   );
   river.rotation.x = -Math.PI / 2;
   river.position.set(0, -0.7, 132);
@@ -160,9 +141,7 @@ export function createPolojWorld(scene) {
   root.add(river);
 
   function pond(x, z, r) {
-    const t = waterTexture();
-    t.repeat.set(r / 2, r / 2);
-    const water = new THREE.Mesh(new THREE.CircleGeometry(r, 26), new THREE.MeshLambertMaterial({ map: t, color: 0xcde6df, transparent: true, opacity: 0.94 }));
+    const water = new THREE.Mesh(new THREE.CircleGeometry(r, 26), makeWaterMaterial({ shore: { kind: 'circle', x, z, r: r - 0.4 }, shallow: 0x55968a, deep: 0x2f6a6a, flow: [0.05, 0.03], scale: 1.6, opacity: 0.94 }));
     water.rotation.x = -Math.PI / 2;
     water.position.set(x, 0.055, z);
     root.add(water);
@@ -498,7 +477,6 @@ export function createPolojWorld(scene) {
   }
 
   function update(dt, t) {
-    waterTexRiver.offset.x = (waterTexRiver.offset.x + dt * 0.006) % 1;
     for (const fn of updaters) fn(dt, t);
     for (const w of windTrees) {
       w.g.rotation.z = Math.sin(t * 0.7 + w.phase) * 0.014;
