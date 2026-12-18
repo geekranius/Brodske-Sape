@@ -53,6 +53,9 @@ const DG = {
   sphere: new THREE.SphereGeometry(1, 18, 14),
   ear: new THREE.ConeGeometry(0.095, 0.25, 10),
   earInner: new THREE.ConeGeometry(0.06, 0.17, 10),
+  earBase: new THREE.CylinderGeometry(0.062, 0.1, 0.13, 10),
+  earBaseInner: new THREE.CylinderGeometry(0.035, 0.06, 0.1, 10),
+  earTip: new THREE.ConeGeometry(0.064, 0.14, 10),
   eye: new THREE.SphereGeometry(0.046, 14, 10),
   pupil: new THREE.SphereGeometry(0.03, 12, 8),
   shine: new THREE.SphereGeometry(0.011, 8, 6),
@@ -116,6 +119,12 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
 
   // šare po pasmini
   if (pat === 'saddle') {
+    if (look.saddleEdge) {
+      // sivi prijelaz oko tamnog sedla (Balto)
+      const mEdge = mat(look.saddleEdge);
+      body.add(blob(mEdge, 0.245, 0.16, 0.47, 0, 0.745, -0.06));
+      body.add(blob(mEdge, 0.2, 0.13, 0.15, 0, 0.79, 0.27));
+    }
     body.add(blob(mDark, 0.235, 0.15, 0.4, 0, 0.77, -0.08));
   } else if (pat === 'husky') {
     body.add(blob(mDark, 0.2, 0.12, 0.34, 0, 0.8, -0.06));
@@ -137,7 +146,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 0.95, 0.52);
   body.add(headGroup);
-  const darkFace = pat === 'malinois' || pat === 'saddle';
+  const darkFace = (pat === 'malinois' || pat === 'saddle') && look.face !== 'light';
   const head = blob(mCoat, 0.185, 0.165, 0.18, 0, 0.02, 0, true);
   headGroup.add(head);
   // obrazi (puniji izgled)
@@ -191,16 +200,33 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   }
 
   // uši
-  const earSpec = { erect: [0.15, 0.06, 1], big: [0.12, 0.04, 1.25], semi: [0.22, 0.75, 0.95], floppy: [0.55, 1.6, 0.9] }[look.ears] || [0.15, 0.06, 1];
+  const earSpec = { erect: [0.15, 0.06, 1], big: [0.12, 0.04, 1.25], semi: [0.22, 0.75, 0.95], floppy: [0.55, 1.6, 0.9], fold: [0.3, 0.12, 1.05] }[look.ears] || [0.15, 0.06, 1];
   const makeEar = (sx) => {
     const g = new THREE.Group();
     g.position.set(0.105 * sx, 0.17, -0.02);
-    const outer = new THREE.Mesh(DG.ear, mEar);
-    outer.position.y = 0.11;
-    outer.castShadow = true;
-    const inner = new THREE.Mesh(DG.earInner, pat === 'husky' ? mLight : mPink);
-    inner.position.set(0, 0.09, 0.03);
-    g.add(outer, inner);
+    if (look.ears === 'fold') {
+      // uho stoji do pola, a vrh se preklopi naprijed (Balto)
+      const base = new THREE.Mesh(DG.earBase, mCoat);
+      base.position.y = 0.065;
+      base.castShadow = true;
+      const innerB = new THREE.Mesh(DG.earBaseInner, mPink);
+      innerB.position.set(0, 0.06, 0.035);
+      const tip = new THREE.Group();
+      tip.position.y = 0.13;
+      tip.rotation.x = 1.75;
+      const tipMesh = new THREE.Mesh(DG.earTip, mEar);
+      tipMesh.position.y = 0.06;
+      tipMesh.scale.z = 0.55;
+      tip.add(tipMesh);
+      g.add(base, innerB, tip);
+    } else {
+      const outer = new THREE.Mesh(DG.ear, mEar);
+      outer.position.y = 0.11;
+      outer.castShadow = true;
+      const inner = new THREE.Mesh(DG.earInner, pat === 'husky' ? mLight : mPink);
+      inner.position.set(0, 0.09, 0.03);
+      g.add(outer, inner);
+    }
     g.rotation.z = -earSpec[0] * sx;
     g.rotation.x = earSpec[1];
     g.scale.setScalar(earSpec[2]);
@@ -225,7 +251,8 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   const tail = new THREE.Group();
   tail.position.set(0, 0.76, -0.5);
   const tailSegs = [];
-  const tailMat = (i) => (i === 2 && (pat === 'husky' || pat === 'patch') ? mLight : i === 2 && pat !== 'plain' ? mDark : mCoat);
+  const mTail = look.tailColor ? mat(look.tailColor) : mCoat;
+  const tailMat = (i) => (i === 2 && (pat === 'husky' || pat === 'patch') ? mLight : i === 2 && pat !== 'plain' ? mDark : mTail);
   let parent = tail;
   const curl = look.tail === 'curl' ? [0.9, 0.75, 0.7] : look.tail === 'bushy' ? [-0.55, -0.25, -0.15] : [-0.35, -0.25, 0.1];
   for (let i = 0; i < 3; i++) {

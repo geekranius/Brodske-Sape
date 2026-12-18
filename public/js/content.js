@@ -68,11 +68,13 @@ export const DOGS = [
     age: '1 godina i 8 mjeseci',
     emoji: '🐾',
     perk: 'Izdržljiv kao saonice na snijegu — najbolji plivač u čoporu.',
-    bio: 'Mladi haski mješanac koji je u Brod stigao iz azila. Ne zna stajati na mjestu, voli vodu i svakog prijatelja pamti po mirisu.',
+    bio: 'Mladi haski mješanac koji je u Brod stigao iz azila. Bijela njuška, tamno sedlo na leđima i rep s crnim vrhom. Na kauču je prvak u spavanju, a vani ga nitko ne može zaustaviti.',
     stats: { speed: 1.08, jump: 1.06, sniff: 1.12, swim: 1.3 },
     accent: '#5fb3a5',
-    colors: { coat: 0x5a5e66, light: 0xf3f1ec, dark: 0x26282d, ear: 0x3b3e44, eye: 0x9a6a33, nose: 0x1c1c1e },
-    look: { pattern: 'husky', ears: 'erect', tail: 'curl', fluff: 1.14, size: 1.05 },
+    // prema Vedranovim fotografijama: krem-bijela njuška, prsa i noge, tamno sedlo sa sivim prijelazom,
+    // polupreklopljene uši sa svjetlosmeđim vrhovima, gusti sivi rep s crnim vrhom, smeđe oči
+    colors: { coat: 0xeee6d8, light: 0xfaf6ee, dark: 0x34363b, ear: 0xe2cba6, eye: 0x5a3a22, nose: 0x1a1a1c },
+    look: { pattern: 'saddle', face: 'light', ears: 'fold', tail: 'bushy', tailColor: 0x8e8c87, saddleEdge: 0x8e8c87, fluff: 1.02, size: 1.05 },
   },
 ];
 
