@@ -20,7 +20,7 @@
       "binding": "DB",
       "database_name": "brodske-sape",
       // Nakon "npx wrangler d1 create brodske-sape" ovdje upiši dobiveni database_id.
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "c81fd954-c222-4fb5-8508-90b4e6e488d8"
     }
   ],
   // Svaki dan u 3:17 UTC briše nepotvrđene prijave starije od 7 dana.

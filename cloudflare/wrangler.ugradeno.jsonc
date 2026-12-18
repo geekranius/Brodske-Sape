@@ -1,0 +1,38 @@
+// Varijanta s datotekama igre ugrađenim u Worker (npm run deploy:ugradeno).
+// Koristi se kad Workers Static Assets upload nije moguć. Inače koristi wrangler.jsonc.
+// Brodske šape na Cloudflareu (besplatni Workers plan).
+// Jedan Worker poslužuje igru (statične datoteke iz ../public), sobe za spajanje igrača
+// (Durable Object "Soba") i bazu zajednice (D1). Upute: cloudflare/README.md
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "brodske-sape",
+  "main": "src/worker-ugradeno.js",
+  "compatibility_date": "2025-09-01",
+  "durable_objects": {
+    "bindings": [{ "name": "SOBE", "class_name": "Soba" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Soba"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "brodske-sape",
+      // Nakon "npx wrangler d1 create brodske-sape" ovdje upiši dobiveni database_id.
+      "database_id": "c81fd954-c222-4fb5-8508-90b4e6e488d8"
+    }
+  ],
+  // Svaki dan u 3:17 UTC briše nepotvrđene prijave starije od 7 dana.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    // Google OAuth Client ID za spremanje svijeta na Google Drive (nije tajna). Prazno = gumb skriven.
+    "GOOGLE_CLIENT_ID": "",
+    // Ime pošiljatelja i adresa za Resend (samo ako koristiš Resend umjesto Apps Scripta).
+    "MAIL_OD": "Brodske šape <noreply@example.com>"
+  }
+  // Tajne (ne pišu se ovdje, nego "npx wrangler secret put IME"):
+  //   TAJNA              dugi nasumični niz za potpise linkova (obavezno za zajednicu)
+  //   ADMIN_KLJUC        ključ za preuzimanje popisa igrača (CSV)
+  //   APPS_SCRIPT_URL    adresa Google Apps Script web aplikacije koja šalje mailove
+  //   APPS_SCRIPT_KLJUC  zajednički ključ s Apps Scriptom
+  //   RESEND_API_KEY     (opcionalno) umjesto Apps Scripta
+  //   TURN_KEY_ID, TURN_KEY_API_TOKEN  (opcionalno) Cloudflare TURN za stroge mreže
+}
