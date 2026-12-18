@@ -8,7 +8,7 @@
 //  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
 import { DurableObject } from 'cloudflare:workers';
 
-const VERZIJA = '1.5.2';
+const VERZIJA = '1.5.3';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -111,6 +111,7 @@ export default {
           zajednica: !!(env.DB && env.TAJNA),
           prijedlozi: !!env.DB,
           github: !!env.GITHUB_TOKEN,
+          most: !!env.DB,
           googleClientId: env.GOOGLE_CLIENT_ID || '',
         });
       }
@@ -122,6 +123,7 @@ export default {
       if (p === '/api/admin/igraci.csv') return await adminCsv(req, env, url);
       if (p === '/api/prijedlozi' && req.method === 'POST') return await noviPrijedlog(req, env, ctx);
       if (p === '/api/admin/prijedlozi.json') return await adminPrijedlozi(req, env, url);
+      if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p.startsWith('/api/progress/')) return await most(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
 
       return env.ASSETS.fetch(req);
@@ -136,6 +138,12 @@ export default {
     if (!env.DB) return;
     await env.DB.prepare('DELETE FROM igraci WHERE potvrdjeno = 0 AND kreirano < ?').bind(Date.now() - 7 * DAN).run();
     await proslijediCekajuce(env, 20).catch((e) => console.error('prijedlozi', e));
+    // most za Šapa po šapa: istekli kodovi, stara ograničenja, napuštene veze bez aplikacije
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM most_kodovi WHERE istice < ?').bind(Date.now()),
+      env.DB.prepare('DELETE FROM ogranicenja WHERE kreirano < ?').bind(Date.now() - DAN),
+      env.DB.prepare('DELETE FROM most_veze WHERE kreirano < ? AND (azurirano IS NULL OR azurirano < ?) AND id NOT IN (SELECT veza FROM most_tokeni)').bind(Date.now() - 30 * DAN, Date.now() - 30 * DAN),
+    ]).catch((e) => console.error('most', e));
   },
 };
 
@@ -624,4 +632,217 @@ async function adminPrijedlozi(req, env, url) {
   if (req.method === 'POST' && url.searchParams.get('proslijedi')) return json({ proslijedeno: await proslijediCekajuce(env, 30) });
   const { results } = await env.DB.prepare('SELECT id, vrsta, naslov, opis, kontekst, ime, kreirano, issue_broj, issue_url, greska FROM prijedlozi ORDER BY kreirano DESC LIMIT 200').all();
   return json({ github: !!env.GITHUB_TOKEN, prijedlozi: results });
+}
+
+// ---------------------------------------------------------------- Šapa po šapa (most) za igru iz preglednika
+// Isti API za aplikaciju kao Node server (/api/link, /api/progress/:dogId, /api/reward).
+// Server igre radi u kartici preglednika, pa on ovamo šalje sažetak napretka i preuzima nagrade
+// (/api/most/*). Svaku vezu (svijet + pas) štiti tajna koju zna samo taj svijet.
+const MOST_KOD_TTL = 10 * 60 * 1000;
+const MOST_DNEVNO_KOSTI = 200;
+const MOST_DNEVNO_XP = 250;
+const VEZA_RE = /^[A-Za-z0-9_-]{16,40}$/;
+
+async function ograniceno(env, kljuc, max, prozorMs) {
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM ogranicenja WHERE kljuc = ? AND kreirano > ?').bind(kljuc, Date.now() - prozorMs).first();
+  if ((n?.n || 0) >= max) return true;
+  await env.DB.prepare('INSERT INTO ogranicenja (kljuc, kreirano) VALUES (?, ?)').bind(kljuc, Date.now()).run();
+  return false;
+}
+
+async function ipKljuc(req, env, svrha) {
+  const ip = req.headers.get('cf-connecting-ip') || 'x';
+  return svrha + ':' + (await hmac(env.TAJNA || 'brodske-sape', svrha + ':' + ip)).slice(0, 22);
+}
+
+async function vezaIgre(env, b) {
+  const id = String(b?.veza || '');
+  if (!VEZA_RE.test(id)) return null;
+  const red = await env.DB.prepare('SELECT * FROM most_veze WHERE id = ?').bind(id).first();
+  if (!red) return null;
+  return sameStr(red.tajna_hash, await sha256(String(b.tajna || ''))) ? red : null;
+}
+
+async function vezaTokena(req, env) {
+  const m = (req.headers.get('authorization') || '').match(/^Bearer\s+([A-Za-z0-9_-]{20,128})$/);
+  if (!m) return null;
+  const hash = await sha256(m[1]);
+  const red = await env.DB.prepare('SELECT v.* FROM most_tokeni t JOIN most_veze v ON v.id = t.veza WHERE t.hash = ?').bind(hash).first();
+  if (!red) return null;
+  await env.DB.prepare('UPDATE most_tokeni SET koristeno = ? WHERE hash = ?').bind(Date.now(), hash).run();
+  return { ...red, tokenHash: hash };
+}
+
+async function brojTokena(env, veza) {
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM most_tokeni WHERE veza = ?').bind(veza).first();
+  return n?.n || 0;
+}
+
+function sazetakVeze(red) {
+  let s = null;
+  try {
+    s = red.sazetak ? JSON.parse(red.sazetak) : null;
+  } catch {}
+  if (!s) return { dogId: red.dog_id, player: null, updated: 0, started: false };
+  return { ...s, dogId: red.dog_id, updated: red.azurirano || s.updated || 0 };
+}
+
+// stvarna aktivnost → nagrada u igri; iznose računa server (kao u server.mjs)
+function nagradaZa(body) {
+  const kind = String(body.kind || '');
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+  if (kind === 'walk') {
+    const km = clamp(body.km, 0, 30);
+    const min = clamp(body.minutes, 0, 300);
+    if (km < 0.2 && min < 5) return null;
+    return { kind, bones: Math.round(Math.min(60, km * 12 + min * 0.3)), xp: Math.round(Math.min(80, km * 15 + min * 0.4)), km: Math.round(km * 10) / 10, text: `Stvarna šetnja: ${Math.round(km * 10) / 10} km` };
+  }
+  if (kind === 'training') {
+    const reps = clamp(body.reps, 1, 50);
+    const skill = String(body.skill || '').slice(0, 40).replace(/[<>]/g, '');
+    return { kind, bones: Math.round(Math.min(30, 6 + reps)), xp: Math.round(Math.min(40, 10 + reps * 1.5)), text: `Trening u stvarnosti${skill ? `: ${skill}` : ''}` };
+  }
+  if (kind === 'achievement') {
+    const title = String(body.title || 'Novo postignuće').slice(0, 60).replace(/[<>]/g, '');
+    return { kind, bones: 25, xp: 30, text: `Postignuće u Šapa po šapa: ${title}` };
+  }
+  return null;
+}
+
+async function most(req, env, url) {
+  if (!env.DB) return json({ error: 'Povezivanje sa Šapa po šapa nije uključeno na ovom serveru.' }, 503);
+  const p = url.pathname;
+  let b = {};
+  if (req.method === 'POST') {
+    try {
+      b = await readJson(req, p === '/api/most/sync' ? 32768 : 4096);
+    } catch {
+      return json({ error: 'Neispravan zahtjev.' }, 400);
+    }
+  }
+
+  // ---- strana igre (server u kartici preglednika)
+  if (p === '/api/most/kod' && req.method === 'POST') {
+    if (await ograniceno(env, await ipKljuc(req, env, 'mostkod'), 12, 10 * 60 * 1000)) return json({ error: 'Previše kodova. Pričekaj par minuta.' }, 429);
+    const dogId = DOG_IDS.includes(b.dogId) ? b.dogId : null;
+    if (!dogId) return json({ error: 'Nepoznat pas.' }, 400);
+    let red = b.veza ? await vezaIgre(env, b) : null;
+    if (red && red.dog_id !== dogId) red = null;
+    let nova = null;
+    if (!red) {
+      const id = randomToken(15);
+      const tajna = randomToken(24);
+      await env.DB.prepare('INSERT INTO most_veze (id, tajna_hash, dog_id, kreirano) VALUES (?, ?, ?, ?)').bind(id, await sha256(tajna), dogId, Date.now()).run();
+      red = { id, dog_id: dogId };
+      nova = { veza: id, tajna };
+    }
+    if (b.sazetak && typeof b.sazetak === 'object') {
+      const sz = JSON.stringify(b.sazetak);
+      if (sz.length <= 20000) await env.DB.prepare('UPDATE most_veze SET sazetak = ?, azurirano = ? WHERE id = ?').bind(sz, Date.now(), red.id).run();
+    }
+    await env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ? OR istice < ?').bind(red.id, Date.now()).run();
+    let code = null;
+    const expires = Date.now() + MOST_KOD_TTL;
+    for (let i = 0; i < 6 && !code; i++) {
+      const c = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+      try {
+        await env.DB.prepare('INSERT INTO most_kodovi (kod, veza, istice) VALUES (?, ?, ?)').bind(c, red.id, expires).run();
+        code = c;
+      } catch {}
+    }
+    if (!code) return json({ error: 'Kod trenutno nije moguće napraviti. Pokušaj ponovno.' }, 503);
+    return json({ ok: true, code, expires, linked: (await brojTokena(env, red.id)) > 0, ...(nova || {}) });
+  }
+  if (p === '/api/most/sync' && req.method === 'POST') {
+    const red = await vezaIgre(env, b);
+    if (!red) return json({ error: 'Nepoznata veza.', nepoznata: true }, 404);
+    if (b.sazetak && typeof b.sazetak === 'object') {
+      const sz = JSON.stringify(b.sazetak);
+      if (sz.length <= 20000) await env.DB.prepare('UPDATE most_veze SET sazetak = ?, azurirano = ? WHERE id = ?').bind(sz, Date.now(), red.id).run();
+    }
+    let rewards = [];
+    try {
+      rewards = JSON.parse(red.nagrade || '[]');
+    } catch {}
+    return json({ ok: true, linked: (await brojTokena(env, red.id)) > 0, rewards });
+  }
+  if (p === '/api/most/potvrda' && req.method === 'POST') {
+    const red = await vezaIgre(env, b);
+    if (!red) return json({ error: 'Nepoznata veza.', nepoznata: true }, 404);
+    const ids = new Set((Array.isArray(b.ids) ? b.ids : []).slice(0, 100).map(String));
+    let lista = [];
+    try {
+      lista = JSON.parse(red.nagrade || '[]');
+    } catch {}
+    await env.DB.prepare('UPDATE most_veze SET nagrade = ? WHERE id = ?').bind(JSON.stringify(lista.filter((r) => !ids.has(String(r.id)))), red.id).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/most/prekini' && req.method === 'POST') {
+    const red = await vezaIgre(env, b);
+    if (!red) return json({ ok: true });
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM most_tokeni WHERE veza = ?').bind(red.id),
+      env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ?').bind(red.id),
+    ]);
+    return json({ ok: true });
+  }
+
+  // ---- strana aplikacije Šapa po šapa (isti oblik kao na Node serveru)
+  if (p === '/api/link' && req.method === 'POST') {
+    if (await ograniceno(env, await ipKljuc(req, env, 'mostlink'), 10, 10 * 60 * 1000)) return json({ error: 'Previše pokušaja. Pokušaj za 10 minuta.' }, 429);
+    const code = String(b.code || '').replace(/\D/g, '');
+    const k = code.length === 6 ? await env.DB.prepare('SELECT * FROM most_kodovi WHERE kod = ?').bind(code).first() : null;
+    if (!k || k.istice < Date.now()) return json({ error: 'Kod ne postoji ili je istekao. Zatraži novi u igri.' }, 404);
+    const red = await env.DB.prepare('SELECT * FROM most_veze WHERE id = ?').bind(k.veza).first();
+    if (!red) return json({ error: 'Kod ne postoji ili je istekao. Zatraži novi u igri.' }, 404);
+    const token = randomToken(32);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM most_kodovi WHERE kod = ?').bind(code),
+      env.DB.prepare('INSERT INTO most_tokeni (hash, veza, kreirano, koristeno, oznaka) VALUES (?, ?, ?, ?, ?)').bind(await sha256(token), red.id, Date.now(), Date.now(), String(b.label || 'Šapa po šapa').slice(0, 40)),
+    ]);
+    return json({ token, dogId: red.dog_id, summary: sazetakVeze(red) });
+  }
+  if (p === '/api/link' && req.method === 'DELETE') {
+    const v = await vezaTokena(req, env);
+    if (!v) return json({ error: 'Nepoznat token.' }, 401);
+    await env.DB.prepare('DELETE FROM most_tokeni WHERE hash = ?').bind(v.tokenHash).run();
+    return json({ ok: true });
+  }
+  const prog = p.match(/^\/api\/progress\/([a-z]+)$/);
+  if (prog && req.method === 'GET') {
+    const v = await vezaTokena(req, env);
+    if (!v || v.dog_id !== prog[1]) return json({ error: 'Pas nije povezan s ovom aplikacijom.' }, 401);
+    return json(sazetakVeze(v));
+  }
+  if (p === '/api/reward' && req.method === 'POST') {
+    const v = await vezaTokena(req, env);
+    if (!v) return json({ error: 'Nepoznat token.' }, 401);
+    if (await ograniceno(env, 'nagrada:' + v.id, 30, 60 * 1000)) return json({ error: 'Previše zahtjeva.' }, 429);
+    const id = String(b.id || '').slice(0, 80);
+    if (!id) return json({ error: 'Nedostaje id aktivnosti.' }, 400);
+    let vidjeno = [];
+    let lista = [];
+    try {
+      vidjeno = JSON.parse(v.vidjeno || '[]');
+      lista = JSON.parse(v.nagrade || '[]');
+    } catch {}
+    if (vidjeno.includes(id)) return json({ ok: true, duplicate: true });
+    const r = nagradaZa(b);
+    if (!r) return json({ error: 'Aktivnost je prekratka ili nepoznata.' }, 400);
+    const danas = new Date().toISOString().slice(0, 10);
+    let kosti = v.dan === danas ? v.dan_kosti || 0 : 0;
+    let xp = v.dan === danas ? v.dan_xp || 0 : 0;
+    r.bones = Math.max(0, Math.min(r.bones, MOST_DNEVNO_KOSTI - kosti));
+    r.xp = Math.max(0, Math.min(r.xp, MOST_DNEVNO_XP - xp));
+    kosti += r.bones;
+    xp += r.xp;
+    vidjeno.push(id);
+    const reward = { id, ...r, at: Date.now() };
+    lista.push(reward);
+    await env.DB.prepare('UPDATE most_veze SET nagrade = ?, vidjeno = ?, dan = ?, dan_kosti = ?, dan_xp = ? WHERE id = ?')
+      .bind(JSON.stringify(lista.slice(-50)), JSON.stringify(vidjeno.slice(-500)), danas, kosti, xp, v.id)
+      .run();
+    return json({ ok: true, reward, dailyCapReached: kosti >= MOST_DNEVNO_KOSTI });
+  }
+  return json({ error: 'Nepoznata API putanja.' }, 404);
 }

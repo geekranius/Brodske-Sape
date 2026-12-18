@@ -3,6 +3,7 @@
 import { GameHost } from './hostcore.js';
 import { RoomHost } from './rtc.js';
 import { putWorld, worldUpdated, exportJson } from './worldstore.js';
+import { HostBridge } from './hostbridge.js';
 
 export class BrowserHost {
   constructor({ world, base, version, drive, onStatus, onPlayers }) {
@@ -17,12 +18,11 @@ export class BrowserHost {
       version,
       onSave: () => this.saveSoon(),
       lobbyExtra: () => ({ serverName: world.name, mode: 'browser', room: world.room, lan: [] }),
-      onExtra: (client, msg) => {
-        if (msg.t === 'link_code') {
-          this.host.send(client, { t: 'link_code', error: 'Povezivanje sa Šapa po šapa radi samo kad igra ide preko Node servera (start.bat).' });
-        }
-      },
+      // most za Šapa po šapa preko Cloudflarea (isti API za aplikaciju kao Node server)
+      onExtra: (client, msg) => this.bridge.handle(client, msg),
+      joinExtra: (dogId) => this.bridge.joinExtra(dogId),
     });
+    this.bridge = new HostBridge({ base, world, host: this.host, onSave: () => this.saveSoon() });
     // obavijesti lobby kad se netko spoji ili ode
     const orig = this.host.broadcastLobby.bind(this.host);
     this.host.broadcastLobby = () => {
@@ -45,6 +45,7 @@ export class BrowserHost {
     } else {
       this.onStatus('lokalno');
     }
+    this.bridge.start();
     this.onUnload = () => this.flush();
     window.addEventListener('pagehide', this.onUnload);
   }
@@ -132,6 +133,7 @@ export class BrowserHost {
   async stop() {
     window.removeEventListener('pagehide', this.onUnload);
     this.room?.stop();
+    this.bridge.stop();
     this.host.stop();
     await this.flush();
     await this.syncDrive().catch(() => {});

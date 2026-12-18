@@ -1099,13 +1099,14 @@ export class UI {
     if (state.code) {
       const mins = Math.max(1, Math.round((state.expires - Date.now()) / 60000));
       html += `<div class="pawCode">${escapeHtml(state.code.slice(0, 3))} ${escapeHtml(state.code.slice(3))}</div>
-        <p class="muted">U aplikaciji otvori <b>Brodske šape → Poveži</b>, upiši adresu servera <b>${escapeHtml(location.origin)}</b> i ovaj kod. Vrijedi ${mins} min.</p>`;
+        <p class="muted">U aplikaciji otvori <b>Brodske šape → Poveži</b>, upiši adresu servera <b>${escapeHtml(state.base || location.origin)}</b> i ovaj kod. Vrijedi ${mins} min.</p>`;
+      if (state.base) html += `<p class="muted small">Igra ide preko preglednika: aplikacija vidi napredak dok je ovaj svijet otvoren, a nagrade iz šetnji stižu čim ga sljedeći put otvoriš.</p>`;
     } else if (!state.done) {
       html += `<button type="button" class="dlgBtn primary" data-paw="code">Pokaži kod za povezivanje</button>`;
     }
     html += `<div class="pawStatus">${linked ? '🔗 Pas je povezan.' : 'Pas još nije povezan.'}${d.realWalkKm ? ` Stvarne šetnje: <b>${d.realWalkKm} km</b>.` : ''}</div>`;
     if (linked) html += `<button type="button" class="dlgBtn" data-paw="unlink">Prekini vezu</button>`;
-    if (location.protocol !== 'https:') html += `<p class="muted small">Napomena: aplikacija na internetu može se spojiti samo na server s <b>https</b> adresom (npr. Cloudflare Tunnel). Vidi README.</p>`;
+    if (location.protocol !== 'https:' && !state.base) html += `<p class="muted small">Napomena: aplikacija na internetu može se spojiti samo na server s <b>https</b> adresom (npr. Cloudflare Tunnel). Vidi README.</p>`;
     this.el.pawBody.innerHTML = html;
     this.el.pawBody.querySelector('[data-paw="code"]')?.addEventListener('click', () => d.onCode?.());
     this.el.pawBody.querySelector('[data-paw="unlink"]')?.addEventListener('click', () => d.onUnlink?.());

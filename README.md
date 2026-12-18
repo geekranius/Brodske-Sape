@@ -88,7 +88,10 @@ Igra se povezuje s aplikacijom **Šapa po šapa**: stvarne šetnje i treninzi ps
 2. U aplikaciji upiši adresu servera i kod.
 3. Gotovo. Aplikacija dobije token koji vrijedi **samo za tog psa**. Vezu prekidaš u igri (P → *Prekini vezu*).
 
-Aplikacija na internetu (https) može se spojiti samo na server s **https** adresom, npr. preko Cloudflare Tunnela.
+Radi na oba načina igranja:
+
+- **Igra iz preglednika** (brodske-sape.paw-to-paw.com, 🏠 Moj server): u aplikaciju upišeš adresu `https://brodske-sape.paw-to-paw.com` i kod. Svijet u tvojoj kartici svake dvije minute pošalje sažetak napretka na Cloudflare, a nagrade iz šetnji čekaju tamo dok svijet ne otvoriš. Aplikacija vidi zadnji poslani napredak i kad je svijet zatvoren.
+- **Node server** (start.bat): u aplikaciju upišeš adresu svog servera. Aplikacija na internetu (https) može se spojiti samo na server s **https** adresom, npr. preko Cloudflare Tunnela.
 
 ### API za aplikaciju
 
@@ -100,7 +103,7 @@ Aplikacija na internetu (https) može se spojiti samo na server s **https** adre
 | `POST /api/reward` + token, `{id, kind:"walk", km, minutes}` / `{id, kind:"training", skill, reps}` / `{id, kind:"achievement", title}` | nagrada u igri; server sam računa iznos, `id` sprječava dupliće, dnevni limit 200 kostiju / 250 XP |
 | `DELETE /api/link` + token | prekini vezu |
 
-Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak bez tokena **nije** javno dostupan.
+Tokeni se čuvaju samo kao SHA-256 hash (Node: `data/bridge.json`, preglednik: D1 tablice `most_*`). Napredak bez tokena **nije** javno dostupan. API je isti na obje adrese, pa aplikacija samo mijenja adresu servera.
 
 ---
 

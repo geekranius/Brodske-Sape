@@ -45,3 +45,40 @@ CREATE TABLE IF NOT EXISTS prijedlozi (
 );
 CREATE INDEX IF NOT EXISTS prijedlozi_ip ON prijedlozi(ip_hash, kreirano);
 CREATE INDEX IF NOT EXISTS prijedlozi_cekaju ON prijedlozi(issue_broj, kreirano);
+
+-- Most za Šapa po šapa kad igra radi u pregledniku (v1.5). Veza = jedan pas u jednom svijetu.
+-- Svijet (server u kartici) zna tajnu veze i šalje sažetak napretka; aplikacija dobije token.
+-- Tokeni i tajne čuvaju se samo kao SHA-256 hash.
+CREATE TABLE IF NOT EXISTS most_veze (
+  id TEXT PRIMARY KEY,
+  tajna_hash TEXT NOT NULL,
+  dog_id TEXT NOT NULL,
+  sazetak TEXT,                     -- JSON kao /api/progress na Node serveru
+  azurirano INTEGER,
+  kreirano INTEGER NOT NULL,
+  nagrade TEXT NOT NULL DEFAULT '[]',   -- nagrade koje igra još nije preuzela
+  vidjeno TEXT NOT NULL DEFAULT '[]',   -- id-jevi aktivnosti (bez duplića)
+  dan TEXT,
+  dan_kosti INTEGER NOT NULL DEFAULT 0,
+  dan_xp INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS most_tokeni (
+  hash TEXT PRIMARY KEY,
+  veza TEXT NOT NULL,
+  kreirano INTEGER NOT NULL,
+  koristeno INTEGER,
+  oznaka TEXT
+);
+CREATE INDEX IF NOT EXISTS most_tokeni_veza ON most_tokeni(veza);
+CREATE TABLE IF NOT EXISTS most_kodovi (
+  kod TEXT PRIMARY KEY,
+  veza TEXT NOT NULL,
+  istice INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS most_kodovi_veza ON most_kodovi(veza);
+-- jednostavno ograničenje broja zahtjeva (briše se svaki dan)
+CREATE TABLE IF NOT EXISTS ogranicenja (
+  kljuc TEXT NOT NULL,
+  kreirano INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ogranicenja_kljuc ON ogranicenja(kljuc, kreirano);
