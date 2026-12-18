@@ -993,7 +993,7 @@ export class Dungeon {
       });
       g.ui.addChat({ sys: true, text: `🗝️ Škrinja katakombi je otvorena! ${n >= 2 ? `Svi psi u riznici dobili su nagradu (+${Math.round((mult - 1) * 100)} % za zajednički rad).` : ''}` });
     } else {
-      g.ui.toast({ icon: '🗝️', title: 'Škrinja je otvorena', text: 'Danas si već dobio blago katakombi. Sutra je opet puna, a urne će tražiti novi redoslijed.' });
+      g.ui.toast({ icon: '🗝️', title: 'Škrinja je otvorena', text: 'Danas si već {dobio|dobila} blago katakombi. Sutra je opet puna, a urne će tražiti novi redoslijed.' });
     }
     g.updateHud(true);
     g.checkAchievements?.();

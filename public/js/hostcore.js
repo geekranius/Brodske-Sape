@@ -3,7 +3,7 @@
 import { LEVELS, ALL_QUESTS, DOGS } from './content.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
-export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe'];
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
 const LIMITS = {
@@ -12,6 +12,7 @@ const LIMITS = {
   ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
   vinogorje: { minX: -95, maxX: 95, minZ: -83, maxZ: 81 },
   katakombe: { minX: -15, maxX: 15, minZ: -100, maxZ: 28 },
+  labirint: { minX: -30, maxX: 30, minZ: -62, maxZ: 60 },
 };
 // zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
 const OBJ_MAX = 64;
@@ -48,7 +49,7 @@ export function progressSummary(dogId, row) {
     achievements: d.achievements || [],
     skills: d.skills || {},
     equipped: d.equipped || {},
-    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao)),
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao)),
     lastRegion: d.lastPos?.region || 'brod',
     stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
     // medalje izazova: -1 nema, 0 bronca, 1 srebro, 2 zlato

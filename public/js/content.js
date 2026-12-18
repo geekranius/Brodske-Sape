@@ -467,6 +467,9 @@ export const ACHIEVEMENTS = [
   { id: 'izazov_trk', icon: '⚡', name: 'Munja s Rive', desc: 'Osvoji zlato u Sprintu po Rivi.' },
   { id: 'izazov_skok', icon: '🔔', name: 'Do samog neba', desc: 'Zazvoni zlatnim zvonom na vrhu Tornja spretnosti.' },
   { id: 'izazov_plivanje', icon: '🐬', name: 'Savska strijela', desc: 'Osvoji zlato u Savskom maratonu.' },
+  { id: 'labirint', icon: '🌽', name: 'Zlatni klip', desc: 'Pronađi zlatni klip u srcu kukuruznog labirinta.' },
+  { id: 'labirint_coop', icon: '🤝', name: 'Kukuruzna ekipa', desc: 'Prođi kukuruzni labirint s barem još jednim psom.' },
+  { id: 'labirint_brzo', icon: '⏱️', name: 'Brži od vjetra', desc: 'Prođi cijeli kukuruzni labirint za manje od 5 minuta.' },
   { id: 'trojac', icon: '🏅', name: 'Brodski trojac', desc: 'Osvoji barem srebro u trčanju, skoku i plivanju.' },
   { id: 'copor', icon: '🐕‍🦺', name: 'Čopor', desc: 'Igraj u isto vrijeme s barem još jednim psom.' },
   { id: 'istrazivac', icon: '🗺️', name: 'Istraživač Broda', desc: 'Posjeti svih 10 zona grada.' },
@@ -621,6 +624,7 @@ export const ITEMS = {
   charm_horseshoe: { id: 'charm_horseshoe', slot: 'charm', rarity: 'rare', name: 'Potkova sreće', icon: '🧲', desc: 'Spretnost +1. Skok +10%, brzina +5%. Nagrada zbirke „Ranč i nebo”.', attrs: { spretnost: 1 }, stats: { jump: 1.1, speed: 1.05 } },
   charm_truffle: { id: 'charm_truffle', slot: 'charm', rarity: 'epic', name: 'Tartufarski privjesak', icon: '🟤', desc: 'Njuh (osobina) +2. Njuh +25%, kopanje brže. Nagrada zbirke „Blago Vinogorja”.', attrs: { njuh: 2 }, stats: { sniff: 1.25 }, flags: ['fastdig'] },
   charm_katakombe: { id: 'charm_katakombe', slot: 'charm', rarity: 'epic', name: 'Ključ katakombi', icon: '🗝️', desc: 'Snaga +1, Pamet +1. Njuh +10%. Iz škrinje ispod Tvrđave.', attrs: { snaga: 1, pamet: 1 }, stats: { sniff: 1.1 } },
+  hat_kukuruz: { id: 'hat_kukuruz', slot: 'hat', rarity: 'epic', name: 'Kukuruzni šešir', icon: '🌽', desc: 'Njuh +1, Pamet +1. Njuh +10%, XP +5%. Iz srca kukuruznog labirinta.', attrs: { njuh: 1, pamet: 1 }, stats: { sniff: 1.1, xp: 1.05 } },
   collar_trojac: { id: 'collar_trojac', slot: 'collar', rarity: 'epic', name: 'Ogrlica trojca', icon: '🏅', desc: 'Spretnost +1, Izdržljivost +1. Brzina +6%, skok +8%, plivanje +12%. Za srebro u sve tri discipline.', attrs: { spretnost: 1, izdrzljivost: 1 }, stats: { speed: 1.06, jump: 1.08, swim: 1.12 } },
   charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve osobine +1. Sve +8%. Za psa koji je skupio sve četiri zbirke.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
 };
@@ -895,6 +899,7 @@ export const RAMARIN_ZONES = [
   { id: 'ramarin_sport', name: 'Sportski tereni', rect: [18, -24, 62, 16], color: '#3f7d6e' },
   { id: 'ramarin_restoran', name: 'Restoran i hotel', rect: [-48, -12, 4, 26], color: '#b08a5a' },
   { id: 'ramarin_ulaz', name: 'Ulaz u Ramarin', rect: [-74, 48, -30, 88], color: '#c8b58c' },
+  { id: 'ramarin_kukuruz', name: 'Kukuruzište', rect: [-100, -28, -66, 10], color: '#b5a54a' },
   { id: 'ramarin', name: 'Ranč Ramarin', rect: [-110, -100, 310, 120], color: '#6d8a3c' },
 ];
 
@@ -1215,6 +1220,7 @@ export const FAST_TRAVEL = [
   { id: 'ramarin_restoran', region: 'ramarin', zone: 'ramarin_restoran', name: 'Restoran i hotel', icon: '🍽️', x: -22, z: 15, ry: Math.PI },
   { id: 'vino_ulaz', region: 'vinogorje', zone: 'vino_ulaz', name: 'Ulaz u Vinogorje', icon: '🚜', x: 0, z: 60, ry: Math.PI },
   { id: 'kat_ulaz', region: 'katakombe', zone: 'kat_ulaz', name: 'Ulaz u katakombe', icon: '🏺', x: 0, z: 17, ry: Math.PI },
+  { id: 'lab_ulaz', region: 'labirint', zone: 'lab_ulaz', name: 'Ulaz u labirint', icon: '🌽', x: 0, z: 42, ry: Math.PI },
   { id: 'vino_klijet', region: 'vinogorje', zone: 'vino_klijet', name: 'Stara klijet', icon: '🍇', x: -10, z: 32, ry: Math.PI },
   { id: 'vino_suma', region: 'vinogorje', zone: 'vino_suma', name: 'Hrastova šuma', icon: '🌳', x: -36, z: -4, ry: 0 },
   { id: 'ramarin_staje', region: 'ramarin', zone: 'ramarin_staje', name: 'Staje i paddock', icon: '🐴', x: -20, z: -32, ry: Math.PI },
@@ -1223,10 +1229,11 @@ export const FAST_TRAVEL = [
 
 export const REGION_INFO = {
   brod: { name: 'Slavonski Brod', short: 'Brod', icon: '🏙️', lockHint: '' },
-  poloj: { name: 'Poloj', short: 'Poloj', icon: '⛵', lockHint: 'Dovrši „Brodsku noć” i ukrcaj se kod kapetana Šime.' },
+  poloj: { name: 'Poloj', short: 'Poloj', icon: '⛵', lockHint: 'Dovrši „Brod dolazi” kod djeda Luke i ukrcaj se kod kapetana Šime.' },
   ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
   vinogorje: { name: 'Brodsko vinogorje', short: 'Vinogorje', icon: '🍇', lockHint: 'Traktorist Đuro na sjevernoj ulici u Brodu vozi gore.' },
   katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
+  labirint: { name: 'Kukuruzni labirint', short: 'Labirint', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
 };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
@@ -1654,7 +1661,7 @@ export const KATAKOMBE_NPCS = [
       'Nema tu čudovišta, samo ploče, sanduci, urne koje mirišu i kanal s jakom strujom. I na kraju škrinja.',
       'Sam možeš proći ako je tvoj pas jak, spretan i pametan. S prijateljem je lakše: dva psa vide više od jednog.',
     ],
-    thanks: ['Otvorio si škrinju Tvrđave! Ovo ću upisati u knjigu Broda.', 'Ključ je tvoj. Katakombe se svaki dan malo promijene, pa navrati opet.'],
+    thanks: ['{Otvorio|Otvorila} si škrinju Tvrđave! Ovo ću upisati u knjigu Broda.', 'Ključ je tvoj. Katakombe se svaki dan malo promijene, pa navrati opet.'],
     busy: ['Stube dolje su iza mene. Pazi na ploče, sanduke i struju.'],
     lockedLines: ['Stube dolje su strme, a mehanizmi stari. Prvo pomogni čuvaru Ivanu s ključevima Tvrđave i dođi kad budeš razina 4.'],
   },
@@ -1812,8 +1819,78 @@ export const CHALLENGE_QUESTS = [
   },
 ];
 
-export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS];
-export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS];
+// ------------------------------------------------------------------ KUKURUZNI LABIRINT (Ramarin, co-op, bez borbe)
+// Labirint se mijenja svaki dan (isti za sve igrače). Kroz kukuruz vodi njuh (F) ili pas na
+// vidikovcu, na Gumnu trebaju dvije ploče (dva psa ili bala sijena), a strašila pjevaju
+// melodiju koju psi ponove lavežom. U srcu je zlatni klip.
+export const LABIRINT_SPAWN = { x: 0, z: 42, ry: Math.PI };
+export const LABIRINT_ZONES = [
+  { id: 'lab_ulaz', name: 'Ulaz u labirint', rect: [-26, 29, 26, 54], color: '#b9a46a' },
+  { id: 'lab_kukuruz', name: 'Kukuruz', rect: [-22, -3.5, 22, 29], color: '#8aa04a' },
+  { id: 'lab_gumno', name: 'Gumno', rect: [-22, -18, 22, -3.5], color: '#c8a45c' },
+  { id: 'lab_strasila', name: 'Pjevajuća strašila', rect: [-22, -34, 22, -18], color: '#a89a5a' },
+  { id: 'lab_klip', name: 'Zlatni klip', rect: [-22, -56, 22, -34], color: '#d9b84a' },
+  { id: 'labirint', name: 'Kukuruzni labirint', rect: [-120, -120, 120, 120], color: '#8aa04a' },
+];
+export const LABIRINT_RULES = {
+  sniffCells: 3, // koliko polja naprijed pokaže njuh; +1 za svaka 2 boda Njuha iznad 4
+  pametHint: 7, // od ove Pameti strašila pokažu i brojeve
+  baleSnaga: 7, // od ove Snage bala ide punom brzinom (slabiji pas gura sporije, nikad ne zapne)
+  coopBonus: 0.25,
+  fastSeconds: 300,
+  firstReward: { bones: 380, xp: 420, item: 'hat_kukuruz' },
+  dailyReward: { bones: 140, xp: 160 },
+};
+export const LABIRINT_NPCS = [
+  {
+    id: 'kata', name: 'Ratarica Kata', role: 'čuva kukuruzni labirint', kind: 'human', emoji: '🌽',
+    x: -75.5, z: -2.5, ry: -Math.PI / 2, region: 'ramarin', travel: 'labirint', quest: 'labirint',
+    look: { shirt: 0xd9a03f, pants: 0x4a5a3a, skin: 0xe2b48f, hair: 0x5a3a22, hat: 0xe8d08a },
+    idle: ['Kukuruz je ove godine viši od konja. Savršen za labirint!', 'Svako jutro premjestim bale i otvorim druge prolaze. Nitko ne zna put napamet.'],
+    intro: [
+      'Pas! Posadila sam labirint od kukuruza, a u sredini sam sakrila zlatni klip.',
+      'Nema tu ničeg strašnog: njuh te vodi kroz kukuruz, s vidikovca se vidi pravi put, a strašila samo pjevaju.',
+      'Na Gumnu trebaš pritisnuti dvije ploče odjednom. Dva psa to lako, a sam možeš gurnuti balu sijena.',
+      'Labirint je svaki dan drukčiji. Dovedi prijatelja, zajedno je zabavnije!',
+    ],
+    thanks: ['Zlatni klip! {Našao|Našla} si ga! Upisujem te na ploču pobjednika.', 'Šešir je tvoj. Sutra će kukuruz pokazati neke nove putove.'],
+    busy: ['Vrata labirinta su iza mene. Sretno u kukuruzu!'],
+    lockedLines: ['Labirint je velik i lako se izgubiti. Dođi kad budeš razina 6, pa ćemo zajedno pronaći zlatni klip.'],
+  },
+  {
+    id: 'kata_lab', name: 'Ratarica Kata', role: 'čeka na ulazu', kind: 'human', emoji: '🌽',
+    x: -5.5, z: 44.5, ry: Math.PI / 2, region: 'labirint', travel: 'ramarin',
+    look: { shirt: 0xd9a03f, pants: 0x4a5a3a, skin: 0xe2b48f, hair: 0x5a3a22, hat: 0xe8d08a },
+    idle: [
+      'Izgubio se? Pritisni F: njuh pokaže nekoliko polja pravog puta. Što bolji Njuh, to dalje vidiš.',
+      'Pas na vidikovcu vidi cijeli labirint. Dok stoji gore, suncokreti svijetle na pravom putu za sve pse.',
+      'Gumno: obje ploče moraju biti pritisnute. Sam? Gurni balu sijena na jednu. Jači pas je gura brže.',
+      'Strašila pjevaju kad pozvoniš zvonom. Zalaj (B) kod svakog strašila istim redom. Pametan pas vidi i brojeve.',
+      'Sa zlatnog klipa vodi prečac natrag do mene.',
+    ],
+    busy: ['Kukuruz je visok, ali put uvijek postoji.'],
+  },
+];
+export const LABIRINT_QUESTS = [
+  {
+    id: 'labirint', region: 'ramarin', title: 'Kukuruzni labirint', giver: 'kata', coop: true, soloOk: true,
+    require: { level: 6, anyFlag: ['visitedRamarin'] },
+    text: 'Ratarica Kata je posadila labirint od kukuruza koji se mijenja svaki dan. U sredini je zlatni klip. Bez borbe: njuh, vidikovac, bala sijena i strašila koja pjevaju.',
+    steps: [
+      { type: 'flag', title: 'Uđi u labirint (vrata kod Kate)', flag: 'lab_usao', region: 'ramarin', x: -78.5, z: -6 },
+      { type: 'flag', title: 'Pronađi put kroz kukuruz (F ili vidikovac)', flag: 'lab_kroz', region: 'labirint', x: 0, z: -5 },
+      { type: 'flag', title: 'Otvori vrata Gumna (dvije ploče)', flag: 'lab_g1', region: 'labirint', x: 0, z: -11 },
+      { type: 'flag', title: 'Ponovi pjesmu strašila (zvono, pa B)', flag: 'lab_g2', region: 'labirint', x: 0, z: -26 },
+      { type: 'flag', title: 'Uzmi zlatni klip', flag: 'lab_klip', region: 'labirint', x: 0, z: -46 },
+      { type: 'talk', title: 'Javi se Kati na ulazu', npc: 'kata_lab' },
+    ],
+    reward: { bones: 300, xp: 380, skillPoint: 1 },
+    done: 'Kata je upisala tvoje ime na ploču pobjednika labirinta. Sutra je labirint opet drukčiji!',
+  },
+];
+
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS];
+export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS];
 
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));

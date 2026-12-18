@@ -184,6 +184,7 @@ Umjesto borbe pas otkriva svijet nosom i šapama:
 - **Zbirke** (torba, I): Stari Brod, Savsko blago, Ranč i Vinogorje, po šest komada. Puna zbirka daje privjesak, a sve četiri zvjezdani privjesak.
 - **Izgubljeno-nađeno**: svaki dan ljudi izgube tri stvari (iste za sve igrače). Nanjuši ih, odnesi vlasniku (oznaka **?**) i dobij kosti i XP.
 - Vještine **Kopač → Tragač → Arheolog → Legenda Broda** brže kopaju, vide rupe izdaleka i donose rjeđe stvari.
+- **Njuška (F) vodi pravim putem**: trag šapa i strelica idu oko zgrada, kroz vrata ograda i preko mosta (mreža puteva u `pathfind.js`). Kad u blizini nema ništa za tebe, njuška kaže u kojoj regiji te čekaju questovi.
 
 ## Dnevni zadaci
 
@@ -240,6 +241,14 @@ Od razine 4, nakon questa „Ključevi Tvrđave”: **Arheologinja Iva** u dvori
 
 Sanduci, vrata, urne i most dijele se između svih igrača u tamnici. Kamen za vraćanje u svakoj dvorani vrati sanduke na početak ako zapnu.
 
+### 6. Kukuruzni labirint (Ramarin, co-op, bez borbe)
+Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint koji svaki dan izraste drukčije (isti za sve igrače tog dana).
+
+1. **Labirint:** zidovi kukuruza viši od psa. **F** pokaže nekoliko sljedećih polja puta (više s boljim **Njuhom**). S **vidikovca** (rampa desno od ulaza) kamera se digne iznad polja, a suncokreti na pravom putu zasvijetle za sve pse u labirintu, pa jedan pas može voditi ostale.
+2. **Gumno:** dvije ploče moraju biti pritisnute istodobno. Dva psa, ili pas i bala sijena koju pas gura (brže sa **Snagom**, a još brže kad gura više pasa).
+3. **Pjevajuća strašila:** pozvoni zvonom, zapamti redoslijed šešira i zalaj (**B**) kod strašila istim redom. S **Pameti 7** iznad šešira pišu brojevi. Psi mogu lajati naizmjence.
+4. **Zlatni klip:** nagrada za sve pse u sobi (+25 % po dodatnom psu), prvi put epski **Kukuruzni šešir**, poslije dnevna nagrada. Prečac vodi natrag do ulaza.
+
 ### Izazovi s medaljama (Brod, od razine 3)
 **Trenerica Ana** na livadi (pokraj Tornja spretnosti) mjeri vrijeme u tri discipline. Obični pas ne stigne ni do bronce: treba mu bolja osobina, oprema, vještina ili poslastica. Uđi u svijetleći startni krug i pritisni **E**. Vrijeme kreće čim izađeš iz kruga.
 
@@ -292,6 +301,8 @@ Brodske-Sape/
       ├─ ramarin.js        Ramarin: restoran, jezero, staje, arena, pista
       ├─ vinogorje.js      Brodsko vinogorje: vinograd, klijet, kokošinjac, šuma, vidikovac
       ├─ explore.js        rupe s blagom, zbirke, izgubljeno-nađeno
+      ├─ dungeon.js / maze.js   Katakombe Tvrđave i Kukuruzni labirint (co-op zagonetke)
+      ├─ pathfind.js       mreža puteva za njušku (A* oko zidova, kroz vrata)
       ├─ fences.js / golf.js / flock.js   ograde s vratima, pas-golf, stado (kokoši)
       ├─ ambient.js        trava na vjetru, leptiri, pelud
       ├─ models.js         psi, konji, koze, bikeri, avioni, oprema

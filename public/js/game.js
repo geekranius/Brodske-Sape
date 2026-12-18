@@ -7,7 +7,7 @@ import {
   RAMARIN_HORSES, RAMARIN_GOATS, RAMARIN_GOAT_PEN, SPORTS, SPORTS_FIELD, TRAVEL,
   FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, EMOTES, MRVICA_DOG, BUNDAS_DOG,
   VINOGORJE_ZONES, VINOGORJE_BONES, VINOGORJE_SPAWN, VINOGORJE_CHICKENS, VINOGORJE_PEN,
-  KATAKOMBE_ZONES, KATAKOMBE_SPAWN,
+  KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
@@ -25,6 +25,7 @@ import { Ambient } from './ambient.js';
 import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
+import { Maze } from './maze.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -33,10 +34,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint' };
 const FAST_TRAVEL_COOLDOWN = 4;
 
 function defaultProgress() {
@@ -512,6 +513,13 @@ export class Game {
       this.trackerProviders.push(() => this.dungeon.trackerItem());
       if (this.region === 'katakombe') this.dungeon.onEnter();
     }
+    // kukuruzni labirint na Ramarinu (novi svaki dan, co-op bez borbe)
+    if (this.worlds.labirint) {
+      this.maze = new Maze(this);
+      this.interactionProviders.push(() => this.maze.interactions());
+      this.trackerProviders.push(() => this.maze.trackerItem());
+      if (this.region === 'labirint') this.maze.onEnter();
+    }
     // izazovi s medaljama (trk, toranj, Sava)
     if (this.worlds.brod?.challengeProps) {
       this.challenges = new Challenges(this);
@@ -735,6 +743,7 @@ export class Game {
     if (this.sniffTrail) this.scene.remove(this.sniffTrail);
     if (this.pet) this.scene.remove(this.pet.mesh);
     this.dungeon?.dispose();
+    this.maze?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
   }
@@ -2181,6 +2190,21 @@ export class Game {
   openTravelDialogue(npc) {
     const target = npc.travel || (npc.id === 'kapetan' ? 'poloj' : 'brod');
     const self = this;
+    if (npc.id === 'kata' || npc.id === 'kata_lab') {
+      const into = npc.id === 'kata';
+      this.ui.openDialogue({
+        npc,
+        questTag: into ? 'LABIRINT' : 'IZLAZ',
+        lines: into
+          ? ['Kukuruz je visok, ali put uvijek postoji. Njuh (F) pokaže nekoliko polja, a s vidikovca se vidi sve.', 'Labirint je danas drukčiji nego jučer. Sretno!']
+          : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš li natrag na ranč?'],
+        options: [
+          { label: into ? 'Uđi u labirint 🌽' : 'Natrag na ranč 🐴', primary: true, action: () => { self.ui.closeDialogue(); into ? self.maze?.enterFromRamarin() : self.maze?.exitToRamarin(); } },
+          { label: into ? 'Kasnije' : 'Ostajem ovdje', action: () => self.ui.closeDialogue() },
+        ],
+      });
+      return;
+    }
     if (npc.id === 'iva' || npc.id === 'iva_kat') {
       const down = npc.id === 'iva';
       this.ui.openDialogue({
@@ -2265,6 +2289,7 @@ export class Game {
   switchRegion(region, opts = {}) {
     if (!this.worlds[region]) return;
     if (this.region === 'katakombe' && region !== 'katakombe') this.dungeon?.onLeave();
+    if (this.region === 'labirint' && region !== 'labirint') this.maze?.onLeave();
     this.vault = null;
     this.region = region;
     this.world = this.worlds[region];
@@ -2337,6 +2362,7 @@ export class Game {
       this.unlock('vinogradar');
     }
     if (region === 'katakombe') this.dungeon?.onEnter();
+    if (region === 'labirint') this.maze?.onEnter();
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -2351,13 +2377,14 @@ export class Game {
       ramarin: 'Konji su u paddocku, koze u toru, pista 08/26 na istoku, pas-golf kod terena.',
       vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na jugu.',
       katakombe: 'Pet dvorana bez borbe: ploče, sanduci, izbočina, urne mirisa i kanal. Lakše je u paru!',
+      labirint: 'Kukuruz viši od psa. Njuh (F) i vidikovac pokazuju put, a u srcu je zlatni klip.',
     };
     this.ui.toast({
-      icon: region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      icon: region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
       title: `{Dobrodošao|Dobrodošla} u ${names[region] || region}`,
       text: tips[region] || '',
     });
-    this.ui.addChat({ sys: true, text: `Stigao/la si u ${names[region] || region}.` });
+    this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
     this.saveSoon();
   }
 
@@ -3447,6 +3474,7 @@ export class Game {
     if (region === 'ramarin') return !!(f.ramarinUnlocked || f.visitedRamarin);
     if (region === 'vinogorje') return !!f.visitedVinogorje;
     if (region === 'katakombe') return !!f.kat_usao;
+    if (region === 'labirint') return !!f.lab_usao;
     return false;
   }
 
@@ -3490,6 +3518,11 @@ export class Game {
     if (!moved && !force) return;
     if (this.region === 'katakombe') {
       this.progress.lastPos = { region: 'katakombe', x: KATAKOMBE_SPAWN.x, y: 0, z: KATAKOMBE_SPAWN.z, ry: KATAKOMBE_SPAWN.ry, yaw: KATAKOMBE_SPAWN.ry + Math.PI, pitch: 0.26 };
+      return;
+    }
+    if (this.region === 'labirint') {
+      // labirint se mijenja svaki dan: povratak uvijek kreće s ulaza
+      this.progress.lastPos = { region: 'labirint', x: LABIRINT_SPAWN.x, y: 0, z: LABIRINT_SPAWN.z, ry: LABIRINT_SPAWN.ry, yaw: LABIRINT_SPAWN.ry + Math.PI, pitch: 0.26 };
       return;
     }
     this.progress.lastPos = {
@@ -3747,6 +3780,7 @@ export class Game {
     this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0xffce7a, 1.4, 0.55);
     this.progress.stats.barks = (this.progress.stats.barks || 0) + 1;
     this.dailyEvent('bark');
+    this.maze?.onBark();
     this.checkAchievements();
 
     // otjeraj sjene
@@ -3803,7 +3837,7 @@ export class Game {
 
   // Navigacijska mreža regije (gradi se jednom, kad zatreba). U katakombama nema prečaca.
   navFor(world) {
-    if (!world || world.mood === 'cave' || !world.colliders || !world.bounds) return null;
+    if (!world || world.mood === 'cave' || world.noNav || !world.colliders || !world.bounds) return null;
     if (!world._nav) {
       try {
         world._nav = new NavGrid(world);
@@ -3939,6 +3973,7 @@ export class Game {
     // rupe s blagom i izgubljene stvari u krugu
     const found = this.explore ? this.explore.onSniff() : { text: '' };
     this.dungeon?.onSniff();
+    if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
 
     // 1) odabrani quest ima prednost
@@ -4419,6 +4454,7 @@ export class Game {
     this.updateTraining(dt);
     this.updateCoop(dt);
     this.dungeon?.update(dt);
+    this.maze?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
@@ -4549,13 +4585,35 @@ export class Game {
     let cy = py + 1.9 + Math.sin(pitch) * d + ride;
     const camGround = this.world.groundHeight(cx, cz);
     cy = Math.max(cy, camGround + 0.7);
+    // pogled s vidikovca (labirint): kamera se glatko podigne iznad cijelog polja
+    const vista = this.maze?.vistaCam?.();
+    if (vista) this.vistaLast = vista;
+    this.vistaT = THREE.MathUtils.lerp(this.vistaT || 0, vista ? 1 : 0, 1 - Math.exp(-dt * 2.5));
+    if (this.vistaT < 0.01) this.vistaT = 0;
+    let lx = this.pos.x;
+    let ly = targetY;
+    let lz = this.pos.z;
+    let fx = cx;
+    let fy = cy;
+    let fz = cz;
+    if (this.vistaT > 0 && this.vistaLast) {
+      const v = this.vistaT;
+      const [vx, vy, vz] = this.vistaLast.pos;
+      const [tx, ty, tz] = this.vistaLast.look;
+      fx += (vx - fx) * v;
+      fy += (vy - fy) * v;
+      fz += (vz - fz) * v;
+      lx += (tx - lx) * v;
+      ly += (ty - ly) * v;
+      lz += (tz - lz) * v;
+    }
     if (this.snapCamera) {
       this.snapCamera = false;
-      this.camera.position.set(cx, cy, cz);
+      this.camera.position.set(fx, fy, fz);
     } else {
-      this.camera.position.lerp(new THREE.Vector3(cx, cy, cz), 1 - Math.exp(-dt * 12));
+      this.camera.position.lerp(new THREE.Vector3(fx, fy, fz), 1 - Math.exp(-dt * 12));
     }
-    this.camera.lookAt(this.pos.x, targetY, this.pos.z);
+    this.camera.lookAt(lx, ly, lz);
   }
 
   drawMinimap() {
