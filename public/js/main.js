@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPolojWorld } from './poloj.js';
 import { createRamarinWorld } from './ramarin.js';
+import { createVinogorjeWorld } from './vinogorje.js';
 import { shareMaterials } from './optimize.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
@@ -39,7 +40,9 @@ const polojWorld = createPolojWorld(scene);
 polojWorld.root.visible = false;
 const ramarinWorld = createRamarinWorld(scene);
 ramarinWorld.root.visible = false;
-for (const w of [world, polojWorld, ramarinWorld]) shareMaterials(w.root);
+const vinogorjeWorld = createVinogorjeWorld(scene);
+vinogorjeWorld.root.visible = false;
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits() {
@@ -189,7 +192,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld },
     ui,
     audio,
     net,
@@ -314,4 +317,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

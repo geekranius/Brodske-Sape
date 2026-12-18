@@ -3,15 +3,16 @@
 import { LEVELS, ALL_QUESTS, DOGS } from './content.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
-export const REGIONS = ['brod', 'poloj', 'ramarin'];
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
 const LIMITS = {
   brod: { minX: -125, maxX: 125, minZ: -125, maxZ: 160 },
   poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
   ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
+  vinogorje: { minX: -95, maxX: 95, minZ: -83, maxZ: 81 },
 };
-const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll'];
+const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
 
@@ -43,7 +44,7 @@ export function progressSummary(dogId, row) {
     achievements: d.achievements || [],
     skills: d.skills || {},
     equipped: d.equipped || {},
-    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin)),
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje)),
     lastRegion: d.lastPos?.region || 'brod',
     stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
   };

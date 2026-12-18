@@ -485,6 +485,14 @@ export const ACHIEVEMENTS = [
   { id: 'vrijedan', icon: '📅', name: 'Vrijedne šape', desc: 'Dovrši 10 dnevnih zadataka.' },
   { id: 'golfer', icon: '⛳', name: 'Pas-golfer', desc: 'Odigraj pas-golf na Ramarinu u paru ili bolje.' },
   { id: 'preskakac', icon: '🦘', name: 'Preskakač', desc: 'Preskoči 10 ograda ili živica.' },
+  { id: 'kopac', icon: '⛏️', name: 'Kopač', desc: 'Iskopaj 25 rupa s blagom.' },
+  { id: 'zbirka', icon: '🏺', name: 'Sakupljač', desc: 'Dovrši prvu zbirku.' },
+  { id: 'sve_zbirke', icon: '🌟', name: 'Čuvar blaga', desc: 'Dovrši sve četiri zbirke.' },
+  { id: 'dobri_pas', icon: '💝', name: 'Dobri pas', desc: 'Vrati vlasnicima 5 izgubljenih stvari.' },
+  { id: 'rijetko', icon: '💎', name: 'Sretna šapa', desc: 'Iskopaj rijedak ili epski predmet.' },
+  { id: 'vinogradar', icon: '🍇', name: 'Vinogradar', desc: 'Dođi u Brodsko vinogorje.' },
+  { id: 'kokosar', icon: '🐔', name: 'Kokošar', desc: 'Vrati svih pet kokoši u kokošinjac.' },
+  { id: 'kosara', icon: '🧺', name: 'Košara za azil', desc: 'Odnesi Stipinu košaru Vesni.' },
 ];
 
 export const BONES = [
@@ -590,6 +598,24 @@ export const ITEMS = {
   vest_azil: { id: 'vest_azil', slot: 'vest', name: 'Prsluk volontera', icon: '🧡', desc: 'Lavež +15%, brzina +5%. Nagrada iz azila — ne prodaje se.', stats: { bark: 1.15, speed: 1.05 } },
   collar_heart: { id: 'collar_heart', slot: 'collar', name: 'Ogrlica sa srcem', icon: '💛', desc: 'Njuh +20%, XP +10%. Mrvičin dar heroju azila.', stats: { sniff: 1.2, xp: 1.1 } },
   boots_hiking: { id: 'boots_hiking', slot: 'boots', name: 'Planinarske čizme', icon: '🥾', desc: 'Skok +20%. Drže te na zemlji.', stats: { jump: 1.2 }, price: 220 },
+  boots_vine: { id: 'boots_vine', slot: 'boots', rarity: 'epic', name: 'Čizmice vinogradara', icon: '🥾', desc: 'Brzina +8%, njuh +8%, blato te ne usporava. Stipin dar.', stats: { speed: 1.08, sniff: 1.08 }, flags: ['mud'] },
+  // nalazi iz svijeta (kopanje, zbirke) — ne prodaju se
+  hat_straw: { id: 'hat_straw', slot: 'hat', rarity: 'rare', name: 'Slamnati šešir', icon: '👒', desc: 'XP +10%, brzina +4%. Iskopan na ranču.', stats: { xp: 1.1, speed: 1.04 } },
+  charm_acorn: { id: 'charm_acorn', slot: 'charm', rarity: 'rare', name: 'Zlatni žir', icon: '🌰', desc: 'Njuh +12%, kopanje 25% brže.', stats: { sniff: 1.12 }, flags: ['fastdig'] },
+  charm_clover: { id: 'charm_clover', slot: 'charm', rarity: 'epic', name: 'Djetelina s četiri lista', icon: '🍀', desc: 'Dvostruka šansa za rijetke nalaze i dijelove zbirki.', stats: {}, flags: ['lucky'] },
+  charm_compass: { id: 'charm_compass', slot: 'charm', rarity: 'epic', name: 'Stari kompas', icon: '🧭', desc: 'Rupe s blagom vidiš izdaleka i na minimapi.', stats: {}, flags: ['dowsing'] },
+  charm_coin: { id: 'charm_coin', slot: 'charm', rarity: 'rare', name: 'Kovanica s Tvrđave', icon: '🪙', desc: 'Kosti +15%, XP +5%. Nagrada zbirke „Stari Brod”.', stats: { bones: 1.15, xp: 1.05 } },
+  charm_shell: { id: 'charm_shell', slot: 'charm', rarity: 'rare', name: 'Savska školjka', icon: '🐚', desc: 'Plivanje +30%, njuh +8%. Nagrada zbirke „Savsko blago”.', stats: { swim: 1.3, sniff: 1.08 } },
+  charm_horseshoe: { id: 'charm_horseshoe', slot: 'charm', rarity: 'rare', name: 'Potkova sreće', icon: '🧲', desc: 'Skok +10%, brzina +5%. Nagrada zbirke „Ranč i nebo”.', stats: { jump: 1.1, speed: 1.05 } },
+  charm_truffle: { id: 'charm_truffle', slot: 'charm', rarity: 'epic', name: 'Tartufarski privjesak', icon: '🟤', desc: 'Njuh +25%, kopanje brže. Nagrada zbirke „Blago Vinogorja”.', stats: { sniff: 1.25 }, flags: ['fastdig'] },
+  charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve +8%. Za psa koji je skupio sve četiri zbirke.', stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
+};
+
+export const RARITY = {
+  common: { name: 'obično', color: '#d9d2c3' },
+  rare: { name: 'rijetko', color: '#6cc0ff' },
+  epic: { name: 'epsko', color: '#cf8bff' },
+  legendary: { name: 'legendarno', color: '#ffb02e' },
 };
 
 export const EQUIP_SLOTS = [
@@ -598,6 +624,7 @@ export const EQUIP_SLOTS = [
   { id: 'hat', name: 'Kapa', icon: '🧢' },
   { id: 'glasses', name: 'Naočale', icon: '👓' },
   { id: 'boots', name: 'Cipelice', icon: '👟' },
+  { id: 'charm', name: 'Privjesak', icon: '🧿' },
 ];
 
 // ------------------------------------------------------------------ POSLASTICE
@@ -623,6 +650,12 @@ export const SKILLS = [
   { id: 'nocni', name: 'Noćni vid', icon: '🌙', max: 1, req: ['nos'], desc: 'Otkiva skrivene tragove u blizini.', tier: 3 },
   { id: 'miran', name: 'Miran hod', icon: '🍃', max: 1, req: ['brzina'], desc: 'Blato te ne usporava.', tier: 3 },
   { id: 'torba', name: 'Veća torba', icon: '🎒', max: 2, req: ['dresura'], desc: '+2 mjesta u torbici po razini.', tier: 4 },
+  { id: 'akrobat', name: 'Akrobat', icon: '🤸', max: 1, req: ['skok'], desc: 'Dvostruki skok: pritisni razmak još jednom u zraku.', tier: 2 },
+  { id: 'tragac', name: 'Tragač', icon: '🐾', max: 2, req: ['kopac'], desc: 'Kopanje 25% brže, rupe se vide 25% dalje (po razini).', tier: 3 },
+  { id: 'arheolog', name: 'Arheolog', icon: '🏺', max: 2, req: ['sreca', 'tragac'], desc: '+8% šanse za dio zbirke ili rijedak nalaz po razini.', tier: 4 },
+  { id: 'supernjuh', name: 'Supernjuh', icon: '👃', max: 1, req: ['nocni'], desc: 'Njuškanje (F) otkriva u dvostruko većem krugu.', tier: 4 },
+  { id: 'jahac', name: 'Jahač', icon: '🐎', max: 1, req: ['miran'], desc: 'Na konju si 15% brži.', tier: 4 },
+  { id: 'legenda', name: 'Legenda Broda', icon: '👑', max: 1, req: ['arheolog', 'torba'], desc: '+5% na sve: brzina, skok, njuh, lavež, XP i kosti.', tier: 5 },
 ];
 
 export const BAG = { base: 12, max: 32, upgrade: 4, prices: [150, 250, 400, 600, 900] };
@@ -1118,6 +1151,8 @@ export const DAILY_TASKS = [
   { id: 'plijen', icon: '🧰', title: 'Otvori škrinju ili nađi poslasticu', type: 'loot', goal: 1, reward: { bones: 45, xp: 40 } },
   { id: 'plivanje', icon: '🌊', title: 'Plivaj 45 sekundi', type: 'swim', goal: 45, reward: { bones: 45, xp: 45 } },
   { id: 'setnja', icon: '🐾', title: 'Prošetaj 800 m', type: 'walk', goal: 800, reward: { bones: 45, xp: 45 } },
+  { id: 'kopanje', icon: '⛏️', title: 'Iskopaj 4 rupe s blagom (F pa E)', type: 'dig', goal: 4, reward: { bones: 60, xp: 55 } },
+  { id: 'izgubljeno', icon: '💝', title: 'Vrati vlasniku izgubljenu stvar', type: 'lost', goal: 1, reward: { bones: 70, xp: 60 } },
 ];
 export const DAILY = { count: 3, streakBonus: 0.1, maxStreakBonus: 0.5 };
 
@@ -1150,6 +1185,9 @@ export const FAST_TRAVEL = [
   { id: 'poloj_mlin', region: 'poloj', zone: 'poloj_mlin', name: 'Stari mlin', icon: '🌾', x: -17, z: -54, ry: 0 },
   { id: 'ramarin_ulaz', region: 'ramarin', zone: 'ramarin_ulaz', name: 'Ulaz u Ramarin', icon: '🌾', x: -52, z: 66, ry: Math.PI },
   { id: 'ramarin_restoran', region: 'ramarin', zone: 'ramarin_restoran', name: 'Restoran i hotel', icon: '🍽️', x: -22, z: 15, ry: Math.PI },
+  { id: 'vino_ulaz', region: 'vinogorje', zone: 'vino_ulaz', name: 'Ulaz u Vinogorje', icon: '🚜', x: 0, z: 60, ry: Math.PI },
+  { id: 'vino_klijet', region: 'vinogorje', zone: 'vino_klijet', name: 'Stara klijet', icon: '🍇', x: -10, z: 32, ry: Math.PI },
+  { id: 'vino_suma', region: 'vinogorje', zone: 'vino_suma', name: 'Hrastova šuma', icon: '🌳', x: -36, z: -4, ry: 0 },
   { id: 'ramarin_staje', region: 'ramarin', zone: 'ramarin_staje', name: 'Staje i paddock', icon: '🐴', x: -20, z: -32, ry: Math.PI },
   { id: 'ramarin_hangar', region: 'ramarin', zone: 'ramarin_hangar', name: 'Hangar i pista', icon: '🛩️', x: 40, z: 52, ry: Math.PI / 2 },
 ];
@@ -1158,6 +1196,7 @@ export const REGION_INFO = {
   brod: { name: 'Slavonski Brod', short: 'Brod', icon: '🏙️', lockHint: '' },
   poloj: { name: 'Poloj', short: 'Poloj', icon: '⛵', lockHint: 'Dovrši „Brodsku noć” i ukrcaj se kod kapetana Šime.' },
   ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
+  vinogorje: { name: 'Brodsko vinogorje', short: 'Vinogorje', icon: '🍇', lockHint: 'Traktorist Đuro na sjevernoj ulici u Brodu vozi gore.' },
 };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
@@ -1370,11 +1409,279 @@ export const STORY_QUESTS = [
 ];
 
 // questovi i likovi svih regija
-export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS];
-export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS];
+// ------------------------------------------------------------------ VINOGORJE (nova regija sjeverno od Broda)
+export const VINOGORJE_SPAWN = { x: 0, z: 60, ry: Math.PI };
+
+export const VINOGORJE_ZONES = [
+  { id: 'vino_ulaz', name: 'Ulaz u Vinogorje', rect: [-16, 46, 16, 80], color: '#c8b58c' },
+  { id: 'vino_klijet', name: 'Stara klijet', rect: [-30, 8, -4, 34], color: '#b08a5a' },
+  { id: 'vino_kokosinjac', name: 'Kokošinjac', rect: [-62, 26, -34, 50], color: '#c9a061' },
+  { id: 'vino_vinograd', name: 'Vinograd', rect: [12, -44, 88, 38], color: '#6b8a3c' },
+  { id: 'vino_suma', name: 'Hrastova šuma', rect: [-92, -80, -34, 4], color: '#3f5f34' },
+  { id: 'vino_vidikovac', name: 'Vidikovac', rect: [-12, -76, 12, -46], color: '#8a7a5c' },
+  { id: 'vino_ribnjak', name: 'Ribnjak', rect: [32, -78, 66, -48], color: '#2f6f80' },
+  { id: 'vinogorje', name: 'Brodsko vinogorje', rect: [-120, -120, 120, 120], color: '#6d8a3c' },
+];
+
+export const VINOGORJE_BONES = [
+  [6, 50], [-10, 40], [-24, 2], [-46, 18], [-62, -20], [-80, -44], [-56, -70], [-20, -40],
+  [10, -30], [30, -8], [48, 22], [70, -14], [84, 30], [60, -48], [24, -70], [-6, -72],
+  [36, 40], [-70, 56], [-84, 10], [16, 20],
+];
+
+export const VINOGORJE_PEN = { x1: -58, z1: 30, x2: -40, z2: 44 };
+export const VINOGORJE_CHICKENS = [
+  { id: 'k1', name: 'Pepa', x: -28, z: 50, color: 0xf4efe6 },
+  { id: 'k2', name: 'Kokica', x: -22, z: 34, color: 0xb8743c },
+  { id: 'k3', name: 'Crna Mara', x: -46, z: 56, color: 0x2e2a28 },
+  { id: 'k4', name: 'Zlatka', x: -16, z: 46, color: 0xd9a441 },
+  { id: 'k5', name: 'Pjegica', x: -32, z: 22, color: 0xe6ddd0 },
+];
+
+export const VINOGORJE_NPCS = [
+  {
+    id: 'duro', name: 'Traktorist Đuro', role: 'vozi u Vinogorje', kind: 'human', emoji: '🚜',
+    x: 66, z: -31.5, ry: Math.PI, region: 'brod', travel: 'vinogorje',
+    look: { shirt: 0x3f6f9a, pants: 0x3a3428, skin: 0xd8a179, hair: 0x6b5a3f, hat: 0x2f5a3a },
+    idle: ['Traktor je star, ali vuče kao mlad.', 'Gore u Vinogorju zrak je drukčiji. Pas to odmah nanjuši.'],
+  },
+  {
+    id: 'duro_vino', name: 'Traktorist Đuro', role: 'vozi natrag u Brod', kind: 'human', emoji: '🚜',
+    x: 4.5, z: 55, ry: Math.PI, region: 'vinogorje', travel: 'brod', quest: 'vino_dobrodoslica',
+    look: { shirt: 0x3f6f9a, pants: 0x3a3428, skin: 0xd8a179, hair: 0x6b5a3f, hat: 0x2f5a3a },
+    idle: ['Kad budeš htio dolje u Brod, samo reci.', 'Tartufi, grožđe i kokoši — Vinogorje ima sve.'],
+    intro: [
+      'Dobrodošao u Brodsko vinogorje! Odavde se vidi cijeli Brod i Sava.',
+      'Gore žive tri dobra čovjeka koja trebaju pametnog psa: vinar Stipo, tartufarka Mara i teta Dragica s kokošima.',
+      'Upoznaj ih sve troje, pa se javi meni.',
+    ],
+    thanks: ['Vidiš da si im se svidio. Sad si naš, vinogorski pas.'],
+    busy: ['Stipo je kod klijeti, Mara na rubu šume, Dragica kod kokošinjca.'],
+  },
+  {
+    id: 'stipo', name: 'Vinar Stipo', role: 'čuva vinograd', kind: 'human', emoji: '🍇',
+    x: -12, z: 26, ry: 0.6, region: 'vinogorje',
+    look: { shirt: 0x8a3f4a, pants: 0x3a3428, skin: 0xc99064, hair: 0xd8d0c4, hat: 0x6b5a3f },
+    idle: ['Loza voli sunce, a čvorci vole moju lozu. Ne ide to zajedno.', 'Ova klijet je starija od mene. I od moga djeda.'],
+    thanks: ['Bravo! Takvog psa nije bilo u Vinogorju otkad pamtim.'],
+    busy: ['Ajde, ajde, posao čeka.'],
+  },
+  {
+    id: 'mara', name: 'Tartufarka Mara', role: 'traži tartufe', kind: 'human', emoji: '🍄',
+    x: -34, z: -8, ry: -0.6, region: 'vinogorje', quest: 'tartufi',
+    look: { shirt: 0x4f6b3a, pants: 0x3f3a44, skin: 0xdcae85, hair: 0x3a2a1e, apron: 0x8a6b45 },
+    idle: ['Najbolji tartufi rastu pod starim hrastovima.', 'Psi nanjuše tartuf na dva metra ispod zemlje. Ljudi ni na dva centimetra.'],
+    intro: [
+      'Pas! Baš te trebam. Moj stari Žućo više ne čuje dobro, a tartufi se ne traže sami.',
+      'Prati Žućin trag u hrastovu šumu, pa njuši. Gdje zemlja zamiriše na češnjak i med, tamo kopaj.',
+      'Donesi mi tri tartufa i naučit ću te tajni tartufara.',
+    ],
+    thanks: ['Tri tartufa! Ti imaš nos za ovo.', 'Evo, uzmi. I zapamti: najbolje rupe se opet napune nakon par minuta.'],
+    busy: ['Šuma je zapadno. Prati trag, pa njuši (F) i kopaj.'],
+  },
+  {
+    id: 'dragica', name: 'Teta Dragica', role: 'kokoši i jaja', kind: 'human', emoji: '🐔',
+    x: -35, z: 40, ry: -1.2, region: 'vinogorje', quest: 'kokosi',
+    look: { shirt: 0xc4553f, pants: 0x3f3a44, skin: 0xe0b48c, hair: 0x8a8580, apron: 0xf0e6d2 },
+    idle: ['Kokoši znaju kad je sedam sati. Bolje od budilice.', 'Ne laj previše, pa da ne prestanu nesti.'],
+    intro: [
+      'Joj, dobro da si došao! Vjetar je otvorio vrata i kokoši su se razbježale.',
+      'Pet ih je. Potjeraj ih natrag u kokošinjac — kroz vrata, s istočne strane ograde.',
+      'A usput su mi negdje u travi ostala tri jaja. Nanjuši ih (F), molim te.',
+    ],
+    thanks: ['Sve na broju! I jaja cijela!', 'Evo ti nešto za trud, zlato moje.'],
+    busy: ['Kokoši! Pa jaja! Pa k meni!'],
+  },
+];
+
+export const VINOGORJE_QUESTS = [
+  {
+    id: 'vino_dobrodoslica', region: 'vinogorje', title: 'Dobrodošao u Vinogorje', giver: 'duro_vino',
+    text: 'Đuro te dovezao u Brodsko vinogorje. Upoznaj Stipu, Maru i Dragicu.',
+    steps: [
+      { type: 'talkMany', title: 'Upoznaj ljude Vinogorja', targets: ['stipo', 'mara', 'dragica'], count: 3,
+        lines: {
+          stipo: ['Stipo, drago mi je. Ovo je moja klijet, a ono dolje moj vinograd.', 'Ako budeš imao vremena, imam ja posla za jednog lajavca.'],
+          mara: ['Mara. Tražim tartufe po šumi već trideset godina.', 'Vidim po nosu da si ti tragač. Javi se kad budeš spreman.'],
+          dragica: ['Dragica, a ovo su moje kokoši. Barem kad su na broju...', 'Vrati se do mene, trebat ću te.'],
+        } },
+      { type: 'talk', title: 'Javi se Đuri', npc: 'duro_vino' },
+    ],
+    reward: { bones: 120, xp: 110 },
+    done: 'Vinogorje te prihvatilo. Sad te čekaju tri posla: kokoši, tartufi i čvorci.',
+  },
+  {
+    id: 'kokosi', region: 'vinogorje', title: 'Kokoši u kokošinjac', giver: 'dragica',
+    require: { quest: 'vino_dobrodoslica' },
+    text: 'Pet kokoši se razbježalo. Potjeraj ih kroz vrata u ograđeni kokošinjac, pa nanjuši tri jaja u travi.',
+    steps: [
+      { type: 'flock', title: 'Potjeraj kokoši u kokošinjac', flock: 'kokosi', count: 5 },
+      { type: 'hiddenSpots', title: 'Nanjuši jaja u travi', spots: [
+        { x: -20, z: 56, label: 'jaje' }, { x: -62, z: 54, label: 'jaje' }, { x: -28, z: 8, label: 'jaje' },
+      ], count: 3 },
+      { type: 'talk', title: 'Donesi jaja Dragici', npc: 'dragica' },
+    ],
+    reward: { bones: 220, xp: 200, treat: 'kolacic', qty: 3 },
+    done: 'Kokoši su na broju, jaja u košari. Dragica ti je ispekla kolačiće.',
+  },
+  {
+    id: 'tartufi', region: 'vinogorje', title: 'Tajna tartufara', giver: 'mara',
+    require: { quest: 'vino_dobrodoslica' },
+    text: 'Mara traži tri tartufa. Prati trag starog Žuće u hrastovu šumu i kopaj gdje zamiriše.',
+    steps: [
+      { type: 'trail', title: 'Prati Žućin trag u šumu', label: 'Žućin trag', points: [
+        { x: -38, z: -12 }, { x: -44, z: -18 }, { x: -50, z: -22 }, { x: -56, z: -26 }, { x: -60, z: -32 }, { x: -63, z: -38 },
+      ], count: 6 },
+      { type: 'dig', title: 'Iskopaj tartufe', spots: [
+        { x: -66, z: -44, label: 'tartuf' }, { x: -74, z: -56, label: 'tartuf' }, { x: -54, z: -60, label: 'tartuf' },
+      ], count: 3 },
+      { type: 'talk', title: 'Donesi tartufe Mari', npc: 'mara' },
+    ],
+    reward: { bones: 260, xp: 240, skillPoint: 1 },
+    done: 'Mara ti je otkrila tajnu: rupe s blagom se pune same. Njuši (F) i kopaj (E) gdje god ideš.',
+  },
+  {
+    id: 'cvorci', region: 'vinogorje', title: 'Čvorci u vinogradu', giver: 'stipo',
+    require: { quest: 'vino_dobrodoslica' },
+    intro: [
+      'Vidiš ona crna jata nad lozom? Čvorci! Pojedu mi pola berbe.',
+      'Ne treba ih ozlijediti — samo zalaj (B) da odlete. Četiri jata su.',
+      'A ako nađeš grozdove koje su otkinuli, donesi mi ih.',
+    ],
+    text: 'Čvorci jedu Stipino grožđe. Lavežom (B) otjeraj četiri jata i pokupi otkinute grozdove.',
+    steps: [
+      { type: 'bark', title: 'Otjeraj čvorke lavežom', visual: 'birds', label: 'jato čvoraka', targets: [
+        { x: 30, z: -22 }, { x: 62, z: -36 }, { x: 40, z: 16 }, { x: 72, z: 22 },
+      ], count: 4 },
+      { type: 'spots', title: 'Pokupi otkinute grozdove', spots: [
+        { x: 34, z: -16 }, { x: 58, z: -9 }, { x: 46, z: 23 },
+      ].map((p) => ({ ...p, label: 'grozd' })), count: 3 },
+      { type: 'talk', title: 'Javi Stipi', npc: 'stipo' },
+    ],
+    reward: { bones: 240, xp: 220, treat: 'medenjak', qty: 2 },
+    done: 'Vinograd je miran, a Stipo kaže da je ovo najbolja berba u deset godina.',
+  },
+  {
+    id: 'vidikovac', region: 'vinogorje', title: 'Košara za azil', giver: 'stipo',
+    require: { allQuests: ['kokosi', 'tartufi', 'cvorci'] },
+    intro: [
+      'Pomogao si cijelom Vinogorju. Sad ti ja nešto pokažem.',
+      'Popni se na vidikovac na jugu, pa pogledaj prema Brodu. Vidi se i azil na Livadi.',
+      'Onda ti dam košaru — grožđe, jaja i tartufi za Vesnu i pse u azilu.',
+    ],
+    text: 'Popni se na vidikovac, pa odnesi Stipinu košaru Vesni u azil u Brodu.',
+    steps: [
+      { type: 'reach', title: 'Popni se na vidikovac', x: 0, z: -62, r: 3.6 },
+      { type: 'talk', title: 'Uzmi košaru od Stipe', npc: 'stipo',
+        lines: { stipo: ['Lijepo, a? Cijeli Brod na dlanu.', 'Evo košare. Grožđe, jaja i Marin tartuf. Neka Vesna proda tartuf i kupi hranu psima.'] } },
+      { type: 'talk', title: 'Odnesi košaru Vesni u azil', npc: 'vesna', region: 'brod',
+        lines: { vesna: ['Košara iz Vinogorja? Tartuf?! Ovo je pola mjeseca hrane za azil!', 'Ti stvarno povezuješ cijeli kraj. Hvala ti, od svih nas.'] } },
+    ],
+    reward: { bones: 420, xp: 380, skillPoint: 1, item: 'boots_vine' },
+    done: 'Azil ima hranu za mjesec dana, a Vinogorje novog prijatelja. Stipo ti šalje čizmice vinogradara.',
+  },
+];
+
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS];
+export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS];
 
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));
 export const ZONE_BY_ID = Object.fromEntries([...ZONES, ...POLOJ_ZONES, ...RAMARIN_ZONES].map((z) => [z.id, z]));
 
+// ------------------------------------------------------------------ ISTRAŽIVANJE: KOPANJE, ZBIRKE, IZGUBLJENO-NAĐENO
+// Umjesto borbe: pas njuši, kopa i nalazi. Rupe se pune ponovno nakon nekoliko minuta.
+export const DIG = {
+  respawnMs: 6 * 60 * 1000,
+  digTime: 1.3,
+  seeDist: 10,
+  sniffDist: 34,
+  sniffShow: 45,
+  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26 },
+  // poslastice koje se mogu iskopati, po regiji
+  treats: {
+    brod: ['kolacic', 'buhtla', 'medenjak'],
+    poloj: ['riblja', 'kolacic', 'suseno'],
+    ramarin: ['suseno', 'medenjak', 'buhtla'],
+    vinogorje: ['medenjak', 'zvjezdica', 'kolacic'],
+  },
+  // rijetki nalazi (oprema i privjesci) po regiji
+  rare: {
+    brod: ['charm_clover'],
+    poloj: ['charm_acorn'],
+    ramarin: ['hat_straw'],
+    vinogorje: ['charm_compass'],
+  },
+};
+
+export const COLLECTIONS = [
+  {
+    id: 'stari_brod', region: 'brod', name: 'Stari Brod', icon: '🏰', desc: 'Komadići prošlosti ispod gradskih ulica.',
+    items: [
+      { id: 'kovanica', name: 'Stara kovanica', icon: '🪙' },
+      { id: 'gumb', name: 'Gumb s uniforme', icon: '🔘' },
+      { id: 'kljuc', name: 'Ključ od Tvrđave', icon: '🗝️' },
+      { id: 'razglednica', name: 'Stara razglednica', icon: '🖼️' },
+      { id: 'salica', name: 'Porculanska šalica', icon: '☕' },
+      { id: 'vojnicic', name: 'Limeni vojničić', icon: '💂' },
+    ],
+    reward: { item: 'charm_coin', bones: 300, xp: 260 },
+  },
+  {
+    id: 'savsko_blago', region: 'poloj', name: 'Savsko blago', icon: '🌊', desc: 'Što je Sava donijela i zaboravila.',
+    items: [
+      { id: 'kamencic', name: 'Šareni kamenčić', icon: '🪨' },
+      { id: 'skoljka', name: 'Riječna školjka', icon: '🐚' },
+      { id: 'udica', name: 'Stara udica', icon: '🪝' },
+      { id: 'plovak', name: 'Crveni plovak', icon: '🎣' },
+      { id: 'boca', name: 'Boca s porukom', icon: '🍾' },
+      { id: 'fosil', name: 'Fosil puža', icon: '🐌' },
+    ],
+    reward: { item: 'charm_shell', bones: 300, xp: 260 },
+  },
+  {
+    id: 'ranc', region: 'ramarin', name: 'Ranč i nebo', icon: '🌾', desc: 'Sitnice konja, ljudi i aviona.',
+    items: [
+      { id: 'potkova', name: 'Stara potkova', icon: '🐴' },
+      { id: 'zvonce', name: 'Kravlje zvonce', icon: '🔔' },
+      { id: 'pero', name: 'Jastrebovo pero', icon: '🪶' },
+      { id: 'vijak', name: 'Vijak s aviona', icon: '🔩' },
+      { id: 'klip', name: 'Zlatni klip', icon: '🌽' },
+      { id: 'znacka', name: 'Šerifova značka', icon: '⭐' },
+    ],
+    reward: { item: 'charm_horseshoe', bones: 320, xp: 280 },
+  },
+  {
+    id: 'vinogorje', region: 'vinogorje', name: 'Blago Vinogorja', icon: '🍇', desc: 'Tartufi, žirovi i tajne starih klijeti.',
+    items: [
+      { id: 'crni_tartuf', name: 'Crni tartuf', icon: '🟤' },
+      { id: 'bijeli_tartuf', name: 'Bijeli tartuf', icon: '⚪' },
+      { id: 'zir', name: 'Hrastov žir', icon: '🌰' },
+      { id: 'grozd', name: 'Zlatni grozd', icon: '🍇' },
+      { id: 'kljuc_klijeti', name: 'Ključ stare klijeti', icon: '🔑' },
+      { id: 'pecat', name: 'Voštani pečat', icon: '🔴' },
+    ],
+    reward: { item: 'charm_truffle', bones: 340, xp: 300 },
+  },
+];
+export const COLLECTIONS_ALL_REWARD = { item: 'charm_star', bones: 800, xp: 600 };
+
+// Izgubljeno-nađeno: svaki dan su negdje izgubljene tri stvari. Nanjuši ih (F) i vrati vlasniku.
+export const LOST_ITEMS = [
+  { id: 'sal_ruza', owner: 'ruza', region: 'brod', name: 'Ružin šal', icon: '🧣', thanks: 'Moj šal! Vjetar mi ga je otpuhao s klupe. Hvala ti, dušo.' },
+  { id: 'naocale_stjepan', owner: 'stjepan', region: 'brod', name: 'Stjepanove naočale', icon: '👓', thanks: 'E, sad opet vidim novine. Bravo, njuško!' },
+  { id: 'udica_jozo', owner: 'jozo', region: 'brod', name: 'Jozina udica', icon: '🪝', thanks: 'Moja sretna udica! S njom sam ulovio soma od dvadeset kila. Ili petnaest.' },
+  { id: 'lopta_marko', owner: 'marko', region: 'brod', name: 'Markova lopta', icon: '⚽', thanks: 'Lopta! Idemo se igrati čim završim domaću zadaću!' },
+  { id: 'kapa_luka', owner: 'luka', region: 'brod', name: 'Lukina kapa', icon: '🧢', thanks: 'Kapa je bila u grmu? Svaka čast na njuhu.' },
+  { id: 'zvonce_vesna', owner: 'vesna', region: 'brod', name: 'Zvonce iz azila', icon: '🔔', thanks: 'Zvonce za hranjenje! Psi u azilu ti zahvaljuju.' },
+  { id: 'pletivo_jelka', owner: 'baka_jelka', region: 'poloj', name: 'Bakino klupko', icon: '🧶', thanks: 'Moje klupko! Mačka mi ga je odnijela, sigurna sam.' },
+  { id: 'kljuc_petar', owner: 'petar', region: 'poloj', name: 'Petrov ključ', icon: '🔑', thanks: 'Ključ od šupe! Već sam mislio razvaliti vrata.' },
+  { id: 'veslo_roko', owner: 'roko', region: 'poloj', name: 'Rokovo malo veslo', icon: '🛶', thanks: 'Bez vesla nema plovidbe. Hvala, mornaru!' },
+  { id: 'kompas_zoran', owner: 'zoran', region: 'poloj', name: 'Zoranov kompas', icon: '🧭', thanks: 'Sad opet znam gdje je sjever. I gdje je ručak.' },
+  { id: 'rukavica_rea', owner: 'rea', region: 'ramarin', name: 'Reina jahaća rukavica', icon: '🧤', thanks: 'Rukavica! Bez nje me uzde žuljaju. Hvala!' },
+  { id: 'frula_ivo', owner: 'ivo', region: 'ramarin', name: 'Ivina frula', icon: '🪈', thanks: 'Moja frula! Koze sad opet imaju glazbu.' },
+  { id: 'karta_luka', owner: 'luka_pilot', region: 'ramarin', name: 'Lukina zrakoplovna karta', icon: '🗺️', thanks: 'Karta za let! Pas navigator, to mi treba.' },
+  { id: 'kuhaca_anja', owner: 'anja', region: 'ramarin', name: 'Anjina kuhača', icon: '🥄', thanks: 'Kuhača! Večeras ti kuham nešto posebno.' },
+];
+export const LOST = { perDay: 3, reward: { bones: 70, xp: 70 } };

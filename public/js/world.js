@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ZONES, SPAWN } from './content.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 import { buildFence } from './fences.js';
+import { createTractor } from './models.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -328,7 +329,11 @@ export function createWorld(scene) {
     { x: 0, z: 72, w: 200, d: 20, kind: 'riva' }
   );
 
-  // ------------------------------------------------ nebo
+  // ------------------------------------------------ nebo (na razini scene: vidi se u svim regijama i prati kameru)
+  const skyGroup = new THREE.Group();
+  skyGroup.name = 'skyRig';
+  scene.add(skyGroup);
+  const skyUpdaters = [];
   const skyGeo = new THREE.SphereGeometry(420, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     uniforms: {
@@ -349,7 +354,9 @@ export function createWorld(scene) {
     depthWrite: false,
   });
   const sky = new THREE.Mesh(skyGeo, skyMat);
-  root.add(sky);
+  sky.frustumCulled = false;
+  sky.renderOrder = -10;
+  skyGroup.add(sky);
 
   // sunce
   const sunCanvas = document.createElement('canvas');
@@ -366,7 +373,7 @@ export function createWorld(scene) {
   const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false }));
   sun.scale.set(110, 110, 1);
   sun.position.set(180, 120, 240);
-  root.add(sun);
+  skyGroup.add(sun);
 
   // oblaci
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff1e0, transparent: true, opacity: 0.55, fog: false, depthWrite: false });
@@ -383,8 +390,8 @@ export function createWorld(scene) {
     const a = Math.random() * Math.PI * 2;
     const r = 180 + Math.random() * 160;
     g.position.set(Math.cos(a) * r, 75 + Math.random() * 50, Math.sin(a) * r + 40);
-    root.add(g);
-    updaters.push((dt) => {
+    skyGroup.add(g);
+    skyUpdaters.push((dt) => {
       g.position.x += dt * 1.2;
       if (g.position.x > 380) g.position.x = -380;
     });
@@ -411,6 +418,46 @@ export function createWorld(scene) {
   scene.add(dir);
   scene.add(dir.target);
   dir.target.position.set(0, 0, 20);
+
+  // Sjene prate igrača: manji okvir sjene = oštrije sjene, i to u svakoj regiji.
+  // Središte se poravnava na teksele mape sjena da sjene ne trepere dok pas hoda.
+  const SUN_OFF = new THREE.Vector3(70, 95, 60);
+  const SHADOW_HALF = 60;
+  cam.left = -SHADOW_HALF;
+  cam.right = SHADOW_HALF;
+  cam.top = SHADOW_HALF;
+  cam.bottom = -SHADOW_HALF;
+  cam.near = 20;
+  cam.far = 300;
+  cam.updateProjectionMatrix();
+  const lightFwd = SUN_OFF.clone().normalize().negate();
+  const lightRight = new THREE.Vector3().crossVectors(lightFwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const lightUp = new THREE.Vector3().crossVectors(lightRight, lightFwd).normalize();
+  const texel = (SHADOW_HALF * 2) / dir.shadow.mapSize.x;
+  const tmpC = new THREE.Vector3();
+  const skyRig = {
+    group: skyGroup,
+    sun: dir,
+    hemi,
+    setHorizon(color) {
+      skyMat.uniforms.bottomColor.value.set(color).lerp(new THREE.Color(0xffc78f), 0.35);
+    },
+    update(dt, camPos, focus) {
+      for (const u of skyUpdaters) u(dt);
+      skyGroup.position.set(camPos.x, 0, camPos.z);
+      // središte okvira sjene: malo ispred psa, u smjeru pogleda
+      tmpC.set(focus.x, 0, focus.z);
+      const r = tmpC.dot(lightRight);
+      const u = tmpC.dot(lightUp);
+      const f = tmpC.dot(lightFwd);
+      const rs = Math.round(r / texel) * texel;
+      const us = Math.round(u / texel) * texel;
+      tmpC.copy(lightRight).multiplyScalar(rs).addScaledVector(lightUp, us).addScaledVector(lightFwd, f);
+      dir.target.position.copy(tmpC);
+      dir.position.copy(tmpC).add(SUN_OFF);
+      dir.target.updateMatrixWorld();
+    },
+  };
 
   scene.fog = new THREE.Fog(0xf0c79c, 120, 360);
   scene.background = new THREE.Color(0x9fc0d6);
@@ -1375,10 +1422,19 @@ export function createWorld(scene) {
     }
   }
 
+  // Đurin traktor na sjevernoj ulici: vožnja u Vinogorje
+  const tractor = createTractor(0xc4402f);
+  tractor.position.set(70.5, 0, -30.2);
+  tractor.rotation.y = -Math.PI / 2;
+  root.add(tractor);
+  addCollider(70.5, -30.2, 3.6, 1.9, 0, 2.6);
+
   return attachPhysics({
     root,
     colliders,
     roads,
+    // popločano: tu pas ne kopa rupe
+    noDig: [{ x: 0, z: 11, w: 50, d: 38 }],
     waterY,
     bridge: BRIDGE,
     groundHeight,
@@ -1396,6 +1452,7 @@ export function createWorld(scene) {
     setShipVisible,
     ship: shipGroup,
     fog: { color: 0xf0c79c, near: 120, far: 360 },
+    skyRig,
     name: 'Brod',
   });
 }

@@ -1,9 +1,9 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO } from './content.js';
+import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 
 const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal'];
-const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES };
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
 function freeMouse() {
@@ -65,6 +65,7 @@ export class UI {
       equipSlots: $('equipSlots'),
       invGrid: $('invGrid'),
       invHint: $('invHint'),
+      collections: $('collections'),
       skillsModal: $('skillsModal'),
       skillPoints: $('skillPoints'),
       skillTree: $('skillTree'),
@@ -536,8 +537,9 @@ export class UI {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'invItem equip';
-      btn.innerHTML = `<span class="iiIcon">${item.icon}</span><div class="iiName">${item.name}</div>
-        <div class="iiDesc">${item.desc}</div><div class="iiTag">oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>`;
+      const rar = RARITY[item.rarity || 'common'];
+      btn.innerHTML = `<span class="iiIcon">${item.icon}</span><div class="iiName" style="color:${rar.color}">${item.name}</div>
+        <div class="iiDesc">${item.desc}</div><div class="iiTag">${item.rarity ? `${rar.name} · ` : ''}oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>`;
       btn.addEventListener('click', () => data.onAction('equip', id));
       this.el.invGrid.appendChild(btn);
     }
@@ -559,6 +561,31 @@ export class UI {
       this.el.invGrid.innerHTML = '<div class="invEmpty">Torba je prazna. Istraži svijet i otvori škrinje!</div>';
     }
     this.el.invHint.textContent = `Mjesta: ${data.bagUsed}/${data.bagCap} · Oprema se nosi, poslastice se jedu.`;
+    this.renderCollections(data.collections || []);
+  }
+
+  // Zbirke: dijelovi koje pas iskopa; potpuna zbirka daje privjesak
+  renderCollections(list) {
+    if (!this.el.collections) return;
+    if (!list.length) {
+      this.el.collections.innerHTML = '';
+      return;
+    }
+    this.el.collections.innerHTML = `<div class="panelTitle">Zbirke · kopaj rupe s blagom (F pa E)</div>
+      <div class="colGrid">${list
+        .map((c) => {
+          const n = c.have.length;
+          const items = c.items
+            .map((it) => (c.have.includes(it.id) ? `<span class="colItem got" title="${escapeHtml(it.name)}">${it.icon}</span>` : `<span class="colItem" title="Još nije pronađeno">?</span>`))
+            .join('');
+          const rw = c.rewardItem;
+          return `<div class="colCard ${c.done ? 'done' : ''}">
+            <div class="colHead"><span>${c.icon} ${escapeHtml(c.name)}</span><b>${n}/${c.items.length}</b></div>
+            <div class="colItems">${items}</div>
+            <div class="colReward">${c.done ? '✓ Nagrada preuzeta' : `Nagrada: ${rw ? `${rw.icon} ${escapeHtml(rw.name)}` : ''}`}</div>
+          </div>`;
+        })
+        .join('')}</div>`;
   }
 
   toggleSkills(data, force = false) {
@@ -574,7 +601,7 @@ export class UI {
   renderSkills(data) {
     this.el.skillPoints.textContent = data.points;
     this.el.skillTree.innerHTML = '';
-    for (let tier = 1; tier <= 4; tier++) {
+    for (let tier = 1; tier <= 5; tier++) {
       const nodes = SKILLS.filter((s) => s.tier === tier);
       if (!nodes.length) continue;
       const wrap = document.createElement('div');
@@ -849,7 +876,7 @@ export class UI {
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
-    for (const region of ['brod', 'poloj', 'ramarin']) {
+    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje']) {
       const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
       const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
       html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;
@@ -1001,6 +1028,7 @@ export function meetsRequire(quest, progress) {
     if (donePoloj < req.polojQuests) return false;
   }
   if (req.quest && progress.quests?.[req.quest]?.status !== 'done') return false;
+  if (req.allQuests && !req.allQuests.every((id) => progress.quests?.[id]?.status === 'done')) return false;
   if (req.anyFlag && !req.anyFlag.some((f) => progress.flags?.[f])) return false;
   return true;
 }

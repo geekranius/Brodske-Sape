@@ -176,6 +176,12 @@ export function drawMinimap(ctx, W, H, opts) {
     const [x, y] = toScreen(bn.x, bn.z);
     dot(ctx, x, y, 1.8, 'rgba(250,240,210,0.85)');
   }
+  // rupe s blagom (smeđe) i izgubljene stvari (zlatne) koje je pas nanjušio
+  for (const d of opts.digs || []) {
+    const [x, y] = toScreen(d.x, d.z);
+    if (d.kind === 'lost') dot(ctx, x, y, 3.4, '#ffd36b', '#5a3a10');
+    else dot(ctx, x, y, 2.6, '#b07a45', 'rgba(40,24,10,0.9)');
+  }
   for (const c of opts.chests || []) {
     if (c.opened) continue;
     const [x, y] = toScreen(c.x, c.z);

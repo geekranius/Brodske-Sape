@@ -123,10 +123,10 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **W A S D** | kretanje |
 | **Miš** | kamera (klik u scenu; **Esc** oslobađa miš) |
 | **Shift** | sprint |
-| **Space** | skok |
-| **E** | razgovor / pretraži / otvori škrinju / uzjaši ili sjaši konja |
-| **1–4** | odgovor u razgovoru (E = istaknuti odgovor) |
-| **F** | njuškaj: trag do sljedećeg cilja **questa koji pratiš** |
+| **Space** | skok: preskače niske ograde i živice (uz vještinu **Akrobat** i drugi skok u zraku) |
+| **E** | razgovor / pretraži / otvori škrinju / **kopaj** / pokupi izgubljenu stvar / uzjaši ili sjaši konja |
+| **1–9** | odgovor u razgovoru (E = istaknuti odgovor) |
+| **F** | njuškaj: trag do sljedećeg cilja **questa koji pratiš**, skrivene rupe s blagom i izgubljene stvari u blizini |
 | **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
 | **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
@@ -158,6 +158,14 @@ Pet poglavlja koja povezuju cijeli svijet. U oluji je iz **azila na Livadi** pob
 
 Na kraju te Mrvica bira za svog čovjeka i prati te kroz cijeli svijet (tipka **L**). Vide je i drugi igrači. Likovi s **plavim !** imaju novo poglavlje.
 
+## Istraživanje: kopanje, njuškanje, zbirke
+
+Umjesto borbe pas otkriva svijet nosom i šapama:
+- **Rupe s blagom**: u svakoj regiji 20-ak mjesta sa svježom zemljom. **F** ih otkriva i na većoj udaljenosti, **E** kopa. Unutra su kosti, poslastice, dijelovi zbirki, rijetka oprema i ponekad zlatna kost. Rupa se sama napuni za nekoliko minuta, pa se isplati obilaziti krajeve.
+- **Zbirke** (torba, I): Stari Brod, Savsko blago, Ranč i Vinogorje, po šest komada. Puna zbirka daje privjesak, a sve četiri zvjezdani privjesak.
+- **Izgubljeno-nađeno**: svaki dan ljudi izgube tri stvari (iste za sve igrače). Nanjuši ih, odnesi vlasniku (oznaka **?**) i dobij kosti i XP.
+- Vještine **Kopač → Tragač → Arheolog → Legenda Broda** brže kopaju, vide rupe izdaleka i donose rjeđe stvari.
+
 ## Dnevni zadaci
 
 Svaki dan tri zadatka (skupljanje kostiju, lavež, sprint, plivanje, igre, druženje s prijateljem…). Isti su za sve igrače pa ih prijatelji rade zajedno. Tko dovrši sva tri više dana zaredom, dobiva bonus niza (do +50 %).
@@ -180,7 +188,7 @@ Močvarno pristanište, selo, pet shop, blatna ravnica, vrbova šuma, mlin i tor
 
 Tu su i **trening/grind** (igre se mogu igrati iznova), pet shop s proširenjem torbe, zagonetke, skriveni kamenovi i jahanje konja u Ramarinu.
 
-### 3. Ranč Ramarin (6 questova)
+### 3. Ranč Ramarin (8 questova + pas-golf)
 Stvarni Ramarin nalazi se u Garčinu, na adresi Gardunska 18. U igri su prepoznatljivi dijelovi:
 - restoran, hotel i bungalovi,
 - jezero s vinarijom u brežuljku i pristaništem,
@@ -190,20 +198,27 @@ Stvarni Ramarin nalazi se u Garčinu, na adresi Gardunska 18. U igri su prepozna
 - **travnata pista 08/26**, dimenzije 685 × 30 m, nadmorska visina 85 m, frekvencija 123,500 MHz,
 - hangar, dva ultralaka aviona, vjetrokaz i gorivo.
 
-Questovi: sijeno za staje, koze u tor, jahanje kroz ranč, čišćenje piste, letački ispit i obilazak ranča.
+Questovi: sijeno za staje, koze u tor (kroz vrata tora), jahanje kroz ranč, čišćenje piste, letački ispit i obilazak ranča.
+
+**Pas-golf** kod sportskih terena: četiri staze, lopticu guraš njuškom. Brojiš udarce i pokušaš biti ispod para.
 
 **Bikerska kolona:** nakon dva polojska questa biker Dado vodi kolonu Harleya do Ramarina. Drži se uz motore — čekaju ako zaostaneš.
+
+### 4. Brodsko vinogorje (5 questova)
+Traktorist **Đuro** kod Tvrđave vozi te gore traktorom. Vinogradi, stara klijet s košnicama, kokošinjac s ograđenim dvorištem, hrastova šuma s tartufima, ribnjak i drveni vidikovac s kojeg se vidi cijeli Brod.
+
+Questovi: upoznaj vinogorce, **kokoši u kokošinjac** (natjeraj ih kroz vrata pa nanjuši jaja), **tajna tartufara** (trag u šumu i kopanje tartufa), **čvorci u vinogradu** (otjeraj jata lavežom) i **košara za azil** (vidikovac pa košara Vesni u Brod, nagrada: Čizmice vinogradara).
 
 ---
 
 ## Oprema, poslastice, skillovi
 
-- **17 predmeta** u 5 slotova: ogrlica, prsluk, kapa, naočale, cipelice. Trajni efekti, 3D prikaz na psu.
+- **27 predmeta** u 6 slotova: ogrlica, prsluk, kapa, naočale, cipelice i privjesak. Trajni efekti, 3D prikaz na psu. Boja imena pokazuje rijetkost: obična, rijetka, epska, legendarna.
 - **6 poslastica**: buffovi 5–30 min (brzina, njuh, skok, lavež, XP, sve). Spremaju se u torbu i jedu kasnije.
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
-- **11 skillova**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba.
+- **17 skillova u 5 razina**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba, Akrobat (dvostruki skok), Tragač, Arheolog, Supernjuh, Jahač i Legenda Broda.
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
-- **28 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
+- **38 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
 
@@ -232,6 +247,10 @@ Brodske-Sape/
       ├─ world.js          Slavonski Brod
       ├─ poloj.js          Poloj: selo, blato, šuma, mlin, toranj
       ├─ ramarin.js        Ramarin: restoran, jezero, staje, arena, pista
+      ├─ vinogorje.js      Brodsko vinogorje: vinograd, klijet, kokošinjac, šuma, vidikovac
+      ├─ explore.js        rupe s blagom, zbirke, izgubljeno-nađeno
+      ├─ fences.js / golf.js / flock.js   ograde s vratima, pas-golf, stado (kokoši)
+      ├─ ambient.js        trava na vjetru, leptiri, pelud
       ├─ models.js         psi, konji, koze, bikeri, avioni, oprema
       ├─ content.js        likovi, questovi, predmeti, postignuća, točke putovanja
       ├─ ui.js             HUD, dijalozi, torba, skillovi, shop, karta

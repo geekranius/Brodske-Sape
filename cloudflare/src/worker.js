@@ -7,7 +7,7 @@
 //  • /api/admin/igraci.csv  popis potvrđenih igrača za autora igre
 import { DurableObject } from 'cloudflare:workers';
 
-const VERZIJA = '1.3.0';
+const VERZIJA = '1.4.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -347,7 +347,7 @@ async function zajednica(req, env, url) {
       return json({ error: 'Neispravan zahtjev.' }, 400);
     }
     const n = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
-    const regije = (Array.isArray(b.regions) ? b.regions : []).filter((r) => ['brod', 'poloj', 'ramarin'].includes(r)).join(',');
+    const regije = (Array.isArray(b.regions) ? b.regions : []).filter((r) => ['brod', 'poloj', 'ramarin', 'vinogorje'].includes(r)).join(',');
     await env.DB.prepare(
       'UPDATE igraci SET razina = ?, razina_ime = ?, xp = ?, kosti = ?, questovi = ?, questovi_ukupno = ?, postignuca = ?, regije = ?, stvarni_km = ?, napredak_u = ? WHERE id = ?'
     )

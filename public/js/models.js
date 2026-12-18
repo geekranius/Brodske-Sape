@@ -80,6 +80,8 @@ const POSES = {
   howl: { rx: -0.72, y: -0.2, legs: { fl: 0.72, fr: 0.72, bl: -0.85, br: -0.85 }, head: -0.8 },
   lie: { rx: 0, y: -0.31, legs: { fl: -1.45, fr: -1.45, bl: -1.3, br: -1.3 }, head: 0.12 },
   roll: { rx: 0, y: -0.2, legs: { fl: -1.1, fr: -1.1, bl: -1.0, br: -1.0 }, head: 0.1, roll: true },
+  // kopanje: njuška dolje, prednje šape naizmjence grebu zemlju
+  dig: { rx: 0.3, y: -0.04, legs: { fl: -0.35, fr: -0.35, bl: 0.18, br: 0.18 }, head: 0.55, dig: true },
 };
 export const DOG_POSES = Object.keys(POSES);
 
@@ -331,7 +333,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
       const offset = running ? (key[0] === 'f' ? 0 : Math.PI * 0.6) + (key[1] === 'r' ? 0.35 : 0) : key === 'fl' || key === 'br' ? 0 : Math.PI;
       let v = Math.sin(phase + offset) * targetAmp;
       if (airborne) v = key[0] === 'f' ? -0.85 : 0.7;
-      if (P) v = P.legs[key] + (state.pose === 'paw' && key === 'fr' ? Math.sin(phase * 3) * 0.25 : 0);
+      if (P) v = P.legs[key] + (state.pose === 'paw' && key === 'fr' ? Math.sin(phase * 3) * 0.25 : 0) + (P.dig && key[0] === 'f' ? Math.sin(phase * 10 + (key === 'fl' ? 0 : Math.PI)) * 0.75 : 0);
       pivot.rotation.x += (v - pivot.rotation.x) * (P ? k : Math.min(1, dt * 16));
     }
     const bob = moving && !airborne ? Math.abs(Math.sin(phase)) * (running ? 0.06 : 0.028) : 0;
@@ -1005,6 +1007,36 @@ export function createItem(kind) {
       }
       break;
     }
+    case 'tartuf': {
+      // kvrgav tamni gomoljak
+      const tm = mat(0x3b2a20);
+      for (const [x, y, z, r] of [[0, 0, 0, 0.1], [0.06, 0.03, 0.02, 0.07], [-0.05, 0.02, -0.03, 0.065], [0.01, 0.07, -0.02, 0.06]]) {
+        const b = new THREE.Mesh(GEO.sphere, tm);
+        b.scale.setScalar(r);
+        b.position.set(x, y, z);
+        g.add(b);
+      }
+      break;
+    }
+    case 'grozd': {
+      const gm = mat(0x6b3f8a);
+      for (let i = 0; i < 9; i++) {
+        const b = new THREE.Mesh(GEO.sphere, gm);
+        b.scale.setScalar(0.045);
+        const row = Math.floor(i / 3);
+        b.position.set(((i % 3) - 1) * 0.05 * (1 - row * 0.25), 0.1 - row * 0.06, (i % 2) * 0.02);
+        g.add(b);
+      }
+      const leaf = box(0.12, 0.01, 0.1, mat(0x4f8a3f), 0, 0.16, 0);
+      g.add(leaf);
+      break;
+    }
+    case 'jaje': {
+      const egg = new THREE.Mesh(GEO.sphere, mat(0xf4ead8));
+      egg.scale.set(0.07, 0.095, 0.07);
+      g.add(egg);
+      break;
+    }
     default: {
       const orb = new THREE.Mesh(GEO.sphere, gold);
       orb.scale.setScalar(0.09);
@@ -1134,7 +1166,9 @@ const EQUIP_COLORS = {
   hat_fisher: 0x5c6f4a, hat_helmet: 0xd9a441, hat_cap: 0xc4553f,
   glasses_read: 0x2b2b2b, glasses_sun: 0x2a2a2a, glasses_magnify: 0x9bd6e8,
   boots_rubber: 0x2f6f4a, boots_sneakers: 0xf2f2f2, boots_hiking: 0x6b4a2f,
-  vest_azil: 0xe07a3f, collar_heart: 0xe8b93a,
+  vest_azil: 0xe07a3f, collar_heart: 0xe8b93a, hat_straw: 0xe3c77a,
+  charm_acorn: 0xd9a441, charm_clover: 0x5ec45e, charm_compass: 0x5fb8ff, charm_coin: 0xf2c14e,
+  charm_shell: 0xf4d6c8, charm_horseshoe: 0xb8b8c0, charm_truffle: 0x7a5236, charm_star: 0xffd84a,
 };
 
 export function updateDogEquipment(root, equipped = {}) {
@@ -1169,6 +1203,14 @@ export function updateDogEquipment(root, equipped = {}) {
     }
   }
 
+  if (equipped.charm) {
+    // privjesak visi ispod ogrlice i lagano svijetli
+    const color = EQUIP_COLORS[equipped.charm] || 0xffd36b;
+    const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat(color, { emissive: color, emissiveIntensity: 0.35 }));
+    charm.position.set(0, 0.56, 0.52);
+    p.equipBody.add(charm);
+  }
+
   if (equipped.vest) {
     const color = EQUIP_COLORS[equipped.vest] || 0x8a6b45;
     const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.62), mat(color));
@@ -1198,6 +1240,17 @@ export function updateDogEquipment(root, equipped = {}) {
       const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 12), mat(color));
       crown.position.set(0, 0.36, 0);
       p.equipHead.add(crown);
+    } else if (equipped.hat === 'hat_straw') {
+      // široki slamnati šešir s trakom
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 16), mat(color));
+      brim.position.set(0, 0.25, 0);
+      p.equipHead.add(brim);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.16, 14), mat(color));
+      crown.position.set(0, 0.34, 0);
+      p.equipHead.add(crown);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.04, 14), mat(0xc4553f));
+      band.position.set(0, 0.29, 0);
+      p.equipHead.add(band);
     } else if (equipped.hat === 'hat_helmet') {
       const helm = new THREE.Mesh(GEO.sphere, mat(color));
       helm.scale.set(0.26, 0.18, 0.26);
@@ -1605,6 +1658,135 @@ export function createDuck() {
     g.position.y = Math.sin(t * 3) * 0.03;
     g.rotation.z = Math.sin(t * 1.5) * 0.05;
   };
+  return g;
+}
+
+// ------------------------------------------------------------------ KOKOŠ, JATO ČVORAKA, TRAKTOR
+export function createChicken(look = {}) {
+  const g = new THREE.Group();
+  const feather = mat(look.color ?? 0xf4efe6);
+  const body = new THREE.Mesh(GEO.sphere, feather);
+  body.scale.set(0.22, 0.2, 0.28);
+  body.position.y = 0.3;
+  body.castShadow = true;
+  g.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 6), feather);
+  tail.rotation.x = -0.9;
+  tail.position.set(0, 0.42, -0.26);
+  g.add(tail);
+  const head = new THREE.Group();
+  head.position.set(0, 0.5, 0.2);
+  const skull = new THREE.Mesh(GEO.sphere, feather);
+  skull.scale.setScalar(0.12);
+  head.add(skull);
+  const comb = new THREE.Mesh(GEO.sphere, mat(0xd8392f));
+  comb.scale.set(0.035, 0.07, 0.09);
+  comb.position.set(0, 0.11, 0);
+  head.add(comb);
+  const wattle = new THREE.Mesh(GEO.sphere, mat(0xd8392f));
+  wattle.scale.set(0.03, 0.05, 0.03);
+  wattle.position.set(0, -0.07, 0.08);
+  head.add(wattle);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 5), mat(0xe8a33d));
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, -0.01, 0.13);
+  head.add(beak);
+  for (const x of [-0.06, 0.06]) {
+    const eye = new THREE.Mesh(GEO.eye, basicMat(0x1a1410));
+    eye.scale.setScalar(0.35);
+    eye.position.set(x, 0.03, 0.09);
+    head.add(eye);
+  }
+  g.add(head);
+  const legs = [];
+  for (const x of [-0.07, 0.07]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 4), mat(0xe8a33d));
+    leg.position.set(x, 0.1, 0.02);
+    g.add(leg);
+    legs.push(leg);
+  }
+  let peck = Math.random() * 10;
+  g.userData.update = (dt, t, moving = false) => {
+    peck += dt;
+    // kljuca zrno, a kad trči njiše se
+    const p = moving ? 0 : Math.max(0, Math.sin(peck * 2.4)) ** 6;
+    head.position.y = 0.5 - p * 0.18;
+    head.position.z = 0.2 + p * 0.08;
+    head.rotation.x = p * 0.9;
+    legs[0].rotation.x = moving ? Math.sin(t * 18) * 0.6 : 0;
+    legs[1].rotation.x = moving ? -Math.sin(t * 18) * 0.6 : 0;
+    body.rotation.z = moving ? Math.sin(t * 18) * 0.08 : 0;
+  };
+  return g;
+}
+
+export function createBirdFlock(n = 7) {
+  const root = new THREE.Group();
+  const m = mat(0x2a2a33);
+  const birds = [];
+  for (let i = 0; i < n; i++) {
+    const b = new THREE.Group();
+    const body = new THREE.Mesh(GEO.sphere, m);
+    body.scale.set(0.07, 0.06, 0.13);
+    b.add(body);
+    const wings = [];
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.01, 0.09), m);
+      w.position.set(sx * 0.11, 0, 0);
+      b.add(w);
+      wings.push(w);
+    }
+    b.userData = { wings, a: (i / n) * Math.PI * 2, r: 0.8 + Math.random() * 0.9, h: 1.3 + Math.random() * 1.2, sp: 1.4 + Math.random() * 0.8 };
+    root.add(b);
+    birds.push(b);
+  }
+  // sjena jata na tlu
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(1.3, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = 0.05;
+  root.add(shade);
+  root.userData.update = (dt, t) => {
+    for (const b of birds) {
+      const d = b.userData;
+      d.a += dt * d.sp;
+      b.position.set(Math.cos(d.a) * d.r, d.h + Math.sin(t * 3 + d.r * 5) * 0.2, Math.sin(d.a) * d.r);
+      b.rotation.y = -d.a;
+      const f = Math.sin(t * 22 + d.r * 10) * 0.7;
+      d.wings[0].rotation.z = f;
+      d.wings[1].rotation.z = -f;
+    }
+  };
+  return root;
+}
+
+export function createTractor(color = 0xc4402f) {
+  const g = new THREE.Group();
+  const paint = mat(color);
+  const dark = mat(0x2a2622);
+  const body = box(1.3, 0.8, 2.2, paint, 0, 1.0, 0.2);
+  body.castShadow = true;
+  g.add(body);
+  const hood = box(1.0, 0.6, 1.2, paint, 0, 1.0, 1.4);
+  hood.castShadow = true;
+  g.add(hood);
+  const cab = box(1.25, 1.1, 1.1, mat(0xf2efe8, { transparent: true, opacity: 0.55 }), 0, 1.95, -0.3);
+  g.add(cab);
+  const roof = box(1.4, 0.1, 1.3, paint, 0, 2.55, -0.3);
+  g.add(roof);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8), dark);
+  pipe.position.set(0.35, 1.7, 1.6);
+  g.add(pipe);
+  for (const [x, z, r, w] of [[-0.78, -0.55, 0.75, 0.4], [0.78, -0.55, 0.75, 0.4], [-0.62, 1.45, 0.42, 0.28], [0.62, 1.45, 0.42, 0.28]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 16), dark);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, r, z);
+    wheel.castShadow = true;
+    g.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, w + 0.02, 12), mat(0xe8c14e));
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(x, r, z);
+    g.add(hub);
+  }
   return g;
 }
 
