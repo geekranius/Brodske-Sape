@@ -1,9 +1,9 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES } from './content.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 
 const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal'];
-const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES };
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
 function freeMouse() {
@@ -1140,6 +1140,11 @@ export function meetsRequire(quest, progress) {
   if (req.quest && progress.quests?.[req.quest]?.status !== 'done') return false;
   if (req.allQuests && !req.allQuests.every((id) => progress.quests?.[id]?.status === 'done')) return false;
   if (req.anyFlag && !req.anyFlag.some((f) => progress.flags?.[f])) return false;
+  if (req.level) {
+    let lv = 0;
+    for (let i = 0; i < LEVELS.length; i++) if ((progress.xp || 0) >= LEVELS[i].xp) lv = i + 1;
+    if (lv < req.level) return false;
+  }
   return true;
 }
 

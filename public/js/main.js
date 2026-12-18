@@ -4,6 +4,7 @@ import { createWorld } from './world.js';
 import { createPolojWorld } from './poloj.js';
 import { createRamarinWorld } from './ramarin.js';
 import { createVinogorjeWorld } from './vinogorje.js';
+import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
 import { shareMaterials } from './optimize.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
@@ -44,7 +45,10 @@ const ramarinWorld = createRamarinWorld(scene);
 ramarinWorld.root.visible = false;
 const vinogorjeWorld = createVinogorjeWorld(scene);
 vinogorjeWorld.root.visible = false;
-for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld]) shareMaterials(w.root);
+const katakombeWorld = createKatakombeWorld(scene);
+katakombeWorld.root.visible = false;
+addFortEntrance(world);
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits() {
@@ -194,7 +198,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld },
     ui,
     audio,
     net,
@@ -325,4 +329,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

@@ -3,7 +3,7 @@
 import { LEVELS, ALL_QUESTS, DOGS } from './content.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
-export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje'];
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
 const LIMITS = {
@@ -11,7 +11,11 @@ const LIMITS = {
   poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
   ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
   vinogorje: { minX: -95, maxX: 95, minZ: -83, maxZ: 81 },
+  katakombe: { minX: -15, maxX: 15, minZ: -100, maxZ: 28 },
 };
+// zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
+const OBJ_MAX = 64;
+const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
@@ -44,7 +48,7 @@ export function progressSummary(dogId, row) {
     achievements: d.achievements || [],
     skills: d.skills || {},
     equipped: d.equipped || {},
-    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje)),
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao)),
     lastRegion: d.lastPos?.region || 'brod',
     stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
   };
@@ -67,6 +71,7 @@ export class GameHost {
     this.version = opts.version || '';
     this.clients = new Set();
     this.players = new Map();
+    this.objs = new Map(); // regija → Map(id → stanje)
     this.log = opts.log || (() => {});
     this.tickTimer = setInterval(() => this.tick(), 66); // 15 Hz
   }
@@ -134,6 +139,7 @@ export class GameHost {
     const p = this.players.get(client.id);
     if (p) {
       this.players.delete(client.id);
+      this.forgetEmptyRegion(p.region);
       this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
       this.broadcast({ t: 'sys', text: `${p.name} (${p.dogId}) je napustio/la igru.` });
       this.broadcastLobby();
@@ -172,7 +178,13 @@ export class GameHost {
         const y = Number(msg.y);
         const z = Number(msg.z);
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+        const prevRegion = p.region || 'brod';
         p.region = REGIONS.includes(msg.region) ? msg.region : 'brod';
+        if (p.region !== prevRegion) {
+          this.forgetEmptyRegion(prevRegion);
+          const objs = this.objs.get(p.region);
+          if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
+        }
         const L = LIMITS[p.region];
         p.x = Math.max(L.minX, Math.min(L.maxX, x));
         p.y = Math.max(-2, Math.min(40, y));
@@ -208,6 +220,26 @@ export class GameHost {
         this.opts.onSave?.(p.dogId);
         break;
       }
+      case 'obj': {
+        // zajednički objekt u regiji (sanduk, vrata, urna…): spremi i proslijedi psima u istoj regiji
+        const p = client.player;
+        if (!p || msg.region !== p.region || !OBJ_ID_RE.test(String(msg.id || ''))) return;
+        const s = msg.s == null ? null : msg.s;
+        if (s !== null && (typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300)) return;
+        let objs = this.objs.get(p.region);
+        if (!objs) this.objs.set(p.region, (objs = new Map()));
+        if (s === null) objs.delete(msg.id);
+        else {
+          if (!objs.has(msg.id) && objs.size >= OBJ_MAX) return;
+          objs.set(msg.id, s);
+        }
+        const out = { t: 'obj', region: p.region, id: msg.id, s, from: p.id };
+        for (const c of this.clients) {
+          if (c.closed || !c.player || c.id === client.id || c.player.region !== p.region) continue;
+          this.send(c, out);
+        }
+        break;
+      }
       case 'leave':
         this.disconnect(client);
         break;
@@ -215,6 +247,13 @@ export class GameHost {
         this.opts.onExtra?.(client, msg);
         break;
     }
+  }
+
+  // kad u regiji više nema nikoga, njezini objekti se vraćaju na početak
+  forgetEmptyRegion(region) {
+    if (!region || !this.objs.has(region)) return;
+    for (const p of this.players.values()) if (p.region === region) return;
+    this.objs.delete(region);
   }
 
   onJoin(client, msg, now) {

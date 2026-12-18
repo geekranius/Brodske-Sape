@@ -160,7 +160,7 @@ export function drawMinimap(ctx, W, H, opts) {
   ctx.beginPath();
   ctx.arc(cx, cy, Math.min(W, H) / 2 - 2, 0, Math.PI * 2);
   ctx.clip();
-  ctx.fillStyle = COLORS.grass;
+  ctx.fillStyle = world.map?.bg || COLORS.grass;
   ctx.fillRect(0, 0, W, H);
   drawWorldLayer(ctx, world, toScreen, scale);
 
@@ -324,7 +324,7 @@ export function drawFullMap(ctx, W, H, opts) {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = COLORS.grass;
+  ctx.fillStyle = world.map?.bg || COLORS.grass;
   poly(ctx, toScreen, [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]]);
   ctx.fill();
   drawWorldLayer(ctx, world, toScreen, scale);

@@ -7,6 +7,7 @@ import {
   RAMARIN_HORSES, RAMARIN_GOATS, RAMARIN_GOAT_PEN, SPORTS, SPORTS_FIELD, TRAVEL,
   FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, EMOTES, MRVICA_DOG, BUNDAS_DOG,
   VINOGORJE_ZONES, VINOGORJE_BONES, VINOGORJE_SPAWN, VINOGORJE_CHICKENS, VINOGORJE_PEN,
+  KATAKOMBE_ZONES, KATAKOMBE_SPAWN,
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
@@ -21,6 +22,7 @@ import { GolfGame } from './golf.js';
 import { Exploration } from './explore.js';
 import { Flock } from './flock.js';
 import { Ambient } from './ambient.js';
+import { Dungeon } from './dungeon.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -29,10 +31,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe' };
 const FAST_TRAVEL_COOLDOWN = 4;
 
 function defaultProgress() {
@@ -484,6 +486,13 @@ export class Game {
       this.ui.showLinkCode({ linked: false, unlinked: true });
     });
     if (rewards?.length) setTimeout(() => !this.disposed && this.applyRewards(rewards), 1500);
+    // co-op tamnica ispod Tvrđave (mehanizmi dijele svi psi u katakombama)
+    if (this.worlds.katakombe) {
+      this.dungeon = new Dungeon(this);
+      this.interactionProviders.push(() => this.dungeon.interactions());
+      this.trackerProviders.push(() => this.dungeon.trackerItem());
+      if (this.region === 'katakombe') this.dungeon.onEnter();
+    }
 
     this.lastStateSend = 0;
     this.lastHud = 0;
@@ -699,6 +708,8 @@ export class Game {
     this.net.saveProgress(this.progress);
     if (this.sniffArrow) this.scene.remove(this.sniffArrow);
     if (this.pet) this.scene.remove(this.pet.mesh);
+    this.dungeon?.dispose();
+    for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
   }
 
   // ------------------------------------------------------------ mreža
@@ -833,9 +844,11 @@ export class Game {
   applyFog() {
     const f = this.world.fog || { color: 0xf0c79c, near: 120, far: 360 };
     this.scene.fog = new THREE.Fog(f.color, f.near, f.far);
-    this.scene.background = new THREE.Color(f.color).lerp(new THREE.Color(0x8fb6cf), 0.35);
+    const cave = this.world.mood === 'cave';
+    this.scene.background = cave ? new THREE.Color(f.color) : new THREE.Color(f.color).lerp(new THREE.Color(0x8fb6cf), 0.35);
     // nebo je zajedničko svim regijama; horizont poprimi boju magle regije
     this.skyRig?.setHorizon(f.color);
+    this.skyRig?.setMood?.(cave ? 'cave' : 'day');
   }
 
   npcVisible(npc) {
@@ -2127,6 +2140,21 @@ export class Game {
   openTravelDialogue(npc) {
     const target = npc.travel || (npc.id === 'kapetan' ? 'poloj' : 'brod');
     const self = this;
+    if (npc.id === 'iva' || npc.id === 'iva_kat') {
+      const down = npc.id === 'iva';
+      this.ui.openDialogue({
+        npc,
+        questTag: down ? 'KATAKOMBE' : 'IZLAZ',
+        lines: down
+          ? ['Stube su strme, ali sigurne. Dolje nema čudovišta, samo stari mehanizmi.', 'Ako zapneš, kamen povratka vrati sanduke. A prijatelj uvijek pomaže.']
+          : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš li gore u Tvrđavu?'],
+        options: [
+          { label: down ? 'Siđi u katakombe 🕯️' : 'Natrag u Tvrđavu 🏰', primary: true, action: () => { self.ui.closeDialogue(); down ? self.dungeon?.enterFromFort() : self.dungeon?.exitToFort(); } },
+          { label: down ? 'Kasnije' : 'Ostajem dolje', action: () => self.ui.closeDialogue() },
+        ],
+      });
+      return;
+    }
     const toPoloj = target === 'poloj';
     const fromRamarin = npc.id === 'dado_ramarin';
     if (npc.id === 'duro' || npc.id === 'duro_vino') {
@@ -2195,6 +2223,7 @@ export class Game {
 
   switchRegion(region, opts = {}) {
     if (!this.worlds[region]) return;
+    if (this.region === 'katakombe' && region !== 'katakombe') this.dungeon?.onLeave();
     this.vault = null;
     this.region = region;
     this.world = this.worlds[region];
@@ -2266,6 +2295,7 @@ export class Game {
       this.progress.flags.visitedVinogorje = true;
       this.unlock('vinogradar');
     }
+    if (region === 'katakombe') this.dungeon?.onEnter();
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -2279,9 +2309,10 @@ export class Game {
       poloj: 'Pet shop je u selu, sportske igre kod Rudija, blato na istoku.',
       ramarin: 'Konji su u paddocku, koze u toru, pista 08/26 na istoku, pas-golf kod terena.',
       vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na jugu.',
+      katakombe: 'Pet dvorana bez borbe: ploče, sanduci, izbočina, urne mirisa i kanal. Lakše je u paru!',
     };
     this.ui.toast({
-      icon: region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      icon: region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
       title: `Dobrodošao u ${names[region] || region}`,
       text: tips[region] || '',
     });
@@ -3091,6 +3122,7 @@ export class Game {
     if (q.id === 'olimpijada' && st.sportsDone.length >= q.steps[0].count) {
       setTimeout(() => this.finishStep('olimpijada'), 300);
     }
+    if (q.steps[0]?.type === 'flag') setTimeout(() => !this.disposed && this.checkFlagSteps(), 300);
     this.refreshQuestVisuals();
     this.refreshNpcMarkers();
     this.updateTracker();
@@ -3284,10 +3316,26 @@ export class Game {
     this.progress.flags = this.progress.flags || {};
     if (this.progress.flags[flag]) return;
     this.progress.flags[flag] = true;
+    this.checkFlagSteps();
     if (flag === 'mrvicaFound') this.ui.toast({ icon: '🐶', title: 'Mrvica ide s tobom!', text: 'Štene te prati u stopu. Pazi da ne zaostane.' });
     if (flag === 'mrvicaPet') this.ui.toast({ icon: '🧡', title: 'Mrvica je tvoja ljubimica', text: 'Prati te kroz cijeli svijet. Tipka L je šalje na odmor i zove natrag.', kind: 'quest' });
     this.refreshNpcMarkers();
     this.updatePet(0, true);
+  }
+
+  // koraci tipa "flag": gotovi čim pas ima zastavicu (npr. prošao je dvoranu u katakombama)
+  checkFlagSteps() {
+    const f = this.progress.flags || {};
+    for (const q of ALL_QUESTS) {
+      const st = this.progress.quests[q.id];
+      if (!st || st.status !== 'active') continue;
+      const step = q.steps[st.step];
+      if (step?.type === 'flag' && f[step.flag]) {
+        this.finishStep(q.id);
+        return this.checkFlagSteps();
+      }
+    }
+    return null;
   }
 
   followTrail(o) {
@@ -3357,6 +3405,7 @@ export class Game {
     if (region === 'poloj') return !!(f.ship || f.visitedPoloj);
     if (region === 'ramarin') return !!(f.ramarinUnlocked || f.visitedRamarin);
     if (region === 'vinogorje') return !!f.visitedVinogorje;
+    if (region === 'katakombe') return !!f.kat_usao;
     return false;
   }
 
@@ -3398,6 +3447,10 @@ export class Game {
     const lp = this.progress.lastPos;
     const moved = !lp || lp.region !== this.region || Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) > 0.6 || Math.abs((lp.ry || 0) - this.ry) > 0.3;
     if (!moved && !force) return;
+    if (this.region === 'katakombe') {
+      this.progress.lastPos = { region: 'katakombe', x: KATAKOMBE_SPAWN.x, y: 0, z: KATAKOMBE_SPAWN.z, ry: KATAKOMBE_SPAWN.ry, yaw: KATAKOMBE_SPAWN.ry + Math.PI, pitch: 0.26 };
+      return;
+    }
     this.progress.lastPos = {
       region: this.region,
       x: Math.round(this.pos.x * 100) / 100,
@@ -3544,6 +3597,9 @@ export class Game {
       case 'reach':
       case 'coopCenter':
         t = { x: step.x, z: step.z, label: step.title };
+        break;
+      case 'flag':
+        t = step.x != null ? { x: step.x, z: step.z, label: step.title } : null;
         break;
       case 'coopPlates':
         t = near(step.plates.map((p) => ({ x: p.x, z: p.z, label: 'daska' })));
@@ -3710,6 +3766,7 @@ export class Game {
     this.refreshQuestVisuals();
     // rupe s blagom i izgubljene stvari u krugu
     const found = this.explore ? this.explore.onSniff() : { text: '' };
+    this.dungeon?.onSniff();
     const extra = found.text ? ` · ${found.text}` : '';
 
     // 1) odabrani quest ima prednost
@@ -3871,6 +3928,7 @@ export class Game {
       dx /= len;
       dz /= len;
     }
+    this.moveDir = moving ? { x: dx, z: dz } : null;
     let speed = (running ? 8.4 : 4.3) * stats.speed;
     if (this.mounted) speed = (running ? 11.5 : 7.6) * stats.speed * (stats.flags.has('rider') ? 1.15 : 1);
     if (this.swimming) speed = 2.4 * stats.swim;
@@ -4159,6 +4217,7 @@ export class Game {
     this.updateTreats();
     this.updateTraining(dt);
     this.updateCoop(dt);
+    this.dungeon?.update(dt);
 
     // ---- reach ciljevi i trag šapica
     for (const o of [...this.objectives]) {

@@ -225,6 +225,17 @@ Traktorist **Đuro** kod Tvrđave vozi te gore traktorom. Vinogradi, stara klije
 
 Questovi: upoznaj vinogorce, **kokoši u kokošinjac** (natjeraj ih kroz vrata pa nanjuši jaja), **tajna tartufara** (trag u šumu i kopanje tartufa), **čvorci u vinogradu** (otjeraj jata lavežom) i **košara za azil** (vidikovac pa košara Vesni u Brod, nagrada: Čizmice vinogradara).
 
+
+### 5. Katakombe Tvrđave (co-op tamnica, bez borbe)
+Od razine 4, nakon questa „Ključevi Tvrđave”: **Arheologinja Iva** u dvorištu Tvrđave pušta te niz stube ispod Tvrđave. Pet dvorana sa zagonetkama, za jednog ili više pasa (do 4 psa dobiju dodatak od 25 % po psu):
+
+1. **Dvorana ploča:** dvije ploče moraju biti pritisnute istodobno (pas + pas ili pas + sanduk).
+2. **Dvorana izbočine:** izbočina je previsoka za skok. Težak sanduk pogura pas sa **Snagom 8** ili dva psa zajedno.
+3. **Dvorana mirisa:** dotakni četiri urne pravim redom. Njuh (**Njuh 8** otkrije cijeli red) i natpis na zidu (**Pamet 7** pročita cijelu zagonetku) pomažu. Redoslijed se mijenja svaki dan.
+4. **Podzemni kanal:** most se spušta dok netko stoji na ploči, a poluga s druge strane ga zaključa za sve. Jak plivač (**Izdržljivost 8**) prepliva struju.
+5. **Riznica:** škrinja daje blago svim psima koji su unutra kad se otvori. Prvi put epski privjesak „Ključ katakombi”, poslije dnevna nagrada.
+
+Sanduci, vrata, urne i most dijele se između svih igrača u tamnici. Kamen za vraćanje u svakoj dvorani vrati sanduke na početak ako zapnu.
 ---
 
 ## Oprema, poslastice, skillovi

@@ -461,6 +461,9 @@ export const QUESTS = [
 
 export const ACHIEVEMENTS = [
   { id: 'prvi_korak', icon: '🐾', name: 'Prvi njuškic', desc: 'Dovrši svoj prvi quest.' },
+  { id: 'katakombe', icon: '🏺', name: 'Čuvar katakombi', desc: 'Otvori škrinju u Katakombama Tvrđave.' },
+  { id: 'katakombe_coop', icon: '🤝', name: 'Zajedno do blaga', desc: 'Otvori škrinju katakombi s barem još jednim psom.' },
+  { id: 'katakombe_sam', icon: '💪', name: 'Sam kroz tamu', desc: 'Prođi katakombe bez ikoga, samo svojom snagom i pameću.' },
   { id: 'copor', icon: '🐕‍🦺', name: 'Čopor', desc: 'Igraj u isto vrijeme s barem još jednim psom.' },
   { id: 'istrazivac', icon: '🗺️', name: 'Istraživač Broda', desc: 'Posjeti svih 10 zona grada.' },
   { id: 'plivac', icon: '🌊', name: 'Savski plivač', desc: 'Uđi u Savu i zaplivaj.' },
@@ -613,6 +616,7 @@ export const ITEMS = {
   charm_shell: { id: 'charm_shell', slot: 'charm', rarity: 'rare', name: 'Savska školjka', icon: '🐚', desc: 'Izdržljivost +1. Plivanje +30%, njuh +8%. Nagrada zbirke „Savsko blago”.', attrs: { izdrzljivost: 1 }, stats: { swim: 1.3, sniff: 1.08 } },
   charm_horseshoe: { id: 'charm_horseshoe', slot: 'charm', rarity: 'rare', name: 'Potkova sreće', icon: '🧲', desc: 'Spretnost +1. Skok +10%, brzina +5%. Nagrada zbirke „Ranč i nebo”.', attrs: { spretnost: 1 }, stats: { jump: 1.1, speed: 1.05 } },
   charm_truffle: { id: 'charm_truffle', slot: 'charm', rarity: 'epic', name: 'Tartufarski privjesak', icon: '🟤', desc: 'Njuh (osobina) +2. Njuh +25%, kopanje brže. Nagrada zbirke „Blago Vinogorja”.', attrs: { njuh: 2 }, stats: { sniff: 1.25 }, flags: ['fastdig'] },
+  charm_katakombe: { id: 'charm_katakombe', slot: 'charm', rarity: 'epic', name: 'Ključ katakombi', icon: '🗝️', desc: 'Snaga +1, Pamet +1. Njuh +10%. Iz škrinje ispod Tvrđave.', attrs: { snaga: 1, pamet: 1 }, stats: { sniff: 1.1 } },
   charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve osobine +1. Sve +8%. Za psa koji je skupio sve četiri zbirke.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
 };
 
@@ -1205,6 +1209,7 @@ export const FAST_TRAVEL = [
   { id: 'ramarin_ulaz', region: 'ramarin', zone: 'ramarin_ulaz', name: 'Ulaz u Ramarin', icon: '🌾', x: -52, z: 66, ry: Math.PI },
   { id: 'ramarin_restoran', region: 'ramarin', zone: 'ramarin_restoran', name: 'Restoran i hotel', icon: '🍽️', x: -22, z: 15, ry: Math.PI },
   { id: 'vino_ulaz', region: 'vinogorje', zone: 'vino_ulaz', name: 'Ulaz u Vinogorje', icon: '🚜', x: 0, z: 60, ry: Math.PI },
+  { id: 'kat_ulaz', region: 'katakombe', zone: 'kat_ulaz', name: 'Ulaz u katakombe', icon: '🏺', x: 0, z: 17, ry: Math.PI },
   { id: 'vino_klijet', region: 'vinogorje', zone: 'vino_klijet', name: 'Stara klijet', icon: '🍇', x: -10, z: 32, ry: Math.PI },
   { id: 'vino_suma', region: 'vinogorje', zone: 'vino_suma', name: 'Hrastova šuma', icon: '🌳', x: -36, z: -4, ry: 0 },
   { id: 'ramarin_staje', region: 'ramarin', zone: 'ramarin_staje', name: 'Staje i paddock', icon: '🐴', x: -20, z: -32, ry: Math.PI },
@@ -1216,6 +1221,7 @@ export const REGION_INFO = {
   poloj: { name: 'Poloj', short: 'Poloj', icon: '⛵', lockHint: 'Dovrši „Brodsku noć” i ukrcaj se kod kapetana Šime.' },
   ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
   vinogorje: { name: 'Brodsko vinogorje', short: 'Vinogorje', icon: '🍇', lockHint: 'Traktorist Đuro na sjevernoj ulici u Brodu vozi gore.' },
+  katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
 };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
@@ -1608,8 +1614,80 @@ export const VINOGORJE_QUESTS = [
   },
 ];
 
-export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS];
-export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS];
+// ------------------------------------------------------------------ KATAKOMBE TVRĐAVE (co-op tamnica, bez borbe)
+// Pet dvorana ispod Tvrđave Brod: ploče, sanduci, izbočina, zagonetka mirisa i kanal sa strujom.
+// Svaka prepreka ima rješenje za jednog psa (sanduk, jača osobina) i lakše rješenje u paru.
+export const KATAKOMBE_SPAWN = { x: 0, z: 17, ry: Math.PI };
+export const KATAKOMBE_ZONES = [
+  { id: 'kat_ulaz', name: 'Ulaz u katakombe', rect: [-12, 10, 12, 24], color: '#6d5f4c' },
+  { id: 'kat_ploce', name: 'Dvorana ploča', rect: [-12, -10, 12, 10], color: '#7a6a52' },
+  { id: 'kat_izbocina', name: 'Dvorana izbočine', rect: [-12, -32, 12, -10], color: '#6e604c' },
+  { id: 'kat_mirisi', name: 'Dvorana mirisa', rect: [-12, -52, 12, -32], color: '#7c6a4f' },
+  { id: 'kat_kanal', name: 'Podzemni kanal', rect: [-12, -80, 12, -52], color: '#3f6470' },
+  { id: 'kat_riznica', name: 'Riznica Tvrđave', rect: [-12, -96, 12, -80], color: '#8a7240' },
+  { id: 'katakombe', name: 'Katakombe Tvrđave', rect: [-120, -120, 120, 120], color: '#5e5242' },
+];
+// Pragovi osobina za rješenja bez pomoći (ukupno: pasmina + bodovi + oprema)
+export const DUNGEON_RULES = {
+  heavySnaga: 8, // težak sanduk sam
+  currentIzd: 8, // plivanje uz struju u kanalu
+  currentSwim: 1.6, // ili stat plivanja (Plivač, oprema)
+  scentNjuh: 8, // njuh otkriva cijeli redoslijed urni
+  riddlePamet: 7, // natpis se može pročitati do kraja
+  firstReward: { bones: 400, xp: 450, item: 'charm_katakombe' },
+  dailyReward: { bones: 150, xp: 180 },
+  coopBonus: 0.25, // +25 % nagrade za svakog drugog psa u riznici (najviše +75 %)
+};
+export const KATAKOMBE_NPCS = [
+  {
+    id: 'iva', name: 'Arheologinja Iva', role: 'istražuje katakombe', kind: 'human', emoji: '🏺',
+    x: -88.5, z: -45.5, ry: Math.PI / 2 + 0.4, region: 'brod', travel: 'katakombe', quest: 'katakombe',
+    look: { shirt: 0xb8864a, pants: 0x4a4436, skin: 0xe0b28a, hair: 0x7a4a2a, hat: 0xd9c08a },
+    idle: ['Ispod Tvrđave je cijeli grad hodnika. Ljudi su tu skrivali hranu, vino i… pse?', 'Bez pasjeg nosa ovdje bih se izgubila u minuti.'],
+    intro: [
+      'Pas! Našla sam ulaz u stare katakombe ispod Tvrđave. Pet dvorana, svaka s mehanizmom.',
+      'Nema tu čudovišta, samo ploče, sanduci, urne koje mirišu i kanal s jakom strujom. I na kraju škrinja.',
+      'Sam možeš proći ako je tvoj pas jak, spretan i pametan. S prijateljem je lakše: dva psa vide više od jednog.',
+    ],
+    thanks: ['Otvorio si škrinju Tvrđave! Ovo ću upisati u knjigu Broda.', 'Ključ je tvoj. Katakombe se svaki dan malo promijene, pa navrati opet.'],
+    busy: ['Stube dolje su iza mene. Pazi na ploče, sanduke i struju.'],
+    lockedLines: ['Stube dolje su strme, a mehanizmi stari. Prvo pomogni čuvaru Ivanu s ključevima Tvrđave i dođi kad budeš razina 4.'],
+  },
+  {
+    id: 'iva_kat', name: 'Arheologinja Iva', role: 'čeka na ulazu', kind: 'human', emoji: '🏺',
+    x: -5.2, z: 19.5, ry: Math.PI / 2, region: 'katakombe', travel: 'brod',
+    look: { shirt: 0xb8864a, pants: 0x4a4436, skin: 0xe0b28a, hair: 0x7a4a2a, hat: 0xd9c08a },
+    idle: [
+      'Dvorana ploča: obje ploče moraju biti pritisnute. Sam? Gurni sanduk na jednu.',
+      'Težak sanduk gura pas sa Snagom 8, ili dva psa zajedno.',
+      'Urne: njuškaj (F) da vidiš redoslijed. Natpis na kamenu čita pas s Pameti 7.',
+      'Kanal: struja je jaka. Spusti most pločom ili plivaj ako imaš Izdržljivost 8.',
+      'Zapelo ti je nešto? Kamen povratka u svakoj dvorani vraća sanduke na mjesto.',
+    ],
+    busy: ['Hodnik vodi ravno na sjever. Ja ću čekati ovdje.'],
+  },
+];
+export const KATAKOMBE_QUESTS = [
+  {
+    id: 'katakombe', region: 'brod', title: 'Katakombe Tvrđave', giver: 'iva', coop: true,
+    require: { quest: 'kljucevi', level: 4 },
+    text: 'Siđi u katakombe ispod Tvrđave i otvori staru škrinju. Bez borbe: ploče, sanduci, njuh i plivanje. Lakše u paru.',
+    steps: [
+      { type: 'flag', title: 'Siđi u katakombe (stube iza Ive)', flag: 'kat_usao', region: 'brod', x: -91.5, z: -49 },
+      { type: 'flag', title: 'Otvori vrata Dvorane ploča', flag: 'kat_d1', region: 'katakombe', x: 0, z: -3 },
+      { type: 'flag', title: 'Popni se na izbočinu', flag: 'kat_izbocina', region: 'katakombe', x: 0, z: -24 },
+      { type: 'flag', title: 'Složi urne mirisa po redu', flag: 'kat_d3', region: 'katakombe', x: 0, z: -42 },
+      { type: 'flag', title: 'Prijeđi podzemni kanal', flag: 'kat_kanal', region: 'katakombe', x: 0, z: -65 },
+      { type: 'flag', title: 'Otvori škrinju Tvrđave', flag: 'kat_skrinja', region: 'katakombe', x: 0, z: -88 },
+      { type: 'talk', title: 'Javi se Ivi', npc: 'iva_kat' },
+    ],
+    reward: { bones: 350, xp: 420, skillPoint: 1 },
+    done: 'Katakombe su otvorene. Iva ih upisuje u knjigu Broda, a ti se možeš vratiti po blago svaki dan.',
+  },
+];
+
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS];
+export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS];
 
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));

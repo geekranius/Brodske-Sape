@@ -159,6 +159,7 @@ export class Ambient {
 
   setEnabled(on) {
     this.enabled = on;
+    this.shown = undefined;
     this.grass.visible = on;
     this.points.visible = on;
     for (const b of this.butterflies) b.mesh.visible = on;
@@ -234,7 +235,15 @@ export class Ambient {
 
   update(dt) {
     const g = this.game;
-    if (this.enabled === false) return;
+    // trava, pelud i leptiri samo vani (ne u katakombama) i kad su uključeni u postavkama
+    const show = this.enabled !== false && !g.world?.noAmbient;
+    if (show !== this.shown) {
+      this.shown = show;
+      this.grass.visible = show;
+      this.points.visible = show;
+      for (const b of this.butterflies) b.mesh.visible = show;
+    }
+    if (!show) return;
     this.uTime.value += dt;
     const key = `${g.region}|${Math.floor(g.pos.x / CELL)}|${Math.floor(g.pos.z / CELL)}`;
     if (key !== this.lastKey) {

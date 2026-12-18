@@ -441,6 +441,20 @@ export function createWorld(scene) {
     setHorizon(color) {
       skyMat.uniforms.bottomColor.value.set(color).lerp(new THREE.Color(0xffc78f), 0.35);
     },
+    // 'cave' = katakombe: bez neba, prigušeno toplo svjetlo; 'day' = vani
+    mood: 'day',
+    setMood(mood) {
+      if (mood === this.mood) return;
+      this.mood = mood;
+      const cave = mood === 'cave';
+      skyGroup.visible = !cave;
+      dir.intensity = cave ? 0.55 : 1.75;
+      dir.color.setHex(cave ? 0xffc48a : 0xffd9a8);
+      hemi.intensity = cave ? 0.75 : 0.85;
+      hemi.color.setHex(cave ? 0xd8c2a0 : 0xcfe0f5);
+      hemi.groundColor.setHex(cave ? 0x3a2c1c : 0x4d402c);
+      amb.intensity = cave ? 0.38 : 0.22;
+    },
     update(dt, camPos, focus) {
       for (const u of skyUpdaters) u(dt);
       skyGroup.position.set(camPos.x, 0, camPos.z);
@@ -1433,8 +1447,8 @@ export function createWorld(scene) {
     root,
     colliders,
     roads,
-    // popločano: tu pas ne kopa rupe
-    noDig: [{ x: 0, z: 11, w: 50, d: 38 }],
+    // popločano i ulaz u katakombe (Tvrđava)
+    noDig: [{ x: 0, z: 11, w: 50, d: 38 }, { x: -92.4, z: -49, w: 3.4, d: 4.4 }],
     waterY,
     // razina vodene površine (pas pliva s leđima i glavom iznad nje)
     waterSurfaceAt: () => waterY,

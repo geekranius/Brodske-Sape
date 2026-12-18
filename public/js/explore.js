@@ -74,6 +74,7 @@ export class Exploration {
   // ---------------------------------------------------------------- rupe s blagom
   makeSpots(region) {
     const world = this.game.worlds[region];
+    if (!world || world.noExplore) return [];
     const count = DIG.perRegion[region] || 18;
     const rand = rng(hashStr(`rupe:${region}:v1`));
     const b = world.bounds;
