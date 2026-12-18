@@ -51,12 +51,27 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
   // zgrade
   ctx.lineWidth = 0.8;
   for (const c of world.colliders || []) {
-    const w = c.maxX - c.minX;
-    const d = c.maxZ - c.minZ;
-    if (w * d < 5) continue;
+    if (c.h != null && c.h < 2) continue; // ograde, klupe i auti nisu zgrade
     ctx.fillStyle = COLORS.building;
     ctx.strokeStyle = COLORS.buildingEdge;
-    poly(ctx, toScreen, [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]]);
+    if (c.type === 'circle') {
+      if (c.r < 1.5) continue;
+      const [sx, sz] = toScreen(c.cx, c.cz);
+      const [ex, ey] = toScreen(c.cx + c.r, c.cz);
+      ctx.beginPath();
+      ctx.arc(sx, sz, Math.max(1, Math.hypot(ex - sx, ey - sz)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      continue;
+    }
+    if (c.type === 'box') {
+      if (c.hw * c.hd * 4 < 5) continue;
+      const pt = (lx, lz) => [c.cx + lx * c.cos + lz * c.sin, c.cz - lx * c.sin + lz * c.cos];
+      poly(ctx, toScreen, [pt(-c.hw, -c.hd), pt(c.hw, -c.hd), pt(c.hw, c.hd), pt(-c.hw, c.hd)]);
+    } else {
+      if ((c.maxX - c.minX) * (c.maxZ - c.minZ) < 5) continue;
+      poly(ctx, toScreen, [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]]);
+    }
     ctx.fill();
     ctx.stroke();
   }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RAMARIN_ZONES, RAMARIN_SPAWN } from './content.js';
 import { createPlane } from './models.js';
+import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas');
@@ -101,13 +102,9 @@ export function createRamarinWorld(scene) {
   const updaters = [];
   const windTrees = [];
 
-  const addCollider = (cx, cz, w, d, rot = 0) => {
-    const c = Math.abs(Math.cos(rot));
-    const s = Math.abs(Math.sin(rot));
-    const hw = (w * c + d * s) / 2;
-    const hd = (w * s + d * c) / 2;
-    colliders.push({ minX: cx - hw, maxX: cx + hw, minZ: cz - hd, maxZ: cz + hd });
-  };
+  const addCollider = (cx, cz, w, d, rot = 0, h = 6, opts = {}) => colliders.push(boxCollider(cx, cz, w, d, rot, h, opts));
+  const addCircle = (cx, cz, r, h = 6, opts = {}) => colliders.push(circleCollider(cx, cz, r, h, opts));
+  const addSegment = (x1, z1, x2, z2, thick, h, opts = {}) => colliders.push(segmentCollider(x1, z1, x2, z2, thick, h, opts));
 
   const grass = fieldTexture();
   grass.repeat.set(40, 22);
@@ -190,13 +187,10 @@ export function createRamarinWorld(scene) {
       rail.rotation.y = angle;
       root.add(rail);
     }
-    if (!gap) addCollider(x1 + dx / 2, z1 + dz / 2, Math.abs(dx) + 0.5, Math.abs(dz) + 0.5);
+    // tanka ograda točno po liniji; može se preskočiti
+    const seg = (a, b) => addSegment(x1 + dx * a, z1 + dz * a, x1 + dx * b, z1 + dz * b, 0.26, height, { kind: 'fence' });
+    if (!gap) seg(0, 1);
     else {
-      const seg = (a, b) => {
-        const ax = x1 + dx * a, az = z1 + dz * a;
-        const bx = x1 + dx * b, bz = z1 + dz * b;
-        addCollider((ax + bx) / 2, (az + bz) / 2, Math.abs(bx - ax) + 0.5, Math.abs(bz - az) + 0.5);
-      };
       if (gap[0] > 0.02) seg(0, gap[0]);
       if (gap[1] < 0.98) seg(gap[1], 1);
     }
@@ -229,7 +223,7 @@ export function createRamarinWorld(scene) {
     }
     root.add(g);
     windTrees.push({ g, phase: Math.random() * 6 });
-    if (scale > 0.9) addCollider(x, z, 0.7, 0.7);
+    if (scale > 0.9) addCircle(x, z, 0.38 * scale, 6);
   }
 
   function bench(x, z, rot = 0) {
@@ -580,7 +574,7 @@ export function createRamarinWorld(scene) {
   pump.position.set(1.6, 0.6, 0);
   fuel.add(pump);
   root.add(fuel);
-  addCollider(74, 58, 3.4, 2.2);
+  addCollider(74, 58, 3.4, 2.2, 0, 2.3);
 
   // ---------------- drveće i polja
   for (let i = 0; i < 26; i++) {
@@ -615,12 +609,6 @@ export function createRamarinWorld(scene) {
   function isWater(x, z) {
     return Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r;
   }
-  function isBlocked(x, z, radius = 0.42) {
-    for (const c of colliders) {
-      if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return c;
-    }
-    return null;
-  }
   function zoneAt(x, z) {
     for (const zone of RAMARIN_ZONES) {
       const [x1, z1, x2, z2] = zone.rect;
@@ -636,7 +624,7 @@ export function createRamarinWorld(scene) {
     }
   }
 
-  return {
+  return attachPhysics({
     id: 'ramarin',
     root,
     colliders,
@@ -647,7 +635,6 @@ export function createRamarinWorld(scene) {
     ],
     groundHeight,
     isWater,
-    isBlocked,
     zoneAt,
     zones: RAMARIN_ZONES,
     update,
@@ -662,5 +649,5 @@ export function createRamarinWorld(scene) {
     },
     isMud: () => false,
     name: 'Ramarin',
-  };
+  });
 }

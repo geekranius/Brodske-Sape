@@ -14,6 +14,7 @@ import {
   createGoat, createBiker, createDuck, createHorse,
 } from './models.js';
 import { Effects } from './effects.js';
+import { STEP_UP } from './physics.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -419,11 +420,9 @@ export class Game {
           this.ui.setCamHint(false);
           break;
         case 'Space':
-          if (this.grounded && !this.swimming) {
-            this.vy = 6.1 * (this.getStats().jump || 1);
-            this.grounded = false;
-            this.audio.ui();
-          }
+          e.preventDefault();
+          // skok se pamti kratko (jump buffer), pa radi i ako je tipka pritisnuta tik prije doskoka
+          if (!e.repeat) this.jumpQueued = this.time;
           break;
         default:
           break;
@@ -3075,24 +3074,34 @@ export class Game {
     this.vel.x = THREE.MathUtils.lerp(this.vel.x, dx * speed, 1 - Math.exp(-dt * 12));
     this.vel.z = THREE.MathUtils.lerp(this.vel.z, dz * speed, 1 - Math.exp(-dt * 12));
 
+    // ---- vodoravno kretanje uz sudare (preskakanje niskih prepreka, klizanje uz zid)
     const colRadius = this.mounted ? 0.62 : 0.42;
+    const footY = this.pos.y;
+    const w = this.world;
     const stepX = this.vel.x * dt;
     const stepZ = this.vel.z * dt;
-    if (!this.world.isBlocked(this.pos.x + stepX, this.pos.z, colRadius)) this.pos.x += stepX;
-    else this.vel.x *= 0.2;
-    if (!this.world.isBlocked(this.pos.x, this.pos.z + stepZ, colRadius)) this.pos.z += stepZ;
-    else this.vel.z *= 0.2;
-    this.pos.x = THREE.MathUtils.clamp(this.pos.x, this.world.bounds.minX, this.world.bounds.maxX);
-    this.pos.z = THREE.MathUtils.clamp(this.pos.z, this.world.bounds.minZ, this.world.bounds.maxZ);
+    if (!w.isBlocked(this.pos.x + stepX, this.pos.z + stepZ, colRadius, footY)) {
+      this.pos.x += stepX;
+      this.pos.z += stepZ;
+    } else {
+      // klizi uz prepreku umjesto da stane
+      if (!w.isBlocked(this.pos.x + stepX, this.pos.z, colRadius, footY)) this.pos.x += stepX;
+      else this.vel.x *= 0.25;
+      if (!w.isBlocked(this.pos.x, this.pos.z + stepZ, colRadius, footY)) this.pos.z += stepZ;
+      else this.vel.z *= 0.25;
+    }
+    this.pos.x = THREE.MathUtils.clamp(this.pos.x, w.bounds.minX, w.bounds.maxX);
+    this.pos.z = THREE.MathUtils.clamp(this.pos.z, w.bounds.minZ, w.bounds.maxZ);
 
     // ---- visina / plivanje
-    const gh = this.world.groundHeight(this.pos.x, this.pos.z);
-    const swimming = this.world.isWater(this.pos.x, this.pos.z);
+    const support = w.supportAt ? w.supportAt(this.pos.x, this.pos.z, this.pos.y, colRadius) : -Infinity;
+    const gh = Math.max(w.groundHeight(this.pos.x, this.pos.z), support);
+    const swimming = support === -Infinity && w.isWater(this.pos.x, this.pos.z);
     if (swimming) {
       this.swimming = true;
       this.grounded = false;
       this.vy = 0;
-      this.pos.y = THREE.MathUtils.lerp(this.pos.y, (this.world.swimYAt ? this.world.swimYAt(this.pos.x, this.pos.z) : -0.48) + Math.sin(this.time * 3) * 0.05, 1 - Math.exp(-dt * 6));
+      this.pos.y = THREE.MathUtils.lerp(this.pos.y, (w.swimYAt ? w.swimYAt(this.pos.x, this.pos.z) : -0.48) + Math.sin(this.time * 3) * 0.05, 1 - Math.exp(-dt * 6));
       if (!this.progress.achievements.includes('plivac')) {
         this.unlock('plivac');
         this.audio.splash();
@@ -3104,15 +3113,40 @@ export class Game {
         this.effects.splash(new THREE.Vector3(this.pos.x, 0, this.pos.z));
         this.audio.splash();
       }
-      this.vy -= 19 * dt;
+      if (this.grounded) this.lastGrounded = this.time;
+      // skok: pamti pritisak 0.15 s i dopusti skok 0.12 s nakon silaska s ruba
+      const wantJump = this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
+      const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
+      if (wantJump && canJump && this.vy <= 0.01) {
+        this.vy = 6.6 * (stats.jump || 1);
+        this.grounded = false;
+        this.lastGrounded = -1;
+        this.jumpQueued = null;
+        this.audio.ui();
+      }
+      // kraći skok ako se tipka pusti rano (bolja kontrola)
+      const gravity = this.vy > 0 && !this.keys.has('Space') ? 30 : 19;
+      this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       if (this.pos.y <= gh) {
+        if (!this.grounded && this.vy < -7) this.effects.dust(new THREE.Vector3(this.pos.x, gh + 0.05, this.pos.z));
         this.pos.y = gh;
         this.vy = 0;
         this.grounded = true;
+      } else if (this.grounded && this.pos.y - gh < STEP_UP + 0.05 && this.vy <= 0) {
+        // niz stepenicu ili s klupe: prati tlo bez "lebdenja"
+        this.pos.y = gh;
+        this.vy = 0;
       } else if (this.pos.y - gh > 0.05) {
         this.grounded = false;
       }
+    }
+
+    // ---- nikad zaglavljen u zidu (doskok na ogradu, mrežna korekcija, novi spawn)
+    if (w.depenetrate) {
+      const [nx, nz] = w.depenetrate(this.pos.x, this.pos.z, colRadius, this.pos.y);
+      this.pos.x = nx;
+      this.pos.z = nz;
     }
 
     // ---- rotacija psa
@@ -3300,7 +3334,7 @@ export class Game {
     let d = this.dist;
     const step = 0.35;
     for (let k = 0.8; k <= this.dist; k += step) {
-      if (this.world.isBlocked(this.pos.x + ox * k, this.pos.z + oz * k, 0.35)) {
+      if (this.world.isBlocked(this.pos.x + ox * k, this.pos.z + oz * k, 0.35, py + 0.9 + Math.sin(pitch) * k)) {
         d = Math.max(1.6, k - step);
         break;
       }

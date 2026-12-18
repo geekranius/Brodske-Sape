@@ -1,6 +1,7 @@
 // 3D svijet: Slavonski Brod (pojednostavljen, ali prepoznatljiv).
 import * as THREE from 'three';
 import { ZONES, SPAWN } from './content.js';
+import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -265,18 +266,12 @@ export function createWorld(scene) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const addCollider = (cx, cz, w, d, rotY = 0) => {
-    const cos = Math.abs(Math.cos(rotY));
-    const sin = Math.abs(Math.sin(rotY));
-    const halfW = (w * cos + d * sin) / 2;
-    const halfD = (w * sin + d * cos) / 2;
-    colliders.push({
-      minX: cx - halfW,
-      maxX: cx + halfW,
-      minZ: cz - halfD,
-      maxZ: cz + halfD,
-    });
+  // h = visina vrha prepreke; top = na nju se može stati (vidi physics.js)
+  const addCollider = (cx, cz, w, d, rotY = 0, h = 6, opts = {}) => {
+    colliders.push(boxCollider(cx, cz, w, d, rotY, h, opts));
   };
+  const addCircle = (cx, cz, r, h = 6, opts = {}) => colliders.push(circleCollider(cx, cz, r, h, opts));
+  const addSegment = (x1, z1, x2, z2, thick, h, opts = {}) => colliders.push(segmentCollider(x1, z1, x2, z2, thick, h, opts));
 
   const boxMesh = (w, h, d, color, x, y, z, opts = {}) => {
     const m = new THREE.MeshLambertMaterial({ color, ...(opts.matOpts || {}) });
@@ -604,7 +599,7 @@ export function createWorld(scene) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 2.6), new THREE.MeshLambertMaterial({ color: 0x5a4a36 }));
       base.position.set(cx, 0.4, cz);
       root.add(base);
-      addCollider(cx, cz, 2, 2.6);
+      addCollider(cx, cz, 2, 2.6, 0, 1.25, { top: true });
     }
     // zastava
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 13, 8), new THREE.MeshLambertMaterial({ color: 0x8a8a8a }));
@@ -618,8 +613,8 @@ export function createWorld(scene) {
     });
     // sanduci
     for (let i = 0; i < 4; i++) {
-      const c = boxMesh(1.3, 1.1, 1.3, 0x8a6b45, -66 + i * 1.6, 0.55, -74, { rotY: i * 0.4 });
-      if (i === 1) addCollider(-66 + i * 1.6, -74, 1.3, 1.3);
+      boxMesh(1.3, 1.1, 1.3, 0x8a6b45, -66 + i * 1.6, 0.55, -74, { rotY: i * 0.4 });
+      addCollider(-66 + i * 1.6, -74, 1.3, 1.3, i * 0.4, 1.1, { top: true });
     }
   }
 
@@ -660,7 +655,7 @@ export function createWorld(scene) {
       const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 68), railMat);
       rail2.position.set(x + sx, 1.72, 118);
       root.add(rail2);
-      addCollider(x + sx, 118, 0.35, 68);
+      addCollider(x + sx, 118, 0.35, 68, 0, 3.2);
     }
     // lukovi / stupovi
     const pierMat = new THREE.MeshLambertMaterial({ color: 0x7d7466 });
@@ -696,7 +691,7 @@ export function createWorld(scene) {
     const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd07a, transparent: true, opacity: 0.18, depthWrite: false }));
     halo.position.copy(head.position);
     root.add(halo);
-    addCollider(x, z, 0.3, 0.3);
+    addCircle(x, z, 0.2, 5);
   }
 
   function tree(x, z, scale = 1) {
@@ -722,7 +717,7 @@ export function createWorld(scene) {
     }
     root.add(g);
     windTrees.push({ g, phase: Math.random() * 6.28 });
-    if (scale > 0.85) addCollider(x, z, 0.7, 0.7);
+    if (scale > 0.85) addCircle(x, z, 0.38 * scale, 6);
     return g;
   }
 
@@ -752,7 +747,7 @@ export function createWorld(scene) {
       g.add(backLeg);
     }
     root.add(g);
-    addCollider(x, z, 2.2, 0.85, rotY);
+    addCollider(x, z, 2.2, 0.85, rotY, 0.58, { top: true, kind: 'bench' });
     return g;
   }
 
@@ -779,7 +774,7 @@ export function createWorld(scene) {
       g.add(flower);
     }
     root.add(g);
-    addCollider(x, z, 2.0, 1.1);
+    addCollider(x, z, 2.0, 1.1, 0, 0.75, { top: true });
   }
 
   function kiosk(x, z, w = 5, d = 4, color = 0x3f7d6e, label = 'TISAK') {
@@ -876,7 +871,7 @@ export function createWorld(scene) {
       g.add(fruit);
     }
     root.add(g);
-    addCollider(x, z, 2.9, 2.2);
+    addCollider(x, z, 2.9, 2.2, 0, 2.6);
   }
 
   function fence(x1, z1, x2, z2, color = 0x8a6b45, height = 1.1, gap = null) {
@@ -903,14 +898,10 @@ export function createWorld(scene) {
       g.add(rail);
     }
     root.add(g);
-    if (!gap) addCollider(x1 + dx / 2, z1 + dz / 2, Math.abs(dx) + 0.4, Math.abs(dz) + 0.4);
-    // collidere po segmentima (da gate ostane prohodan)
-    if (gap) {
-      const seg = (a, b) => {
-        const ax = x1 + dx * a, az = z1 + dz * a;
-        const bx = x1 + dx * b, bz = z1 + dz * b;
-        addCollider((ax + bx) / 2, (az + bz) / 2, Math.abs(bx - ax) + 0.5, Math.abs(bz - az) + 0.5);
-      };
+    // ograda je tanka i točno po svojoj liniji (i kad je koso), a može se preskočiti
+    const seg = (a, b) => addSegment(x1 + dx * a, z1 + dz * a, x1 + dx * b, z1 + dz * b, 0.26, height, { kind: 'fence' });
+    if (!gap) seg(0, 1);
+    else {
       if (gap[0] > 0.01) seg(0, gap[0]);
       if (gap[1] < 0.99) seg(gap[1], 1);
     }
@@ -931,7 +922,7 @@ export function createWorld(scene) {
       g.add(h);
     }
     root.add(g);
-    addCollider(x1 + dx / 2, z1 + dz / 2, Math.abs(dx) + 0.8, Math.abs(dz) + 0.8);
+    addSegment(x1, z1, x2, z2, 0.95, 0.82, { kind: 'hedge' });
   }
 
   function car(x, z, rotY, color) {
@@ -953,7 +944,7 @@ export function createWorld(scene) {
       g.add(wheel);
     }
     root.add(g);
-    addCollider(x, z, 2.1, 4.3, rotY);
+    addCollider(x, z, 2.1, 4.3, rotY, 1.5, { top: true, kind: 'car' });
   }
 
   function sign(text, x, z, rotY = 0, color = '#f2a541') {
@@ -1008,7 +999,7 @@ export function createWorld(scene) {
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, 0.74, 11);
     root.add(water);
-    addCollider(0, 11, 7.8, 7.8);
+    addCircle(0, 11, 4.0, 2.5);
 
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.85, 1.0, 14), stoneDark);
     pedestal.position.set(0, 1.22, 11);
@@ -1365,13 +1356,6 @@ export function createWorld(scene) {
     return ZONES[ZONES.length - 1];
   }
 
-  function isBlocked(x, z, radius = 0.42) {
-    for (const c of colliders) {
-      if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return c;
-    }
-    return null;
-  }
-
   function update(dt, t) {
     waterTex.offset.x = (waterTex.offset.x + dt * 0.008) % 1;
     waterTex.offset.y = (waterTex.offset.y + dt * 0.004) % 1;
@@ -1383,7 +1367,7 @@ export function createWorld(scene) {
     }
   }
 
-  return {
+  return attachPhysics({
     root,
     colliders,
     roads,
@@ -1393,7 +1377,6 @@ export function createWorld(scene) {
     isWater,
     zoneAt,
     zones: ZONES,
-    isBlocked,
     update,
     spawn: SPAWN,
     bounds: { minX: -118, maxX: 118, minZ: -116, maxZ: 150 },
@@ -1406,5 +1389,5 @@ export function createWorld(scene) {
     ship: shipGroup,
     fog: { color: 0xf0c79c, near: 120, far: 360 },
     name: 'Brod',
-  };
+  });
 }
