@@ -1,10 +1,11 @@
 // Zajednica Brodskih šapa: dobrovoljna prijava mailom na novosti, nagrade i bonove.
 // Napredak se šalje samo nakon prijave, i samo za psa s kojim se igrač prijavio.
 import { progressSummary } from './hostcore.js';
+import { DOGS as DOG_LIST } from './content.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'bs_zajednica';
-const DOGS = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe' };
+const DOGS = Object.fromEntries(DOG_LIST.map((d) => [d.id, d.name]));
 const REPORT_EVERY = 3 * 60 * 1000;
 
 function esc(s) {

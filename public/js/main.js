@@ -7,7 +7,7 @@ import { UI } from './ui.js';
 import { Net } from './net.js';
 import { Audio } from './audio.js';
 import { Game } from './game.js';
-import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS } from './content.js';
+import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID } from './content.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
 import { Zajednica } from './community.js';
@@ -186,7 +186,7 @@ async function boot() {
     const savedName = localStorage.getItem('bs_name');
     if (savedName) ui.el.playerName.value = savedName;
     const wanted = qs.get('pas') || localStorage.getItem('bs_dog');
-    if (wanted && ['roxy', 'mo', 'koda', 'rexe'].includes(wanted)) ui.selectedDog = wanted;
+    if (wanted && DOG_BY_ID[wanted]) ui.selectedDog = wanted;
   } catch {
     /* ignore */
   }

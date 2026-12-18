@@ -1,8 +1,8 @@
 // Jezgra servera igre, ista za Node server (WebSocket) i server u pregledniku (WebRTC).
 // Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
-import { LEVELS, ALL_QUESTS } from './content.js';
+import { LEVELS, ALL_QUESTS, DOGS } from './content.js';
 
-export const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe'];
+export const DOG_IDS = DOGS.map((d) => d.id);
 export const REGIONS = ['brod', 'poloj', 'ramarin'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)

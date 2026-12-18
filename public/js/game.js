@@ -651,7 +651,7 @@ export class Game {
       jump: base.jump || 1,
       sniff: base.sniff || 1,
       bark: BASE_BARK,
-      swim: 1,
+      swim: base.swim || 1,
       xp: 1,
       bones: 1,
       bag: 0,

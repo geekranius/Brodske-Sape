@@ -45,7 +45,7 @@ Na Windowsu prvi put pokreni **`firewall.bat` kao administrator** (desni klik �
 
 1. Otvori adresu koju je ispisao host (npr. `http://192.168.1.16:3000`) u Chromeu, Edgeu ili Firefoxu.
 2. Upiši ime, odaberi psa i uđi. Ime i pas se pamte za idući put.
-3. Do 4 igrača istovremeno, svaki sa svojim psom.
+3. Do 5 igrača istovremeno, svaki sa svojim psom.
 
 Napredak (kosti, razina, questovi, oprema, poslastice, skillovi **i mjesto gdje si stao**) sprema se **na hostu**, po psu, u `data/progress.json`.
 
@@ -112,6 +112,7 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **Mo** | Belgijski ovčar | 12 godina | najbolji njuh |
 | **Koda** | Belgijaner / mješanac | 2 godine | najviši skok |
 | **Rexe** | Njemački ovčar | 3 godine | izdržljiva |
+| **Balto** | Haski mješanac | 1 godina i 8 mjeseci | najbolji plivač, izdržljiv |
 
 ---
 

@@ -16,6 +16,7 @@ export const DOGS = [
     stats: { speed: 1.14, jump: 1.0, sniff: 0.95 },
     accent: '#7fb5d8',
     colors: { coat: 0x94a3b3, light: 0xf2f4f5, dark: 0x414d5c, ear: 0x5b6675, eye: 0x6ec6ff, nose: 0x22262b },
+    look: { pattern: 'husky', ears: 'erect', tail: 'curl', fluff: 1.05, size: 0.95 },
   },
   {
     id: 'mo',
@@ -29,6 +30,7 @@ export const DOGS = [
     stats: { speed: 0.9, jump: 0.95, sniff: 1.45 },
     accent: '#d9a15b',
     colors: { coat: 0xa97844, light: 0xd9b98a, dark: 0x2c231d, ear: 0x3a2c22, eye: 0x6b4b2a, nose: 0x1e1915 },
+    look: { pattern: 'malinois', ears: 'erect', tail: 'saber', fluff: 0.95, size: 0.98 },
   },
   {
     id: 'koda',
@@ -42,6 +44,7 @@ export const DOGS = [
     stats: { speed: 1.02, jump: 1.18, sniff: 1.0 },
     accent: '#c98d63',
     colors: { coat: 0x8a6242, light: 0xe9ddc9, dark: 0x3b2b20, ear: 0x4a3527, eye: 0x3c2a1e, nose: 0x1d1712 },
+    look: { pattern: 'patch', ears: 'semi', tail: 'saber', fluff: 1, size: 1.08 },
   },
   {
     id: 'rexe',
@@ -55,6 +58,21 @@ export const DOGS = [
     stats: { speed: 1.06, jump: 1.02, sniff: 1.2 },
     accent: '#a8834f',
     colors: { coat: 0xa5713f, light: 0xd8b184, dark: 0x2b2320, ear: 0x33261f, eye: 0x5a3a1f, nose: 0x1b1613 },
+    look: { pattern: 'saddle', ears: 'big', tail: 'bushy', fluff: 1.05, size: 1.03 },
+  },
+  {
+    id: 'balto',
+    name: 'Balto',
+    breed: 'Haski mješanac',
+    sex: 'muško',
+    age: '1 godina i 8 mjeseci',
+    emoji: '🐾',
+    perk: 'Izdržljiv kao saonice na snijegu — najbolji plivač u čoporu.',
+    bio: 'Mladi haski mješanac koji je u Brod stigao iz azila. Ne zna stajati na mjestu, voli vodu i svakog prijatelja pamti po mirisu.',
+    stats: { speed: 1.08, jump: 1.06, sniff: 1.12, swim: 1.3 },
+    accent: '#5fb3a5',
+    colors: { coat: 0x5a5e66, light: 0xf3f1ec, dark: 0x26282d, ear: 0x3b3e44, eye: 0x9a6a33, nose: 0x1c1c1e },
+    look: { pattern: 'husky', ears: 'erect', tail: 'curl', fluff: 1.14, size: 1.05 },
   },
 ];
 
