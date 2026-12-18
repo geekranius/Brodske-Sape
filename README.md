@@ -8,6 +8,19 @@ Igra radi kao stare LAN igre: **jedno računalo je host (server)**, a svi ostali
 
 ---
 
+## 0. Najlakše: igraj iz preglednika, bez instalacije
+
+Kad je igra objavljena na Cloudflareu (upute u [cloudflare/README.md](cloudflare/README.md)), dovoljno je otvoriti njezinu adresu:
+
+1. **🏠 Moj server → ▶ Pokreni server.** Tvoja kartica postaje server. Svijet se sprema u preglednik ovog računala.
+2. **📋 Kopiraj link za prijatelje** i pošalji ga. Prijatelji ga otvore (ili upišu 6-znamenkasti kod u **🔗 Kod prijatelja**) i igrate zajedno preko interneta.
+3. Server radi dok ti je kartica otvorena. Sljedeći put odabereš isti svijet i kod sobe ostaje isti.
+4. **💾 Izvezi / 📂 Uvezi** prenose svijet na drugo računalo. **☁️ Drive** ga sprema na tvoj Google Drive, pa ga možeš pokrenuti bilo gdje. Uvesti se može i `data/progress.json` s Node servera.
+
+Po želji se možeš prijaviti u **📬 Zajednicu Brodskih šapa** (novosti, nagrade, bonovi). Prijava traži potvrdu maila, za mlađe od 16 godina potvrđuje roditelj, a odjava briše sve podatke. Vidi [pravila privatnosti](public/privatnost.html).
+
+Sve radi na besplatnim razinama Cloudflarea i Googlea.
+
 ## 1. Host: pokreni server (jedno računalo)
 
 Treba samo **Node.js 18 ili noviji** → <https://nodejs.org> (LTS).

@@ -503,3 +503,36 @@ button{font-family:inherit}
 #passwordWrap{margin-top:6px}
 #passwordWrap input{width:100%}
 #minimap{pointer-events:auto}
+
+/* ---------------- Server u pregledniku i zajednica ---------------- */
+.playPanel{margin:4px 0 14px; padding:12px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.03)}
+.playTabs{display:flex; gap:6px; margin-bottom:10px}
+.playTab{flex:1; padding:9px 10px; border-radius:11px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--cream); cursor:pointer; font-weight:700}
+.playTab.sel{border-color:var(--amber); background:rgba(242,165,65,.14)}
+.playRow{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0}
+.playRow select,.playRow input{flex:1; min-width:120px; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font-size:15px; font-family:inherit}
+.playRow select option{background:#231d17}
+#roomInput{text-transform:uppercase; letter-spacing:3px; font-weight:800}
+.miniBtn{padding:9px 12px; border-radius:11px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream); cursor:pointer; font-weight:700; font-size:13px}
+.miniBtn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.miniBtn:disabled{opacity:.45; cursor:not-allowed}
+.miniBtn.main{background:linear-gradient(135deg,var(--amber2),var(--amber)); color:#2a1a08; border-color:transparent}
+.hostRunning{padding:4px 2px}
+.roomCode{font-size:20px; letter-spacing:3px; user-select:all}
+#playMsg{margin-top:6px; min-height:14px}
+#playMsg.bad{color:#ffb4a2}
+.linkBtn{margin-top:8px; background:none; border:0; padding:0; color:var(--amber2); cursor:pointer; font-size:13px; text-decoration:underline; text-align:left}
+.lobbyModal{z-index:70}
+.modalCard.narrow{width:min(520px,94vw)}
+.formRow{margin:10px 0}
+.formRow label{display:block; font-size:13px; margin-bottom:5px; color:rgba(247,239,226,.8)}
+.formRow input[type=email],.formRow input[type=text]{width:100%; box-sizing:border-box; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font-size:15px; font-family:inherit}
+.check{display:flex; gap:9px; align-items:flex-start; font-size:13px; line-height:1.45; margin:10px 0; cursor:pointer}
+.check input{margin-top:3px; accent-color:var(--amber)}
+.fileList{display:flex; flex-direction:column; gap:6px; margin:10px 0}
+.fileList button{text-align:left}
+.okText{color:#b7e7b8}
+.badText{color:#ffb4a2}
+.radioRow{display:flex; gap:16px; flex-wrap:wrap}
+.radioRow .check{margin:0}
+#zajednicaModal a,#driveModal a{color:var(--amber2)}

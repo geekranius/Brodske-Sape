@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { LEVELS, ALL_QUESTS } from './public/js/content.js';
+import { GameHost, DOG_IDS, progressSummary as summarize } from './public/js/hostcore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -18,9 +18,6 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 
 const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
-const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe'];
-const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
-const REGIONS = ['brod', 'poloj', 'ramarin'];
 // Opcionalna lozinka servera (za igru preko interneta). Prazno = bez lozinke (LAN).
 const GAME_PASSWORD = String(process.env.GAME_PASSWORD || '');
 // Odakle Šapa po šapa (Paw to Paw) smije zvati API igre. Zarezom odvojeni origini.
@@ -28,13 +25,6 @@ const BRIDGE_ORIGINS = String(process.env.BRIDGE_ORIGINS || 'https://paw-to-paw.
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
-// granice po regiji (malo šire od granica svijeta u klijentu)
-const LIMITS = {
-  brod: { minX: -125, maxX: 125, minZ: -125, maxZ: 160 },
-  poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
-  ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
-};
-
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -193,35 +183,8 @@ function json(req, res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-// Sažetak napretka (bez internih detalja).
-const LEVEL_XP = LEVELS.map((l) => l.xp);
-const QUEST_TOTAL = ALL_QUESTS.length;
 function progressSummary(dogId) {
-  const row = progressStore[dogId];
-  const d = row?.data || null;
-  if (!d) return { dogId, player: null, updated: 0, started: false };
-  const quests = Object.values(d.quests || {});
-  let level = 1;
-  for (let i = 0; i < LEVEL_XP.length; i++) if ((d.xp || 0) >= LEVEL_XP[i]) level = i + 1;
-  return {
-    dogId,
-    player: row.name,
-    updated: row.updated,
-    started: true,
-    level,
-    xp: d.xp || 0,
-    bones: d.bones || 0,
-    questsDone: quests.filter((q) => q.status === 'done').length,
-    questsTotal: QUEST_TOTAL,
-    levelName: LEVELS[level - 1]?.name || '',
-    questsActive: Object.entries(d.quests || {}).filter(([, q]) => q.status === 'active').map(([id]) => id),
-    achievements: d.achievements || [],
-    skills: d.skills || {},
-    equipped: d.equipped || {},
-    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin)),
-    lastRegion: d.lastPos?.region || 'brod',
-    stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
-  };
+  return summarize(dogId, progressStore[dogId]);
 }
 
 function rewardBucket(dogId) {
@@ -281,6 +244,7 @@ async function handleApi(req, res, url) {
       players: [...players.values()].map((pl) => ({ name: pl.name, dogId: pl.dogId })),
       dogs: DOG_IDS,
       password: !!GAME_PASSWORD,
+      mode: 'node',
     });
   }
   if (p === '/api/link' && req.method === 'POST') {
@@ -384,10 +348,62 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// ---------------------------------------------------------------- websocket
-const clients = new Set();
-const players = new Map();
+// ---------------------------------------------------------------- igra (zajednička jezgra)
+function lanUrls() {
+  const nets = os.networkInterfaces();
+  const addrs = [];
+  for (const list of Object.values(nets)) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) addrs.push(net.address);
+    }
+  }
+  return addrs.map((a) => `http://${a}:${PORT}`);
+}
 
+const host = new GameHost({
+  store: progressStore,
+  version: VERSION,
+  passwordRequired: !!GAME_PASSWORD,
+  onSave: () => scheduleSave(),
+  log: (t) => console.log(t),
+  lobbyExtra: () => ({ serverName: os.hostname(), lan: lanUrls(), mode: 'node' }),
+  checkPassword: GAME_PASSWORD
+    ? (given, client) => {
+        if (rateLimited('join:' + client.ip, 12, 5 * 60 * 1000)) return 'Previše pokušaja. Pričekaj par minuta.';
+        const a = Buffer.from(sha(given));
+        const b = Buffer.from(sha(GAME_PASSWORD));
+        return crypto.timingSafeEqual(a, b) ? null : 'Kriva lozinka servera.';
+      }
+    : null,
+  joinExtra: (dogId) => ({
+    rewards: bridge.rewards[dogId]?.pending || [],
+    linked: Object.values(bridge.tokens).some((t) => t.dogId === dogId),
+  }),
+  // poruke mosta za Šapa po šapa (samo Node server)
+  onExtra: (client, msg) => {
+    const p = client.player;
+    if (!p) return;
+    if (msg.t === 'link_code') {
+      if (rateLimited('code:' + p.dogId, 6, 10 * 60 * 1000)) return send(client, { t: 'link_code', error: 'Previše kodova. Pričekaj par minuta.' });
+      send(client, { t: 'link_code', ...issueLinkCode(p.dogId), linked: Object.values(bridge.tokens).some((t) => t.dogId === p.dogId) });
+    } else if (msg.t === 'unlink') {
+      for (const [h, t] of Object.entries(bridge.tokens)) if (t.dogId === p.dogId) delete bridge.tokens[h];
+      saveBridgeSoon();
+      send(client, { t: 'unlinked' });
+    } else if (msg.t === 'reward_ack' && Array.isArray(msg.ids)) {
+      const b = bridge.rewards[p.dogId];
+      if (!b) return;
+      const ids = new Set(msg.ids.map(String));
+      b.pending = b.pending.filter((r) => !ids.has(r.id));
+      saveBridgeSoon();
+    }
+  },
+});
+const clients = host.clients;
+const players = host.players;
+const send = (client, obj) => host.send(client, obj);
+
+// ---------------------------------------------------------------- websocket
 function encodeFrame(opcode, payload) {
   const len = payload.length;
   let header;
@@ -406,228 +422,6 @@ function encodeFrame(opcode, payload) {
   }
   header[0] = 0x80 | opcode;
   return Buffer.concat([header, payload]);
-}
-
-function send(client, obj) {
-  if (!client || client.closed) return;
-  try {
-    client.socket.write(encodeFrame(0x1, Buffer.from(JSON.stringify(obj))));
-  } catch {
-    /* ignore */
-  }
-}
-
-function broadcast(obj, excludeId = null) {
-  const raw = Buffer.from(JSON.stringify(obj));
-  for (const c of clients) {
-    if (c.closed || !c.player || c.id === excludeId) continue;
-    try {
-      c.socket.write(encodeFrame(0x1, raw));
-    } catch {
-      /* ignore */
-    }
-  }
-}
-
-function publicPlayer(p) {
-  return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '' };
-}
-
-function joinedPlayers() {
-  return [...players.values()].map(publicPlayer);
-}
-
-function serverMessage(text) {
-  broadcast({ t: 'sys', text });
-}
-
-function lanUrls() {
-  const nets = os.networkInterfaces();
-  const addrs = [];
-  for (const list of Object.values(nets)) {
-    for (const net of list || []) {
-      if (net.family === 'IPv4' && !net.internal) addrs.push(net.address);
-    }
-  }
-  return addrs.map((a) => `http://${a}:${PORT}`);
-}
-
-function broadcastLobby() {
-  const payload = {
-    t: 'lobby',
-    dogs: DOG_IDS,
-    players: joinedPlayers(),
-    serverName: os.hostname(),
-    lan: lanUrls(),
-    password: !!GAME_PASSWORD,
-    version: VERSION,
-  };
-  for (const c of clients) {
-    if (c.closed) continue;
-    send(c, payload);
-  }
-}
-
-function closeClient(client) {
-  if (client.closed) return;
-  client.closed = true;
-  clients.delete(client);
-  const p = players.get(client.id);
-  if (p) {
-    players.delete(client.id);
-    broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
-    broadcast({ t: 'sys', text: `${p.name} (${p.dogId}) je napustio/la igru.` });
-    broadcastLobby();
-    console.log(`[igra] odspojen: ${p.name} [${p.dogId}]`);
-  }
-  try {
-    client.socket.destroy();
-  } catch {
-    /* ignore */
-  }
-}
-
-function onMessage(client, text) {
-  let msg;
-  try {
-    msg = JSON.parse(text);
-  } catch {
-    return;
-  }
-  if (!msg || typeof msg !== 'object') return;
-  // osnovna zaštita od poplave poruka
-  const now = Date.now();
-  client.msgCount = (client.msgCount || 0) + 1;
-  if (now - (client.msgWindow || 0) > 1000) {
-    client.msgWindow = now;
-    client.msgCount = 1;
-  } else if (client.msgCount > 90) {
-    return;
-  }
-
-  switch (msg.t) {
-    case 'hello': {
-      send(client, { t: 'lobby', dogs: DOG_IDS, players: joinedPlayers(), serverName: os.hostname(), lan: lanUrls(), password: !!GAME_PASSWORD, version: VERSION });
-      break;
-    }
-    case 'join': {
-      if (client.player) return;
-      const name = String(msg.name || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
-      const dogId = String(msg.dogId || '');
-      if (!name) return send(client, { t: 'join_error', reason: 'Upiši svoje ime.' });
-      if (GAME_PASSWORD) {
-        if (rateLimited('join:' + client.ip, 12, 5 * 60 * 1000)) return send(client, { t: 'join_error', reason: 'Previše pokušaja. Pričekaj par minuta.' });
-        const given = Buffer.from(sha(String(msg.password || '')));
-        const want = Buffer.from(sha(GAME_PASSWORD));
-        if (!crypto.timingSafeEqual(given, want)) return send(client, { t: 'join_error', reason: 'Kriva lozinka servera.', password: true });
-      }
-      if (!DOG_IDS.includes(dogId)) return send(client, { t: 'join_error', reason: 'Nepoznat pas.' });
-      const taken = [...players.values()].find((p) => p.dogId === dogId);
-      if (taken) return send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
-      const p = {
-        id: client.id,
-        name,
-        dogId,
-        x: SPAWN.x + (Math.random() - 0.5) * 1.8,
-        y: SPAWN.y,
-        z: SPAWN.z + (Math.random() - 0.5) * 1.8,
-        ry: SPAWN.ry,
-        anim: 'idle',
-        region: 'brod',
-        joined: now,
-      };
-      players.set(client.id, p);
-      client.player = p;
-      const stored = progressStore[dogId] || null;
-      send(client, {
-        t: 'joined',
-        you: publicPlayer(p),
-        players: joinedPlayers().filter((o) => o.id !== p.id),
-        progress: stored && stored.data ? stored.data : null,
-        rewards: bridge.rewards[dogId]?.pending || [],
-        linked: Object.values(bridge.tokens).some((t) => t.dogId === dogId),
-      });
-      broadcast({ t: 'peer_join', player: publicPlayer(p) }, client.id);
-      broadcast({ t: 'sys', text: `${name} je ušao/la u Brod kao ${dogId}.` }, client.id);
-      broadcastLobby();
-      console.log(`[igra] pridružen: ${name} [${dogId}] (${players.size} ukupno)`);
-      break;
-    }
-    case 'state': {
-      const p = client.player;
-      if (!p) return;
-      const x = Number(msg.x);
-      const y = Number(msg.y);
-      const z = Number(msg.z);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-      p.region = REGIONS.includes(msg.region) ? msg.region : 'brod';
-      const L = LIMITS[p.region];
-      p.x = Math.max(L.minX, Math.min(L.maxX, x));
-      p.y = Math.max(-2, Math.min(40, y));
-      p.z = Math.max(L.minZ, Math.min(L.maxZ, z));
-      p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
-      p.anim = ['idle', 'walk', 'run', 'jump', 'swim', 'ride'].includes(msg.anim) ? msg.anim : 'idle';
-      if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
-      break;
-    }
-    case 'chat': {
-      const p = client.player;
-      if (!p) return;
-      const txt = String(msg.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 180);
-      if (!txt) return;
-      broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text: txt });
-      break;
-    }
-    case 'emote': {
-      const p = client.player;
-      if (!p) return;
-      const kind = ['bark', 'jump', 'howl', 'wag'].includes(msg.kind) ? msg.kind : 'bark';
-      broadcast({ t: 'emote', id: p.id, name: p.name, kind }, client.id);
-      break;
-    }
-    case 'progress': {
-      const p = client.player;
-      if (!p) return;
-      const data = msg.data;
-      if (!data || typeof data !== 'object') return;
-      const json = JSON.stringify(data);
-      if (json.length > 200000) return;
-      progressStore[p.dogId] = { name: p.name, data, updated: now };
-      scheduleSave();
-      break;
-    }
-    case 'link_code': {
-      const p = client.player;
-      if (!p) return;
-      if (rateLimited('code:' + p.dogId, 6, 10 * 60 * 1000)) return send(client, { t: 'link_code', error: 'Previše kodova. Pričekaj par minuta.' });
-      send(client, { t: 'link_code', ...issueLinkCode(p.dogId), linked: Object.values(bridge.tokens).some((t) => t.dogId === p.dogId) });
-      break;
-    }
-    case 'unlink': {
-      const p = client.player;
-      if (!p) return;
-      for (const [h, t] of Object.entries(bridge.tokens)) if (t.dogId === p.dogId) delete bridge.tokens[h];
-      saveBridgeSoon();
-      send(client, { t: 'unlinked' });
-      break;
-    }
-    case 'reward_ack': {
-      const p = client.player;
-      if (!p || !Array.isArray(msg.ids)) return;
-      const b = bridge.rewards[p.dogId];
-      if (!b) return;
-      const ids = new Set(msg.ids.map(String));
-      b.pending = b.pending.filter((r) => !ids.has(r.id));
-      saveBridgeSoon();
-      break;
-    }
-    case 'leave': {
-      closeClient(client);
-      break;
-    }
-    default:
-      break;
-  }
 }
 
 server.on('upgrade', (req, socket) => {
@@ -656,28 +450,31 @@ server.on('upgrade', (req, socket) => {
   );
   socket.setNoDelay(true);
 
-  const client = {
-    id: crypto.randomUUID(),
-    ip: socket.remoteAddress || 'x',
-    socket,
-    buffer: Buffer.alloc(0),
-    closed: false,
-    alive: true,
-    player: null,
-  };
-  clients.add(client);
+  const conn = { socket, buffer: Buffer.alloc(0), alive: true, client: null };
+  conn.client = host.connect(
+    {
+      send: (obj) => socket.write(encodeFrame(0x1, Buffer.from(JSON.stringify(obj)))),
+      close: () => socket.destroy(),
+    },
+    { ip: socket.remoteAddress || 'x' }
+  );
+  wsConns.add(conn);
 
-  socket.on('data', (chunk) => handleFrames(client, chunk));
-  const bye = () => closeClient(client);
+  socket.on('data', (chunk) => handleFrames(conn, chunk));
+  const bye = () => {
+    wsConns.delete(conn);
+    host.disconnect(conn.client);
+  };
   socket.on('close', bye);
   socket.on('end', bye);
   socket.on('error', bye);
 });
+const wsConns = new Set();
 
-function handleFrames(client, chunk) {
-  client.buffer = Buffer.concat([client.buffer, chunk]);
+function handleFrames(conn, chunk) {
+  conn.buffer = Buffer.concat([conn.buffer, chunk]);
   while (true) {
-    const buf = client.buffer;
+    const buf = conn.buffer;
     if (buf.length < 2) return;
     const fin = (buf[0] & 0x80) !== 0;
     const opcode = buf[0] & 0x0f;
@@ -696,7 +493,7 @@ function handleFrames(client, chunk) {
       offset = 10;
     }
     if (len > 1_000_000) {
-      closeClient(client);
+      host.disconnect(conn.client);
       return;
     }
     const maskLen = masked ? 4 : 0;
@@ -707,42 +504,47 @@ function handleFrames(client, chunk) {
     if (mask) {
       for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
     }
-    client.buffer = buf.subarray(offset + len);
+    conn.buffer = buf.subarray(offset + len);
     if (!fin) continue;
 
-    if (opcode === 0x1) onMessage(client, payload.toString('utf8'));
-    else if (opcode === 0x8) {
-      closeClient(client);
+    if (opcode === 0x1) {
+      let msg;
+      try {
+        msg = JSON.parse(payload.toString('utf8'));
+      } catch {
+        continue;
+      }
+      host.receive(conn.client, msg);
+    } else if (opcode === 0x8) {
+      host.disconnect(conn.client);
       return;
     } else if (opcode === 0x9) {
-      if (!client.closed) client.socket.write(encodeFrame(0xa, payload));
+      if (!conn.client.closed) conn.socket.write(encodeFrame(0xa, payload));
     } else if (opcode === 0xa) {
-      client.alive = true;
+      conn.alive = true;
     }
   }
 }
 
 setInterval(() => {
-  for (const c of clients) {
-    if (c.closed) continue;
-    if (!c.alive) {
-      closeClient(c);
+  for (const conn of wsConns) {
+    if (conn.client.closed) {
+      wsConns.delete(conn);
       continue;
     }
-    c.alive = false;
+    if (!conn.alive) {
+      host.disconnect(conn.client);
+      wsConns.delete(conn);
+      continue;
+    }
+    conn.alive = false;
     try {
-      c.socket.write(encodeFrame(0x9, Buffer.alloc(0)));
+      conn.socket.write(encodeFrame(0x9, Buffer.alloc(0)));
     } catch {
-      closeClient(c);
+      host.disconnect(conn.client);
     }
   }
 }, 20000);
-
-// 15 Hz sinkronizacija pozicija
-setInterval(() => {
-  if (players.size === 0) return;
-  broadcast({ t: 'state', players: joinedPlayers(), ts: Date.now() });
-}, 66);
 
 server.listen(PORT, HOST, () => {
   const nets = os.networkInterfaces();

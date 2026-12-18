@@ -99,7 +99,7 @@
         <div class="howRow"><b>1.</b> Upiši ime i odaberi psa — svaki pas može imati samo jednog igrača.</div>
         <div class="howRow"><b>2.</b> Novi igrači kreću s Trga pobjede; povratnici nastavljaju točno gdje su stali.</div>
         <div class="howRow"><b>3.</b> Priđi liku, pritisni <b>E</b>, prihvati quest i istraži grad.</div>
-        <div class="howRow"><b>4.</b> Podijeli link iz lokalne mreže prijateljima — igrate zajedno.</div>
+        <div class="howRow"><b>4.</b> Pokreni svoj server i pošalji prijateljima kod sobe (ili link iz lokalne mreže) — igrate zajedno.</div>
       </div>
     </div>
 
@@ -110,6 +110,46 @@
           <p class="muted">Odaberi svog psa. Izbor je zaključan dok si u igri.</p>
         </div>
         <div id="serverBadge" class="serverBadge">povezivanje…</div>
+      </div>
+
+      <!-- server u pregledniku / spajanje kodom sobe (kad igra nije pokrenuta preko Node servera) -->
+      <div id="playPanel" class="playPanel hidden">
+        <div class="playTabs">
+          <button id="tabHost" class="playTab sel" type="button">🏠 Moj server</button>
+          <button id="tabJoin" class="playTab" type="button">🔗 Kod prijatelja</button>
+        </div>
+        <div id="paneHost" class="playPane">
+          <div id="hostSetup">
+            <label class="nameLabel" for="worldSelect">Svijet (sprema se na ovom računalu)</label>
+            <div class="playRow">
+              <select id="worldSelect"></select>
+              <button id="worldNew" class="miniBtn" type="button" title="Novi svijet">➕</button>
+            </div>
+            <div class="playRow">
+              <button id="hostStart" class="miniBtn main" type="button">▶ Pokreni server</button>
+              <button id="worldExport" class="miniBtn" type="button" title="Spremi svijet u datoteku">💾 Izvezi</button>
+              <button id="worldImport" class="miniBtn" type="button" title="Učitaj svijet iz datoteke">📂 Uvezi</button>
+              <button id="worldDrive" class="miniBtn hidden" type="button" title="Google Drive">☁️ Drive</button>
+              <input id="worldFile" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+          <div id="hostRunning" class="hostRunning hidden">
+            <div>Server radi · kod sobe <b id="roomCode" class="roomCode">------</b></div>
+            <div class="playRow">
+              <button id="roomCopy" class="miniBtn" type="button">📋 Kopiraj link za prijatelje</button>
+              <button id="hostStop" class="miniBtn" type="button">⏹ Ugasi</button>
+            </div>
+            <div id="hostStatus" class="tiny">Prijatelji se mogu spojiti dok je ova kartica otvorena.</div>
+          </div>
+        </div>
+        <div id="paneJoin" class="playPane hidden">
+          <label class="nameLabel" for="roomInput">Kod sobe od prijatelja</label>
+          <div class="playRow">
+            <input id="roomInput" maxlength="7" placeholder="npr. K7M2QX" autocomplete="off" />
+            <button id="roomJoin" class="miniBtn main" type="button">Spoji se</button>
+          </div>
+        </div>
+        <div id="playMsg" class="tiny"></div>
       </div>
 
       <label class="nameLabel" for="playerName">Tvoje ime</label>
@@ -128,6 +168,7 @@
       <div class="lobbyFoot">
         <div id="lanInfo">Server traži mrežu…</div>
         <div class="tiny">Igra se sprema po psu — kad se vratiš, nastavljaš gdje si stao.</div>
+        <button id="zajednicaOpen" class="linkBtn hidden" type="button">📬 Zajednica Brodskih šapa: novosti, nagrade i bonovi</button>
       </div>
     </div>
   </div>
@@ -151,6 +192,22 @@
 </div>
 
 <!-- ======================= MODALI ======================= -->
+<div id="driveModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>☁️ Google Drive</h2><button class="closeBtn" data-close="driveModal">✕</button></div>
+    <p class="muted">Svijet se može spremati na <b>tvoj</b> Google Drive. Tako ga možeš pokrenuti na bilo kojem računalu. Igra vidi samo datoteke koje je sama napravila.</p>
+    <div id="driveBody"></div>
+    <div id="driveMsg" class="tiny"></div>
+  </div>
+</div>
+
+<div id="zajednicaModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>📬 Zajednica Brodskih šapa</h2><button class="closeBtn" data-close="zajednicaModal">✕</button></div>
+    <div id="zajednicaBody"></div>
+  </div>
+</div>
+
 <div id="questModal" class="modal hidden">
   <div class="modalCard">
     <div class="modalHead"><h2>📜 Questovi</h2><button class="closeBtn" data-close="questModal">✕</button></div>

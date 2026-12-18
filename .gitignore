@@ -4,3 +4,8 @@ data/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Cloudflare
+cloudflare/node_modules
+cloudflare/.wrangler/
+cloudflare/.dev.vars

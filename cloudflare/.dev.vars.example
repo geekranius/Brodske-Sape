@@ -1,0 +1,4 @@
+# Samo za lokalno testiranje (npm run dev). Kopiraj u .dev.vars.
+TAJNA=lokalna-tajna-samo-za-test-1234567890
+ADMIN_KLJUC=admin-test
+DEV=1

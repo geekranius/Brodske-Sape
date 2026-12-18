@@ -8,6 +8,9 @@ import { Net } from './net.js';
 import { Audio } from './audio.js';
 import { Game } from './game.js';
 import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS } from './content.js';
+import { CONFIG } from './config.js';
+import { PlayPanel } from './lobbyhost.js';
+import { Zajednica } from './community.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -38,6 +41,9 @@ const audio = new Audio();
 let game = null;
 let lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
 let joining = false;
+// 'node' = Node server (LAN), 'cloud' = Cloudflare (server u pregledniku), 'static' = drugi statični hosting
+let mode = 'node';
+let playPanel = null;
 
 const ui = new UI({
   onJoin: () => tryJoin(),
@@ -54,13 +60,17 @@ function refreshLobby() {
   ui.renderDogs(takenList());
   const n = (lobbyInfo.players || []).length;
   ui.setServerState('ok', n === 0 ? 'server · nitko online' : `server · ${n} online`);
-  ui.setLanInfo(lobbyInfo.lan, lobbyInfo.serverName);
+  if (mode === 'node') ui.setLanInfo(lobbyInfo.lan, lobbyInfo.serverName);
+  else if (lobbyInfo.mode === 'browser') {
+    ui.el.lanInfo.innerHTML = `Svijet: <b></b>`;
+    ui.el.lanInfo.querySelector('b').textContent = lobbyInfo.serverName || '';
+  } else ui.el.lanInfo.textContent = 'Pokreni svoj server ili upiši kod sobe koji ti je poslao prijatelj.';
 }
 
 function tryJoin() {
   if (joining) return;
   if (!net.connected) {
-    ui.showError('Veza sa serverom nije aktivna. Osvježi stranicu ili pokreni start.bat.');
+    ui.showError(mode === 'node' ? 'Veza sa serverom nije aktivna. Osvježi stranicu ili pokreni start.bat.' : 'Prvo pokreni svoj server ili se spoji kodom sobe.');
     return;
   }
   const name = ui.el.playerName.value.trim();
@@ -145,14 +155,21 @@ net.on('joined', (m) => {
   }
 });
 
-net.on('disconnected', () => {
+net.on('disconnected', (m) => {
   game?.dispose();
   game = null;
   joining = false;
   ui.showLobby();
   ui.setServerState('bad', 'veza prekinuta');
-  ui.showError('Veza sa serverom je prekinuta. Provjeri je li server još pokrenut, pa osvježi stranicu.');
+  ui.showError(
+    m?.kind === 'rtc'
+      ? 'Veza s prijateljevim serverom je prekinuta. Možda je zatvorio karticu. Spoji se ponovno kodom sobe.'
+      : 'Veza sa serverom je prekinuta. Provjeri je li server još pokrenut, pa osvježi stranicu.'
+  );
   ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+  lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
+  refreshLobby();
+  if (mode !== 'node') ui.setServerState('bad', 'veza prekinuta');
 });
 
 window.addEventListener('resize', () => {
@@ -175,14 +192,36 @@ async function boot() {
   }
   ui.renderDogs([]);
   ui.setServerState('', 'povezivanje…');
-  try {
-    await net.connect();
-    ui.setServerState('ok', 'server pronađen');
-  } catch (err) {
-    ui.setServerState('bad', 'server nije dostupan');
-    ui.showError(err.message + ' Pokreni start.bat (ili "node server.mjs") i osvježi stranicu.');
-  }
   requestAnimationFrame(animate);
+
+  // Tko poslužuje igru? Node server, Cloudflare Worker ili obični statični hosting.
+  let status = null;
+  try {
+    const r = await fetch('api/status', { cache: 'no-store' });
+    if (r.ok) status = await r.json();
+  } catch {
+    /* statični hosting */
+  }
+  if (status?.game === 'brodske-sape' && status.mode !== 'cloud') mode = 'node';
+  else mode = status?.mode === 'cloud' ? 'cloud' : 'static';
+  const cloudBase = mode === 'cloud' ? location.origin : CONFIG.cloudUrl || '';
+  const version = status?.version || '';
+
+  new Zajednica({ base: cloudBase, ui, getGame: () => game }).init();
+
+  if (mode === 'node') {
+    try {
+      await net.connect();
+      ui.setServerState('ok', 'server pronađen');
+    } catch (err) {
+      ui.setServerState('bad', 'server nije dostupan');
+      ui.showError(err.message + ' Pokreni start.bat (ili "node server.mjs") i osvježi stranicu.');
+    }
+    return;
+  }
+  ui.el.lanInfo.textContent = 'Pokreni svoj server ili upiši kod sobe koji ti je poslao prijatelj.';
+  playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
+  await playPanel.init();
 }
 
 let last = performance.now();
@@ -212,4 +251,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { get game() { return game; }, world, polojWorld, ramarinWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
