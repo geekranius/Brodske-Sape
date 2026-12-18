@@ -1,9 +1,12 @@
 services:
-  brodske-shape:
+  brodske-sape:
     build: .
-    container_name: brodske-shape
+    container_name: brodske-sape
     ports:
       - "3000:3000"
+    environment:
+      - GAME_PASSWORD=${GAME_PASSWORD:-}
+      - BRIDGE_ORIGINS=${BRIDGE_ORIGINS:-https://paw-to-paw.com,https://www.paw-to-paw.com}
     volumes:
       - ./data:/app/data
     restart: unless-stopped

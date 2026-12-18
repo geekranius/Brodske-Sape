@@ -67,12 +67,24 @@ export class Net {
     }
   }
 
-  join(name, dogId) {
-    this.send({ t: 'join', name, dogId });
+  join(name, dogId, password = '') {
+    this.send({ t: 'join', name, dogId, password });
   }
 
-  state(x, y, z, ry, anim, region = 'brod') {
-    this.send({ t: 'state', x, y, z, ry, anim, region });
+  state(x, y, z, ry, anim, region = 'brod', eq = '') {
+    this.send({ t: 'state', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, ry: Math.round(ry * 1000) / 1000, anim, region, eq });
+  }
+
+  linkCode() {
+    this.send({ t: 'link_code' });
+  }
+
+  unlink() {
+    this.send({ t: 'unlink' });
+  }
+
+  rewardAck(ids) {
+    this.send({ t: 'reward_ack', ids });
   }
 
   chat(text) {

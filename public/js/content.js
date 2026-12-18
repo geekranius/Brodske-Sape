@@ -454,6 +454,8 @@ export const ACHIEVEMENTS = [
   { id: 'mudrac', icon: '🦉', name: 'Mudrac s Polja', desc: 'Riješi sve Sovine zagonetke.' },
   { id: 'biker', icon: '🏍️', name: 'Biker', desc: 'Prođi u koloni do Ranča Ramarin.' },
   { id: 'rancer', icon: '🌾', name: 'Rancer', desc: 'Prvi put dođi na Ranč Ramarin.' },
+  { id: 'povezan', icon: '📱', name: 'Pravi pas', desc: 'Poveži igru s aplikacijom Šapa po šapa (tipka P).' },
+  { id: 'setac', icon: '🥾', name: 'Stvarni šetač', desc: 'Skupi 10 km stvarnih šetnji preko Šapa po šapa.' },
   { id: 'jahac', icon: '🐎', name: 'Jahač', desc: 'Dovrši jahanje kroz Ramarin.' },
   { id: 'pilot', icon: '✈️', name: 'Pilot', desc: 'Položi letački ispit kod Luke.' },
   { id: 'sportas', icon: '🏟️', name: 'Sportaš', desc: 'Pobijedi u polojskoj igri.' },
@@ -1076,6 +1078,31 @@ export const POLOJ_EXTRA_QUESTS = [
 export const TRAVEL = {
   brod: { x: 86, z: 80, ry: Math.PI, region: 'poloj' },
   poloj: { x: 2, z: 60, ry: Math.PI, region: 'brod' },
+};
+
+// Brzo putovanje: točke postaju dostupne kad je regija otključana i zona posjećena.
+// Koordinate su provjerene da nisu u zgradi; igra ionako traži najbliže slobodno mjesto.
+export const FAST_TRAVEL = [
+  { id: 'brod_trg', region: 'brod', zone: 'trg', name: 'Trg pobjede', icon: '⛲', x: 0, z: 20, ry: Math.PI },
+  { id: 'brod_korzo', region: 'brod', zone: 'korzo', name: 'Korzo', icon: '🛍️', x: 40, z: -3, ry: -Math.PI / 2 },
+  { id: 'brod_tvrdjava', region: 'brod', zone: 'tvrdjava', name: 'Tvrđava Brod', icon: '🏰', x: -72, z: -57, ry: 0 },
+  { id: 'brod_vrt', region: 'brod', zone: 'vrt', name: 'Vrt', icon: '🥕', x: 11, z: -66, ry: 0 },
+  { id: 'brod_livada', region: 'brod', zone: 'livada', name: 'Livada', icon: '🌼', x: 70, z: 30, ry: Math.PI },
+  { id: 'brod_riva', region: 'brod', zone: 'riva', name: 'Riva uz Savu', icon: '⚓', x: -1, z: 69, ry: Math.PI },
+  { id: 'poloj_dock', region: 'poloj', zone: 'poloj_dock', name: 'Pristanište Poloj', icon: '⛵', x: 0, z: 56, ry: Math.PI },
+  { id: 'poloj_selo', region: 'poloj', zone: 'poloj_selo', name: 'Selo Poloj', icon: '🏡', x: 0, z: 42, ry: Math.PI },
+  { id: 'poloj_toranj', region: 'poloj', zone: 'poloj_toranj', name: 'Toranj na obali', icon: '🗼', x: 46, z: 30, ry: Math.PI },
+  { id: 'poloj_mlin', region: 'poloj', zone: 'poloj_mlin', name: 'Stari mlin', icon: '🌾', x: -17, z: -54, ry: 0 },
+  { id: 'ramarin_ulaz', region: 'ramarin', zone: 'ramarin_ulaz', name: 'Ulaz u Ramarin', icon: '🌾', x: -52, z: 66, ry: Math.PI },
+  { id: 'ramarin_restoran', region: 'ramarin', zone: 'ramarin_restoran', name: 'Restoran i hotel', icon: '🍽️', x: -22, z: 15, ry: Math.PI },
+  { id: 'ramarin_staje', region: 'ramarin', zone: 'ramarin_staje', name: 'Staje i paddock', icon: '🐴', x: -20, z: -32, ry: Math.PI },
+  { id: 'ramarin_hangar', region: 'ramarin', zone: 'ramarin_hangar', name: 'Hangar i pista', icon: '🛩️', x: 40, z: 52, ry: Math.PI / 2 },
+];
+
+export const REGION_INFO = {
+  brod: { name: 'Slavonski Brod', short: 'Brod', icon: '🏙️', lockHint: '' },
+  poloj: { name: 'Poloj', short: 'Poloj', icon: '⛵', lockHint: 'Dovrši „Brodsku noć” i ukrcaj se kod kapetana Šime.' },
+  ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
 };
 
 // questovi i likovi svih regija

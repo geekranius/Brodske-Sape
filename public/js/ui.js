@@ -1,5 +1,14 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG } from './content.js';
+import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ZONES, POLOJ_ZONES, RAMARIN_ZONES } from './content.js';
+import { drawMinimap, drawFullMap } from './map.js';
+
+const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal'];
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES };
+
+// Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
+function freeMouse() {
+  if (document.pointerLockElement) document.exitPointerLock?.();
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -68,7 +77,20 @@ export class UI {
       memoryHint: $('memoryHint'),
       travelOverlay: $('travelOverlay'),
       travelText: $('travelText'),
+      travelIcon: $('travelIcon'),
+      trackerFoot: $('trackerFoot'),
+      mapModal: $('mapModal'),
+      mapCanvas: $('mapCanvas'),
+      mapTitle: $('mapTitle'),
+      mapRegions: $('mapRegions'),
+      mapPoints: $('mapPoints'),
+      mapToggleNorth: $('mapToggleNorth'),
+      pawModal: $('pawModal'),
+      pawBody: $('pawBody'),
+      passwordWrap: $('passwordWrap'),
+      serverPassword: $('serverPassword'),
     };
+    this.northUp = localStorage.getItem('bs_northUp') === '1';
     this.selectedDog = null;
     this.taken = new Map();
     this.dlg = null;
@@ -86,12 +108,30 @@ export class UI {
     document.querySelectorAll('.closeBtn').forEach((btn) => {
       btn.addEventListener('click', () => this.closeModal(btn.dataset.close));
     });
-    [this.el.questModal, this.el.achModal, this.el.helpModal, this.el.invModal, this.el.skillsModal, this.el.shopModal, this.el.memoryModal].forEach((m) => {      m.addEventListener('mousedown', (e) => {
+    this.el.minimap.addEventListener('click', () => this.onMapClick?.());
+    this.el.minimap.title = 'Klikni za veliku kartu (T)';
+    this.el.trackerBody.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-quest]');
+      if (row) this.onTrackerSelect?.(row.dataset.quest);
+    });
+    this.el.trackerBody.addEventListener('mousedown', (e) => e.stopPropagation());
+    this.el.questList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-follow]');
+      if (btn) this.onQuestSelect?.(btn.dataset.follow);
+    });
+    this.el.mapToggleNorth?.addEventListener('click', () => {
+      this.northUp = !this.northUp;
+      localStorage.setItem('bs_northUp', this.northUp ? '1' : '0');
+      this.el.mapToggleNorth.textContent = this.northUp ? 'Minimapa: sjever gore' : 'Minimapa: okreće se sa psom';
+    });
+    if (this.el.mapToggleNorth) this.el.mapToggleNorth.textContent = this.northUp ? 'Minimapa: sjever gore' : 'Minimapa: okreće se sa psom';
+    MODALS.map((id) => $(id)).filter(Boolean).forEach((m) => {      m.addEventListener('mousedown', (e) => {
         if (e.target === m) this.closeModal(m.id);
       });
     });
     this.el.dialogue.addEventListener('mousedown', (e) => {
       if (e.target.closest('.dlgBtn')) return;
+      if (this.dlg?.optionsShown) return;
       this.advanceDialogue();
     });
     this.el.chatLog.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -218,17 +258,24 @@ export class UI {
     }
   }
 
-  setTracker(items) {
+  setTracker(items, foot = '') {
+    let html;
     if (!items || items.length === 0) {
-      this.el.trackerBody.innerHTML = `<div class="muted">Priđi nekom liku i pritisni <b>E</b> za razgovor. Likovi s <b>!</b> imaju zadatak.</div>`;
-      return;
+      html = `<div class="muted">Priđi nekom liku i pritisni <b>E</b> za razgovor. Likovi s <b>!</b> imaju zadatak.</div>`;
+    } else {
+      html = items
+        .map((it) => {
+          const prog = it.progress ? `<div class="trackProgress"><i style="width:${Math.round(it.progress * 100)}%"></i></div>` : '';
+          const attrs = it.id ? ` data-quest="${escapeHtml(it.id)}" title="Klikni da pratiš ovaj quest (F pokazuje trag)"` : '';
+          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}"${attrs}><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${prog}</div>`;
+        })
+        .join('');
     }
-    this.el.trackerBody.innerHTML = items
-      .map((it) => {
-        const prog = it.progress ? `<div class="trackProgress"><i style="width:${Math.round(it.progress * 100)}%"></i></div>` : '';
-        return `<div class="trackTitle">${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${prog}`;
-      })
-      .join('');
+    if (foot) html += `<div class="trackFoot">${escapeHtml(foot)}</div>`;
+    if (html !== this._trackerHtml) {
+      this._trackerHtml = html;
+      this.el.trackerBody.innerHTML = html;
+    }
   }
 
   setZone(name) {
@@ -357,17 +404,27 @@ export class UI {
     if (!d || d.optionsShown) return;
     d.optionsShown = true;
     this.el.dlgActions.innerHTML = '';
-    for (const opt of d.options) {
+    freeMouse();
+    d.options.forEach((opt, i) => {
       const b = document.createElement('button');
       b.className = 'dlgBtn' + (opt.primary ? ' primary' : '');
-      b.textContent = opt.label;
+      b.innerHTML = `<kbd>${i + 1}</kbd> ${escapeHtml(opt.label)}`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         opt.action?.();
       });
       this.el.dlgActions.appendChild(b);
-    }
-    this.el.dlgHint.textContent = 'Odaberi odgovor';
+    });
+    this.el.dlgHint.textContent = 'Klikni ili pritisni broj (E = istaknuti odgovor)';
+  }
+
+  chooseOption(i) {
+    const d = this.dlg;
+    if (!d || !d.optionsShown) return false;
+    const opt = i === 'primary' ? d.options.find((o) => o.primary) || d.options[0] : d.options[i];
+    if (!opt) return false;
+    opt.action?.();
+    return true;
   }
 
   advanceDialogue() {
@@ -389,7 +446,7 @@ export class UI {
       return;
     }
     if (d.options.length) {
-      // čeka odabir
+      this.chooseOption('primary');
       return;
     }
     this.closeDialogue();
@@ -418,7 +475,7 @@ export class UI {
     }
     this.closeAllModals();
     this.renderQuests(progress);
-    this.el.questModal.classList.remove('hidden');
+    this.showModal('questModal');
   }
 
   toggleAchievements(progress) {
@@ -428,7 +485,7 @@ export class UI {
     }
     this.closeAllModals();
     this.renderAchievements(progress);
-    this.el.achModal.classList.remove('hidden');
+    this.showModal('achModal');
   }
 
   toggleHelp() {
@@ -437,7 +494,7 @@ export class UI {
       return;
     }
     this.closeAllModals();
-    this.el.helpModal.classList.remove('hidden');
+    this.showModal('helpModal');
   }
 
   toggleInventory(data, force = false) {
@@ -447,7 +504,7 @@ export class UI {
     }
     this.closeAllModals();
     this.renderInventory(data);
-    this.el.invModal.classList.remove('hidden');
+    this.showModal('invModal');
   }
 
   renderInventory(data) {
@@ -511,7 +568,7 @@ export class UI {
     }
     this.closeAllModals();
     this.renderSkills(data);
-    this.el.skillsModal.classList.remove('hidden');
+    this.showModal('skillsModal');
   }
 
   renderSkills(data) {
@@ -557,7 +614,7 @@ export class UI {
     }
     this.closeAllModals();
     this.renderShop(data);
-    this.el.shopModal.classList.remove('hidden');
+    this.showModal('shopModal');
   }
 
   renderShop(data) {
@@ -603,7 +660,7 @@ export class UI {
 
   openMemory({ sequence, onResult, onClose }) {
     this.closeAllModals();
-    this.el.memoryModal.classList.remove('hidden');
+    this.showModal('memoryModal');
     this.memory = { sequence, onResult, onClose, input: 0, locked: true, timers: [] };
     const colors = [
       { c: '#c4553f', icon: '🔴' }, { c: '#4f9a4f', icon: '🟢' },
@@ -686,8 +743,9 @@ export class UI {
     this.el.memoryGrid.innerHTML = '';
   }
 
-  showTravel(text = 'Preplovljavamo Savu…') {
+  showTravel(text = 'Preplovljavamo Savu…', icon = '⛴️') {
     this.el.travelText.textContent = text;
+    if (this.el.travelIcon) this.el.travelIcon.textContent = icon;
     this.el.travelOverlay.classList.remove('hidden', 'gone');
   }
 
@@ -706,11 +764,16 @@ export class UI {
   }
 
   closeAllModals() {
-    ['questModal', 'achModal', 'helpModal', 'invModal', 'skillsModal', 'shopModal', 'memoryModal'].forEach((id) => this.closeModal(id));
+    MODALS.forEach((id) => this.closeModal(id));
   }
 
   get modalOpen() {
-    return ['questModal', 'achModal', 'helpModal', 'invModal', 'skillsModal', 'shopModal', 'memoryModal'].some((id) => !document.getElementById(id).classList.contains('hidden'));
+    return MODALS.some((id) => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+  }
+
+  showModal(id) {
+    freeMouse();
+    document.getElementById(id)?.classList.remove('hidden');
   }
 
   renderQuests(progress) {
@@ -738,7 +801,7 @@ export class UI {
         })
         .join('');
       html += `
-        <div class="questItem ${cls}">
+        <div class="questItem ${cls}${progress.selectedQuest === q.id ? ' followed' : ''}">
           <div class="qTop">
             <div class="qTitle">${escapeHtml(q.title)} <span style="opacity:.45;font-size:10px;letter-spacing:1px">${q.region === 'poloj' ? 'POLOJ' : q.region === 'ramarin' ? 'RAMARIN' : 'BROD'}</span></div>
             <div class="qTag ${st?.status === 'active' ? 'active' : st?.status === 'done' ? 'done' : ''}">${tag}</div>
@@ -746,6 +809,7 @@ export class UI {
           <div class="qDesc">${escapeHtml(q.text)}</div>
           <div class="qSteps">${steps}</div>
           <div class="qReward">Nagrada: 🦴 ${q.reward.bones} · ⭐ ${q.reward.xp} XP · davatelj: ${npc ? escapeHtml(npc.name) : '—'}</div>
+          ${st?.status === 'active' ? (progress.selectedQuest === q.id ? '<div class="qFollow on">🧭 Pratiš ovaj quest · F pokazuje trag</div>' : `<button type="button" class="qFollow" data-follow="${q.id}">🧭 Prati ovaj quest</button>`) : ''}
         </div>`;
     }
     this.el.questList.innerHTML = html;
@@ -766,159 +830,116 @@ export class UI {
   }
 
   // ------------------------------------------------------------ minimapa
-  drawMinimap({ world, player, players, npcs, targets, bones, chests, selfId }) {
-    const ctx = this.minimapCtx;
-    const W = this.el.minimap.width;
-    const H = this.el.minimap.height;
-    const pad = 8;
-    const b = (world && world.bounds) || { minX: -122, maxX: 122, minZ: -122, maxZ: 164 };
-    const spanX = Math.max(40, b.maxX - b.minX);
-    const spanZ = Math.max(40, b.maxZ - b.minZ);
-    const s = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanZ);
-    const offX = pad + ((W - pad * 2) - spanX * s) / 2 - b.minX * s;
-    const offZ = pad + ((H - pad * 2) - spanZ * s) / 2 - b.minZ * s;
-    const map = (x, z) => [offX + x * s, offZ + z * s];
+  drawMinimap(opts) {
+    const c = this.el.minimap;
+    drawMinimap(this.minimapCtx, c.width, c.height, { ...opts, northUp: this.northUp });
+  }
 
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(13,24,17,0.88)';
-    ctx.fillRect(0, 0, W, H);
-
-    // voda
-    const water = (world && world.map && world.map.water) || [];
-    for (const r of water) {
-      const [wx, wz] = map(r.x1, r.z1);
-      ctx.fillStyle = 'rgba(47,111,128,0.55)';
-      ctx.fillRect(wx, wz, (r.x2 - r.x1) * s, (r.z2 - r.z1) * s);
+  // ------------------------------------------------------------ velika karta + brzo putovanje
+  toggleMap(data, force = false) {
+    if (!force && !this.el.mapModal.classList.contains('hidden')) {
+      this.closeModal('mapModal');
+      return;
     }
-    const ponds = (world && world.map && world.map.ponds) || [];
-    for (const p of ponds) {
-      const [px, pz] = map(p.x, p.z);
-      ctx.beginPath();
-      ctx.arc(px, pz, p.r * s, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(47,111,128,0.55)';
-      ctx.fill();
-    }
+    this.closeAllModals();
+    this.mapData = data;
+    this.renderMap(data.region);
+    this.showModal('mapModal');
+  }
 
-    // ceste
-    for (const r of world.roads || []) {
-      const [rx, rz] = map(r.x - r.w / 2, r.z - r.d / 2);
-      ctx.fillStyle = r.kind === 'korzo' ? 'rgba(203,184,148,0.5)' : 'rgba(110,108,104,0.55)';
-      ctx.fillRect(rx, rz, r.w * s, r.d * s);
+  renderMap(viewRegion) {
+    const data = this.mapData;
+    if (!data) return;
+    this.mapView = viewRegion;
+    const world = data.worlds[viewRegion];
+    const info = data.regions.find((r) => r.id === viewRegion);
+    this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
+    // kartice regija
+    this.el.mapRegions.innerHTML = data.regions
+      .map((r) => `<button type="button" class="regionTab${r.id === viewRegion ? ' sel' : ''}${r.unlocked ? '' : ' locked'}" data-region="${r.id}" ${r.unlocked ? '' : `title="${escapeHtml(r.lockHint)}"`}>${r.unlocked ? r.icon : '🔒'} ${escapeHtml(r.short)}${r.id === data.region ? ' · ovdje si' : ''}</button>`)
+      .join('');
+    this.el.mapRegions.querySelectorAll('[data-region]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const r = data.regions.find((x) => x.id === b.dataset.region);
+        if (!r?.unlocked) {
+          this.toast({ icon: '🔒', title: `${r?.name} je još zaključan`, text: r?.lockHint || '' });
+          return;
+        }
+        this.renderMap(b.dataset.region);
+      })
+    );
+    // karta
+    const canvas = this.el.mapCanvas;
+    const ctx = canvas.getContext('2d');
+    const visited = new Set(data.visited || []);
+    const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
+    const points = data.points.filter((p) => p.region === viewRegion);
+    const target = data.target && data.target.region === viewRegion ? data.target : null;
+    this.mapHits = world
+      ? drawFullMap(ctx, canvas.width, canvas.height, { world, zones, points, target, player: viewRegion === data.region ? data.player : null })
+      : [];
+    if (!canvas._bound) {
+      canvas._bound = true;
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        const hit = (this.mapHits || []).find((h) => Math.hypot(h.x - x, h.y - y) <= h.r);
+        if (hit) this.mapData?.onTravel(hit.id);
+      });
     }
+    // popis točaka
+    this.el.mapPoints.innerHTML = points.length
+      ? points
+          .map((p) => `<button type="button" class="travelBtn${p.unlocked ? '' : ' locked'}" data-travel="${p.id}">
+            <span class="tpIcon">${p.unlocked ? p.icon : '🔒'}</span>
+            <span class="tpName">${escapeHtml(p.name)}</span>
+            <small>${p.here ? 'tu si' : p.unlocked ? 'putuj' : 'neotkriveno'}</small></button>`)
+          .join('')
+      : '<div class="muted">Ovdje nema točaka za putovanje.</div>';
+    this.el.mapPoints.querySelectorAll('[data-travel]').forEach((b) => b.addEventListener('click', () => this.mapData?.onTravel(b.dataset.travel)));
+  }
 
-    // zgrade
-    for (const c of world.colliders) {
-      const w = c.maxX - c.minX;
-      const d = c.maxZ - c.minZ;
-      if (w * d < 6) continue;
-      const [bx, bz] = map(c.minX, c.minZ);
-      ctx.fillStyle = 'rgba(158,138,106,0.68)';
-      ctx.fillRect(bx, bz, w * s, d * s);
-      ctx.strokeStyle = 'rgba(30,26,20,0.5)';
-      ctx.lineWidth = 0.7;
-      ctx.strokeRect(bx, bz, w * s, d * s);
+  // ------------------------------------------------------------ Šapa po šapa
+  openPawLink(data) {
+    this.closeAllModals();
+    this.pawData = data;
+    this.renderPaw({ linked: data.linked });
+    this.showModal('pawModal');
+  }
+
+  renderPaw(state) {
+    const d = this.pawData || {};
+    const linked = state.linked ?? d.linked;
+    let html = `<p>Poveži igru s aplikacijom <b>Šapa po šapa</b>. Kad ti pas prošeta ili trenira u stvarnom svijetu, u igri dobiješ <b>kosti i XP</b>.</p>`;
+    if (state.error) html += `<div class="pawMsg bad">${escapeHtml(state.error)}</div>`;
+    if (state.done) html += `<div class="pawMsg ok">✅ Povezano! Aplikacija sada vidi napredak ovog psa.</div>`;
+    if (state.unlinked) html += `<div class="pawMsg">Veza je prekinuta. Aplikacija više ne vidi napredak.</div>`;
+    if (state.code) {
+      const mins = Math.max(1, Math.round((state.expires - Date.now()) / 60000));
+      html += `<div class="pawCode">${escapeHtml(state.code.slice(0, 3))} ${escapeHtml(state.code.slice(3))}</div>
+        <p class="muted">U aplikaciji otvori <b>Brodske šape → Poveži</b>, upiši adresu servera <b>${escapeHtml(location.origin)}</b> i ovaj kod. Vrijedi ${mins} min.</p>`;
+    } else if (!state.done) {
+      html += `<button type="button" class="dlgBtn primary" data-paw="code">Pokaži kod za povezivanje</button>`;
     }
+    html += `<div class="pawStatus">${linked ? '🔗 Pas je povezan.' : 'Pas još nije povezan.'}${d.realWalkKm ? ` Stvarne šetnje: <b>${d.realWalkKm} km</b>.` : ''}</div>`;
+    if (linked) html += `<button type="button" class="dlgBtn" data-paw="unlink">Prekini vezu</button>`;
+    if (location.protocol !== 'https:') html += `<p class="muted small">Napomena: aplikacija na internetu može se spojiti samo na server s <b>https</b> adresom (npr. Cloudflare Tunnel). Vidi README.</p>`;
+    this.el.pawBody.innerHTML = html;
+    this.el.pawBody.querySelector('[data-paw="code"]')?.addEventListener('click', () => d.onCode?.());
+    this.el.pawBody.querySelector('[data-paw="unlink"]')?.addEventListener('click', () => d.onUnlink?.());
+  }
 
-    // most
-    if (world.bridge) {
-      const [mx, mz] = map(world.bridge.x1, world.bridge.rampEnd);
-      ctx.fillStyle = 'rgba(220,205,175,0.75)';
-      ctx.fillRect(mx, mz, (world.bridge.x2 - world.bridge.x1) * s, 68 * s);
-    }
+  showLinkCode(m) {
+    if (this.pawData && m.linked !== undefined) this.pawData.linked = m.linked;
+    if (this.el.pawModal.classList.contains('hidden')) return;
+    this.renderPaw(m);
+  }
 
-    // kosti
-    if (bones) {
-      ctx.fillStyle = 'rgba(240,227,194,0.55)';
-      for (const b of bones) {
-        if (b.taken) continue;
-        const [bx, bz] = map(b.x, b.z);
-        ctx.beginPath();
-        ctx.arc(bx, bz, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // škrinje
-    if (chests) {
-      for (const c of chests) {
-        if (c.opened) continue;
-        const [cx, cz] = map(c.x, c.z);
-        ctx.fillStyle = 'rgba(255,206,122,0.9)';
-        ctx.fillRect(cx - 2, cz - 2, 4, 4);
-      }
-    }
-
-    // NPC
-    for (const n of npcs) {
-      const [nx, nz] = map(n.x, n.z);
-      ctx.beginPath();
-      ctx.arc(nx, nz, n.marker ? 4 : 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = n.marker ? '#ffce7a' : 'rgba(247,239,226,0.55)';
-      ctx.fill();
-      if (n.marker) {
-        ctx.strokeStyle = 'rgba(255,206,122,0.5)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(nx, nz, 6.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // ciljevi questa
-    if (targets) {
-      const pulse = (Math.sin(performance.now() / 350) + 1) / 2;
-      for (const t of targets) {
-        const [tx, tz] = map(t.x, t.z);
-        ctx.beginPath();
-        ctx.arc(tx, tz, 3 + pulse * 3, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(122,199,125,0.9)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(tx, tz, 2, 0, Math.PI * 2);
-        ctx.fillStyle = '#7ac77d';
-        ctx.fill();
-      }
-    }
-
-    // drugi igrači
-    for (const p of players) {
-      if (p.id === selfId) continue;
-      const [px, pz] = map(p.x, p.z);
-      ctx.beginPath();
-      ctx.arc(px, pz, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#6fc3ff';
-      ctx.fill();
-      ctx.font = '700 7px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(247,239,226,0.8)';
-      ctx.textAlign = 'center';
-      ctx.fillText(p.name.slice(0, 6), px, pz - 5);
-    }
-
-    // ja
-    if (player) {
-      const [px, pz] = map(player.x, player.z);
-      ctx.save();
-      ctx.translate(px, pz);
-      ctx.rotate(-player.ry + Math.PI);
-      ctx.beginPath();
-      ctx.moveTo(0, -6);
-      ctx.lineTo(4.4, 4.6);
-      ctx.lineTo(0, 2.6);
-      ctx.lineTo(-4.4, 4.6);
-      ctx.closePath();
-      ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = 'rgba(0,0,0,0.8)';
-      ctx.shadowBlur = 4;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // kompas
-    ctx.font = '700 9px "Segoe UI", sans-serif';
-    ctx.fillStyle = 'rgba(255,206,122,0.8)';
-    ctx.textAlign = 'center';
-    ctx.fillText('S', W / 2, H - 2);
+  // ------------------------------------------------------------ lobby lozinka
+  setPasswordNeeded(need) {
+    this.passwordNeeded = !!need;
+    this.el.passwordWrap?.classList.toggle('hidden', !need);
   }
 
   setCamHint(show) {

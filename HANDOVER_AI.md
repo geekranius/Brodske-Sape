@@ -3,7 +3,7 @@
 **Snapshot:** 2026-10-26
 **Project:** `C:\Users\vpapes\Downloads\MimoProjekti\PsiBroda`
 **Stack:** Node.js 18+ (zero npm dependencies), native `http` + hand-written WebSocket, Three.js r160 vendored, vanilla JS/HTML/CSS.
-**Status:** playable; 3 regions, 25 quests, 23 achievements. The four requested next features (last-position reload, fast travel, better map, quest-directed sniffing) are **NOT implemented yet** and are specified at the end.
+**Status (v1.1, 2026-12-18):** playable; 3 regions, 25 quests, 25 achievements. Implemented since the snapshot: last-position reload (`progress.lastPos`), fast travel (`FAST_TRAVEL` in content.js, key T / map modal), rotating minimap + full map (`public/js/map.js`), quest selection (`progress.selectedQuest`, key R / tracker click) with F sniffing to the selected quest, Šapa po šapa bridge (link code + bearer token + rewards, see README), optional `GAME_PASSWORD`, remote equipment sync, per-region server limits, camera ray collision. Sections 11 A–D below are kept for history.
 
 > Croatian summary of the next steps is at the bottom (`ŠTO DALJE — HRVATSKI SAŽETAK`).
 

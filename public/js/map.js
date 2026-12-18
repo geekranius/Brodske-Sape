@@ -1,0 +1,357 @@
+// Crtanje karte: mala rotirajuća minimapa i velika karta regije.
+// Koordinate svijeta: -z je sjever (Sava je na jugu Broda), +x je istok.
+
+const COLORS = {
+  bg: '#243b2a',
+  grass: '#2f4d34',
+  water: '#2e7d99',
+  waterEdge: 'rgba(160,220,235,0.55)',
+  road: 'rgba(214,200,170,0.85)',
+  korzo: 'rgba(240,222,180,0.95)',
+  runway: 'rgba(170,200,140,0.9)',
+  building: '#c9a978',
+  buildingEdge: 'rgba(40,30,20,0.6)',
+  bridge: 'rgba(236,222,190,0.95)',
+};
+
+function drawWorldLayer(ctx, world, toScreen, scale) {
+  const map = world.map || {};
+  // voda
+  ctx.fillStyle = COLORS.water;
+  for (const r of map.water || []) {
+    poly(ctx, toScreen, [[r.x1, r.z1], [r.x2, r.z1], [r.x2, r.z2], [r.x1, r.z2]]);
+    ctx.fill();
+  }
+  for (const p of map.ponds || []) {
+    const [px, pz] = toScreen(p.x, p.z);
+    ctx.beginPath();
+    ctx.arc(px, pz, p.r * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = COLORS.waterEdge;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  // ceste
+  for (const r of world.roads || []) {
+    ctx.fillStyle = r.kind === 'korzo' ? COLORS.korzo : r.kind === 'runway' ? COLORS.runway : COLORS.road;
+    const x1 = r.x - r.w / 2;
+    const x2 = r.x + r.w / 2;
+    const z1 = r.z - r.d / 2;
+    const z2 = r.z + r.d / 2;
+    poly(ctx, toScreen, [[x1, z1], [x2, z1], [x2, z2], [x1, z2]]);
+    ctx.fill();
+  }
+  // most
+  if (world.bridge) {
+    const b = world.bridge;
+    ctx.fillStyle = COLORS.bridge;
+    poly(ctx, toScreen, [[b.x1, b.z1], [b.x2, b.z1], [b.x2, b.z2], [b.x1, b.z2]]);
+    ctx.fill();
+  }
+  // zgrade
+  ctx.lineWidth = 0.8;
+  for (const c of world.colliders || []) {
+    const w = c.maxX - c.minX;
+    const d = c.maxZ - c.minZ;
+    if (w * d < 5) continue;
+    ctx.fillStyle = COLORS.building;
+    ctx.strokeStyle = COLORS.buildingEdge;
+    poly(ctx, toScreen, [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]]);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function poly(ctx, toScreen, pts) {
+  ctx.beginPath();
+  pts.forEach(([x, z], i) => {
+    const [sx, sz] = toScreen(x, z);
+    if (i === 0) ctx.moveTo(sx, sz);
+    else ctx.lineTo(sx, sz);
+  });
+  ctx.closePath();
+}
+
+function dot(ctx, x, y, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function playerArrow(ctx, x, y, angle, size, color = '#ffffff') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  // vidno polje
+  const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, size * 4.2);
+  grad.addColorStop(0, 'rgba(255,240,200,0.35)');
+  grad.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, size * 4.2, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // strelica
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 1.25);
+  ctx.lineTo(size * 0.85, size * 0.85);
+  ctx.lineTo(0, size * 0.4);
+  ctx.lineTo(-size * 0.85, size * 0.85);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 5;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#2a1d0e';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Strelica pas gleda u smjeru (sin ry, cos ry). Kamera gleda u (-sin yaw, -cos yaw).
+
+/**
+ * Mala minimapa: igrač u sredini, karta se okreće tako da je smjer kamere gore.
+ * opts: { world, player:{x,z,ry}, yaw, players, npcs, targets, selected, bones, chests, radius, northUp }
+ */
+export function drawMinimap(ctx, W, H, opts) {
+  const { world, player, yaw = 0, northUp = false } = opts;
+  const radius = opts.radius || 60; // metara od sredine do ruba
+  const cx = W / 2;
+  const cy = H / 2;
+  const scale = (Math.min(W, H) / 2 - 6) / radius;
+  // rot: kut za koji se svijet okreće; kamera gleda u (-sin yaw, -cos yaw) -> to mora biti "gore" (-y)
+  const rot = northUp ? 0 : yaw;
+  const cos = Math.cos(rot);
+  const sin = Math.sin(rot);
+  const toScreen = (x, z) => {
+    const dx = x - player.x;
+    const dz = z - player.z;
+    return [cx + (dx * cos - dz * sin) * scale, cy + (dx * sin + dz * cos) * scale];
+  };
+
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.min(W, H) / 2 - 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = COLORS.grass;
+  ctx.fillRect(0, 0, W, H);
+  drawWorldLayer(ctx, world, toScreen, scale);
+
+  // rub svijeta
+  const b = world.bounds;
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+  ctx.lineWidth = 2;
+  poly(ctx, toScreen, [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]]);
+  ctx.stroke();
+
+  for (const bn of opts.bones || []) {
+    if (bn.taken) continue;
+    const [x, y] = toScreen(bn.x, bn.z);
+    dot(ctx, x, y, 1.8, 'rgba(250,240,210,0.85)');
+  }
+  for (const c of opts.chests || []) {
+    if (c.opened) continue;
+    const [x, y] = toScreen(c.x, c.z);
+    ctx.fillStyle = '#ffce7a';
+    ctx.fillRect(x - 3, y - 3, 6, 6);
+    ctx.strokeStyle = '#5a3a10';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 3, y - 3, 6, 6);
+  }
+  for (const n of opts.npcs || []) {
+    const [x, y] = toScreen(n.x, n.z);
+    if (n.marker) {
+      dot(ctx, x, y, 5, '#ffce7a', '#5a3a10');
+      ctx.fillStyle = '#3a2408';
+      ctx.font = '900 8px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.marker, x, y + 0.5);
+    } else dot(ctx, x, y, 2.6, 'rgba(247,239,226,0.75)');
+  }
+  const pulse = (Math.sin(performance.now() / 300) + 1) / 2;
+  for (const t of opts.targets || []) {
+    const [x, y] = toScreen(t.x, t.z);
+    dot(ctx, x, y, 2.2, '#7ad67d');
+    ctx.beginPath();
+    ctx.arc(x, y, 3.5 + pulse * 2.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(122,214,125,0.8)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+  for (const p of opts.players || []) {
+    const [x, y] = toScreen(p.x, p.z);
+    dot(ctx, x, y, 4, p.color || '#6fc3ff', '#0c2233');
+    ctx.font = '800 9px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 3;
+    ctx.fillText(String(p.name || '').slice(0, 8), x, y - 6);
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+
+  // odabrani cilj: na karti ili strelica na rubu
+  const sel = opts.selected;
+  if (sel && sel.sameRegion) {
+    let [x, y] = toScreen(sel.x, sel.z);
+    const dx = x - cx;
+    const dy = y - cy;
+    const r = Math.hypot(dx, dy);
+    const edge = Math.min(W, H) / 2 - 11;
+    if (r > edge) {
+      x = cx + (dx / r) * edge;
+      y = cy + (dy / r) * edge;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(6, 5);
+      ctx.lineTo(-6, 5);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd75e';
+      ctx.strokeStyle = '#3a2408';
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.setLineDash([3, 4]);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(x, y);
+      ctx.strokeStyle = 'rgba(255,215,94,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      star(ctx, x, y, 6 + pulse * 1.5, '#ffd75e');
+    }
+  }
+
+  // igrač u sredini
+  const heading = Math.atan2(Math.sin(player.ry), Math.cos(player.ry));
+  // smjer psa u ekranskim koordinatama
+  const fx = Math.sin(heading);
+  const fz = Math.cos(heading);
+  const sx = fx * cos - fz * sin;
+  const sy = fx * sin + fz * cos;
+  playerArrow(ctx, cx, cy, Math.atan2(sx, -sy), 6.5);
+
+  // obrub i kompas
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.min(W, H) / 2 - 2, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,206,122,0.75)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  // sjever je -z
+  const nr = Math.min(W, H) / 2 - 11;
+  const nx = cx + (0 * cos - -1 * sin) * nr;
+  const ny = cy + (0 * sin + -1 * cos) * nr;
+  dot(ctx, nx, ny, 8, '#c4553f', '#fff');
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 10px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('S', nx, ny + 0.5);
+}
+
+function star(ctx, x, y, r, color) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#3a2408';
+  ctx.lineWidth = 1.4;
+  ctx.fill();
+  ctx.stroke();
+}
+
+/**
+ * Velika karta cijele regije, sjever gore. Vraća funkciju za pretvaranje klika u točku.
+ * opts: { world, player, points, target, zones }
+ */
+export function drawFullMap(ctx, W, H, opts) {
+  const { world, player } = opts;
+  const b = world.bounds;
+  const pad = 26;
+  const spanX = b.maxX - b.minX;
+  const spanZ = b.maxZ - b.minZ;
+  const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanZ);
+  const offX = (W - spanX * scale) / 2 - b.minX * scale;
+  const offZ = (H - spanZ * scale) / 2 - b.minZ * scale;
+  const toScreen = (x, z) => [offX + x * scale, offZ + z * scale];
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COLORS.grass;
+  poly(ctx, toScreen, [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]]);
+  ctx.fill();
+  drawWorldLayer(ctx, world, toScreen, scale);
+
+  // nazivi zona
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const z of opts.zones || []) {
+    const [x1, z1, x2, z2] = z.rect;
+    if ((x2 - x1) * (z2 - z1) > spanX * spanZ * 0.6) continue; // preskoči "cijeli svijet"
+    const [sx, sy] = toScreen((x1 + x2) / 2, (z1 + z2) / 2);
+    ctx.font = '800 11px "Segoe UI", sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+    ctx.strokeText(z.name, sx, sy);
+    ctx.fillStyle = z.visited ? 'rgba(255,244,220,0.95)' : 'rgba(255,244,220,0.45)';
+    ctx.fillText(z.visited ? z.name : '???', sx, sy);
+  }
+
+  const hits = [];
+  for (const p of opts.points || []) {
+    const [x, y] = toScreen(p.x, p.z);
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.fillStyle = p.unlocked ? 'rgba(255,206,122,0.95)' : 'rgba(80,80,80,0.75)';
+    ctx.fill();
+    ctx.strokeStyle = p.unlocked ? '#5a3a10' : '#222';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.fillStyle = '#000';
+    ctx.fillText(p.unlocked ? p.icon : '🔒', x, y + 1);
+    hits.push({ id: p.id, x, y, r: 15 });
+  }
+
+  if (opts.target) {
+    const [x, y] = toScreen(opts.target.x, opts.target.z);
+    star(ctx, x, y, 9, '#ffd75e');
+  }
+  if (player) {
+    const [x, y] = toScreen(player.x, player.z);
+    playerArrow(ctx, x, y, Math.atan2(Math.sin(player.ry), -Math.cos(player.ry)), 8);
+  }
+
+  // kompas
+  ctx.font = '900 13px "Segoe UI", sans-serif';
+  dot(ctx, W - 22, 22, 13, '#c4553f', '#fff');
+  ctx.fillStyle = '#fff';
+  ctx.fillText('S', W - 22, 23);
+  return hits;
+}

@@ -82,11 +82,18 @@ function tryJoin() {
   ui.el.joinBtn.textContent = 'Ulazim u Brod…';
   ui.showError('');
   audio.init();
-  net.join(name, dogId);
+  try {
+    localStorage.setItem('bs_name', name);
+    localStorage.setItem('bs_dog', dogId);
+  } catch {
+    /* privatni način rada */
+  }
+  net.join(name, dogId, ui.el.serverPassword?.value || '');
 }
 
 net.on('lobby', (m) => {
   lobbyInfo = m;
+  ui.setPasswordNeeded(m.password);
   if (joining) {
     // ako je odabrani pas u međuvremenu zauzet
     if (takenList().some((t) => t.dogId === ui.selectedDog)) {
@@ -125,6 +132,8 @@ net.on('joined', (m) => {
     spawnPoint: { x: m.you.x, y: m.you.y, z: m.you.z, ry: m.you.ry },
     selfId: m.you.id,
     players: m.players,
+    rewards: m.rewards || [],
+    linked: !!m.linked,
   });
   ui.hideLobby();
   ui.setCamHint(false);
@@ -154,6 +163,16 @@ window.addEventListener('resize', () => {
 
 // ---------------------------------------------------------------- pokretanje
 async function boot() {
+  // zapamti ime i psa s prošlog puta (ili ?pas=roxy iz Šapa po šapa)
+  try {
+    const qs = new URLSearchParams(location.search);
+    const savedName = localStorage.getItem('bs_name');
+    if (savedName) ui.el.playerName.value = savedName;
+    const wanted = qs.get('pas') || localStorage.getItem('bs_dog');
+    if (wanted && ['roxy', 'mo', 'koda', 'rexe'].includes(wanted)) ui.selectedDog = wanted;
+  } catch {
+    /* ignore */
+  }
   ui.renderDogs([]);
   ui.setServerState('', 'povezivanje…');
   try {

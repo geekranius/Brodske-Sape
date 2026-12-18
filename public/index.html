@@ -68,6 +68,8 @@
     <span><b>B</b> laj</span>
     <span><b>I</b> torba</span>
     <span><b>K</b> skillovi</span>
+    <span><b>T</b> karta</span>
+    <span><b>R</b> prati quest</span>
     <span><b>Q</b> questovi</span>
     <span><b>Tab</b> postignuća</span>
     <span><b>Enter</b> chat</span>
@@ -87,7 +89,7 @@
 
       <div class="heroFacts">
         <div><b>25</b><span>questova</span></div>
-        <div><b>23</b><span>postignuća</span></div>
+        <div><b>25</b><span>postignuća</span></div>
         <div><b>3</b><span>svijeta</span></div>
         <div><b>∞</b><span>njuškanja</span></div>
       </div>
@@ -95,7 +97,7 @@
       <div class="howTo">
         <div class="howTitle">Kako se igra</div>
         <div class="howRow"><b>1.</b> Upiši ime i odaberi psa — svaki pas može imati samo jednog igrača.</div>
-        <div class="howRow"><b>2.</b> Svi se pojavljujete na Trgu pobjede, pred fontanom.</div>
+        <div class="howRow"><b>2.</b> Novi igrači kreću s Trga pobjede; povratnici nastavljaju točno gdje su stali.</div>
         <div class="howRow"><b>3.</b> Priđi liku, pritisni <b>E</b>, prihvati quest i istraži grad.</div>
         <div class="howRow"><b>4.</b> Podijeli link iz lokalne mreže prijateljima — igrate zajedno.</div>
       </div>
@@ -112,6 +114,10 @@
 
       <label class="nameLabel" for="playerName">Tvoje ime</label>
       <input id="playerName" maxlength="16" placeholder="npr. Ivan" autocomplete="off" />
+      <div id="passwordWrap" class="hidden">
+        <label class="nameLabel" for="serverPassword">Lozinka servera</label>
+        <input id="serverPassword" type="password" maxlength="64" placeholder="pitaj onoga tko hosta igru" autocomplete="off" />
+      </div>
 
       <div id="dogGrid" class="dogGrid"></div>
 
@@ -175,10 +181,15 @@
       <div><b>K</b><span>skill stablo</span></div>
       <div><b>Q</b><span>questovi</span></div>
       <div><b>Tab</b><span>postignuća</span></div>
+      <div><b>T</b><span>karta i brzo putovanje</span></div>
+      <div><b>R</b><span>odaberi quest koji pratiš</span></div>
+      <div><b>P</b><span>poveži sa Šapa po šapa</span></div>
+      <div><b>1–4</b><span>odgovor u razgovoru</span></div>
       <div><b>Enter</b><span>chat s igračima</span></div>
       <div><b>Esc</b><span>oslobodi miš</span></div>
       <div><b>H</b><span>pomoć</span></div>
     </div>
+    <div class="helpNote">Trag: klikni quest u kutiji „Tvoj put” (ili pritisni <b>R</b>) da ga pratiš. <b>F</b> tada pokazuje put baš do sljedećeg cilja tog questa, a zlatna zvijezda na minimapi označava cilj.</div>
     <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale i cipelice daju trajne moći — poslastice daju privremene (5–30 min). Skill bodove dobivaš razinama i treningom.</div>
   </div>
 </div>
@@ -239,8 +250,35 @@
   </div>
 </div>
 
+<div id="mapModal" class="modal hidden">
+  <div class="modalCard mapCard">
+    <div class="modalHead"><h2 id="mapTitle">🗺️ Karta</h2><button class="closeBtn" data-close="mapModal">✕</button></div>
+    <div id="mapRegions" class="mapRegions"></div>
+    <div class="mapLayout">
+      <canvas id="mapCanvas" width="640" height="460"></canvas>
+      <div class="mapSide">
+        <div class="panelTitle">Brzo putovanje</div>
+        <div id="mapPoints" class="mapPoints"></div>
+        <div class="mapLegend">
+          <div><span class="lg star">★</span> cilj questa koji pratiš</div>
+          <div><span class="lg me">▲</span> ti</div>
+          <div class="muted">Mjesta se otključavaju kad ih posjetiš.</div>
+        </div>
+        <button type="button" id="mapToggleNorth" class="dlgBtn small">Minimapa</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pawModal" class="modal hidden">
+  <div class="modalCard puzzleCard">
+    <div class="modalHead"><h2>📱 Šapa po šapa</h2><button class="closeBtn" data-close="pawModal">✕</button></div>
+    <div id="pawBody" class="pawBody"></div>
+  </div>
+</div>
+
 <div id="travelOverlay" class="travelOverlay hidden">
-  <div class="ferry">⛴️</div>
+  <div class="ferry" id="travelIcon">⛴️</div>
   <div id="travelText">Preplovljavamo Savu…</div>
 </div>
 

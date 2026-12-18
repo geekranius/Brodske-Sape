@@ -1,46 +1,93 @@
 # 🐾 Brodske šape
 
-**3D LAN/internet multiplayer avantura u Slavonskom Brodu, Polju i na Ranču Ramarin.** Ti si pas. Istraži grad, igraj polojske igre, provozi se u bikerskoj koloni do ranča s konjima, kozama i travnatom pistom 08/26.
+**Besplatna 3D multiplayer avantura za djecu i obitelj, u Slavonskom Brodu, Polju i na Ranču Ramarin.** Ti si pas. Istraži grad, rješavaj questove, igraj polojske igre i provozi se u bikerskoj koloni do ranča s konjima, kozama i travnatom pistom 08/26.
 
-Igra ne treba internet za igranje na lokalnoj mreži — Three.js je u `public/vendor`. Nema vanjskih modela, tekstura ni zvukova; sve je proceduralno.
+Igra radi kao stare LAN igre: **jedno računalo je host (server)**, a svi ostali se spoje **iz preglednika**, bez instalacije. Ne treba internet za igru u kućnoj mreži: Three.js je u `public/vendor`, nema vanjskih modela, tekstura ni zvukova jer je sve proceduralno.
 
----
-
-## Brzo pokretanje (Windows)
-
-1. Instaliraj **Node.js 18 ili noviji** → <https://nodejs.org>.
-2. Dvoklik na **`start.bat`**.
-3. Otvori <http://localhost:3000>.
-4. Upiši ime, odaberi psa i uđi.
-
-Server se zaustavlja s `Ctrl+C`.
+> **Licenca:** igra je besplatna za igranje i hostanje za vlastitu zabavu. Komercijalna ili bilo koja druga upotreba i forkanje nisu dopušteni bez pitanja autora. Prijedlozi novih svjetova, questova i ispravaka su dobrodošli. Vidi [LICENSE.md](LICENSE.md).
 
 ---
 
-## Lokalna mreža i javni hosting
+## 1. Host: pokreni server (jedno računalo)
 
-Server ispiše adresu, npr. `http://192.168.1.16:3000`. Pošalji je igračima na istoj mreži. Za firewall (Command Prompt **kao administrator**):
+Treba samo **Node.js 18 ili noviji** → <https://nodejs.org> (LTS).
 
-```bat
-netsh advfirewall firewall add rule name="Brodske sape" dir=in action=allow protocol=TCP localport=3000
+| Sustav | Pokretanje |
+|---|---|
+| Windows | dvoklik na **`start.bat`** |
+| Linux / macOS | `./start.sh` |
+| Bilo gdje | `node server.mjs` |
+| Docker / NAS / VPS | `docker compose up -d --build` |
+
+Server ispiše adrese, npr.:
+
+```
+Na ovom računalu:  http://localhost:3000
+U lokalnoj mreži:  http://192.168.1.16:3000
 ```
 
-**Javno bez otvaranja portova:**
+Na Windowsu prvi put pokreni **`firewall.bat` kao administrator** (desni klik → *Pokreni kao administrator*) da drugi u mreži mogu ući.
+
+## 2. Klijent: uđi u igru (svako drugo računalo, tablet s tipkovnicom)
+
+1. Otvori adresu koju je ispisao host (npr. `http://192.168.1.16:3000`) u Chromeu, Edgeu ili Firefoxu.
+2. Upiši ime, odaberi psa i uđi. Ime i pas se pamte za idući put.
+3. Do 4 igrača istovremeno, svaki sa svojim psom.
+
+Napredak (kosti, razina, questovi, oprema, poslastice, skillovi **i mjesto gdje si stao**) sprema se **na hostu**, po psu, u `data/progress.json`.
+
+## 3. Igra preko interneta
+
+Najlakše, bez otvaranja portova, je Cloudflare Tunnel:
 
 ```powershell
 winget install Cloudflare.cloudflared
 cloudflared tunnel --url http://localhost:3000
 ```
 
-**Docker / VPS / NAS:**
+Dobit ćeš `https://….trycloudflare.com` adresu. **Postavi lozinku servera** da ti strani ljudi ne preuzmu pse:
 
-```bash
-docker compose up -d --build
+```powershell
+$env:GAME_PASSWORD="tajna-lozinka"; node server.mjs     # PowerShell
+set GAME_PASSWORD=tajna-lozinka && node server.mjs       # cmd
+GAME_PASSWORD=tajna-lozinka ./start.sh                   # Linux / macOS
 ```
 
-Napredak se sprema **na serveru koji hosta igru**: `data/progress.json`. Mapa podataka može se promijeniti varijablom `DATA_DIR`. Port varijablom `PORT`.
+U lobbyju se tada pojavi polje „Lozinka servera”.
 
-> Cloud računi i globalna online trgovina nisu dio ove verzije — svaki host je samostalan.
+### Postavke servera (varijable okoline)
+
+| Varijabla | Zadano | Opis |
+|---|---|---|
+| `PORT` | `3000` | port servera |
+| `HOST` | `0.0.0.0` | adresa na kojoj server sluša |
+| `DATA_DIR` | `./data` | gdje se spremaju napredak i veze |
+| `GAME_PASSWORD` | prazno | lozinka za ulaz (preporučeno za internet) |
+| `BRIDGE_ORIGINS` | `https://paw-to-paw.com,https://www.paw-to-paw.com` | web adrese koje smiju koristiti API za Šapa po šapa |
+
+---
+
+## Šapa po šapa (Paw to Paw)
+
+Igra se povezuje s aplikacijom **Šapa po šapa**: stvarne šetnje i treninzi psa donose **kosti i XP** u igri, a aplikacija vidi napredak psa u igri.
+
+1. U igri pritisni **P** → *Pokaži kod za povezivanje*. Dobiješ 6 znamenki koje vrijede 10 minuta.
+2. U aplikaciji upiši adresu servera i kod.
+3. Gotovo. Aplikacija dobije token koji vrijedi **samo za tog psa**. Vezu prekidaš u igri (P → *Prekini vezu*).
+
+Aplikacija na internetu (https) može se spojiti samo na server s **https** adresom, npr. preko Cloudflare Tunnela.
+
+### API za aplikaciju
+
+| Metoda i putanja | Opis |
+|---|---|
+| `GET /api/status` | ime igre, verzija, tko je online, treba li lozinka |
+| `POST /api/link` `{code}` | zamijeni kod iz igre za `{token, dogId, summary}` |
+| `GET /api/progress/:dogId` + `Authorization: Bearer <token>` | sažetak napretka (razina, XP, kosti, questovi, postignuća, skillovi, oprema, regije) |
+| `POST /api/reward` + token, `{id, kind:"walk", km, minutes}` / `{id, kind:"training", skill, reps}` / `{id, kind:"achievement", title}` | nagrada u igri; server sam računa iznos, `id` sprječava dupliće, dnevni limit 200 kostiju / 250 XP |
+| `DELETE /api/link` + token | prekini vezu |
+
+Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak bez tokena **nije** javno dostupan.
 
 ---
 
@@ -63,17 +110,23 @@ Napredak se sprema **na serveru koji hosta igru**: `data/progress.json`. Mapa po
 | **Miš** | kamera (klik u scenu; **Esc** oslobađa miš) |
 | **Shift** | sprint |
 | **Space** | skok |
-| **E** | razgovor / pretraži / otvori škrinju / **uzjaši ili sjaši konja** |
-| **F** | njuškaj — otkriva skriveno |
+| **E** | razgovor / pretraži / otvori škrinju / uzjaši ili sjaši konja |
+| **1–4** | odgovor u razgovoru (E = istaknuti odgovor) |
+| **F** | njuškaj: trag do sljedećeg cilja **questa koji pratiš** |
+| **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
+| **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
 | **I** | torba |
 | **K** | skill stablo |
-| **Q** | questovi |
+| **Q** | questovi (gumb „Prati ovaj quest”) |
+| **P** | poveži sa Šapa po šapa |
 | **Tab** | postignuća |
 | **H** | pomoć |
 | **M** | zvuk |
 | **Enter** | chat |
 | Kotačić | zoom |
+
+**Minimapa** je okrugla i okreće se s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. U velikoj karti možeš uključiti da je sjever uvijek gore.
 
 ---
 
@@ -118,7 +171,7 @@ Questovi: sijeno za staje, koze u tor, jahanje kroz ranč, čišćenje piste, le
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
 - **11 skillova**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba.
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
-- **23 postignuća**, uključujući jahača, pilota, bikersku kolonu, kozara i sportaša.
+- **25 postignuća**, uključujući jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
 
@@ -126,31 +179,36 @@ Questovi: sijeno za staje, koze u tor, jahanje kroz ranč, čišćenje piste, le
 
 ## Spremanje i napredak
 
-Sve se sprema po psu u `data/progress.json` na serveru. Stariji saveovi se automatski nadograđuju; za već dosegnute razine dobiju se skill bodovi. Reset: obriši `data/progress.json` dok server ne radi.
+Sve se sprema po psu u `data/progress.json` na hostu, uključujući zadnju regiju i poziciju, pa nastavljaš točno gdje si stao. Stariji saveovi se automatski nadograđuju. Reset: obriši `data/progress.json` dok server ne radi. Prije nadogradnje igre napravi kopiju mape `data/`.
 
 ---
 
 ## Struktura
 
 ```
-PsiBroda/
-├─ start.bat
-├─ server.mjs              Node server + WebSocket (bez paketa)
+Brodske-Sape/
+├─ start.bat / start.sh / firewall.bat
+├─ server.mjs              Node server + WebSocket + API za Šapa po šapa (bez npm paketa)
 ├─ Dockerfile / docker-compose.yml
-├─ data/progress.json
+├─ data/                   napredak i veze (ne ide u git)
 └─ public/
    ├─ index.html / css / vendor/three.module.js
    └─ js/
       ├─ main.js           lobby i render petlja
-      ├─ game.js           igrač, questovi, oprema, igre, jahanje, kolona
+      ├─ game.js           igrač, questovi, oprema, igre, jahanje, kolona, putovanje
+      ├─ map.js            minimapa i velika karta
       ├─ world.js          Slavonski Brod
       ├─ poloj.js          Poloj: selo, blato, šuma, mlin, toranj
       ├─ ramarin.js        Ramarin: restoran, jezero, staje, arena, pista
       ├─ models.js         psi, konji, koze, bikeri, avioni, oprema
-      ├─ content.js        likovi, questovi, predmeti, postignuća
-      ├─ ui.js             HUD, dijalozi, minimapa, torba, skillovi, shop
+      ├─ content.js        likovi, questovi, predmeti, postignuća, točke putovanja
+      ├─ ui.js             HUD, dijalozi, torba, skillovi, shop, karta
       ├─ net.js / effects.js / audio.js
 ```
+
+## Kako predložiti izmjenu
+
+Otvori *Issue* s idejom (novi svijet, quest, lik, greška) ili pošalji *Pull Request*. Za razvoj nikad ne koristi pravi save: pokreni testni server na drugom portu i s drugom mapom podataka (`PORT=3002 DATA_DIR=/tmp/brodske-test node server.mjs`). Pravila za razvoj su u [HANDOVER_AI.md](HANDOVER_AI.md).
 
 ---
 
@@ -158,13 +216,15 @@ PsiBroda/
 
 **Server nije dostupan** — pokreni `start.bat` i osvježi stranicu (`Ctrl+F5`).
 
-**Prijatelji se ne mogu spojiti** — ista mreža, točan IP, port 3000 propušten kroz firewall.
+**Prijatelji se ne mogu spojiti** — moraju biti u istoj mreži i koristiti točan IP. Port 3000 mora biti propušten kroz firewall (`firewall.bat`).
+
+**„Kriva lozinka servera”** — pitaj hosta za `GAME_PASSWORD`.
 
 **Crn ekran** — uključi WebGL/hardversku akceleraciju; Chrome ili Edge.
 
 **Nema zvuka** — klikni jednom u scenu, provjeri **M**.
 
-**Port zauzet** — `set PORT=8080` pa `node server.mjs`.
+**Port zauzet** — `set PORT=8080` pa `node server.mjs` (ili `PORT=8080 ./start.sh`).
 
 ---
 

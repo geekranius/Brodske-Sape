@@ -7,17 +7,33 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { LEVELS, ALL_QUESTS } from './public/js/content.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const PROGRESS_FILE = path.join(DATA_DIR, 'progress.json');
+const BRIDGE_FILE = path.join(DATA_DIR, 'bridge.json');
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 
+const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
-const LIMIT = { minX: -125, maxX: 125, minZ: -125, maxZ: 160 };
+const REGIONS = ['brod', 'poloj', 'ramarin'];
+// Opcionalna lozinka servera (za igru preko interneta). Prazno = bez lozinke (LAN).
+const GAME_PASSWORD = String(process.env.GAME_PASSWORD || '');
+// Odakle Šapa po šapa (Paw to Paw) smije zvati API igre. Zarezom odvojeni origini.
+const BRIDGE_ORIGINS = String(process.env.BRIDGE_ORIGINS || 'https://paw-to-paw.com,https://www.paw-to-paw.com')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+// granice po regiji (malo šire od granica svijeta u klijentu)
+const LIMITS = {
+  brod: { minX: -125, maxX: 125, minZ: -125, maxZ: 160 },
+  poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
+  ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
+};
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -56,28 +72,291 @@ function scheduleSave() {
   }, 600);
 }
 
+// ---------------------------------------------------------------- Šapa po šapa (Paw to Paw) most
+// Povezivanje ide preko kratkog koda koji igrač vidi u igri (vrijedi 10 min, jednokratan).
+// Aplikacija ga zamijeni za token; token čita napredak samo tog psa i šalje nagrade za šetnje/trening.
+// Tokeni se na disku čuvaju samo kao SHA-256 hash.
+let bridge = { tokens: {}, rewards: {} };
+try {
+  bridge = { tokens: {}, rewards: {}, ...JSON.parse(fs.readFileSync(BRIDGE_FILE, 'utf8')) };
+} catch {
+  /* nova datoteka */
+}
+let bridgeTimer = null;
+function saveBridgeSoon() {
+  if (bridgeTimer) return;
+  bridgeTimer = setTimeout(async () => {
+    bridgeTimer = null;
+    const tmp = BRIDGE_FILE + '.tmp';
+    try {
+      await fsp.writeFile(tmp, JSON.stringify(bridge, null, 2));
+      await fsp.rename(tmp, BRIDGE_FILE);
+    } catch (err) {
+      console.warn('[most] spremanje nije uspjelo:', err.message);
+    }
+  }, 400);
+}
+
+const linkCodes = new Map(); // code -> { dogId, expires }
+const LINK_CODE_TTL = 10 * 60 * 1000;
+const REWARD_DAILY_BONES = 200;
+const REWARD_DAILY_XP = 250;
+
+function sha(s) {
+  return crypto.createHash('sha256').update(s).digest('hex');
+}
+
+function issueLinkCode(dogId) {
+  const now = Date.now();
+  for (const [c, v] of linkCodes) {
+    if (v.expires < now || v.dogId === dogId) linkCodes.delete(c);
+  }
+  let code;
+  do {
+    code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  } while (linkCodes.has(code));
+  linkCodes.set(code, { dogId, expires: now + LINK_CODE_TTL });
+  return { code, expires: now + LINK_CODE_TTL };
+}
+
+function tokenOwner(req) {
+  const m = String(req.headers.authorization || '').match(/^Bearer\s+([A-Za-z0-9_-]{20,128})$/);
+  if (!m) return null;
+  const row = bridge.tokens[sha(m[1])];
+  if (!row) return null;
+  row.lastUsed = Date.now();
+  saveBridgeSoon();
+  return { ...row, hash: sha(m[1]) };
+}
+
+// jednostavno ograničenje po IP-u
+const hits = new Map();
+function rateLimited(key, max, windowMs) {
+  const now = Date.now();
+  const h = hits.get(key);
+  if (!h || now - h.start > windowMs) {
+    hits.set(key, { start: now, n: 1 });
+    return false;
+  }
+  h.n += 1;
+  return h.n > max;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, h] of hits) if (now - h.start > 15 * 60 * 1000) hits.delete(k);
+  for (const [c, v] of linkCodes) if (v.expires < now) linkCodes.delete(c);
+}, 60_000).unref();
+
+function clientIp(req) {
+  return req.socket.remoteAddress || 'x';
+}
+
+function readBody(req, limit = 16 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        reject(new Error('too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        const txt = Buffer.concat(chunks).toString('utf8');
+        resolve(txt ? JSON.parse(txt) : {});
+      } catch {
+        reject(new Error('bad json'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function corsHeaders(req) {
+  const origin = req.headers.origin;
+  if (!origin || !BRIDGE_ORIGINS.includes(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+    'access-control-max-age': '600',
+    vary: 'Origin',
+  };
+}
+
+function json(req, res, code, obj) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...corsHeaders(req) });
+  res.end(JSON.stringify(obj));
+}
+
+// Sažetak napretka (bez internih detalja).
+const LEVEL_XP = LEVELS.map((l) => l.xp);
+const QUEST_TOTAL = ALL_QUESTS.length;
+function progressSummary(dogId) {
+  const row = progressStore[dogId];
+  const d = row?.data || null;
+  if (!d) return { dogId, player: null, updated: 0, started: false };
+  const quests = Object.values(d.quests || {});
+  let level = 1;
+  for (let i = 0; i < LEVEL_XP.length; i++) if ((d.xp || 0) >= LEVEL_XP[i]) level = i + 1;
+  return {
+    dogId,
+    player: row.name,
+    updated: row.updated,
+    started: true,
+    level,
+    xp: d.xp || 0,
+    bones: d.bones || 0,
+    questsDone: quests.filter((q) => q.status === 'done').length,
+    questsTotal: QUEST_TOTAL,
+    levelName: LEVELS[level - 1]?.name || '',
+    questsActive: Object.entries(d.quests || {}).filter(([, q]) => q.status === 'active').map(([id]) => id),
+    achievements: d.achievements || [],
+    skills: d.skills || {},
+    equipped: d.equipped || {},
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin)),
+    lastRegion: d.lastPos?.region || 'brod',
+    stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
+  };
+}
+
+function rewardBucket(dogId) {
+  const b = (bridge.rewards[dogId] = bridge.rewards[dogId] || { pending: [], seen: [], day: '', dayBones: 0, dayXp: 0 });
+  const today = new Date().toISOString().slice(0, 10);
+  if (b.day !== today) {
+    b.day = today;
+    b.dayBones = 0;
+    b.dayXp = 0;
+  }
+  return b;
+}
+
+// Pretvori stvarnu aktivnost u nagradu u igri. Server računa iznose, aplikacija ih ne može napuhati.
+function rewardFor(body) {
+  const kind = String(body.kind || '');
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+  if (kind === 'walk') {
+    const km = clamp(body.km, 0, 30);
+    const min = clamp(body.minutes, 0, 300);
+    if (km < 0.2 && min < 5) return null;
+    return { kind, bones: Math.round(Math.min(60, km * 12 + min * 0.3)), xp: Math.round(Math.min(80, km * 15 + min * 0.4)), km: Math.round(km * 10) / 10, text: `Stvarna šetnja: ${Math.round(km * 10) / 10} km` };
+  }
+  if (kind === 'training') {
+    const reps = clamp(body.reps, 1, 50);
+    const skill = String(body.skill || '').slice(0, 40).replace(/[<>]/g, '');
+    return { kind, bones: Math.round(Math.min(30, 6 + reps)), xp: Math.round(Math.min(40, 10 + reps * 1.5)), text: `Trening u stvarnosti${skill ? `: ${skill}` : ''}` };
+  }
+  if (kind === 'achievement') {
+    const title = String(body.title || 'Novo postignuće').slice(0, 60).replace(/[<>]/g, '');
+    return { kind, bones: 25, xp: 30, text: `Postignuće u Šapa po šapa: ${title}` };
+  }
+  return null;
+}
+
+function deliverRewards(dogId) {
+  const b = bridge.rewards[dogId];
+  if (!b || !b.pending.length) return;
+  for (const c of clients) {
+    if (c.closed || !c.player || c.player.dogId !== dogId) continue;
+    send(c, { t: 'rewards', list: b.pending });
+  }
+}
+
+async function handleApi(req, res, url) {
+  const p = url.pathname;
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, corsHeaders(req));
+    res.end();
+    return;
+  }
+  if (p === '/api/status' && req.method === 'GET') {
+    return json(req, res, 200, {
+      ok: true,
+      game: 'brodske-sape',
+      version: VERSION,
+      players: [...players.values()].map((pl) => ({ name: pl.name, dogId: pl.dogId })),
+      dogs: DOG_IDS,
+      password: !!GAME_PASSWORD,
+    });
+  }
+  if (p === '/api/link' && req.method === 'POST') {
+    if (rateLimited('link:' + clientIp(req), 10, 10 * 60 * 1000)) return json(req, res, 429, { error: 'Previše pokušaja. Pokušaj za 10 minuta.' });
+    let body;
+    try {
+      body = await readBody(req);
+    } catch {
+      return json(req, res, 400, { error: 'Neispravan zahtjev.' });
+    }
+    const code = String(body.code || '').replace(/\D/g, '');
+    const entry = linkCodes.get(code);
+    if (!entry || entry.expires < Date.now()) return json(req, res, 404, { error: 'Kod ne postoji ili je istekao. Zatraži novi u igri.' });
+    linkCodes.delete(code);
+    const token = crypto.randomBytes(32).toString('base64url');
+    bridge.tokens[sha(token)] = { dogId: entry.dogId, created: Date.now(), lastUsed: Date.now(), label: String(body.label || 'Šapa po šapa').slice(0, 40) };
+    saveBridgeSoon();
+    for (const c of clients) {
+      if (!c.closed && c.player?.dogId === entry.dogId) send(c, { t: 'linked' });
+    }
+    console.log(`[most] povezan pas ${entry.dogId}`);
+    return json(req, res, 200, { token, dogId: entry.dogId, summary: progressSummary(entry.dogId) });
+  }
+  if (p === '/api/link' && req.method === 'DELETE') {
+    const owner = tokenOwner(req);
+    if (!owner) return json(req, res, 401, { error: 'Nepoznat token.' });
+    delete bridge.tokens[owner.hash];
+    saveBridgeSoon();
+    return json(req, res, 200, { ok: true });
+  }
+  const prog = p.match(/^\/api\/progress\/([a-z]+)$/);
+  if (prog && req.method === 'GET') {
+    if (rateLimited('read:' + clientIp(req), 120, 60 * 1000)) return json(req, res, 429, { error: 'Previše zahtjeva.' });
+    const owner = tokenOwner(req);
+    if (!owner || owner.dogId !== prog[1]) return json(req, res, 401, { error: 'Pas nije povezan s ovom aplikacijom.' });
+    return json(req, res, 200, progressSummary(owner.dogId));
+  }
+  if (p === '/api/reward' && req.method === 'POST') {
+    if (rateLimited('reward:' + clientIp(req), 30, 60 * 1000)) return json(req, res, 429, { error: 'Previše zahtjeva.' });
+    const owner = tokenOwner(req);
+    if (!owner) return json(req, res, 401, { error: 'Nepoznat token.' });
+    let body;
+    try {
+      body = await readBody(req);
+    } catch {
+      return json(req, res, 400, { error: 'Neispravan zahtjev.' });
+    }
+    const id = String(body.id || '').slice(0, 80);
+    if (!id) return json(req, res, 400, { error: 'Nedostaje id aktivnosti.' });
+    const b = rewardBucket(owner.dogId);
+    if (b.seen.includes(id)) return json(req, res, 200, { ok: true, duplicate: true });
+    const r = rewardFor(body);
+    if (!r) return json(req, res, 400, { error: 'Aktivnost je prekratka ili nepoznata.' });
+    r.bones = Math.max(0, Math.min(r.bones, REWARD_DAILY_BONES - b.dayBones));
+    r.xp = Math.max(0, Math.min(r.xp, REWARD_DAILY_XP - b.dayXp));
+    b.dayBones += r.bones;
+    b.dayXp += r.xp;
+    b.seen.push(id);
+    if (b.seen.length > 500) b.seen = b.seen.slice(-500);
+    const reward = { id, ...r, at: Date.now() };
+    b.pending.push(reward);
+    if (b.pending.length > 50) b.pending = b.pending.slice(-50);
+    saveBridgeSoon();
+    deliverRewards(owner.dogId);
+    return json(req, res, 200, { ok: true, reward, dailyCapReached: b.dayBones >= REWARD_DAILY_BONES });
+  }
+  return json(req, res, 404, { error: 'Nepoznata API putanja.' });
+}
+
 // ---------------------------------------------------------------- http
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/api/status') {
-      const body = JSON.stringify({
-        ok: true,
-        players: [...players.values()].map((p) => ({ name: p.name, dogId: p.dogId })),
-        dogs: DOG_IDS,
-      });
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
-      res.end(body);
+    if (url.pathname.startsWith('/api/')) {
+      await handleApi(req, res, url);
       return;
-    }
-    /* Napredak psa za Paw to Paw (samo citanje, javno kao i /api/status): /api/progress/<dogId> */
-    const prog = url.pathname.match(/^\/api\/progress\/([a-z]+)$/);
-    if (prog) {
-      const dogId = prog[1];
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
-      if (!DOG_IDS.includes(dogId)) return res.end(JSON.stringify({ error: 'unknown dog' }));
-      const row = progressStore[dogId];
-      return res.end(JSON.stringify(row ? { dogId, name: row.name, data: row.data, updated: row.updated } : { dogId, name: null, data: null, updated: 0 }));
     }
 
     let pathname = decodeURIComponent(url.pathname);
@@ -151,7 +430,7 @@ function broadcast(obj, excludeId = null) {
 }
 
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod' };
+  return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '' };
 }
 
 function joinedPlayers() {
@@ -180,6 +459,8 @@ function broadcastLobby() {
     players: joinedPlayers(),
     serverName: os.hostname(),
     lan: lanUrls(),
+    password: !!GAME_PASSWORD,
+    version: VERSION,
   };
   for (const c of clients) {
     if (c.closed) continue;
@@ -226,7 +507,7 @@ function onMessage(client, text) {
 
   switch (msg.t) {
     case 'hello': {
-      send(client, { t: 'lobby', dogs: DOG_IDS, players: joinedPlayers(), serverName: os.hostname(), lan: lanUrls() });
+      send(client, { t: 'lobby', dogs: DOG_IDS, players: joinedPlayers(), serverName: os.hostname(), lan: lanUrls(), password: !!GAME_PASSWORD, version: VERSION });
       break;
     }
     case 'join': {
@@ -234,6 +515,12 @@ function onMessage(client, text) {
       const name = String(msg.name || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
       const dogId = String(msg.dogId || '');
       if (!name) return send(client, { t: 'join_error', reason: 'Upiši svoje ime.' });
+      if (GAME_PASSWORD) {
+        if (rateLimited('join:' + client.ip, 12, 5 * 60 * 1000)) return send(client, { t: 'join_error', reason: 'Previše pokušaja. Pričekaj par minuta.' });
+        const given = Buffer.from(sha(String(msg.password || '')));
+        const want = Buffer.from(sha(GAME_PASSWORD));
+        if (!crypto.timingSafeEqual(given, want)) return send(client, { t: 'join_error', reason: 'Kriva lozinka servera.', password: true });
+      }
       if (!DOG_IDS.includes(dogId)) return send(client, { t: 'join_error', reason: 'Nepoznat pas.' });
       const taken = [...players.values()].find((p) => p.dogId === dogId);
       if (taken) return send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
@@ -257,6 +544,8 @@ function onMessage(client, text) {
         you: publicPlayer(p),
         players: joinedPlayers().filter((o) => o.id !== p.id),
         progress: stored && stored.data ? stored.data : null,
+        rewards: bridge.rewards[dogId]?.pending || [],
+        linked: Object.values(bridge.tokens).some((t) => t.dogId === dogId),
       });
       broadcast({ t: 'peer_join', player: publicPlayer(p) }, client.id);
       broadcast({ t: 'sys', text: `${name} je ušao/la u Brod kao ${dogId}.` }, client.id);
@@ -271,12 +560,14 @@ function onMessage(client, text) {
       const y = Number(msg.y);
       const z = Number(msg.z);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-      p.x = Math.max(LIMIT.minX, Math.min(LIMIT.maxX, x));
-      p.y = Math.max(0, Math.min(40, y));
-      p.z = Math.max(LIMIT.minZ, Math.min(LIMIT.maxZ, z));
+      p.region = REGIONS.includes(msg.region) ? msg.region : 'brod';
+      const L = LIMITS[p.region];
+      p.x = Math.max(L.minX, Math.min(L.maxX, x));
+      p.y = Math.max(-2, Math.min(40, y));
+      p.z = Math.max(L.minZ, Math.min(L.maxZ, z));
       p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
-      p.anim = ['idle', 'walk', 'run', 'jump'].includes(msg.anim) ? msg.anim : 'idle';
-      p.region = ['brod', 'poloj', 'ramarin'].includes(msg.region) ? msg.region : 'brod';
+      p.anim = ['idle', 'walk', 'run', 'jump', 'swim', 'ride'].includes(msg.anim) ? msg.anim : 'idle';
+      if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
       break;
     }
     case 'chat': {
@@ -303,6 +594,31 @@ function onMessage(client, text) {
       if (json.length > 200000) return;
       progressStore[p.dogId] = { name: p.name, data, updated: now };
       scheduleSave();
+      break;
+    }
+    case 'link_code': {
+      const p = client.player;
+      if (!p) return;
+      if (rateLimited('code:' + p.dogId, 6, 10 * 60 * 1000)) return send(client, { t: 'link_code', error: 'Previše kodova. Pričekaj par minuta.' });
+      send(client, { t: 'link_code', ...issueLinkCode(p.dogId), linked: Object.values(bridge.tokens).some((t) => t.dogId === p.dogId) });
+      break;
+    }
+    case 'unlink': {
+      const p = client.player;
+      if (!p) return;
+      for (const [h, t] of Object.entries(bridge.tokens)) if (t.dogId === p.dogId) delete bridge.tokens[h];
+      saveBridgeSoon();
+      send(client, { t: 'unlinked' });
+      break;
+    }
+    case 'reward_ack': {
+      const p = client.player;
+      if (!p || !Array.isArray(msg.ids)) return;
+      const b = bridge.rewards[p.dogId];
+      if (!b) return;
+      const ids = new Set(msg.ids.map(String));
+      b.pending = b.pending.filter((r) => !ids.has(r.id));
+      saveBridgeSoon();
       break;
     }
     case 'leave': {
@@ -342,6 +658,7 @@ server.on('upgrade', (req, socket) => {
 
   const client = {
     id: crypto.randomUUID(),
+    ip: socket.remoteAddress || 'x',
     socket,
     buffer: Buffer.alloc(0),
     closed: false,
@@ -443,6 +760,7 @@ server.listen(PORT, HOST, () => {
   for (const a of addrs) console.log(`   U lokalnoj mreži:  http://${a}:${PORT}`);
   console.log('');
   console.log(`   Igre spremljene u: ${PROGRESS_FILE}`);
+  console.log(GAME_PASSWORD ? '   Lozinka servera: UKLJUČENA' : '   Lozinka servera: nema (za internet postavi GAME_PASSWORD)');
   console.log('   Za kraj pritisni Ctrl+C.');
   console.log('');
 });
