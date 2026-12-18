@@ -11,7 +11,8 @@ const LIMITS = {
   poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
   ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
 };
-const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride'];
+const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll'];
+const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
 
 function uid() {
@@ -98,7 +99,7 @@ export class GameHost {
   }
 
   publicPlayer(p) {
-    return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '' };
+    return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '' };
   }
 
   joinedPlayers() {
@@ -178,6 +179,7 @@ export class GameHost {
         p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
         p.anim = ANIMS.includes(msg.anim) ? msg.anim : 'idle';
         if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
+        p.pet = PETS.includes(msg.pet) ? msg.pet : '';
         break;
       }
       case 'chat': {

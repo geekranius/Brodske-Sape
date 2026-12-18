@@ -1,5 +1,5 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ZONES, POLOJ_ZONES, RAMARIN_ZONES } from './content.js';
+import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 
 const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal'];
@@ -267,7 +267,7 @@ export class UI {
         .map((it) => {
           const prog = it.progress ? `<div class="trackProgress"><i style="width:${Math.round(it.progress * 100)}%"></i></div>` : '';
           const attrs = it.id ? ` data-quest="${escapeHtml(it.id)}" title="Klikni da pratiš ovaj quest (F pokazuje trag)"` : '';
-          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}"${attrs}><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${prog}</div>`;
+          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}${it.story ? ' story' : ''}"${attrs}><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${prog}</div>`;
         })
         .join('');
     }
@@ -778,39 +778,83 @@ export class UI {
 
   renderQuests(progress) {
     const doneCount = Object.values(progress.quests || {}).filter((q) => q.status === 'done').length;
-    let html = `<div class="modalFoot" style="margin-top:0;margin-bottom:12px;border:0;padding:0">Dovršeno ${doneCount} / ${ALL_QUESTS.length} questova.</div>`;
-    for (const q of ALL_QUESTS) {
+    const regionTag = (r) => (REGION_INFO[r]?.short || 'Brod').toUpperCase();
+    const card = (q) => {
       const st = progress.quests?.[q.id];
       const npc = NPC_BY_ID[q.giver];
-      let tag = 'Dostupno', cls = '';
+      let tag = 'Dostupno';
+      let cls = '';
       if (st?.status === 'done') {
         tag = 'Dovršeno';
         cls = 'done';
       } else if (st?.status === 'active') {
         tag = 'U tijeku';
-        cls = '';
       } else if (q.require && !meetsRequire(q, progress)) {
         tag = 'Zaključano';
         cls = 'locked';
       }
-      const steps = q.steps
-        .map((s, i) => {
-          const complete = st && (st.status === 'done' || i < st.step);
-          const active = st && st.status === 'active' && i === st.step;
-          return `<div class="${complete ? 'ok' : ''}">${escapeHtml(stepText(q, i, st))}${active ? ' ←' : ''}</div>`;
-        })
-        .join('');
-      html += `
-        <div class="questItem ${cls}${progress.selectedQuest === q.id ? ' followed' : ''}">
+      const showSteps = st?.status === 'active' || (q.story && st?.status === 'done');
+      const steps = showSteps
+        ? q.steps
+          .map((s, i) => {
+            const complete = st && (st.status === 'done' || i < st.step);
+            const active = st && st.status === 'active' && i === st.step;
+            return `<div class="${complete ? 'ok' : ''}">${escapeHtml(stepText(q, i, st))}${active ? ' ←' : ''}</div>`;
+          })
+          .join('')
+        : '';
+      const r = q.reward;
+      const reward = [`🦴 ${r.bones}`, `⭐ ${r.xp} XP`, r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : ''].filter(Boolean).join(' · ');
+      return `
+        <div class="questItem ${cls}${q.story ? ' story' : ''}${progress.selectedQuest === q.id ? ' followed' : ''}">
           <div class="qTop">
-            <div class="qTitle">${escapeHtml(q.title)} <span style="opacity:.45;font-size:10px;letter-spacing:1px">${q.region === 'poloj' ? 'POLOJ' : q.region === 'ramarin' ? 'RAMARIN' : 'BROD'}</span></div>
+            <div class="qTitle">${q.story ? `<span class="qChapter">${q.story}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
             <div class="qTag ${st?.status === 'active' ? 'active' : st?.status === 'done' ? 'done' : ''}">${tag}</div>
           </div>
-          <div class="qDesc">${escapeHtml(q.text)}</div>
-          <div class="qSteps">${steps}</div>
-          <div class="qReward">Nagrada: 🦴 ${q.reward.bones} · ⭐ ${q.reward.xp} XP · davatelj: ${npc ? escapeHtml(npc.name) : '—'}</div>
+          ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text)}</div>`}
+          ${steps ? `<div class="qSteps">${steps}</div>` : ''}
+          ${cls === 'done' ? '' : `<div class="qReward">Nagrada: ${reward} · ${npc ? escapeHtml(npc.name) : '—'}</div>`}
           ${st?.status === 'active' ? (progress.selectedQuest === q.id ? '<div class="qFollow on">🧭 Pratiš ovaj quest · F pokazuje trag</div>' : `<button type="button" class="qFollow" data-follow="${q.id}">🧭 Prati ovaj quest</button>`) : ''}
         </div>`;
+    };
+    const order = (q) => {
+      const st = progress.quests?.[q.id];
+      if (st?.status === 'active') return 0;
+      if (!st && meetsRequire(q, progress)) return 1;
+      if (!st) return 2;
+      return 3;
+    };
+
+    let html = `<div class="qSummary">Dovršeno <b>${doneCount}</b> / ${ALL_QUESTS.length} questova</div>`;
+    // glavna priča
+    const story = ALL_QUESTS.filter((q) => q.story).sort((a, b) => a.story - b.story);
+    const storyDone = story.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
+    html += `<div class="qSection story"><div class="qSectionHead">📖 Glavna priča: Put kući <span>${storyDone}/${story.length}</span></div>
+      <div class="qStoryBar"><i style="width:${Math.round((storyDone / story.length) * 100)}%"></i></div>`;
+    html += story.map(card).join('');
+    html += '</div>';
+    // dnevni zadaci
+    const d = progress.daily;
+    if (d && d.tasks) {
+      const byId = Object.fromEntries(DAILY_TASKS.map((t) => [t.id, t]));
+      html += `<div class="qSection"><div class="qSectionHead">📅 Dnevni zadaci <span>niz: ${d.streak || 0} 🔥</span></div><div class="dailyList">`;
+      for (const t of d.tasks) {
+        const def = byId[t.id];
+        if (!def) continue;
+        const pct = Math.round(((t.n || 0) / def.goal) * 100);
+        const nTxt = def.goal >= 45 ? `${Math.floor(t.n || 0)}/${def.goal}` : `${t.n || 0}/${def.goal}`;
+        html += `<div class="dailyItem${t.done ? ' done' : ''}"><div class="dailyIcon">${def.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(def.title)}</div>
+          <div class="trackProgress"><i style="width:${pct}%"></i></div></div><div class="dailyN">${t.done ? '✓' : nTxt}</div></div>`;
+      }
+      html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
+    }
+    // sporedni questovi po regijama
+    for (const region of ['brod', 'poloj', 'ramarin']) {
+      const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
+      const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
+      html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;
+      html += list.map(card).join('');
+      html += '</div>';
     }
     this.el.questList.innerHTML = html;
   }
@@ -957,6 +1001,7 @@ export function meetsRequire(quest, progress) {
     if (donePoloj < req.polojQuests) return false;
   }
   if (req.quest && progress.quests?.[req.quest]?.status !== 'done') return false;
+  if (req.anyFlag && !req.anyFlag.some((f) => progress.flags?.[f])) return false;
   return true;
 }
 
@@ -967,7 +1012,7 @@ export function stepText(quest, index, state) {
     const n = state?.talked?.length || 0;
     return `${step.title} (${n}/${step.count})`;
   }
-  if (step.type === 'spots' || step.type === 'dig' || step.type === 'bark') {
+  if (step.type === 'spots' || step.type === 'dig' || step.type === 'bark' || step.type === 'hiddenSpots' || step.type === 'trail') {
     const n = state?.collected?.[index]?.filter(Boolean).length || 0;
     return `${step.title} (${n}/${step.count})`;
   }

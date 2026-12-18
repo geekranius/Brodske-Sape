@@ -478,6 +478,9 @@ export const ACHIEVEMENTS = [
   { id: 'pilot', icon: '✈️', name: 'Pilot', desc: 'Položi letački ispit kod Luke.' },
   { id: 'sportas', icon: '🏟️', name: 'Sportaš', desc: 'Pobijedi u polojskoj igri.' },
   { id: 'kozar', icon: '🐐', name: 'Kozar', desc: 'Vrati sve koze u tor.' },
+  { id: 'heroj_azila', icon: '🧡', name: 'Heroj azila', desc: 'Dovrši glavnu priču „Put kući”.' },
+  { id: 'glumac', icon: '🎭', name: 'Glumac', desc: 'Iskoristi pet različitih emocija psa (tipke 1–5).' },
+  { id: 'vrijedan', icon: '📅', name: 'Vrijedne šape', desc: 'Dovrši 10 dnevnih zadataka.' },
 ];
 
 export const BONES = [
@@ -580,6 +583,8 @@ export const ITEMS = {
   glasses_magnify: { id: 'glasses_magnify', slot: 'glasses', name: 'Lupa', icon: '🔍', desc: 'Kosti +20%. Sitno postaje veliko.', stats: { bones: 1.2 }, price: 240 },
   boots_rubber: { id: 'boots_rubber', slot: 'boots', name: 'Gumene čizme', icon: '🥾', desc: 'Blato te ne usporava.', stats: {}, flags: ['mud'], price: 200 },
   boots_sneakers: { id: 'boots_sneakers', slot: 'boots', name: 'Teniserke', icon: '👟', desc: 'Brzina +10%. Za brze šape.', stats: { speed: 1.1 }, price: 180 },
+  vest_azil: { id: 'vest_azil', slot: 'vest', name: 'Prsluk volontera', icon: '🧡', desc: 'Lavež +15%, brzina +5%. Nagrada iz azila — ne prodaje se.', stats: { bark: 1.15, speed: 1.05 } },
+  collar_heart: { id: 'collar_heart', slot: 'collar', name: 'Ogrlica sa srcem', icon: '💛', desc: 'Njuh +20%, XP +10%. Mrvičin dar heroju azila.', stats: { sniff: 1.2, xp: 1.1 } },
   boots_hiking: { id: 'boots_hiking', slot: 'boots', name: 'Planinarske čizme', icon: '🥾', desc: 'Skok +20%. Drže te na zemlji.', stats: { jump: 1.2 }, price: 220 },
 };
 
@@ -1093,6 +1098,34 @@ export const POLOJ_EXTRA_QUESTS = [
   },
 ];
 
+// ------------------------------------------------------------------ DNEVNI ZADACI
+// Tri zadatka dnevno, isti za sve igrače istog dana (pa ih prijatelji rade zajedno).
+// Tko dovrši sva tri više dana zaredom, dobiva bonus niza (+10% po danu, najviše +50%).
+export const DAILY_TASKS = [
+  { id: 'kosti', icon: '🦴', title: 'Skupi 5 kostiju', type: 'bone', goal: 5, reward: { bones: 60, xp: 50 } },
+  { id: 'lavez', icon: '🔊', title: 'Zalaj 15 puta', type: 'bark', goal: 15, reward: { bones: 40, xp: 40 } },
+  { id: 'sprint', icon: '💨', title: 'Pretrči 400 m sprintom (Shift)', type: 'sprint', goal: 400, reward: { bones: 50, xp: 50 } },
+  { id: 'quest', icon: '📜', title: 'Dovrši jedan quest ili poglavlje', type: 'quest', goal: 1, reward: { bones: 90, xp: 80 } },
+  { id: 'njuh', icon: '👃', title: 'Njuškaj 5 puta (F)', type: 'sniff', goal: 5, reward: { bones: 40, xp: 40 } },
+  { id: 'poslastica', icon: '🍪', title: 'Pojedi 2 poslastice', type: 'treat', goal: 2, reward: { bones: 50, xp: 40 } },
+  { id: 'emocije', icon: '🎭', title: 'Pokaži 3 emocije (tipke 1–5)', type: 'emote', goal: 3, reward: { bones: 35, xp: 35 } },
+  { id: 'igra', icon: '🏅', title: 'Završi trening ili pobijedi u igri', type: 'sport', goal: 1, reward: { bones: 80, xp: 70 } },
+  { id: 'prijatelj', icon: '🐕‍🦺', title: 'Igraj 5 minuta uz prijatelja', type: 'together', goal: 300, reward: { bones: 80, xp: 70 } },
+  { id: 'plijen', icon: '🧰', title: 'Otvori škrinju ili nađi poslasticu', type: 'loot', goal: 1, reward: { bones: 45, xp: 40 } },
+  { id: 'plivanje', icon: '🌊', title: 'Plivaj 45 sekundi', type: 'swim', goal: 45, reward: { bones: 45, xp: 45 } },
+  { id: 'setnja', icon: '🐾', title: 'Prošetaj 800 m', type: 'walk', goal: 800, reward: { bones: 45, xp: 45 } },
+];
+export const DAILY = { count: 3, streakBonus: 0.1, maxStreakBonus: 0.5 };
+
+// Emocije psa: tipke 1–5. Vide ih i drugi igrači.
+export const EMOTES = [
+  { id: 'sit', key: '1', icon: '🐕', name: 'Sjedni' },
+  { id: 'lie', key: '2', icon: '💤', name: 'Lezi' },
+  { id: 'paw', key: '3', icon: '🐾', name: 'Daj šapu' },
+  { id: 'howl', key: '4', icon: '🌙', name: 'Zavijaj' },
+  { id: 'roll', key: '5', icon: '🌀', name: 'Prevrni se' },
+];
+
 export const TRAVEL = {
   brod: { x: 86, z: 80, ry: Math.PI, region: 'poloj' },
   poloj: { x: 2, z: 60, ry: Math.PI, region: 'brod' },
@@ -1123,9 +1156,218 @@ export const REGION_INFO = {
   ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
 };
 
+// ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
+// Pet poglavlja kroz sve tri regije. Svaki korak može imati vlastitu regiju (step.region),
+// vlastite rečenice (step.lines, za talkMany po liku) i učinak (setFlag, travel).
+// Novi tip koraka:
+//  trail — prati trag šapica od točke do točke (points, count); F (njuh) ih jače osvijetli
+export const MRVICA_DOG = {
+  id: 'mrvica', name: 'Mrvica',
+  colors: { coat: 0xd9a86b, light: 0xf6ead6, dark: 0x8a5a34, ear: 0x9a6236, eye: 0x4a2f1c, nose: 0x2a1d18 },
+  look: { pattern: 'patch', ears: 'floppy', tail: 'curl', fluff: 1.1, size: 0.55 },
+};
+
+export const STORY_NPCS = [
+  {
+    id: 'vesna', name: 'Vesna', role: 'volonterka azila na Livadi', kind: 'human', emoji: '🧡',
+    x: 90, z: 49.5, ry: -2.4, region: 'brod',
+    look: { shirt: 0xe07a3f, pants: 0x3d4a5c, skin: 0xe2b48f, hair: 0x7a4a2a, scarf: 0x5fb3a5 },
+    idle: [
+      'Svaki pas u azilu ima ime, priču i jedno uho koje uvijek sluša vrata.',
+      'Nekad mislim da psi udome nas, a ne mi njih.',
+      'Kad netko dođe udomiti psa, cijeli azil zna. Repovi ne lažu.',
+    ],
+  },
+  {
+    id: 'mrvica', name: 'Mrvica', role: 'izgubljeno štene', kind: 'dog', emoji: '🐶',
+    x: -23, z: -34.6, ry: 2.6, region: 'ramarin', markerY: 1.05,
+    showIf: { quest: 'prica_4', fromStep: 2 }, hideIfFlag: 'mrvicaFound',
+    dogDef: MRVICA_DOG,
+    idle: ['Vau? ...vau.'],
+  },
+  {
+    id: 'mrvica_azil', name: 'Mrvica', role: 'štene iz azila', kind: 'dog', emoji: '🐶',
+    x: 86.5, z: 47.5, ry: -0.6, region: 'brod', markerY: 1.05,
+    showIf: { flag: 'mrvicaHome' }, hideIfFlag: 'mrvicaPet',
+    dogDef: MRVICA_DOG,
+    idle: ['Vau! Vau-vau! (Mrvica ti donosi štapić. Opet.)', 'Mrvica ti liže njušku i odmah bježi. Ponosna je na sebe.'],
+  },
+];
+
+export const STORY_CHAPTERS = [
+  { id: 'prica_1', n: 1, name: 'Prazna kućica' },
+  { id: 'prica_2', n: 2, name: 'Cijeli Brod traži' },
+  { id: 'prica_3', n: 3, name: 'Tragovi u blatu' },
+  { id: 'prica_4', n: 4, name: 'Šapice u sijenu' },
+  { id: 'prica_5', n: 5, name: 'Put kući' },
+];
+
+export const STORY_QUESTS = [
+  {
+    id: 'prica_1', story: 1, region: 'brod', title: 'Prazna kućica', giver: 'vesna',
+    text: 'Noćas je u oluji iz azila na Livadi pobjegla Mrvica, najmlađe štene. Njezina kućica je prazna, a trag je još svjež.',
+    intro: [
+      'Hej, ti! Ti si pas s dobrim nosom, vidi se po tome kako stojiš. Ja sam Vesna, volonterka ovdje u azilu.',
+      'Noćas je grmjelo i Mrvica se uplašila. Provukla se ispod ograde i nestala. Ima tek četiri mjeseca.',
+      'Njezina kućica još miriše na nju. Možeš li uhvatiti trag? Pritisni F i nos će ti pokazati šapice.',
+    ],
+    steps: [
+      { type: 'trail', title: 'Prati Mrvičin trag (F pojača njuh)', label: 'trag šapica', count: 17, points: [
+        { x: 88, z: 46 }, { x: 82, z: 40 }, { x: 78, z: 32 }, { x: 75, z: 22 }, { x: 74, z: 12 }, { x: 73, z: 5 },
+        { x: 66, z: 1 }, { x: 56, z: 2 }, { x: 46, z: 3 }, { x: 36, z: 4 }, { x: 27, z: 8 }, { x: 22, z: 18 },
+        { x: 22, z: 28 }, { x: 25, z: 38 }, { x: 26.5, z: 47 }, { x: 26.5, z: 56 }, { x: 27, z: 62 },
+      ] },
+      { type: 'talk', npc: 'jozo', title: 'Trag nestaje kod vode. Pitaj ribara Jozu', option: 'Hvala, Jozo', lines: [
+        'Malo štene, svijetlo, s jednim smeđim uhom? Vidio sam ga u zoru!',
+        'Skočilo je na teretnu skelu „Zora” koja vozi drva niz Savu. Mislio sam da je brodarovo...',
+        'Skela ide do Polja, s one strane rijeke. Tamo pristaje svako jutro.',
+      ] },
+      { type: 'talk', npc: 'vesna', title: 'Javi Vesni što si saznao', option: 'Pronaći ćemo je', lines: [
+        'Na skeli? Za Poloj? Joj, Mrvice moja... Ona ne zna ni plivati kako treba.',
+        'Hvala ti. Sad barem znamo kamo je krenula. Bez tebe bih je tražila po krivim ulicama.',
+        'Odmori malo. Imam ideju kako da nam cijeli Brod pomogne.',
+      ] },
+    ],
+    reward: { bones: 140, xp: 140 },
+    done: 'Mrvičin trag vodi preko Save. Vesna sada zna kamo je štene otišlo.',
+  },
+  {
+    id: 'prica_2', story: 2, region: 'brod', title: 'Cijeli Brod traži', giver: 'vesna',
+    require: { quest: 'prica_1' },
+    text: 'Vesna je otisnula plakate „Traži se Mrvica”. Zalijepi ih po gradu i raspitaj se kod susjeda.',
+    intro: [
+      'Otisnula sam plakate: „TRAŽI SE MRVICA — svijetla, jedno smeđe uho, jako voli buhtle.”',
+      'Zalijepi ih na Trgu, na Korzu, kod Tvrđave i na rivi kod mosta. Brođani čitaju plakate, vjeruj mi.',
+      'I pitaj susjede. Baka Ruža sve vidi s klupe, poštar Marko sve zna, a Mica i Lora... pa, one sve čuju.',
+    ],
+    steps: [
+      { type: 'spots', title: 'Zalijepi plakate po Brodu', count: 4, spots: [
+        { x: -14, z: 3, label: 'plakat — Trg' }, { x: 36, z: 5, label: 'plakat — Korzo' },
+        { x: -40, z: -24, label: 'plakat — Tvrđava' }, { x: 60, z: 70, label: 'plakat — most' },
+      ] },
+      { type: 'talkMany', title: 'Raspitaj se kod susjeda', targets: ['ruza', 'marko', 'mica', 'lora'], count: 4, option: 'Zapamti', lines: {
+        ruza: ['Mrvica? Ona mala svijetla? Jučer mi je pojela pola buhtle iz krila i pobjegla! Nisam se ni naljutila.', 'Imala je ono jedno smeđe uho. Kao da ga je posudila od drugog psa.'],
+        marko: ['Svako jutro nosim poštu na skelu „Zora”. Jutros je kapetan skele vikao da mu netko jede sendvič.', 'Skela pristaje u Polju, kod Rokinog mola. Roko sve vidi s vode.'],
+        mica: ['Štene? Glasno, nespretno, miriše na mlijeko i ribu. Prošlo je pored moje klupe bez pozdrava.', 'Ako ga nađeš, nauči ga manirima. Mrrr.'],
+        lora: ['MRVICA! POLOJ! MRVICA! POLOJ!', 'Lora je to čula od ribara. Lora sve čuje. Lora je pametna papiga.'],
+      } },
+      { type: 'talk', npc: 'luka', title: 'Pitaj djeda Luku kako stići do Polja', option: 'Pozvat ću prijatelja', lines: [
+        'Do Polja, kažeš? Skela vozi samo drva. Ali ima jedan brod...',
+        'Stara brodska priča: kad dva psa zajedno pozovu brod s mosta, on pristane. Trebat će ti prijatelj.',
+        'Pomozi gradu, nađi druga — i brod će doći. A kad dođe, Mrvica je samo jedan dan daleko.',
+      ] },
+      { type: 'talk', npc: 'vesna', title: 'Vrati se Vesni', option: 'Idemo na Poloj', lines: [
+        'Plakati su posvuda! Dvoje ljudi je već zvalo da žele udomiti psa iz azila. Vidiš što si napravio?',
+        'Uzmi ovaj prsluk volontera. Neka svi znaju da radiš za azil.',
+        'Kad stigneš na Poloj, pitaj ribara Roku na molu. Skela pristaje baš kod njega.',
+      ] },
+    ],
+    reward: { bones: 240, xp: 220, item: 'vest_azil' },
+    done: 'Cijeli Brod zna za Mrvicu. Sljedeća stanica: Poloj, s one strane Save.',
+  },
+  {
+    id: 'prica_3', story: 3, region: 'poloj', title: 'Tragovi u blatu', giver: 'roko',
+    require: { quest: 'prica_2', anyFlag: ['ship', 'visitedPoloj'] },
+    lockedLines: ['Štene sa skele? Pričaj s Vesnom u Brodu pa dođi. Ja ne idem nigdje, ja sam ribar.'],
+    text: 'Ribar Roko je vidio štene sa skele. Prati trag preko Polja do Starog mlina.',
+    intro: [
+      'Ti tražiš ono štene sa skele „Zora”? Iskočilo je čim je skela dotaknula mol. Brzo je, malo.',
+      'Otrčalo je prema selu, ravno baki Jelki. Kod Jelke svi gladni završe.',
+      'Pitaj nju. I pazi na blato, ovdje šape ostaju bez čarapa.',
+    ],
+    steps: [
+      { type: 'talk', npc: 'baka_jelka', title: 'Pitaj baku Jelku', option: 'Hvala, bako', lines: [
+        'Mala svijetla? Dala sam joj zdjelicu mlijeka i komad kruha. Jela je kao da nije jela tjedan dana.',
+        'Onda su prošle moje patkice, a ona za njima! Prema mlinu, preko polja.',
+        'Patkice su se vratile. Ona nije. Požuri, srce.',
+      ] },
+      { type: 'trail', title: 'Prati trag do Starog mlina', label: 'trag šapica', count: 6, points: [
+        { x: -16, z: 10 }, { x: -18, z: 0 }, { x: -20, z: -10 }, { x: -20, z: -20 }, { x: -20, z: -29 }, { x: -20, z: -36 },
+      ] },
+      { type: 'hiddenSpots', title: 'Njuškaj oko mlina (F)', count: 3, spots: [
+        { x: -32, z: -46, label: 'crvena vrpca' }, { x: -8, z: -42, label: 'prazna zdjelica' }, { x: -30, z: -40, label: 'otisak šape' },
+      ] },
+      { type: 'talk', npc: 'sova', title: 'Pitaj Sovu što je vidjela noću', option: 'Ramarin? Idem!', lines: [
+        'Huu. Vidjela sam sve. Sove vide sve, zato rijetko pričamo.',
+        'Štene je spavalo u mlinu dok nisu prošli bikeri. Motor je stao, štene je skočilo u bočnu prikolicu.',
+        'Kolona je otišla prema Ranču Ramarin. Pitaj Anju tamo. I nauči se strpljenju, mladi pse. Huu.',
+      ] },
+    ],
+    reward: { bones: 320, xp: 300, skillPoint: 1 },
+    done: 'Mrvica se odvezla u bikerskoj prikolici prema Ranču Ramarin.',
+  },
+  {
+    id: 'prica_4', story: 4, region: 'ramarin', title: 'Šapice u sijenu', giver: 'anja',
+    require: { quest: 'prica_3', anyFlag: ['ramarinUnlocked', 'visitedRamarin'] },
+    lockedLines: ['Štene iz Broda? Prvo dođi do nas, pse. Bikeri iz Polja znaju put.'],
+    text: 'Netko na ranču krade kobasice iz kuhinje, a konji su noću nemirni. Raspitaj se i pronađi Mrvicu.',
+    intro: [
+      'Dobro došao! Čekaj... ti tražiš štene? Onda znam zašto mi iz kuhinje nestaju kobasice!',
+      'Bikeri su jučer stali na ručak. Kad su otišli, nešto malo je ostalo. Nitko ga ne može uhvatiti.',
+      'Pitaj Ivu, Reu i pilota Luku. Oni su stalno vani, nešto su sigurno vidjeli.',
+    ],
+    steps: [
+      { type: 'talkMany', title: 'Raspitaj se po ranču', targets: ['ivo', 'rea', 'luka_pilot'], count: 3, region: 'ramarin', option: 'Zapamti', lines: {
+        ivo: ['Koze su noćas blejale kao da je vuk došao. Al\' vuk ne laje tako tanko.', 'Nešto je prošlo kroz tor i otišlo prema stajama.'],
+        rea: ['Konji noćas nisu htjeli leći. Stajali su mirno i gledali prema balama sijena.', 'Konji znaju kad je netko malen i uplašen. Čuvali su ga.'],
+        luka_pilot: ['Jutros sam letio nisko iznad paddocka. Između bala sijena vidio sam nešto svijetlo kako se miče.', 'Iz zraka izgleda kao zečić. Ali zečići ne mašu repom.'],
+      } },
+      { type: 'trail', title: 'Prati sitne šapice do paddocka', label: 'sitne šapice', count: 8, region: 'ramarin', points: [
+        { x: -6, z: 16 }, { x: 2, z: 10 }, { x: 4, z: 0 }, { x: 3, z: -10 }, { x: -1, z: -19 }, { x: -4, z: -26 }, { x: -11, z: -29 }, { x: -18, z: -31 },
+      ] },
+      { type: 'talk', npc: 'mrvica', title: 'Pronađi Mrvicu', option: 'Hajde, mala. Idemo kući.', setFlag: 'mrvicaFound', lines: [
+        '(Između dvije bale sijena drhti malo svijetlo štene s jednim smeđim uhom.)',
+        '(Mrvica te pomiriše. Rep joj krene polako, pa sve brže. Prepoznala je miris azila na tvom krznu.)',
+        '(Skoči ti pod noge i ne miče se. Od sada ide kamo ti ideš.)',
+      ] },
+      { type: 'talk', npc: 'anja', title: 'Dovedi Mrvicu Anji', option: 'Kako da je vratim kući?', lines: [
+        'To je, dakle, moj kradljivac kobasica! Pa ona je manja od kobasice!',
+        'Vesna iz Broda zvala je jutros cijeli kraj. Svi traže ovo štene.',
+        'Do Broda je daleko za tako male šape. Ali imam ideju... pričaj s pilotom Lukom.',
+      ] },
+    ],
+    reward: { bones: 380, xp: 340, skillPoint: 1 },
+    done: 'Mrvica je pronađena! Sad ide uz tebe, korak po korak.',
+  },
+  {
+    id: 'prica_5', story: 5, region: 'ramarin', title: 'Put kući', giver: 'anja',
+    require: { quest: 'prica_4' },
+    text: 'Vrati Mrvicu u azil na Livadi i pomozi Vesni da tri šteneta dobiju novi dom.',
+    intro: [
+      'Luka kaže da ide u Brod po rezervne dijelove. Ima mjesta za jednog psa i jedno štene.',
+      'Avion je mali i bučan, ali let preko Dilja i Save je najljepši put kući koji znam.',
+      'Idi do piste. I pozdravi mi Vesnu!',
+    ],
+    steps: [
+      { type: 'talk', npc: 'luka_pilot', title: 'Zamoli pilota Luku za let do Broda', option: 'Poletimo!', travel: { region: 'brod', x: 84, z: 44 }, lines: [
+        'Pas i štene, putnici za Brod? Kopilote, vežite se!',
+        'Polijećemo s piste 08... vjetar je dobar... evo Dilja, evo Save... evo Broda!',
+        'Spustit ću vas na livadu kod azila. Tamo je dovoljno trave i za mene.',
+      ] },
+      { type: 'talk', npc: 'vesna', title: 'Vrati Mrvicu Vesni', option: 'Mrvica je doma', setFlag: 'mrvicaHome', lines: [
+        'MRVICE! (Vesna kleči u travi, a Mrvica joj skače u krilo i liže je po licu.)',
+        'Ti si je pronašao. Preko Save, preko Polja, sve do Ramarina. Ne znam kako da ti zahvalim.',
+        'Imam još jednu molbu. U azilu su još tri šteneta, Mrvičina braća. Pomozi mi da im nađemo dom.',
+      ] },
+      { type: 'talkMany', title: 'Nađi dom za tri šteneta', targets: ['ruza', 'stjepan', 'luka'], count: 3, option: 'Dogovoreno', lines: {
+        ruza: ['Štene? Za mene? Dušo, ja sam sama na klupi već deset godina.', '...Dobro. Uzet ću ono najmirnije. Bit će nam lijepo na klupi.'],
+        stjepan: ['Pekari ustaju u četiri. Pas bi mi pravio društvo dok tijesto raste.', 'Dovedi mi onog s najvećim apetitom. Imam buhtli i za njega.'],
+        luka: ['Moj stari pas Buco bi se smijao da me vidi. Ali park je velik, a ja sam sam.', 'Uzimam ono najživahnije. Neka me tjera da hodam.'],
+      } },
+      { type: 'talk', npc: 'vesna', title: 'Javi Vesni dobre vijesti', option: 'Mrvica, idemo!', setFlag: 'mrvicaPet', lines: [
+        'Sva tri šteneta imaju dom! Ruža, Stjepan i djed Luka... ne mogu vjerovati.',
+        'A Mrvica... gledaj je. Ne miče se od tebe. Mislim da je ona već izabrala svoj dom.',
+        'Neka ide s tobom. Samo mi je dovodi u posjet. I hvala ti, od svih pasa iz azila.',
+      ] },
+    ],
+    reward: { bones: 600, xp: 520, skillPoint: 1, item: 'collar_heart' },
+    done: 'Mrvica je doma — uz tebe. Tri šteneta imaju nove obitelji, a Brod ima novog heroja.',
+  },
+];
+
 // questovi i likovi svih regija
-export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS];
-export const ALL_QUESTS = [...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS];
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS];
+export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS];
 
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));

@@ -536,3 +536,28 @@ button{font-family:inherit}
 .radioRow{display:flex; gap:16px; flex-wrap:wrap}
 .radioRow .check{margin:0}
 #zajednicaModal a,#driveModal a{color:var(--amber2)}
+
+/* ---------- v1.3: glavna priča, dnevni zadaci, dnevnik questova ---------- */
+.trackItem.story{border-left:3px solid #5fb8ff; padding-left:9px}
+.trackItem.story .trackTitle{color:#a9d8ff}
+.qSummary{font-size:12px; color:rgba(247,239,226,.6); margin:0 0 12px}
+.qSection{display:flex; flex-direction:column; gap:10px; margin-bottom:18px}
+.qSectionHead{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--amber2); padding:0 2px}
+.qSectionHead span{font-size:11px; color:rgba(247,239,226,.55); letter-spacing:.5px}
+.qSection.story .qSectionHead{color:#a9d8ff}
+.qStoryBar{height:6px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:-4px}
+.qStoryBar i{display:block; height:100%; background:linear-gradient(90deg,#5fb8ff,#ffce7a)}
+.questItem.story{border-color:rgba(95,184,255,.35); background:linear-gradient(135deg, rgba(95,184,255,.08), rgba(255,255,255,.02))}
+.questItem.story.done{border-color:rgba(122,199,125,.35)}
+.qChapter{display:inline-grid; place-items:center; width:20px; height:20px; margin-right:7px; border-radius:50%; background:#5fb8ff; color:#10202e; font-size:11px; font-weight:900; vertical-align:1px}
+.qRegion{opacity:.45; font-size:10px; letter-spacing:1px; font-weight:700}
+.dailyList{display:flex; flex-direction:column; gap:8px}
+.dailyItem{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:12px; padding:9px 12px; background:rgba(255,255,255,.03)}
+.dailyItem.done{border-color:rgba(122,199,125,.35); background:rgba(122,199,125,.07)}
+.dailyIcon{font-size:20px; width:28px; text-align:center}
+.dailyBody{flex:1; min-width:0}
+.dailyTitle{font-size:13px; font-weight:700}
+.dailyItem .trackProgress{margin-top:6px}
+.dailyN{font-size:12px; font-weight:800; color:rgba(247,239,226,.75); min-width:52px; text-align:right}
+.dailyItem.done .dailyN{color:var(--good); font-size:16px}
+.dailyFoot{font-size:11px; color:rgba(247,239,226,.5); padding:0 2px}

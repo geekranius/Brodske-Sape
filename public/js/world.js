@@ -1222,6 +1222,42 @@ export function createWorld(scene) {
     root.add(a);
   }
 
+  // azil na Livadi (glavna priča „Put kući”)
+  building({ x: 97, z: 50, w: 8, d: 6, h: 3.6, rotY: -Math.PI / 2, wall: 0xf0d9b5, roof: 0x5f8f5a, floors: 1, cols: 2, roofH: 1.6 });
+  sign('AZIL NA LIVADI', 90.5, 44.5, -Math.PI / 2 + 0.5, '#e07a3f');
+  {
+    const kennelWood = new THREE.MeshLambertMaterial({ color: 0xc98a4a });
+    const kennelRoof = 0xa8452f;
+    const holeMat = new THREE.MeshBasicMaterial({ color: 0x2a1d14 });
+    const bowlMat = new THREE.MeshLambertMaterial({ color: 0x3f8f8b });
+    const holeGeo = new THREE.CircleGeometry(0.34, 16);
+    const kennel = (kx, kz, ry, roofColor) => {
+      const g = new THREE.Group();
+      g.position.set(kx, 0, kz);
+      g.rotation.y = ry;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 1.6), kennelWood);
+      box.position.y = 0.5;
+      box.castShadow = true;
+      g.add(box);
+      const rf = gableRoof(1.7, 1.9, 0.55, roofColor);
+      rf.position.y = 1.0;
+      g.add(rf);
+      const hole = new THREE.Mesh(holeGeo, holeMat);
+      hole.position.set(0, 0.42, 0.81);
+      hole.scale.y = 1.2;
+      g.add(hole);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.1, 12), bowlMat);
+      bowl.position.set(0.5, 0.05, 1.25);
+      g.add(bowl);
+      root.add(g);
+      addCollider(kx, kz, 1.4, 1.6, ry, 1.3, { top: true });
+    };
+    kennel(84.5, 54, Math.PI, kennelRoof);
+    kennel(87.5, 54, Math.PI, 0x5f8f5a);
+    kennel(90.5, 54, Math.PI, 0x3f6f80);
+    bench(92, 45.5, -Math.PI / 2);
+  }
+
   // riva: drveće, klupe, koliba
   for (let x = -92; x <= 96; x += 12) {
     if (x > 56 && x < 84) continue;
