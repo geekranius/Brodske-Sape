@@ -301,7 +301,9 @@ export class UI {
     this.el.interactPrompt.classList.remove('hidden');
   }
 
-  toast({ icon = '✨', title, text = '', kind = '' }) {
+  toast({ icon = '✨', title, text = '', kind = '', ms = 4800 }) {
+    title = this.rod(title);
+    text = this.rod(text);
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.innerHTML = `<div class="toastIcon">${icon}</div><div><b>${escapeHtml(title)}</b>${text ? `<span>${escapeHtml(text)}</span>` : ''}</div>`;
@@ -312,11 +314,12 @@ export class UI {
       el.style.opacity = '0';
       el.style.transform = 'translateX(20px)';
       setTimeout(() => el.remove(), 420);
-    }, 4800);
+    }, ms);
   }
 
   // ------------------------------------------------------------ chat
   addChat({ name, dogId, text, sys = false, self = false }) {
+    if (sys) text = this.rod(text);
     const line = document.createElement('div');
     line.className = 'chatLine' + (sys ? ' sys' : '');
     if (sys) {
@@ -348,6 +351,7 @@ export class UI {
 
   // ------------------------------------------------------------ dijalozi
   openDialogue({ npc, questTag = null, lines, options = [], onClose }) {
+    lines = (lines || []).map((l) => this.rod(l));
     this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, optionsShown: false };
     const emoji = npc ? npc.emoji || '💬' : '🐾';
     this.el.dlgPortrait.textContent = emoji;
@@ -1124,9 +1128,19 @@ export class UI {
     this.el.passwordWrap?.classList.toggle('hidden', !need);
   }
 
+  rod(text) {
+    return rodTeksta(text, !!this.dogFem);
+  }
+
   setCamHint(show) {
     this.el.camHint.classList.toggle('hidden', !show);
   }
+}
+
+// Rod psa u tekstu: „{došao|došla}” → muški ili ženski oblik prema psu kojeg igrač vodi.
+export function rodTeksta(text, fem) {
+  if (typeof text !== 'string' || text.indexOf('{') < 0) return text;
+  return text.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, m, z) => (fem ? z : m));
 }
 
 export function meetsRequire(quest, progress) {

@@ -295,7 +295,7 @@ export class GameHost {
       ...(this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
     });
     this.broadcast({ t: 'peer_join', player: this.publicPlayer(p) }, client.id);
-    this.broadcast({ t: 'sys', text: `${name} je ušao/la u Brod kao ${dogId}.` }, client.id);
+    this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
     this.broadcastLobby();
     this.log(`[igra] pridružen: ${name} [${dogId}] (${this.players.size} ukupno)`);
   }

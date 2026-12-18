@@ -260,6 +260,41 @@ function gableRoof(w, d, rh, color) {
   return mesh;
 }
 
+
+// Ako su pas i cilj s različitih strana ograde, vodi kroz najbliža vrata.
+// Točka je malo ispred vrata, na strani na kojoj je pas; kad je pas tamo, vodi ravno na cilj.
+export function routeThroughGates(enclosures, from, t) {
+  for (const e of enclosures) {
+    const inside = (x, z) => x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2;
+    if (inside(from.x, from.z) === inside(t.x, t.z)) continue;
+    let best = null;
+    let bestD = Infinity;
+    for (const g of e.gates) {
+      if (!g) continue;
+      const d = Math.hypot(g.x - from.x, g.z - from.z) + Math.hypot(t.x - g.x, t.z - g.z);
+      if (d < bestD) {
+        bestD = d;
+        best = g;
+      }
+    }
+    if (!best) continue;
+    // normala ograde, okrenuta prema psu
+    let nx = Math.cos(best.angle);
+    let nz = -Math.sin(best.angle);
+    if ((from.x - best.x) * nx + (from.z - best.z) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const px = best.x + nx * 1.6;
+    const pz = best.z + nz * 1.6;
+    const label = `vrata → ${t.label || 'cilj'}`;
+    // pred vratima ili u njima: vodi kroz vrata na drugu stranu
+    if (Math.hypot(px - from.x, pz - from.z) < 1.4 || Math.hypot(best.x - from.x, best.z - from.z) < 1.8) return { x: best.x - nx * 1.6, z: best.z - nz * 1.6, label };
+    return { x: px, z: pz, label };
+  }
+  return null;
+}
+
 export function createWorld(scene) {
   const colliders = [];
   const roads = [];
@@ -936,6 +971,8 @@ export function createWorld(scene) {
     addCollider(x, z, 2.9, 2.2, 0, 2.6);
   }
 
+  // ograđena područja s vratima: njuška i praćenje questa vode kroz vrata
+  const enclosures = [];
   function fence(x1, z1, x2, z2, color = 0x8a6b45, height = 1.1, gap = null) {
     return buildFence(root, addSegment, { x1, z1, x2, z2, color, height, gap });
   }
@@ -1181,7 +1218,7 @@ export function createWorld(scene) {
   building({ x: -84, z: 50, w: 20, d: 13, h: 8.4, wall: 0xe0c8a5, roof: 0x8e4c3a, cols: 5 });
   building({ x: 14, z: 51, w: 18, d: 12, h: 7.8, wall: 0xd9c2a0, roof: 0x96513d, cols: 5 });
   building({ x: 38, z: 51, w: 16, d: 12, h: 7.2, wall: 0xe6d0ac, roof: 0x844737 });
-  building({ x: -2, z: 50, w: 12, d: 11, h: 6.6, wall: 0xdcc5a3, roof: 0x8d4b3a });
+  building({ x: -3.5, z: 50, w: 12, d: 11, h: 6.6, wall: 0xdcc5a3, roof: 0x8d4b3a }); // prolaz od 2,5 m do susjedne kuće
   car(-70, 39.5, 0, 0xb84a3f);
   car(-58, 41, 0, 0x4a6f8a);
   car(64, -28.5, Math.PI, 0xd8c04a);
@@ -1189,7 +1226,7 @@ export function createWorld(scene) {
   for (const x of [-90, -60, -20, 22, 56, 78]) tree(x, 43.5, 0.85);
   bench(-4, 57, Math.PI);
   lamp(-20, 58);
-  lamp(30, 58);
+  lamp(26.5, 58.5); // ne u kutu kuće, da pas ne zapne između kuće i stupa
 
   // park (djed Luka)
   const park = new THREE.Mesh(new THREE.PlaneGeometry(36, 24), new THREE.MeshLambertMaterial({ map: (() => { const t = grassTex.clone(); t.repeat.set(6, 4); return t; })() }));
@@ -1201,7 +1238,9 @@ export function createWorld(scene) {
   bench(-32, 48, 0.4);
   bench(-24, 53, -2.6);
   lamp(-40, 51);
-  hedge(-50, 39.6, -14, 39.6);
+  // živica parka s ulazom na sredini (prema djedu Luki)
+  hedge(-50, 39.6, -34, 39.6);
+  hedge(-28.5, 39.6, -14, 39.6);
 
   // sjeverni blok
   building({ x: 40, z: -47, w: 26, d: 18, h: 12, wall: 0xd8c3a3, roof: 0x7c4335, cols: 7, floors: 3 }); // kazalište
@@ -1218,7 +1257,7 @@ export function createWorld(scene) {
   vrt.position.set(13, 0.085, -67);
   vrt.receiveShadow = true;
   root.add(vrt);
-  fence(0, -53, 26, -53, 0x8a6b45, 1.0, [0.28, 0.42]);
+  enclosures.push({ x1: 0, z1: -81, x2: 26, z2: -53, gates: [fence(0, -53, 26, -53, 0x8a6b45, 1.0, [0.28, 0.42]).gate] });
   fence(0, -53, 0, -81, 0x8a6b45, 1.0);
   fence(26, -53, 26, -81, 0x8a6b45, 1.0);
   fence(0, -81, 26, -81, 0x8a6b45, 1.0);
@@ -1238,10 +1277,11 @@ export function createWorld(scene) {
   meadow.position.set(76, 0.08, 31);
   meadow.receiveShadow = true;
   root.add(meadow);
-  fence(52, 6, 102, 6, 0x8a6b45, 1.05, [0.36, 0.5]);
+  const livadaN = fence(52, 6, 102, 6, 0x8a6b45, 1.05, [0.36, 0.5]).gate;
   fence(52, 56, 102, 56, 0x8a6b45, 1.05);
   fence(102, 6, 102, 56, 0x8a6b45, 1.05);
-  fence(52, 6, 52, 56, 0x8a6b45, 1.05, [0.42, 0.56]);
+  const livadaW = fence(52, 6, 52, 56, 0x8a6b45, 1.05, [0.42, 0.56]).gate;
+  enclosures.push({ x1: 52, z1: 6, x2: 102, z2: 56, gates: [livadaN, livadaW] });
   sign('LIVADA', 60, 4.5, 0, '#a8d06a');
   tree(60, 12, 1.0);
   tree(84, 18, 1.1);
@@ -1456,9 +1496,13 @@ export function createWorld(scene) {
     routeVia(from, t) {
       const onBridgeRect = (x, z) => x > BRIDGE.x1 && x < BRIDGE.x2 && z > BRIDGE.z1 && z < BRIDGE.z2;
       if (onBridgeRect(t.x, t.z) && t.z > BRIDGE.rampEnd - 2 && !onBridgeRect(from.x, from.z)) {
-        return { x: (BRIDGE.x1 + BRIDGE.x2) / 2, z: BRIDGE.z1 - 2.5, label: `ulaz na most → ${t.label || 'cilj'}` };
+        const mx = (BRIDGE.x1 + BRIDGE.x2) / 2;
+        const label = `ulaz na most → ${t.label || 'cilj'}`;
+        // pred ulazom: vodi gore na rampu (inače bi strelica stajala na mjestu)
+        if (Math.hypot(from.x - mx, from.z - (BRIDGE.z1 - 2.5)) < 3) return { x: mx, z: BRIDGE.z1 + 3, label };
+        return { x: mx, z: BRIDGE.z1 - 2.5, label };
       }
-      return null;
+      return routeThroughGates(enclosures, from, t);
     },
     bridge: BRIDGE,
     groundHeight,

@@ -8,7 +8,7 @@
 //  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
 import { DurableObject } from 'cloudflare:workers';
 
-const VERZIJA = '1.5.3';
+const VERZIJA = '1.6.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;

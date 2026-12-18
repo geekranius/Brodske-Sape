@@ -194,7 +194,7 @@ export class GolfGame {
     const g = this.game;
     const course = this.course;
     if (!course) {
-      this.stop('Pas-golf je prekinut jer si otišao s ranča.');
+      this.stop('Pas-golf je prekinut jer si {otišao|otišla} s ranča.');
       return;
     }
     if (Math.hypot(course.center.x - g.pos.x, course.center.z - g.pos.z) > 28) {

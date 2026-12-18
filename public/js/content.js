@@ -107,12 +107,12 @@ export const NPCS = [
       'Ako nešto izgubim, znaš gdje sam — na klupi, s rukama u krilu.',
     ],
     intro: [
-      'Joj, dušo draga, dobro da si došao. Izgubila sam naočale negdje oko fontane i sad ne vidim ni svoj nos.',
+      'Joj, dušo draga, dobro da si {došao|došla}. Izgubila sam naočale negdje oko fontane i sad ne vidim ni svoj nos.',
       'Bez njih ne mogu ni na placu, a kamoli doma. Bila bih ti zahvalna cijelu večer... i sutra.',
       'Pogledaj okolo: kod klupe, kod fontane, možda kod placa. Vi psi imate nos za to.',
     ],
     thanks: [
-      'Vidiš, vidiš! Sad te opet vidim — i ljepši si nego što sam mislila.',
+      'Vidiš, vidiš! Sad te opet vidim — i {ljepši|ljepša} si nego što sam mislila.',
       'Uzmi ovo za sladoled. Dobar pas zaslužuje sladoled.',
     ],
     deliver: ['Buhtle od Stjepana? Joj, pa to je moj doručak. Stjepan zna da mi trebaju.'],
@@ -239,7 +239,7 @@ export const NPCS = [
     ],
     thanks: [
       'Vidiš? Suradnja. Ti kopaš, ja jedem. Mislim, mi jedemo.',
-      'Uzmi četiri. Ne, uzmi pet. Danas si dobar.',
+      'Uzmi četiri. Ne, uzmi pet. Danas si {dobar|dobra}.',
     ],
     busy: ['Pet mrkvi. Ne šest. Ali ni četiri. Pet je savršen broj.'],
   },
@@ -253,7 +253,7 @@ export const NPCS = [
       '...Dobro, trebam jabuke.',
     ],
     intro: [
-      'Ti si mali. Ja sam velik. Ali glad je ista.',
+      'Ti si {mali|mala}. Ja sam velik. Ali glad je ista.',
       'Jabuke su pale s drveća po livadi. Donesi mi četiri i pustit ću te da mi priđeš bez straha.',
       'Pazi na stršljenove. Ja sam već naučio.',
     ],
@@ -455,7 +455,7 @@ export const QUESTS = [
       'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
       'Pozovi prijatelja. Ako nikoga nema, moj stari Bundaš će stati uz tebe — on zna svaku dasku tog mosta.',
     ],
-    thanks: ['Vidiš? Dva srca, jedan most. Brod je tu.', 'Ukrcaj se kad si spreman. Poloj čeka.'],
+    thanks: ['Vidiš? Dva srca, jedan most. Brod je tu.', 'Ukrcaj se kad si {spreman|spremna}. Poloj čeka.'],
   },
 ];
 
@@ -729,7 +729,7 @@ export const POLOJ_NPCS = [
       'Ne mogu ja tamo — upala bih do koljena. A ti, ako imaš gumene čizme, možeš.',
       'Škrinja kod pristana? Tamo je moj poklon za brze šape. Nađi čizme, pa patkice.',
     ],
-    thanks: ['Vidiš, vidiš! Sve tri. Ti si pravi pastir. Uzmi poslasticu, zaslužio si.'],
+    thanks: ['Vidiš, vidiš! Sve tri. Ti si {pravi pastir|prava pastirica}. Uzmi poslasticu, {zaslužio|zaslužila} si.'],
     busy: ['Tri patkice u blatu. Gumene čizme!'],
   },
   {
@@ -995,11 +995,11 @@ export const RAMARIN_NPCS = [
     look: { shirt: 0xb4553b, pants: 0x3f3a44, skin: 0xdcae85, hair: 0x6b4a2f, apron: 0xf0e6d2 },
     idle: ['Restoran miriše na roštilj. Pas bi to znao cijeniti.', 'Ramarin nije samo hrana — pogledaj jezero i pistu.'],
     intro: [
-      'Dobrodošao u Ramarin! Ja sam Anja. Prije ručka, pokaži mi da si obišao ranč.',
+      '{Dobrodošao|Dobrodošla} u Ramarin! Ja sam Anja. Prije ručka, pokaži mi da si {obišao|obišla} ranč.',
       'Prođi kroz restoran, jezero, arenu i pistu. Kad vidiš sve, kuham ti nešto posebno.',
       'To je najljepši način da upoznaš Ramarin.',
     ],
-    thanks: ['Cijeli ranč si obišao. Sad znaš gdje je sve.', 'Sjedni, donosim ti nešto toplo.'],
+    thanks: ['Cijeli ranč si {obišao|obišla}. Sad znaš gdje je sve.', 'Sjedni, donosim ti nešto toplo.'],
   },
 ];
 
@@ -1302,7 +1302,7 @@ export const STORY_QUESTS = [
         'Skočilo je na teretnu skelu „Zora” koja vozi drva niz Savu. Mislio sam da je brodarovo...',
         'Skela ide do Polja, s one strane rijeke. Tamo pristaje svako jutro.',
       ] },
-      { type: 'talk', npc: 'vesna', title: 'Javi Vesni što si saznao', option: 'Pronaći ćemo je', lines: [
+      { type: 'talk', npc: 'vesna', title: 'Javi Vesni što znaš', option: 'Pronaći ćemo je', lines: [
         'Na skeli? Za Poloj? Joj, Mrvice moja... Ona ne zna ni plivati kako treba.',
         'Hvala ti. Sad barem znamo kamo je krenula. Bez tebe bih je tražila po krivim ulicama.',
         'Odmori malo. Imam ideju kako da nam cijeli Brod pomogne.',
@@ -1337,7 +1337,7 @@ export const STORY_QUESTS = [
         'Pomozi gradu, nađi druga — i brod će doći. A kad dođe, Mrvica je samo jedan dan daleko.',
       ] },
       { type: 'talk', npc: 'vesna', title: 'Vrati se Vesni', option: 'Idemo na Poloj', lines: [
-        'Plakati su posvuda! Dvoje ljudi je već zvalo da žele udomiti psa iz azila. Vidiš što si napravio?',
+        'Plakati su posvuda! Dvoje ljudi je već zvalo da žele udomiti psa iz azila. Vidiš što si {napravio|napravila}?',
         'Uzmi ovaj prsluk volontera. Neka svi znaju da radiš za azil.',
         'Kad stigneš na Poloj, pitaj ribara Roku na molu. Skela pristaje baš kod njega.',
       ] },
@@ -1488,11 +1488,11 @@ export const VINOGORJE_NPCS = [
     look: { shirt: 0x3f6f9a, pants: 0x3a3428, skin: 0xd8a179, hair: 0x6b5a3f, hat: 0x2f5a3a },
     idle: ['Kad budeš htio dolje u Brod, samo reci.', 'Tartufi, grožđe i kokoši — Vinogorje ima sve.'],
     intro: [
-      'Dobrodošao u Brodsko vinogorje! Odavde se vidi cijeli Brod i Sava.',
+      '{Dobrodošao|Dobrodošla} u Brodsko vinogorje! Odavde se vidi cijeli Brod i Sava.',
       'Gore žive tri dobra čovjeka koja trebaju pametnog psa: vinar Stipo, tartufarka Mara i teta Dragica s kokošima.',
       'Upoznaj ih sve troje, pa se javi meni.',
     ],
-    thanks: ['Vidiš da si im se svidio. Sad si naš, vinogorski pas.'],
+    thanks: ['Vidiš da si im se {svidio|svidjela}. Sad si {naš|naša}, vinogorski pas.'],
     busy: ['Stipo je kod klijeti, Mara na rubu šume, Dragica kod kokošinjca.'],
   },
   {
@@ -1522,7 +1522,7 @@ export const VINOGORJE_NPCS = [
     look: { shirt: 0xc4553f, pants: 0x3f3a44, skin: 0xe0b48c, hair: 0x8a8580, apron: 0xf0e6d2 },
     idle: ['Kokoši znaju kad je sedam sati. Bolje od budilice.', 'Ne laj previše, pa da ne prestanu nesti.'],
     intro: [
-      'Joj, dobro da si došao! Vjetar je otvorio vrata i kokoši su se razbježale.',
+      'Joj, dobro da si {došao|došla}! Vjetar je otvorio vrata i kokoši su se razbježale.',
       'Pet ih je. Potjeraj ih natrag u kokošinjac — kroz vrata, s istočne strane ograde.',
       'A usput su mi negdje u travi ostala tri jaja. Nanjuši ih (F), molim te.',
     ],
@@ -1533,7 +1533,7 @@ export const VINOGORJE_NPCS = [
 
 export const VINOGORJE_QUESTS = [
   {
-    id: 'vino_dobrodoslica', region: 'vinogorje', title: 'Dobrodošao u Vinogorje', giver: 'duro_vino',
+    id: 'vino_dobrodoslica', region: 'vinogorje', title: 'Dobrodošlica u Vinogorju', giver: 'duro_vino',
     text: 'Đuro te dovezao u Brodsko vinogorje. Upoznaj Stipu, Maru i Dragicu.',
     steps: [
       { type: 'talkMany', title: 'Upoznaj ljude Vinogorja', targets: ['stipo', 'mara', 'dragica'], count: 3,

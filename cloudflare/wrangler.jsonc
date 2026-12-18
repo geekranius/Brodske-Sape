@@ -30,7 +30,7 @@
     // Javna adresa igre (za linkove u mailovima).
     "JAVNI_URL": "https://brodske-sape.paw-to-paw.com",
     // Google OAuth Client ID za spremanje svijeta na Google Drive (nije tajna). Prazno = gumb skriven.
-    "GOOGLE_CLIENT_ID": "",
+    "GOOGLE_CLIENT_ID": "53875327454-oqv6qfe7p858ho017ibq70pdnjjkb6c9.apps.googleusercontent.com",
     // Ime pošiljatelja i adresa za Resend (samo ako koristiš Resend umjesto Apps Scripta).
     "MAIL_OD": "Brodske šape <noreply@example.com>"
   }

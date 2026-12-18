@@ -760,3 +760,15 @@ body.touchMode .hudBtns{display:none}
   #chTimer{gap:8px; padding:4px 10px}
   #chTimer b, #chTimer small{display:none}
 }
+
+/* v1.6: na računalu chat ide iznad trake s tipkama da se ne preklapaju */
+@media (min-width:981px){
+  body:not(.touchMode) #chatWrap{bottom:66px}
+}
+/* v1.6: svih pet pasa stane u prvi ekran na računalu */
+@media (min-width:1100px){
+  .dogGrid{grid-template-columns:repeat(3,1fr); gap:8px}
+  .dogCard{padding:10px}
+  .dogAvatar.portrait{height:80px}
+  .dogName{font-size:15px; flex-wrap:wrap; gap:0 6px}
+}
