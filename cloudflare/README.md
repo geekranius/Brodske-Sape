@@ -67,7 +67,7 @@ Dobiješ adresu, npr. `https://brodske-sape.geekranius.workers.dev`. To je igra.
 
 Server radi dok je hostu kartica otvorena. Svijet ostaje spremljen i sljedeći put se pokreće s **istim kodom sobe**.
 
-> **Objavljeno 18.12.2026:** <https://brodske-sape.povstreaming.workers.dev> (D1 `brodske-sape` u EU, tajne TAJNA, ADMIN_KLJUC i APPS_SCRIPT_KLJUC postavljene). Ta objava koristi `npm run deploy:ugradeno` (`wrangler.ugradeno.jsonc`): datoteke igre su ugrađene u sam Worker jer upload Static Assets iz Claudeove sesije ne prolazi. S tvog računala radi i obični `npm run deploy`; oba koriste istu bazu i isto ime Workera.
+> **Objavljeno 18.12.2026:** <https://brodske-sape.paw-to-paw.com> (D1 `brodske-sape` u EU, tajne TAJNA, ADMIN_KLJUC i APPS_SCRIPT_KLJUC postavljene). Ta objava koristi `npm run deploy:ugradeno` (`wrangler.ugradeno.jsonc`): datoteke igre su ugrađene u sam Worker jer upload Static Assets iz Claudeove sesije ne prolazi. S tvog računala radi i obični `npm run deploy`; oba koriste istu bazu i isto ime Workera.
 
 **Automatska objava iz GitHuba (po želji):** Cloudflare dashboard → Workers & Pages → brodske-sape → Settings → Builds → poveži repo `geekranius/brodske-sape`, Root directory `cloudflare`, Deploy command `npx wrangler deploy`. Svaki push na `main` tada objavi novu verziju.
 

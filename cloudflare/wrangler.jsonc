@@ -11,6 +11,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/signal/*", "/potvrda", "/odjava"]
   },
+  "routes": [{ "pattern": "brodske-sape.paw-to-paw.com", "custom_domain": true }],
   "durable_objects": {
     "bindings": [{ "name": "SOBE", "class_name": "Soba" }]
   },
@@ -26,6 +27,8 @@
   // Svaki dan u 3:17 UTC briše nepotvrđene prijave starije od 7 dana.
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
+    // Javna adresa igre (za linkove u mailovima).
+    "JAVNI_URL": "https://brodske-sape.paw-to-paw.com",
     // Google OAuth Client ID za spremanje svijeta na Google Drive (nije tajna). Prazno = gumb skriven.
     "GOOGLE_CLIENT_ID": "",
     // Ime pošiljatelja i adresa za Resend (samo ako koristiš Resend umjesto Apps Scripta).
