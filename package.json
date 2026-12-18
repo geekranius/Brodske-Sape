@@ -1,0 +1,13 @@
+{
+  "name": "brodske-shape",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Brodske šape — 3D LAN MMO avantura u Slavonskom Brodu",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

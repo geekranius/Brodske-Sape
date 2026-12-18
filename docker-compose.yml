@@ -1,0 +1,9 @@
+services:
+  brodske-shape:
+    build: .
+    container_name: brodske-shape
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

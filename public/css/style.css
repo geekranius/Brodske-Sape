@@ -1,0 +1,458 @@
+/* Brodske šape — stil */
+:root{
+  --ink:#1b1712;
+  --cream:#f7efe2;
+  --sand:#e8c99b;
+  --amber:#f2a541;
+  --amber2:#ffce7a;
+  --brick:#b4553b;
+  --teal:#3f8f8b;
+  --panel:rgba(24,20,16,.78);
+  --panel2:rgba(35,29,23,.92);
+  --line:rgba(255,232,198,.16);
+  --good:#7ac77d;
+  --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; overflow:hidden; background:#0d0b09; color:var(--cream);
+  font-family:"Segoe UI",system-ui,-apple-system,"Trebuchet MS",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+canvas#scene{position:fixed; inset:0; width:100%; height:100%; display:block}
+.hidden{display:none !important}
+.muted{color:rgba(247,239,226,.62); font-size:13px; line-height:1.45}
+b{color:var(--amber2)}
+button{font-family:inherit}
+
+/* ---------------- Lobby ---------------- */
+#lobby{
+  position:fixed; inset:0; z-index:60; overflow:auto;
+  background:
+    radial-gradient(1200px 700px at 12% 8%, rgba(242,165,65,.20), transparent 60%),
+    radial-gradient(900px 600px at 85% 90%, rgba(63,143,139,.24), transparent 60%),
+    linear-gradient(160deg,#100d0a 0%,#1c1611 45%,#0e0c0a 100%);
+}
+.lobbyGlow{
+  position:fixed; inset:auto -10% -30% -10%; height:60%;
+  background:radial-gradient(ellipse at center, rgba(242,165,65,.16), transparent 65%);
+  pointer-events:none;
+}
+.lobbyInner{
+  position:relative; max-width:1240px; margin:0 auto; padding:38px 28px 30px;
+  display:grid; grid-template-columns:1.05fr .95fr; gap:46px; align-items:center;
+  min-height:100vh;
+}
+.hero .pawBig{font-size:44px; filter:drop-shadow(0 6px 18px rgba(242,165,65,.45))}
+.hero h1{
+  font-size:clamp(42px,6vw,78px); line-height:.92; margin:6px 0 14px; letter-spacing:-2px;
+  font-weight:900; text-shadow:0 10px 40px rgba(0,0,0,.5);
+}
+.hero h1 span{color:var(--amber); -webkit-text-stroke:0}
+.tagline{font-size:16px; line-height:1.6; color:rgba(247,239,226,.78); max-width:520px; margin:0 0 22px}
+.heroFacts{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:26px}
+.heroFacts div{
+  background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:14px;
+  padding:10px 16px; min-width:92px;
+}
+.heroFacts b{display:block; font-size:24px; color:var(--amber2); line-height:1.1}
+.heroFacts span{font-size:12px; letter-spacing:.5px; text-transform:uppercase; color:rgba(247,239,226,.55)}
+.howTo{background:rgba(255,255,255,.035); border:1px solid var(--line); border-radius:18px; padding:18px 20px; max-width:540px}
+.howTitle{font-weight:800; letter-spacing:1.4px; text-transform:uppercase; font-size:11px; color:var(--amber); margin-bottom:10px}
+.howRow{font-size:13.5px; line-height:1.55; color:rgba(247,239,226,.78); padding:3px 0}
+.howRow b{color:var(--amber2)}
+
+.lobbyCard{
+  background:linear-gradient(180deg, rgba(34,28,22,.96), rgba(22,18,14,.97));
+  border:1px solid var(--line); border-radius:26px; padding:26px;
+  box-shadow:var(--shadow); backdrop-filter:blur(10px);
+}
+.cardHead{display:flex; justify-content:space-between; gap:14px; align-items:flex-start}
+.cardHead h2{margin:0 0 4px; font-size:26px}
+.serverBadge{
+  font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+  border:1px solid var(--line); border-radius:999px; padding:7px 12px; white-space:nowrap;
+  color:rgba(247,239,226,.7);
+}
+.serverBadge.ok{color:#b7e7b8; border-color:rgba(122,199,125,.4); background:rgba(122,199,125,.10)}
+.serverBadge.bad{color:#ffb4a2; border-color:rgba(255,120,90,.45); background:rgba(255,120,90,.10)}
+.nameLabel{display:block; margin:20px 0 7px; font-size:11px; letter-spacing:1.3px; text-transform:uppercase; color:rgba(247,239,226,.6); font-weight:700}
+#playerName{
+  width:100%; padding:13px 16px; border-radius:12px; background:rgba(0,0,0,.32);
+  border:1px solid var(--line); color:var(--cream); font-size:16px; outline:none; transition:.15s;
+}
+#playerName:focus{border-color:rgba(242,165,65,.65); box-shadow:0 0 0 3px rgba(242,165,65,.12)}
+
+.dogGrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 6px}
+.dogCard{
+  position:relative; text-align:left; border-radius:16px; padding:12px; cursor:pointer;
+  background:rgba(255,255,255,.035); border:1px solid var(--line); color:var(--cream);
+  transition:transform .16s, border-color .16s, background .16s;
+  overflow:hidden;
+}
+.dogCard:hover{transform:translateY(-2px); border-color:rgba(242,165,65,.45)}
+.dogCard.sel{border-color:var(--amber); background:linear-gradient(160deg,rgba(242,165,65,.16),rgba(255,255,255,.03)); box-shadow:0 0 0 2px rgba(242,165,65,.18), 0 10px 24px rgba(0,0,0,.3)}
+.dogCard.taken{opacity:.45; cursor:not-allowed; filter:grayscale(.55)}
+.dogAvatar{
+  width:100%; height:66px; border-radius:11px; display:flex; align-items:center; justify-content:center;
+  font-size:34px; margin-bottom:9px; position:relative; overflow:hidden;
+}
+.dogAvatar:after{content:""; position:absolute; inset:0; background:radial-gradient(circle at 70% 20%, rgba(255,255,255,.35), transparent 60%)}
+.dogName{font-weight:800; font-size:16px; display:flex; align-items:center; gap:6px}
+.dogName small{font-weight:600; font-size:10.5px; color:rgba(247,239,226,.55); letter-spacing:.4px}
+.dogBreed{font-size:11.5px; color:rgba(247,239,226,.62); margin:1px 0 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dogPerk{font-size:11px; line-height:1.35; color:rgba(255,206,122,.9); min-height:30px}
+.takenTag{
+  position:absolute; top:8px; right:8px; background:rgba(0,0,0,.6); border:1px solid var(--line);
+  padding:3px 7px; border-radius:999px; font-size:9.5px; letter-spacing:.6px; text-transform:uppercase;
+}
+
+.lobbyError{min-height:20px; color:#ffb4a2; font-size:13px; margin-top:6px}
+.joinBtn{
+  width:100%; margin-top:10px; padding:15px; border:0; border-radius:14px; cursor:pointer;
+  font-size:17px; font-weight:900; letter-spacing:.3px; color:#241505;
+  background:linear-gradient(135deg,var(--amber2),var(--amber) 60%,#e08f2a);
+  box-shadow:0 12px 30px rgba(242,165,65,.25); transition:.15s;
+}
+.joinBtn:hover:not(:disabled){transform:translateY(-2px); box-shadow:0 16px 34px rgba(242,165,65,.35)}
+.joinBtn:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+.lobbyFoot{margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}
+#lanInfo{font-size:12px; color:rgba(247,239,226,.62); margin-bottom:5px; line-height:1.5}
+#lanInfo b{user-select:all; color:var(--amber2)}
+.tiny{font-size:11px; color:rgba(247,239,226,.4)}
+
+/* ---------------- HUD ---------------- */
+#hud{position:fixed; inset:0; z-index:20; pointer-events:none}
+#hud > *{pointer-events:none}
+
+#topbar{position:absolute; top:14px; left:14px; right:14px; display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap}
+#dogBadge{
+  display:flex; align-items:center; gap:11px; background:var(--panel); border:1px solid var(--line);
+  border-radius:16px; padding:9px 14px 9px 9px; backdrop-filter:blur(8px); box-shadow:var(--shadow);
+  position:relative; min-width:250px;
+}
+#dogBadgeIcon{
+  width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,rgba(242,165,65,.35),rgba(63,143,139,.28)); font-size:23px;
+}
+#dogBadgeName{font-weight:900; font-size:15px; line-height:1.15}
+#dogBadgeBreed{font-size:11px; color:rgba(247,239,226,.55)}
+#levelPill{
+  margin-left:auto; font-size:11px; font-weight:800; letter-spacing:.5px; color:var(--amber2);
+  background:rgba(242,165,65,.12); border:1px solid rgba(242,165,65,.28); padding:5px 9px; border-radius:999px;
+}
+#xpWrap{position:absolute; left:9px; right:9px; bottom:3px; height:3px; border-radius:2px; background:rgba(255,255,255,.09); overflow:hidden}
+#xpFill{height:100%; width:0%; background:linear-gradient(90deg,var(--teal),var(--amber2)); transition:width .4s}
+
+#currency{display:flex; gap:8px}
+.coin{
+  display:flex; align-items:center; gap:7px; background:var(--panel); border:1px solid var(--line);
+  border-radius:13px; padding:8px 12px; backdrop-filter:blur(8px); font-size:13px;
+}
+.coin span{font-size:15px}
+.coin b{color:var(--cream); font-variant-numeric:tabular-nums}
+
+#onlinePanel{
+  margin-left:auto; background:var(--panel); border:1px solid var(--line); border-radius:16px;
+  padding:9px 12px; min-width:180px; backdrop-filter:blur(8px); max-width:250px;
+}
+.panelTitle{font-size:9.5px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,206,122,.8); font-weight:800; margin-bottom:6px}
+#onlineList{display:flex; flex-direction:column; gap:4px}
+.onlineRow{display:flex; align-items:center; gap:7px; font-size:12px; color:rgba(247,239,226,.85)}
+.onlineDot{width:7px;height:7px;border-radius:50%; background:var(--good); box-shadow:0 0 8px var(--good); flex:0 0 auto}
+.onlineRow small{color:rgba(247,239,226,.45); font-size:10px; margin-left:auto}
+
+#minimapWrap{position:absolute; right:16px; bottom:16px; width:220px; text-align:center}
+#minimap{
+  width:220px; height:220px; border-radius:18px; border:1px solid var(--line);
+  background:rgba(16,20,18,.75); box-shadow:var(--shadow); backdrop-filter:blur(6px);
+}
+#zoneLabel{
+  margin-top:7px; font-size:11px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;
+  color:rgba(247,239,226,.85); text-shadow:0 2px 8px #000;
+}
+
+#questTracker{
+  position:absolute; left:16px; top:96px; width:270px; background:var(--panel); border:1px solid var(--line);
+  border-radius:16px; padding:12px 14px; backdrop-filter:blur(8px); box-shadow:var(--shadow);
+}
+#trackerBody{font-size:12.5px; line-height:1.5}
+.trackTitle{font-weight:800; font-size:13px; margin-bottom:3px; color:var(--cream)}
+.trackStep{color:rgba(247,239,226,.75); display:flex; gap:6px}
+.trackStep:before{content:"▸"; color:var(--amber)}
+.trackDone{color:var(--good)}
+.trackProgress{height:4px; border-radius:3px; background:rgba(255,255,255,.1); margin-top:8px; overflow:hidden}
+.trackProgress i{display:block; height:100%; background:linear-gradient(90deg,var(--teal),var(--amber2))}
+
+#interactPrompt{
+  position:absolute; left:50%; bottom:24%; transform:translateX(-50%);
+  background:rgba(18,15,12,.86); border:1px solid rgba(242,165,65,.5); border-radius:12px;
+  padding:9px 16px; font-size:14px; box-shadow:var(--shadow); display:flex; align-items:center; gap:8px;
+  animation:floatIn .2s ease;
+}
+#interactPrompt b{
+  background:var(--amber); color:#231505; width:22px; height:22px; border-radius:6px;
+  display:inline-flex; align-items:center; justify-content:center; font-size:12px;
+}
+@keyframes floatIn{from{opacity:0; transform:translate(-50%,8px)}to{opacity:1; transform:translate(-50%,0)}}
+
+#chatWrap{position:absolute; left:16px; bottom:16px; width:min(430px,42vw)}
+#chatLog{display:flex; flex-direction:column; gap:3px; max-height:190px; overflow:hidden; font-size:12.5px; text-shadow:0 1px 3px #000}
+.chatLine{background:rgba(12,10,8,.5); border-radius:8px; padding:4px 8px; width:fit-content; max-width:100%; line-height:1.35}
+.chatLine b{color:var(--amber2); font-weight:700}
+.chatLine.sys{color:rgba(255,206,122,.9); font-style:italic}
+.chatLine .dogTag{font-size:10px; color:rgba(247,239,226,.5); margin-left:4px}
+#chatInputWrap{
+  margin-top:6px; display:flex; align-items:center; gap:8px; background:rgba(12,10,8,.9);
+  border:1px solid var(--line); border-radius:10px; padding:7px 10px;
+}
+#chatInput{flex:1; background:none; border:0; outline:none; color:var(--cream); font-size:13px}
+
+#toasts{position:absolute; right:16px; top:120px; display:flex; flex-direction:column; gap:8px; align-items:flex-end}
+.toast{
+  display:flex; gap:10px; align-items:center; background:var(--panel2); border:1px solid var(--line);
+  border-left:3px solid var(--amber); border-radius:12px; padding:10px 14px; min-width:230px; max-width:330px;
+  box-shadow:var(--shadow); animation:toastIn .3s ease;
+}
+.toast.ach{border-left-color:#ffd166}
+.toast.quest{border-left-color:var(--good)}
+.toastIcon{font-size:22px}
+.toast b{display:block; font-size:13px; color:var(--cream)}
+.toast span{font-size:11.5px; color:rgba(247,239,226,.62); line-height:1.35}
+@keyframes toastIn{from{opacity:0; transform:translateX(24px)}to{opacity:1; transform:none}}
+
+#helpHint{
+  position:absolute; left:50%; bottom:8px; transform:translateX(-50%);
+  display:flex; gap:10px; flex-wrap:wrap; justify-content:center; font-size:10.5px;
+  color:rgba(247,239,226,.42); background:rgba(10,9,8,.42); padding:6px 12px; border-radius:999px;
+  backdrop-filter:blur(4px); max-width:min(900px,70vw);
+}
+#helpHint b{color:rgba(255,206,122,.85); font-size:10px}
+
+#camHint{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,40px); font-size:12px;
+  background:rgba(10,9,8,.6); padding:8px 14px; border-radius:999px; color:rgba(247,239,226,.7);
+  border:1px solid var(--line);
+}
+
+/* ---------------- Dialogue ---------------- */
+#dialogue{
+  position:fixed; left:50%; bottom:34px; transform:translateX(-50%); z-index:40;
+  width:min(780px,92vw); display:flex; gap:16px; padding:18px;
+  background:linear-gradient(180deg,rgba(32,26,20,.97),rgba(20,16,12,.98));
+  border:1px solid rgba(255,232,198,.22); border-radius:20px; box-shadow:0 24px 70px rgba(0,0,0,.6);
+  animation:dlgIn .22s ease;
+}
+@keyframes dlgIn{from{opacity:0; transform:translate(-50%,14px)}to{opacity:1; transform:translate(-50%,0)}}
+.dlgPortrait{
+  width:92px; height:92px; border-radius:16px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  font-size:46px; background:radial-gradient(circle at 30% 20%, rgba(255,255,255,.18), rgba(0,0,0,.2)), #3a2f25;
+  border:1px solid var(--line);
+}
+.dlgBody{flex:1; min-width:0}
+.dlgTop{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+#dlgName{font-weight:900; font-size:19px; letter-spacing:-.2px}
+.dlgRole{font-size:11.5px; color:rgba(247,239,226,.55); margin-top:1px}
+.dlgQuestTag{
+  font-size:10px; letter-spacing:1.4px; font-weight:900; color:#211503; background:var(--amber);
+  padding:4px 9px; border-radius:999px;
+}
+.dlgText{font-size:15px; line-height:1.55; margin:10px 0 12px; min-height:46px; color:rgba(247,239,226,.92)}
+.dlgText .say{display:block}
+.dlgActions{display:flex; gap:9px; flex-wrap:wrap}
+.dlgBtn{
+  border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream);
+  padding:9px 15px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; transition:.14s;
+}
+.dlgBtn:hover{background:rgba(255,255,255,.12); border-color:rgba(242,165,65,.4)}
+.dlgBtn.primary{background:linear-gradient(135deg,var(--amber2),var(--amber)); color:#241505; border:0}
+.dlgBtn.primary:hover{filter:brightness(1.06)}
+.dlgHint{font-size:10.5px; color:rgba(247,239,226,.35); margin-top:10px; letter-spacing:.4px}
+
+/* ---------------- Modals ---------------- */
+.modal{position:fixed; inset:0; z-index:50; background:rgba(8,7,6,.66); backdrop-filter:blur(5px); display:flex; align-items:center; justify-content:center; padding:24px}
+.modalCard{
+  width:min(760px,94vw); max-height:86vh; overflow:auto; background:linear-gradient(180deg,rgba(34,28,22,.98),rgba(20,16,12,.99));
+  border:1px solid var(--line); border-radius:22px; padding:22px 24px; box-shadow:var(--shadow);
+}
+.modalHead{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px}
+.modalHead h2{margin:0; font-size:24px}
+.closeBtn{
+  width:34px; height:34px; border-radius:10px; background:rgba(255,255,255,.06); color:var(--cream);
+  border:1px solid var(--line); cursor:pointer; font-size:14px;
+}
+.closeBtn:hover{background:rgba(255,255,255,.13)}
+.modalFoot{margin-top:16px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; color:rgba(247,239,226,.55)}
+.questList{display:flex; flex-direction:column; gap:10px}
+.questItem{border:1px solid var(--line); border-radius:14px; padding:13px 15px; background:rgba(255,255,255,.03)}
+.questItem.done{border-color:rgba(122,199,125,.3); background:rgba(122,199,125,.06)}
+.questItem.locked{opacity:.55}
+.qTop{display:flex; justify-content:space-between; gap:10px; align-items:center}
+.qTitle{font-weight:800; font-size:14.5px}
+.qTag{font-size:10px; letter-spacing:.7px; text-transform:uppercase; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.08); color:rgba(247,239,226,.7); white-space:nowrap}
+.qTag.active{background:rgba(242,165,65,.18); color:var(--amber2)}
+.qTag.done{background:rgba(122,199,125,.16); color:var(--good)}
+.qDesc{font-size:12px; color:rgba(247,239,226,.6); margin:4px 0 8px; line-height:1.5}
+.qSteps{display:flex; flex-direction:column; gap:3px; font-size:12px; color:rgba(247,239,226,.78)}
+.qSteps div:before{content:"▸ "; color:var(--amber)}
+.qSteps .ok{color:var(--good)}
+.qSteps .ok:before{content:"✓ "; color:var(--good)}
+.qReward{font-size:11.5px; color:rgba(255,206,122,.8); margin-top:6px}
+
+.achList{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+.achItem{display:flex; gap:11px; align-items:center; border:1px solid var(--line); border-radius:13px; padding:11px 13px; background:rgba(255,255,255,.025)}
+.achItem.got{border-color:rgba(255,209,102,.35); background:rgba(255,209,102,.06)}
+.achIcon{font-size:22px; filter:grayscale(1) opacity(.4)}
+.achItem.got .achIcon{filter:none}
+.achName{font-weight:800; font-size:12.5px}
+.achItem.locked .achName{color:rgba(247,239,226,.45)}
+.achDesc{font-size:11px; color:rgba(247,239,226,.55); line-height:1.35}
+
+.helpGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:9px}
+.helpGrid div{background:rgba(255,255,255,.035); border:1px solid var(--line); border-radius:11px; padding:10px 12px}
+.helpGrid b{display:block; font-size:12px; color:var(--amber2)}
+.helpGrid span{font-size:11.5px; color:rgba(247,239,226,.65)}
+.helpNote{margin-top:14px; font-size:12.5px; color:rgba(247,239,226,.62); line-height:1.55; background:rgba(63,143,139,.09); border-left:2px solid var(--teal); padding:10px 13px; border-radius:8px}
+
+/* ---------------- Loading ---------------- */
+#loading{position:fixed; inset:0; z-index:70; background:radial-gradient(circle at 50% 40%,#241c14,#0c0a08 70%); display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; transition:opacity .5s}
+#loading.gone{opacity:0; pointer-events:none}
+.loaderPaw{font-size:46px; animation:pawPulse 1.1s infinite}
+@keyframes pawPulse{0%,100%{transform:scale(1) rotate(-6deg); opacity:.7}50%{transform:scale(1.12) rotate(4deg); opacity:1}}
+.loaderText{font-size:12px; letter-spacing:2px; text-transform:uppercase; color:rgba(247,239,226,.5)}
+
+/* ---------------- Buffovi, torba, skillovi, trgovina ---------------- */
+#buffBar{
+  position:absolute; top:92px; left:50%; transform:translateX(-50%);
+  display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:62vw;
+}
+.buff{
+  display:flex; align-items:center; gap:7px; background:var(--panel); border:1px solid rgba(122,199,125,.35);
+  border-radius:999px; padding:6px 11px; font-size:12px; backdrop-filter:blur(8px);
+}
+.buff b{color:var(--cream); font-variant-numeric:tabular-nums}
+.buff small{color:rgba(247,239,226,.55); font-size:10.5px}
+.buff.expiring{border-color:rgba(255,138,101,.5)}
+.buff.expiring b{color:#ffb4a2}
+
+.wideCard{width:min(1000px,96vw)}
+.bagCap,.skillPts,.shopBones{font-size:13px; color:rgba(247,239,226,.7); border:1px solid var(--line); border-radius:999px; padding:6px 12px; white-space:nowrap}
+.bagCap b,.skillPts b,.shopBones b{color:var(--amber2); font-size:14px}
+.invLayout{display:grid; grid-template-columns:1fr 1.45fr; gap:18px; margin-top:4px}
+.invCol{min-width:0}
+.equipSlots{display:flex; flex-direction:column; gap:8px}
+.equipSlot{
+  display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px;
+  padding:10px 12px; background:rgba(255,255,255,.03); cursor:pointer; transition:.14s;
+}
+.equipSlot:hover{border-color:rgba(242,165,65,.4); background:rgba(255,255,255,.06)}
+.equipSlot .slotIcon{font-size:22px; width:30px; text-align:center}
+.equipSlot .slotBody{display:flex; flex-direction:column; min-width:0}
+.equipSlot .slotName{font-size:12px; color:rgba(247,239,226,.5); letter-spacing:.4px}
+.equipSlot .slotItem{font-weight:800; font-size:13px; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.equipSlot .slotItem.empty{color:rgba(247,239,226,.3); font-weight:600}
+.invGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; min-height:170px; align-content:start}
+.invItem{
+  position:relative; text-align:left; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.035);
+  padding:9px; cursor:pointer; color:var(--cream); transition:.14s; min-height:82px; overflow:hidden;
+}
+.invItem:hover{border-color:rgba(242,165,65,.5); transform:translateY(-1px)}
+.invItem.equip{border-color:rgba(255,206,122,.32); background:linear-gradient(160deg,rgba(242,165,65,.1),rgba(255,255,255,.03))}
+.invItem.treat{border-color:rgba(255,138,101,.28); background:linear-gradient(160deg,rgba(255,138,101,.08),rgba(255,255,255,.03))}
+.invItem .iiIcon{font-size:22px; display:block; margin-bottom:5px}
+.invItem .iiName{font-size:11.5px; font-weight:800; line-height:1.25}
+.invItem .iiDesc{font-size:10.5px; color:rgba(247,239,226,.55); line-height:1.3; margin-top:3px}
+.invItem .iiQty{
+  position:absolute; top:6px; right:7px; background:rgba(0,0,0,.55); border:1px solid var(--line);
+  border-radius:999px; font-size:10px; padding:2px 6px; color:var(--amber2); font-weight:800;
+}
+.invItem .iiTag{font-size:9px; text-transform:uppercase; letter-spacing:.6px; color:rgba(255,206,122,.7); margin-top:4px; font-weight:800}
+.invEmpty{color:rgba(247,239,226,.4); font-size:12.5px; padding:16px; text-align:center; border:1px dashed var(--line); border-radius:12px; grid-column:1/-1}
+.invHint{margin-top:10px; font-size:11.5px; color:rgba(247,239,226,.5); line-height:1.45}
+
+.skillTree{display:flex; flex-direction:column; gap:14px; margin-top:4px}
+.skillTierLabel{font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,206,122,.65); font-weight:800; margin-bottom:6px}
+.skillTier{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+.skillNode{
+  position:relative; text-align:left; border:1px solid var(--line); border-radius:13px; padding:10px 12px;
+  background:rgba(255,255,255,.03); cursor:pointer; color:var(--cream); transition:.14s; min-height:104px;
+}
+.skillNode:hover:not(.locked):not(.maxed){border-color:rgba(242,165,65,.5); transform:translateY(-1px)}
+.skillNode.maxed{border-color:rgba(122,199,125,.45); background:rgba(122,199,125,.07)}
+.skillNode.locked{opacity:.42; cursor:not-allowed}
+.skillNode .skTop{display:flex; align-items:center; gap:7px}
+.skillNode .skIcon{font-size:19px}
+.skillNode .skName{font-weight:800; font-size:12.5px}
+.skillNode .skLvl{
+  margin-left:auto; font-size:10px; font-weight:800; border-radius:999px; padding:2px 7px;
+  background:rgba(255,255,255,.08); color:rgba(247,239,226,.7);
+}
+.skillNode.maxed .skLvl{background:rgba(122,199,125,.18); color:var(--good)}
+.skillNode .skDesc{font-size:10.5px; color:rgba(247,239,226,.6); line-height:1.35; margin-top:6px}
+.skillNode .skReq{font-size:9.5px; color:rgba(255,180,162,.8); margin-top:5px; line-height:1.3}
+.skillNode .skPips{display:flex; gap:3px; margin-top:6px}
+.skillNode .skPips i{width:100%; height:4px; border-radius:2px; background:rgba(255,255,255,.1)}
+.skillNode .skPips i.on{background:linear-gradient(90deg,var(--teal),var(--amber2))}
+.skillNode .skPlus{
+  position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; color:#241505;
+  background:var(--amber2); border-radius:999px; padding:3px 8px;
+}
+
+.shopBody{display:flex; flex-direction:column; gap:16px}
+.shopSection .panelTitle{margin-bottom:8px}
+.shopGrid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.shopItem{
+  display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px;
+  padding:9px 11px; background:rgba(255,255,255,.025);
+}
+.shopItem .siIcon{font-size:22px}
+.shopItem .siBody{flex:1; min-width:0}
+.shopItem .siName{font-weight:800; font-size:12.5px}
+.shopItem .siDesc{font-size:10.5px; color:rgba(247,239,226,.55); line-height:1.3}
+.buyBtn{
+  border:1px solid rgba(242,165,65,.35); background:rgba(242,165,65,.12); color:var(--amber2);
+  border-radius:9px; padding:6px 10px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;
+}
+.buyBtn:hover{background:rgba(242,165,65,.22)}
+.buyBtn:disabled{opacity:.4; cursor:not-allowed}
+.shopItem.owned{opacity:.55}
+
+.puzzleCard{width:min(520px,94vw); text-align:center}
+.memoryGrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0}
+.memoryBtn{
+  height:86px; border-radius:16px; border:2px solid rgba(255,255,255,.16); background:var(--c);
+  opacity:.42; cursor:pointer; transition:.12s; font-size:26px;
+}
+.memoryBtn.lit{opacity:1; transform:scale(1.03); box-shadow:0 0 34px var(--c)}
+.memoryBtn.wrong{outline:3px solid #ff6f61; outline-offset:2px}
+.memoryStatus{min-height:22px; font-weight:800; font-size:13px; color:var(--amber2)}
+
+.travelOverlay{
+  position:fixed; inset:0; z-index:65; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  background:radial-gradient(circle at 50% 50%, #16232b, #070a0c 72%); transition:opacity .5s;
+}
+.travelOverlay.gone{opacity:0; pointer-events:none}
+.ferry{font-size:72px; animation:ferryBob 2.2s infinite}
+@keyframes ferryBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
+#travelText{letter-spacing:2px; text-transform:uppercase; font-size:12px; color:rgba(247,239,226,.75)}
+
+@media (max-width:980px){  .lobbyInner{grid-template-columns:1fr; gap:26px; padding:24px 18px 40px; align-items:start}
+  .hero h1{font-size:52px}
+  .lobbyCard{padding:20px}
+  #trackerBody{font-size:12px}
+  #questTracker{width:230px; top:92px}
+  .achList{grid-template-columns:1fr}
+  .helpGrid{grid-template-columns:1fr 1fr}
+  #chatWrap{width:min(360px,60vw)}
+  #minimapWrap{width:150px}
+  #minimap{width:150px; height:150px}
+  #helpHint{display:none}
+  .invLayout{grid-template-columns:1fr}
+  .invGrid{grid-template-columns:repeat(2,1fr)}
+  .skillTier{grid-template-columns:1fr 1fr}
+  .shopGrid{grid-template-columns:1fr}
+  #buffBar{max-width:80vw; top:84px}
+  .buff small{display:none}
+}

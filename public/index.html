@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Brodske šape — MMO avantura Slavonskog Broda, Polja i Ramarina</title>
+<link rel="icon" href="favicon.svg" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- ======================= HUD ======================= -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="dogBadge">
+      <div id="dogBadgeIcon">🐕</div>
+      <div>
+        <div id="dogBadgeName">Roxy</div>
+        <div id="dogBadgeBreed">Sibirski husky</div>
+      </div>
+      <div id="levelPill">Razina 1</div>
+      <div id="xpWrap"><div id="xpFill"></div></div>
+    </div>
+
+    <div id="currency">
+      <div class="coin"><span>🦴</span><b id="boneCount">0</b></div>
+      <div class="coin"><span>⭐</span><b id="achCount">0/23</b></div>
+      <div class="coin"><span>🏅</span><b id="questCount">0/25</b></div>
+      <div class="coin" title="Torba"><span>🎒</span><b id="bagCount">0/12</b></div>
+    </div>
+
+    <div id="onlinePanel">
+      <div class="panelTitle">U Brodu</div>
+      <div id="onlineList"></div>
+    </div>
+  </div>
+
+  <div id="buffBar"></div>
+
+  <div id="minimapWrap">
+    <canvas id="minimap" width="220" height="220"></canvas>
+    <div id="zoneLabel">Trg pobjede</div>
+  </div>
+
+  <div id="questTracker">
+    <div class="panelTitle">Tvoj put</div>
+    <div id="trackerBody"><div class="muted">Priđi nekom liku i pritisni <b>E</b> za razgovor.</div></div>
+  </div>
+
+  <div id="interactPrompt" class="hidden"><b>E</b> <span id="interactText">razgovaraj</span></div>
+
+  <div id="chatWrap">
+    <div id="chatLog"></div>
+    <div id="chatInputWrap" class="hidden">
+      <span>💬</span><input id="chatInput" maxlength="180" autocomplete="off" placeholder="Napiši poruku i pritisni Enter…" />
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <div id="helpHint">
+    <span><b>WASD</b> kretanje</span>
+    <span><b>Shift</b> sprint</span>
+    <span><b>Space</b> skok</span>
+    <span><b>E</b> interakcija</span>
+    <span><b>F</b> njuškaj</span>
+    <span><b>B</b> laj</span>
+    <span><b>I</b> torba</span>
+    <span><b>K</b> skillovi</span>
+    <span><b>Q</b> questovi</span>
+    <span><b>Tab</b> postignuća</span>
+    <span><b>Enter</b> chat</span>
+  </div>
+
+  <div id="camHint" class="hidden">Klikni za upravljanje kamerom • <b>Esc</b> za slobodan miš</div>
+</div>
+
+<!-- ======================= LOBBY ======================= -->
+<div id="lobby">
+  <div class="lobbyGlow"></div>
+  <div class="lobbyInner">
+    <div class="hero">
+      <div class="pawBig">🐾</div>
+      <h1>BRODSKE <span>ŠAPE</span></h1>
+      <p class="tagline">Otvoreni svijet Slavonskog Broda, Polja i Ranča Ramarin. Ti si pas. Istraži Korzo, Tvrđavu, Savu, polojske igre, konje i travnatu pistu 08/26.</p>
+
+      <div class="heroFacts">
+        <div><b>25</b><span>questova</span></div>
+        <div><b>23</b><span>postignuća</span></div>
+        <div><b>3</b><span>svijeta</span></div>
+        <div><b>∞</b><span>njuškanja</span></div>
+      </div>
+
+      <div class="howTo">
+        <div class="howTitle">Kako se igra</div>
+        <div class="howRow"><b>1.</b> Upiši ime i odaberi psa — svaki pas može imati samo jednog igrača.</div>
+        <div class="howRow"><b>2.</b> Svi se pojavljujete na Trgu pobjede, pred fontanom.</div>
+        <div class="howRow"><b>3.</b> Priđi liku, pritisni <b>E</b>, prihvati quest i istraži grad.</div>
+        <div class="howRow"><b>4.</b> Podijeli link iz lokalne mreže prijateljima — igrate zajedno.</div>
+      </div>
+    </div>
+
+    <div class="lobbyCard">
+      <div class="cardHead">
+        <div>
+          <h2>Tko si ti?</h2>
+          <p class="muted">Odaberi svog psa. Izbor je zaključan dok si u igri.</p>
+        </div>
+        <div id="serverBadge" class="serverBadge">povezivanje…</div>
+      </div>
+
+      <label class="nameLabel" for="playerName">Tvoje ime</label>
+      <input id="playerName" maxlength="16" placeholder="npr. Ivan" autocomplete="off" />
+
+      <div id="dogGrid" class="dogGrid"></div>
+
+      <div id="lobbyError" class="lobbyError"></div>
+
+      <button id="joinBtn" class="joinBtn" disabled>Uđi u Brod 🐾</button>
+
+      <div class="lobbyFoot">
+        <div id="lanInfo">Server traži mrežu…</div>
+        <div class="tiny">Igra se sprema po psu — kad se vratiš, nastavljaš gdje si stao.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= DIJALOG ======================= -->
+<div id="dialogue" class="hidden">
+  <div class="dlgPortrait" id="dlgPortrait">🐕</div>
+  <div class="dlgBody">
+    <div class="dlgTop">
+      <div>
+        <div id="dlgName">Baka Ruža</div>
+        <div id="dlgRole" class="dlgRole">susjeda s klupe</div>
+      </div>
+      <div id="dlgQuestTag" class="dlgQuestTag hidden">QUEST</div>
+    </div>
+    <div id="dlgText" class="dlgText"></div>
+    <div id="dlgActions" class="dlgActions"></div>
+    <div id="dlgHint" class="dlgHint">E / Space za nastavak</div>
+  </div>
+</div>
+
+<!-- ======================= MODALI ======================= -->
+<div id="questModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>📜 Questovi</h2><button class="closeBtn" data-close="questModal">✕</button></div>
+    <div id="questList" class="questList"></div>
+    <div class="modalFoot">Questove dobivaš razgovorom s likovima u gradu. Žuti <b>!</b> znači da te neko treba.</div>
+  </div>
+</div>
+
+<div id="achModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>🏅 Postignuća</h2><button class="closeBtn" data-close="achModal">✕</button></div>
+    <div id="achList" class="achList"></div>
+  </div>
+</div>
+
+<div id="helpModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>❓ Kako igrati</h2><button class="closeBtn" data-close="helpModal">✕</button></div>
+    <div class="helpGrid">
+      <div><b>W A S D</b><span>kretanje</span></div>
+      <div><b>Miš</b><span>kamera</span></div>
+      <div><b>Shift</b><span>sprint</span></div>
+      <div><b>Space</b><span>skok</span></div>
+      <div><b>E</b><span>razgovor / pretraži</span></div>
+      <div><b>F</b><span>njuškaj — pokaži trag</span></div>
+      <div><b>B</b><span>laj (plaši sjene)</span></div>
+      <div><b>I</b><span>torba i oprema</span></div>
+      <div><b>K</b><span>skill stablo</span></div>
+      <div><b>Q</b><span>questovi</span></div>
+      <div><b>Tab</b><span>postignuća</span></div>
+      <div><b>Enter</b><span>chat s igračima</span></div>
+      <div><b>Esc</b><span>oslobodi miš</span></div>
+      <div><b>H</b><span>pomoć</span></div>
+    </div>
+    <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale i cipelice daju trajne moći — poslastice daju privremene (5–30 min). Skill bodove dobivaš razinama i treningom.</div>
+  </div>
+</div>
+
+<!-- ======================= TORBA / SKILLOVI / TRGOVINA / PUZZLE ======================= -->
+<div id="invModal" class="modal hidden">
+  <div class="modalCard wideCard">
+    <div class="modalHead">
+      <h2>🎒 Torba</h2>
+      <div class="bagCap">Zauzeto <b id="bagCapText">0/12</b></div>
+      <button class="closeBtn" data-close="invModal">✕</button>
+    </div>
+    <div class="invLayout">
+      <div class="invCol">
+        <div class="panelTitle">Na psu</div>
+        <div id="equipSlots" class="equipSlots"></div>
+      </div>
+      <div class="invCol">
+        <div class="panelTitle">U torbici</div>
+        <div id="invGrid" class="invGrid"></div>
+        <div id="invHint" class="invHint">Klikni opremu za nošenje, poslasticu za jelo.</div>
+      </div>
+    </div>
+    <div class="modalFoot">Oprema daje trajne moći. Poslastice traju 5–30 minuta i možeš ih spremiti za kasnije.</div>
+  </div>
+</div>
+
+<div id="skillsModal" class="modal hidden">
+  <div class="modalCard wideCard">
+    <div class="modalHead">
+      <h2>🌟 Skill stablo</h2>
+      <div class="skillPts">Bodovi: <b id="skillPoints">0</b></div>
+      <button class="closeBtn" data-close="skillsModal">✕</button>
+    </div>
+    <div id="skillTree" class="skillTree"></div>
+    <div class="modalFoot">Bod dobivaš svakom novom razinom i svakim uspješnim treningom. Klikni skill za ulaganje.</div>
+  </div>
+</div>
+
+<div id="shopModal" class="modal hidden">
+  <div class="modalCard wideCard">
+    <div class="modalHead">
+      <h2>🛒 Pet shop Cico</h2>
+      <div class="shopBones">🦴 <b id="shopBones">0</b></div>
+      <button class="closeBtn" data-close="shopModal">✕</button>
+    </div>
+    <div id="shopBody" class="shopBody"></div>
+    <div class="modalFoot">Torba se proširuje kod Cice. Sve za psa, ništa za mačke.</div>
+  </div>
+</div>
+
+<div id="memoryModal" class="modal hidden">
+  <div class="modalCard puzzleCard">
+    <div class="modalHead"><h2>🔔 Redoslijed svjetiljki</h2><button class="closeBtn" data-close="memoryModal">✕</button></div>
+    <p class="muted" id="memoryHint">Gledaj redoslijed, pa ga ponovi.</p>
+    <div id="memoryGrid" class="memoryGrid"></div>
+    <div id="memoryStatus" class="memoryStatus"></div>
+  </div>
+</div>
+
+<div id="travelOverlay" class="travelOverlay hidden">
+  <div class="ferry">⛴️</div>
+  <div id="travelText">Preplovljavamo Savu…</div>
+</div>
+
+<!-- ======================= LOADING ======================= -->
+<div id="loading" class="loading">
+  <div class="loaderPaw">🐾</div>
+  <div class="loaderText">Njuškam po Brodu…</div>
+</div>
+
+<script>
+  if (location.protocol === 'file:') {
+    document.getElementById('loading').innerHTML =
+      '<div class="loaderText">Pokreni start.bat (ili "node server.mjs") pa otvori http://localhost:3000</div>';
+  }
+</script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

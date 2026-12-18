@@ -1,0 +1,1089 @@
+// Svi podaci o svijetu: psi, likovi, questovi, postignuća, zone.
+// Koordinate: +x = istok, +z = jug (prema Savi), y = gore.
+
+export const SPAWN = { x: 0, z: 20, ry: Math.PI };
+
+export const DOGS = [
+  {
+    id: 'roxy',
+    name: 'Roxy',
+    breed: 'Sibirski husky',
+    sex: 'ženka',
+    age: '9 mjeseci',
+    emoji: '🐺',
+    perk: 'Brza kao vjetar, znatiželjna do kraja Korza.',
+    bio: 'Mlada, brza i puna energije. Ništa je ne umara — osim kad treba sjediti mirno.',
+    stats: { speed: 1.14, jump: 1.0, sniff: 0.95 },
+    accent: '#7fb5d8',
+    colors: { coat: 0x94a3b3, light: 0xf2f4f5, dark: 0x414d5c, ear: 0x5b6675, eye: 0x6ec6ff, nose: 0x22262b },
+  },
+  {
+    id: 'mo',
+    name: 'Mo',
+    breed: 'Belgijski ovčar',
+    sex: 'ženka',
+    age: '12 godina',
+    emoji: '🐕‍🦺',
+    perk: 'Nos kao detektor i mudrost dvanaest godina.',
+    bio: 'Iskusna dama. Ne trči bez razloga, ali kad treba naći trag — nema joj ravne.',
+    stats: { speed: 0.9, jump: 0.95, sniff: 1.45 },
+    accent: '#d9a15b',
+    colors: { coat: 0xa97844, light: 0xd9b98a, dark: 0x2c231d, ear: 0x3a2c22, eye: 0x6b4b2a, nose: 0x1e1915 },
+  },
+  {
+    id: 'koda',
+    name: 'Koda',
+    breed: 'Belgijaner / mješanac',
+    sex: 'muško',
+    age: '2 godine',
+    emoji: '🐶',
+    perk: 'Snaga i skok — nigdje mu nije previsoko.',
+    bio: 'Veliko srce u velikom tijelu. Ako negdje treba preskočiti ogradu, Koda je već s druge strane.',
+    stats: { speed: 1.02, jump: 1.18, sniff: 1.0 },
+    accent: '#c98d63',
+    colors: { coat: 0x8a6242, light: 0xe9ddc9, dark: 0x3b2b20, ear: 0x4a3527, eye: 0x3c2a1e, nose: 0x1d1712 },
+  },
+  {
+    id: 'rexe',
+    name: 'Rexe',
+    breed: 'Njemački ovčar',
+    sex: 'ženka',
+    age: '3 godine',
+    emoji: '🐕',
+    perk: 'Izdržljiva i pažljiva — pravi čuvar čopora.',
+    bio: 'Mirna, jaka i uvijek na oprezu. Voli ljude, ne voli buku, a obožava Savu u sumrak.',
+    stats: { speed: 1.06, jump: 1.02, sniff: 1.2 },
+    accent: '#a8834f',
+    colors: { coat: 0xa5713f, light: 0xd8b184, dark: 0x2b2320, ear: 0x33261f, eye: 0x5a3a1f, nose: 0x1b1613 },
+  },
+];
+
+export const ZONES = [
+  { id: 'most', name: 'Brodski most', rect: [62, 72, 80, 158], color: '#8c7a63' },
+  { id: 'sava', name: 'Rijeka Sava', rect: [-130, 82, 130, 165], color: '#2f6f80' },
+  { id: 'tvrdjava', name: 'Tvrđava Brod', rect: [-102, -86, -42, -28], color: '#7d6a55' },
+  { id: 'samostan', name: 'Franjevački samostan', rect: [-48, -54, -20, -14], color: '#9c8a72' },
+  { id: 'vrt', name: 'Vrt', rect: [-4, -80, 26, -52], color: '#5d7c3f' },
+  { id: 'livada', name: 'Livada', rect: [54, 8, 100, 56], color: '#6d8a3c' },
+  { id: 'riva', name: 'Riva uz Savu', rect: [-102, 56, 102, 82], color: '#b09a6f' },
+  { id: 'trg', name: 'Trg pobjede', rect: [-26, -8, 26, 32], color: '#c8b58c' },
+  { id: 'korzo', name: 'Korzo', rect: [-46, -13, 88, 7], color: '#cbb894' },
+  { id: 'stari_grad', name: 'Stari grad', rect: [-130, -130, 130, 165], color: '#8f7f66' },
+];
+
+export const NPCS = [
+  {
+    id: 'ruza', name: 'Baka Ruža', role: 'susjeda s klupe', kind: 'human', emoji: '👵',
+    x: 8, z: 17.5, ry: Math.PI, quest: 'naocale',
+    look: { shirt: 0x7d5a8c, pants: 0x40384a, skin: 0xe0b494, hair: 0xd9d4cc, scarf: 0xc4553f },
+    idle: [
+      'Ej, dušo... jesi ti Buco? Ne, ne... Buco je bio veći.',
+      'Korzo je bio puniji kad sam bila mlada. Sad su tu samo golubovi i ti.',
+      'Ako nešto izgubim, znaš gdje sam — na klupi, s rukama u krilu.',
+    ],
+    intro: [
+      'Joj, dušo draga, dobro da si došao. Izgubila sam naočale negdje oko fontane i sad ne vidim ni svoj nos.',
+      'Bez njih ne mogu ni na placu, a kamoli doma. Bila bih ti zahvalna cijelu večer... i sutra.',
+      'Pogledaj okolo: kod klupe, kod fontane, možda kod placa. Vi psi imate nos za to.',
+    ],
+    thanks: [
+      'Vidiš, vidiš! Sad te opet vidim — i ljepši si nego što sam mislila.',
+      'Uzmi ovo za sladoled. Dobar pas zaslužuje sladoled.',
+    ],
+    deliver: ['Buhtle od Stjepana? Joj, pa to je moj doručak. Stjepan zna da mi trebaju.'],
+    story: ['Moja riječ je "dom". Cijeli život sam je tražila. Našla sam je na ovoj klupi.'],
+    busy: ['Naočale, dušo, naočale! Bez njih sam kao bez očiju. Što i jesam, zapravo.'],
+  },
+  {
+    id: 'stjepan', name: 'Pekar Stjepan', role: 'pekar na Korzu', kind: 'human', emoji: '🧑‍🍳',
+    x: 26, z: -9.5, ry: 0, quest: 'buhtle',
+    look: { shirt: 0xf0e6d2, pants: 0x3b3a38, skin: 0xd8a179, hair: 0x3a2a1e, apron: 0xd8cfbc },
+    idle: [
+      'Buhtle izlaze iz peći u pet. Ako dođeš u pet, dođi s njuškom.',
+      'Korzo bez mirisa svježeg kruha nije Korzo.',
+      'Znaš onaj osjećaj kad kruh još gori pod prstima? To je sreća.',
+    ],
+    intro: [
+      'Dobro jutro, šape! Slušaj, imam tri vrećice buhtli, a dostavljač je dobio gripu.',
+      'Odneseš ih baki Ruži na trgu, ribaru Jozi na rivi i djedu Luki u park. Sve po redu, i ne otvaraj vrećice! Znam ja kad se otvori.',
+      'Kad vratiš prazne vrećice, čeka te nešto toplo.',
+    ],
+    thanks: [
+      'Vidiš, zato te zovem kad treba nešto dostaviti. Njuška, noge i malo srca — to je recept.',
+      'Evo, ovo je za tebe. I nemoj mi reći da psi ne jedu buhtle. Svi jedu buhtle.',
+    ],
+    deliver: ['Miris! To su Stjepanove buhtle, zar ne? Znao sam.'],
+    busy: ['Tri vrećice, tri kuće: baka, ribar, djed. Samo hrabro.'],
+  },
+  {
+    id: 'mica', name: 'Mačka Mica', role: 'kraljica Korza', kind: 'cat', emoji: '🐈',
+    x: 54, z: -9.6, y: 0.52, ry: 0, quest: 'zvonce',
+    look: { fur: 0x9a9a9a, light: 0xe8e4dc, eye: 0x86d06a },
+    idle: [
+      'Mrrr. Ne gledaj me. Nisam raspoložena.',
+      'Ova klupa je moja. Sjedni na drugu.',
+      'Psi. Uvijek u žurbi. Ja čekam da svijet dođe k meni.',
+    ],
+    intro: [
+      'Ti... pas. Ne, ne bježi, trebam te.',
+      'Izgubila sam ogrlicu sa zvoncem. Bez njega ne mogu mirno spavati — ne čujem sebe kad hodam.',
+      'Pala mi je negdje po Korzu. Ti imaš nos, ja imam dostojanstvo. Nađi je i zvat ću te prijateljem. Samo nemoj nikome reći.',
+    ],
+    thanks: [
+      'Zvonce! Čuješ? Mrrr. To je moj zvuk.',
+      'Dobro. Od sada smiješ proći pored moje klupe bez lajanja. Dogovoreno.',
+    ],
+    deliver: ['...Zvonce? Daj ovamo. Polako. Ne diši mi u lice.'],
+    busy: ['Zvonce. Okruglo, zlatno, zvuči. Kako to ne razumiješ?'],
+  },
+  {
+    id: 'lora', name: 'Papiga Lora', role: 'kroničarka Korza', kind: 'parrot', emoji: '🦜',
+    x: 47, z: 1.4, ry: Math.PI, quest: 'rijeci',
+    look: { body: 0x4caf50, wing: 0x2d7d46, head: 0xf2d04b, beak: 0xe08a2e, eye: 0x222222 },
+    idle: [
+      'Lora! Lora! ...Dobar dan, dobar dan!',
+      'Čula sam sve. SVE. Samo se pravim da ne slušam.',
+      'Papiga ponavlja. Papiga pamti. To je razlika.',
+    ],
+    intro: [
+      'Krrra! Novi pas! Ti si novi pas!',
+      'Ja skupljam riječi. Sve što ljudi kažu — ja zapamtim. Ali nedostaju mi dobre riječi.',
+      'Popričaj s četiri Brođanina i donesi mi njihove riječi: poštara Marka, baku Ružu, djeda Luku i ribara Jozu. Onda ću znati cijeli grad.',
+    ],
+    thanks: [
+      'Krrra! Sad znam: "dom", "more", "strpljenje" i "dobro jutro". To je cijeli Brod u četiri riječi.',
+      'Zapamtit ću i tebe, pas. Ti si riječ "prijatelj".',
+    ],
+    busy: ['Četiri riječi! Marko, Ruža, Luka, Jozo! Krrra!'],
+  },
+  {
+    id: 'jozo', name: 'Ribar Jozo', role: 'ribar sa Save', kind: 'human', emoji: '🎣',
+    x: 30, z: 73.5, ry: Math.PI, quest: 'mreza',
+    look: { shirt: 0x3f6f80, pants: 0x35404a, skin: 0xc99064, hair: 0x9c9c9c, hat: 0x5c6f4a },
+    idle: [
+      'Sava je jutros bila mirna kao staklo. Zato nitko ništa nije upecao.',
+      'Kad sam bio mlad, ovdje je bilo soma kao blata. Sad ja pričam, soma nema.',
+      'Riba ne pita koliko je sati. Zato je ribolov dobar za živce.',
+    ],
+    intro: [
+      'Aaaa, pas! Baš mi trebaš. Mreža mi se zamrsila — tri čvora, ne mogu sam.',
+      'Prođi po rivi, nađi tri zamršena mjesta i razveži ih. Ja ću držati drugi kraj, ne brini.',
+      'Ako upadneš u Savu, ne brini — Brod te uvijek izbaci na obalu.',
+    ],
+    thanks: [
+      'Evo ti riba! ...Šala, evo ti kosti. Riba je za mene, kosti za tebe. Pravedno.',
+      'Ovaj grad zna cijeniti dobar rad. I dobre šape.',
+    ],
+    deliver: ['Buhtle! Stjepan se sjetio starog Joze. Neka ga Sava čuva.'],
+    story: ['Moja riječ je "more". Mi Brođani nemamo more, imamo Savu. Ali riječ je ista.'],
+    busy: ['Tri čvora, tri. Riva je dugačka, ali ti imaš četiri noge.'],
+  },
+  {
+    id: 'ivan', name: 'Čuvar Ivan', role: 'čuvar Tvrđave Brod', kind: 'human', emoji: '🛡️',
+    x: -45.5, z: -58, ry: -Math.PI / 2, quest: 'kljucevi',
+    look: { shirt: 0x5a5140, pants: 0x3a3833, skin: 0xd7a97f, hair: 0x574a3a, hat: 0x2f3a44 },
+    idle: [
+      'Tvrđava stoji 300 godina. Ti ćeš izdržati jedan obilazak.',
+      'Ne diraj topove. Znam da izgledaju pozivno.',
+      'Zidine pamte više od ljudi. Samo treba slušati.',
+    ],
+    intro: [
+      'Stani! ...Dobro, pas. Slušaj. Tri ključa tvrđave su se izgubila kad je zadnji put padala kiša.',
+      'Jedan je kod bastiona, jedan u dvorištu, jedan... negdje gdje bi ga pas našao, a čovjek ne.',
+      'Nađi ih i otvorit ću ti staru blagovaonicu. Unutra je nešto što Brod čuva od 18. stoljeća.',
+    ],
+    thanks: [
+      'Vidiš? Tvrđava pamti one koji je čuvaju. Od danas si i ti jedan od njih.',
+      'Ovo je medaljon starog kapetana. Nosi ga — Brod će ti biti zahvalan.',
+    ],
+    busy: ['Ključevi: bastion, dvorište i jedno mjesto koje samo nos može naći.'],
+  },
+  {
+    id: 'zeko', name: 'Zec Zeko', role: 'vrtlar amater', kind: 'rabbit', emoji: '🐇',
+    x: 10, z: -60, ry: +Math.PI, quest: 'mrkve',
+    look: { fur: 0xb08a63, light: 0xefe3d2, eye: 0x3b2b1d },
+    idle: [
+      'Pssst! Ne diži glas. Tikvan spava.',
+      'Ja sam zec. Zeko. Originalno ime, znam.',
+      'Mrkva je najpoštenije povrće. Raste pod zemljom, ne hvali se.',
+    ],
+    intro: [
+      'Hej! Hej, pas! Ne, ne bojim se. Malo se bojim.',
+      'Mrkve su mi zrele, a ja imam male šapice. Iskopaj pet mrkvi — duboko, ne površno! — i podijelit ćemo.',
+      'Ali pazi: samo pet. Ne šest. Šest je pohlepa.',
+    ],
+    thanks: [
+      'Vidiš? Suradnja. Ti kopaš, ja jedem. Mislim, mi jedemo.',
+      'Uzmi četiri. Ne, uzmi pet. Danas si dobar.',
+    ],
+    busy: ['Pet mrkvi. Ne šest. Ali ni četiri. Pet je savršen broj.'],
+  },
+  {
+    id: 'sarac', name: 'Konj Šarac', role: 'konj s livade', kind: 'horse', emoji: '🐴',
+    x: 70, z: 26, ry: Math.PI, quest: 'jabuke',
+    look: { body: 0x6b4b33, mane: 0x2b211a, muzzle: 0xc9a583 },
+    idle: [
+      'Hmph.',
+      'Ja sam Šarac. Ne trebam ništa. Samo stojim i izgledam dobro.',
+      '...Dobro, trebam jabuke.',
+    ],
+    intro: [
+      'Ti si mali. Ja sam velik. Ali glad je ista.',
+      'Jabuke su pale s drveća po livadi. Donesi mi četiri i pustit ću te da mi priđeš bez straha.',
+      'Pazi na stršljenove. Ja sam već naučio.',
+    ],
+    thanks: [
+      'Hmph. Dobre jabuke. Ti si... u redu, pas.',
+      'Ako ikad trebaš nekoga da te nosi, ne mogu. Ali mogu te gledati s visine. To je nešto.',
+    ],
+    busy: ['Četiri jabuke. Ne tri. Četiri. Konji ne pregovaraju.'],
+  },
+  {
+    id: 'luka', name: 'Djed Luka', role: 'čuvar parka', kind: 'human', emoji: '👴',
+    x: -30, z: 52, ry: Math.PI, quest: 'sjenke', quest2: 'brodska_noc',
+    look: { shirt: 0x6e6a52, pants: 0x46443c, skin: 0xd9ac86, hair: 0xdadada, hat: 0x8a7a5e },
+    idle: [
+      'Park je moj dnevni boravak. Samo bez televizora.',
+      'Sjedni, odmori. Pas koji ne odmara, ne uživa.',
+      'Sava miriše najbolje pred kišu. Ne propusti to.',
+    ],
+    intro: [
+      'Ej, mladi! Noću se po parku šuljaju tri sjene. Mačke nisu, psi nisu... nešto između.',
+      'Zalaj na njih — glasno, iz trbuha! Sjene ne podnose lavež dobrog psa.',
+      'Kad ih otjeraš, park će opet biti naš.',
+    ],
+    thanks: [
+      'Vidiš kako park diše kad nema sjenki? To je mir. Zapamti ga.',
+      'Sjedni samnom. Ne moraš ništa. Samo budi tu.',
+    ],
+    intro2: [
+      'Ej, mladi! Cijeli Brod je tvoj prijatelj — ali ovo zadnje ne ide sam.',
+      'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
+      'Pozovi prijatelja i zajedno pozovite brod. Poloj čeka s one strane Save.',
+    ],
+    story: ['Moja riječ je "strpljenje". Park te nauči. Sava te nauči još više.'],
+    busy: ['Tri sjene u parku. Laj, i ne štedi glas.'],
+  },
+  {
+    id: 'marko', name: 'Poštar Marko', role: 'poštar', kind: 'human', emoji: '📮',
+    x: -12, z: 34, ry: Math.PI / 2,
+    look: { shirt: 0xd6b23f, pants: 0x3f4d63, skin: 0xdcae85, hair: 0x3b2a1f, bag: 0x8a5b3a },
+    idle: [
+      'Nosim pisma po cijelom Brodu. Ponekad i sebi, da se ne osjećam zaboravljeno.',
+      'Ako tražiš nekoga, pitaj mene. Ja znam sva vrata.',
+      'Korzo, tvrđava, riva, livada... sve je blizu kad imaš dobre noge.',
+    ],
+    story: ['Moja riječ je "dobro jutro". Najljepša riječ koju poštar može čuti.'],
+  },
+  {
+    id: 'trener', name: 'Trener Boris', role: 'trener na livadi', kind: 'human', emoji: '🏃',
+    x: 57, z: 33, ry: 0.6, region: 'brod', training: true,
+    look: { shirt: 0xd45a3a, pants: 0x2f3a46, skin: 0xd8a179, hair: 0x2b211a, hat: 0x3f7d6e },
+    idle: [
+      'Trening je kao buhtla: teško počinje, a poslije je slađe.',
+      'Pet obruča. Jedan nos. Nema izgovora.',
+      'Pas koji vježba, pas je koji zna kamo ide.',
+    ],
+    trainingLines: [
+      'Hoćeš trening? Pet obruča, 60 sekundi. Prođi kroz sve po redu i zaradi bodove za skill stablo.',
+      'Možeš vježbati svaku minutu. Pamet u šape!',
+    ],
+  },
+  {
+    id: 'kapetan', name: 'Kapetan Šime', role: 'kapetan broda', kind: 'human', emoji: '⚓',
+    x: 87, z: 79, ry: Math.PI, region: 'brod', requiresFlag: 'ship', travel: 'poloj',
+    look: { shirt: 0x2f5d7a, pants: 0x26313a, skin: 0xd9a97e, hair: 0xe0e0e0, hat: 0x1f3a52, scarf: 0xf2f2f2 },
+    idle: [
+      'Brod je stigao. Sava je noćas bila dobra prema nama.',
+      'Poloj? Ma tamo su komarci veći od pasa. Ali lijepo je.',
+    ],
+  },
+];
+
+// ------------------------------------------------------------------ QUESTI
+// tipovi koraka:
+//  spots  — pokupi/skopaj označena mjesta (spots, count)
+//  talk   — razgovaraj s NPC-om (npc)
+//  talkMany — razgovaraj s više različitih NPC-a (targets, count)
+//  bark   — otjeraj sjene lavežom (targets, count)
+//  reach  — dođi na mjesto (x, z, r)
+export const QUESTS = [
+  {
+    id: 'naocale', title: 'Naočale bake Ruže', giver: 'ruza',
+    text: 'Ruža ne vidi ni svoj nos. Nađi njezine naočale oko Trga pobjede i vrati ih.',
+    steps: [
+      { type: 'spots', title: 'Pronađi naočale', spots: [
+        { x: 13, z: 5, label: 'naočale' }, { x: -14, z: 21, label: 'naočale' }, { x: 20, z: 24, label: 'naočale' },
+      ], count: 3 },
+      { type: 'talk', title: 'Vrati naočale Ruži', npc: 'ruza' },
+    ],
+    reward: { bones: 80, xp: 70 },
+    done: 'Baka Ruža opet vidi. I svi u Brodu to sad znaju.',
+  },
+  {
+    id: 'buhtle', title: 'Buhtle za cijeli Brod', giver: 'stjepan',
+    text: 'Stjepan ima tri vrećice toplih buhtli, a dostavljača boli glava. Raznosi ih po gradu.',
+    steps: [
+      { type: 'talkMany', title: 'Dostavi buhtle', targets: ['ruza', 'jozo', 'luka'], count: 3 },
+      { type: 'talk', title: 'Vrati se Stjepanu', npc: 'stjepan' },
+    ],
+    reward: { bones: 100, xp: 90 },
+    done: 'Cijeli Brod je jutros mirisao na buhtle. Zasluga je tvoja.',
+  },
+  {
+    id: 'zvonce', title: 'Zvonce mačke Mice', giver: 'mica',
+    text: 'Mica je izgubila ogrlicu sa zvoncem na Korzu. Nađi je prije nego padne mrak.',
+    steps: [
+      { type: 'spots', title: 'Pronađi zvonce', spots: [
+        { x: 40, z: 3, label: 'zvonce' }, { x: 59, z: -2.5, label: 'zvonce' }, { x: 36, z: -5, label: 'zvonce' },
+      ], count: 3 },
+      { type: 'talk', title: 'Vrati zvonce Mici', npc: 'mica' },
+    ],
+    reward: { bones: 85, xp: 80 },
+    done: 'Mica te od sada pušta pored svoje klupe. To je, vjeruj, velika čast.',
+  },
+  {
+    id: 'rijeci', title: 'Lorine riječi', giver: 'lora',
+    text: 'Papiga Lora skuplja riječi Brođana. Popričaj s četvero ljudi i donesi joj njihove riječi.',
+    steps: [
+      { type: 'talkMany', title: 'Sakupi riječi', targets: ['marko', 'ruza', 'luka', 'jozo'], count: 4 },
+      { type: 'talk', title: 'Donesi riječi Lori', npc: 'lora' },
+    ],
+    reward: { bones: 90, xp: 85 },
+    done: 'Lora sad zna četiri riječi koje opisuju Brod. I tvoje ime.',
+  },
+  {
+    id: 'mreza', title: 'Jožina mreža', giver: 'jozo',
+    text: 'Ribaru Jozi se mreža zamrsila na tri mjesta duž rive. Razveži čvorove.',
+    steps: [
+      { type: 'spots', title: 'Razveži čvorove', spots: [
+        { x: 18, z: 78.5, label: 'čvor' }, { x: 45, z: 79, label: 'čvor' }, { x: 5, z: 72, label: 'čvor' },
+      ], count: 3 },
+      { type: 'talk', title: 'Javi Jozi', npc: 'jozo' },
+    ],
+    reward: { bones: 95, xp: 85 },
+    done: 'Mreža je suha i složena. Jozo će sutra opet pričati o somovima.',
+  },
+  {
+    id: 'kljucevi', title: 'Tri ključa Tvrđave', giver: 'ivan',
+    text: 'Čuvar Ivan traži tri izgubljena ključa tvrđave. Jedan je "tamo gdje samo nos može naći".',
+    steps: [
+      { type: 'spots', title: 'Nađi ključeve', spots: [
+        { x: -57, z: -50, label: 'ključ' }, { x: -85, z: -46, label: 'ključ' }, { x: -79, z: -71, label: 'ključ' },
+      ], count: 3 },
+      { type: 'talk', title: 'Vrati ključeve Ivanu', npc: 'ivan' },
+    ],
+    reward: { bones: 120, xp: 110 },
+    done: 'Vrata stare blagovaonice su otvorena. Tvrđava te pamti.',
+  },
+  {
+    id: 'mrkve', title: 'Zekine mrkve', giver: 'zeko',
+    text: 'Zeko ne može iskopati pet zrelih mrkvi svojim malim šapicama. Pomozi mu u vrtu.',
+    steps: [
+      { type: 'dig', title: 'Iskopaj mrkve', spots: [
+        { x: 6, z: -64, label: 'mrkva' }, { x: 12.5, z: -66, label: 'mrkva' }, { x: 8, z: -70, label: 'mrkva' },
+        { x: 15, z: -61, label: 'mrkva' }, { x: 4, z: -58.5, label: 'mrkva' },
+      ], count: 5 },
+      { type: 'talk', title: 'Donesi mrkve Zeki', npc: 'zeko' },
+    ],
+    reward: { bones: 90, xp: 80 },
+    done: 'Mrkve su iskopane, podijeljene i pojedene u rekordnom roku.',
+  },
+  {
+    id: 'jabuke', title: 'Jabuke za Šarca', giver: 'sarac',
+    text: 'Konj Šarac ne želi jesti s poda. Donesi mu četiri jabuke s livade.',
+    steps: [
+      { type: 'spots', title: 'Pokupi jabuke', spots: [
+        { x: 62, z: 16, label: 'jabuka' }, { x: 78, z: 12, label: 'jabuka' },
+        { x: 86, z: 34, label: 'jabuka' }, { x: 66, z: 42, label: 'jabuka' },
+      ], count: 4 },
+      { type: 'talk', title: 'Donesi jabuke Šarcu', npc: 'sarac' },
+    ],
+    reward: { bones: 100, xp: 85 },
+    done: 'Šarac te gleda s visine. To je, kod konja, jednako zagrljaju.',
+  },
+  {
+    id: 'sjenke', title: 'Sjene u parku', giver: 'luka',
+    text: 'Djed Luka tvrdi da se po parku noću šuljaju tri sjene. Zalaj na njih i otjeraj ih.',
+    steps: [
+      { type: 'bark', title: 'Otjeraj sjene lavežom', targets: [
+        { x: -38, z: 44 }, { x: -22, z: 58 }, { x: -34, z: 62 },
+      ], count: 3 },
+      { type: 'talk', title: 'Javi djedu Luki', npc: 'luka' },
+    ],
+    reward: { bones: 130, xp: 120 },
+    done: 'Park je tih. Samo lišće i Sava. Sjene su otišle.',
+  },
+  {
+    id: 'brodska_noc', title: 'Brod dolazi', giver: 'luka',
+    text: 'Djed Luka zna staru brodsku priču: brod pristaje samo kad ga dva psa zajedno pozovu s mosta. Trebaju ti prijatelj i tri zajednička izazova.',
+    require: { quests: 9 }, requirePlayers: 2, finale: true, coop: true,
+    steps: [
+      { type: 'coopPlates', title: 'Stanite na dvije daske mosta (3 s)', plates: [{ x: 66, z: 96 }, { x: 74, z: 96 }], hold: 3 },
+      { type: 'coopBark', title: 'Zalajte zajedno kod dva zvona', bells: [{ x: 66, z: 104 }, { x: 74, z: 104 }], window: 5 },
+      { type: 'coopCenter', title: 'Stanite zajedno na sredinu mosta (4 s)', x: 70, z: 110, r: 5.5, hold: 4 },
+    ],
+    reward: { bones: 600, xp: 500, skillPoint: 1 },
+    done: 'Brod je pristao uz most. Put do Polja je otvoren!',
+    intro: [
+      'Ej, mladi! Osjetio sam te — cijeli Brod je tvoj prijatelj. Ali ovo zadnje ne ide sam.',
+      'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
+      'Pozovi prijatelja. Bez drugog psa, brod neće ni pomisliti da pristane.',
+    ],
+    thanks: ['Vidiš? Dva srca, jedan most. Brod je tu.', 'Ukrcaj se kad si spreman. Poloj čeka.'],
+  },
+];
+
+export const ACHIEVEMENTS = [
+  { id: 'prvi_korak', icon: '🐾', name: 'Prvi njuškic', desc: 'Dovrši svoj prvi quest.' },
+  { id: 'copor', icon: '🐕‍🦺', name: 'Čopor', desc: 'Igraj u isto vrijeme s barem još jednim psom.' },
+  { id: 'istrazivac', icon: '🗺️', name: 'Istraživač Broda', desc: 'Posjeti svih 10 zona grada.' },
+  { id: 'plivac', icon: '🌊', name: 'Savski plivač', desc: 'Uđi u Savu i zaplivaj.' },
+  { id: 'lajavac', icon: '🔊', name: 'Lavežljivac', desc: 'Zalaj 25 puta. Glasno.' },
+  { id: 'trkac', icon: '🏃', name: 'Brze šape', desc: 'Pređi 1000 metara u sprintu.' },
+  { id: 'prijatelj_macaka', icon: '🐈', name: 'Mačji prijatelj', desc: 'Dovrši quest mačke Mice.' },
+  { id: 'skupljac', icon: '🦴', name: 'Skupljač kostiju', desc: 'Pokupi 20 kostiju razbacanih po svijetu.' },
+  { id: 'sveznalica', icon: '⭐', name: 'Srce Broda', desc: 'Dovrši sve questove u gradu.' },
+  { id: 'posada', icon: '🚢', name: 'Posada', desc: 'Zajedno s prijateljem prizovi brod na most.' },
+  { id: 'putnik', icon: '⛵', name: 'Putnik', desc: 'Prvi put preplovi Savu do Polja.' },
+  { id: 'polojar', icon: '🧭', name: 'Polojar', desc: 'Posjeti sve zone Polja.' },
+  { id: 'opremljen', icon: '🎒', name: 'Opremljen', desc: 'Skupi 5 različitih komada opreme.' },
+  { id: 'modna_ikona', icon: '🎩', name: 'Modna ikona', desc: 'Nosi opremu u svih pet slotova.' },
+  { id: 'sladokusac', icon: '🍬', name: 'Sladokusac', desc: 'Pojedi 5 poslastica.' },
+  { id: 'trener', icon: '🏅', name: 'Trener', desc: 'Završi trening na livadi.' },
+  { id: 'mudrac', icon: '🦉', name: 'Mudrac s Polja', desc: 'Riješi sve Sovine zagonetke.' },
+  { id: 'biker', icon: '🏍️', name: 'Biker', desc: 'Prođi u koloni do Ranča Ramarin.' },
+  { id: 'rancer', icon: '🌾', name: 'Rancer', desc: 'Prvi put dođi na Ranč Ramarin.' },
+  { id: 'jahac', icon: '🐎', name: 'Jahač', desc: 'Dovrši jahanje kroz Ramarin.' },
+  { id: 'pilot', icon: '✈️', name: 'Pilot', desc: 'Položi letački ispit kod Luke.' },
+  { id: 'sportas', icon: '🏟️', name: 'Sportaš', desc: 'Pobijedi u polojskoj igri.' },
+  { id: 'kozar', icon: '🐐', name: 'Kozar', desc: 'Vrati sve koze u tor.' },
+];
+
+export const BONES = [
+  [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
+  [-40, 42], [-58, 10], [-84, -8], [-52, -70], [-84, -58], [-20, -62], [14, -72],
+  [8, -45], [-30, -10], [46, 30], [66, 60], [88, 20], [20, 72], [70, 96], [-80, 66],
+  [66, -40], [-95, 30], [-46, 74], [10, 34], [90, 44],
+];
+
+export const LEVELS = [
+  { xp: 0, name: 'Štene' },
+  { xp: 120, name: 'Mladi pas' },
+  { xp: 300, name: 'Istraživač' },
+  { xp: 550, name: 'Brodska šapa' },
+  { xp: 850, name: 'Stari znalac' },
+  { xp: 1200, name: 'Legenda Broda' },
+  { xp: 1600, name: 'Putnik' },
+  { xp: 2100, name: 'Polojski mudrac' },
+  { xp: 2700, name: 'Čuvar Save' },
+  { xp: 3400, name: 'Brodska legenda' },
+];
+
+// ==================================================================
+//  PROŠIRENJE: oprema, poslastice, skillovi, treninzi, Poloj
+// ==================================================================
+
+export const POLOJ_ZONES = [
+  { id: 'poloj_voda', name: 'Polojska voda', rect: [-130, 72, 130, 160], color: '#2f6f80' },
+  { id: 'poloj_mlin', name: 'Stari mlin', rect: [-40, -62, -4, -34], color: '#7d6a55' },
+  { id: 'poloj_blato', name: 'Blatna ravnica', rect: [26, -40, 62, 4], color: '#6b5a3f' },
+  { id: 'poloj_suma', name: 'Vrbova šuma', rect: [-82, -40, -32, 8], color: '#3f6b3a' },
+  { id: 'poloj_toranj', name: 'Toranj na obali', rect: [40, 16, 66, 48], color: '#8a7a5c' },
+  { id: 'poloj_trgovina', name: 'Pet shop', rect: [4, 16, 22, 32], color: '#b08a5a' },
+  { id: 'poloj_dock', name: 'Pristanište Poloj', rect: [-10, 50, 14, 72], color: '#b09a6f' },
+  { id: 'poloj_selo', name: 'Selo Poloj', rect: [-34, 4, 34, 50], color: '#8f7f66' },
+  { id: 'poloj', name: 'Poloj', rect: [-130, -90, 130, 160], color: '#6d8a3c' },
+];
+
+export const POLOJ_SPAWN = { x: 0, z: 56, ry: Math.PI };
+
+export const POLOJ_BONES = [
+  [-6, 48], [16, 40], [-26, 34], [30, 30], [10, 12], [-30, 8], [-58, -8], [-48, -24],
+  [36, -8], [50, -22], [-20, -44], [50, 34], [62, 20], [-70, 20], [24, 54], [-44, 46],
+  [6, 66], [-64, -32], [42, 44], [20, -34],
+];
+
+// škrinje: predmeti opreme i poslastice
+export const CHESTS = [
+  // Brod
+  { id: 'b1', region: 'brod', x: -70, z: -72, item: 'hat_fisher' },
+  { id: 'b2', region: 'brod', x: -40, z: 56, item: 'collar_rope' },
+  { id: 'b3', region: 'brod', x: 92, z: 22, item: 'boots_sneakers' },
+  { id: 'b4', region: 'brod', x: 10, z: 76, treat: 'riblja', qty: 2 },
+  { id: 'b5', region: 'brod', x: 22, z: -76, treat: 'medenjak', qty: 2 },
+  { id: 'b6', region: 'brod', x: 40, z: -56, item: 'glasses_sun' },
+  { id: 'b7', region: 'brod', x: 86, z: 58, item: 'vest_rain' },
+  { id: 'b8', region: 'brod', x: 70, z: 140, treat: 'zvjezdica', qty: 1 },
+  { id: 'b9', region: 'brod', x: -84, z: 20, treat: 'kolacic', qty: 3 },
+  // Poloj
+  { id: 'p1', region: 'poloj', x: 6, z: 58, item: 'boots_rubber' },
+  { id: 'p2', region: 'poloj', x: -58, z: -22, item: 'collar_bells' },
+  { id: 'p3', region: 'poloj', x: 48, z: 30, item: 'hat_helmet' },
+  { id: 'p4', region: 'poloj', x: 44, z: -26, item: 'glasses_read' },
+  { id: 'p5', region: 'poloj', x: -24, z: -48, item: 'vest_pockets' },
+  { id: 'p6', region: 'poloj', x: -66, z: 40, treat: 'suseno', qty: 3 },
+  { id: 'p7', region: 'poloj', x: 28, z: 46, treat: 'buhtla', qty: 2 },
+];
+
+export const TREAT_SPAWNS = [
+  // Brod
+  { region: 'brod', x: 14, z: 20, treat: 'kolacic' },
+  { region: 'brod', x: 52, z: 10, treat: 'riblja' },
+  { region: 'brod', x: -20, z: 50, treat: 'medenjak' },
+  { region: 'brod', x: 30, z: -40, treat: 'suseno' },
+  { region: 'brod', x: 66, z: 44, treat: 'buhtla' },
+  { region: 'brod', x: -60, z: 20, treat: 'kolacic' },
+  { region: 'brod', x: 78, z: 78, treat: 'zvjezdica' },
+  // Poloj
+  { region: 'poloj', x: -10, z: 30, treat: 'riblja' },
+  { region: 'poloj', x: 30, z: 10, treat: 'medenjak' },
+  { region: 'poloj', x: 58, z: -10, treat: 'suseno' },
+  { region: 'poloj', x: -40, z: -30, treat: 'kolacic' },
+  { region: 'poloj', x: 0, z: 66, treat: 'buhtla' },
+  { region: 'poloj', x: 18, z: 52, treat: 'zvjezdica' },
+];
+
+// ------------------------------------------------------------------ OPREMA
+export const ITEMS = {
+  collar_rope: { id: 'collar_rope', slot: 'collar', name: 'Ogrlica od konopa', icon: '🪢', desc: 'Njuh +15%. Miris mora i trave.', stats: { sniff: 1.15 }, price: 120 },
+  collar_silver: { id: 'collar_silver', slot: 'collar', name: 'Srebrna ogrlica', icon: '🔗', desc: 'XP +20%. Blista kao Sava u sumrak.', stats: { xp: 1.2 }, price: 260 },
+  collar_bells: { id: 'collar_bells', slot: 'collar', name: 'Ogrlica sa zvečkama', icon: '🔔', desc: 'Lavež +30% dometa. Čuje se do Tvrđave.', stats: { bark: 1.3 }, price: 220 },
+  vest_rain: { id: 'vest_rain', slot: 'vest', name: 'Kišni prsluk', icon: '🧥', desc: 'Plivanje +50%. Više ne smočiš krznu.', stats: { swim: 1.5 }, flags: ['waterproof'], price: 240 },
+  vest_pockets: { id: 'vest_pockets', slot: 'vest', name: 'Prsluk s džepovima', icon: '🎽', desc: '+4 mjesta u torbici.', stats: { bag: 4 }, price: 260 },
+  vest_reflect: { id: 'vest_reflect', slot: 'vest', name: 'Reflektirajući prsluk', icon: '🦺', desc: 'Tragovi su vidljivi i na minimapi.', stats: {}, flags: ['reflect'], price: 180 },
+  hat_fisher: { id: 'hat_fisher', slot: 'hat', name: 'Ribarska kapa', icon: '🧢', desc: 'Njuh +10%. Miriše na Jozu.', stats: { sniff: 1.1 }, price: 140 },
+  hat_helmet: { id: 'hat_helmet', slot: 'hat', name: 'Kaciga', icon: '⛑️', desc: 'Skok +15%. Za hrabre skakače.', stats: { jump: 1.15 }, price: 200 },
+  hat_cap: { id: 'hat_cap', slot: 'hat', name: 'Šilterica', icon: '🧢', desc: 'Brzina +8%. Lagana kao pero.', stats: { speed: 1.08 }, price: 160 },
+  glasses_read: { id: 'glasses_read', slot: 'glasses', name: 'Naočale za čitanje', icon: '👓', desc: 'Otkivaju rune i skrivene tragove.', stats: {}, flags: ['read'], price: 300 },
+  glasses_sun: { id: 'glasses_sun', slot: 'glasses', name: 'Sunčane naočale', icon: '🕶️', desc: 'XP +10%. Izgledaš kao zvijezda.', stats: { xp: 1.1 }, price: 220 },
+  glasses_magnify: { id: 'glasses_magnify', slot: 'glasses', name: 'Lupa', icon: '🔍', desc: 'Kosti +20%. Sitno postaje veliko.', stats: { bones: 1.2 }, price: 240 },
+  boots_rubber: { id: 'boots_rubber', slot: 'boots', name: 'Gumene čizme', icon: '🥾', desc: 'Blato te ne usporava.', stats: {}, flags: ['mud'], price: 200 },
+  boots_sneakers: { id: 'boots_sneakers', slot: 'boots', name: 'Teniserke', icon: '👟', desc: 'Brzina +10%. Za brze šape.', stats: { speed: 1.1 }, price: 180 },
+  boots_hiking: { id: 'boots_hiking', slot: 'boots', name: 'Planinarske čizme', icon: '🥾', desc: 'Skok +20%. Drže te na zemlji.', stats: { jump: 1.2 }, price: 220 },
+};
+
+export const EQUIP_SLOTS = [
+  { id: 'collar', name: 'Ogrlica', icon: '🔗' },
+  { id: 'vest', name: 'Prsluk', icon: '🎽' },
+  { id: 'hat', name: 'Kapa', icon: '🧢' },
+  { id: 'glasses', name: 'Naočale', icon: '👓' },
+  { id: 'boots', name: 'Cipelice', icon: '👟' },
+];
+
+// ------------------------------------------------------------------ POSLASTICE
+export const TREATS = {
+  kolacic: { id: 'kolacic', name: 'Kolačić', icon: '🍪', desc: 'Brzina +10% (5 min)', duration: 300, stats: { speed: 1.1 } },
+  riblja: { id: 'riblja', name: 'Riblja poslastica', icon: '🐟', desc: 'Njuh +25% (10 min)', duration: 600, stats: { sniff: 1.25 } },
+  buhtla: { id: 'buhtla', name: 'Buhtla', icon: '🍩', desc: 'XP +20% (30 min)', duration: 1800, stats: { xp: 1.2 } },
+  medenjak: { id: 'medenjak', name: 'Medenjak', icon: '🍯', desc: 'Skok +15% (10 min)', duration: 600, stats: { jump: 1.15 } },
+  suseno: { id: 'suseno', name: 'Sušeno meso', icon: '🥩', desc: 'Lavež +30% (10 min)', duration: 600, stats: { bark: 1.3 } },
+  zvjezdica: { id: 'zvjezdica', name: 'Zvjezdana kuglica', icon: '🌟', desc: 'Sve +10% (5 min)', duration: 300, stats: { speed: 1.1, jump: 1.1, sniff: 1.1, bark: 1.1, xp: 1.1 } },
+};
+
+// ------------------------------------------------------------------ SKILLOVI
+export const SKILLS = [
+  { id: 'nos', name: 'Nos', icon: '👃', max: 3, req: [], desc: '+15% njuh po razini.', tier: 1 },
+  { id: 'brzina', name: 'Brze šape', icon: '💨', max: 3, req: [], desc: '+5% brzina po razini.', tier: 1 },
+  { id: 'skok', name: 'Skakač', icon: '🦘', max: 3, req: [], desc: '+7% skok po razini.', tier: 1 },
+  { id: 'glas', name: 'Glas', icon: '🔊', max: 3, req: ['nos'], desc: '+15% domet laveža po razini.', tier: 2 },
+  { id: 'plivac', name: 'Plivač', icon: '🌊', max: 2, req: ['brzina'], desc: '+20% brzina plivanja.', tier: 2 },
+  { id: 'kopac', name: 'Kopač', icon: '⛏️', max: 1, req: ['nos'], desc: 'Kopanje daje dodatnu kost.', tier: 2 },
+  { id: 'sreca', name: 'Sreća', icon: '🍀', max: 2, req: ['kopac'], desc: '+10% kostiju po razini.', tier: 3 },
+  { id: 'dresura', name: 'Dresura', icon: '🎓', max: 2, req: ['glas'], desc: '+10% XP po razini.', tier: 3 },
+  { id: 'nocni', name: 'Noćni vid', icon: '🌙', max: 1, req: ['nos'], desc: 'Otkiva skrivene tragove u blizini.', tier: 3 },
+  { id: 'miran', name: 'Miran hod', icon: '🍃', max: 1, req: ['brzina'], desc: 'Blato te ne usporava.', tier: 3 },
+  { id: 'torba', name: 'Veća torba', icon: '🎒', max: 2, req: ['dresura'], desc: '+2 mjesta u torbici po razini.', tier: 4 },
+];
+
+export const BAG = { base: 12, max: 32, upgrade: 4, prices: [150, 250, 400, 600, 900] };
+
+export const TRAINING = {
+  region: 'brod',
+  npc: 'trener',
+  duration: 60,
+  cooldown: 60000,
+  hoops: [
+    { x: 58, z: 40 }, { x: 68, z: 44 }, { x: 80, z: 48 }, { x: 88, z: 34 }, { x: 82, z: 24 },
+  ],
+  reward: { xp: 70, bones: 40, skillPoint: 1 },
+};
+
+export const SHOP = {
+  npc: 'cico',
+  items: ['collar_silver', 'vest_reflect', 'hat_cap', 'boots_hiking', 'glasses_sun', 'glasses_magnify'],
+  treats: [
+    { id: 'kolacic', price: 40, qty: 2 },
+    { id: 'riblja', price: 60, qty: 2 },
+    { id: 'medenjak', price: 60, qty: 2 },
+    { id: 'suseno', price: 80, qty: 2 },
+    { id: 'buhtla', price: 120, qty: 2 },
+  ],
+};
+
+// ------------------------------------------------------------------ POLOJ LIKOVI
+export const POLOJ_NPCS = [
+  {
+    id: 'kapetan_poloj', name: 'Kapetan Šime', role: 'kapetan broda', kind: 'human', emoji: '⚓',
+    x: 2, z: 58, ry: Math.PI, region: 'poloj', travel: 'brod',
+    look: { shirt: 0x2f5d7a, pants: 0x26313a, skin: 0xd9a97e, hair: 0xe0e0e0, hat: 0x1f3a52, scarf: 0xf2f2f2 },
+    idle: ['Poloj. Blato, komarci i najbolje ribe na svijetu.', 'Kad se vratiš u Brod, samo reci — vesla su tu.'],
+  },
+  {
+    id: 'baka_jelka', name: 'Baka Jelka', role: 'čuvarica patkica', kind: 'human', emoji: '👵',
+    x: -14, z: 20, ry: 0, region: 'poloj', quest: 'blatna_staza',
+    look: { shirt: 0x8a6b9a, pants: 0x3f3a44, skin: 0xe0b494, hair: 0xd8d4cc, scarf: 0xc4553f },
+    idle: ['Patkice! Uvijek pobjegnu kad se okrenem.', 'Blato je duboko. Gumene čizme su zlato.'],
+    intro: [
+      'Joj, pas! Tri patkice su mi pobjegle u blatnu ravnicu.',
+      'Ne mogu ja tamo — upala bih do koljena. A ti, ako imaš gumene čizme, možeš.',
+      'Škrinja kod pristana? Tamo je moj poklon za brze šape. Nađi čizme, pa patkice.',
+    ],
+    thanks: ['Vidiš, vidiš! Sve tri. Ti si pravi pastir. Uzmi poslasticu, zaslužio si.'],
+    busy: ['Tri patkice u blatu. Gumene čizme!'],
+  },
+  {
+    id: 'sova', name: 'Sova Sova', role: 'mudra sova', kind: 'owl', emoji: '🦉',
+    x: -54, z: -16, ry: 0.4, region: 'poloj', quest: 'sovine_zagonetke',
+    look: { feathers: 0x8a7a5e, light: 0xe8ddc0, eye: 0xffce56 },
+    idle: ['Huuu. Ti si pas. Ja sam sova. Zagonetke su moje.', 'Huuu. Mudrost je kao blato — duboka i ljepljiva.'],
+    intro: [
+      'Huuu. Došao si po mudrost? Mudrost se ne daje. Mudrost se rješava.',
+      'Tri zagonetke. Za svaku imaš tri odgovora. Razmisli prije nego lajneš.',
+      'Spreman? Huuu.',
+    ],
+    thanks: ['Huuu. Odgovorio si. Sad znaš da znaš.', 'Uzmi ovu mudrost i nosi je kao ogrlicu.'],
+    busy: ['Zagonetke čekaju. Huuu.'],
+  },
+  {
+    id: 'petar', name: 'Dječak Petar', role: 'lovac na zmajeve', kind: 'human', emoji: '🧒',
+    x: 20, z: 36, ry: 0, region: 'poloj', quest: 'kitica',
+    look: { shirt: 0x3f8f8b, pants: 0x3a4a5a, skin: 0xe6b78f, hair: 0x6b4a2f },
+    idle: ['Zmaj mi se raspao. Doslovno. Po trstici.', 'Nos! Ti imaš nos! Ja imam samo ruke.'],
+    intro: [
+      'Hej, pas! Moj zmaj je pukao na vjetru i dijelovi su po trstici.',
+      'Ne vidim ih od trave. Ali ti imaš nos — pritisni F i njuškaj!',
+      'Četiri dijela i zmaj će opet letjeti. Molim te!',
+    ],
+    thanks: ['Zmaj leti! Vidiš? Malo ljepila i puno njuškanja.', 'Uzmi ovo, za sljedeći let.'],
+    busy: ['Četiri dijela zmaja u trstici. Njuškaj (F)!'],
+  },
+  {
+    id: 'roko', name: 'Ribar Roko', role: 'majstor za splavove', kind: 'human', emoji: '🎣',
+    x: -6, z: 62, ry: Math.PI, region: 'poloj', quest: 'splav',
+    look: { shirt: 0x3f6f80, pants: 0x35404a, skin: 0xc99064, hair: 0x6b5a3f, hat: 0x5c6f4a },
+    idle: ['Splav bez dasaka je samo san. Lijep san, ali san.', 'Redoslijed svjetiljki? To je moja tajna.'],
+    intro: [
+      'Splav mi se raspao. Trebam tri daske i dva užeta — sve je po obali.',
+      'Kad doneseš, pokazat ću ti kako palim svjetiljke. Zapamti redoslijed, pa ponovi.',
+      'Ako pogriješiš, ništa strašno. Moreš opet. More je strpljivo.',
+    ],
+    thanks: ['Splav plovi! Vesla su suha, a ja sretan.', 'Evo ti riblja poslastica. Za pamet i nos.'],
+    busy: ['Tri daske, dva užeta. Onda svjetiljke.'],
+  },
+  {
+    id: 'zoran', name: 'Čuvar Zoran', role: 'čuvar obalnog tornja', kind: 'human', emoji: '🗼',
+    x: 50, z: 32, ry: -1.2, region: 'poloj', quest: 'mocvarne_sjenke',
+    look: { shirt: 0x5a5140, pants: 0x3a3833, skin: 0xd7a97f, hair: 0x574a3a, hat: 0x2f3a44 },
+    idle: ['Toranj stoji, sjene se šuljaju. Klasičan utorak.', 'Lavež mora biti jak. Slab lavež ih samo nasmije.'],
+    intro: [
+      'Četiri močvarne sjene kruže oko tornja. Ne mogu ih otjerati sam.',
+      'Tvoj lavež mora biti jak — barem domet 14. Vježbaj Glas ili nabavi Ogrlicu sa zvečkama.',
+      'Kad ih otjeraš, toranj će opet gledati preko cijelog Polja.',
+    ],
+    thanks: ['Vidiš? Snaga nije u zubima, nego u glasu.', 'Toranj je tvoj prijatelj. I ja.'],
+    busy: ['Sjene! Laj, ali glasno — domet barem 14.'],
+  },
+  {
+    id: 'cico', name: 'Trgovac Cico', role: 'pet shop', kind: 'human', emoji: '🛒',
+    x: 12, z: 27, ry: 0, region: 'poloj', shop: true,
+    look: { shirt: 0xb4553b, pants: 0x3a3028, skin: 0xd8a179, hair: 0x2f2118, apron: 0xe8ddc0 },
+    idle: ['Dobro došao u Pet shop Cico! Sve za psa, ništa za mačke.', 'Torba ti je puna? Proširi je! Kod mene!'],
+  },
+];
+
+export const POLOJ_QUESTS = [
+  {
+    id: 'blatna_staza', region: 'poloj', title: 'Patkice u blatu', giver: 'baka_jelka',
+    text: 'Tri patkice su pobjegle u blatnu ravnicu. Bez gumenih čizama blato će te usporiti do šapice.',
+    steps: [
+      { type: 'spots', title: 'Nađi tri patkice', spots: [
+        { x: 36, z: -6, label: 'patkica' }, { x: 48, z: -18, label: 'patkica' }, { x: 40, z: -28, label: 'patkica' },
+      ], count: 3 },
+      { type: 'talk', title: 'Vrati patkice baki Jelki', npc: 'baka_jelka' },
+    ],
+    reward: { bones: 180, xp: 160, treat: 'riblja', qty: 2 },
+    done: 'Tri patkice su doma. Baka Jelka će ti peći kolače do kraja života.',
+  },
+  {
+    id: 'sovine_zagonetke', region: 'poloj', title: 'Sovine zagonetke', giver: 'sova',
+    text: 'Sova Sova ne daje mudrost bez pitanja. Odgovori na tri zagonetke.',
+    steps: [
+      { type: 'riddle', title: 'Odgovori na zagonetke', riddles: [
+        { q: 'Ima zube, ali ne grize. Što je?', options: ['Češalj', 'Vuk', 'Kolač'], answer: 0, hint: 'Koristi se u kosi.' },
+        { q: 'Što ide u vodu, a ne smoči se?', options: ['Sjena', 'Kamen', 'Brod'], answer: 0, hint: 'Prati te, ali je nema kad je mrak.' },
+        { q: 'Što raste kad ga dijeliš?', options: ['Prijateljstvo', 'Kruh', 'Blato'], answer: 0, hint: 'To je najbolje što pas može imati.' },
+      ], count: 3 },
+      { type: 'talk', title: 'Zahvali Sovi', npc: 'sova' },
+    ],
+    reward: { bones: 220, xp: 220, skillPoint: 1 },
+    done: 'Sova je kimnula. To je, kod sova, ekvivalent pljeska.',
+  },
+  {
+    id: 'kitica', region: 'poloj', title: 'Petrov zmaj', giver: 'petar',
+    text: 'Petrov zmaj se raspao po trstici. Dijelovi se vide samo kad njuškaš (F).',
+    steps: [
+      { type: 'hiddenSpots', title: 'Nađi dijelove zmaja', spots: [
+        { x: -60, z: 4, label: 'dio zmaja' }, { x: -46, z: -2, label: 'dio zmaja' },
+        { x: -68, z: -24, label: 'dio zmaja' }, { x: -40, z: -30, label: 'dio zmaja' },
+      ], count: 4 },
+      { type: 'talk', title: 'Vrati zmaja Petru', npc: 'petar' },
+    ],
+    reward: { bones: 200, xp: 190, treat: 'medenjak', qty: 2 },
+    done: 'Zmaj opet leti iznad Polja. Petar viče od sreće.',
+  },
+  {
+    id: 'splav', region: 'poloj', title: 'Rokin splav', giver: 'roko',
+    text: 'Ribar Roko treba tri daske i dva užeta, a zatim pamćenje za svjetiljke.',
+    steps: [
+      { type: 'spots', title: 'Skupi daske i užad', spots: [
+        { x: 10, z: 50, label: 'daska' }, { x: 24, z: 44, label: 'daska' }, { x: -14, z: 46, label: 'daska' },
+        { x: 6, z: 64, label: 'uže' }, { x: -16, z: 54, label: 'uže' },
+      ], count: 5 },
+      { type: 'memory', title: 'Ponovi Rokin redoslijed svjetiljki', length: 4 },
+      { type: 'talk', title: 'Javi Roki', npc: 'roko' },
+    ],
+    reward: { bones: 260, xp: 240, treat: 'riblja', qty: 3 },
+    done: 'Splav je spreman. Roko ga je nazvao "Pas".',
+  },
+  {
+    id: 'mocvarne_sjenke', region: 'poloj', title: 'Sjene oko tornja', giver: 'zoran',
+    text: 'Četiri močvarne sjene ne podnose lavež dometa 14+. Vježbaj Glas ili nabavi zvončiće.',
+    steps: [
+      { type: 'bark', title: 'Otjeraj četiri sjene', minBark: 14, targets: [
+        { x: 44, z: 20 }, { x: 58, z: 24 }, { x: 52, z: 40 }, { x: 40, z: 34 },
+      ], count: 4 },
+      { type: 'talk', title: 'Javi čuvaru Zoranu', npc: 'zoran' },
+    ],
+    reward: { bones: 320, xp: 280, skillPoint: 1 },
+    done: 'Toranj je čist. Sjene su otišle u noć, tamo gdje i pripadaju.',
+  },
+];
+
+// ------------------------------------------------------------------ POLOJ: SPORT I GRIND
+export const SPORTS = {
+  fetch: { id: 'fetch', name: 'Loptica', icon: '🎾', desc: 'Rudi baca lopticu — donesi je natrag 5 puta.', duration: 80, reward: { bones: 70, xp: 55 } },
+  race: { id: 'race', name: 'Utrka s kozom', icon: '🐐', desc: 'Prevari kozu na stazi i prođi sve zastavice.', duration: 90, reward: { bones: 90, xp: 70 } },
+  swim: { id: 'swim', name: 'Plivanje', icon: '🌊', desc: 'Zaplivaj do tri bove i vrati se na obalu.', duration: 90, reward: { bones: 90, xp: 70 } },
+  arena: { id: 'arena', name: 'Arena', icon: '🏟️', desc: 'Prođi agility stazu od pet obruča prije vremena.', duration: 60, reward: { bones: 80, xp: 65 } },
+};
+
+export const SPORTS_FIELD = {
+  npc: 'rudi',
+  center: { x: 16, z: 42 },
+  hoops: [
+    { x: 8, z: 46 }, { x: 16, z: 50 }, { x: 25, z: 46 }, { x: 27, z: 38 }, { x: 18, z: 35 },
+  ],
+  raceTrack: [
+    { x: 20, z: 48 }, { x: 32, z: 42 }, { x: 44, z: 34 }, { x: 36, z: 24 }, { x: 24, z: 30 },
+  ],
+  swimStart: { x: -14, z: -56 },
+  swimBuoys: [
+    { x: -24, z: -56 }, { x: -20, z: -60 }, { x: -28, z: -61 },
+  ],
+};
+
+// ------------------------------------------------------------------ RAMARIN
+export const RAMARIN_SPAWN = { x: -52, z: 66, ry: Math.PI };
+
+export const RAMARIN_ZONES = [
+  { id: 'ramarin_hangar', name: 'Hangar i pista', rect: [30, 44, 92, 84], color: '#8a7a5c' },
+  { id: 'ramarin_pista', name: 'Pista 08/26', rect: [35, -12, 292, 48], color: '#6d8a3c' },
+  { id: 'ramarin_arena', name: 'Jahačka arena', rect: [-74, -70, -40, -32], color: '#b09a6f' },
+  { id: 'ramarin_staje', name: 'Staje i paddock', rect: [-48, -52, 8, -12], color: '#8a6b45' },
+  { id: 'ramarin_jezero', name: 'Jezero i vinarija', rect: [-12, 22, 28, 60], color: '#2f6f80' },
+  { id: 'ramarin_sport', name: 'Sportski tereni', rect: [18, -24, 62, 16], color: '#3f7d6e' },
+  { id: 'ramarin_restoran', name: 'Restoran i hotel', rect: [-48, -12, 4, 26], color: '#b08a5a' },
+  { id: 'ramarin_ulaz', name: 'Ulaz u Ramarin', rect: [-74, 48, -30, 88], color: '#c8b58c' },
+  { id: 'ramarin', name: 'Ranč Ramarin', rect: [-110, -100, 310, 120], color: '#6d8a3c' },
+];
+
+export const RAMARIN_BONES = [
+  [-52, 60], [-36, 44], [-22, 18], [-4, 32], [26, 56], [26, 18], [40, 4], [56, 48],
+  [82, 34], [120, 28], [160, 22], [210, 18], [-30, -20], [-12, -38], [-46, -44], [-58, 24],
+  [4, -6], [34, -14], [24, -34], [-66, 62], [70, 62], [104, 50], [140, 44], [250, 16],
+];
+
+export const RAMARIN_CHESTS = [
+  { id: 'r1', region: 'ramarin', x: -58, z: 58, item: 'vest_reflect' },
+  { id: 'r2', region: 'ramarin', x: -34, z: -22, item: 'hat_helmet' },
+  { id: 'r3', region: 'ramarin', x: 12, z: -22, treat: 'medenjak', qty: 3 },
+  { id: 'r4', region: 'ramarin', x: 72, z: 68, item: 'glasses_magnify' },
+  { id: 'r5', region: 'ramarin', x: -14, z: 18, item: 'boots_hiking' },
+  { id: 'r6', region: 'ramarin', x: 84, z: 20, treat: 'zvjezdica', qty: 2 },
+  { id: 'r7', region: 'ramarin', x: -46, z: -40, treat: 'kolacic', qty: 3 },
+];
+
+export const RAMARIN_TREAT_SPAWNS = [
+  { region: 'ramarin', x: -44, z: 30, treat: 'riblja' },
+  { region: 'ramarin', x: 24, z: 26, treat: 'buhtla' },
+  { region: 'ramarin', x: 40, z: 0, treat: 'kolacic' },
+  { region: 'ramarin', x: -20, z: -30, treat: 'medenjak' },
+  { region: 'ramarin', x: 96, z: 44, treat: 'suseno' },
+  { region: 'ramarin', x: -64, z: 70, treat: 'zvjezdica' },
+];
+
+export const RAMARIN_HORSES = [
+  { id: 'vihor', name: 'Vihor', x: -26, z: -26, ry: 0.4, look: { body: 0x6b4b33, mane: 0x241a12, muzzle: 0xc9a583 } },
+  { id: 'luna', name: 'Luna', x: -16, z: -30, ry: -0.4, look: { body: 0xd9d4cc, mane: 0xb8b0a4, muzzle: 0xe8ddc9 } },
+  { id: 'bagrem', name: 'Bagrem', x: -34, z: -32, ry: 1.1, look: { body: 0x8a5a34, mane: 0x2b211a, muzzle: 0xd0b088 } },
+];
+
+export const RAMARIN_GOATS = [
+  { id: 'g1', name: 'Bela', x: 22, z: -10, look: { fur: 0xe6e0d2, horn: 0x8a7a5e } },
+  { id: 'g2', name: 'Sivko', x: 44, z: -16, look: { fur: 0x9a968c, horn: 0x6b5a44 } },
+  { id: 'g3', name: 'Roga', x: 30, z: 0, look: { fur: 0xb08a63, horn: 0x5a4a36 } },
+  { id: 'g4', name: 'Maza', x: 16, z: -28, look: { fur: 0xd7cbb8, horn: 0x8a7a5e } },
+];
+
+export const RAMARIN_GOAT_PEN = { x1: 28, z1: -40, x2: 42, z2: -28 };
+
+export const RAMARIN_NPCS = [
+  {
+    id: 'rea', name: 'Rea', role: 'trenerica jahanja', kind: 'human', emoji: '🐎',
+    x: -22, z: -42, ry: 0.4, region: 'ramarin', quest: 'konji', quest2: 'jahanje',
+    look: { shirt: 0x8a5a3a, pants: 0x3a3228, skin: 0xdcae85, hair: 0x5a3a22, hat: 0x6b4a2f },
+    idle: ['Konji te čekaju. Samo polako, bez naglih pokreta.', 'Jahanje je razgovor bez riječi.', 'Ako skupiš sijeno, staje će ti biti zahvalne.'],
+    intro: [
+      'Dobro došao na Ramarin! Ja sam Rea. Konji su mi najbolji prijatelji.',
+      'Trebam sijeno za staje. Šest bala je razbacano po paddocku i oko staje.',
+      'Kad doneseš, pokazat ću ti kako se jaše. Prava slavonska šetnja!',
+    ],
+    thanks: ['Vidiš? Konji već mirnije dišu. Hvala ti.', 'Sad je vrijeme za jahanje. Popni se na Vihora i slijedi stazu.'],
+    busy: ['Šest bala sijena. Oko staje i u paddocku.'],
+  },
+  {
+    id: 'ivo', name: 'Pastir Ivo', role: 'čuvar koza', kind: 'human', emoji: '🐐',
+    x: 32, z: -24, ry: -0.8, region: 'ramarin', quest: 'koze',
+    look: { shirt: 0x5d7a4a, pants: 0x3a3428, skin: 0xc99064, hair: 0x6b5a3f, hat: 0x8a7a5e },
+    idle: ['Koze su pametnije od mene. Zato me i slušaju.', 'Ako laješ, bježe. Ako šutiš, kradu ti kapu.'],
+    intro: [
+      'Ej, pas! Četiri koze su mi se razbježale po ranču.',
+      'Natjeraj ih u tor — lavež ih plaši, a tor je ograđen. Samo nemoj previše, koze su osjetljive.',
+      'Kad sve četiri budu unutra, dobiješ nešto dobro. Ivo ne zaboravlja.',
+    ],
+    thanks: ['Vidiš? Četiri koze, jedan tor, nula štete.', 'Uzmi ovu poslasticu. Koze su ti zahvalne, vjeruj mi.'],
+    busy: ['Koze! Četiri! U toru!'],
+  },
+  {
+    id: 'luka_pilot', name: 'Pilot Luka', role: 'pilot na pisti', kind: 'human', emoji: '✈️',
+    x: 62, z: 52.5, ry: -0.5, region: 'ramarin', quest: 'pista', quest2: 'letacki_ispit',
+    look: { shirt: 0x3f6f80, pants: 0x2f3a46, skin: 0xd8a179, hair: 0x3a2a1e, hat: 0x1f3a52 },
+    idle: ['Pista 08/26. Trava, 685 metara, dovoljno za ultralake.', 'Vjetar je danas 08. Ili 26. Nikad ne pitaj pilota dvaput.'],
+    intro: [
+      'Hej, mali! Ti si prvi pas koji je došao do piste.',
+      'Prije leta moram očistiti tri prepreke s travnate piste i provjeriti vjetrokaz.',
+      'Očisti pistu, provjeri vjetrokaz i vrati se. Onda možemo pričati o letu.',
+    ],
+    thanks: ['Pista je čista. Vjetrokaz pokazuje 08. Danas se leti!', 'Ti bi bio dobar kopilot. Samo bez repa na komandama.'],
+    intro2: [
+      'Letimo? Prvo ispit. Tri pitanja o pisti i zraku.',
+      'Odgovori točno i upisujem te u pilotsku knjigu. Bez brige, padneš li — samo na ispitu.',
+      'Spreman?',
+    ],
+    busy: ['Tri prepreke i vjetrokaz. Pista se ne čisti sama.'],
+  },
+  {
+    id: 'dado_ramarin', name: 'Biker Dado', role: 'vođa kolone', kind: 'biker', emoji: '🏍️',
+    x: -52, z: 64, ry: 0.2, region: 'ramarin', travel: 'poloj',
+    look: { shirt: 0x2b2b2b, pants: 0x242424, skin: 0xd8a179, hair: 0x3a2a1e, helmet: 0xc4553f, bike: 0x1f1f1f },
+    idle: ['Kolona je stigla. Harley je dobro podnio put.', 'Ako hoćeš natrag u Poloj, samo reci.'],
+  },
+  {
+    id: 'anja', name: 'Anja', role: 'domaćica Ramarina', kind: 'human', emoji: '🍲',
+    x: -14, z: 15, ry: 0, region: 'ramarin', quest: 'ramarin_tur',
+    look: { shirt: 0xb4553b, pants: 0x3f3a44, skin: 0xdcae85, hair: 0x6b4a2f, apron: 0xf0e6d2 },
+    idle: ['Restoran miriše na roštilj. Pas bi to znao cijeniti.', 'Ramarin nije samo hrana — pogledaj jezero i pistu.'],
+    intro: [
+      'Dobrodošao u Ramarin! Ja sam Anja. Prije ručka, pokaži mi da si obišao ranč.',
+      'Prođi kroz restoran, jezero, arenu i pistu. Kad vidiš sve, kuham ti nešto posebno.',
+      'To je najljepši način da upoznaš Ramarin.',
+    ],
+    thanks: ['Cijeli ranč si obišao. Sad znaš gdje je sve.', 'Sjedni, donosim ti nešto toplo.'],
+  },
+];
+
+export const RAMARIN_QUESTS = [
+  {
+    id: 'konji', region: 'ramarin', title: 'Sijeno za staje', giver: 'rea',
+    text: 'Šest bala sijena razbacano je po paddocku i oko staje. Skupi ih za Reu.',
+    steps: [
+      { type: 'spots', title: 'Skupi sijeno', spots: [
+        { x: -34, z: -33, label: 'sijeno' }, { x: -28, z: -31, label: 'sijeno' }, { x: -20, z: -34, label: 'sijeno' },
+        { x: -12, z: -32, label: 'sijeno' }, { x: -30, z: -25, label: 'sijeno' }, { x: -10, z: -25, label: 'sijeno' },
+      ], count: 6 },
+      { type: 'talk', title: 'Donesi sijeno Rei', npc: 'rea' },
+    ],
+    reward: { bones: 220, xp: 180, treat: 'medenjak', qty: 2 },
+    done: 'Staje su pune, konji mirni. Rea te gleda s ponosom.',
+  },
+  {
+    id: 'koze', region: 'ramarin', title: 'Koze u toru', giver: 'ivo',
+    text: 'Četiri koze lutaju rančem. Lavež ih plaši — natjeraj ih u ograđeni tor.',
+    steps: [
+      { type: 'herd', title: 'Vrati koze u tor', count: 4, pen: [28, -40, 42, -28] },
+      { type: 'talk', title: 'Javi Ivi', npc: 'ivo' },
+    ],
+    reward: { bones: 240, xp: 200, treat: 'suseno', qty: 2 },
+    done: 'Koze su u toru. Ivo tvrdi da su mu zahvalne — koze, naravno, ne potvrđuju.',
+  },
+  {
+    id: 'jahanje', region: 'ramarin', title: 'Jahanje u prirodi', giver: 'rea',
+    text: 'Popni se na konja (E kod konja) i prođi pet jahačkih kontrolnih točaka.',
+    steps: [
+      { type: 'ride', title: 'Projaši stazu', spots: [
+        { x: -44, z: 30 }, { x: -4, z: 28 }, { x: 30, z: 12 }, { x: -20, z: -30 }, { x: -52, z: -4 },
+      ], count: 5 },
+      { type: 'talk', title: 'Vrati se Rei', npc: 'rea' },
+    ],
+    reward: { bones: 300, xp: 260, skillPoint: 1 },
+    done: 'Jahanje je završeno. Vihor te pamti kao prijatelja.',
+  },
+  {
+    id: 'pista', region: 'ramarin', title: 'Pista 08/26', giver: 'luka_pilot',
+    text: 'Očisti tri prepreke s travnate piste i provjeri vjetrokaz prije leta.',
+    steps: [
+      { type: 'spots', title: 'Očisti pistu', spots: [
+        { x: 60, z: 56, label: 'prepreka' }, { x: 120, z: 46, label: 'prepreka' }, { x: 190, z: 32, label: 'prepreka' },
+      ], count: 3 },
+      { type: 'reach', title: 'Provjeri vjetrokaz', x: 44, z: 52, r: 6 },
+      { type: 'talk', title: 'Javi pilotu Luki', npc: 'luka_pilot' },
+    ],
+    reward: { bones: 320, xp: 280, treat: 'riblja', qty: 2 },
+    done: 'Pista je čista. Luka već planira let iznad Dilja.',
+  },
+  {
+    id: 'letacki_ispit', region: 'ramarin', title: 'Letački ispit', giver: 'luka_pilot',
+    text: 'Tri pitanja o pisti, vjetru i ultralakim avionima. Odgovori točno.',
+    steps: [
+      { type: 'riddle', title: 'Odgovori pilotu', riddles: [
+        { q: 'Što znači oznaka piste 08/26?', options: ['Smjer piste u stupnjevima', 'Dužinu piste u metrima', 'Broj aviona na pisti'], answer: 0, hint: 'Kompass ima 360 stupnjeva.' },
+        { q: 'Što pokazuje vjetrokaz?', options: ['Smjer i jačinu vjetra', 'Temperaturu zraka', 'Dubinu jezera'], answer: 0, hint: 'Piloti ga gledaju prije polijetanja.' },
+        { q: 'Koliko je duga pista Ramarin?', options: ['685 metara', '100 metara', '5 kilometara'], answer: 0, hint: 'Piše na ploči hangara.' },
+      ], count: 3 },
+      { type: 'talk', title: 'Položi ispit kod Luke', npc: 'luka_pilot' },
+    ],
+    reward: { bones: 360, xp: 340, skillPoint: 1 },
+    done: 'Letački ispit položen. Luka te službeno zove kopilotom.',
+  },
+  {
+    id: 'ramarin_tur', region: 'ramarin', title: 'Upoznaj Ramarin', giver: 'anja',
+    text: 'Anja želi da obiđeš restoran, jezero, arenu i pistu prije ručka.',
+    steps: [
+      { type: 'reach', title: 'Dođi do restorana', x: -20, z: 20, r: 9 },
+      { type: 'reach', title: 'Dođi do jezera', x: 8, z: 60, r: 10 },
+      { type: 'reach', title: 'Dođi do arene', x: -58, z: -46, r: 14 },
+      { type: 'reach', title: 'Dođi do piste', x: 56, z: 50, r: 10 },
+      { type: 'talk', title: 'Vrati se Anji', npc: 'anja' },
+    ],
+    reward: { bones: 260, xp: 240, treat: 'buhtla', qty: 2 },
+    done: 'Ručak je poslužen. Ramarin je službeno tvoj drugi dom.',
+  },
+];
+
+// ------------------------------------------------------------------ POLOJ: dodatni likovi i questovi
+export const POLOJ_EXTRA_NPCS = [
+  {
+    id: 'rudi', name: 'Rudi', role: 'trener polojskih igara', kind: 'dog', emoji: '🦮',
+    x: 16, z: 44, ry: Math.PI, region: 'poloj', sports: true, quest: 'olimpijada',
+    dogId: 'koda',
+    idle: ['Loptica! Loptica! ...Oprosti. Profesionalna deformacija.', 'Trči, skači, plivaj. Pas je stvoren za sve tri.', 'Arena je spremna. Samo se zagrij.'],
+    intro: [
+      'Hej, kolega! Ja sam Rudi, trener Polojskih igara.',
+      'Imamo lopticu, utrku s kozom, plivanje i arenu. Pobijedi u svima i postaješ Polojska zvijezda.',
+      'Ako želiš samo vježbati — samo reci. Igra se ne plaća kostima, ali se plaća znojem.',
+    ],
+    thanks: ['Svaka čast! Tri igre, jedan pas. Ti si Polojska zvijezda.', 'Evo nagrada. I zapamti: loptica je uvijek važnija od ponosa.'],
+    busy: ['Igraj! Loptica, utrka, plivanje. Arena te čeka.'],
+  },
+  {
+    id: 'dado', name: 'Biker Dado', role: 'vođa kolone', kind: 'biker', emoji: '🏍️',
+    x: -26, z: 44, ry: -0.4, region: 'poloj', quest: 'bikerska_kolona',
+    look: { shirt: 0x2b2b2b, pants: 0x242424, skin: 0xd8a179, hair: 0x3a2a1e, helmet: 0xc4553f, bike: 0x1f1f1f },
+    idle: ['Harley je spreman. Kolona čeka.', 'Ramarin? Cesta je dobra, samo prati nas.', 'Bikeri ne ostavljaju pse za sobom.'],
+    intro: [
+      'Ej, pas! Ideš do Ramarina? Mi idemo u koloni.',
+      'Drži se uz nas. Ako zaostaneš, čekamo. Ako skreneš, tražimo te.',
+      'Ramarin ima konje, koze i pistu. Drži se ceste i gledaj nas.',
+    ],
+    thanks: ['Dobro došao u kolonu. Ramarin je odmah iza brda.', 'Drž\' se, krećemo!'],
+    busy: ['Kolona čeka. Samo nas prati.'],
+  },
+];
+
+export const POLOJ_EXTRA_QUESTS = [
+  {
+    id: 'olimpijada', region: 'poloj', title: 'Polojska olimpijada', giver: 'rudi',
+    text: 'Pobijedi u tri polojske igre: loptici, utrci s kozom i plivanju.',
+    require: { polojQuests: 1 },
+    steps: [
+      { type: 'sports', title: 'Pobijedi u tri igre', targets: ['fetch', 'race', 'swim'], count: 3 },
+      { type: 'talk', title: 'Javi Rudiju', npc: 'rudi' },
+    ],
+    reward: { bones: 400, xp: 360, skillPoint: 1 },
+    done: 'Polojska olimpijada je tvoja. Rudi je ponosan, a to je rijetko.',
+  },
+  {
+    id: 'kamen_mudraca', region: 'poloj', title: 'Kamen mudraca', giver: 'sova',
+    text: 'Tri kamena s runama skrivena su u vrbovoj šumi. Njuškaj (F) i pronađi ih.',
+    require: { quest: 'sovine_zagonetke' },
+    steps: [
+      { type: 'hiddenSpots', title: 'Nađi tri kamena', spots: [
+        { x: -58, z: 18, label: 'kamen' }, { x: -72, z: -8, label: 'kamen' }, { x: -38, z: -30, label: 'kamen' },
+      ], count: 3 },
+      { type: 'talk', title: 'Donesi kamene Sovi', npc: 'sova' },
+    ],
+    reward: { bones: 300, xp: 300, skillPoint: 1 },
+    done: 'Kamen mudraca je složen. Sova kaže da sada znaš gdje gledati.',
+  },
+  {
+    id: 'stara_mreza', region: 'poloj', title: 'Stara mreža', giver: 'roko',
+    text: 'Roko je izgubio tri stara mreže u trstici uz vodu. Nađi ih.',
+    require: { quest: 'splav' },
+    steps: [
+      { type: 'spots', title: 'Nađi mreže', spots: [
+        { x: 10, z: 66, label: 'mreža' }, { x: 24, z: 58, label: 'mreža' }, { x: -18, z: 60, label: 'mreža' },
+      ], count: 3 },
+      { type: 'talk', title: 'Vrati mreže Roki', npc: 'roko' },
+    ],
+    reward: { bones: 280, xp: 240, treat: 'riblja', qty: 3 },
+    done: 'Mreže su suhe i složene. Roko opet ima posla — i ribu na meniju.',
+  },
+  {
+    id: 'bikerska_kolona', region: 'poloj', title: 'Bikeri do Ramarina', giver: 'dado',
+    text: 'Biker Dado vodi kolonu do Ranča Ramarin. Slijedi motore i ne zaostaj.',
+    require: { polojQuests: 2 },
+    steps: [
+      { type: 'convoy', title: 'Slijedi kolonu do Ramarina', speed: 5.5, waypoints: [
+        { x: -18, z: 50 }, { x: 2, z: 58 }, { x: 26, z: 64 }, { x: 52, z: 62 }, { x: 74, z: 50 }, { x: 86, z: 38 },
+      ] },
+    ],
+    reward: { bones: 350, xp: 320, skillPoint: 1 },
+    done: 'Kolona je stigla pred Ranč Ramarin. Bikeri su te odveli do novog svijeta.',
+  },
+];
+
+export const TRAVEL = {
+  brod: { x: 86, z: 80, ry: Math.PI, region: 'poloj' },
+  poloj: { x: 2, z: 60, ry: Math.PI, region: 'brod' },
+};
+
+// questovi i likovi svih regija
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS];
+export const ALL_QUESTS = [...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS];
+
+export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
+export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
+export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));
+export const ZONE_BY_ID = Object.fromEntries([...ZONES, ...POLOJ_ZONES, ...RAMARIN_ZONES].map((z) => [z.id, z]));
+
