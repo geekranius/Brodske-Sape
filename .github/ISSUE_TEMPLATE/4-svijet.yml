@@ -1,0 +1,27 @@
+name: 🗺️ Novi svijet, level, quest ili tamnica
+description: Prijedlog novog kraja, questa, zagonetke ili co-op tamnice (bez borbe).
+title: "🗺️ "
+labels: ["svijet-level"]
+body:
+  - type: markdown
+    attributes:
+      value: Tamnice i zagonetke u Brodskim šapama rješavaju se suradnjom, njuhom, skokovima i guranjem stvari, nikad tučnjavom.
+  - type: input
+    id: ime
+    attributes:
+      label: Ime mjesta ili questa
+      placeholder: npr. Katakombe ispod Tvrđave
+    validations:
+      required: true
+  - type: textarea
+    id: opis
+    attributes:
+      label: Opis
+      description: Gdje je, tko je tamo, što pas (ili više pasa zajedno) mora napraviti, koja je nagrada.
+    validations:
+      required: true
+  - type: dropdown
+    id: igraci
+    attributes:
+      label: Za koliko igrača?
+      options: [Jedan pas, 2 psa (co-op), 3–5 pasa, Svejedno]

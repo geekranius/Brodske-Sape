@@ -1,0 +1,19 @@
+name: 💡 Ideja ili nova mogućnost
+description: Nešto novo što bi igra mogla imati.
+title: "💡 "
+labels: ["ideja"]
+body:
+  - type: markdown
+    attributes:
+      value: Ideje su dobrodošle, i velike i male. Igra ostaje bez tučnjave i ubijanja, za djecu i odrasle.
+  - type: textarea
+    id: ideja
+    attributes:
+      label: Tvoja ideja
+      placeholder: Što bi pas mogao raditi, igrati, nositi, otkriti…
+    validations:
+      required: true
+  - type: textarea
+    id: zasto
+    attributes:
+      label: Zašto bi bilo zabavno?

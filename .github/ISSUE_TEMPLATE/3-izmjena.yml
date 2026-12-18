@@ -1,0 +1,18 @@
+name: 🔧 Izmjena postojećeg dijela igre
+description: Nešto postoji, ali bi moglo biti bolje (upravljanje, quest, izgled, težina…).
+title: "🔧 "
+labels: ["izmjena"]
+body:
+  - type: input
+    id: sto
+    attributes:
+      label: Što želiš promijeniti?
+      placeholder: npr. Kamera kod plivanja, quest „Brod dolazi”
+    validations:
+      required: true
+  - type: textarea
+    id: kako
+    attributes:
+      label: Kako bi trebalo biti i zašto?
+    validations:
+      required: true

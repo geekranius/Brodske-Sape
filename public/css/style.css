@@ -450,6 +450,7 @@ button{font-family:inherit}
   #minimap{width:150px; height:150px}
   #helpHint{display:none}
   .invLayout{grid-template-columns:1fr}
+  .equipSlots{display:grid; grid-template-columns:repeat(3,1fr)}
   .invGrid{grid-template-columns:repeat(2,1fr)}
   .skillTier{grid-template-columns:1fr 1fr}
   .shopGrid{grid-template-columns:1fr}
@@ -503,3 +504,271 @@ button{font-family:inherit}
 #passwordWrap{margin-top:6px}
 #passwordWrap input{width:100%}
 #minimap{pointer-events:auto}
+
+/* ---------------- Server u pregledniku i zajednica ---------------- */
+.playPanel{margin:4px 0 14px; padding:12px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.03)}
+.playTabs{display:flex; gap:6px; margin-bottom:10px}
+.playTab{flex:1; padding:9px 10px; border-radius:11px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--cream); cursor:pointer; font-weight:700}
+.playTab.sel{border-color:var(--amber); background:rgba(242,165,65,.14)}
+.playRow{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:6px 0}
+.playRow select,.playRow input{flex:1; min-width:120px; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font-size:15px; font-family:inherit}
+.playRow select option{background:#231d17}
+#roomInput{text-transform:uppercase; letter-spacing:3px; font-weight:800}
+.miniBtn{padding:9px 12px; border-radius:11px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream); cursor:pointer; font-weight:700; font-size:13px}
+.miniBtn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+.miniBtn:disabled{opacity:.45; cursor:not-allowed}
+.miniBtn.main{background:linear-gradient(135deg,var(--amber2),var(--amber)); color:#2a1a08; border-color:transparent}
+.hostRunning{padding:4px 2px}
+.roomCode{font-size:20px; letter-spacing:3px; user-select:all}
+#playMsg{margin-top:6px; min-height:14px}
+#playMsg.bad{color:#ffb4a2}
+.linkBtn{margin-top:8px; background:none; border:0; padding:0; color:var(--amber2); cursor:pointer; font-size:13px; text-decoration:underline; text-align:left}
+.lobbyModal{z-index:70}
+.modalCard.narrow{width:min(520px,94vw)}
+.formRow{margin:10px 0}
+.formRow label{display:block; font-size:13px; margin-bottom:5px; color:rgba(247,239,226,.8)}
+.formRow input[type=email],.formRow input[type=text]{width:100%; box-sizing:border-box; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font-size:15px; font-family:inherit}
+.check{display:flex; gap:9px; align-items:flex-start; font-size:13px; line-height:1.45; margin:10px 0; cursor:pointer}
+.check input{margin-top:3px; accent-color:var(--amber)}
+.fileList{display:flex; flex-direction:column; gap:6px; margin:10px 0}
+.fileList button{text-align:left}
+.okText{color:#b7e7b8}
+.badText{color:#ffb4a2}
+.radioRow{display:flex; gap:16px; flex-wrap:wrap}
+.radioRow .check{margin:0}
+#zajednicaModal a,#driveModal a{color:var(--amber2)}
+
+/* ---------- v1.3: glavna priča, dnevni zadaci, dnevnik questova ---------- */
+.trackItem.story{border-left:3px solid #5fb8ff; padding-left:9px}
+.trackItem.story .trackTitle{color:#a9d8ff}
+.qSummary{font-size:12px; color:rgba(247,239,226,.6); margin:0 0 12px}
+.qSection{display:flex; flex-direction:column; gap:10px; margin-bottom:18px}
+.qSectionHead{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--amber2); padding:0 2px}
+.qSectionHead span{font-size:11px; color:rgba(247,239,226,.55); letter-spacing:.5px}
+.qSection.story .qSectionHead{color:#a9d8ff}
+.qStoryBar{height:6px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:-4px}
+.qStoryBar i{display:block; height:100%; background:linear-gradient(90deg,#5fb8ff,#ffce7a)}
+.questItem.story{border-color:rgba(95,184,255,.35); background:linear-gradient(135deg, rgba(95,184,255,.08), rgba(255,255,255,.02))}
+.questItem.story.done{border-color:rgba(122,199,125,.35)}
+.qChapter{display:inline-grid; place-items:center; width:20px; height:20px; margin-right:7px; border-radius:50%; background:#5fb8ff; color:#10202e; font-size:11px; font-weight:900; vertical-align:1px}
+.qRegion{opacity:.45; font-size:10px; letter-spacing:1px; font-weight:700}
+.dailyList{display:flex; flex-direction:column; gap:8px}
+.dailyItem{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:12px; padding:9px 12px; background:rgba(255,255,255,.03)}
+.dailyItem.done{border-color:rgba(122,199,125,.35); background:rgba(122,199,125,.07)}
+.dailyIcon{font-size:20px; width:28px; text-align:center}
+.dailyBody{flex:1; min-width:0}
+.dailyTitle{font-size:13px; font-weight:700}
+.dailyItem .trackProgress{margin-top:6px}
+.dailyN{font-size:12px; font-weight:800; color:rgba(247,239,226,.75); min-width:52px; text-align:right}
+.dailyItem.done .dailyN{color:var(--good); font-size:16px}
+.dailyFoot{font-size:11px; color:rgba(247,239,226,.5); padding:0 2px}
+.dogAvatar.portrait{height:92px}
+.dogAvatar.portrait img{position:relative; z-index:1; height:100%; width:auto; max-width:100%; object-fit:contain; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); transition:transform .25s}
+.dogCard:hover .dogAvatar.portrait img, .dogCard.sel .dogAvatar.portrait img{transform:scale(1.06) translateY(-2px)}
+
+/* ---- zbirke (kopanje) ---- */
+.collections { margin-top: 14px; }
+.colGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.colCard { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; }
+.colCard.done { border-color: rgba(255,206,122,0.55); background: rgba(255,206,122,0.08); }
+.colHead { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.colHead b { color: #ffce7a; font-size: 13px; }
+.colItems { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.colItem { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; background: rgba(0,0,0,0.25); color: rgba(255,255,255,0.35); font-weight: 800; }
+.colItem.got { background: rgba(108,192,255,0.18); color: #fff; }
+.colReward { font-size: 12px; opacity: 0.8; }
+
+/* ---------------- lik psa: osobine i statsi (C) ---------------- */
+.charHead{margin:2px 0 12px}
+.charName{font-weight:900; font-size:17px; color:var(--cream)}
+.charSub{font-size:12px; color:rgba(247,239,226,.6); margin-top:2px}
+.charSub b{color:var(--amber2)}
+.charGrid{display:grid; grid-template-columns:1fr 1.1fr; gap:18px}
+.charCol{min-width:0}
+.attrRow{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:9px 11px; background:rgba(255,255,255,.03); margin-bottom:7px}
+.attrIcon{font-size:22px; width:30px; text-align:center}
+.attrMain{flex:1; min-width:0}
+.attrTop{display:flex; align-items:baseline; gap:8px}
+.attrTop b{font-size:13.5px}
+.attrVal{margin-left:auto; font-size:18px; font-weight:900; color:var(--amber2); font-variant-numeric:tabular-nums}
+.attrBar{height:5px; border-radius:3px; background:rgba(255,255,255,.08); margin:4px 0 5px; overflow:hidden}
+.attrBar i{display:block; height:100%; background:linear-gradient(90deg,var(--teal),var(--amber2))}
+.attrDesc{font-size:10.5px; color:rgba(247,239,226,.6); line-height:1.35}
+.attrSrc{font-size:10px; color:rgba(255,206,122,.65); margin-top:3px}
+.attrPlus{width:34px; height:34px; border-radius:50%; border:none; background:var(--amber2); color:#241505; font-size:20px; font-weight:900; cursor:pointer; flex:none}
+.attrPlus:hover:not(:disabled){filter:brightness(1.1); transform:scale(1.06)}
+.attrPlus:disabled{background:rgba(255,255,255,.08); color:rgba(247,239,226,.3); cursor:not-allowed}
+.ghostBtn{border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); border-radius:999px; padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer}
+.ghostBtn:hover:not(:disabled){border-color:rgba(242,165,65,.5)}
+.ghostBtn:disabled{opacity:.4; cursor:not-allowed}
+.respecBtn{margin-top:4px}
+.statList{display:flex; flex-direction:column; gap:4px}
+.statRow{display:grid; grid-template-columns:24px 1fr auto; align-items:center; gap:2px 8px; padding:6px 8px; border-radius:10px; background:rgba(255,255,255,.025)}
+.statRow .stIcon{font-size:15px; text-align:center}
+.statRow .stName{font-size:12.5px; color:rgba(247,239,226,.85)}
+.statRow .stVal{font-size:13px; color:var(--cream); font-variant-numeric:tabular-nums}
+.statRow .stSrc{grid-column:2/4; display:flex; flex-wrap:wrap; gap:4px}
+.srcChip{font-size:9.5px; font-weight:800; border-radius:999px; padding:2px 7px; background:rgba(255,255,255,.07); color:rgba(247,239,226,.75)}
+.srcChip.src_pasmina{background:rgba(232,201,155,.16); color:#e8c99b}
+.srcChip.src_oprema{background:rgba(108,192,255,.15); color:#9fd3ff}
+.srcChip.src_vjestine{background:rgba(207,139,255,.15); color:#dcb3ff}
+.srcChip.src_osobine{background:rgba(255,206,122,.16); color:var(--amber2)}
+.srcChip.src_poslastice{background:rgba(255,138,101,.16); color:#ffb4a2}
+.flagList{display:flex; flex-wrap:wrap; gap:6px}
+.flagChip{font-size:11px; border:1px solid rgba(122,199,125,.4); color:#bfe6c0; border-radius:999px; padding:4px 9px; background:rgba(122,199,125,.08)}
+.flagNone{font-size:11.5px; color:rgba(247,239,226,.45)}
+.invStats{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:9px 11px; background:rgba(255,255,255,.025)}
+.invStats .isGrid{display:grid; grid-template-columns:1fr 1fr; gap:3px 12px; font-size:11.5px; color:rgba(247,239,226,.75)}
+.invStats .isGrid b{color:var(--cream); float:right; font-variant-numeric:tabular-nums}
+.invStats .isGrid b.up{color:var(--good)}
+.invStats .isAttrs{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px}
+.invStats .isAttrs span{font-size:10.5px; font-weight:800; border-radius:8px; padding:3px 7px; background:rgba(255,206,122,.1); color:var(--amber2)}
+.invStats .isMore{margin-top:8px; font-size:11px}
+@media (max-width:760px){ .charGrid{grid-template-columns:1fr} }
+.ptsDot{display:inline-block; margin-left:4px; background:var(--amber2); color:#241505; border-radius:999px; padding:0 6px; font-size:10px; font-weight:900; animation:ptsPulse 1.6s ease-in-out infinite}
+@keyframes ptsPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
+/* ---------------- gumbi u HUD-u, lobby alati, postavke ---------------- */
+.hudBtns{display:flex; gap:6px; pointer-events:auto}
+.hudBtn{
+  pointer-events:auto; width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:var(--panel);
+  color:var(--cream); font-size:17px; cursor:pointer; backdrop-filter:blur(8px)
+}
+.hudBtn:hover{border-color:rgba(242,165,65,.5)}
+#dogBadge{pointer-events:auto}
+.lobbyTools{position:fixed; top:12px; right:12px; z-index:30; display:flex; gap:8px}
+.lobbyTools .ghostBtn{background:rgba(24,20,16,.7)}
+.settingsBody{display:flex; flex-direction:column; gap:8px}
+.setRow{display:flex; align-items:center; gap:14px; justify-content:space-between; border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,.03)}
+.setRow > div:first-child{display:flex; flex-direction:column; min-width:0}
+.setRow b{font-size:13.5px}
+.setRow small{font-size:11px; color:rgba(247,239,226,.55); line-height:1.35; margin-top:2px}
+.seg{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; flex:none}
+.seg button{border:0; background:transparent; color:rgba(247,239,226,.75); font-size:12px; font-weight:700; padding:7px 11px; cursor:pointer}
+.seg button.on{background:var(--amber2); color:#241505}
+.padState{font-size:11px; font-weight:800; border-radius:999px; padding:4px 10px; background:rgba(255,255,255,.07); color:rgba(247,239,226,.6)}
+.padState.on{background:rgba(122,199,125,.18); color:var(--good)}
+.padMap{display:flex; flex-wrap:wrap; gap:5px; padding:0 4px}
+.padMap span{font-size:10.5px; border-radius:8px; padding:3px 8px; background:rgba(255,255,255,.05); color:rgba(247,239,226,.7)}
+
+/* ---------------- dodirne kontrole (mobitel, tablet) ---------------- */
+#touchUI{position:fixed; inset:0; z-index:25; pointer-events:none; user-select:none; -webkit-user-select:none}
+#touchUI.hidden{display:none}
+#touchUI button{-webkit-tap-highlight-color:transparent; touch-action:none}
+.tStickZone{position:absolute; left:0; bottom:0; width:42vw; height:58vh; pointer-events:auto; touch-action:none}
+.tStick{position:absolute; left:28px; bottom:28px; width:104px; height:104px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.22); opacity:.55; transition:opacity .15s}
+.tStickZone .tStick:not(.on){left:28px !important; top:auto !important; bottom:28px}
+.tStick.on{opacity:.95}
+.tKnob{position:absolute; left:50%; top:50%; width:48px; height:48px; margin:-24px 0 0 -24px; border-radius:50%; background:rgba(255,206,122,.85); box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.tBtns{position:absolute; right:18px; bottom:22px; width:210px; height:210px; pointer-events:none}
+.tBtn{
+  position:absolute; pointer-events:auto; border-radius:50%; border:2px solid rgba(255,255,255,.25); background:rgba(24,20,16,.62);
+  color:var(--cream); font-size:20px; font-weight:900; display:flex; flex-direction:column; align-items:center; justify-content:center; backdrop-filter:blur(6px)
+}
+.tBtn small{font-size:9px; font-weight:700; opacity:.75; margin-top:1px}
+.tBtn.down,.tBtn.on{background:rgba(242,165,65,.75); color:#241505}
+.tJump{width:84px; height:84px; right:0; bottom:0; font-size:28px}
+.tAct{width:66px; height:66px; right:96px; bottom:4px}
+.tSniff{width:58px; height:58px; right:8px; bottom:98px}
+.tBark{width:54px; height:54px; right:84px; bottom:84px}
+.tRun{width:50px; height:50px; right:150px; bottom:86px; font-size:17px}
+.tMenu{position:absolute; top:calc(env(safe-area-inset-top) + 6px); right:calc(env(safe-area-inset-right) + 8px); display:flex; gap:5px; pointer-events:auto}
+.tMenu button{width:38px; height:38px; border-radius:11px; border:1px solid var(--line); background:rgba(24,20,16,.72); font-size:17px; color:var(--cream); padding:0}
+body.touchMode #helpHint{display:none}
+body.touchMode #minimapWrap{bottom:auto; top:54px; right:10px; width:112px}
+body.touchMode #currency .coin:nth-child(2), body.touchMode #currency .coin:nth-child(3){display:none}
+body.touchMode #topbar{right:310px}
+body.touchMode #minimap{width:112px; height:112px}
+body.touchMode #zoneLabel{font-size:9.5px}
+body.touchMode #toasts{top:52px; right:auto; left:50%; transform:translateX(-50%); align-items:center}
+body.touchMode #toasts .toast:nth-child(n+3){display:none}
+body.touchMode .toast{min-width:170px; max-width:240px; padding:6px 10px}
+body.touchMode .toast span{font-size:10.5px}
+body.touchMode #chatWrap{left:50%; bottom:8px; transform:translateX(-50%); width:min(320px,34vw)}
+body.touchMode #chatLog{max-height:52px; font-size:11px; opacity:.85}
+body.touchMode #interactPrompt{bottom:30%}
+body.touchMode #onlinePanel{display:none}
+body.touchMode .hudBtns{display:none}
+@media (max-height:520px){
+  #topbar{top:6px; left:8px; right:8px; gap:6px}
+  #dogBadge{min-width:0; padding:5px 10px 5px 5px; gap:7px}
+  #dogBadgeIcon{width:30px; height:30px; font-size:17px}
+  #dogBadgeName{font-size:12px}
+  #dogBadgeBreed{display:none}
+  #levelPill{font-size:9.5px; padding:3px 7px}
+  .coin{padding:5px 8px; font-size:11px}
+  #questTracker{top:52px; width:210px; padding:8px 10px}
+  #trackerBody{font-size:11px; max-height:30vh; overflow:auto}
+  .toast{min-width:180px; max-width:260px; padding:7px 10px}
+  .modal{padding:8px}
+  .modalCard{max-height:94vh; padding:14px 16px}
+  .tBtns{transform:scale(.86); transform-origin:bottom right}
+}
+@media (max-width:700px){
+  #currency .coin:nth-child(2), #currency .coin:nth-child(3){display:none}
+  #questTracker{width:min(230px,46vw)}
+  .setRow{flex-direction:column; align-items:flex-start}
+}
+
+/* ---------- prijava buga / ideje (v1.5) ---------- */
+.reportCard{max-width:640px}
+#reportModal{z-index:70}
+.reportBody{display:flex; flex-direction:column; gap:8px; padding:4px 2px 2px}
+.repKinds{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px}
+.repKinds button{display:flex; align-items:center; gap:6px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); border-radius:12px; padding:8px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer}
+.repKinds button span{font-size:16px}
+.repKinds button.on{background:linear-gradient(135deg,var(--amber2),var(--amber)); color:#241505; border-color:transparent}
+.repLbl{font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.7; margin-top:4px}
+.reportBody input:not([type=checkbox]),.reportBody textarea{width:100%; box-sizing:border-box; background:rgba(0,0,0,.28); border:1px solid var(--line); border-radius:10px; color:var(--cream); font:inherit; font-size:14px; padding:10px 12px; resize:vertical}
+.reportBody textarea{min-height:120px}
+.reportBody input:focus,.reportBody textarea:focus{outline:2px solid var(--amber); outline-offset:0}
+.repHp{position:absolute !important; left:-9999px; width:1px !important; height:1px; opacity:0}
+.repChk{display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer}
+.repChk small{opacity:.6}
+.repCtxBox{font-size:12px; opacity:.8}
+.repCtxBox summary{cursor:pointer}
+.repCtxBox pre{white-space:pre-wrap; margin:6px 0 0; padding:8px 10px; background:rgba(0,0,0,.25); border-radius:8px; font-size:11.5px}
+.repNote{font-size:12px; line-height:1.45; padding:8px 10px; border-radius:10px; background:rgba(242,178,50,.1); border:1px solid rgba(242,178,50,.25)}
+.repMsg{min-height:18px; font-size:13px}
+.repMsg.bad{color:#ff9d8a}
+.repMsg.ok{color:#bfe3a5}
+.repBtns{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+.repSendBtn{border:0; border-radius:999px; padding:10px 22px; font:inherit; font-size:14px; font-weight:800; cursor:pointer; background:linear-gradient(135deg,var(--amber2),var(--amber)); color:#241505}
+.repSendBtn:disabled{opacity:.6; cursor:wait}
+.repBtns .ghostBtn{text-decoration:none}
+.repAll{font-size:12px; color:var(--cream); opacity:.7; margin-left:auto}
+.repDone{text-align:center; padding:14px 6px}
+.repDone .repBig{font-size:46px}
+.repDone a{color:var(--amber2); font-weight:700}
+
+/* izazovi s medaljama: štoperica ispod gornje trake (ne zaklanja obruče) */
+#chTimer{
+  position:absolute; top:62px; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:12px; white-space:nowrap;
+  background:rgba(18,15,12,.86); border:1px solid rgba(242,165,65,.5); border-radius:14px;
+  padding:5px 16px; box-shadow:var(--shadow); pointer-events:none;
+}
+#chTimer b{font-size:13px; color:var(--amber2); letter-spacing:.3px}
+#chTimer span{font-size:13px; color:var(--cream)}
+#chTimer small{font-size:12px; color:rgba(247,239,226,.75); letter-spacing:.5px}
+#chTimer .chTime{font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; min-width:78px; text-align:center}
+#chTimer .chTime.gold{color:#ffc83d}
+#chTimer .chTime.silver{color:#e3e8ee}
+#chTimer .chTime.bronze{color:#e09a5a}
+#chTimer .chTime.late{color:#ff7a6b}
+@media (max-width:760px){
+  #chTimer{gap:8px; padding:4px 10px}
+  #chTimer b, #chTimer small{display:none}
+}
+
+/* v1.6: na računalu chat ide iznad trake s tipkama da se ne preklapaju */
+@media (min-width:981px){
+  body:not(.touchMode) #chatWrap{bottom:66px}
+}
+/* v1.6: svih pet pasa stane u prvi ekran na računalu */
+@media (min-width:1100px){
+  .dogGrid{grid-template-columns:repeat(3,1fr); gap:8px}
+  .dogCard{padding:10px}
+  .dogAvatar.portrait{height:80px}
+  .dogName{font-size:15px; flex-wrap:wrap; gap:0 6px}
+}

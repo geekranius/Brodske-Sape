@@ -2,7 +2,14 @@
 <html lang="hr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1712" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Brodske šape" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <title>Brodske šape — MMO avantura Slavonskog Broda, Polja i Ramarina</title>
 <link rel="icon" href="favicon.svg" />
 <link rel="stylesheet" href="css/style.css" />
@@ -68,7 +75,8 @@
     <span><b>B</b> laj</span>
     <span><b>I</b> torba</span>
     <span><b>K</b> skillovi</span>
-    <span><b>T</b> karta</span>
+    <span><b>C</b> lik psa</span>
+    <span><b>M</b> karta</span>
     <span><b>R</b> prati quest</span>
     <span><b>Q</b> questovi</span>
     <span><b>Tab</b> postignuća</span>
@@ -85,12 +93,12 @@
     <div class="hero">
       <div class="pawBig">🐾</div>
       <h1>BRODSKE <span>ŠAPE</span></h1>
-      <p class="tagline">Otvoreni svijet Slavonskog Broda, Polja i Ranča Ramarin. Ti si pas. Istraži Korzo, Tvrđavu, Savu, polojske igre, konje i travnatu pistu 08/26.</p>
+      <p class="tagline">Otvoreni svijet Slavonskog Broda, Polja, Ranča Ramarin i Brodskog vinogorja. Ti si pas. Istraži Korzo, Tvrđavu, Savu, polojske igre, konje, pistu 08/26 i vinograde.</p>
 
       <div class="heroFacts">
-        <div><b>25</b><span>questova</span></div>
-        <div><b>25</b><span>postignuća</span></div>
-        <div><b>3</b><span>svijeta</span></div>
+        <div><b id="statQuests">30</b><span>questova</span></div>
+        <div><b id="statAch">28</b><span>postignuća</span></div>
+        <div><b>4</b><span>svijeta</span></div>
         <div><b>∞</b><span>njuškanja</span></div>
       </div>
 
@@ -99,7 +107,7 @@
         <div class="howRow"><b>1.</b> Upiši ime i odaberi psa — svaki pas može imati samo jednog igrača.</div>
         <div class="howRow"><b>2.</b> Novi igrači kreću s Trga pobjede; povratnici nastavljaju točno gdje su stali.</div>
         <div class="howRow"><b>3.</b> Priđi liku, pritisni <b>E</b>, prihvati quest i istraži grad.</div>
-        <div class="howRow"><b>4.</b> Podijeli link iz lokalne mreže prijateljima — igrate zajedno.</div>
+        <div class="howRow"><b>4.</b> Pokreni svoj server i pošalji prijateljima kod sobe (ili link iz lokalne mreže) — igrate zajedno.</div>
       </div>
     </div>
 
@@ -110,6 +118,46 @@
           <p class="muted">Odaberi svog psa. Izbor je zaključan dok si u igri.</p>
         </div>
         <div id="serverBadge" class="serverBadge">povezivanje…</div>
+      </div>
+
+      <!-- server u pregledniku / spajanje kodom sobe (kad igra nije pokrenuta preko Node servera) -->
+      <div id="playPanel" class="playPanel hidden">
+        <div class="playTabs">
+          <button id="tabHost" class="playTab sel" type="button">🏠 Moj server</button>
+          <button id="tabJoin" class="playTab" type="button">🔗 Kod prijatelja</button>
+        </div>
+        <div id="paneHost" class="playPane">
+          <div id="hostSetup">
+            <label class="nameLabel" for="worldSelect">Svijet (sprema se na ovom računalu)</label>
+            <div class="playRow">
+              <select id="worldSelect"></select>
+              <button id="worldNew" class="miniBtn" type="button" title="Novi svijet">➕</button>
+            </div>
+            <div class="playRow">
+              <button id="hostStart" class="miniBtn main" type="button">▶ Pokreni server</button>
+              <button id="worldExport" class="miniBtn" type="button" title="Spremi svijet u datoteku">💾 Izvezi</button>
+              <button id="worldImport" class="miniBtn" type="button" title="Učitaj svijet iz datoteke">📂 Uvezi</button>
+              <button id="worldDrive" class="miniBtn hidden" type="button" title="Google Drive">☁️ Drive</button>
+              <input id="worldFile" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+          <div id="hostRunning" class="hostRunning hidden">
+            <div>Server radi · kod sobe <b id="roomCode" class="roomCode">------</b></div>
+            <div class="playRow">
+              <button id="roomCopy" class="miniBtn" type="button">📋 Kopiraj link za prijatelje</button>
+              <button id="hostStop" class="miniBtn" type="button">⏹ Ugasi</button>
+            </div>
+            <div id="hostStatus" class="tiny">Prijatelji se mogu spojiti dok je ova kartica otvorena.</div>
+          </div>
+        </div>
+        <div id="paneJoin" class="playPane hidden">
+          <label class="nameLabel" for="roomInput">Kod sobe od prijatelja</label>
+          <div class="playRow">
+            <input id="roomInput" maxlength="7" placeholder="npr. K7M2QX" autocomplete="off" />
+            <button id="roomJoin" class="miniBtn main" type="button">Spoji se</button>
+          </div>
+        </div>
+        <div id="playMsg" class="tiny"></div>
       </div>
 
       <label class="nameLabel" for="playerName">Tvoje ime</label>
@@ -128,6 +176,7 @@
       <div class="lobbyFoot">
         <div id="lanInfo">Server traži mrežu…</div>
         <div class="tiny">Igra se sprema po psu — kad se vratiš, nastavljaš gdje si stao.</div>
+        <button id="zajednicaOpen" class="linkBtn hidden" type="button">📬 Zajednica Brodskih šapa: novosti, nagrade i bonovi</button>
       </div>
     </div>
   </div>
@@ -151,6 +200,22 @@
 </div>
 
 <!-- ======================= MODALI ======================= -->
+<div id="driveModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>☁️ Google Drive</h2><button class="closeBtn" data-close="driveModal">✕</button></div>
+    <p class="muted">Svijet se može spremati na <b>tvoj</b> Google Drive. Tako ga možeš pokrenuti na bilo kojem računalu. Igra vidi samo datoteke koje je sama napravila.</p>
+    <div id="driveBody"></div>
+    <div id="driveMsg" class="tiny"></div>
+  </div>
+</div>
+
+<div id="zajednicaModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>📬 Zajednica Brodskih šapa</h2><button class="closeBtn" data-close="zajednicaModal">✕</button></div>
+    <div id="zajednicaBody"></div>
+  </div>
+</div>
+
 <div id="questModal" class="modal hidden">
   <div class="modalCard">
     <div class="modalHead"><h2>📜 Questovi</h2><button class="closeBtn" data-close="questModal">✕</button></div>
@@ -173,24 +238,36 @@
       <div><b>W A S D</b><span>kretanje</span></div>
       <div><b>Miš</b><span>kamera</span></div>
       <div><b>Shift</b><span>sprint</span></div>
-      <div><b>Space</b><span>skok</span></div>
-      <div><b>E</b><span>razgovor / pretraži</span></div>
-      <div><b>F</b><span>njuškaj — pokaži trag</span></div>
+      <div><b>Space</b><span>skok — preskoči ogradu (dvaput u zraku uz vještinu Akrobat)</span></div>
+      <div><b>E</b><span>razgovor / pretraži / kopaj / jaši</span></div>
+      <div><b>F</b><span>njuškaj — trag, skriveno blago i izgubljene stvari</span></div>
       <div><b>B</b><span>laj (plaši sjene)</span></div>
       <div><b>I</b><span>torba i oprema</span></div>
       <div><b>K</b><span>skill stablo</span></div>
-      <div><b>Q</b><span>questovi</span></div>
+      <div><b>C</b><span>lik psa: osobine i statsi</span></div>
+      <div><b>Q</b><span>dnevnik: priča, dnevni zadaci, questovi</span></div>
+      <div><b>1–5</b><span>emocije: sjedni, lezi, daj šapu, zavijaj, prevrni se</span></div>
+      <div><b>L</b><span>pozovi ili pošalji na odmor ljubimca</span></div>
       <div><b>Tab</b><span>postignuća</span></div>
       <div><b>T</b><span>karta i brzo putovanje</span></div>
       <div><b>R</b><span>odaberi quest koji pratiš</span></div>
       <div><b>P</b><span>poveži sa Šapa po šapa</span></div>
-      <div><b>1–4</b><span>odgovor u razgovoru</span></div>
+      <div><b>1–9</b><span>odgovor u razgovoru</span></div>
+      <div><b>M</b><span>velika karta (T: brzo putovanje)</span></div>
+      <div><b>U</b><span>zvuk uključi / isključi</span></div>
+      <div><b>O</b><span>postavke: cijeli zaslon, grafika, kontrole</span></div>
+      <div><b>🏅</b><span>izazovi: uđi u startni krug i pritisni E (Ana na livadi)</span></div>
+      <div><b>🐞</b><span>bug ili ideja: O → „Pošalji” (ide na GitHub)</span></div>
+      <div><b>🎮</b><span>kontroler: palice, A skok, X radnja, Y njuh, B laj</span></div>
       <div><b>Enter</b><span>chat s igračima</span></div>
       <div><b>Esc</b><span>oslobodi miš</span></div>
       <div><b>H</b><span>pomoć</span></div>
     </div>
+    <div class="helpNote"><b>Glavna priča „Put kući”</b>: Vesna iz azila na Livadi traži izgubljeno štene Mrvicu. Priča te vodi kroz Brod, Poloj i Ranč Ramarin — likovi s plavim <b>!</b> imaju novo poglavlje. Traktorist Đuro kod Tvrđave vozi u <b>Brodsko vinogorje</b>: vinograd, kokošinjac, šuma s tartufima i vidikovac.</div>
+    <div class="helpNote"><b>Blago u zemlji</b>: humci svježe zemlje skrivaju blago. Pritisni <b>F</b> da ih nanjušiš, pa <b>E</b> da kopaš. Iskopane stvari slažu se u <b>zbirke</b> (torba, I) koje daju privjeske. Svaki dan ljudi negdje izgube 3 stvari — nanjuši ih, odnesi vlasniku (oznaka <b>?</b>) i dobij nagradu. Rupe se pune same nakon nekoliko minuta.</div>
     <div class="helpNote">Trag: klikni quest u kutiji „Tvoj put” (ili pritisni <b>R</b>) da ga pratiš. <b>F</b> tada pokazuje put baš do sljedećeg cilja tog questa, a zlatna zvijezda na minimapi označava cilj.</div>
-    <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale i cipelice daju trajne moći — poslastice daju privremene (5–30 min). Skill bodove dobivaš razinama i treningom.</div>
+    <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale, cipelice i privjesak daju trajne moći — boja imena kaže koliko je stvar rijetka (obična, rijetka, epska, legendarna). Poslastice daju privremene moći (5–30 min). Skill bodove dobivaš razinama, treningom i questovima; stablo ima 5 razina.</div>
+    <div class="helpNote">Ograde: niske ograde i živice preskačeš skokom, a u svaki tor, vrt i kokošinjac vode vrata. Na Ranču Ramarin igraj <b>pas-golf</b> — gurni lopticu njuškom u rupu.</div>
   </div>
 </div>
 
@@ -206,6 +283,7 @@
       <div class="invCol">
         <div class="panelTitle">Na psu</div>
         <div id="equipSlots" class="equipSlots"></div>
+        <div id="invStats" class="invStats"></div>
       </div>
       <div class="invCol">
         <div class="panelTitle">U torbici</div>
@@ -213,7 +291,27 @@
         <div id="invHint" class="invHint">Klikni opremu za nošenje, poslasticu za jelo.</div>
       </div>
     </div>
+    <div id="collections" class="collections"></div>
     <div class="modalFoot">Oprema daje trajne moći. Poslastice traju 5–30 minuta i možeš ih spremiti za kasnije.</div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>⚙️ Postavke</h2><button class="closeBtn" data-close="settingsModal">✕</button></div>
+    <div id="settingsBody" class="settingsBody"></div>
+  </div>
+</div>
+
+<div id="charModal" class="modal hidden">
+  <div class="modalCard wideCard">
+    <div class="modalHead">
+      <h2>🐕 Lik psa</h2>
+      <div class="skillPts">Bodovi osobina: <b id="attrPoints">0</b></div>
+      <button class="closeBtn" data-close="charModal">✕</button>
+    </div>
+    <div id="charBody" class="charBody"></div>
+    <div class="modalFoot">Svaka nova razina daje 2 boda osobina. Osobine povećavaju statse i otključavaju teže izazove: teške sanduke, visoke skokove, duga plivanja i pametne odgovore.</div>
   </div>
 </div>
 

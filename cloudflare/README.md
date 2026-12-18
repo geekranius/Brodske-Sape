@@ -1,0 +1,132 @@
+# Brodske šape na Cloudflareu (besplatno)
+
+Ovdje je sve što treba da igra radi s interneta, **bez plaćanja i bez licenci**:
+
+| Dio | Gdje radi | Cijena |
+|---|---|---|
+| Igra (HTML, JS, Three.js) | Cloudflare Workers, statične datoteke iz `../public` | besplatno, bez ograničenja prometa |
+| Server igre | **u pregledniku igrača** koji klikne „🏠 Moj server” | besplatno |
+| Spajanje prijatelja (kod sobe) | Durable Object `Soba` u ovom Workeru (samo upoznavanje, igra ide izravno između preglednika preko WebRTC-a) | besplatna razina: 100.000 zahtjeva dnevno |
+| Spremanje svijeta | preglednik (IndexedDB) + izvoz u datoteku + po želji igračev Google Drive | besplatno |
+| Baza zajednice (mailovi, napredak) | Cloudflare D1 u EU | besplatna razina: 5 GB |
+| Slanje mailova | Google Apps Script s tvog Gmaila | besplatno, do 100 mailova dnevno |
+| TURN relej za stroge mreže (po želji) | Cloudflare Realtime TURN | ima besplatnu kvotu |
+
+> Zašto Workers, a ne Pages? Cloudflare danas preporučuje Workers sa statičnim datotekama umjesto Pagesa. Hosting je jednako besplatan, a Durable Object i D1 žive u istom projektu, pa je sve na jednoj adresi.
+> Ako ipak želiš Pages: objavi mapu `public` na Pages, ovaj Worker objavi posebno i u `public/js/config.js` upiši njegovu adresu u `cloudUrl`.
+
+Node server (`start.bat`, `server.mjs`) i dalje radi kao prije, za LAN i stalni server. Obje verzije dijele istu jezgru igre (`public/js/hostcore.js`).
+
+---
+
+## 1. Jednom: Cloudflare račun i alati
+
+1. Napravi besplatni račun na <https://dash.cloudflare.com/sign-up>.
+2. Instaliraj Node.js 18+ (već ga imaš za `start.bat`).
+3. U ovoj mapi (`cloudflare`):
+
+```powershell
+npm install
+npx wrangler login
+```
+
+## 2. Baza zajednice (D1, u EU)
+
+```powershell
+npx wrangler d1 create brodske-sape --jurisdiction eu
+```
+
+Wrangler ispiše `database_id`. Upiši ga u `wrangler.jsonc` umjesto `00000000-...`. Zatim napravi tablicu:
+
+```powershell
+npm run baza
+```
+
+## 3. Tajne
+
+Svaka naredba pita za vrijednost. Za `TAJNA`, `ADMIN_KLJUC` i `APPS_SCRIPT_KLJUC` upiši duge nasumične nizove (npr. iz upravitelja lozinki). Zapiši `ADMIN_KLJUC` i `APPS_SCRIPT_KLJUC`, trebat će u koraku 5.
+
+```powershell
+npx wrangler secret put TAJNA
+npx wrangler secret put ADMIN_KLJUC
+npx wrangler secret put APPS_SCRIPT_KLJUC
+```
+
+`APPS_SCRIPT_URL` dodaješ u koraku 5.
+
+## 4. Objava
+
+```powershell
+npm run deploy
+```
+
+Dobiješ adresu, npr. `https://brodske-sape.geekranius.workers.dev`. To je igra. Svatko je može otvoriti i:
+
+- kliknuti **🏠 Moj server → ▶ Pokreni server**, pa poslati prijateljima link ili 6-znamenkasti **kod sobe**,
+- ili upisati prijateljev kod u **🔗 Kod prijatelja**.
+
+Server radi dok je hostu kartica otvorena. Svijet ostaje spremljen i sljedeći put se pokreće s **istim kodom sobe**.
+
+> **Objavljeno 18.12.2026:** <https://brodske-sape.paw-to-paw.com> (D1 `brodske-sape` u EU, tajne TAJNA, ADMIN_KLJUC i APPS_SCRIPT_KLJUC postavljene). Ta objava koristi `npm run deploy:ugradeno` (`wrangler.ugradeno.jsonc`): datoteke igre su ugrađene u sam Worker jer upload Static Assets iz Claudeove sesije ne prolazi. S tvog računala radi i obični `npm run deploy`; oba koriste istu bazu i isto ime Workera.
+
+**Automatska objava iz GitHuba (po želji):** Cloudflare dashboard → Workers & Pages → brodske-sape → Settings → Builds → poveži repo `geekranius/brodske-sape`, Root directory `cloudflare`, Deploy command `npx wrangler deploy`. Svaki push na `main` tada objavi novu verziju.
+
+## 5. Mailovi za potvrdu i popis igrača (Google Apps Script, besplatno)
+
+Mailove šalje tvoj Google račun (npr. geekranius), pa nije potrebna nikakva plaćena usluga ni vlastita domena.
+
+1. Na Google Driveu (geekranius) napravi novu Google tablicu, npr. „Brodske šape: igrači”.
+2. U tablici: **Extensions → Apps Script**. Obriši sve i zalijepi sadržaj datoteke `apps-script/Kod.gs`. Spremi.
+3. **Project Settings → Script properties**, dodaj:
+   - `KLJUC` = isti niz kao `APPS_SCRIPT_KLJUC`
+   - `WORKER_URL` = adresa iz koraka 4
+   - `ADMIN_KLJUC` = isti niz kao `ADMIN_KLJUC`
+4. **Deploy → New deployment → Web app**. *Execute as:* Me, *Who has access:* Anyone. Odobri dozvole (Gmail i vanjski zahtjevi). Kopiraj **Web app URL**.
+5. U mapi `cloudflare`:
+
+```powershell
+npx wrangler secret put APPS_SCRIPT_URL
+```
+
+Zalijepi Web app URL. Prijava u igri sada šalje mail za potvrdu.
+
+**Popis igrača:** u Apps Scriptu pokreni `osvjeziPopis`. List „Igrači” dobije sve potvrđene igrače s napretkom i osobnim linkom za odjavu. Za dnevno osvježavanje: **Triggers → Add trigger → osvjeziPopis → Time-driven → Day timer**.
+
+**Obavijest svima:** napravi list „Obavijest”, u **A1** upiši naslov, u **A2** tekst (može HTML, `{ime}` i `{pas}` se zamijene). Pokreni `posaljiObavijest`. Link za odjavu se doda sam. Gmail dopušta oko 100 mailova dnevno; ako ih ima više, pokreni ponovno sutra i nastavit će gdje je stao.
+
+Popis se može preuzeti i izravno: `https://<adresa>/api/admin/igraci.csv` uz zaglavlje `Authorization: Bearer <ADMIN_KLJUC>`.
+
+> Umjesto Apps Scripta možeš koristiti Resend (besplatna razina, traži vlastitu domenu): `npx wrangler secret put RESEND_API_KEY` i u `wrangler.jsonc` postavi `MAIL_OD`.
+
+## 6. Google Drive za igrače (po želji)
+
+Da igrači mogu spremati svijet na svoj Drive, treba besplatni Google OAuth Client ID:
+
+1. <https://console.cloud.google.com> → novi projekt „Brodske šape”.
+2. **APIs & Services → Library → Google Drive API → Enable**.
+3. **OAuth consent screen**: External, ime aplikacije „Brodske šape”, tvoj mail. Scope: samo `.../auth/drive.file`. Zatim **Publish app** (za `drive.file` Google ne traži dodatnu provjeru).
+4. **Credentials → Create credentials → OAuth client ID → Web application**. *Authorized JavaScript origins:* adresa igre iz koraka 4.
+5. Client ID upiši u `wrangler.jsonc` → `vars.GOOGLE_CLIENT_ID` i ponovno `npm run deploy`.
+
+U lobbyju se pojavi gumb **☁️ Drive**.
+
+## 7. TURN za stroge mreže (po želji)
+
+Većina kućnih i mobilnih mreža spaja se izravno. Ako se nekome veza ne uspostavi (neke škole i firme), uključi Cloudflare TURN:
+
+Cloudflare dashboard → Realtime → TURN Server → Create. Zatim:
+
+```powershell
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+```
+
+## Lokalno testiranje
+
+```powershell
+copy .dev.vars.example .dev.vars
+npm run baza:lokalno
+npm run dev
+```
+
+Otvori <http://localhost:8787>. S `DEV=1` odgovor na prijavu sadrži link za potvrdu (mail se lokalno ne šalje), a ispisuje se i u konzoli preglednika.

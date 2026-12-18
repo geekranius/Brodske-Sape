@@ -3,17 +3,30 @@ import * as THREE from 'three';
 import {
   DOG_BY_ID, NPC_BY_ID, ALL_NPCS, ALL_QUESTS, QUEST_BY_ID, ACHIEVEMENTS, ZONES, POLOJ_ZONES, RAMARIN_ZONES,
   BONES, POLOJ_BONES, RAMARIN_BONES, LEVELS, SPAWN, POLOJ_SPAWN, RAMARIN_SPAWN,
-  ITEMS, EQUIP_SLOTS, TREATS, SKILLS, BAG, TRAINING, SHOP, CHESTS, RAMARIN_CHESTS, TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS,
+  ITEMS, EQUIP_SLOTS, TREATS, SKILLS, BAG, TRAINING, SHOP, ATTRS, ATTR_BY_ID, ATTR_RULES, CHESTS, RAMARIN_CHESTS, TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS,
   RAMARIN_HORSES, RAMARIN_GOATS, RAMARIN_GOAT_PEN, SPORTS, SPORTS_FIELD, TRAVEL,
-  FAST_TRAVEL, REGION_INFO,
+  FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, EMOTES, MRVICA_DOG, BUNDAS_DOG,
+  VINOGORJE_ZONES, VINOGORJE_BONES, VINOGORJE_SPAWN, VINOGORJE_CHICKENS, VINOGORJE_PEN,
+  KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
   createSpotMarker, createBeacon, createShadow,
   updateDogEquipment, createChest, createTreat, createHoop,
-  createGoat, createBiker, createDuck, createHorse,
+  createGoat, createBiker, createDuck, createHorse, createPawTrail, createRaceFlag, createChicken, createBirdFlock,
 } from './models.js';
 import { Effects } from './effects.js';
+import { STEP_UP } from './physics.js';
+import { shareMaterials } from './optimize.js';
+import { GolfGame } from './golf.js';
+import { Exploration } from './explore.js';
+import { Flock } from './flock.js';
+import { Ambient } from './ambient.js';
+import { Dungeon } from './dungeon.js';
+import { Challenges } from './challenges.js';
+import { NavGrid, samplePath } from './pathfind.js';
+import { Maze } from './maze.js';
+import { WATER_TIME } from './water.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -22,8 +35,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint' };
 const FAST_TRAVEL_COOLDOWN = 4;
 
 function defaultProgress() {
@@ -41,6 +56,8 @@ function defaultProgress() {
     buffs: [],
     skills: {},
     skillPoints: 0,
+    attrPoints: 0,
+    attrs: {},
     flags: {},
     chests: [],
     pickedTreats: [],
@@ -49,7 +66,123 @@ function defaultProgress() {
     sportCooldowns: {},
     lastPos: null,
     selectedQuest: null,
+    daily: null,
+    petOff: false,
+    digs: {},
+    collections: {},
+    collectionsDone: [],
+    lost: null,
   };
+}
+
+// Questovi po liku koji ih daje: glavna priča prva (ALL_QUESTS počinje pričom), zatim redom.
+const QUESTS_BY_GIVER = {};
+for (const q of ALL_QUESTS) (QUESTS_BY_GIVER[q.giver] = QUESTS_BY_GIVER[q.giver] || []).push(q);
+
+// Lik s kojim se razgovara u koraku (ili null).
+function stepNpcId(q, step) {
+  if (!step) return null;
+  if (step.type === 'talk') return step.npc || q.giver;
+  if (step.type === 'riddle' || step.type === 'memory' || step.type === 'sports') return q.giver;
+  return null;
+}
+
+// Regija u kojoj se odvija korak — priča prelazi iz Broda u Poloj i Ramarin i natrag.
+export function stepRegion(q, step) {
+  if (!step) return q.region || 'brod';
+  if (step.region) return step.region;
+  // „raspitaj se kod više likova”: regija tih likova (priča se vraća u Brod)
+  if (step.type === 'talkMany' && Array.isArray(step.targets) && typeof step.targets[0] === 'string') {
+    const t = NPC_BY_ID[step.targets[0]];
+    if (t) return t.region || 'brod';
+  }
+  const n = NPC_BY_ID[stepNpcId(q, step)];
+  if (n) return n.region || 'brod';
+  return q.region || 'brod';
+}
+
+const DAILY_BY_ID = Object.fromEntries(DAILY_TASKS.map((d) => [d.id, d]));
+const EMOTE_IDS = EMOTES.map((e) => e.id);
+
+function localDay(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Isti dan = isti zadaci za sve igrače (jednostavni hash datuma).
+function pickDaily(day) {
+  let h = 2166136261;
+  for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const pool = DAILY_TASKS.map((d) => d.id);
+  const out = [];
+  while (out.length < DAILY.count && pool.length) {
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    out.push(pool.splice(h % pool.length, 1)[0]);
+  }
+  return out;
+}
+
+// Pas koji prati igrača (štene Mrvica): lokalno ili kod drugih igrača.
+class Follower {
+  constructor(scene, def, opts = {}) {
+    this.mesh = createDog(def, opts);
+    this.mesh.visible = false;
+    scene.add(this.mesh);
+    this.ry = 0;
+    this.moving = false;
+    this.running = false;
+  }
+  place(x, z, y = 0) {
+    this.mesh.position.set(x, y, z);
+  }
+  // ide točno na zadano mjesto (pomoćni pas u co-op izazovima)
+  moveTo(dt, tx, tz, world, faceRy = null) {
+    const m = this.mesh.position;
+    const d = Math.hypot(tx - m.x, tz - m.z);
+    if (d > 45) m.set(tx, world.groundHeight(tx, tz), tz);
+    // vlasnik je zamišljen točno na cilju, bez pomaka u stranu
+    const ry = faceRy ?? this.ry;
+    this.update(dt, { x: tx + Math.sin(ry + 0.55) * 1.5, y: m.y, z: tz + Math.cos(ry + 0.55) * 1.5 }, world, ry);
+  }
+  update(dt, owner, world, ownerRy, pose = null) {
+    const m = this.mesh.position;
+    // cilj: malo iza i sa strane vlasnika
+    const tx = owner.x - Math.sin(ownerRy + 0.55) * 1.5;
+    const tz = owner.z - Math.cos(ownerRy + 0.55) * 1.5;
+    const dx = tx - m.x;
+    const dz = tz - m.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 22) {
+      m.set(tx, owner.y, tz);
+      return;
+    }
+    this.moving = d > 0.35;
+    this.running = d > 3;
+    if (this.moving) {
+      const sp = Math.min(d * 3.2, this.running ? 9.5 : 4.2) * dt;
+      const nx = m.x + (dx / d) * sp;
+      const nz = m.z + (dz / d) * sp;
+      if (!world.isBlocked(nx, nz, 0.25, m.y)) {
+        m.x = nx;
+        m.z = nz;
+      } else if (!world.isBlocked(nx, m.z, 0.25, m.y)) m.x = nx;
+      else if (!world.isBlocked(m.x, nz, 0.25, m.y)) m.z = nz;
+      this.ry = lerpAngle(this.ry, Math.atan2(dx, dz), dt * 10);
+    } else {
+      this.ry = lerpAngle(this.ry, ownerRy, dt * 3);
+    }
+    const ground = Math.max(world.groundHeight(m.x, m.z), world.supportAt ? world.supportAt(m.x, m.z, 0.25, m.y + 0.35) : -Infinity);
+    const swim = world.isWater(m.x, m.z) && ground <= 0.2;
+    const size = (this.mesh.userData.size || 1) * this.mesh.scale.x;
+    const surf = swim ? (world.waterSurfaceAt ? world.waterSurfaceAt(m.x, m.z) : -0.5) : 0;
+    m.y += ((swim ? surf - 0.5 * size : ground) - m.y) * Math.min(1, dt * (swim ? 5 : 12));
+    this.mesh.rotation.y = this.ry;
+    this.mesh.userData.update(dt, { moving: this.moving, running: this.running && !swim, swimming: swim, pose: this.moving ? null : pose, wag: 1.4 });
+  }
+}
+
+// „spreman” / „spremna” prema spolu psa
+function spreman(dogId) {
+  return DOG_BY_ID[dogId]?.sex === 'ženka' ? 'spremna' : 'spreman';
 }
 
 function lerpAngle(a, b, t) {
@@ -66,6 +199,7 @@ export class Game {
     this.canvas = canvas;
     this.world = world;
     this.ui = ui;
+    ui.dogFem = DOG_BY_ID[dogId]?.sex === 'ženka'; // „{došao|došla}” u tekstovima
     this.audio = audio;
     this.net = net;
     this.dogId = dogId;
@@ -104,6 +238,9 @@ export class Game {
     this.progress.pickedBones = (this.progress.pickedBones || []).map((v) => (typeof v === 'number' ? `brod:${v}` : v));
     this.progress.sports = this.progress.sports || {};
     this.progress.sportCooldowns = this.progress.sportCooldowns || {};
+    this.progress.digs = this.progress.digs || {};
+    this.progress.collections = this.progress.collections || {};
+    this.progress.collectionsDone = this.progress.collectionsDone || [];
     for (const id of Object.keys(this.progress.quests)) {
       const st = this.progress.quests[id];
       st.collected = st.collected || {};
@@ -115,12 +252,25 @@ export class Game {
       // stariji spremljeni napredak: dodijeli bodove za već dosegnute razine
       this.progress.skillPoints = Math.max(0, this.levelInfo.level - 1);
     }
+    // osobine (v1.5): stari pas dobije bodove za sve razine koje je već prošao
+    if (!progress || !Object.prototype.hasOwnProperty.call(progress, 'attrPoints')) {
+      this.progress.attrPoints = Math.max(0, this.levelInfo.level - 1) * ATTR_RULES.perLevel;
+    }
+    this.progress.attrs = this.progress.attrs || {};
 
     for (const [rid, w] of Object.entries(this.worlds)) {
       if (w?.root) w.root.visible = rid === 'brod';
     }
     this.worlds.brod?.setShipVisible?.(!!this.progress.flags.ship);
+    this.skyRig = this.worlds.brod?.skyRig || null;
     this.applyFog();
+    this.ambient = new Ambient(this);
+    const badge = document.getElementById('dogBadge');
+    if (badge) {
+      badge.style.cursor = 'pointer';
+      badge.title = 'Lik psa: osobine i statsi (C)';
+      badge.onclick = () => this.openCharacter();
+    }
 
     // ---- lokalni igrač
     const sp = spawnPoint || SPAWN;
@@ -160,12 +310,12 @@ export class Game {
       const region = npc.region || 'brod';
       const mesh = createNPC(npc);
       scene.add(mesh);
-      const markerY = { human: 2.55, cat: 1.55, parrot: 2.5, rabbit: 1.65, horse: 3.3, owl: 2.2, dog: 1.5, biker: 2.5 }[npc.kind] || 2.3;
+      const markerY = npc.markerY || { human: 2.55, cat: 1.55, parrot: 2.5, rabbit: 1.65, horse: 3.3, owl: 2.2, dog: 1.5, biker: 2.5 }[npc.kind] || 2.3;
       const sprites = {};
       const wrap = new THREE.Group();
       wrap.position.set(npc.x, markerY + (npc.y || 0), npc.z);
-      for (const kind of ['!', '?', '★']) {
-        const s = makeMarker(kind, kind === '★' ? '#7ac77d' : '#f2a541');
+      for (const kind of ['!', '?', '★', '!s']) {
+        const s = makeMarker(kind === '!s' ? '!' : kind, kind === '★' ? '#7ac77d' : kind === '!s' ? '#5fb8ff' : '#f2a541');
         s.visible = false;
         wrap.add(s);
         sprites[kind] = s;
@@ -179,7 +329,7 @@ export class Game {
 
     // ---- kosti u obje regije
     this.bones = [];
-    for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES]]) {
+    for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES]]) {
       const w = this.worlds[region] || this.world;
       list.forEach(([x, z], i) => {
         const key = `${region}:${i}`;
@@ -253,12 +403,37 @@ export class Game {
     this.mounted = null;
     this.activity = null;
     this.convoy = null;
+    // dodatni sustavi: svaki daje svoje radnje na E i retke u trackeru
+    this.interactionProviders = [];
+    this.trackerProviders = [];
+    this.golf = new GolfGame(this);
+    this.interactionProviders.push(() => this.golf.interactions());
+    this.trackerProviders.push(() => this.golf.trackerItem());
+    // kokoši u Vinogorju: tjeraju se u kokošinjac kroz vrata
+    this.chickens = new Flock(this, {
+      id: 'kokosi', region: 'vinogorje', questId: 'kokosi', animals: VINOGORJE_CHICKENS, pen: VINOGORJE_PEN, gateKey: 'coopGate',
+      create: (a) => createChicken({ color: a.color }), speed: 3.4, icon: '🐔', outsideLabel: 'kokoš izvan dvorišta',
+      doneTitle: 'Sve kokoši su u kokošinjcu!', doneText: 'Dragica će biti presretna. Sad nanjuši jaja.', achievement: 'kokosar',
+    });
+    // kopanje, njuškanje i izgubljene stvari
+    this.digging = null;
+    this.explore = new Exploration(this);
+    this.interactionProviders.push(() => this.explore.interactions());
+    this.trackerProviders.push(() => this.explore.trackerItem());
     this.sportGroup = new THREE.Group();
     this.sportGroup.visible = false;
     scene.add(this.sportGroup);
     this.convoyGroup = new THREE.Group();
     this.convoyGroup.visible = false;
     scene.add(this.convoyGroup);
+
+    // ---- isti materijali se dijele (manje posla za grafičku)
+    shareMaterials([
+      ...this.npcs.map((e) => e.mesh),
+      ...this.bones.filter((b) => b.mesh).map((b) => b.mesh),
+      ...this.chests.map((c) => c.mesh).filter(Boolean),
+      ...this.treatPicks.filter((t) => t.mesh).map((t) => t.mesh),
+    ]);
 
     // ---- ostalo
     this.lastLocalBark = null;
@@ -297,10 +472,16 @@ export class Game {
       const zone = this.world.zoneAt(this.pos.x, this.pos.z).name;
       this.ui.toast({ icon: '🐾', title: `Bok opet, ${playerName}!`, text: `${DOG_BY_ID[dogId].name} nastavlja gdje ste stali: ${zone} (${REGION_INFO[this.region]?.short}).` });
     } else {
-      this.ui.toast({ icon: '🐾', title: `Dobrodošao u Brod, ${playerName}!`, text: `${DOG_BY_ID[dogId].name} je spreman. Priđi liku s oznakom ! i pritisni E.` });
+      const sn = this.storyNextGiver();
+      const kamo = sn && sn.giver ? `${sn.giver.name} te čeka${sn.zone ? ` (${sn.zone})` : ''}.` : 'Priđi liku s oznakom ! i pritisni E.';
+      this.ui.toast({ icon: '🐾', title: `Bok, ${playerName}!`, text: `${DOG_BY_ID[dogId].name} je ${spreman(dogId)}. ${kamo} ${this.isTouch() ? 'Dodirni 👃' : 'Pritisni F'} i njuška će te odvesti.`, ms: 11000 });
     }
-    this.ui.addChat({ sys: true, text: `Dobrodošao/la u Brodske šape. Ti si ${playerName} (${DOG_BY_ID[dogId].name}).` });
-    this.ui.addChat({ sys: true, text: isNew ? 'Klikni mišem za kameru. Esc oslobađa miš. H = pomoć.' : 'T = karta i brzo putovanje · R = odaberi quest · F = trag do odabranog questa.' });
+    this.ui.addChat({ sys: true, text: `Dobrodošli u Brodske šape. Ti si ${playerName}, a s tobom je ${DOG_BY_ID[dogId].name}.` });
+    if (isNew) {
+      this.ui.addChat({ sys: true, text: this.isTouch() ? 'Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru. 👃 = trag do cilja, 🗺️ = karta.' : 'Klikni mišem za kameru. Esc oslobađa miš. F = trag do cilja. H = pomoć.' });
+    } else {
+      this.ui.addChat({ sys: true, text: this.isTouch() ? '🗺️ = karta · 📜 = questovi · 👃 = trag do odabranog questa.' : 'T = karta i brzo putovanje · R = odaberi quest · F = trag do odabranog questa.' });
+    }
     this.updateTracker();
     this.netHandlers = [];
     const on = (type, fn) => {
@@ -326,6 +507,26 @@ export class Game {
       this.ui.showLinkCode({ linked: false, unlinked: true });
     });
     if (rewards?.length) setTimeout(() => !this.disposed && this.applyRewards(rewards), 1500);
+    // co-op tamnica ispod Tvrđave (mehanizmi dijele svi psi u katakombama)
+    if (this.worlds.katakombe) {
+      this.dungeon = new Dungeon(this);
+      this.interactionProviders.push(() => this.dungeon.interactions());
+      this.trackerProviders.push(() => this.dungeon.trackerItem());
+      if (this.region === 'katakombe') this.dungeon.onEnter();
+    }
+    // kukuruzni labirint na Ramarinu (novi svaki dan, co-op bez borbe)
+    if (this.worlds.labirint) {
+      this.maze = new Maze(this);
+      this.interactionProviders.push(() => this.maze.interactions());
+      this.trackerProviders.push(() => this.maze.trackerItem());
+      if (this.region === 'labirint') this.maze.onEnter();
+    }
+    // izazovi s medaljama (trk, toranj, Sava)
+    if (this.worlds.brod?.challengeProps) {
+      this.challenges = new Challenges(this);
+      this.interactionProviders.push(() => this.challenges.interactions());
+      this.trackerProviders.push(() => this.challenges.trackerItem());
+    }
 
     this.lastStateSend = 0;
     this.lastHud = 0;
@@ -346,7 +547,7 @@ export class Game {
       if (e.code === 'Space') e.preventDefault();
 
       if (this.ui.dialogueOpen) {
-        const num = /^Digit([1-4])$/.exec(e.code);
+        const num = /^Digit([1-9])$/.exec(e.code);
         if (num) {
           e.preventDefault();
           this.ui.chooseOption(Number(num[1]) - 1);
@@ -369,7 +570,8 @@ export class Game {
         if (e.code === 'KeyQ') this.ui.toggleQuests(this.progress);
         if (e.code === 'KeyI') this.ui.closeAllModals();
         if (e.code === 'KeyK') this.ui.closeAllModals();
-        if (e.code === 'KeyT' || e.code === 'KeyN') this.ui.closeAllModals();
+        if (e.code === 'KeyC') this.ui.closeAllModals();
+        if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
         if (e.code === 'KeyH') this.ui.closeAllModals();
         return;
       }
@@ -391,7 +593,11 @@ export class Game {
         case 'KeyK':
           this.openSkills();
           break;
+        case 'KeyC':
+          this.openCharacter();
+          break;
         case 'KeyQ':
+          this.ensureDaily();
           this.ui.toggleQuests(this.progress);
           break;
         case 'KeyH':
@@ -407,8 +613,24 @@ export class Game {
         case 'KeyP':
           this.openPawLink();
           break;
+        case 'Digit1':
+        case 'Digit2':
+        case 'Digit3':
+        case 'Digit4':
+        case 'Digit5':
+          this.doEmote(EMOTES[Number(e.code.slice(5)) - 1].id);
+          break;
+        case 'KeyL':
+          this.togglePet();
+          break;
         case 'KeyM':
+          this.openMap();
+          break;
+        case 'KeyU':
           this.ui.toast({ icon: '🔊', title: this.audio.toggleMute() ? 'Zvuk isključen' : 'Zvuk uključen' });
+          break;
+        case 'KeyO':
+          this.platform?.openSettings();
           break;
         case 'Enter':
           e.preventDefault();
@@ -419,11 +641,9 @@ export class Game {
           this.ui.setCamHint(false);
           break;
         case 'Space':
-          if (this.grounded && !this.swimming) {
-            this.vy = 6.1 * (this.getStats().jump || 1);
-            this.grounded = false;
-            this.audio.ui();
-          }
+          e.preventDefault();
+          // skok se pamti kratko (jump buffer), pa radi i ako je tipka pritisnuta tik prije doskoka
+          if (!e.repeat) this.jumpQueued = this.time;
           break;
         default:
           break;
@@ -435,8 +655,10 @@ export class Game {
 
     this.onMouseMove = (e) => {
       if (document.pointerLockElement === this.canvas) {
-        this.yaw -= e.movementX * 0.0026;
-        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022, -0.06, 0.95);
+        const sens = this.platform?.settings.sens || 1;
+        const inv = this.platform?.settings.invertY ? -1 : 1;
+        this.yaw -= e.movementX * 0.0026 * sens;
+        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022 * sens * inv, -0.06, 0.95);
       } else if (this.mouseDown && this.lastMouse) {
         this.yaw -= (e.clientX - this.lastMouse.x) * 0.005;
         this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.lastMouse.y) * 0.004, -0.06, 0.95);
@@ -504,6 +726,7 @@ export class Game {
 
   dispose() {
     this.disposed = true;
+    this.ambient?.dispose();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
@@ -518,6 +741,12 @@ export class Game {
     this.rememberPosition(true);
     this.net.saveProgress(this.progress);
     if (this.sniffArrow) this.scene.remove(this.sniffArrow);
+    if (this.sniffTrail) this.scene.remove(this.sniffTrail);
+    if (this.pet) this.scene.remove(this.pet.mesh);
+    this.dungeon?.dispose();
+    this.maze?.dispose();
+    this.challenges?.dispose();
+    for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
   }
 
   // ------------------------------------------------------------ mreža
@@ -539,6 +768,15 @@ export class Game {
       }
       r.target = { x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim };
       r.mesh.visible = r.region === this.region;
+      // ljubimac drugog igrača
+      if (p.pet === 'mrvica' && !r.pet) {
+        r.pet = new Follower(this.scene, MRVICA_DOG);
+        r.pet.place(p.x - 1.2, p.z - 1.2, p.y);
+      } else if (p.pet !== 'mrvica' && r.pet) {
+        this.scene.remove(r.pet.mesh);
+        r.pet = null;
+      }
+      if (r.pet) r.pet.mesh.visible = r.mesh.visible;
     }
     // ukloni one kojih više nema
     for (const id of [...this.remotes.keys()]) {
@@ -560,7 +798,7 @@ export class Game {
     const p = m.player;
     if (p && p.id !== this.selfId) {
       this.addRemote(p);
-      this.ui.toast({ icon: '🐕', title: `${p.name} je ušao/la u igru`, text: `${DOG_BY_ID[p.dogId]?.name || ''} je spreman za avanturu.` });
+      this.ui.toast({ icon: '🐕', title: `${p.name} dolazi u igru`, text: `${DOG_BY_ID[p.dogId]?.name || 'Pas'} je ${spreman(p.dogId)} za avanturu.` });
       this.audio.ui();
       this.unlock('copor');
     }
@@ -576,6 +814,10 @@ export class Game {
   onRemoteEmote(m) {
     const r = this.remotes.get(m.id);
     if (!r || r.region !== this.region) return;
+    if (m.kind === 'howl') {
+      const d = r.mesh.position.distanceTo(this.pos);
+      if (d < 40) this.audio.howl();
+    }
     if (m.kind === 'bark') {
       this.lastRemoteBark = { time: this.time, x: r.mesh.position.x, z: r.mesh.position.z };
       const d = r.mesh.position.distanceTo(this.pos);
@@ -610,6 +852,8 @@ export class Game {
     const r = this.remotes.get(id);
     if (!r) return;
     this.scene.remove(r.mesh);
+    if (r.pet) this.scene.remove(r.pet.mesh);
+    if (r.horse) this.scene.remove(r.horse);
     this.remotes.delete(id);
   }
 
@@ -637,14 +881,31 @@ export class Game {
   applyFog() {
     const f = this.world.fog || { color: 0xf0c79c, near: 120, far: 360 };
     this.scene.fog = new THREE.Fog(f.color, f.near, f.far);
-    this.scene.background = new THREE.Color(f.color).lerp(new THREE.Color(0x8fb6cf), 0.35);
+    const cave = this.world.mood === 'cave';
+    this.scene.background = cave ? new THREE.Color(f.color) : new THREE.Color(f.color).lerp(new THREE.Color(0x8fb6cf), 0.35);
+    // nebo je zajedničko svim regijama; horizont poprimi boju magle regije
+    this.skyRig?.setHorizon(f.color);
+    this.skyRig?.setMood?.(cave ? 'cave' : 'day');
   }
 
   npcVisible(npc) {
-    if (npc.requiresFlag && !this.progress.flags[npc.requiresFlag]) return false;
+    const f = this.progress.flags || {};
+    if (npc.requiresFlag && !f[npc.requiresFlag]) return false;
+    if (npc.hideIfFlag && f[npc.hideIfFlag]) return false;
+    const c = npc.showIf;
+    if (c) {
+      if (c.flag && !f[c.flag]) return false;
+      if (c.quest) {
+        const st = this.progress.quests[c.quest];
+        if (!st) return false;
+        if (st.status !== 'done' && (st.step || 0) < (c.fromStep || 0)) return false;
+      }
+    }
     return true;
   }
 
+  // Ukupni statsi psa. Svaki faktor pamti izvor (pasmina, oprema, vještine,
+  // osobine, poslastice) da ih lik psa (C) može pokazati.
   getStats() {
     const base = DOG_BY_ID[this.dogId].stats;
     const s = {
@@ -652,41 +913,165 @@ export class Game {
       jump: base.jump || 1,
       sniff: base.sniff || 1,
       bark: BASE_BARK,
-      swim: 1,
+      swim: base.swim || 1,
       xp: 1,
       bones: 1,
       bag: 0,
+      dig: 1,
+      see: 1,
+      luck: 0,
+      shop: 1,
+      herd: 1,
+      buff: 1,
       flags: new Set(),
+      src: {},
     };
-    const mul = (key, v) => { s[key] *= v; };
+    const note = (key, source, v, add = false) => {
+      const r = (s.src[key] = s.src[key] || {});
+      if (add) r[source] = (r[source] || 0) + v;
+      else r[source] = (r[source] || 1) * v;
+    };
+    for (const k of ['speed', 'jump', 'sniff', 'swim']) if ((base[k] || 1) !== 1) note(k, 'pasmina', base[k]);
+    const mul = (key, v, source) => {
+      s[key] *= v;
+      note(key, source, v);
+    };
+    const add = (key, v, source) => {
+      s[key] += v;
+      note(key, source, v, true);
+    };
     for (const id of Object.values(this.progress.equipped)) {
       const it = ITEMS[id];
       if (!it) continue;
       for (const [k, v] of Object.entries(it.stats || {})) {
-        if (k === 'bag') s.bag += v;
-        else if (s[k] != null) mul(k, v);
+        if (k === 'bag') add('bag', v, 'oprema');
+        else if (s[k] != null) mul(k, v, 'oprema');
       }
       for (const f of it.flags || []) s.flags.add(f);
     }
     const sk = this.progress.skills || {};
-    if (sk.nos) mul('sniff', 1 + 0.15 * sk.nos);
-    if (sk.brzina) mul('speed', 1 + 0.05 * sk.brzina);
-    if (sk.skok) mul('jump', 1 + 0.07 * sk.skok);
-    if (sk.glas) mul('bark', 1 + 0.15 * sk.glas);
-    if (sk.plivac) mul('swim', 1 + 0.2 * sk.plivac);
-    if (sk.sreca) mul('bones', 1 + 0.1 * sk.sreca);
-    if (sk.dresura) mul('xp', 1 + 0.1 * sk.dresura);
+    if (sk.nos) mul('sniff', 1 + 0.15 * sk.nos, 'vjestine');
+    if (sk.brzina) mul('speed', 1 + 0.05 * sk.brzina, 'vjestine');
+    if (sk.skok) mul('jump', 1 + 0.07 * sk.skok, 'vjestine');
+    if (sk.glas) mul('bark', 1 + 0.15 * sk.glas, 'vjestine');
+    if (sk.plivac) mul('swim', 1 + 0.2 * sk.plivac, 'vjestine');
+    if (sk.sreca) mul('bones', 1 + 0.1 * sk.sreca, 'vjestine');
+    if (sk.dresura) mul('xp', 1 + 0.1 * sk.dresura, 'vjestine');
     if (sk.miran) s.flags.add('mud');
     if (sk.nocni) s.flags.add('night');
-    if (sk.torba) s.bag += 2 * sk.torba;
+    if (sk.torba) add('bag', 2 * sk.torba, 'vjestine');
+    if (sk.akrobat) s.flags.add('doublejump');
+    if (sk.tragac) {
+      mul('dig', 1 + 0.25 * sk.tragac, 'vjestine');
+      mul('see', 1 + 0.25 * sk.tragac, 'vjestine');
+    }
+    if (sk.arheolog) add('luck', 0.08 * sk.arheolog, 'vjestine');
+    if (sk.supernjuh) s.flags.add('supersniff');
+    if (sk.jahac) s.flags.add('rider');
+    if (sk.legenda) for (const k of ['speed', 'jump', 'sniff', 'bark', 'xp', 'bones']) mul(k, 1.05, 'vjestine');
+    if (s.flags.has('fastdig')) mul('dig', 1.25, 'oprema');
+    // osobine: bonus za svaki bod iznad osnove pasmine
+    for (const a of ATTRS) {
+      const extra = this.attrExtra(a.id);
+      if (!extra) continue;
+      for (const [k, v] of Object.entries(a.per)) {
+        if (k === 'luck') add('luck', v * extra, 'osobine');
+        else if (k === 'shop') mul('shop', Math.max(0.6, 1 - v * extra), 'osobine');
+        else if (s[k] != null) mul(k, 1 + v * extra, 'osobine');
+      }
+    }
     for (const b of this.activeBuffs()) {
       const tr = TREATS[b.id];
       if (!tr) continue;
       for (const [k, v] of Object.entries(tr.stats || {})) {
-        if (s[k] != null) mul(k, v);
+        if (s[k] != null) mul(k, v, 'poslastice');
       }
     }
     return s;
+  }
+
+  // osobine (DnD): osnova pasmine + raspoređeni bodovi + oprema
+  attrBase(id) {
+    return DOG_BY_ID[this.dogId].attrs?.[id] || 3;
+  }
+
+  attrItems(id) {
+    let n = 0;
+    for (const iid of Object.values(this.progress.equipped || {})) n += ITEMS[iid]?.attrs?.[id] || 0;
+    return n;
+  }
+
+  attrExtra(id) {
+    return (this.progress.attrs?.[id] || 0) + this.attrItems(id);
+  }
+
+  attrTotal(id) {
+    return this.attrBase(id) + this.attrExtra(id);
+  }
+
+  spendAttr(id) {
+    const a = ATTR_BY_ID[id];
+    if (!a) return;
+    if ((this.progress.attrPoints || 0) <= 0) {
+      this.ui.toast({ icon: '🎲', title: 'Nemaš slobodnih bodova', text: `Svaka nova razina daje ${ATTR_RULES.perLevel} boda osobina.` });
+      return;
+    }
+    if (this.attrBase(id) + (this.progress.attrs[id] || 0) >= ATTR_RULES.max) return;
+    this.progress.attrs[id] = (this.progress.attrs[id] || 0) + 1;
+    this.progress.attrPoints -= 1;
+    this.audio.pickup();
+    this.effects.burst(new THREE.Vector3(this.pos.x, this.pos.y + 1, this.pos.z), 0xffce7a, 14, 2.5, { up: 1.5 });
+    this.updateHud(true);
+    this.saveSoon();
+    this.openCharacter(true);
+  }
+
+  respecAttrs() {
+    const spent = Object.values(this.progress.attrs || {}).reduce((a, b) => a + b, 0);
+    if (!spent) return;
+    const free = !this.progress.flags.attrRespecUsed;
+    const cost = free ? 0 : ATTR_RULES.respecCost;
+    if ((this.progress.bones || 0) < cost) {
+      this.audio.error();
+      this.ui.toast({ icon: '🦴', title: 'Nemaš dovoljno kostiju', text: `Preraspodjela košta ${cost} 🦴.` });
+      return;
+    }
+    this.progress.bones -= cost;
+    this.progress.flags.attrRespecUsed = true;
+    this.progress.attrPoints = (this.progress.attrPoints || 0) + spent;
+    this.progress.attrs = {};
+    this.ui.toast({ icon: '🎲', title: 'Bodovi su vraćeni', text: free ? 'Prva preraspodjela je besplatna. Rasporedi ih ponovno.' : `Preraspodjela je koštala ${cost} 🦴.` });
+    this.updateHud(true);
+    this.saveSoon();
+    this.openCharacter(true);
+  }
+
+  openReport(kind) {
+    this.platform?.report?.open(kind);
+  }
+
+  openCharacter(force = false) {
+    const dog = DOG_BY_ID[this.dogId];
+    const data = {
+      dog,
+      name: this.playerName,
+      level: this.levelInfo,
+      points: this.progress.attrPoints || 0,
+      skillPoints: this.progress.skillPoints || 0,
+      attrs: ATTRS.map((a) => ({
+        ...a,
+        base: this.attrBase(a.id),
+        spent: this.progress.attrs?.[a.id] || 0,
+        items: this.attrItems(a.id),
+        total: this.attrTotal(a.id),
+        capped: this.attrBase(a.id) + (this.progress.attrs?.[a.id] || 0) >= ATTR_RULES.max,
+      })),
+      stats: this.getStats(),
+      respecCost: this.progress.flags.attrRespecUsed ? ATTR_RULES.respecCost : 0,
+      onSpend: (id) => this.spendAttr(id),
+      onRespec: () => this.respecAttrs(),
+    };
+    this.ui.toggleCharacter(data, force);
   }
 
   activeBuffs() {
@@ -704,7 +1089,7 @@ export class Game {
     return Math.min(BAG.max, BAG.base + (this.progress.bagUpgrades || 0) * BAG.upgrade + st.bag);
   }
 
-  addEquipment(id) {
+  addEquipment(id, { force = false } = {}) {
     const it = ITEMS[id];
     if (!it) return false;
     const inv = this.progress.inventory;
@@ -715,7 +1100,7 @@ export class Game {
       this.saveSoon();
       return false;
     }
-    if (this.bagUsed() >= this.bagCapacity()) {
+    if (!force && this.bagUsed() >= this.bagCapacity()) {
       this.ui.toast({ icon: '🎒', title: 'Torba je puna!', text: 'Proširi je kod Cice u Polju ili potroši nešto.' });
       return false;
     }
@@ -776,8 +1161,9 @@ export class Game {
     inv.treats[id] -= 1;
     if (inv.treats[id] <= 0) delete inv.treats[id];
     this.progress.buffs = (this.progress.buffs || []).filter((b) => b.id !== id);
-    this.progress.buffs.push({ id, until: Date.now() + tr.duration * 1000 });
+    this.progress.buffs.push({ id, until: Date.now() + tr.duration * 1000 * this.getStats().buff });
     this.progress.stats.treats = (this.progress.stats.treats || 0) + 1;
+    this.dailyEvent('treat');
     this.audio.success();
     this.ui.toast({ icon: tr.icon, title: `${tr.name} pojedena`, text: `${tr.desc}` });
     this.checkAchievements();
@@ -793,6 +1179,11 @@ export class Game {
       equipped: this.progress.equipped,
       bagUsed: this.bagUsed(),
       bagCap: this.bagCapacity(),
+      collections: this.explore ? this.explore.collectionsView() : [],
+      stats: this.getStats(),
+      attrs: ATTRS.map((a) => ({ icon: a.icon, short: a.short, name: a.name, total: this.attrTotal(a.id) })),
+      attrPoints: this.progress.attrPoints || 0,
+      onOpenChar: () => this.openCharacter(true),
       onAction: (type, id) => {
         if (type === 'equip') this.equipItem(id);
         else if (type === 'unequip') this.unequipSlot(id);
@@ -839,15 +1230,22 @@ export class Game {
       bagPrice: BAG.prices[Math.min(this.progress.bagUpgrades || 0, BAG.prices.length - 1)],
       items: SHOP.items,
       treats: SHOP.treats,
+      priceOf: (base) => this.shopPrice(base),
       onBuy: (kind, id) => this.buy(kind, id),
     };
     this.ui.toggleShop(data, force);
   }
 
+  // šarm snižava cijene u trgovini
+  shopPrice(base) {
+    return Math.max(1, Math.round(base * this.getStats().shop));
+  }
+
   buy(kind, id) {
     if (kind === 'item') {
-      const it = ITEMS[id];
-      if (!it) return;
+      const it0 = ITEMS[id];
+      if (!it0) return;
+      const it = { ...it0, price: this.shopPrice(it0.price) };
       if (this.progress.inventory.equipment.includes(id)) return;
       if ((this.progress.bones || 0) < it.price) {
         this.audio.error();
@@ -865,8 +1263,9 @@ export class Game {
       }
       this.audio.success();
     } else if (kind === 'treat') {
-      const t = SHOP.treats.find((x) => x.id === id);
-      if (!t) return;
+      const t0 = SHOP.treats.find((x) => x.id === id);
+      if (!t0) return;
+      const t = { ...t0, price: this.shopPrice(t0.price) };
       if ((this.progress.bones || 0) < t.price) {
         this.audio.error();
         this.ui.toast({ icon: '🦴', title: 'Nemaš dovoljno kostiju', text: `Treba ${t.price}.` });
@@ -908,11 +1307,12 @@ export class Game {
     if (after > before) {
       const gained = after - before;
       this.progress.skillPoints = (this.progress.skillPoints || 0) + gained;
+      this.progress.attrPoints = (this.progress.attrPoints || 0) + gained * ATTR_RULES.perLevel;
       this.audio.levelUp();
       this.ui.toast({
         icon: '⭐',
         title: `Razina ${after}: ${this.levelInfo.name}`,
-        text: `+${gained} skill bod${gained > 1 ? 'a' : ''}. Otvori skill stablo s K.`,
+        text: `+${gained} skill bod${gained > 1 ? 'a' : ''} (K) i +${gained * ATTR_RULES.perLevel} boda osobina (C).`,
       });
     }
     this.updateHud(true);
@@ -968,6 +1368,8 @@ export class Game {
       name: this.playerName,
       level: lv.level,
       levelName: lv.name,
+      attrPoints: this.progress.attrPoints || 0,
+      skillPoints: this.progress.skillPoints || 0,
       xpPercent: lv.pct,
       bones: this.progress.bones || 0,
       achGot: got,
@@ -1031,12 +1433,11 @@ export class Game {
     this.objectives = [];
 
     for (const q of ALL_QUESTS) {
-      if ((q.region || 'brod') !== this.region) continue;
       const st = this.progress.quests[q.id];
       if (!st || st.status !== 'active') continue;
       const stepIndex = st.step;
       const step = q.steps[stepIndex];
-      if (!step) continue;
+      if (!step || stepRegion(q, step) !== this.region) continue;
       const collected = st.collected[stepIndex] || [];
 
       if (step.type === 'spots' || step.type === 'dig' || step.type === 'hiddenSpots') {
@@ -1054,12 +1455,12 @@ export class Game {
       } else if (step.type === 'bark') {
         step.targets.forEach((t, i) => {
           if (collected[i]) return;
-          const g = createShadow();
+          const g = step.visual === 'birds' ? createBirdFlock() : createShadow();
           const gy = this.world.groundHeight(t.x, t.z);
           g.position.set(t.x, gy, t.z);
           this.scene.add(g);
           this.objectiveGroups.push(g);
-          this.objectives.push({ kind: 'bark', questId: q.id, index: i, x: t.x, z: t.z, label: 'sjena', group: g, stepIndex, minBark: step.minBark });
+          this.objectives.push({ kind: 'bark', questId: q.id, index: i, x: t.x, z: t.z, label: step.label || 'sjena', group: g, stepIndex, minBark: step.minBark });
         });
       } else if (step.type === 'reach') {
         const g = createBeacon(0x7ac77d);
@@ -1077,6 +1478,21 @@ export class Game {
           this.objectiveGroups.push(g);
           this.objectives.push({ kind: 'ride', questId: q.id, index: i, x: spot.x, z: spot.z, label: 'kontrolna točka', group: g, stepIndex });
         });
+      } else if (step.type === 'trail') {
+        // trag šapica: vidi se sljedeća točka i dvije iza nje; F ih jače osvijetli
+        const done = collected.filter(Boolean).length;
+        for (let k = 0; k < 3; k++) {
+          const i = done + k;
+          const pt = step.points[i];
+          if (!pt) break;
+          const prev = step.points[i - 1] || { x: pt.x - 1, z: pt.z };
+          const g = createPawTrail(Math.atan2(pt.x - prev.x, pt.z - prev.z), k === 0);
+          g.position.set(pt.x, this.world.groundHeight(pt.x, pt.z) + 0.12, pt.z);
+          g.userData.trailRank = k;
+          this.scene.add(g);
+          this.objectiveGroups.push(g);
+          if (k === 0) this.objectives.push({ kind: 'trail', questId: q.id, index: i, x: pt.x, z: pt.z, label: step.label || 'trag', group: g, stepIndex, radius: 2.8 });
+        }
       } else if (step.type === 'coopPlates') {        step.plates.forEach((p, i) => {
           const g = this.createPlate(p.x, p.z, i === 0 ? 0xffce7a : 0x7ac77d);
           this.objectiveGroups.push(g);
@@ -1105,13 +1521,12 @@ export class Game {
       out.push({ x: o.x, z: o.z });
     }
     for (const q of ALL_QUESTS) {
-      if ((q.region || 'brod') !== this.region) continue;
       const st = this.progress.quests[q.id];
       if (!st || st.status !== 'active') continue;
       const step = q.steps[st.step];
-      if (!step) continue;
-      if (step.type === 'talk' && step.npc) {
-        const n = NPC_BY_ID[step.npc];
+      if (!step || stepRegion(q, step) !== this.region) continue;
+      if (step.type === 'talk') {
+        const n = NPC_BY_ID[step.npc || q.giver];
         if (n) out.push({ x: n.x, z: n.z });
       } else if (step.type === 'talkMany') {
         for (const id of step.targets) {
@@ -1124,6 +1539,8 @@ export class Game {
         if (n) out.push({ x: n.x, z: n.z });
       } else if (step.type === 'herd') {
         out.push({ x: (RAMARIN_GOAT_PEN.x1 + RAMARIN_GOAT_PEN.x2) / 2, z: (RAMARIN_GOAT_PEN.z1 + RAMARIN_GOAT_PEN.z2) / 2 });
+      } else if (step.type === 'flock') {
+        out.push(this.chickens.penCenter());
       } else if (step.type === 'convoy' && this.convoy) {
         const wp = this.convoy.waypoints[this.convoy.index];
         if (wp) out.push({ x: wp.x, z: wp.z });
@@ -1145,39 +1562,26 @@ export class Game {
         continue;
       }
       let kind = null;
-      const candidates = [npc.quest, npc.quest2].filter(Boolean);
-      // vlastiti aktivni quest
-      for (const id of candidates) {
-        const st = this.progress.quests[id];
-        const q = QUEST_BY_ID[id];
-        if (!st || st.status !== 'active' || !q) continue;
+      // aktivni korak bilo kojeg questa koji traži ovog lika
+      for (const q of this.activeQuests()) {
+        const st = this.progress.quests[q.id];
         const step = q.steps[st.step];
         if (!step) continue;
-        if (step.type === 'talk' && step.npc === npc.id) kind = '?';
+        if ((step.type === 'talk' || step.type === 'riddle' || step.type === 'memory') && stepNpcId(q, step) === npc.id) kind = '?';
         else if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) kind = '?';
-        else if ((step.type === 'riddle' || step.type === 'memory') && q.giver === npc.id) kind = '?';
+        if (kind) break;
       }
-      // tuđi quest koji traži ovog lika
+      // vlasnik izgubljene stvari koju pas nosi
+      if (!kind && this.explore?.carrying()?.owner === npc.id) kind = '?';
+      // novi quest: glavna priča (plavi !) > finale (★) > obični (!)
       if (!kind) {
-        for (const q of ALL_QUESTS) {
-          if ((q.region || 'brod') !== this.region) continue;
-          const st = this.progress.quests[q.id];
-          if (!st || st.status !== 'active') continue;
-          const step = q.steps[st.step];
-          if (!step) continue;
-          if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) {
-            kind = '?';
-            break;
-          }
-        }
-      }
-      // novi quest
-      if (!kind) {
-        for (const id of candidates) {
-          const st = this.progress.quests[id];
-          const q = QUEST_BY_ID[id];
-          if (!st && q && meetsRequire(q, this.progress)) {
-            kind = q.finale ? '★' : '!';
+        let rank = 0;
+        for (const q of QUESTS_BY_GIVER[npc.id] || []) {
+          if (this.progress.quests[q.id] || !meetsRequire(q, this.progress)) continue;
+          const r = q.story ? 3 : q.finale ? 2 : 1;
+          if (r > rank) {
+            rank = r;
+            kind = q.story ? '!s' : q.finale ? '★' : '!';
           }
         }
       }
@@ -1201,6 +1605,10 @@ export class Game {
       else if (a.type === 'arena') { text = `Arena: obruč ${a.cp}/5 · ${left}s`; prog = a.cp / 5; }
       items.push({ title: `${SPORTS[a.type]?.icon || '🏟️'} ${SPORTS[a.type]?.name || 'Igra'}`, step: text, progress: prog });
     }
+    for (const fn of this.trackerProviders || []) {
+      const it = fn();
+      if (it) items.push(it);
+    }
     if (this.training) {
       const left = Math.max(0, Math.ceil(this.training.endsAt - this.time));
       items.push({ title: '🏃 Trening', step: `Obruč ${this.training.index + 1}/${TRAINING.hoops.length} · ${left}s`, progress: this.training.index / TRAINING.hoops.length });
@@ -1211,10 +1619,9 @@ export class Game {
     for (const q of ALL_QUESTS) {
       const st = this.progress.quests[q.id];
       if (!st || st.status !== 'active') continue;
-      const qRegion = q.region || 'brod';
-      if (qRegion !== this.region && q.id !== sel) continue;
       const step = q.steps[st.step];
       if (!step) continue;
+      if (stepRegion(q, step) !== this.region && q.id !== sel) continue;
       let progress = 0;
       let text = stepText(q, st.step, st);
       if (step.type === 'riddle') {
@@ -1233,6 +1640,10 @@ export class Game {
         const n = this.goatsInPen();
         text = `${step.title} (${n}/${step.count})`;
         progress = n / step.count;
+      } else if (step.type === 'flock') {
+        const n = this.chickens.count();
+        text = `${step.title} (${n}/${step.count})`;
+        progress = n / step.count;
       } else if (step.type === 'ride') {
         const arr = st.collected[st.step] || [];
         const n = arr.filter(Boolean).length;
@@ -1243,16 +1654,16 @@ export class Game {
         const c = this.convoy;
         text = c ? `${step.title} · ${c.index + 1}/${c.waypoints.length}` : step.title;
         progress = c ? c.index / Math.max(1, c.waypoints.length) : 0;
-      } else if (['spots', 'dig', 'bark', 'hiddenSpots'].includes(step.type)) {
+      } else if (['spots', 'dig', 'bark', 'hiddenSpots', 'trail'].includes(step.type)) {
         const arr = st.collected[st.step] || [];
         progress = arr.filter(Boolean).length / step.count;
       } else if (step.type === 'coopPlates' || step.type === 'coopCenter') {
         const players = this.playersInRegion();
         progress = Math.min(1, this.coopTimer / (step.hold || 3));
         text = `${step.title} · ${this.coopTimer.toFixed(1)}/${step.hold || 3}s`;
-        if (players < 2) text += ' · treba još 1 pas!';
+        if (players < 2) text += ' · Bundaš pomaže';
       } else if (step.type === 'coopBark') {
-        text = `${step.title}${this.playersInRegion() < 2 ? ' · treba još 1 pas!' : ''}`;
+        text = `${step.title}${this.playersInRegion() < 2 ? ' · zalaj kod svog zvona, Bundaš kod drugog' : ''}`;
       }
       const selected = q.id === sel;
       if (selected) {
@@ -1260,7 +1671,18 @@ export class Game {
         if (t && t.region !== this.region) text += ` · u ${REGION_INFO[t.region]?.short || t.region}`;
         else if (t) text += ` · ${Math.round(Math.hypot(t.x - this.pos.x, t.z - this.pos.z))} m`;
       }
-      questItems.push({ id: q.id, title: q.title, step: text, progress, selected });
+      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, progress, selected, story: !!q.story });
+    }
+    // glavna priča još nije počela: pokaži kamo ići
+    const sn = this.storyNextGiver();
+    const sl = sn ? null : this.storyNextLocked();
+    if (sl) {
+      questItems.push({ id: null, title: `📖 Glavna priča · ${sl.quest.story}/5`, step: this.storyBlockHint(sl.quest), progress: 0, selected: false, story: true });
+    }
+    if (sn) {
+      const gReg = sn.region;
+      const gdje = gReg !== this.region ? ` (${REGION_INFO[gReg]?.short})` : sn.giver ? ` · ${Math.round(Math.hypot(sn.giver.x - this.pos.x, sn.giver.z - this.pos.z))} m` : '';
+      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.giver?.name || ''} ima novo poglavlje: „${sn.quest.title}”${gdje}`, progress: 0, selected: !questItems.some((qi) => qi.selected), story: true });
     }
     questItems.sort((a, b) => (b.selected ? 1 : 0) - (a.selected ? 1 : 0));
     const others = this.activeQuests().length - questItems.length;
@@ -1311,43 +1733,59 @@ export class Game {
     return best;
   }
 
+  // Sve s čime pas može nešto napraviti tipkom E, od najbližeg prema dalje.
+  // Isti popis koriste i natpis na ekranu i sama radnja, pa E uvijek radi ono što piše.
+  interactionCandidates() {
+    const out = [];
+    const near = (x, z) => Math.hypot(x - this.pos.x, z - this.pos.z);
+    const horse = this.nearestHorse();
+    if (horse) out.push({ d: near(horse.mesh.position.x, horse.mesh.position.z), prompt: `jahanje · ${horse.name}`, run: () => this.mountHorse(horse) });
+    const chest = this.nearestChest();
+    if (chest) out.push({ d: near(chest.x, chest.z), prompt: 'otvori škrinju', run: () => this.openChest(chest) });
+    const obj = this.nearestObjective();
+    if (obj) {
+      const verb = obj.kind === 'dig' ? 'iskopaj' : obj.kind === 'bark' ? 'laj na' : 'pretraži';
+      out.push({ d: near(obj.x, obj.z) - 0.01, prompt: `${verb} · ${obj.label}`, run: () => this.collectObjective(obj) });
+    }
+    const npcEntry = this.nearestNpc();
+    if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z), prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
+    for (const it of this.extraInteractions()) out.push(it);
+    out.sort((a, b) => a.d - b.d);
+    return out;
+  }
+
+  // Dodatne radnje (kopanje, mini golf, izgubljene stvari…). Svaki sustav dodaje svoje.
+  extraInteractions() {
+    const out = [];
+    for (const fn of this.interactionProviders || []) {
+      const r = fn();
+      if (Array.isArray(r)) out.push(...r);
+      else if (r) out.push(r);
+    }
+    return out;
+  }
+
   updatePrompt() {
     if (!this.started || this.ui.dialogueOpen || this.traveling) {
       this.ui.prompt(null);
       return;
     }
     if (this.mounted) {
-      this.ui.prompt(`sjaši s ${this.mounted.name} <span style="opacity:.55">(E)</span>`);
+      this.ui.prompt(`sjaši s ${this.mounted.gen || this.mounted.name} <span style="opacity:.55">(E)</span>`);
       return;
     }
-    const npcEntry = this.nearestNpc();
-    const obj = this.nearestObjective();
-    const chest = this.nearestChest();
-    const horse = this.nearestHorse();
-    const npcDist = npcEntry ? Math.hypot(npcEntry.npc.x - this.pos.x, npcEntry.npc.z - this.pos.z) : Infinity;
-    const objDist = obj ? Math.hypot(obj.x - this.pos.x, obj.z - this.pos.z) : Infinity;
-    const chestDist = chest ? Math.hypot(chest.x - this.pos.x, chest.z - this.pos.z) : Infinity;
-    const horseDist = horse ? Math.hypot(horse.mesh.position.x - this.pos.x, horse.mesh.position.z - this.pos.z) : Infinity;
-    if (horse && horseDist <= Math.min(npcDist, objDist, chestDist)) {
-      this.ui.prompt(`jahanje · ${horse.name} <span style="opacity:.55">(E)</span>`);
+    if (this.digging) {
+      this.ui.prompt('kopaš… <span style="opacity:.55">(pomakni se za prekid)</span>');
       return;
     }
-    if (chest && chestDist <= Math.min(npcDist, objDist)) {
-      this.ui.prompt(`otvori škrinju <span style="opacity:.55">(E)</span>`);
-      return;
-    }
-    if (obj && objDist <= npcDist) {
-      const verb = obj.kind === 'dig' ? 'iskopaj' : obj.kind === 'bark' ? 'laj na' : 'pretraži';
-      this.ui.prompt(`${verb} · ${obj.label} <span style="opacity:.55">(E)</span>`);
-      return;
-    }
-    if (npcEntry) {
-      this.ui.prompt(`razgovor · ${npcEntry.npc.name}`);
+    const best = this.interactionCandidates()[0];
+    if (best) {
+      this.ui.prompt(`${best.prompt} <span style="opacity:.55">(E)</span>`);
       return;
     }
     const shadowNear = this.objectives.find((o) => o.kind === 'bark' && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 9);
     if (shadowNear) {
-      this.ui.prompt('<b>B</b> laj na sjenu');
+      this.ui.prompt(`<b>B</b> laj na: ${shadowNear.label || 'sjenu'}`);
       return;
     }
     this.ui.prompt(null);
@@ -1359,28 +1797,9 @@ export class Game {
       this.dismountHorse(false);
       return;
     }
-    const npcEntry = this.nearestNpc();
-    const obj = this.nearestObjective();
-    const chest = this.nearestChest();
-    const horse = this.nearestHorse();
-    const npcDist = npcEntry ? Math.hypot(npcEntry.npc.x - this.pos.x, npcEntry.npc.z - this.pos.z) : Infinity;
-    const objDist = obj ? Math.hypot(obj.x - this.pos.x, obj.z - this.pos.z) : Infinity;
-    const chestDist = chest ? Math.hypot(chest.x - this.pos.x, chest.z - this.pos.z) : Infinity;
-    const horseDist = horse ? Math.hypot(horse.mesh.position.x - this.pos.x, horse.mesh.position.z - this.pos.z) : Infinity;
-    if (horse && horseDist <= Math.min(npcDist, objDist, chestDist)) {
-      this.mountHorse(horse);
-      return;
-    }
-    if (chest && chestDist <= Math.min(npcDist, objDist)) {
-      this.openChest(chest);
-      return;
-    }
-    if (obj && objDist <= npcDist) {
-      this.collectObjective(obj);
-      return;
-    }
-    if (npcEntry) {
-      this.talk(npcEntry);
+    const best = this.interactionCandidates()[0];
+    if (best) {
+      best.run();
       return;
     }
     const near = this.objectives.find((o) => o.kind === 'bark' && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 9);
@@ -1394,6 +1813,8 @@ export class Game {
     // okreni lika prema psu
     entry.mesh.rotation.y = Math.atan2(this.pos.x - npc.x, this.pos.z - npc.z);
     const self = this;
+    // pas nosi stvar koju je ovaj lik izgubio
+    if (this.explore?.handleTalk(npc)) return;
 
     if (npc.training) {
       this.openTrainingDialogue(npc);
@@ -1403,37 +1824,38 @@ export class Game {
       this.openShop();
       return;
     }
-    if (npc.travel) {
+    // prijevoznik koji ima i quest (Đuro u Vinogorju): kad ima posla za psa, prvo quest
+    if (npc.travel && !entry.markerKind) {
       this.openTravelDialogue(npc);
       return;
     }
 
-    const ownActive = [npc.quest, npc.quest2]
-      .filter(Boolean)
-      .map((id) => ({ q: QUEST_BY_ID[id], st: this.progress.quests[id] }))
-      .find((x) => x.q && x.st && x.st.status === 'active');
-
-    if (ownActive) {
-      const { q, st } = ownActive;
+    // 1) aktivni korak koji traži baš ovog lika (praćeni quest ima prednost)
+    const sel = this.progress.selectedQuest;
+    const actives = this.activeQuests().sort((a, b) => (b.id === sel ? 1 : 0) - (a.id === sel ? 1 : 0));
+    for (const q of actives) {
+      const st = this.progress.quests[q.id];
       const step = q.steps[st.step];
-      if (step && step.type === 'riddle' && q.giver === npc.id) {
+      if (!step) continue;
+      if (step.type === 'riddle' && q.giver === npc.id) {
         this.startRiddle(q, st);
         return;
       }
-      if (step && step.type === 'memory' && q.giver === npc.id) {
+      if (step.type === 'memory' && q.giver === npc.id) {
         this.startMemoryPuzzle(q);
         return;
       }
-      if (step && step.type === 'talk' && step.npc === npc.id) {
-        const lines = q.finale
-          ? ['Dva srca, jedan most. Brod je tu.', 'Ukrcaj se kad si spreman. Poloj čeka.']
-          : (npc.thanks && npc.thanks.length ? npc.thanks : ['Hvala ti, pas. Brod pamti dobre šape.']);
+      if (step.type === 'talk' && (step.npc || q.giver) === npc.id) {
+        const last = st.step >= q.steps.length - 1;
+        const lines = (Array.isArray(step.lines) ? step.lines : step.lines?.[npc.id])
+          || (q.thanks && last ? q.thanks : null)
+          || (npc.thanks && npc.thanks.length ? npc.thanks : ['Hvala ti, pas. Brod pamti dobre šape.']);
         this.ui.openDialogue({
           npc,
-          questTag: 'CILJ',
+          questTag: q.story ? `POGLAVLJE ${q.story}` : 'CILJ',
           lines,
           options: [{
-            label: q.finale ? 'Završi' : 'Završi quest',
+            label: step.option || (last ? 'Završi quest' : 'Nastavi'),
             primary: true,
             action: () => {
               self.ui.closeDialogue();
@@ -1443,19 +1865,7 @@ export class Game {
         });
         return;
       }
-      if (step && step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) {
-        this.deliver(npc, q, st);
-        return;
-      }
-    }
-
-    // dostava za tuđi quest
-    for (const q of ALL_QUESTS) {
-      if ((q.region || 'brod') !== this.region) continue;
-      const st = this.progress.quests[q.id];
-      if (!st || st.status !== 'active') continue;
-      const step = q.steps[st.step];
-      if (step && step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) {
+      if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) {
         this.deliver(npc, q, st);
         return;
       }
@@ -1466,27 +1876,47 @@ export class Game {
       return;
     }
 
-    // novi quest
-    const candidates = [npc.quest, npc.quest2].filter(Boolean).map((id) => QUEST_BY_ID[id]).filter(Boolean);
+    // 2) novi quest (glavna priča prva)
+    const candidates = QUESTS_BY_GIVER[npc.id] || [];
     const available = candidates.find((q) => !this.progress.quests[q.id] && meetsRequire(q, this.progress));
     if (available) {
-      let lines = available.id === npc.quest2 && npc.intro2 ? npc.intro2 : npc.intro;
-      if (available.coop && this.playersInRegion() < 2) {
-        lines = [...lines, 'Sada si sam. Quest možeš prihvatiti, ali trebat će ti prijatelj za izazove.'];
+      let lines = (available.id === npc.quest2 && npc.intro2) || (available.id === npc.quest && npc.intro) || available.intro || [available.text];
+      if (available.coop && !available.soloOk && this.playersInRegion() < 2) {
+        lines = [...lines, 'Sada si {sam|sama}. Quest možeš prihvatiti, ali trebat će ti prijatelj za izazove.'];
       }
       this.ui.openDialogue({
         npc,
-        questTag: 'QUEST',
+        questTag: available.story ? `GLAVNA PRIČA · ${available.story}/5` : 'QUEST',
         lines,
         options: [
-          { label: 'Prihvati quest', primary: true, action: () => { self.ui.closeDialogue(); self.startQuest(available); } },
+          { label: available.story ? 'Pomoći ću' : 'Prihvati quest', primary: true, action: () => { self.ui.closeDialogue(); self.startQuest(available); } },
           { label: 'Kasnije', action: () => self.ui.closeDialogue() },
         ],
       });
       return;
     }
 
-    // zaključano (finale)
+    // trenerica izazova: pregled medalja, vremena i savjeti
+    if (npc.challenges && this.challenges) {
+      const own = actives.find((q) => q.giver === npc.id);
+      const lines = this.challenges.boardLines();
+      if (own) lines.splice(1, 0, `Tvoj zadatak: ${stepText(own, this.progress.quests[own.id].step, this.progress.quests[own.id])}.`);
+      const locked = candidates.find((q) => !this.progress.quests[q.id] && !meetsRequire(q, this.progress));
+      if (locked && !own) lines.push(locked.id === 'trojac' ? 'Kad osvojiš sve tri bronce i budeš razina 5, imam za tebe pravi izazov: Brodski trojac.' : 'Questove ti dajem od razine 3, ali izazove možeš probati već sada.');
+      this.ui.openDialogue({ npc, questTag: 'IZAZOVI', lines });
+      return;
+    }
+
+    // 3) vlastiti quest u tijeku, ali cilj je drugdje: podsjetnik
+    const own = actives.find((q) => q.giver === npc.id);
+    if (own) {
+      const st = this.progress.quests[own.id];
+      const busy = npc.busy && npc.busy.length ? npc.busy[Math.floor(Math.random() * npc.busy.length)] : 'Kako ide? Računam na tebe.';
+      this.ui.openDialogue({ npc, questTag: own.story ? `POGLAVLJE ${own.story}` : 'U TIJEKU', lines: [busy, `Sljedeće: ${stepText(own, st.step, st)}.`] });
+      return;
+    }
+
+    // 4) zaključano
     const locked = candidates.find((q) => !this.progress.quests[q.id] && !meetsRequire(q, this.progress));
     if (locked && locked.id === 'brodska_noc') {
       const cityDone = ALL_QUESTS.filter((qq) => (qq.region || 'brod') === 'brod' && this.progress.quests[qq.id]?.status === 'done').length;
@@ -1502,6 +1932,10 @@ export class Game {
       });
       return;
     }
+    if (locked && locked.lockedLines) {
+      this.ui.openDialogue({ npc, lines: locked.lockedLines });
+      return;
+    }
 
     // običan razgovor
     const idle = npc.idle || ['...'];
@@ -1512,13 +1946,15 @@ export class Game {
 
   deliver(npc, q, st) {
     const self = this;
-    const lines = q.id === 'rijeci' && npc.story ? [npc.story] : (npc.deliver && npc.deliver.length ? npc.deliver : ['Hvala ti, pas!']);
+    const step0 = q.steps[st.step];
+    const lines = step0?.lines?.[npc.id]
+      || (q.id === 'rijeci' && npc.story ? [].concat(npc.story) : (npc.deliver && npc.deliver.length ? npc.deliver : ['Hvala ti, pas!']));
     this.ui.openDialogue({
       npc,
-      questTag: 'DOSTAVA',
+      questTag: q.story ? `POGLAVLJE ${q.story}` : 'DOSTAVA',
       lines,
       options: [{
-        label: q.id === 'buhtle' ? 'Predaj buhtle' : q.id === 'rijeci' ? 'Zapamti riječ' : 'Predaj',
+        label: step0?.option || (q.id === 'buhtle' ? 'Predaj buhtle' : q.id === 'rijeci' ? 'Zapamti riječ' : 'Predaj'),
         primary: true,
         action: () => {
           self.ui.closeDialogue();
@@ -1552,6 +1988,7 @@ export class Game {
     }
     c.opened = true;
     this.progress.chests.push(c.id);
+    this.dailyEvent('loot');
     if (c.mesh) {
       if (c.mesh.userData.lid) c.mesh.userData.lid.rotation.x = -1.1;
       if (c.mesh.userData.glow) c.mesh.userData.glow.visible = false;
@@ -1683,7 +2120,7 @@ export class Game {
     if (!this.training) return;
     this.training = null;
     this.hoopGroup.visible = false;
-    if (msg) this.ui.toast({ icon: '🏃', title: 'Trening prekinut', text: 'Ništa zato. Vrati se kad si spreman.' });
+    if (msg) this.ui.toast({ icon: '🏃', title: 'Trening prekinut', text: 'Ništa zato. Vrati se kad si {spreman|spremna}.' });
     this.updateTracker();
   }
 
@@ -1728,6 +2165,7 @@ export class Game {
   }
 
   finishTraining() {
+    this.dailyEvent('sport');
     const runs = (this.progress.stats.trainingRuns || 0) + 1;
     this.progress.stats.trainingRuns = runs;
     this.progress.lastTraining = Date.now();
@@ -1753,8 +2191,53 @@ export class Game {
   openTravelDialogue(npc) {
     const target = npc.travel || (npc.id === 'kapetan' ? 'poloj' : 'brod');
     const self = this;
+    if (npc.id === 'kata' || npc.id === 'kata_lab') {
+      const into = npc.id === 'kata';
+      this.ui.openDialogue({
+        npc,
+        questTag: into ? 'LABIRINT' : 'IZLAZ',
+        lines: into
+          ? ['Kukuruz je visok, ali put uvijek postoji. Njuh (F) pokaže nekoliko polja, a s vidikovca se vidi sve.', 'Labirint je danas drukčiji nego jučer. Sretno!']
+          : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš li natrag na ranč?'],
+        options: [
+          { label: into ? 'Uđi u labirint 🌽' : 'Natrag na ranč 🐴', primary: true, action: () => { self.ui.closeDialogue(); into ? self.maze?.enterFromRamarin() : self.maze?.exitToRamarin(); } },
+          { label: into ? 'Kasnije' : 'Ostajem ovdje', action: () => self.ui.closeDialogue() },
+        ],
+      });
+      return;
+    }
+    if (npc.id === 'iva' || npc.id === 'iva_kat') {
+      const down = npc.id === 'iva';
+      this.ui.openDialogue({
+        npc,
+        questTag: down ? 'KATAKOMBE' : 'IZLAZ',
+        lines: down
+          ? ['Stube su strme, ali sigurne. Dolje nema čudovišta, samo stari mehanizmi.', 'Ako zapneš, kamen povratka vrati sanduke. A prijatelj uvijek pomaže.']
+          : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš li gore u Tvrđavu?'],
+        options: [
+          { label: down ? 'Siđi u katakombe 🕯️' : 'Natrag u Tvrđavu 🏰', primary: true, action: () => { self.ui.closeDialogue(); down ? self.dungeon?.enterFromFort() : self.dungeon?.exitToFort(); } },
+          { label: down ? 'Kasnije' : 'Ostajem dolje', action: () => self.ui.closeDialogue() },
+        ],
+      });
+      return;
+    }
     const toPoloj = target === 'poloj';
     const fromRamarin = npc.id === 'dado_ramarin';
+    if (npc.id === 'duro' || npc.id === 'duro_vino') {
+      const up = target === 'vinogorje';
+      this.ui.openDialogue({
+        npc,
+        questTag: 'PUTOVANJE',
+        lines: up
+          ? ['Ideš gore u Vinogorje? Sjedni na prikolicu, pas!', 'Gore su vinogradi, stara klijet, kokoši i šuma puna tartufa.']
+          : ['Natrag u Brod? Traktor je spreman.', 'Pozdravi mi Savu.'],
+        options: [
+          { label: up ? 'Vozi me u Vinogorje 🚜' : 'Vrati se u Brod 🚜', primary: true, action: () => { self.ui.closeDialogue(); self.travelTo(target); } },
+          { label: 'Kasnije', action: () => self.ui.closeDialogue() },
+        ],
+      });
+      return;
+    }
     this.ui.openDialogue({
       npc,
       questTag: 'PUTOVANJE',
@@ -1777,11 +2260,15 @@ export class Game {
     this.ui.closeAllModals();
     this.sniff = null;
     let text;
-    if (point && region === this.region) text = `Trčim do: ${point.name}…`;
+    if (point?.text) text = point.text;
+    else if (point && region === this.region) text = `Trčim do: ${point.name}…`;
     else if (region === 'poloj') text = this.region === 'ramarin' ? 'Kolona se vraća u Poloj…' : 'Preplovljavamo Savu prema Polju…';
     else if (region === 'ramarin') text = 'Motori brunde — put za Ramarin…';
+    else if (region === 'vinogorje') text = 'Traktor brunda uzbrdo prema Vinogorju…';
+    else if (this.region === 'vinogorje') text = 'Traktor se polako spušta u Brod…';
     else text = 'Vraćamo se u Brod…';
-    this.ui.showTravel(text, region === 'ramarin' ? '🏍️' : region === 'poloj' && this.region !== 'ramarin' ? '⛴️' : point && region === this.region ? '🐾' : '⛴️');
+    const tractor = region === 'vinogorje' || this.region === 'vinogorje';
+    this.ui.showTravel(text, point?.icon ? point.icon : tractor && !point ? '🚜' : region === 'ramarin' ? '🏍️' : region === 'poloj' && this.region !== 'ramarin' ? '⛴️' : point && region === this.region ? '🐾' : '⛴️');
     setTimeout(() => {
       if (this.disposed) return;
       let pos = null;
@@ -1791,7 +2278,7 @@ export class Game {
       }
       if (region === this.region) {
         this.switchRegion(region, { pos, silent: true });
-        this.ui.toast({ icon: '🐾', title: point?.name || 'Stigao si', text: 'Brzo putovanje završeno.' });
+        if (!point?.text) this.ui.toast({ icon: '🐾', title: point?.name || 'Stigao si', text: 'Brzo putovanje završeno.' });
       } else {
         this.switchRegion(region, { pos });
       }
@@ -1802,6 +2289,9 @@ export class Game {
 
   switchRegion(region, opts = {}) {
     if (!this.worlds[region]) return;
+    if (this.region === 'katakombe' && region !== 'katakombe') this.dungeon?.onLeave();
+    if (this.region === 'labirint' && region !== 'labirint') this.maze?.onLeave();
+    this.vault = null;
     this.region = region;
     this.world = this.worlds[region];
     for (const [rid, w] of Object.entries(this.worlds)) {
@@ -1839,7 +2329,12 @@ export class Game {
     }
     for (const h of this.horses) h.mesh.visible = region === 'ramarin' && !h.mounted;
     for (const g of this.goats) g.mesh.visible = region === 'ramarin';
-    for (const r of this.remotes.values()) r.mesh.visible = r.region === region;
+    for (const r of this.remotes.values()) {
+      r.mesh.visible = r.region === region;
+      if (r.pet) r.pet.mesh.visible = r.mesh.visible;
+    }
+    this.emote = null;
+    this.updatePet(0, true);
     this.worlds.brod?.setShipVisible?.(!!this.progress.flags.ship);
     this.ui.setZone(this.world.zoneAt(this.pos.x, this.pos.z).name);
     this.checkZone(true);
@@ -1863,25 +2358,34 @@ export class Game {
       this.progress.flags.ramarinUnlocked = true;
       this.unlock('rancer');
     }
-    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped));
+    if (region === 'vinogorje') {
+      this.progress.flags.visitedVinogorje = true;
+      this.unlock('vinogradar');
+    }
+    if (region === 'katakombe') this.dungeon?.onEnter();
+    if (region === 'labirint') this.maze?.onEnter();
+    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
     if (opts.silent) {
       this.saveSoon();
       return;
     }
-    const names = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin' };
+    const names = { ...REGION_NAMES, vinogorje: 'Vinogorje' };
     const tips = {
       brod: 'Korzo i Trg pobjede čekaju.',
       poloj: 'Pet shop je u selu, sportske igre kod Rudija, blato na istoku.',
-      ramarin: 'Konji su u paddocku, koze u toru, pista 08/26 na istoku.',
+      ramarin: 'Konji su u paddocku, koze u toru, pista 08/26 na istoku, pas-golf kod terena.',
+      vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na jugu.',
+      katakombe: 'Pet dvorana bez borbe: ploče, sanduci, izbočina, urne mirisa i kanal. Lakše je u paru!',
+      labirint: 'Kukuruz viši od psa. Njuh (F) i vidikovac pokazuju put, a u srcu je zlatni klip.',
     };
     this.ui.toast({
-      icon: region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
-      title: `Dobrodošao u ${names[region] || region}`,
+      icon: region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      title: `{Dobrodošao|Dobrodošla} u ${names[region] || region}`,
       text: tips[region] || '',
     });
-    this.ui.addChat({ sys: true, text: `Stigao/la si u ${names[region] || region}.` });
+    this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
     this.saveSoon();
   }
 
@@ -1893,28 +2397,90 @@ export class Game {
     return n;
   }
 
+  hideCoopHelper() {
+    if (this.coopHelper) this.coopHelper.mesh.visible = false;
+  }
+
+  // Bundaš: stane na drugu dasku, zalaje kod drugog zvona, dođe na sredinu mosta.
+  coopHelperUpdate(dt, step, d2) {
+    if (!this.coopHelper) {
+      this.coopHelper = new Follower(this.scene, BUNDAS_DOG, { name: 'Bundaš', accent: '#c99a62' });
+      const sp = this.findFreeSpot(this.world, this.pos.x + 1.5, this.pos.z + 1.5, 0.4) || { x: this.pos.x, z: this.pos.z };
+      this.coopHelper.place(sp.x, sp.z, this.world.groundHeight(sp.x, sp.z));
+    }
+    const h = this.coopHelper;
+    if (!h.mesh.visible) {
+      h.mesh.visible = true;
+      this.ui.toast({ icon: '🐕', title: 'Djedov Bundaš ti pomaže', text: 'Nema drugog psa? Stari Bundaš preuzima drugu dasku i drugo zvono. S prijateljem je, naravno, zabavnije!' });
+    }
+    const hp = h.mesh.position;
+    let tx = this.pos.x;
+    let tz = this.pos.z + 2;
+    if (step.type === 'coopPlates') {
+      const [p0, p1] = step.plates;
+      const on0 = d2(this.pos.x, this.pos.z, p0.x, p0.z) < 2.5;
+      const on1 = d2(this.pos.x, this.pos.z, p1.x, p1.z) < 2.5;
+      const far = d2(this.pos.x, this.pos.z, p0.x, p0.z) > d2(this.pos.x, this.pos.z, p1.x, p1.z) ? p0 : p1;
+      const t = on0 ? p1 : on1 ? p0 : far;
+      tx = t.x;
+      tz = t.z;
+    } else if (step.type === 'coopBark') {
+      const [b0, b1] = step.bells;
+      const mine = d2(this.pos.x, this.pos.z, b0.x, b0.z) < d2(this.pos.x, this.pos.z, b1.x, b1.z) ? 0 : 1;
+      const t = mine === 0 ? b1 : b0;
+      tx = t.x;
+      tz = t.z - 1.2;
+      // kad ti zalaješ kod svog zvona, Bundaš odgovori kod drugog
+      const lb = this.lastLocalBark;
+      if (lb && this.time - lb.time < 0.2 && d2(lb.x, lb.z, step.bells[mine].x, step.bells[mine].z) < 6 && !this.helperBarkAt) this.helperBarkAt = this.time + 0.7;
+      if (this.helperBarkAt && this.time >= this.helperBarkAt) {
+        this.helperBarkAt = 0;
+        if (d2(hp.x, hp.z, t.x, t.z) < 4) {
+          this.lastRemoteBark = { time: this.time, x: hp.x, z: hp.z };
+          this.effects.ring(new THREE.Vector3(hp.x, hp.y + 0.1, hp.z), 0xc99a62, 1.4, 0.55);
+          this.audio.bark?.();
+        }
+      }
+    } else if (step.type === 'coopCenter') {
+      tx = step.x + 1.4;
+      tz = step.z;
+    }
+    // ako zapne (ograda mosta, voda), Bundaš jednostavno dotrči na mjesto
+    const dT = d2(hp.x, hp.z, tx, tz);
+    if (dT < (h.bestD ?? Infinity) - 0.4 || dT < 1) {
+      h.bestD = dT;
+      h.stuckT = this.time;
+    } else if (this.time - (h.stuckT ?? this.time) > 2) {
+      h.place(tx, tz, this.world.groundHeight(tx, tz));
+      h.bestD = 0;
+      h.stuckT = this.time;
+    }
+    h.moveTo(dt, tx, tz, this.world);
+    return { mesh: h.mesh, region: 'brod', helper: true };
+  }
+
   updateCoop(dt) {
     const st = this.progress.quests.brodska_noc;
     if (!st || st.status !== 'active' || this.region !== 'brod') {
       this.coopTimer = 0;
+      this.hideCoopHelper();
       return;
     }
     const q = QUEST_BY_ID.brodska_noc;
     const step = q.steps[st.step];
     if (!step || !step.type?.startsWith('coop')) {
       this.coopTimer = 0;
+      this.hideCoopHelper();
       return;
     }
-    const others = [...this.remotes.values()].filter((r) => r.region === 'brod' && r.mesh.visible);
-    if (others.length === 0) {
-      this.coopTimer = 0;
-      if (this.time - this.coopMsgTimer > 15) {
-        this.coopMsgTimer = this.time;
-        this.ui.toast({ icon: '🐕‍🦺', title: 'Treba ti prijatelj', text: 'Ovaj izazov rješavaju dva psa zajedno. Pozovi nekoga u Brod!' });
-      }
-      return;
-    }
+    let others = [...this.remotes.values()].filter((r) => r.region === 'brod' && r.mesh.visible);
     const d2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+    if (others.length === 0) {
+      // nitko nije tu: djedov Bundaš preuzima ulogu drugog psa
+      others = [this.coopHelperUpdate(dt, step, d2)];
+    } else {
+      this.hideCoopHelper();
+    }
 
     if (step.type === 'coopPlates') {
       const [p0, p1] = step.plates;
@@ -2009,15 +2575,35 @@ export class Game {
     const h = this.mounted;
     if (!h) return;
     h.mounted = false;
-    h.mesh.position.set(this.pos.x + 1.3, this.world.groundHeight(this.pos.x + 1.3, this.pos.z), this.pos.z);
+    // konj ostaje gdje je stao, a pas skoči na slobodno mjesto uz njega (ne u ogradu ni zid)
+    h.mesh.position.set(this.pos.x, this.world.groundHeight(this.pos.x, this.pos.z), this.pos.z);
     h.mesh.rotation.y = this.ry;
     h.mesh.visible = true;
     this.mounted = null;
+    const sideX = Math.cos(this.ry);
+    const sideZ = -Math.sin(this.ry);
+    let spot = null;
+    for (const k of [1.5, -1.5, 2.2, -2.2]) {
+      const x = this.pos.x + sideX * k;
+      const z = this.pos.z + sideZ * k;
+      if (!this.world.isBlocked(x, z, 0.45, 0) && !this.world.isWater(x, z)) {
+        spot = { x, z };
+        break;
+      }
+    }
+    spot = spot || this.findFreeSpot(this.world, this.pos.x + sideX * 1.5, this.pos.z + sideZ * 1.5, 0.45);
+    if (spot) {
+      this.pos.x = spot.x;
+      this.pos.z = spot.z;
+      this.pos.y = this.world.groundHeight(spot.x, spot.z);
+    }
+    this.vel.set(0, 0, 0);
+    this.vault = null;
     this.dog.scale.setScalar(1);
     this.dog.position.copy(this.pos);
     if (!silent) {
       this.audio.ui();
-      this.ui.toast({ icon: '🐾', title: `Sjašio/la si s ${h.name}`, text: 'Konj te čeka ovdje.' });
+      this.ui.toast({ icon: '🐾', title: `Sjašio/la si s ${h.gen || h.name}`, text: 'Konj te čeka ovdje.' });
     }
     this.updateTracker();
   }
@@ -2049,13 +2635,34 @@ export class Game {
       const dx = g.x - this.pos.x;
       const dz = g.z - this.pos.z;
       const dist = Math.hypot(dx, dz);
-      if (herding && dist < 6) {
-        const push = (6 - dist) * 2.2 * dt;
+      // koza u toru se smiri i više ne bježi od psa
+      const herdR = 6 * Math.sqrt(this.herdPower || 1);
+      if (herding && dist < herdR && !g.pen) {
+        const push = (herdR - dist) * 2.2 * dt;
         g.vx += (dx / (dist || 1)) * push;
         g.vz += (dz / (dist || 1)) * push;
       }
-      g.x += g.vx * dt + Math.sin(this.time * 0.7 + g.id.charCodeAt(1)) * dt * 0.25;
-      g.z += g.vz * dt + Math.cos(this.time * 0.5 + g.id.charCodeAt(1)) * dt * 0.2;
+      // blizu otvorenih vrata koze same skrenu unutra (kao pravo stado)
+      const gate = this.world.goatGate;
+      if (gate) {
+        const gd = Math.hypot(gate.x - g.x, gate.z - g.z);
+        // izvana prema vratima dok traje zadatak; unutra se odmaknu od vrata da ne zakrče prolaz
+        if ((herding && !g.pen && gd < 7) || (g.pen && gd < 3.5)) {
+          const tx = gate.inX - g.x;
+          const tz = gate.inZ - g.z;
+          const td = Math.hypot(tx, tz) || 1;
+          g.vx += (tx / td) * 1.6 * dt;
+          g.vz += (tz / td) * 1.6 * dt;
+        }
+      }
+      // koze se sudaraju s ogradama i kućama: u tor se ulazi samo kroz vrata
+      const w = this.world;
+      const nx = g.x + g.vx * dt + Math.sin(this.time * 0.7 + g.id.charCodeAt(1)) * dt * 0.25;
+      const nz = g.z + g.vz * dt + Math.cos(this.time * 0.5 + g.id.charCodeAt(1)) * dt * 0.2;
+      if (!w.isBlocked(nx, g.z, 0.45, 0)) g.x = nx;
+      else g.vx *= -0.5;
+      if (!w.isBlocked(g.x, nz, 0.45, 0)) g.z = nz;
+      else g.vz *= -0.5;
       g.vx *= 0.9;
       g.vz *= 0.9;
       g.x = THREE.MathUtils.clamp(g.x, this.world.bounds.minX + 2, this.world.bounds.maxX - 2);
@@ -2216,13 +2823,19 @@ export class Game {
     this.clearGroup(this.sportGroup);
     const s = SPORTS[type];
     const act = { type, endsAt: this.time + s.duration, start: this.time, round: 0, cp: 0, carrying: false };
+    const gy = (x, z) => this.world.groundHeight(x, z);
+    // svjetlosni stup pokazuje kamo dalje (loptica, zastavica, bova, obruč ili Rudi)
+    act.beacon = createBeacon(0x7fd4ff);
+    act.beacon.scale.setScalar(0.6);
+    this.sportGroup.add(act.beacon);
     if (type === 'fetch') {
-      act.ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xe8d04a }));
-      act.ball.position.set(SPORTS_FIELD.center.x + 10, 0.4, SPORTS_FIELD.center.z + 2);
+      act.ball = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), new THREE.MeshLambertMaterial({ color: 0xd8e84a, emissive: 0x3a4410 }));
+      act.ball.castShadow = true;
       this.sportGroup.add(act.ball);
       act.ballGoal = { x: SPORTS_FIELD.center.x, z: SPORTS_FIELD.center.z };
+      this.throwBall(act);
     } else if (type === 'race') {
-      this.pos.set(SPORTS_FIELD.raceTrack[0].x, 0, SPORTS_FIELD.raceTrack[0].z);
+      this.pos.set(SPORTS_FIELD.raceTrack[0].x, gy(SPORTS_FIELD.raceTrack[0].x, SPORTS_FIELD.raceTrack[0].z), SPORTS_FIELD.raceTrack[0].z);
       this.dog.position.copy(this.pos);
       const goat = createGoat({ fur: 0x9a968c, horn: 0x6b5a44 });
       goat.position.set(SPORTS_FIELD.raceTrack[0].x + 1.8, 0, SPORTS_FIELD.raceTrack[0].z + 1.8);
@@ -2230,26 +2843,39 @@ export class Game {
       act.goat = goat;
       act.goatCp = 0;
       act.goatPos = { x: SPORTS_FIELD.raceTrack[0].x + 1.8, z: SPORTS_FIELD.raceTrack[0].z + 1.8 };
+      // zastavice s brojevima duž staze
+      act.flags = SPORTS_FIELD.raceTrack.map((cp, i) => {
+        const f = createRaceFlag(i + 1, i === SPORTS_FIELD.raceTrack.length - 1);
+        f.position.set(cp.x, gy(cp.x, cp.z), cp.z);
+        this.sportGroup.add(f);
+        return f;
+      });
     } else if (type === 'swim') {
-      this.pos.set(SPORTS_FIELD.swimStart.x, 0, SPORTS_FIELD.swimStart.z);
+      this.pos.set(SPORTS_FIELD.swimStart.x, gy(SPORTS_FIELD.swimStart.x, SPORTS_FIELD.swimStart.z), SPORTS_FIELD.swimStart.z);
       this.dog.position.copy(this.pos);
       this.swimming = false;
+      act.buoys = [];
       for (const b of SPORTS_FIELD.swimBuoys) {
-        const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff7a3d }));
-        buoy.position.set(b.x, 0.1, b.z);
+        const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), new THREE.MeshLambertMaterial({ color: 0xff7a3d, emissive: 0x401a08 }));
+        buoy.position.set(b.x, 0.05, b.z);
         this.sportGroup.add(buoy);
+        act.buoys.push(buoy);
       }
       const duck = createDuck();
       duck.position.set(SPORTS_FIELD.swimBuoys[0].x + 1.5, 0, SPORTS_FIELD.swimBuoys[0].z - 1.5);
       this.sportGroup.add(duck);
       act.duck = duck;
     } else if (type === 'arena') {
-      this.pos.set(SPORTS_FIELD.center.x, 0, SPORTS_FIELD.center.z + 6);
+      this.pos.set(SPORTS_FIELD.center.x, gy(SPORTS_FIELD.center.x, SPORTS_FIELD.center.z + 6), SPORTS_FIELD.center.z + 6);
       this.dog.position.copy(this.pos);
-      SPORTS_FIELD.hoops.forEach((h, i) => {
+      act.hoops = SPORTS_FIELD.hoops.map((h, i) => {
         const hoop = createHoop(i);
-        hoop.position.set(h.x, 0, h.z);
+        hoop.position.set(h.x, gy(h.x, h.z), h.z);
+        // obruč je okrenut prema sljedećem, da se kroz njega trči prirodno
+        const nx = SPORTS_FIELD.hoops[i + 1] || SPORTS_FIELD.center;
+        hoop.rotation.y = Math.atan2(nx.x - h.x, nx.z - h.z);
         this.sportGroup.add(hoop);
+        return hoop;
       });
     }
     this.sportGroup.visible = true;
@@ -2273,16 +2899,42 @@ export class Game {
       this.finishSport(false, 'Vrijeme je isteklo. Rudi kaže: pokušaj ponovno.');
       return;
     }
+    // svjetlosni stup na sljedećem cilju
+    const tgt = this.sportTarget(a);
+    if (a.beacon) {
+      a.beacon.visible = !!tgt;
+      if (tgt) a.beacon.position.set(tgt.x, this.world.groundHeight(tgt.x, tgt.z) + (a.type === 'swim' ? 0.4 : 0), tgt.z);
+      a.beacon.userData.update?.(dt, this.time);
+    }
+    if (a.flags) a.flags.forEach((f, i) => f.userData.setActive?.(i === a.cp, i < a.cp, this.time));
+    if (a.hoops) a.hoops.forEach((h, i) => { h.visible = i >= a.cp; h.scale.setScalar(i === a.cp ? 1.12 + Math.sin(this.time * 4) * 0.04 : 1); });
+    if (a.buoys) a.buoys.forEach((b, i) => { b.visible = i >= a.cp; b.position.y = 0.05 + Math.sin(this.time * 2 + i) * 0.06; });
     if (a.type === 'fetch') {
-      if (!a.carrying) {
+      if (a.throwing) {
+        // loptica leti u luku od Rudija do mjesta pada
+        const th = a.throwing;
+        th.t = Math.min(1, th.t + dt / th.dur);
+        const k = th.t;
+        a.ball.position.set(
+          th.from.x + (th.to.x - th.from.x) * k,
+          th.from.y + (th.to.y - th.from.y) * k + Math.sin(Math.PI * k) * th.h,
+          th.from.z + (th.to.z - th.from.z) * k,
+        );
+        if (k >= 1) {
+          a.throwing = null;
+          this.effects.dust(new THREE.Vector3(th.to.x, th.to.y + 0.05, th.to.z));
+        }
+      } else if (!a.carrying) {
         const d = Math.hypot(a.ball.position.x - this.pos.x, a.ball.position.z - this.pos.z);
-        if (d < 2.2) {
+        if (d < 1.6) {
           a.carrying = true;
           this.audio.pickup();
           this.ui.toast({ icon: '🎾', title: 'Loptica uzeta!', text: 'Vrati je Rudiju.' });
         }
       } else {
-        a.ball.position.set(this.pos.x, this.pos.y + 1.1, this.pos.z);
+        // loptica je u ustima, ispred njuške
+        const sc = this.dog.scale.x * (DOG_BY_ID[this.dogId].look?.size || 1);
+        a.ball.position.set(this.pos.x + Math.sin(this.ry) * 0.72 * sc, this.pos.y + 0.6 * sc, this.pos.z + Math.cos(this.ry) * 0.72 * sc);
         const d = Math.hypot(SPORTS_FIELD.center.x - this.pos.x, SPORTS_FIELD.center.z - this.pos.z);
         if (d < 3.4) {
           a.round++;
@@ -2292,8 +2944,8 @@ export class Game {
             this.finishSport(true, 'Svih 5 lopti vraćeno! Rudi je ponosan.');
             return;
           }
-          a.ball.position.set(SPORTS_FIELD.center.x + 8 + Math.random() * 9, 0.4, SPORTS_FIELD.center.z - 8 + Math.random() * 14);
-          this.ui.toast({ icon: '🎾', title: `Loptica ${a.round + 1}/5`, text: 'Trči!' });
+          this.throwBall(a);
+          this.ui.toast({ icon: '🎾', title: `Loptica ${a.round + 1}/5`, text: 'Rudi baca — trči!' });
           this.updateTracker();
         }
       }
@@ -2311,7 +2963,7 @@ export class Game {
           const step = Math.min(d, 3.4 * dt);
           a.goatPos.x += (dx / d) * step;
           a.goatPos.z += (dz / d) * step;
-          a.goat.position.set(a.goatPos.x, 0, a.goatPos.z);
+          a.goat.position.set(a.goatPos.x, this.world.groundHeight(a.goatPos.x, a.goatPos.z), a.goatPos.z);
           a.goat.rotation.y = Math.atan2(dx, dz);
           a.goat.userData.update?.(dt, this.time);
         }
@@ -2337,7 +2989,7 @@ export class Game {
         this.audio.splash();
         this.effects.splash(new THREE.Vector3(this.pos.x, 0, this.pos.z));
         if (a.cp >= SPORTS_FIELD.swimBuoys.length) {
-          this.finishSport(true, 'Sve tri bove! Rudi kaže da si pravi savski pas.');
+          this.finishSport(true, 'Sve tri bove! Rudi kaže da si {pravi savski pas|prava savska šapa}.');
           return;
         }
         this.ui.toast({ icon: '🌊', title: `Bova ${a.cp}/3`, text: 'Plivaj do sljedeće!' });
@@ -2366,6 +3018,64 @@ export class Game {
     }
   }
 
+  questById(id) {
+    return QUEST_BY_ID[id];
+  }
+
+  dogSize() {
+    return this.dog.scale.x * (DOG_BY_ID[this.dogId].look?.size || 1);
+  }
+
+  // Jednostavna nagrada za mini-igre i nalaze: kosti i XP s bonusima opreme i vještina
+  rewardSimple({ bones = 0, xp = 0, icon = '🎉', title = 'Nagrada', text = '' }) {
+    const stats = this.getStats();
+    const b = Math.round(bones * stats.bones);
+    const x = Math.round(xp * stats.xp);
+    this.progress.bones = (this.progress.bones || 0) + b;
+    if (x) this.addXp(x);
+    this.audio.achievement();
+    this.effects.confetti(new THREE.Vector3(this.pos.x, 1.2, this.pos.z));
+    const parts = [];
+    if (b) parts.push(`+${b} 🦴`);
+    if (x) parts.push(`+${x} XP`);
+    this.ui.toast({ icon, title, text: `${text}${parts.length ? ` (${parts.join(', ')})` : ''}`, kind: 'quest' });
+    this.checkAchievements();
+    this.updateHud(true);
+    this.saveSoon();
+  }
+
+  sportTarget(a) {
+    if (a.type === 'fetch') {
+      if (a.throwing) return null;
+      return a.carrying ? SPORTS_FIELD.center : { x: a.ball.position.x, z: a.ball.position.z };
+    }
+    if (a.type === 'race') return SPORTS_FIELD.raceTrack[a.cp] || null;
+    if (a.type === 'swim') return SPORTS_FIELD.swimBuoys[a.cp] || null;
+    if (a.type === 'arena') return SPORTS_FIELD.hoops[a.cp] || null;
+    return null;
+  }
+
+  // Rudi baca lopticu u luku na slobodno mjesto na travi (ne u vodu ni u kuću)
+  throwBall(a) {
+    const w = this.world;
+    const c = SPORTS_FIELD.center;
+    let to = null;
+    for (let i = 0; i < 40 && !to; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const r = 7 + Math.random() * 9;
+      const x = c.x + Math.cos(ang) * r;
+      const z = c.z + Math.sin(ang) * r;
+      if (!w.isBlocked(x, z, 0.7, 0) && !w.isWater(x, z) && !w.isBlocked(x, z, 0.7, 0.5)) to = { x, z };
+    }
+    to = to || { x: c.x + 8, z: c.z + 2 };
+    to.y = w.groundHeight(to.x, to.z) + 0.24;
+    const from = { x: c.x, y: w.groundHeight(c.x, c.z) + 1.6, z: c.z };
+    a.ball.position.set(from.x, from.y, from.z);
+    a.throwing = { from, to, t: 0, dur: 0.95, h: 3.2 };
+    a.carrying = false;
+    this.audio.ui();
+  }
+
   finishSport(win, text) {
     const a = this.activity;
     if (!a) return;
@@ -2379,6 +3089,7 @@ export class Game {
       this.addXp(xp);
       this.progress.sports[a.type] = (this.progress.sports[a.type] || 0) + 1;
       this.progress.stats.sportWins = (this.progress.stats.sportWins || 0) + 1;
+      this.dailyEvent('sport');
       if (Math.random() < 0.35) {
         const treats = ['kolacic', 'riblja', 'medenjak'];
         this.addTreat(treats[Math.floor(Math.random() * treats.length)], 1);
@@ -2480,6 +3191,7 @@ export class Game {
     if (q.id === 'olimpijada' && st.sportsDone.length >= q.steps[0].count) {
       setTimeout(() => this.finishStep('olimpijada'), 300);
     }
+    if (q.steps[0]?.type === 'flag') setTimeout(() => !this.disposed && this.checkFlagSteps(), 300);
     this.refreshQuestVisuals();
     this.refreshNpcMarkers();
     this.updateTracker();
@@ -2490,7 +3202,13 @@ export class Game {
     const q = QUEST_BY_ID[questId];
     const st = this.progress.quests[questId];
     if (!q || !st) return;
+    const doneStep = q.steps[st.step];
     st.step += 1;
+    if (doneStep?.setFlag) this.setFlag(doneStep.setFlag);
+    if (doneStep?.travel) {
+      const tr = doneStep.travel;
+      setTimeout(() => this.travelTo(tr.region, { x: tr.x, z: tr.z, ry: tr.ry ?? Math.PI, text: tr.text || 'Letimo preko Dilja i Save prema Brodu…', icon: tr.icon || '✈️' }), 500);
+    }
     this.coopTimer = 0;
     this.lastLocalBark = null;
     this.lastRemoteBark = null;
@@ -2518,6 +3236,7 @@ export class Game {
     this.addXp(xp);
     if (q.reward.skillPoint) this.progress.skillPoints = (this.progress.skillPoints || 0) + q.reward.skillPoint;
     if (q.reward.treat) this.addTreat(q.reward.treat, q.reward.qty || 1);
+    if (q.reward.item) this.addEquipment(q.reward.item, { force: true });
     this.audio.success();
     this.ui.toast({
       icon: '🏆',
@@ -2527,6 +3246,16 @@ export class Game {
     });
     this.effects.confetti(new THREE.Vector3(this.pos.x, 1.2, this.pos.z));
     if (q.id === 'zvonce') this.unlock('prijatelj_macaka');
+    if (q.story) {
+      const next = ALL_QUESTS.find((qq) => qq.story === q.story + 1);
+      if (q.story === 5) {
+        this.unlock('heroj_azila');
+        this.ui.addChat({ sys: true, text: '🧡 Mrvica je doma! Glavna priča „Put kući” je dovršena.' });
+      } else if (next) {
+        const giver = NPC_BY_ID[next.giver];
+        setTimeout(() => this.ui.toast({ icon: '📖', title: `Glavna priča: ${q.story + 1}. poglavlje`, text: `„${next.title}” — ${giver ? giver.name : ''}${meetsRequire(next, this.progress) ? ' te čeka.' : `. ${this.storyBlockHint(next)}`}`, kind: 'quest', ms: 9000 }), 2600);
+      }
+    }
     if (q.id === 'brodska_noc') {
       this.progress.flags.ship = true;
       this.worlds.brod?.setShipVisible?.(true);
@@ -2537,15 +3266,167 @@ export class Game {
     }
     if (q.id === 'bikerska_kolona') {
       this.progress.flags.ramarinUnlocked = true;
-      this.ui.toast({ icon: '🏍️', title: 'Dobrodošao u Ramarin!', text: 'Konji, koze i pista 08/26 su pred tobom.' });
+      this.ui.toast({ icon: '🏍️', title: '{Dobrodošao|Dobrodošla} u Ramarin!', text: 'Konji, koze i pista 08/26 su pred tobom.' });
       setTimeout(() => this.travelTo('ramarin'), 900);
     }
+    this.dailyEvent('quest');
     this.checkAchievements();
     this.refreshQuestVisuals();
     this.refreshNpcMarkers();
     this.updateTracker();
     this.updateHud(true);
     this.saveSoon();
+  }
+
+  // ------------------------------------------------------------ emocije psa
+  doEmote(id) {
+    if (!this.started || this.ui.dialogueOpen || this.ui.chatOpen || this.traveling || this.mounted || this.swimming) return;
+    const em = EMOTES.find((e) => e.id === id);
+    if (!em) return;
+    if (this.emote && this.emote.kind === id) {
+      this.emote = null; // ista tipka opet = ustani
+      return;
+    }
+    this.emote = { kind: id, since: this.time, until: id === 'roll' ? this.time + 2.6 : id === 'howl' || id === 'paw' ? this.time + 4 : Infinity };
+    this.audio.ensure();
+    if (id === 'howl') this.audio.howl();
+    else this.audio.ui();
+    this.net.emote(id === 'howl' ? 'howl' : 'wag');
+    const used = (this.progress.stats.emotes = this.progress.stats.emotes || []);
+    if (!used.includes(id)) {
+      used.push(id);
+      this.ui.toast({ icon: em.icon, title: `${em.name} (${em.key})`, text: 'Kreni bilo kamo i pas ustaje. Vide te i drugi igrači.' });
+    }
+    if (used.length >= 5) this.unlock('glumac');
+    this.dailyEvent('emote');
+  }
+
+  // ------------------------------------------------------------ ljubimica Mrvica
+  petWanted() {
+    const f = this.progress.flags || {};
+    if (f.mrvicaFound && !f.mrvicaHome) return true; // prati te od Ramarina do azila
+    return !!f.mrvicaPet && !this.progress.petOff;
+  }
+
+  togglePet() {
+    if (!this.progress.flags?.mrvicaPet) {
+      this.ui.toast({ icon: '🐶', title: 'Još nemaš ljubimca', text: 'Prati glavnu priču „Put kući” — Vesna u azilu na Livadi treba pomoć.' });
+      return;
+    }
+    this.progress.petOff = !this.progress.petOff;
+    this.ui.toast({ icon: '🐶', title: this.progress.petOff ? 'Mrvica se odmara u azilu' : 'Mrvica opet ide s tobom', text: 'Tipka L je zove ili šalje na odmor.' });
+    this.updatePet(0, true);
+    this.saveSoon();
+  }
+
+  updatePet(dt, force = false) {
+    const want = this.petWanted();
+    if (!want) {
+      if (this.pet) this.pet.mesh.visible = false;
+      return;
+    }
+    if (!this.pet) {
+      this.pet = new Follower(this.scene, MRVICA_DOG);
+      force = true;
+    }
+    this.pet.mesh.visible = true;
+    if (force) {
+      const x = this.pos.x - Math.sin(this.ry) * 1.6;
+      const z = this.pos.z - Math.cos(this.ry) * 1.6;
+      this.pet.place(x, z, this.world.groundHeight(x, z));
+    }
+    if (dt > 0) this.pet.update(dt, this.pos, this.world, this.ry, this.emote ? this.emote.kind === 'lie' ? 'lie' : 'sit' : 'sit');
+  }
+
+  // ------------------------------------------------------------ dnevni zadaci
+  ensureDaily() {
+    const day = localDay();
+    const d = this.progress.daily;
+    if (d && d.day === day) return d;
+    this.progress.daily = { day, tasks: pickDaily(day).map((id) => ({ id, n: 0, done: false })), streak: d?.streak || 0, lastFull: d?.lastFull || null, total: d?.total || 0 };
+    return this.progress.daily;
+  }
+
+  dailyEvent(type, amount = 1) {
+    const d = this.ensureDaily();
+    let changed = false;
+    for (const t of d.tasks) {
+      const def = DAILY_BY_ID[t.id];
+      if (!def || def.type !== type || t.done) continue;
+      t.n = Math.min(def.goal, (t.n || 0) + amount);
+      changed = true;
+      if (t.n >= def.goal) {
+        t.done = true;
+        d.total = (d.total || 0) + 1;
+        const bonus = 1 + Math.min(DAILY.maxStreakBonus, (d.streak || 0) * DAILY.streakBonus);
+        const bones = Math.round(def.reward.bones * bonus);
+        const xp = Math.round(def.reward.xp * bonus);
+        this.progress.bones = (this.progress.bones || 0) + bones;
+        this.addXp(xp);
+        this.audio.success();
+        this.ui.toast({ icon: def.icon, title: `Dnevni zadatak: ${def.title}`, text: `+${bones} 🦴, +${xp} XP${bonus > 1 ? ` (niz ×${bonus.toFixed(1)})` : ''}`, kind: 'quest' });
+        if (d.total >= 10) this.unlock('vrijedan');
+        if (d.tasks.every((x) => x.done)) {
+          const y = new Date();
+          y.setDate(y.getDate() - 1);
+          d.streak = d.lastFull === localDay(y) ? (d.streak || 0) + 1 : 1;
+          d.lastFull = d.day;
+          this.progress.treatsBonus = true;
+          this.addTreat('zvjezdica', 1);
+          this.ui.toast({ icon: '🌟', title: 'Svi dnevni zadaci gotovi!', text: `Niz: ${d.streak} ${d.streak === 1 ? 'dan' : 'dana'}. Sutra te čekaju novi — i veći bonus.`, kind: 'quest' });
+        }
+        this.updateHud(true);
+      }
+    }
+    if (changed) this.saveSoon();
+  }
+
+  setFlag(flag) {
+    this.progress.flags = this.progress.flags || {};
+    if (this.progress.flags[flag]) return;
+    this.progress.flags[flag] = true;
+    this.checkFlagSteps();
+    if (flag === 'mrvicaFound') this.ui.toast({ icon: '🐶', title: 'Mrvica ide s tobom!', text: 'Štene te prati u stopu. Pazi da ne zaostane.' });
+    if (flag === 'mrvicaPet') this.ui.toast({ icon: '🧡', title: 'Mrvica je tvoja ljubimica', text: 'Prati te kroz cijeli svijet. Tipka L je šalje na odmor i zove natrag.', kind: 'quest' });
+    this.refreshNpcMarkers();
+    this.updatePet(0, true);
+  }
+
+  // koraci tipa "flag": gotovi čim pas ima zastavicu (npr. prošao je dvoranu u katakombama)
+  checkFlagSteps() {
+    const f = this.progress.flags || {};
+    for (const q of ALL_QUESTS) {
+      const st = this.progress.quests[q.id];
+      if (!st || st.status !== 'active') continue;
+      const step = q.steps[st.step];
+      if (step?.type === 'flag' && f[step.flag]) {
+        this.finishStep(q.id);
+        return this.checkFlagSteps();
+      }
+    }
+    return null;
+  }
+
+  followTrail(o) {
+    const q = QUEST_BY_ID[o.questId];
+    const st = this.progress.quests[o.questId];
+    if (!q || !st || st.status !== 'active' || st.step !== o.stepIndex) return;
+    const step = q.steps[o.stepIndex];
+    st.collected = st.collected || {};
+    const arr = (st.collected[o.stepIndex] = st.collected[o.stepIndex] || []);
+    arr[o.index] = true;
+    const n = arr.filter(Boolean).length;
+    this.audio.tone(660 + n * 30, 0.07, 'sine', 0.08);
+    this.effects.ring(new THREE.Vector3(o.x, this.world.groundHeight(o.x, o.z) + 0.1, o.z), 0x7fc5d0, 1.4, 0.5);
+    if (n >= step.count) {
+      this.ui.toast({ icon: '🐾', title: 'Trag je gotov!', text: `${step.title} — nos te nije prevario.` });
+      this.finishStep(q.id);
+    } else {
+      if (n === 1 || n % 4 === 0) this.ui.toast({ icon: '🐾', title: `Trag (${n}/${step.count})`, text: 'Miris je sve jači. Samo naprijed!' });
+      this.refreshQuestVisuals();
+      this.updateTrackerThrottled();
+      this.saveSoon();
+    }
   }
 
   collectObjective(obj) {
@@ -2573,7 +3454,7 @@ export class Game {
       this.effects.burst(pos, 0xffce7a, 14, 3);
     }
     const n = arr.filter(Boolean).length;
-    if (obj.kind === 'dig') this.ui.toast({ icon: '🥕', title: `Iskopano (${n}/${step.count})`, text: 'Zeko bi bio ponosan.' });
+    if (obj.kind === 'dig') this.ui.toast({ icon: /tartuf/.test(obj.label) ? '🍄' : '🥕', title: `Iskopano (${n}/${step.count})`, text: /tartuf/.test(obj.label) ? 'Miris zemlje i šume — pravi tartuf!' : 'Zeko bi bio ponosan.' });
     else this.ui.toast({ icon: '🔎', title: `Nađeno (${n}/${step.count})`, text: `${obj.label} — dobro oko i bolji nos.` });
 
     if (n >= step.count) {
@@ -2592,6 +3473,9 @@ export class Game {
     if (region === 'brod') return true;
     if (region === 'poloj') return !!(f.ship || f.visitedPoloj);
     if (region === 'ramarin') return !!(f.ramarinUnlocked || f.visitedRamarin);
+    if (region === 'vinogorje') return !!f.visitedVinogorje;
+    if (region === 'katakombe') return !!f.kat_usao;
+    if (region === 'labirint') return !!f.lab_usao;
     return false;
   }
 
@@ -2633,6 +3517,15 @@ export class Game {
     const lp = this.progress.lastPos;
     const moved = !lp || lp.region !== this.region || Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) > 0.6 || Math.abs((lp.ry || 0) - this.ry) > 0.3;
     if (!moved && !force) return;
+    if (this.region === 'katakombe') {
+      this.progress.lastPos = { region: 'katakombe', x: KATAKOMBE_SPAWN.x, y: 0, z: KATAKOMBE_SPAWN.z, ry: KATAKOMBE_SPAWN.ry, yaw: KATAKOMBE_SPAWN.ry + Math.PI, pitch: 0.26 };
+      return;
+    }
+    if (this.region === 'labirint') {
+      // labirint se mijenja svaki dan: povratak uvijek kreće s ulaza
+      this.progress.lastPos = { region: 'labirint', x: LABIRINT_SPAWN.x, y: 0, z: LABIRINT_SPAWN.z, ry: LABIRINT_SPAWN.ry, yaw: LABIRINT_SPAWN.ry + Math.PI, pitch: 0.26 };
+      return;
+    }
     this.progress.lastPos = {
       region: this.region,
       x: Math.round(this.pos.x * 100) / 100,
@@ -2650,7 +3543,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen));
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen));
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     });
   }
@@ -2730,7 +3623,8 @@ export class Game {
     const cur = this.progress.selectedQuest;
     if (cur && this.progress.quests[cur]?.status === 'active') return;
     const list = this.activeQuests();
-    const here = list.find((q) => (q.region || 'brod') === this.region);
+    const here = list.find((q) => q.story && stepRegion(q, q.steps[this.progress.quests[q.id].step]) === this.region)
+      || list.find((q) => stepRegion(q, q.steps[this.progress.quests[q.id].step]) === this.region);
     this.progress.selectedQuest = (here || list[0])?.id || null;
   }
 
@@ -2740,7 +3634,7 @@ export class Game {
     if (!st || st.status !== 'active') return null;
     const step = q.steps[st.step];
     if (!step) return null;
-    const region = q.region || 'brod';
+    const region = stepRegion(q, step);
     const near = (list) => {
       let best = null;
       let bestD = Infinity;
@@ -2755,7 +3649,7 @@ export class Game {
     };
     const npcT = (id, label) => {
       const n = NPC_BY_ID[id];
-      return n ? { x: n.x, z: n.z, label: label || n.name, region: n.region || region } : null;
+      return n ? { x: n.x, z: n.z, label: label || n.name, region: n.region || 'brod' } : null;
     };
     const collected = st.collected?.[st.step] || [];
     let t = null;
@@ -2779,6 +3673,9 @@ export class Game {
       case 'coopCenter':
         t = { x: step.x, z: step.z, label: step.title };
         break;
+      case 'flag':
+        t = step.x != null ? { x: step.x, z: step.z, label: step.title } : null;
+        break;
       case 'coopPlates':
         t = near(step.plates.map((p) => ({ x: p.x, z: p.z, label: 'daska' })));
         break;
@@ -2798,19 +3695,34 @@ export class Game {
           t = out.length ? near(out) : { x: (RAMARIN_GOAT_PEN.x1 + RAMARIN_GOAT_PEN.x2) / 2, z: (RAMARIN_GOAT_PEN.z1 + RAMARIN_GOAT_PEN.z2) / 2, label: 'kozji tor' };
         }
         break;
+      case 'flock': {
+        const out = this.chickens.targets();
+        t = out.length ? near(out) : { ...this.chickens.penCenter(), label: 'kokošinjac' };
+        break;
+      }
       case 'convoy': {
-        const wp = this.convoy?.waypoints?.[this.convoy.index];
-        t = wp ? { x: wp.x, z: wp.z, label: 'bikerska kolona' } : npcT(q.giver);
+        // prati kolonu: cilj je prvi motor (kolona čeka dok joj ne priđeš)
+        const lead = this.convoy?.bikers?.[0]?.mesh;
+        t = lead ? { x: lead.position.x, z: lead.position.z, label: 'bikerska kolona' } : npcT(q.giver);
         break;
       }
       case 'deliver':
         t = npcT(step.npc || step.to || q.giver);
         break;
+      case 'trail': {
+        const pt = step.points[collected.filter(Boolean).length] || step.points[step.points.length - 1];
+        t = { x: pt.x, z: pt.z, label: step.label || 'trag' };
+        break;
+      }
       default:
         t = npcT(step.npc || q.giver);
         break;
     }
     if (!t) return null;
+    if (region === this.region && this.world.routeVia) {
+      const via = this.world.routeVia(this.pos, t);
+      if (via) t = { ...t, ...via, finalX: t.x, finalZ: t.z };
+    }
     return { region, ...t, questId: q.id, questTitle: q.title };
   }
 
@@ -2868,6 +3780,8 @@ export class Game {
     this.lastLocalBark = { time: this.time, x: this.pos.x, z: this.pos.z };
     this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0xffce7a, 1.4, 0.55);
     this.progress.stats.barks = (this.progress.stats.barks || 0) + 1;
+    this.dailyEvent('bark');
+    this.maze?.onBark();
     this.checkAchievements();
 
     // otjeraj sjene
@@ -2894,7 +3808,8 @@ export class Game {
       scared++;
       const step = q.steps[o.stepIndex];
       const n = arr.filter(Boolean).length;
-      this.ui.toast({ icon: '👻', title: 'Sjena je pobjegla!', text: `${n}/${step.count} otjerano.` });
+      if (step.visual === 'birds') this.ui.toast({ icon: '🐦', title: 'Čvorci su odletjeli!', text: `${n}/${step.count} jata otjerano.` });
+      else this.ui.toast({ icon: '👻', title: 'Sjena je pobjegla!', text: `${n}/${step.count} otjerano.` });
       if (n >= step.count) {
         this.finishStep(o.questId);
       }
@@ -2917,14 +3832,150 @@ export class Game {
     this.updatePrompt();
   }
 
+  isTouch() {
+    return !!(this.platform?.touchEnabled?.() || document.body.classList.contains('touchMode'));
+  }
+
+  // Navigacijska mreža regije (gradi se jednom, kad zatreba). U katakombama nema prečaca.
+  navFor(world) {
+    if (!world || world.mood === 'cave' || world.noNav || !world.colliders || !world.bounds) return null;
+    if (!world._nav) {
+      try {
+        world._nav = new NavGrid(world);
+      } catch (err) {
+        console.warn('nav', err);
+        world._nav = null;
+        world.mood = world.mood || 'nonav';
+      }
+    }
+    return world._nav;
+  }
+
+  // Sljedeća točka puta do cilja (x, z) i put za otiske. Bez mreže: vrata/most iz routeVia.
+  navStep(tx, tz, label = '') {
+    const nav = this.navFor(this.world);
+    const pts = nav ? nav.findPath(this.pos.x, this.pos.z, tx, tz) : null;
+    if (pts && pts.length) {
+      const next = pts.find(([x, z]) => Math.hypot(x - this.pos.x, z - this.pos.z) > 1.2) || pts[pts.length - 1];
+      return { x: next[0], z: next[1], pts };
+    }
+    const via = this.world.routeVia ? this.world.routeVia(this.pos, { x: tx, z: tz, label }) : null;
+    return { x: via ? via.x : tx, z: via ? via.z : tz, pts: null };
+  }
+
+  updateSniffPath() {
+    const s = this.sniff;
+    if (!s) return;
+    const st = this.navStep(s.fx, s.fz, s.label);
+    s.x = st.x;
+    s.z = st.z;
+    this.showSniffTrail(st.pts ? samplePath(st.pts, this.pos.x, this.pos.z, 1.5, 24) : []);
+  }
+
+  // otisci šapa na tlu uzduž puta njuške
+  showSniffTrail(points) {
+    const MAX = 18;
+    if (!this.sniffTrail) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.beginPath();
+      x.ellipse(32, 40, 14, 12, 0, 0, Math.PI * 2);
+      x.fill();
+      for (const [tx, ty, r] of [[14, 22, 6.5], [25, 13, 7], [39, 13, 7], [50, 22, 6.5]]) {
+        x.beginPath();
+        x.arc(tx, ty, r, 0, Math.PI * 2);
+        x.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x0fb5a8, transparent: true, opacity: 0.85, depthWrite: false });
+      const geo = new THREE.PlaneGeometry(0.58, 0.58);
+      geo.rotateX(-Math.PI / 2);
+      this.sniffTrail = new THREE.InstancedMesh(geo, mat, MAX);
+      this.sniffTrail.frustumCulled = false;
+      this.sniffTrail.renderOrder = 2;
+      this.scene.add(this.sniffTrail);
+      this._trailM = new THREE.Matrix4();
+      this._trailQ = new THREE.Quaternion();
+      this._trailE = new THREE.Euler();
+      this._trailV = new THREE.Vector3();
+      this._trailS = new THREE.Vector3(1, 1, 1);
+    }
+    const w = this.world;
+    const n = Math.min(MAX, points.length);
+    for (let i = 0; i < n; i++) {
+      const [px, pz, ang] = points[i];
+      const side = i % 2 ? 0.16 : -0.16; // lijeva-desna šapa
+      const x = px + Math.cos(ang) * side;
+      const z = pz - Math.sin(ang) * side;
+      const water = w.isWater?.(x, z);
+      const y = water ? (w.waterSurfaceAt ? w.waterSurfaceAt(x, z) : w.waterY ?? 0) + 0.06 : w.groundHeight(x, z) + 0.13;
+      this._trailE.set(0, ang + Math.PI, 0); // prsti gledaju prema cilju
+      this._trailQ.setFromEuler(this._trailE);
+      this._trailV.set(x, y, z);
+      const sc = 1 - (i / MAX) * 0.35;
+      this._trailS.set(sc, 1, sc);
+      this._trailM.compose(this._trailV, this._trailQ, this._trailS);
+      this.sniffTrail.setMatrixAt(i, this._trailM);
+    }
+    this.sniffTrail.count = n;
+    this.sniffTrail.instanceMatrix.needsUpdate = true;
+    this.sniffTrail.visible = n > 0;
+  }
+
+  // sljedeće poglavlje priče koje još nije otključano
+  storyNextLocked() {
+    if (ALL_QUESTS.some((qq) => qq.story && this.progress.quests[qq.id]?.status === 'active')) return null;
+    const quest = ALL_QUESTS.find((qq) => qq.story && !this.progress.quests[qq.id]);
+    if (!quest || meetsRequire(quest, this.progress)) return null;
+    return { quest };
+  }
+
+  // Jasno reci što treba da se otvori sljedeće poglavlje (umjesto „kasnije”).
+  storyBlockHint(quest) {
+    const req = quest.require || {};
+    const f = this.progress.flags || {};
+    const has = (list) => (list || []).some((x) => f[x]);
+    if (req.quest && this.progress.quests[req.quest]?.status !== 'done') return `Prvo dovrši „${QUEST_BY_ID[req.quest]?.title || req.quest}”.`;
+    if (req.anyFlag?.includes('ship') && !has(req.anyFlag)) {
+      const done = Object.values(this.progress.quests).filter((st) => st.status === 'done').length;
+      const need = QUEST_BY_ID.brodska_noc?.require?.quests || 9;
+      if (done < need) return `Do Polja vozi brod. Pomozi ljudima i životinjama u Brodu (questovi ${done}/${need}), pa ga kod djeda Luke u parku pozovi s mosta.`;
+      return 'Do Polja vozi brod: djed Luka u parku zna kako ga pozvati (quest „Brod dolazi”, s prijateljem ili Bundašem).';
+    }
+    if (req.anyFlag?.includes('ramarinUnlocked') && !has(req.anyFlag)) return `Do Ramarina: ${REGION_INFO.ramarin?.lockHint || 'otključava se u Polju.'}`;
+    if (req.level) return `Treba razina ${req.level}.`;
+    return 'Otključava se uskoro. Istražuj i pomaži drugima.';
+  }
+
+  // sljedeće poglavlje glavne priče koje igrač može uzeti (ako nijedno nije aktivno)
+  storyNextGiver() {
+    const storyActive = ALL_QUESTS.some((qq) => qq.story && this.progress.quests[qq.id]?.status === 'active');
+    if (storyActive) return null;
+    const quest = ALL_QUESTS.find((qq) => qq.story && !this.progress.quests[qq.id]);
+    if (!quest || !meetsRequire(quest, this.progress)) return null;
+    const giver = NPC_BY_ID[quest.giver] || null;
+    const region = giver?.region || 'brod';
+    let zone = '';
+    if (giver && region === this.region) zone = this.world.zoneAt(giver.x, giver.z)?.name || '';
+    return { quest, giver, region, zone };
+  }
+
   doSniff() {
     if (!this.started || this.ui.dialogueOpen || this.ui.chatOpen) return;
     this.audio.ensure();
     this.audio.ui();
     const sniffTime = 12 + (this.progress.skills.nos || 0) * 3;
     this.revealUntil = this.time + sniffTime;
+    this.dailyEvent('sniff');
     this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0x7fc5d0, 2, 0.7);
     this.refreshQuestVisuals();
+    // rupe s blagom i izgubljene stvari u krugu
+    const found = this.explore ? this.explore.onSniff() : { text: '' };
+    this.dungeon?.onSniff();
+    if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
+    const extra = found.text ? ` · ${found.text}` : '';
 
     // 1) odabrani quest ima prednost
     const qt = this.selectedTarget();
@@ -2936,13 +3987,31 @@ export class Game {
         return;
       }
       const d = Math.hypot(qt.x - this.pos.x, qt.z - this.pos.z);
-      this.sniff = { x: qt.x, z: qt.z, until: this.time + sniffTime, label: qt.label, quest: qt.questTitle };
+      this.sniff = { x: qt.x, z: qt.z, fx: qt.finalX ?? qt.x, fz: qt.finalZ ?? qt.z, until: this.time + sniffTime, label: qt.label, quest: qt.questTitle };
       this.audio.tone(880, 0.1, 'sine', 0.1);
-      this.ui.toast({ icon: '🐽', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m` });
+      this.ui.toast({ icon: '🐽', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m${extra}` });
       return;
     }
 
-    // 2) bez questa: najbliža korisna stvar
+    // 2) glavna priča čeka: njuška vodi do lika koji ima sljedeće poglavlje
+    const sn = this.storyNextGiver();
+    if (sn && sn.giver && !found.lost) {
+      if (sn.region !== this.region) {
+        this.sniff = null;
+        this.ui.toast({ icon: '🧭', title: `Trag vodi u ${REGION_INFO[sn.region]?.short || sn.region}`, text: `${sn.giver.name} ima novo poglavlje priče. Otvori kartu (T) i otputuj tamo.` });
+        return;
+      }
+      const d = Math.hypot(sn.giver.x - this.pos.x, sn.giver.z - this.pos.z);
+      if (d > 4) {
+        this.sniff = { x: sn.giver.x, z: sn.giver.z, fx: sn.giver.x, fz: sn.giver.z, until: this.time + sniffTime, label: sn.giver.name, quest: sn.quest.title };
+        this.sniffRouteAt = 0;
+        this.audio.tone(880, 0.1, 'sine', 0.1);
+        this.ui.toast({ icon: '🐽', title: `Trag: ${sn.giver.name}`, text: `📖 ${sn.quest.title} · ${Math.round(d)} m${extra}` });
+        return;
+      }
+    }
+
+    // 3) bez questa: najbliža korisna stvar
     const targets = [];
     for (const b of this.bones) {
       if (!b.taken && b.region === this.region) targets.push({ x: b.x, z: b.z, label: 'kost' });
@@ -2954,7 +4023,7 @@ export class Game {
       if (!t.taken && t.region === this.region) targets.push({ x: t.x, z: t.z, label: 'poslastica' });
     }
     for (const e of this.npcs) {
-      if (e.region === this.region && e.mesh.visible && (e.markerKind === '!' || e.markerKind === '★')) targets.push({ x: e.npc.x, z: e.npc.z, label: `${e.npc.name} ima zadatak` });
+      if (e.region === this.region && e.mesh.visible && (e.markerKind === '!' || e.markerKind === '★' || e.markerKind === '!s')) targets.push({ x: e.npc.x, z: e.npc.z, label: `${e.npc.name} ima zadatak` });
     }
     let best = null;
     let bestD = Infinity;
@@ -2965,13 +4034,31 @@ export class Game {
         best = t;
       }
     }
-    if (!best) {
-      this.ui.toast({ icon: '🐽', title: 'Nema traga', text: 'Njuška radi, ali u blizini nema ničega. Istraži svijet!' });
+    if (found.lost) {
+      const l = found.lost;
+      this.sniff = { x: l.item.x, z: l.item.z, until: this.time + sniffTime, label: l.item.name };
+      this.audio.tone(880, 0.1, 'sine', 0.1);
+      this.ui.toast({ icon: l.item.icon, title: `Izgubljena stvar: ${l.item.name}`, text: `${Math.round(l.d)} m odavde. ${found.spots ? `I ${found.spots} rupa s blagom u blizini.` : ''}` });
       return;
     }
-    this.sniff = { x: best.x, z: best.z, until: this.time + sniffTime, label: best.label };
+    if (!best) {
+      // ovdje nema ničega: reci gdje drugdje čekaju novi questovi
+      const elsewhere = {};
+      for (const e of this.npcs) {
+        if (e.region === this.region || !this.regionUnlocked(e.region) || !this.npcVisible(e.npc)) continue;
+        const n = (QUESTS_BY_GIVER[e.npc.id] || []).filter((q) => !this.progress.quests[q.id] && meetsRequire(q, this.progress)).length;
+        if (n) elsewhere[e.region] = (elsewhere[e.region] || 0) + n;
+      }
+      const tips = Object.entries(elsewhere).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${REGION_INFO[r]?.short || r} (${n})`);
+      let text = 'Njuška radi, ali u blizini nema ničega. Istraži svijet!';
+      if (found.spots) text = `${found.text}. Rupe su označene stupom mirisa — kopaj s E.`;
+      else if (tips.length) text = `Ovdje je sve riješeno. Novi zadaci čekaju: ${tips.join(', ')}. ${this.isTouch() ? '🗺️' : 'T'} = brzo putovanje.`;
+      this.ui.toast({ icon: '🐽', title: found.spots ? 'Miris blaga!' : tips.length ? 'Ovdje nema traga' : 'Nema traga', text, ms: tips.length ? 7000 : 4800 });
+      return;
+    }
+    this.sniff = { x: best.x, z: best.z, fx: best.x, fz: best.z, until: this.time + sniffTime, label: best.label };
     this.audio.tone(880, 0.1, 'sine', 0.1);
-    this.ui.toast({ icon: '🐽', title: `Trag: ${best.label}`, text: `Udaljeno ${Math.round(bestD)} m. Skriveni tragovi su otkriveni ${Math.round(sniffTime)} s.` });
+    this.ui.toast({ icon: '🐽', title: `Trag: ${best.label}`, text: `Udaljeno ${Math.round(bestD)} m.${extra}` });
   }
 
   // ------------------------------------------------------------ voda / zone / kosti
@@ -2981,7 +4068,7 @@ export class Game {
     if (!this.progress.visited.includes(zone.id)) {
       this.progress.visited.push(zone.id);
       if (!force) {
-        const pool = this.region === 'poloj' ? POLOJ_ZONES : this.region === 'ramarin' ? RAMARIN_ZONES : ZONES;
+        const pool = ZONES_BY_REGION[this.region] || ZONES;
         const total = pool.length;
         const got = pool.filter((z) => this.progress.visited.includes(z.id)).length;
         this.ui.toast({ icon: '📍', title: zone.name, text: `Nova zona otkrivena (${got}/${total}).` });
@@ -3009,6 +4096,7 @@ export class Game {
           b.mesh = null;
         }
         if (!this.progress.pickedBones.includes(b.key)) this.progress.pickedBones.push(b.key);
+        this.dailyEvent('bone');
         this.progress.bones = (this.progress.bones || 0) + bonus;
         this.audio.pickup();
         this.ui.toast({ icon: '🦴', title: `+${bonus} kost${bonus > 1 ? 'i' : ''}`, text: `Ukupno kostiju: ${this.progress.bones}` });
@@ -3028,6 +4116,7 @@ export class Game {
         if (!this.addTreat(t.treat, 1)) break;
         t.taken = true;
         if (!this.progress.pickedTreats.includes(t.key)) this.progress.pickedTreats.push(t.key);
+        this.dailyEvent('loot');
         if (t.mesh) {
           this.effects.burst(new THREE.Vector3(t.x, 0.6, t.z), 0xffb347, 14, 3);
           this.scene.remove(t.mesh);
@@ -3041,10 +4130,14 @@ export class Game {
 
   // ------------------------------------------------------------ update
   update(dt, t) {
+    WATER_TIME.value = this.time % 3600;
     if (this.disposed) return;
     this.time += dt;
+    this.platform?.update(dt);
     const blocked = this.ui.dialogueOpen || this.ui.chatOpen || this.ui.modalOpen || this.traveling;
     const stats = this.getStats();
+    this.herdPower = stats.herd;
+    this.statsNow = stats;
 
     // ---- kretanje
     let ix = 0;
@@ -3054,8 +4147,13 @@ export class Game {
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iz -= 1;
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
+      // palica (gamepad ili dodir)
+      if (this.analog && ix === 0 && iz === 0) {
+        ix = this.analog.x;
+        iz = this.analog.z;
+      }
     }
-    const running = !blocked && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) && (ix !== 0 || iz !== 0);
+    const running = !blocked && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || !!this.analog?.run) && (ix !== 0 || iz !== 0);
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
     const rx = Math.cos(this.yaw);
@@ -3068,51 +4166,146 @@ export class Game {
       dx /= len;
       dz /= len;
     }
+    this.moveDir = moving ? { x: dx, z: dz } : null;
     let speed = (running ? 8.4 : 4.3) * stats.speed;
-    if (this.mounted) speed = (running ? 11.5 : 7.6) * stats.speed;
+    if (this.mounted) speed = (running ? 11.5 : 7.6) * stats.speed * (stats.flags.has('rider') ? 1.15 : 1);
     if (this.swimming) speed = 2.4 * stats.swim;
     if (this.world.isMud && this.world.isMud(this.pos.x, this.pos.z) && !stats.flags.has('mud')) speed *= 0.38;
     this.vel.x = THREE.MathUtils.lerp(this.vel.x, dx * speed, 1 - Math.exp(-dt * 12));
     this.vel.z = THREE.MathUtils.lerp(this.vel.z, dz * speed, 1 - Math.exp(-dt * 12));
+    // preskok ograde: let je zadan od odraza do doskoka, pas uvijek prijeđe na drugu stranu
+    const vault = this.vault;
+    if (vault) {
+      this.vel.x = vault.dirX * vault.speed;
+      this.vel.z = vault.dirZ * vault.speed;
+    }
 
+    // ---- vodoravno kretanje uz sudare (preskakanje niskih prepreka, klizanje uz zid)
     const colRadius = this.mounted ? 0.62 : 0.42;
-    const stepX = this.vel.x * dt;
-    const stepZ = this.vel.z * dt;
-    if (!this.world.isBlocked(this.pos.x + stepX, this.pos.z, colRadius)) this.pos.x += stepX;
-    else this.vel.x *= 0.2;
-    if (!this.world.isBlocked(this.pos.x, this.pos.z + stepZ, colRadius)) this.pos.z += stepZ;
-    else this.vel.z *= 0.2;
-    this.pos.x = THREE.MathUtils.clamp(this.pos.x, this.world.bounds.minX, this.world.bounds.maxX);
-    this.pos.z = THREE.MathUtils.clamp(this.pos.z, this.world.bounds.minZ, this.world.bounds.maxZ);
+    const footY = this.pos.y;
+    const w = this.world;
+    const ign = vault ? vault.c : null;
+    // u malim koracima, da ni brz konj pri niskom FPS-u ne "proleti" kroz tanku ogradu
+    const subs = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.25));
+    let hitX = false;
+    let hitZ = false;
+    for (let i = 0; i < subs; i++) {
+      const stepX = (this.vel.x * dt) / subs;
+      const stepZ = (this.vel.z * dt) / subs;
+      if (!w.isBlocked(this.pos.x + stepX, this.pos.z + stepZ, colRadius, footY, ign)) {
+        this.pos.x += stepX;
+        this.pos.z += stepZ;
+      } else {
+        // klizi uz prepreku umjesto da stane
+        if (!w.isBlocked(this.pos.x + stepX, this.pos.z, colRadius, footY, ign)) this.pos.x += stepX;
+        else hitX = true;
+        if (!w.isBlocked(this.pos.x, this.pos.z + stepZ, colRadius, footY, ign)) this.pos.z += stepZ;
+        else hitZ = true;
+      }
+    }
+    if (hitX) this.vel.x *= 0.25;
+    if (hitZ) this.vel.z *= 0.25;
+    this.pos.x = THREE.MathUtils.clamp(this.pos.x, w.bounds.minX, w.bounds.maxX);
+    this.pos.z = THREE.MathUtils.clamp(this.pos.z, w.bounds.minZ, w.bounds.maxZ);
 
     // ---- visina / plivanje
-    const gh = this.world.groundHeight(this.pos.x, this.pos.z);
-    const swimming = this.world.isWater(this.pos.x, this.pos.z);
+    const support = w.supportAt ? w.supportAt(this.pos.x, this.pos.z, this.pos.y, colRadius) : -Infinity;
+    const gh = Math.max(w.groundHeight(this.pos.x, this.pos.z), support);
+    const swimming = support === -Infinity && w.isWater(this.pos.x, this.pos.z);
     if (swimming) {
+      const surf = w.waterSurfaceAt ? w.waterSurfaceAt(this.pos.x, this.pos.z) : (w.waterY ?? -0.6);
+      if (!this.swimming) {
+        // skok u vodu: pljusak na površini
+        this.audio.splash();
+        this.effects.splash(new THREE.Vector3(this.pos.x, surf, this.pos.z));
+      }
       this.swimming = true;
+      this.swimSurf = surf;
       this.grounded = false;
       this.vy = 0;
-      this.pos.y = THREE.MathUtils.lerp(this.pos.y, (this.world.swimYAt ? this.world.swimYAt(this.pos.x, this.pos.z) : -0.48) + Math.sin(this.time * 3) * 0.05, 1 - Math.exp(-dt * 6));
-      if (!this.progress.achievements.includes('plivac')) {
-        this.unlock('plivac');
-        this.audio.splash();
-        this.effects.splash(new THREE.Vector3(this.pos.x, 0, this.pos.z));
+      // leđa i glava iznad vode, trbuh i noge ispod
+      const depth = 0.5 * this.dogSize();
+      this.pos.y = THREE.MathUtils.lerp(this.pos.y, surf - depth + Math.sin(this.time * 2.6) * 0.035, 1 - Math.exp(-dt * 5));
+      this.paddleTimer = (this.paddleTimer || 0) - dt;
+      if (this.paddleTimer <= 0) {
+        const mv = Math.hypot(this.vel.x, this.vel.z) > 0.5;
+        this.paddleTimer = mv ? 0.16 : 0.42;
+        const fx = Math.sin(this.ry);
+        const fz = Math.cos(this.ry);
+        this.effects.paddle(new THREE.Vector3(this.pos.x + fx * 0.45 * this.dogSize(), surf + 0.02, this.pos.z + fz * 0.45 * this.dogSize()), fx, fz, mv);
+        this.ringTimer = (this.ringTimer || 0) - this.paddleTimer;
+        if (this.ringTimer <= 0) {
+          this.ringTimer = mv ? 0.5 : 1.1;
+          this.effects.ring(new THREE.Vector3(this.pos.x, surf + 0.01, this.pos.z), 0xeaf8ff, mv ? 0.55 : 0.75, mv ? 0.8 : 1.4);
+        }
       }
+      if (!this.progress.achievements.includes('plivac')) this.unlock('plivac');
     } else {
       if (this.swimming) {
         this.swimming = false;
-        this.effects.splash(new THREE.Vector3(this.pos.x, 0, this.pos.z));
+        const surf = this.swimSurf ?? 0;
+        this.effects.splash(new THREE.Vector3(this.pos.x, surf, this.pos.z));
         this.audio.splash();
       }
-      this.vy -= 19 * dt;
+      if (this.grounded) this.lastGrounded = this.time;
+      // skok: pamti pritisak 0.15 s i dopusti skok 0.12 s nakon silaska s ruba
+      const wantJump = this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
+      const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
+      // dvostruki skok (vještina Akrobat): drugi odraz u zraku
+      if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump')) {
+        this.vy = Math.max(this.vy, 6.0 * (stats.jump || 1));
+        this.doubleJumped = true;
+        this.jumpQueued = null;
+        this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0xffffff, 1.2, 0.35);
+        this.audio.ui();
+      }
+      if (this.grounded) this.doubleJumped = false;
+      if (wantJump && canJump && this.vy <= 0.01) {
+        let vy = 6.6 * (stats.jump || 1);
+        // ograda, živica ili niski zid ispred: skok je uvijek dovoljno visok i dug da se prijeđe
+        const fdx = moving ? dx : Math.sin(this.ry);
+        const fdz = moving ? dz : Math.cos(this.ry);
+        const v = w.vaultTarget ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
+        if (v) {
+          const rise = (v.c.h ?? 1) - this.pos.y + 0.22;
+          vy = Math.max(vy, Math.sqrt(2 * 19 * Math.max(0.3, rise)));
+          const flight = (2 * vy) / 19;
+          const cur = Math.hypot(this.vel.x, this.vel.z);
+          this.vault = { c: v.c, dirX: fdx, dirZ: fdz, speed: Math.max((v.dist / flight) * 1.08, Math.min(cur, 9)), start: this.time, until: this.time + flight + 0.3 };
+          this.progress.stats.vaults = (this.progress.stats.vaults || 0) + 1;
+          if (this.progress.stats.vaults >= 10) this.unlock('preskakac');
+        }
+        this.vy = vy;
+        this.grounded = false;
+        this.lastGrounded = -1;
+        this.jumpQueued = null;
+        this.audio.ui();
+      }
+      // kraći skok ako se tipka pusti rano (bolja kontrola)
+      const gravity = this.vy > 0 && !this.keys.has('Space') && !this.vault ? 30 : 19;
+      this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       if (this.pos.y <= gh) {
+        if (!this.grounded && this.vy < -7) this.effects.dust(new THREE.Vector3(this.pos.x, gh + 0.05, this.pos.z));
         this.pos.y = gh;
         this.vy = 0;
         this.grounded = true;
+      } else if (this.grounded && this.pos.y - gh < STEP_UP + 0.05 && this.vy <= 0) {
+        // niz stepenicu ili s klupe: prati tlo bez "lebdenja"
+        this.pos.y = gh;
+        this.vy = 0;
       } else if (this.pos.y - gh > 0.05) {
         this.grounded = false;
       }
+    }
+
+    if (this.vault && ((this.grounded && this.time - this.vault.start > 0.15) || this.time > this.vault.until || this.swimming)) this.vault = null;
+
+    // ---- nikad zaglavljen u zidu (doskok na ogradu, mrežna korekcija, novi spawn)
+    if (w.depenetrate) {
+      const [nx, nz] = w.depenetrate(this.pos.x, this.pos.z, colRadius, this.pos.y, this.vault ? this.vault.c : null);
+      this.pos.x = nx;
+      this.pos.z = nz;
     }
 
     // ---- rotacija psa
@@ -3123,11 +4316,17 @@ export class Game {
     this.dog.position.copy(this.pos);
     this.dog.rotation.y = this.ry;
     const airborne = !this.grounded && !this.swimming;
-    this.anim = airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : 'idle';
-    this.dog.userData.update(dt, { moving: moving && !this.mounted, running: running && !this.mounted, airborne, speed: Math.hypot(this.vel.x, this.vel.z) });
+    if (this.emote && (moving || airborne || this.swimming || this.mounted || this.time > this.emote.until)) this.emote = null;
+    const pose = this.mounted ? 'sit' : this.digging ? 'dig' : this.emote ? this.emote.kind : null;
+    this.anim = this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
+    this.dog.userData.update(dt, { moving: moving && !this.mounted, running: running && !this.mounted, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming });
+    this.updatePet(dt);
     this.updateHorses(dt);
     this.updateGoats(dt);
     this.updateSport(dt);
+    this.golf.update(dt);
+    this.explore.update(dt);
+    this.chickens.update(dt);
     this.updateConvoy(dt);
     if (this.mounted) this.updateRideQuest();
 
@@ -3139,10 +4338,27 @@ export class Game {
         this.effects.dust(new THREE.Vector3(this.pos.x, 0.1, this.pos.z));
       }
     }
+    const stepDist = blocked ? 0 : Math.hypot(this.vel.x, this.vel.z) * dt;
     if (running && !blocked) {
-      const dist = Math.hypot(this.vel.x, this.vel.z) * dt;
-      this.progress.stats.sprint = (this.progress.stats.sprint || 0) + dist;
+      this.progress.stats.sprint = (this.progress.stats.sprint || 0) + stepDist;
       if (this.progress.stats.sprint > 1000) this.unlock('trkac');
+    }
+    // dnevni zadaci: skupljamo pa javljamo jednom u sekundi
+    const acc = (this._dailyAcc = this._dailyAcc || { walk: 0, sprint: 0, swim: 0, together: 0, t: 0 });
+    if (moving && !this.mounted && !this.swimming) acc.walk += stepDist;
+    if (running && !this.swimming) acc.sprint += stepDist;
+    if (this.swimming) acc.swim += dt;
+    if (this.playersInRegion() > 1) acc.together += dt;
+    acc.t += dt;
+    if (acc.t > 1) {
+      for (const k of ['walk', 'sprint', 'swim', 'together']) {
+        if (acc[k] >= 1) {
+          const whole = Math.floor(acc[k]);
+          acc[k] -= whole;
+          this.dailyEvent(k, whole);
+        }
+      }
+      acc.t = 0;
     }
 
     // ---- pamćenje pozicije (svake 2 s)
@@ -3154,26 +4370,44 @@ export class Game {
     // ---- mreža
     if (this.time - this.lastStateSend > 0.07) {
       this.lastStateSend = this.time;
-      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped));
+      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     }
 
     // ---- remote igrači
     for (const r of this.remotes.values()) {
       const tr = r.target;
       const k = 1 - Math.exp(-dt * 10);
+      const riding = tr.anim === 'ride';
       r.mesh.position.x += (tr.x - r.mesh.position.x) * k;
-      r.mesh.position.y += (tr.y - r.mesh.position.y) * k;
+      r.mesh.position.y += (tr.y + (riding ? 1.4 : 0) - r.mesh.position.y) * k;
       r.mesh.position.z += (tr.z - r.mesh.position.z) * k;
       r.ry = lerpAngle(r.ry, tr.ry, dt * 10);
       r.mesh.rotation.y = r.ry;
+      // prijatelj na konju: i mi vidimo konja ispod njega
+      if (riding && r.mesh.visible && !r.horse) {
+        r.horse = createHorse({ id: 'remote_horse', kind: 'horse', look: { body: 0x7a5236, mane: 0x2a1f16, muzzle: 0xcaa682 } });
+        this.scene.add(r.horse);
+      }
+      if (r.horse && (!riding || !r.mesh.visible)) {
+        this.scene.remove(r.horse);
+        r.horse = null;
+      }
+      if (r.horse) {
+        r.horse.position.set(r.mesh.position.x, r.mesh.position.y - 1.4, r.mesh.position.z);
+        r.horse.rotation.y = r.ry;
+        r.horse.userData.update?.(dt, this.time);
+      }
       if (!r.mesh.visible) continue;
       const spd = Math.hypot(r.mesh.position.x - tr.x, r.mesh.position.z - tr.z);
       r.mesh.userData.update(dt, {
-        moving: tr.anim === 'walk' || tr.anim === 'run',
+        moving: !riding && (tr.anim === 'walk' || tr.anim === 'run' || (tr.anim === 'swim' && spd > 0.05)),
+        swimming: tr.anim === 'swim',
         running: tr.anim === 'run',
         airborne: tr.anim === 'jump',
         speed: spd > 0.4 ? 5 : 0,
+        pose: riding ? 'sit' : tr.anim === 'dig' || EMOTE_IDS.includes(tr.anim) ? tr.anim : null,
       });
+      if (r.pet) r.pet.update(dt, r.mesh.position, this.world, r.ry, EMOTE_IDS.includes(tr.anim) ? 'sit' : 'sit');
       if (r.mesh.userData.tag) {
         r.mesh.userData.tag.position.y = 1.5;
       }
@@ -3221,14 +4455,37 @@ export class Game {
     this.updateTreats();
     this.updateTraining(dt);
     this.updateCoop(dt);
+    this.dungeon?.update(dt);
+    this.maze?.update(dt);
+    this.challenges?.update(dt);
 
-    // ---- reach ciljevi
+    // ---- reach ciljevi i trag šapica
     for (const o of [...this.objectives]) {
+      if (o.kind === 'trail') {
+        if (Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < o.radius) this.followTrail(o);
+        continue;
+      }
       if (o.kind === 'reach') {
         const d = Math.hypot(o.x - this.pos.x, o.z - this.pos.z);
         if (d < (o.radius || 8)) {
           this.finishStep(o.questId);
           this.effects.confetti(new THREE.Vector3(this.pos.x, 1.4, this.pos.z));
+        }
+      }
+    }
+
+    // ---- trag šapica: aktivni otisak pulsira, njuh (F) ih pojača
+    if (this.objectiveGroups.length) {
+      const revealed = this.isRevealed();
+      const ph = (this.time * 0.8) % 1;
+      for (const g of this.objectiveGroups) {
+        const u = g.userData;
+        if (u.trailRank === undefined || !u.mat) continue;
+        const base = u.active ? 0.72 : 0.42 - u.trailRank * 0.1;
+        u.mat.opacity = Math.min(1, base + (revealed ? 0.28 : 0) + (u.active ? Math.sin(this.time * 4) * 0.14 : 0));
+        if (u.ring) {
+          u.ring.scale.setScalar(1 + ph * (revealed ? 1.4 : 0.7));
+          u.ring.material.opacity = 0.6 * (1 - ph);
         }
       }
     }
@@ -3246,12 +4503,21 @@ export class Game {
           this.sniffArrow = group;
           this.scene.add(group);
         }
+        // trag zaobilazi kuće i ograde (kroz vrata), a otisci šapa na tlu pokazuju put
+        if (this.sniff.fx != null && this.time >= (this.sniffRouteAt || 0)) {
+          this.sniffRouteAt = this.time + 0.4;
+          this.updateSniffPath();
+        }
         this.sniffArrow.visible = true;
         this.sniffArrow.position.set(this.pos.x, this.pos.y + 2.1 + Math.sin(this.time * 4) * 0.08, this.pos.z);
         this.sniffArrow.rotation.y = Math.atan2(this.sniff.x - this.pos.x, this.sniff.z - this.pos.z);
       }
     }
     if (this.sniffArrow && !this.sniff) this.sniffArrow.visible = false;
+    if (this.sniffTrail) {
+      if (!this.sniff) this.sniffTrail.visible = false;
+      else this.sniffTrail.material.opacity = 0.78 + Math.sin(this.time * 5) * 0.17;
+    }
 
     // ---- zone / kamera / UI
     this.checkZone();
@@ -3261,6 +4527,12 @@ export class Game {
     this.updateTrackerThrottled();
     this.effects.update(dt);
     this.world.update(dt, t);
+    if (this.skyRig) {
+      const fx = this.pos.x - Math.sin(this.yaw) * 28;
+      const fz = this.pos.z - Math.cos(this.yaw) * 28;
+      this.skyRig.update(dt, this.camera.position, { x: fx, z: fz });
+    }
+    this.ambient?.update(dt);
 
     if (this.time - this.lastBuffHud > 1) {
       this.lastBuffHud = this.time;
@@ -3290,17 +4562,19 @@ export class Game {
 
   updateCamera(dt) {
     const ride = this.mounted ? 1.35 : 0;
-    const py = this.swimming ? this.pos.y + 0.6 : this.pos.y;
+    const py = this.swimming ? (this.swimSurf ?? this.pos.y) + 0.05 : this.pos.y;
     const targetY = py + 1.15 + ride;
     const yaw = this.yaw;
     const pitch = this.pitch;
     const ox = Math.sin(yaw) * Math.cos(pitch);
     const oz = Math.cos(yaw) * Math.cos(pitch);
     // kolizija kamere: idi od psa prema kameri i stani prije prvog zida
-    let d = this.dist;
+    // na konju je kamera malo dalje, da se vidi i konj i put ispred
+    const want = this.dist + (this.mounted ? 1.6 : 0);
+    let d = want;
     const step = 0.35;
-    for (let k = 0.8; k <= this.dist; k += step) {
-      if (this.world.isBlocked(this.pos.x + ox * k, this.pos.z + oz * k, 0.35)) {
+    for (let k = 0.8; k <= want; k += step) {
+      if (this.world.isBlocked(this.pos.x + ox * k, this.pos.z + oz * k, 0.35, py + 0.9 + Math.sin(pitch) * k)) {
         d = Math.max(1.6, k - step);
         break;
       }
@@ -3313,13 +4587,35 @@ export class Game {
     let cy = py + 1.9 + Math.sin(pitch) * d + ride;
     const camGround = this.world.groundHeight(cx, cz);
     cy = Math.max(cy, camGround + 0.7);
+    // pogled s vidikovca (labirint): kamera se glatko podigne iznad cijelog polja
+    const vista = this.maze?.vistaCam?.();
+    if (vista) this.vistaLast = vista;
+    this.vistaT = THREE.MathUtils.lerp(this.vistaT || 0, vista ? 1 : 0, 1 - Math.exp(-dt * 2.5));
+    if (this.vistaT < 0.01) this.vistaT = 0;
+    let lx = this.pos.x;
+    let ly = targetY;
+    let lz = this.pos.z;
+    let fx = cx;
+    let fy = cy;
+    let fz = cz;
+    if (this.vistaT > 0 && this.vistaLast) {
+      const v = this.vistaT;
+      const [vx, vy, vz] = this.vistaLast.pos;
+      const [tx, ty, tz] = this.vistaLast.look;
+      fx += (vx - fx) * v;
+      fy += (vy - fy) * v;
+      fz += (vz - fz) * v;
+      lx += (tx - lx) * v;
+      ly += (ty - ly) * v;
+      lz += (tz - lz) * v;
+    }
     if (this.snapCamera) {
       this.snapCamera = false;
-      this.camera.position.set(cx, cy, cz);
+      this.camera.position.set(fx, fy, fz);
     } else {
-      this.camera.position.lerp(new THREE.Vector3(cx, cy, cz), 1 - Math.exp(-dt * 12));
+      this.camera.position.lerp(new THREE.Vector3(fx, fy, fz), 1 - Math.exp(-dt * 12));
     }
-    this.camera.lookAt(this.pos.x, targetY, this.pos.z);
+    this.camera.lookAt(lx, ly, lz);
   }
 
   drawMinimap() {
@@ -3339,6 +4635,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
+      digs: this.explore ? this.explore.minimapDots() : [],
     });
   }
 }

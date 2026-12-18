@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { RAMARIN_ZONES, RAMARIN_SPAWN } from './content.js';
 import { createPlane } from './models.js';
+import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
+import { buildFence } from './fences.js';
+import { buildGolfCourse } from './golf.js';
+import { makeWaterMaterial } from './water.js';
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas');
@@ -57,24 +61,6 @@ function woodTexture() {
   });
 }
 
-function waterTexture() {
-  return canvasTex(128, (ctx, s) => {
-    const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, '#3f7d80');
-    g.addColorStop(1, '#5a9a94');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 26; i++) {
-      ctx.strokeStyle = 'rgba(210,240,230,0.12)';
-      const y = Math.random() * s;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      for (let x = 0; x < s; x += 6) ctx.lineTo(x, y + Math.sin(x / 8 + i) * 2);
-      ctx.stroke();
-    }
-  });
-}
-
 function gableRoof(w, d, rh, color) {
   const hw = w / 2;
   const hd = d / 2;
@@ -101,13 +87,9 @@ export function createRamarinWorld(scene) {
   const updaters = [];
   const windTrees = [];
 
-  const addCollider = (cx, cz, w, d, rot = 0) => {
-    const c = Math.abs(Math.cos(rot));
-    const s = Math.abs(Math.sin(rot));
-    const hw = (w * c + d * s) / 2;
-    const hd = (w * s + d * c) / 2;
-    colliders.push({ minX: cx - hw, maxX: cx + hw, minZ: cz - hd, maxZ: cz + hd });
-  };
+  const addCollider = (cx, cz, w, d, rot = 0, h = 6, opts = {}) => colliders.push(boxCollider(cx, cz, w, d, rot, h, opts));
+  const addCircle = (cx, cz, r, h = 6, opts = {}) => colliders.push(circleCollider(cx, cz, r, h, opts));
+  const addSegment = (x1, z1, x2, z2, thick, h, opts = {}) => colliders.push(segmentCollider(x1, z1, x2, z2, thick, h, opts));
 
   const grass = fieldTexture();
   grass.repeat.set(40, 22);
@@ -171,35 +153,7 @@ export function createRamarinWorld(scene) {
   }
 
   function fence(x1, z1, x2, z2, colorMat = whiteFence, height = 1.1, gap = null) {
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const segments = Math.max(1, Math.round(len / 2.4));
-    const angle = Math.atan2(dx, dz);
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      if (gap && t > gap[0] && t < gap[1]) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, height, 0.13), colorMat);
-      post.position.set(x1 + dx * t, height / 2, z1 + dz * t);
-      post.castShadow = true;
-      root.add(post);
-    }
-    for (const h of [height * 0.4, height * 0.85]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, len), colorMat);
-      rail.position.set(x1 + dx / 2, h, z1 + dz / 2);
-      rail.rotation.y = angle;
-      root.add(rail);
-    }
-    if (!gap) addCollider(x1 + dx / 2, z1 + dz / 2, Math.abs(dx) + 0.5, Math.abs(dz) + 0.5);
-    else {
-      const seg = (a, b) => {
-        const ax = x1 + dx * a, az = z1 + dz * a;
-        const bx = x1 + dx * b, bz = z1 + dz * b;
-        addCollider((ax + bx) / 2, (az + bz) / 2, Math.abs(bx - ax) + 0.5, Math.abs(bz - az) + 0.5);
-      };
-      if (gap[0] > 0.02) seg(0, gap[0]);
-      if (gap[1] < 0.98) seg(gap[1], 1);
-    }
+    return buildFence(root, addSegment, { x1, z1, x2, z2, color: colorMat, height, gap });
   }
 
   function tree(x, z, scale = 1, kind = 'poplar') {
@@ -229,7 +183,7 @@ export function createRamarinWorld(scene) {
     }
     root.add(g);
     windTrees.push({ g, phase: Math.random() * 6 });
-    if (scale > 0.9) addCollider(x, z, 0.7, 0.7);
+    if (scale > 0.9) addCircle(x, z, 0.38 * scale, 6);
   }
 
   function bench(x, z, rot = 0) {
@@ -347,9 +301,7 @@ export function createRamarinWorld(scene) {
   root.add(swing);
 
   // ---------------- jezero i vinarija
-  const lakeTex = waterTexture();
-  lakeTex.repeat.set(6, 6);
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshLambertMaterial({ map: lakeTex, color: 0xcdeee6, transparent: true, opacity: 0.95 }));
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(15, 40), makeWaterMaterial({ shore: { kind: 'circle', x: 8, z: 42, r: 14.7 }, shallow: 0x4c9a96, deep: 0x22606e, flow: [0.06, 0.04], scale: 1.3, opacity: 0.95 }));
   lake.rotation.x = -Math.PI / 2;
   lake.position.set(8, 0.06, 42);
   root.add(lake);
@@ -408,16 +360,8 @@ export function createRamarinWorld(scene) {
   court(30, -2, 22, 11, 0x3f7d6e);
   court(52, -2, 16, 9, 0x3f5f8a);
   sign('SPORTSKI TERENI', 32, 8, 0, '#7ac77d');
-  // mini golf
-  for (let i = 0; i < 4; i++) {
-    const green = new THREE.Mesh(new THREE.CircleGeometry(2, 16), new THREE.MeshLambertMaterial({ color: 0x4f8a4a }));
-    green.rotation.x = -Math.PI / 2;
-    green.position.set(28 + i * 6, 0.06, -16);
-    root.add(green);
-    const flag = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), darkWood);
-    flag.position.set(28 + i * 6, 0.7, -16);
-    root.add(flag);
-  }
+  // pas-golf: četiri staze s rubovima i preprekama (igra je u golf.js)
+  const golf = buildGolfCourse(root, { x0: 27, z0: -9.5, spacing: 3.6 });
 
   // ---------------- staje i paddock
   const stable = new THREE.Group();
@@ -482,7 +426,7 @@ export function createRamarinWorld(scene) {
   fence(28, -40, 42, -40, whiteFence, 0.9);
   fence(28, -40, 28, -28, whiteFence, 0.9);
   fence(42, -40, 42, -28, whiteFence, 0.9);
-  fence(28, -28, 42, -28, whiteFence, 0.9, [0.3, 0.55]);
+  const torGate = fence(28, -28, 42, -28, whiteFence, 0.9, [0.3, 0.55]).gate;
   const goatShelter = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 3), new THREE.MeshLambertMaterial({ color: 0x8a6b45 }));
   goatShelter.position.set(38, 1.2, -37);
   root.add(goatShelter);
@@ -580,7 +524,7 @@ export function createRamarinWorld(scene) {
   pump.position.set(1.6, 0.6, 0);
   fuel.add(pump);
   root.add(fuel);
-  addCollider(74, 58, 3.4, 2.2);
+  addCollider(74, 58, 3.4, 2.2, 0, 2.3);
 
   // ---------------- drveće i polja
   for (let i = 0; i < 26; i++) {
@@ -615,12 +559,6 @@ export function createRamarinWorld(scene) {
   function isWater(x, z) {
     return Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r;
   }
-  function isBlocked(x, z, radius = 0.42) {
-    for (const c of colliders) {
-      if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return c;
-    }
-    return null;
-  }
   function zoneAt(x, z) {
     for (const zone of RAMARIN_ZONES) {
       const [x1, z1, x2, z2] = zone.rect;
@@ -629,17 +567,19 @@ export function createRamarinWorld(scene) {
     return RAMARIN_ZONES[RAMARIN_ZONES.length - 1];
   }
   function update(dt, t) {
-    lakeTex.offset.x = (lakeTex.offset.x + dt * 0.004) % 1;
     for (const fn of updaters) fn(dt, t);
     for (const w of windTrees) {
       w.g.rotation.z = Math.sin(t * 0.7 + w.phase) * 0.012;
     }
   }
 
-  return {
+  return attachPhysics({
     id: 'ramarin',
     root,
     colliders,
+    golf,
+    // vrata tora i točka unutra prema kojoj koze skreću
+    goatGate: torGate && { x: torGate.x, z: torGate.z, inX: torGate.x, inZ: torGate.z - 5 },
     roads: [
       { x: -52, z: 55, w: 8, d: 30, kind: 'road' },
       { x: -20, z: 14, w: 45, d: 7, kind: 'road' },
@@ -647,7 +587,6 @@ export function createRamarinWorld(scene) {
     ],
     groundHeight,
     isWater,
-    isBlocked,
     zoneAt,
     zones: RAMARIN_ZONES,
     update,
@@ -656,11 +595,12 @@ export function createRamarinWorld(scene) {
     fog: { color: 0xf0d2ad, near: 150, far: 430 },
     waterY: -0.35,
     swimYAt: (x, z) => (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r ? 0.16 : -0.45),
+    waterSurfaceAt: (x, z) => (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r ? 0.06 : -0.35),
     map: {
       water: [],
       ponds: [{ x: LAKE.x, z: LAKE.z, r: LAKE.r }],
     },
     isMud: () => false,
     name: 'Ramarin',
-  };
+  });
 }

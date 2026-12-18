@@ -1,6 +1,10 @@
 // 3D svijet: Slavonski Brod (pojednostavljen, ali prepoznatljiv).
 import * as THREE from 'three';
 import { ZONES, SPAWN } from './content.js';
+import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
+import { buildFence } from './fences.js';
+import { createTractor } from './models.js';
+import { makeWaterMaterial } from './water.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -87,29 +91,6 @@ function dirtTexture() {
   });
 }
 
-function waterTexture() {
-  return makeCanvas(256, (ctx, s) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, s);
-    grad.addColorStop(0, '#356f7c');
-    grad.addColorStop(0.5, '#2f6774');
-    grad.addColorStop(1, '#3d7d88');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 34; i++) {
-      const y = Math.random() * s;
-      ctx.strokeStyle = `rgba(190,225,225,${0.05 + Math.random() * 0.12})`;
-      ctx.lineWidth = 1 + Math.random() * 2;
-      ctx.beginPath();
-      for (let x = 0; x <= s; x += 8) {
-        const yy = y + Math.sin((x / s) * Math.PI * 4 + i) * 4;
-        if (x === 0) ctx.moveTo(x, yy);
-        else ctx.lineTo(x, yy);
-      }
-      ctx.stroke();
-    }
-  });
-}
-
 function plankTexture() {
   return makeCanvas(256, (ctx, s) => {
     ctx.fillStyle = '#8a6a45';
@@ -167,12 +148,28 @@ function facadeTexture(baseHex, floors, cols, opts = {}) {
         // okvir
         ctx.fillStyle = 'rgba(250,246,236,0.75)';
         ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-        // staklo
+        // staklo: većina tamna, neki prozori topli (svjetlo iza zavjese)
+        const warm = Math.random() < 0.22;
         const g = ctx.createLinearGradient(x, y, x + w, y + h);
-        g.addColorStop(0, '#3e5762');
-        g.addColorStop(1, '#22343d');
+        g.addColorStop(0, warm ? '#f3d58e' : '#46616c');
+        g.addColorStop(1, warm ? '#c98f4e' : '#22343d');
         ctx.fillStyle = g;
         ctx.fillRect(x, y, w, h);
+        if (warm || Math.random() < 0.35) {
+          const cur = ['rgba(255,250,240,0.55)', 'rgba(214,96,86,0.55)', 'rgba(120,160,190,0.5)', 'rgba(240,200,120,0.55)'][Math.floor(Math.random() * 4)];
+          ctx.fillStyle = cur;
+          ctx.fillRect(x, y, w * 0.28, h);
+          ctx.fillRect(x + w * 0.72, y, w * 0.28, h);
+        } else {
+          // odsjaj neba
+          ctx.fillStyle = 'rgba(200,230,240,0.18)';
+          ctx.beginPath();
+          ctx.moveTo(x, y + h * 0.7);
+          ctx.lineTo(x + w * 0.6, y);
+          ctx.lineTo(x + w * 0.85, y);
+          ctx.lineTo(x, y + h);
+          ctx.fill();
+        }
         ctx.strokeStyle = 'rgba(30,30,30,0.35)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -257,6 +254,41 @@ function gableRoof(w, d, rh, color) {
   return mesh;
 }
 
+
+// Ako su pas i cilj s različitih strana ograde, vodi kroz najbliža vrata.
+// Točka je malo ispred vrata, na strani na kojoj je pas; kad je pas tamo, vodi ravno na cilj.
+export function routeThroughGates(enclosures, from, t) {
+  for (const e of enclosures) {
+    const inside = (x, z) => x > e.x1 && x < e.x2 && z > e.z1 && z < e.z2;
+    if (inside(from.x, from.z) === inside(t.x, t.z)) continue;
+    let best = null;
+    let bestD = Infinity;
+    for (const g of e.gates) {
+      if (!g) continue;
+      const d = Math.hypot(g.x - from.x, g.z - from.z) + Math.hypot(t.x - g.x, t.z - g.z);
+      if (d < bestD) {
+        bestD = d;
+        best = g;
+      }
+    }
+    if (!best) continue;
+    // normala ograde, okrenuta prema psu
+    let nx = Math.cos(best.angle);
+    let nz = -Math.sin(best.angle);
+    if ((from.x - best.x) * nx + (from.z - best.z) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const px = best.x + nx * 1.6;
+    const pz = best.z + nz * 1.6;
+    const label = `vrata → ${t.label || 'cilj'}`;
+    // pred vratima ili u njima: vodi kroz vrata na drugu stranu
+    if (Math.hypot(px - from.x, pz - from.z) < 1.4 || Math.hypot(best.x - from.x, best.z - from.z) < 1.8) return { x: best.x - nx * 1.6, z: best.z - nz * 1.6, label };
+    return { x: px, z: pz, label };
+  }
+  return null;
+}
+
 export function createWorld(scene) {
   const colliders = [];
   const roads = [];
@@ -265,18 +297,12 @@ export function createWorld(scene) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const addCollider = (cx, cz, w, d, rotY = 0) => {
-    const cos = Math.abs(Math.cos(rotY));
-    const sin = Math.abs(Math.sin(rotY));
-    const halfW = (w * cos + d * sin) / 2;
-    const halfD = (w * sin + d * cos) / 2;
-    colliders.push({
-      minX: cx - halfW,
-      maxX: cx + halfW,
-      minZ: cz - halfD,
-      maxZ: cz + halfD,
-    });
+  // h = visina vrha prepreke; top = na nju se može stati (vidi physics.js)
+  const addCollider = (cx, cz, w, d, rotY = 0, h = 6, opts = {}) => {
+    colliders.push(boxCollider(cx, cz, w, d, rotY, h, opts));
   };
+  const addCircle = (cx, cz, r, h = 6, opts = {}) => colliders.push(circleCollider(cx, cz, r, h, opts));
+  const addSegment = (x1, z1, x2, z2, thick, h, opts = {}) => colliders.push(segmentCollider(x1, z1, x2, z2, thick, h, opts));
 
   const boxMesh = (w, h, d, color, x, y, z, opts = {}) => {
     const m = new THREE.MeshLambertMaterial({ color, ...(opts.matOpts || {}) });
@@ -332,7 +358,11 @@ export function createWorld(scene) {
     { x: 0, z: 72, w: 200, d: 20, kind: 'riva' }
   );
 
-  // ------------------------------------------------ nebo
+  // ------------------------------------------------ nebo (na razini scene: vidi se u svim regijama i prati kameru)
+  const skyGroup = new THREE.Group();
+  skyGroup.name = 'skyRig';
+  scene.add(skyGroup);
+  const skyUpdaters = [];
   const skyGeo = new THREE.SphereGeometry(420, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     uniforms: {
@@ -353,7 +383,9 @@ export function createWorld(scene) {
     depthWrite: false,
   });
   const sky = new THREE.Mesh(skyGeo, skyMat);
-  root.add(sky);
+  sky.frustumCulled = false;
+  sky.renderOrder = -10;
+  skyGroup.add(sky);
 
   // sunce
   const sunCanvas = document.createElement('canvas');
@@ -370,7 +402,7 @@ export function createWorld(scene) {
   const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false }));
   sun.scale.set(110, 110, 1);
   sun.position.set(180, 120, 240);
-  root.add(sun);
+  skyGroup.add(sun);
 
   // oblaci
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff1e0, transparent: true, opacity: 0.55, fog: false, depthWrite: false });
@@ -387,8 +419,8 @@ export function createWorld(scene) {
     const a = Math.random() * Math.PI * 2;
     const r = 180 + Math.random() * 160;
     g.position.set(Math.cos(a) * r, 75 + Math.random() * 50, Math.sin(a) * r + 40);
-    root.add(g);
-    updaters.push((dt) => {
+    skyGroup.add(g);
+    skyUpdaters.push((dt) => {
       g.position.x += dt * 1.2;
       if (g.position.x > 380) g.position.x = -380;
     });
@@ -415,6 +447,60 @@ export function createWorld(scene) {
   scene.add(dir);
   scene.add(dir.target);
   dir.target.position.set(0, 0, 20);
+
+  // Sjene prate igrača: manji okvir sjene = oštrije sjene, i to u svakoj regiji.
+  // Središte se poravnava na teksele mape sjena da sjene ne trepere dok pas hoda.
+  const SUN_OFF = new THREE.Vector3(70, 95, 60);
+  const SHADOW_HALF = 60;
+  cam.left = -SHADOW_HALF;
+  cam.right = SHADOW_HALF;
+  cam.top = SHADOW_HALF;
+  cam.bottom = -SHADOW_HALF;
+  cam.near = 20;
+  cam.far = 300;
+  cam.updateProjectionMatrix();
+  const lightFwd = SUN_OFF.clone().normalize().negate();
+  const lightRight = new THREE.Vector3().crossVectors(lightFwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const lightUp = new THREE.Vector3().crossVectors(lightRight, lightFwd).normalize();
+  const tmpC = new THREE.Vector3();
+  const skyRig = {
+    group: skyGroup,
+    sun: dir,
+    hemi,
+    setHorizon(color) {
+      skyMat.uniforms.bottomColor.value.set(color).lerp(new THREE.Color(0xffc78f), 0.35);
+    },
+    // 'cave' = katakombe: bez neba, prigušeno toplo svjetlo; 'day' = vani
+    mood: 'day',
+    setMood(mood) {
+      if (mood === this.mood) return;
+      this.mood = mood;
+      const cave = mood === 'cave';
+      skyGroup.visible = !cave;
+      dir.intensity = cave ? 0.55 : 1.75;
+      dir.color.setHex(cave ? 0xffc48a : 0xffd9a8);
+      hemi.intensity = cave ? 0.75 : 0.85;
+      hemi.color.setHex(cave ? 0xd8c2a0 : 0xcfe0f5);
+      hemi.groundColor.setHex(cave ? 0x3a2c1c : 0x4d402c);
+      amb.intensity = cave ? 0.38 : 0.22;
+    },
+    update(dt, camPos, focus) {
+      for (const u of skyUpdaters) u(dt);
+      skyGroup.position.set(camPos.x, 0, camPos.z);
+      // središte okvira sjene: malo ispred psa, u smjeru pogleda
+      tmpC.set(focus.x, 0, focus.z);
+      const texel = (SHADOW_HALF * 2) / dir.shadow.mapSize.x;
+      const r = tmpC.dot(lightRight);
+      const u = tmpC.dot(lightUp);
+      const f = tmpC.dot(lightFwd);
+      const rs = Math.round(r / texel) * texel;
+      const us = Math.round(u / texel) * texel;
+      tmpC.copy(lightRight).multiplyScalar(rs).addScaledVector(lightUp, us).addScaledVector(lightFwd, f);
+      dir.target.position.copy(tmpC);
+      dir.position.copy(tmpC).add(SUN_OFF);
+      dir.target.updateMatrixWorld();
+    },
+  };
 
   scene.fog = new THREE.Fog(0xf0c79c, 120, 360);
   scene.background = new THREE.Color(0x9fc0d6);
@@ -464,7 +550,110 @@ export function createWorld(scene) {
     g.add(doorMesh);
     root.add(g);
     addCollider(x, z, w, d, rotY);
+    addFacadeDecor({ x, z, w, d, h, rotY, floors, cols, door });
     return g;
+  }
+
+  // ------------------------------------------------ cvijeće na prozorima i tende (instancirano)
+  const decor = { boxes: [], flowers: [], awnings: [] };
+  const FLOWER_COLORS = [0xe0465a, 0xf28bb4, 0xf5c542, 0xa86fd6, 0xfff4ec, 0xf07a3a];
+  const AWNING_COLORS = [0xc9453b, 0x2f7d6a, 0x3c6fa3, 0xe0a630, 0x8a4f9e];
+  function addFacadeDecor({ x, z, w, d, h, rotY, floors, cols, door }) {
+    const S = 256;
+    const cw = (S - 44) / cols;
+    const fh = (S - 44) / floors;
+    const winW = Math.min(cw * 0.52, 28);
+    const winH = Math.min(fh * 0.52, 34);
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
+    const toWorld = (lx, lz) => [x + lx * cos + lz * sin, z - lx * sin + lz * cos];
+    for (let f = 0; f < floors; f++) {
+      const ground = f === floors - 1;
+      for (let c = 0; c < cols; c++) {
+        if (Math.random() > (ground ? 0.0 : 0.5)) continue;
+        const u = (22 + c * cw + cw / 2) / S;
+        const v = (22 + f * fh + fh / 2) / S;
+        const lx = -w / 2 + u * w;
+        const yBottom = h * (1 - v) - ((winH / S) * h) / 2;
+        const bw = (winW / S) * w + 0.25;
+        const [wx, wz] = toWorld(lx, d / 2 + 0.2);
+        decor.boxes.push({ x: wx, y: yBottom - 0.1, z: wz, ry: rotY, w: bw });
+        const n = Math.max(2, Math.round(bw / 0.32));
+        for (let i = 0; i < n; i++) {
+          const fl = -bw / 2 + ((i + 0.5) * bw) / n;
+          const [fx, fz] = toWorld(lx + fl, d / 2 + 0.2 + (Math.random() - 0.5) * 0.12);
+          decor.flowers.push({ x: fx, y: yBottom + 0.12 + Math.random() * 0.08, z: fz, s: 0.15 + Math.random() * 0.07, c: FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)] });
+        }
+      }
+    }
+    if (door && Math.random() < 0.7) {
+      const [ax, az] = toWorld(0, d / 2 + 0.62);
+      decor.awnings.push({ x: ax, y: 2.75, z: az, ry: rotY, c: AWNING_COLORS[Math.floor(Math.random() * AWNING_COLORS.length)] });
+    }
+  }
+  function flushFacadeDecor() {
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const pos = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const col = new THREE.Color();
+    if (decor.boxes.length) {
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.26, 0.34), new THREE.MeshLambertMaterial({ color: 0x7a4f2e }), decor.boxes.length);
+      decor.boxes.forEach((b, i) => {
+        e.set(0, b.ry, 0);
+        q.setFromEuler(e);
+        m4.compose(pos.set(b.x, b.y, b.z), q, sc.set(b.w, 1, 1));
+        mesh.setMatrixAt(i, m4);
+      });
+      mesh.userData.uniqueMaterial = true;
+      root.add(mesh);
+    }
+    if (decor.flowers.length) {
+      const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), decor.flowers.length);
+      decor.flowers.forEach((f, i) => {
+        q.identity();
+        m4.compose(pos.set(f.x, f.y, f.z), q, sc.set(f.s, f.s * 0.85, f.s));
+        mesh.setMatrixAt(i, m4);
+        mesh.setColorAt(i, col.setHex(f.c));
+      });
+      mesh.userData.uniqueMaterial = true;
+      root.add(mesh);
+    }
+    if (decor.awnings.length) {
+      const stripes = makeCanvas(64, (ctx, s) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#f3ece0';
+        for (let i = 0; i < 8; i += 2) ctx.fillRect((i * s) / 8, 0, s / 8, s);
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(0, s - 6, s, 6);
+      });
+      stripes.repeat.set(1, 1);
+      const mat = new THREE.MeshLambertMaterial({ map: stripes });
+      const geo = new THREE.BoxGeometry(2.5, 0.08, 1.25);
+      const mesh = new THREE.InstancedMesh(geo, mat, decor.awnings.length);
+      const valance = new THREE.InstancedMesh(new THREE.BoxGeometry(2.5, 0.32, 0.05), mat, decor.awnings.length);
+      decor.awnings.forEach((a, i) => {
+        e.set(0.38, a.ry, 0, 'YXZ');
+        q.setFromEuler(e);
+        m4.compose(pos.set(a.x, a.y, a.z), q, sc.set(1, 1, 1));
+        mesh.setMatrixAt(i, m4);
+        mesh.setColorAt(i, col.setHex(a.c));
+        const fx = a.x + Math.sin(a.ry) * 0.58;
+        const fz = a.z + Math.cos(a.ry) * 0.58;
+        e.set(0, a.ry, 0);
+        q.setFromEuler(e);
+        m4.compose(pos.set(fx, a.y - 0.38, fz), q, sc.set(1, 1, 1));
+        valance.setMatrixAt(i, m4);
+        valance.setColorAt(i, col.setHex(a.c));
+      });
+      for (const m of [mesh, valance]) {
+        m.castShadow = true;
+        m.userData.uniqueMaterial = true;
+        root.add(m);
+      }
+    }
   }
 
   // ------------------------------------------------ crkva / samostan
@@ -604,7 +793,7 @@ export function createWorld(scene) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 2.6), new THREE.MeshLambertMaterial({ color: 0x5a4a36 }));
       base.position.set(cx, 0.4, cz);
       root.add(base);
-      addCollider(cx, cz, 2, 2.6);
+      addCollider(cx, cz, 2, 2.6, 0, 1.25, { top: true });
     }
     // zastava
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 13, 8), new THREE.MeshLambertMaterial({ color: 0x8a8a8a }));
@@ -618,8 +807,8 @@ export function createWorld(scene) {
     });
     // sanduci
     for (let i = 0; i < 4; i++) {
-      const c = boxMesh(1.3, 1.1, 1.3, 0x8a6b45, -66 + i * 1.6, 0.55, -74, { rotY: i * 0.4 });
-      if (i === 1) addCollider(-66 + i * 1.6, -74, 1.3, 1.3);
+      boxMesh(1.3, 1.1, 1.3, 0x8a6b45, -66 + i * 1.6, 0.55, -74, { rotY: i * 0.4 });
+      addCollider(-66 + i * 1.6, -74, 1.3, 1.3, i * 0.4, 1.1, { top: true });
     }
   }
 
@@ -660,7 +849,7 @@ export function createWorld(scene) {
       const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 68), railMat);
       rail2.position.set(x + sx, 1.72, 118);
       root.add(rail2);
-      addCollider(x + sx, 118, 0.35, 68);
+      addCollider(x + sx, 118, 0.35, 68, 0, 3.2);
     }
     // lukovi / stupovi
     const pierMat = new THREE.MeshLambertMaterial({ color: 0x7d7466 });
@@ -696,7 +885,31 @@ export function createWorld(scene) {
     const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd07a, transparent: true, opacity: 0.18, depthWrite: false }));
     halo.position.copy(head.position);
     root.add(halo);
-    addCollider(x, z, 0.3, 0.3);
+    addCircle(x, z, 0.2, 5);
+    lampPools.push([x, baseY, z]);
+  }
+  const lampPools = [];
+  // topli krug svjetla na tlu ispod svake lampe (jedan instancirani crtež)
+  function flushLampPools() {
+    if (!lampPools.length) return;
+    const tex = makeCanvas(128, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgba(255,214,140,0.85)');
+      g.addColorStop(0.45, 'rgba(255,196,110,0.35)');
+      g.addColorStop(1, 'rgba(255,190,100,0)');
+      ctx.clearRect(0, 0, s, s);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    const geo = new THREE.PlaneGeometry(6.4, 6.4);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.InstancedMesh(geo, mat, lampPools.length);
+    const m4 = new THREE.Matrix4();
+    lampPools.forEach(([x, y, z], i) => mesh.setMatrixAt(i, m4.makeTranslation(x, y + 0.075, z)));
+    mesh.renderOrder = 1;
+    mesh.userData.uniqueMaterial = true;
+    root.add(mesh);
   }
 
   function tree(x, z, scale = 1) {
@@ -722,7 +935,7 @@ export function createWorld(scene) {
     }
     root.add(g);
     windTrees.push({ g, phase: Math.random() * 6.28 });
-    if (scale > 0.85) addCollider(x, z, 0.7, 0.7);
+    if (scale > 0.85) addCircle(x, z, 0.38 * scale, 6);
     return g;
   }
 
@@ -752,7 +965,7 @@ export function createWorld(scene) {
       g.add(backLeg);
     }
     root.add(g);
-    addCollider(x, z, 2.2, 0.85, rotY);
+    addCollider(x, z, 2.2, 0.85, rotY, 0.58, { top: true, kind: 'bench' });
     return g;
   }
 
@@ -779,7 +992,7 @@ export function createWorld(scene) {
       g.add(flower);
     }
     root.add(g);
-    addCollider(x, z, 2.0, 1.1);
+    addCollider(x, z, 2.0, 1.1, 0, 0.75, { top: true });
   }
 
   function kiosk(x, z, w = 5, d = 4, color = 0x3f7d6e, label = 'TISAK') {
@@ -876,44 +1089,13 @@ export function createWorld(scene) {
       g.add(fruit);
     }
     root.add(g);
-    addCollider(x, z, 2.9, 2.2);
+    addCollider(x, z, 2.9, 2.2, 0, 2.6);
   }
 
+  // ograđena područja s vratima: njuška i praćenje questa vode kroz vrata
+  const enclosures = [];
   function fence(x1, z1, x2, z2, color = 0x8a6b45, height = 1.1, gap = null) {
-    const g = new THREE.Group();
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const angle = Math.atan2(dx, dz);
-    const segments = Math.max(1, Math.round(len / 2.2));
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const px = x1 + dx * t;
-      const pz = z1 + dz * t;
-      if (gap && t > gap[0] && t < gap[1]) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, height, 0.12), new THREE.MeshLambertMaterial({ color }));
-      post.position.set(px, height / 2, pz);
-      post.castShadow = true;
-      g.add(post);
-    }
-    for (const h of [height * 0.4, height * 0.85]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, len), new THREE.MeshLambertMaterial({ color }));
-      rail.position.set(x1 + dx / 2, h, z1 + dz / 2);
-      rail.rotation.y = angle;
-      g.add(rail);
-    }
-    root.add(g);
-    if (!gap) addCollider(x1 + dx / 2, z1 + dz / 2, Math.abs(dx) + 0.4, Math.abs(dz) + 0.4);
-    // collidere po segmentima (da gate ostane prohodan)
-    if (gap) {
-      const seg = (a, b) => {
-        const ax = x1 + dx * a, az = z1 + dz * a;
-        const bx = x1 + dx * b, bz = z1 + dz * b;
-        addCollider((ax + bx) / 2, (az + bz) / 2, Math.abs(bx - ax) + 0.5, Math.abs(bz - az) + 0.5);
-      };
-      if (gap[0] > 0.01) seg(0, gap[0]);
-      if (gap[1] < 0.99) seg(gap[1], 1);
-    }
+    return buildFence(root, addSegment, { x1, z1, x2, z2, color, height, gap });
   }
 
   function hedge(x1, z1, x2, z2) {
@@ -931,7 +1113,7 @@ export function createWorld(scene) {
       g.add(h);
     }
     root.add(g);
-    addCollider(x1 + dx / 2, z1 + dz / 2, Math.abs(dx) + 0.8, Math.abs(dz) + 0.8);
+    addSegment(x1, z1, x2, z2, 0.95, 0.82, { kind: 'hedge' });
   }
 
   function car(x, z, rotY, color) {
@@ -953,7 +1135,7 @@ export function createWorld(scene) {
       g.add(wheel);
     }
     root.add(g);
-    addCollider(x, z, 2.1, 4.3, rotY);
+    addCollider(x, z, 2.1, 4.3, rotY, 1.5, { top: true, kind: 'car' });
   }
 
   function sign(text, x, z, rotY = 0, color = '#f2a541') {
@@ -1008,7 +1190,7 @@ export function createWorld(scene) {
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, 0.74, 11);
     root.add(water);
-    addCollider(0, 11, 7.8, 7.8);
+    addCircle(0, 11, 4.0, 2.5);
 
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.85, 1.0, 14), stoneDark);
     pedestal.position.set(0, 1.22, 11);
@@ -1066,11 +1248,9 @@ export function createWorld(scene) {
   }
 
   // ------------------------------------------------ voda
-  const waterTex = waterTexture();
-  waterTex.repeat.set(14, 9);
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(360, 230),
-    new THREE.MeshLambertMaterial({ map: waterTex, color: 0xbfe6e6, transparent: true, opacity: 0.95 })
+    makeWaterMaterial({ shore: { kind: 'band', axis: 'z', lines: [82.4, 295] }, flow: [0.45, 0.04], opacity: 0.94 })
   );
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, -0.85, 195);
@@ -1157,7 +1337,7 @@ export function createWorld(scene) {
   building({ x: -84, z: 50, w: 20, d: 13, h: 8.4, wall: 0xe0c8a5, roof: 0x8e4c3a, cols: 5 });
   building({ x: 14, z: 51, w: 18, d: 12, h: 7.8, wall: 0xd9c2a0, roof: 0x96513d, cols: 5 });
   building({ x: 38, z: 51, w: 16, d: 12, h: 7.2, wall: 0xe6d0ac, roof: 0x844737 });
-  building({ x: -2, z: 50, w: 12, d: 11, h: 6.6, wall: 0xdcc5a3, roof: 0x8d4b3a });
+  building({ x: -3.5, z: 50, w: 12, d: 11, h: 6.6, wall: 0xdcc5a3, roof: 0x8d4b3a }); // prolaz od 2,5 m do susjedne kuće
   car(-70, 39.5, 0, 0xb84a3f);
   car(-58, 41, 0, 0x4a6f8a);
   car(64, -28.5, Math.PI, 0xd8c04a);
@@ -1165,7 +1345,7 @@ export function createWorld(scene) {
   for (const x of [-90, -60, -20, 22, 56, 78]) tree(x, 43.5, 0.85);
   bench(-4, 57, Math.PI);
   lamp(-20, 58);
-  lamp(30, 58);
+  lamp(26.5, 58.5); // ne u kutu kuće, da pas ne zapne između kuće i stupa
 
   // park (djed Luka)
   const park = new THREE.Mesh(new THREE.PlaneGeometry(36, 24), new THREE.MeshLambertMaterial({ map: (() => { const t = grassTex.clone(); t.repeat.set(6, 4); return t; })() }));
@@ -1177,7 +1357,9 @@ export function createWorld(scene) {
   bench(-32, 48, 0.4);
   bench(-24, 53, -2.6);
   lamp(-40, 51);
-  hedge(-50, 39.6, -14, 39.6);
+  // živica parka s ulazom na sredini (prema djedu Luki)
+  hedge(-50, 39.6, -34, 39.6);
+  hedge(-28.5, 39.6, -14, 39.6);
 
   // sjeverni blok
   building({ x: 40, z: -47, w: 26, d: 18, h: 12, wall: 0xd8c3a3, roof: 0x7c4335, cols: 7, floors: 3 }); // kazalište
@@ -1194,7 +1376,7 @@ export function createWorld(scene) {
   vrt.position.set(13, 0.085, -67);
   vrt.receiveShadow = true;
   root.add(vrt);
-  fence(0, -53, 26, -53, 0x8a6b45, 1.0, [0.28, 0.42]);
+  enclosures.push({ x1: 0, z1: -81, x2: 26, z2: -53, gates: [fence(0, -53, 26, -53, 0x8a6b45, 1.0, [0.28, 0.42]).gate] });
   fence(0, -53, 0, -81, 0x8a6b45, 1.0);
   fence(26, -53, 26, -81, 0x8a6b45, 1.0);
   fence(0, -81, 26, -81, 0x8a6b45, 1.0);
@@ -1214,10 +1396,11 @@ export function createWorld(scene) {
   meadow.position.set(76, 0.08, 31);
   meadow.receiveShadow = true;
   root.add(meadow);
-  fence(52, 6, 102, 6, 0x8a6b45, 1.05, [0.36, 0.5]);
+  const livadaN = fence(52, 6, 102, 6, 0x8a6b45, 1.05, [0.36, 0.5]).gate;
   fence(52, 56, 102, 56, 0x8a6b45, 1.05);
   fence(102, 6, 102, 56, 0x8a6b45, 1.05);
-  fence(52, 6, 52, 56, 0x8a6b45, 1.05, [0.42, 0.56]);
+  const livadaW = fence(52, 6, 52, 56, 0x8a6b45, 1.05, [0.42, 0.56]).gate;
+  enclosures.push({ x1: 52, z1: 6, x2: 102, z2: 56, gates: [livadaN, livadaW] });
   sign('LIVADA', 60, 4.5, 0, '#a8d06a');
   tree(60, 12, 1.0);
   tree(84, 18, 1.1);
@@ -1229,6 +1412,42 @@ export function createWorld(scene) {
     const a = new THREE.Mesh(appleGeo, new THREE.MeshLambertMaterial({ color: 0xcf3636 }));
     a.position.set(ax, 0.18, az);
     root.add(a);
+  }
+
+  // azil na Livadi (glavna priča „Put kući”)
+  building({ x: 97, z: 50, w: 8, d: 6, h: 3.6, rotY: -Math.PI / 2, wall: 0xf0d9b5, roof: 0x5f8f5a, floors: 1, cols: 2, roofH: 1.6 });
+  sign('AZIL NA LIVADI', 90.5, 44.5, -Math.PI / 2 + 0.5, '#e07a3f');
+  {
+    const kennelWood = new THREE.MeshLambertMaterial({ color: 0xc98a4a });
+    const kennelRoof = 0xa8452f;
+    const holeMat = new THREE.MeshBasicMaterial({ color: 0x2a1d14 });
+    const bowlMat = new THREE.MeshLambertMaterial({ color: 0x3f8f8b });
+    const holeGeo = new THREE.CircleGeometry(0.34, 16);
+    const kennel = (kx, kz, ry, roofColor) => {
+      const g = new THREE.Group();
+      g.position.set(kx, 0, kz);
+      g.rotation.y = ry;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 1.6), kennelWood);
+      box.position.y = 0.5;
+      box.castShadow = true;
+      g.add(box);
+      const rf = gableRoof(1.7, 1.9, 0.55, roofColor);
+      rf.position.y = 1.0;
+      g.add(rf);
+      const hole = new THREE.Mesh(holeGeo, holeMat);
+      hole.position.set(0, 0.42, 0.81);
+      hole.scale.y = 1.2;
+      g.add(hole);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.1, 12), bowlMat);
+      bowl.position.set(0.5, 0.05, 1.25);
+      g.add(bowl);
+      root.add(g);
+      addCollider(kx, kz, 1.4, 1.6, ry, 1.3, { top: true });
+    };
+    kennel(84.5, 54, Math.PI, kennelRoof);
+    kennel(87.5, 54, Math.PI, 0x5f8f5a);
+    kennel(90.5, 54, Math.PI, 0x3f6f80);
+    bench(92, 45.5, -Math.PI / 2);
   }
 
   // riva: drveće, klupe, koliba
@@ -1365,16 +1584,7 @@ export function createWorld(scene) {
     return ZONES[ZONES.length - 1];
   }
 
-  function isBlocked(x, z, radius = 0.42) {
-    for (const c of colliders) {
-      if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return c;
-    }
-    return null;
-  }
-
   function update(dt, t) {
-    waterTex.offset.x = (waterTex.offset.x + dt * 0.008) % 1;
-    waterTex.offset.y = (waterTex.offset.y + dt * 0.004) % 1;
     for (const fn of updaters) fn(dt, t);
     for (let i = 0; i < windTrees.length; i++) {
       const w = windTrees[i];
@@ -1383,17 +1593,42 @@ export function createWorld(scene) {
     }
   }
 
-  return {
+  // Đurin traktor na sjevernoj ulici: vožnja u Vinogorje
+  const tractor = createTractor(0xc4402f);
+  tractor.position.set(70.5, 0, -30.2);
+  tractor.rotation.y = -Math.PI / 2;
+  root.add(tractor);
+  addCollider(70.5, -30.2, 3.6, 1.9, 0, 2.6);
+
+  flushFacadeDecor();
+  flushLampPools();
+
+  return attachPhysics({
     root,
     colliders,
     roads,
+    // popločano i ulaz u katakombe (Tvrđava)
+    noDig: [{ x: 0, z: 11, w: 50, d: 38 }, { x: -92.4, z: -49, w: 3.4, d: 4.4 }],
     waterY,
+    // razina vodene površine (pas pliva s leđima i glavom iznad nje)
+    waterSurfaceAt: () => waterY,
+    // ako je cilj na mostu, a pas nije na mostu: vodi ga do ulaza na most
+    routeVia(from, t) {
+      const onBridgeRect = (x, z) => x > BRIDGE.x1 && x < BRIDGE.x2 && z > BRIDGE.z1 && z < BRIDGE.z2;
+      if (onBridgeRect(t.x, t.z) && t.z > BRIDGE.rampEnd - 2 && !onBridgeRect(from.x, from.z)) {
+        const mx = (BRIDGE.x1 + BRIDGE.x2) / 2;
+        const label = `ulaz na most → ${t.label || 'cilj'}`;
+        // pred ulazom: vodi gore na rampu (inače bi strelica stajala na mjestu)
+        if (Math.hypot(from.x - mx, from.z - (BRIDGE.z1 - 2.5)) < 3) return { x: mx, z: BRIDGE.z1 + 3, label };
+        return { x: mx, z: BRIDGE.z1 - 2.5, label };
+      }
+      return routeThroughGates(enclosures, from, t);
+    },
     bridge: BRIDGE,
     groundHeight,
     isWater,
     zoneAt,
     zones: ZONES,
-    isBlocked,
     update,
     spawn: SPAWN,
     bounds: { minX: -118, maxX: 118, minZ: -116, maxZ: 150 },
@@ -1405,6 +1640,7 @@ export function createWorld(scene) {
     setShipVisible,
     ship: shipGroup,
     fog: { color: 0xf0c79c, near: 120, far: 360 },
+    skyRig,
     name: 'Brod',
-  };
+  });
 }
