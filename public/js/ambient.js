@@ -26,7 +26,7 @@ function hash(a, b, s) {
 function tuftGeometry() {
   const pos = [];
   const col = [];
-  const base = new THREE.Color(0x46752c);
+  const base = new THREE.Color(0x56823a);
   const tip = new THREE.Color(0x93c255);
   const blades = 9;
   for (let i = 0; i < blades; i++) {

@@ -123,21 +123,36 @@ export function createVinogorjeWorld(scene) {
   function sign(text, x, z, ry = 0, color = '#a8d06a') {
     const g = new THREE.Group();
     const cv = document.createElement('canvas');
-    cv.width = 256;
-    cv.height = 64;
+    cv.width = 512;
+    cv.height = 128;
     const c = cv.getContext('2d');
     c.fillStyle = '#3b2d1f';
-    c.fillRect(0, 0, 256, 64);
+    c.fillRect(0, 0, 512, 128);
+    c.strokeStyle = '#6b5236';
+    c.lineWidth = 8;
+    c.strokeRect(4, 4, 504, 120);
     c.fillStyle = color;
-    c.font = 'bold 30px system-ui, sans-serif';
+    // natpis se smanji da stane na dasku
+    let fs = 60;
+    c.font = `bold ${fs}px system-ui, sans-serif`;
+    while (c.measureText(text).width > 470 && fs > 24) {
+      fs -= 2;
+      c.font = `bold ${fs}px system-ui, sans-serif`;
+    }
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(text, 128, 34);
+    c.fillText(text, 256, 68);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
-    board.position.y = 1.7;
-    g.add(board);
+    tex.anisotropy = 4;
+    // dvije strane daske: natpis se čita s obje strane, nikad zrcalno
+    const boardMat = new THREE.MeshLambertMaterial({ map: tex });
+    for (const back of [false, true]) {
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), boardMat);
+      board.position.set(0, 1.7, back ? -0.012 : 0.012);
+      if (back) board.rotation.y = Math.PI;
+      g.add(board);
+    }
     for (const sx of [-1.1, 1.1]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.7, 0.1), lam(0x5b4430));
       leg.position.set(sx, 0.85, -0.02);
