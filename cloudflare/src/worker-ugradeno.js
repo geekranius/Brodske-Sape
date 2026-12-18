@@ -30,7 +30,8 @@ const ASSETS = {
     if (!DATOTEKE[p]) return new Response('Nema te datoteke.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const ext = p.split('.').pop();
     return new Response(req.method === 'HEAD' ? null : bytes(p), {
-      headers: { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === 'html' ? 'no-cache' : 'public, max-age=300' },
+      // JS/CSS se ne smiju miješati između verzija; Three.js je velik i ne mijenja se
+      headers: { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': p.startsWith('/vendor/') ? 'public, max-age=86400' : 'no-cache' },
     });
   },
 };

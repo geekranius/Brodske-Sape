@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPolojWorld } from './poloj.js';
 import { createRamarinWorld } from './ramarin.js';
+import { shareMaterials } from './optimize.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
 import { Audio } from './audio.js';
 import { Game } from './game.js';
-import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID } from './content.js';
+import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID, DOGS, ACHIEVEMENTS } from './content.js';
+import { createDog } from './models.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
 import { Zajednica } from './community.js';
@@ -37,6 +39,58 @@ const polojWorld = createPolojWorld(scene);
 polojWorld.root.visible = false;
 const ramarinWorld = createRamarinWorld(scene);
 ramarinWorld.root.visible = false;
+for (const w of [world, polojWorld, ramarinWorld]) shareMaterials(w.root);
+
+// Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
+function makeDogPortraits() {
+  const W = 288;
+  const H = 150;
+  const out = {};
+  try {
+    const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
+    rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const sc = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight(0xfff1dc, 0x5a4632, 1.9));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(3, 4, 5);
+    sc.add(sun);
+    const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 50);
+    const buf = new Uint8Array(W * H * 4);
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    const prevColor = new THREE.Color();
+    renderer.getClearColor(prevColor);
+    const prevAlpha = renderer.getClearAlpha();
+    for (const d of DOGS) {
+      const dog = createDog(d.id);
+      dog.rotation.y = 1.0;
+      for (let i = 0; i < 10; i++) dog.userData.update(0.05, {});
+      sc.add(dog);
+      const s = d.look?.size || 1;
+      cam.position.set(0.3 * s, 1.0 * s, 2.9 * s);
+      cam.lookAt(0, 0.62 * s, 0);
+      renderer.setRenderTarget(rt);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear();
+      renderer.render(sc, cam);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+      for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      ctx.putImageData(img, 0, 0);
+      out[d.id] = cv.toDataURL('image/png');
+      sc.remove(dog);
+    }
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(prevColor, prevAlpha);
+    rt.dispose();
+  } catch (err) {
+    console.warn('Portreti pasa nisu uspjeli:', err);
+    renderer.setRenderTarget(null);
+  }
+  return out;
+}
 const audio = new Audio();
 let game = null;
 let lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
@@ -49,6 +103,9 @@ const ui = new UI({
   onJoin: () => tryJoin(),
   onDogSelect: () => ui.showError(''),
 });
+ui.portraits = makeDogPortraits();
+document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
+document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);
 
 const net = new Net();
 

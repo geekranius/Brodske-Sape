@@ -132,7 +132,9 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **B** | laj (plaši sjene i koze) |
 | **I** | torba |
 | **K** | skill stablo |
-| **Q** | questovi (gumb „Prati ovaj quest”) |
+| **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
+| **1–5** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
+| **L** | ljubimica Mrvica: pozovi je ili je pošalji na odmor (nakon glavne priče) |
 | **P** | poveži sa Šapa po šapa |
 | **Tab** | postignuća |
 | **H** | pomoć |
@@ -143,6 +145,22 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 **Minimapa** je okrugla i okreće se s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. U velikoj karti možeš uključiti da je sjever uvijek gore.
 
 ---
+
+## Glavna priča: „Put kući”
+
+Pet poglavlja koja povezuju cijeli svijet. U oluji je iz **azila na Livadi** pobjeglo štene **Mrvica**, a volonterka **Vesna** traži pomoć.
+
+1. **Prazna kućica** (Brod): prati trag šapica od azila do rive, ribar Jozo zna kamo je štene otišlo.
+2. **Cijeli Brod traži** (Brod): plakati po gradu, susjedi i njihove priče, djed Luka i stari brod.
+3. **Tragovi u blatu** (Poloj): Roko, baka Jelka, trag do Starog mlina i Sova koja sve vidi.
+4. **Šapice u sijenu** (Ramarin): ranč, kradljivac kobasica i štene između bala sijena.
+5. **Put kući** (Ramarin → Brod): let s pilotom Lukom, povratak u azil i novi dom za tri šteneta.
+
+Na kraju te Mrvica bira za svog čovjeka i prati te kroz cijeli svijet (tipka **L**). Vide je i drugi igrači. Likovi s **plavim !** imaju novo poglavlje.
+
+## Dnevni zadaci
+
+Svaki dan tri zadatka (skupljanje kostiju, lavež, sprint, plivanje, igre, druženje s prijateljem…). Isti su za sve igrače pa ih prijatelji rade zajedno. Tko dovrši sva tri više dana zaredom, dobiva bonus niza (do +50 %).
 
 ## Svjetovi
 
@@ -180,12 +198,12 @@ Questovi: sijeno za staje, koze u tor, jahanje kroz ranč, čišćenje piste, le
 
 ## Oprema, poslastice, skillovi
 
-- **15 predmeta** u 5 slotova: ogrlica, prsluk, kapa, naočale, cipelice. Trajni efekti, 3D prikaz na psu.
+- **17 predmeta** u 5 slotova: ogrlica, prsluk, kapa, naočale, cipelice. Trajni efekti, 3D prikaz na psu.
 - **6 poslastica**: buffovi 5–30 min (brzina, njuh, skok, lavež, XP, sve). Spremaju se u torbu i jedu kasnije.
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
 - **11 skillova**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba.
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
-- **25 postignuća**, uključujući jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
+- **28 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
 

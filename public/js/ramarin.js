@@ -402,15 +402,41 @@ export function createRamarinWorld(scene) {
   court(30, -2, 22, 11, 0x3f7d6e);
   court(52, -2, 16, 9, 0x3f5f8a);
   sign('SPORTSKI TERENI', 32, 8, 0, '#7ac77d');
-  // mini golf
+  // mini golf: zelene staze s rubom, rupom i zastavicom s brojem
+  const golfGreen = new THREE.MeshLambertMaterial({ color: 0x5c9a52 });
+  const golfEdge = new THREE.MeshLambertMaterial({ color: 0xd9cdb4 });
+  const golfHole = new THREE.MeshBasicMaterial({ color: 0x1d1a16 });
+  const golfPole = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 });
+  const golfFlags = [0xd94f3d, 0xf2b33d, 0x3f8fd9, 0x7ac77d];
   for (let i = 0; i < 4; i++) {
-    const green = new THREE.Mesh(new THREE.CircleGeometry(2, 16), new THREE.MeshLambertMaterial({ color: 0x4f8a4a }));
+    const gx = 28 + i * 6;
+    const gz = -16;
+    const edge = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 0.12, 24), golfEdge);
+    edge.position.set(gx, 0.06, gz);
+    edge.receiveShadow = true;
+    root.add(edge);
+    const green = new THREE.Mesh(new THREE.CircleGeometry(2, 24), golfGreen);
     green.rotation.x = -Math.PI / 2;
-    green.position.set(28 + i * 6, 0.06, -16);
+    green.position.set(gx, 0.125, gz);
+    green.receiveShadow = true;
     root.add(green);
-    const flag = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), darkWood);
-    flag.position.set(28 + i * 6, 0.7, -16);
-    root.add(flag);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), golfHole);
+    hole.rotation.x = -Math.PI / 2;
+    hole.position.set(gx + 0.8, 0.13, gz - 0.4);
+    root.add(hole);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), golfPole);
+    pole.position.set(gx + 0.8, 0.85, gz - 0.4);
+    pole.castShadow = true;
+    root.add(pole);
+    const cloth = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.36, 0), new THREE.Vector3(0.55, -0.18, 0),
+    ]), new THREE.MeshLambertMaterial({ color: golfFlags[i], side: THREE.DoubleSide }));
+    cloth.geometry.computeVertexNormals();
+    cloth.position.set(gx + 0.83, 1.58, gz - 0.4);
+    root.add(cloth);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), golfPole);
+    ball.position.set(gx - 1.1, 0.2, gz + 0.6);
+    root.add(ball);
   }
 
   // ---------------- staje i paddock

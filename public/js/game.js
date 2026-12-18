@@ -15,6 +15,7 @@ import {
 } from './models.js';
 import { Effects } from './effects.js';
 import { STEP_UP } from './physics.js';
+import { shareMaterials } from './optimize.js';
 import { stepText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
@@ -350,6 +351,14 @@ export class Game {
     this.convoyGroup = new THREE.Group();
     this.convoyGroup.visible = false;
     scene.add(this.convoyGroup);
+
+    // ---- isti materijali se dijele (manje posla za grafičku)
+    shareMaterials([
+      ...this.npcs.map((e) => e.mesh),
+      ...this.bones.filter((b) => b.mesh).map((b) => b.mesh),
+      ...this.chests.map((c) => c.mesh).filter(Boolean),
+      ...this.treatPicks.filter((t) => t.mesh).map((t) => t.mesh),
+    ]);
 
     // ---- ostalo
     this.lastLocalBark = null;

@@ -150,7 +150,7 @@ export class UI {
       if (takenBy) card.classList.add('taken');
       if (this.selectedDog === dog.id) card.classList.add('sel');
       card.innerHTML = `
-        <div class="dogAvatar" style="background:linear-gradient(150deg, ${dog.accent}55, #2a2118)">${dog.emoji}</div>
+        <div class="dogAvatar${this.portraits?.[dog.id] ? ' portrait' : ''}" style="background:linear-gradient(150deg, ${dog.accent}55, #2a2118)">${this.portraits?.[dog.id] ? `<img src="${this.portraits[dog.id]}" alt="${dog.name}">` : dog.emoji}</div>
         <div class="dogName">${dog.name} <small>${dog.sex} · ${dog.age}</small></div>
         <div class="dogBreed">${dog.breed}</div>
         <div class="dogPerk">${dog.perk}</div>

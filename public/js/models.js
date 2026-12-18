@@ -813,10 +813,11 @@ const PAW = {
   pad: new THREE.CircleGeometry(0.17, 14),
   toe: new THREE.CircleGeometry(0.07, 10),
   ring: new THREE.RingGeometry(0.75, 0.95, 28),
+  wisp: new THREE.CylinderGeometry(0.05, 0.16, 1.8, 8, 1, true),
 };
 export function createPawTrail(dir = 0, active = false) {
   const g = new THREE.Group();
-  const color = active ? 0x7fe0ff : 0x9fd8e8;
+  const color = active ? 0x8ff0ff : 0xb5e6f0;
   const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: active ? 0.95 : 0.55, depthWrite: false });
   const prints = new THREE.Group();
   prints.rotation.y = dir;
@@ -842,6 +843,10 @@ export function createPawTrail(dir = 0, active = false) {
     ring.position.y = 0.01;
     g.add(ring);
     g.userData.ring = ring;
+    // tanki pramen mirisa iznad otiska, vidi se i iz daljine
+    const wisp = new THREE.Mesh(PAW.wisp, new THREE.MeshBasicMaterial({ color: 0xaef0ff, transparent: true, opacity: 0.35, depthWrite: false }));
+    wisp.position.y = 0.9;
+    g.add(wisp);
   }
   g.userData.mat = m;
   g.userData.active = active;

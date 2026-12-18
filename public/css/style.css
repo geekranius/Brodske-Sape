@@ -561,3 +561,6 @@ button{font-family:inherit}
 .dailyN{font-size:12px; font-weight:800; color:rgba(247,239,226,.75); min-width:52px; text-align:right}
 .dailyItem.done .dailyN{color:var(--good); font-size:16px}
 .dailyFoot{font-size:11px; color:rgba(247,239,226,.5); padding:0 2px}
+.dogAvatar.portrait{height:92px}
+.dogAvatar.portrait img{position:relative; z-index:1; height:100%; width:auto; max-width:100%; object-fit:contain; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); transition:transform .25s}
+.dogCard:hover .dogAvatar.portrait img, .dogCard.sel .dogAvatar.portrait img{transform:scale(1.06) translateY(-2px)}
