@@ -318,10 +318,15 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   root.userData.parts = parts;
   root.userData.type = 'dog';
   root.userData.dogId = dog.id;
+  root.userData.size = look.size || 1;
   let rollT = 0;
 
   function update(dt, state = {}) {
-    const { moving = false, running = false, airborne = false, wag = 1 } = state;
+    const { moving = false, running = false, airborne = false, wag = 1, swimming = false } = state;
+    if (swimming) {
+      swimUpdate(dt, moving);
+      return;
+    }
     const targetAmp = airborne ? 0 : moving ? (running ? 0.9 : 0.55) : 0.04;
     const speedFactor = running ? 14 : 8.5;
     if (moving && !airborne) phase += dt * speedFactor;
@@ -378,6 +383,38 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     tail.rotation.y = Math.sin(t * tailWag) * (look.tail === 'curl' ? 0.25 : 0.45);
     tailSegs[1].rotation.y = Math.sin(t * tailWag - 0.6) * 0.25;
     tail.rotation.x = (airborne ? 0.3 : 0) + Math.sin(t * tailWag * 0.8) * 0.06;
+  }
+
+  // Pseće plivanje: tijelo napola u vodi, njuška gore, prednje šape veslaju
+  // naizmjence, stražnje se odguruju, rep pluta ravno iza.
+  function swimUpdate(dt, moving) {
+    phase += dt * (moving ? 9.5 : 5.5);
+    const k = Math.min(1, dt * 10);
+    for (const { pivot, key } of legs) {
+      const side = key[1] === 'r' ? Math.PI : 0;
+      const v = key[0] === 'f'
+        ? -0.75 + Math.sin(phase + side) * 0.62
+        : 0.55 + Math.sin(phase + side + Math.PI / 2) * (moving ? 0.42 : 0.25);
+      pivot.rotation.x += (v - pivot.rotation.x) * Math.min(1, dt * 18);
+    }
+    breath += dt * 3;
+    torso.scale.x = 1.02 * look.fluff * (1 + Math.sin(breath) * 0.012);
+    body.rotation.x += (-0.3 - body.rotation.x) * k;
+    body.rotation.z += (Math.sin(phase) * 0.05 - body.rotation.z) * k;
+    body.position.y += (Math.sin(phase * 2) * 0.015 - body.position.y) * k;
+    body.position.z += (0 - body.position.z) * k;
+    headGroup.rotation.x += (-0.28 + Math.sin(phase * 2) * 0.03 - headGroup.rotation.x) * k;
+    headGroup.rotation.y += (0 - headGroup.rotation.y) * k;
+    tongue.visible = false;
+    blink -= dt;
+    for (const e of eyes) e.scale.y = blink < 0.12 ? 0.15 : 1;
+    if (blink < 0) blink = 2.5 + Math.random() * 3.5;
+    earL.rotation.x = earL.userData.baseX + 0.3;
+    earR.rotation.x = earR.userData.baseX + 0.3;
+    const t = performance.now() / 1000;
+    tail.rotation.y = Math.sin(t * 3) * 0.18;
+    tailSegs[1].rotation.y = Math.sin(t * 3 - 0.6) * 0.12;
+    tail.rotation.x = -0.25 + Math.sin(t * 2) * 0.04;
   }
 
   root.userData.update = update;

@@ -58,7 +58,7 @@ winget install Cloudflare.cloudflared
 cloudflared tunnel --url http://localhost:3000
 ```
 
-Dobit ćeš `https://….trycloudflare.com` adresu. **Postavi lozinku servera** da ti strani ljudi ne preuzmu pse:
+Dobit ćeš `https://….trycloudflare.com` adresu. Pošalji je prijateljima: spajaju se s bilo koje mreže, bez otvaranja portova na ruteru. Adresa vrijedi dok `cloudflared` radi (nakon ponovnog pokretanja dobiješ novu). **Postavi lozinku servera** da ti strani ljudi ne preuzmu pse:
 
 ```powershell
 $env:GAME_PASSWORD="tajna-lozinka"; node server.mjs     # PowerShell
@@ -130,7 +130,8 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
 | **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
-| **I** | torba |
+| **I** | torba (oprema i zbroj statsa) |
+| **C** | **osobine psa**: atributi, bodovi po razini i odakle dolazi svaki bonus |
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
 | **1–5** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
@@ -138,9 +139,24 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **P** | poveži sa Šapa po šapa |
 | **Tab** | postignuća |
 | **H** | pomoć |
-| **M** | zvuk |
+| **M** | velika karta |
+| **U** | zvuk uključi / isključi |
+| **O** | postavke: grafika, cijeli zaslon, dodirne kontrole, osjetljivost, gamepad, instalacija |
 | **Enter** | chat |
 | Kotačić | zoom |
+
+### Gamepad (Xbox, PlayStation, Steam Deck)
+
+Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna palica: kamera. **RT** ili klik lijeve palice: trk.
+**A** skok (u razgovoru: odaberi), **B** laj (u izborniku: natrag), **X** radnja E, **Y** njuh, **LB** sljedeći quest koji pratiš, **RB** ljubimica,
+**Back** karta, **Start** postavke, križ: dnevnik, torba, skillovi, osobine.
+
+### Mobitel, tablet, cijeli zaslon i instalacija
+
+- Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: dnevnik, torba, osobine, skillovi, karta, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
+- **⛶** u lobbyju ili gore desno u igri prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
+- **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
+- **Grafika** (visoka, srednja, niska) u postavkama: niska gasi sjene i travu za slabije uređaje.
 
 **Minimapa** je okrugla i okreće se s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. U velikoj karti možeš uključiti da je sjever uvijek gore.
 
@@ -218,6 +234,8 @@ Questovi: upoznaj vinogorce, **kokoši u kokošinjac** (natjeraj ih kroz vrata p
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
 - **17 skillova u 5 razina**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba, Akrobat (dvostruki skok), Tragač, Arheolog, Supernjuh, Jahač i Legenda Broda.
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
+- **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina daje **2 boda** koja sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
+- U osobinama vidiš svaki stat i **odakle dolazi**: pasmina, oprema, vještine, osobine, poslastice.
 - **38 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
@@ -259,7 +277,11 @@ Brodske-Sape/
 
 ## Kako predložiti izmjenu
 
-Otvori *Issue* s idejom (novi svijet, quest, lik, greška) ili pošalji *Pull Request*. Za razvoj nikad ne koristi pravi save: pokreni testni server na drugom portu i s drugom mapom podataka (`PORT=3002 DATA_DIR=/tmp/brodske-test node server.mjs`). Pravila za razvoj su u [HANDOVER_AI.md](HANDOVER_AI.md).
+Najlakše **iz igre**: tipka **O** → **🐞 Bug ili ideja** (ili gumb u lobbyju). Odabereš vrstu (bug, ideja, izmjena, svijet/level, drugo), napišeš naslov i opis, a igra sama doda verziju, kraj, poziciju i uređaj. Prijava postaje *Issue* na GitHubu s oznakom `iz-igre`, bez GitHub računa. Mail adrese i brojevi telefona automatski se skrivaju jer su prijave javne.
+
+Isto možeš i izravno na GitHubu: otvori *Issue* po predlošku (bug, ideja, izmjena, svijet/level) ili pošalji *Pull Request*.
+
+Za autora igre: Worker šalje prijave na GitHub kad ima tajnu `GITHUB_TOKEN` (fine-grained token samo za ovaj repo, dozvola **Issues: Read and write**). Bez nje se prijave spremaju u D1 i proslijede čim se tajna postavi (svaki dan u 3:17, ili odmah `POST /api/admin/prijedlozi.json?proslijedi=1`). Popis: `GET /api/admin/prijedlozi.json` s `ADMIN_KLJUC`. Za razvoj nikad ne koristi pravi save: pokreni testni server na drugom portu i s drugom mapom podataka (`PORT=3002 DATA_DIR=/tmp/brodske-test node server.mjs`). Pravila za razvoj su u [HANDOVER_AI.md](HANDOVER_AI.md).
 
 ---
 

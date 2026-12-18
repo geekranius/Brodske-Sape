@@ -5,9 +5,10 @@
 //  • /api/zajednica/*  dobrovoljna prijava na novosti + napredak igrača (D1)
 //  • /potvrda, /odjava potvrda maila i odjava (brisanje podataka)
 //  • /api/admin/igraci.csv  popis potvrđenih igrača za autora igre
+//  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
 import { DurableObject } from 'cloudflare:workers';
 
-const VERZIJA = '1.4.0';
+const VERZIJA = '1.5.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -108,6 +109,8 @@ export default {
           mode: 'cloud',
           version: VERZIJA,
           zajednica: !!(env.DB && env.TAJNA),
+          prijedlozi: !!env.DB,
+          github: !!env.GITHUB_TOKEN,
           googleClientId: env.GOOGLE_CLIENT_ID || '',
         });
       }
@@ -117,6 +120,8 @@ export default {
       if (p === '/potvrda') return await potvrda(req, env, url);
       if (p === '/odjava') return await odjava(req, env, url);
       if (p === '/api/admin/igraci.csv') return await adminCsv(req, env, url);
+      if (p === '/api/prijedlozi' && req.method === 'POST') return await noviPrijedlog(req, env, ctx);
+      if (p === '/api/admin/prijedlozi.json') return await adminPrijedlozi(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
 
       return env.ASSETS.fetch(req);
@@ -130,6 +135,7 @@ export default {
   async scheduled(event, env) {
     if (!env.DB) return;
     await env.DB.prepare('DELETE FROM igraci WHERE potvrdjeno = 0 AND kreirano < ?').bind(Date.now() - 7 * DAN).run();
+    await proslijediCekajuce(env, 20).catch((e) => console.error('prijedlozi', e));
   },
 };
 
@@ -488,4 +494,134 @@ async function adminCsv(req, env, url) {
   return new Response(lines.join('\n') + '\n', {
     headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': 'inline; filename="igraci.csv"' },
   });
+}
+
+// ---------------------------------------------------------------- prijedlozi → GitHub
+const VRSTE = {
+  bug: { icon: '🐞', ime: 'Bug', labels: ['bug', 'iz-igre'] },
+  ideja: { icon: '💡', ime: 'Ideja', labels: ['ideja', 'iz-igre'] },
+  izmjena: { icon: '🔧', ime: 'Izmjena', labels: ['izmjena', 'iz-igre'] },
+  svijet: { icon: '🗺️', ime: 'Svijet / level', labels: ['svijet-level', 'iz-igre'] },
+  drugo: { icon: '💬', ime: 'Drugo', labels: ['iz-igre'] },
+};
+const KONTEKST_KLJUCEVI = { verzija: 'Verzija', nacin: 'Igra preko', uredaj: 'Uređaj', grafika: 'Grafika', kontrole: 'Kontrole', kraj: 'Kraj', pozicija: 'Pozicija', pas: 'Pas', quest: 'Quest koji prati', igraca: 'Igrača u svijetu' };
+
+function ocisti(s, max) {
+  return String(s ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[mail skriven]')
+    .replace(/(?:\+|00)?\d[\d\s/().-]{7,}\d/g, (m) => (m.replace(/\D/g, '').length >= 8 ? '[broj skriven]' : m))
+    .replace(/@(?=[A-Za-z0-9-])/g, '@\u200b') // bez @spominjanja ljudi na GitHubu
+    .trim()
+    .slice(0, max);
+}
+
+async function noviPrijedlog(req, env, ctx) {
+  if (!env.DB) return json({ error: 'Prijave još nisu uključene na ovom serveru.' }, 503);
+  let b;
+  try {
+    b = await readJson(req, 16384);
+  } catch {
+    return json({ error: 'Neispravan zahtjev.' }, 400);
+  }
+  if (b.web) return json({ ok: true, napomena: 'Hvala!' }); // zamka za botove
+  const vrsta = VRSTE[b.vrsta] ? b.vrsta : 'drugo';
+  const naslov = ocisti(b.naslov, 90).replace(/\s+/g, ' ');
+  const opis = ocisti(b.opis, 4000);
+  if (naslov.length < 4) return json({ error: 'Napiši naslov (barem 4 slova).' }, 400);
+  if (opis.length < 10) return json({ error: 'Opiši malo više (barem 10 znakova).' }, 400);
+  const ime = ocisti(String(b.ime || '').replace(/[<>&\n\r\t`*_[\]]/g, ''), 16);
+  let kontekst = null;
+  if (b.kontekst && typeof b.kontekst === 'object') {
+    kontekst = {};
+    for (const k of Object.keys(KONTEKST_KLJUCEVI)) if (b.kontekst[k] != null) kontekst[k] = ocisti(String(b.kontekst[k]).replace(/[`<>]/g, ''), 200);
+  }
+
+  const ip = req.headers.get('cf-connecting-ip') || 'x';
+  const ipHash = (await hmac(env.TAJNA || 'brodske-sape', 'prijedlog:' + ip)).slice(0, 22);
+  const sat = Date.now() - 60 * 60 * 1000;
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE ip_hash = ? AND kreirano > ?').bind(ipHash, sat).first();
+  if ((n?.n || 0) >= 5) return json({ error: 'Poslao/la si puno prijava zaredom. Pokušaj ponovno za sat vremena.' }, 429);
+  const dan = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE kreirano > ?').bind(Date.now() - DAN).first();
+  if ((dan?.n || 0) >= 200) return json({ error: 'Danas je stiglo jako puno prijava. Pokušaj sutra ili otvori prijavu izravno na GitHubu.' }, 429);
+
+  const id = randomToken(9);
+  await env.DB.prepare('INSERT INTO prijedlozi (id, vrsta, naslov, opis, kontekst, ime, kreirano, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, vrsta, naslov, opis, kontekst ? JSON.stringify(kontekst) : null, ime || null, Date.now(), ipHash)
+    .run();
+
+  if (!env.GITHUB_TOKEN) return json({ ok: true, id, napomena: 'Prijava je spremljena. Stići će na GitHub čim ga autor igre poveže.' });
+  const red = { id, vrsta, naslov, opis, kontekst: kontekst ? JSON.stringify(kontekst) : null, ime };
+  const r = await posaljiNaGithub(env, red);
+  ctx?.waitUntil?.(proslijediCekajuce(env, 3).catch(() => {}));
+  if (r.url) return json({ ok: true, id, broj: r.broj, url: r.url });
+  return json({ ok: true, id, napomena: 'Prijava je spremljena, a na GitHub će stići malo kasnije.' });
+}
+
+function tijeloIssuea(red) {
+  const v = VRSTE[red.vrsta] || VRSTE.drugo;
+  let k = null;
+  try {
+    k = red.kontekst ? JSON.parse(red.kontekst) : null;
+  } catch {
+    k = null;
+  }
+  const kontekst = k
+    ? `\n<details><summary>Podaci iz igre</summary>\n\n${Object.entries(KONTEKST_KLJUCEVI)
+        .filter(([key]) => k[key] != null)
+        .map(([key, naziv]) => `- ${naziv}: ${k[key]}`)
+        .join('\n')}\n</details>\n`
+    : '';
+  return `**Vrsta:** ${v.icon} ${v.ime}${red.ime ? `\n**Igrač u igri:** ${red.ime}` : ''}\n\n${red.opis}\n${kontekst}\n---\n_Poslano iz igre Brodske šape (gumb 🐞 Bug ili ideja, oznaka \`${red.id}\`)._`;
+}
+
+async function posaljiNaGithub(env, red) {
+  const repo = env.GITHUB_REPO || 'geekranius/brodske-sape';
+  const v = VRSTE[red.vrsta] || VRSTE.drugo;
+  try {
+    const r = await fetch(`${env.GITHUB_API || 'https://api.github.com'}/repos/${repo}/issues`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28',
+        'user-agent': 'brodske-sape-worker',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ title: `${v.icon} ${red.naslov}`, body: tijeloIssuea(red), labels: v.labels }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.number) {
+      const greska = `${r.status} ${String(j.message || '').slice(0, 120)}`;
+      await env.DB.prepare('UPDATE prijedlozi SET greska = ? WHERE id = ?').bind(greska, red.id).run();
+      console.error('github', greska);
+      return {};
+    }
+    await env.DB.prepare('UPDATE prijedlozi SET issue_broj = ?, issue_url = ?, greska = NULL WHERE id = ?').bind(j.number, j.html_url, red.id).run();
+    return { broj: j.number, url: j.html_url };
+  } catch (e) {
+    await env.DB.prepare('UPDATE prijedlozi SET greska = ? WHERE id = ?').bind(String(e.message || e).slice(0, 120), red.id).run();
+    return {};
+  }
+}
+
+// prijave spremljene prije nego što je GitHub povezan (ili kad GitHub nije odgovarao)
+async function proslijediCekajuce(env, max) {
+  if (!env.DB || !env.GITHUB_TOKEN) return 0;
+  const { results } = await env.DB.prepare('SELECT id, vrsta, naslov, opis, kontekst, ime FROM prijedlozi WHERE issue_broj IS NULL AND kreirano < ? ORDER BY kreirano LIMIT ?')
+    .bind(Date.now() - 5000, max)
+    .all();
+  let n = 0;
+  for (const red of results || []) if ((await posaljiNaGithub(env, red)).url) n++;
+  return n;
+}
+
+async function adminPrijedlozi(req, env, url) {
+  if (!env.DB || !env.ADMIN_KLJUC) return json({ error: 'Admin pristup nije postavljen.' }, 503);
+  const m = String(req.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/);
+  const kljuc = m ? m[1] : url.searchParams.get('kljuc') || '';
+  if (!sameStr(kljuc, env.ADMIN_KLJUC)) return json({ error: 'Krivi ključ.' }, 401);
+  if (req.method === 'POST' && url.searchParams.get('proslijedi')) return json({ proslijedeno: await proslijediCekajuce(env, 30) });
+  const { results } = await env.DB.prepare('SELECT id, vrsta, naslov, opis, kontekst, ime, kreirano, issue_broj, issue_url, greska FROM prijedlozi ORDER BY kreirano DESC LIMIT 200').all();
+  return json({ github: !!env.GITHUB_TOKEN, prijedlozi: results });
 }

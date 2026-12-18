@@ -68,7 +68,7 @@ export class Flock {
       const dist = Math.hypot(dx, dz);
       let moving = false;
       // bijeg od psa (jači dok traje zadatak; u ogradi se smire)
-      const scare = step ? 6.5 : 3.2;
+      const scare = (step ? 6.5 : 3.2) * Math.sqrt(g.herdPower || 1);
       if (dist < scare && !(a.pen && step)) {
         const push = (scare - dist) * (step ? 3.0 : 1.6) * dt;
         a.vx += (dx / (dist || 1)) * push;

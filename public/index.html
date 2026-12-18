@@ -2,7 +2,14 @@
 <html lang="hr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1712" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Brodske šape" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <title>Brodske šape — MMO avantura Slavonskog Broda, Polja i Ramarina</title>
 <link rel="icon" href="favicon.svg" />
 <link rel="stylesheet" href="css/style.css" />
@@ -68,7 +75,8 @@
     <span><b>B</b> laj</span>
     <span><b>I</b> torba</span>
     <span><b>K</b> skillovi</span>
-    <span><b>T</b> karta</span>
+    <span><b>C</b> lik psa</span>
+    <span><b>M</b> karta</span>
     <span><b>R</b> prati quest</span>
     <span><b>Q</b> questovi</span>
     <span><b>Tab</b> postignuća</span>
@@ -85,12 +93,12 @@
     <div class="hero">
       <div class="pawBig">🐾</div>
       <h1>BRODSKE <span>ŠAPE</span></h1>
-      <p class="tagline">Otvoreni svijet Slavonskog Broda, Polja i Ranča Ramarin. Ti si pas. Istraži Korzo, Tvrđavu, Savu, polojske igre, konje i travnatu pistu 08/26.</p>
+      <p class="tagline">Otvoreni svijet Slavonskog Broda, Polja, Ranča Ramarin i Brodskog vinogorja. Ti si pas. Istraži Korzo, Tvrđavu, Savu, polojske igre, konje, pistu 08/26 i vinograde.</p>
 
       <div class="heroFacts">
         <div><b id="statQuests">30</b><span>questova</span></div>
         <div><b id="statAch">28</b><span>postignuća</span></div>
-        <div><b>3</b><span>svijeta</span></div>
+        <div><b>4</b><span>svijeta</span></div>
         <div><b>∞</b><span>njuškanja</span></div>
       </div>
 
@@ -236,6 +244,7 @@
       <div><b>B</b><span>laj (plaši sjene)</span></div>
       <div><b>I</b><span>torba i oprema</span></div>
       <div><b>K</b><span>skill stablo</span></div>
+      <div><b>C</b><span>lik psa: osobine i statsi</span></div>
       <div><b>Q</b><span>dnevnik: priča, dnevni zadaci, questovi</span></div>
       <div><b>1–5</b><span>emocije: sjedni, lezi, daj šapu, zavijaj, prevrni se</span></div>
       <div><b>L</b><span>pozovi ili pošalji na odmor ljubimca</span></div>
@@ -244,7 +253,11 @@
       <div><b>R</b><span>odaberi quest koji pratiš</span></div>
       <div><b>P</b><span>poveži sa Šapa po šapa</span></div>
       <div><b>1–9</b><span>odgovor u razgovoru</span></div>
-      <div><b>M</b><span>zvuk uključi / isključi</span></div>
+      <div><b>M</b><span>velika karta (T: brzo putovanje)</span></div>
+      <div><b>U</b><span>zvuk uključi / isključi</span></div>
+      <div><b>O</b><span>postavke: cijeli zaslon, grafika, kontrole</span></div>
+      <div><b>🐞</b><span>bug ili ideja: O → „Pošalji” (ide na GitHub)</span></div>
+      <div><b>🎮</b><span>kontroler: palice, A skok, X radnja, Y njuh, B laj</span></div>
       <div><b>Enter</b><span>chat s igračima</span></div>
       <div><b>Esc</b><span>oslobodi miš</span></div>
       <div><b>H</b><span>pomoć</span></div>
@@ -269,6 +282,7 @@
       <div class="invCol">
         <div class="panelTitle">Na psu</div>
         <div id="equipSlots" class="equipSlots"></div>
+        <div id="invStats" class="invStats"></div>
       </div>
       <div class="invCol">
         <div class="panelTitle">U torbici</div>
@@ -278,6 +292,25 @@
     </div>
     <div id="collections" class="collections"></div>
     <div class="modalFoot">Oprema daje trajne moći. Poslastice traju 5–30 minuta i možeš ih spremiti za kasnije.</div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>⚙️ Postavke</h2><button class="closeBtn" data-close="settingsModal">✕</button></div>
+    <div id="settingsBody" class="settingsBody"></div>
+  </div>
+</div>
+
+<div id="charModal" class="modal hidden">
+  <div class="modalCard wideCard">
+    <div class="modalHead">
+      <h2>🐕 Lik psa</h2>
+      <div class="skillPts">Bodovi osobina: <b id="attrPoints">0</b></div>
+      <button class="closeBtn" data-close="charModal">✕</button>
+    </div>
+    <div id="charBody" class="charBody"></div>
+    <div class="modalFoot">Svaka nova razina daje 2 boda osobina. Osobine povećavaju statse i otključavaju teže izazove: teške sanduke, visoke skokove, duga plivanja i pametne odgovore.</div>
   </div>
 </div>
 

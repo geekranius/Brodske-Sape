@@ -14,6 +14,7 @@ export const DOGS = [
     perk: 'Brza kao vjetar, znatiželjna do kraja Korza.',
     bio: 'Mlada, brza i puna energije. Ništa je ne umara — osim kad treba sjediti mirno.',
     stats: { speed: 1.14, jump: 1.0, sniff: 0.95 },
+    attrs: { snaga: 4, spretnost: 6, izdrzljivost: 5, njuh: 3, pamet: 3, sarm: 4 },
     accent: '#7fb5d8',
     colors: { coat: 0x94a3b3, light: 0xf2f4f5, dark: 0x414d5c, ear: 0x5b6675, eye: 0x6ec6ff, nose: 0x22262b },
     look: { pattern: 'husky', ears: 'erect', tail: 'curl', fluff: 1.05, size: 0.95 },
@@ -28,6 +29,7 @@ export const DOGS = [
     perk: 'Nos kao detektor i mudrost dvanaest godina.',
     bio: 'Iskusna dama. Ne trči bez razloga, ali kad treba naći trag — nema joj ravne.',
     stats: { speed: 0.9, jump: 0.95, sniff: 1.45 },
+    attrs: { snaga: 3, spretnost: 3, izdrzljivost: 4, njuh: 7, pamet: 5, sarm: 3 },
     accent: '#d9a15b',
     colors: { coat: 0xa97844, light: 0xd9b98a, dark: 0x2c231d, ear: 0x3a2c22, eye: 0x6b4b2a, nose: 0x1e1915 },
     look: { pattern: 'malinois', ears: 'erect', tail: 'saber', fluff: 0.95, size: 0.98 },
@@ -42,6 +44,7 @@ export const DOGS = [
     perk: 'Snaga i skok — nigdje mu nije previsoko.',
     bio: 'Veliko srce u velikom tijelu. Ako negdje treba preskočiti ogradu, Koda je već s druge strane.',
     stats: { speed: 1.02, jump: 1.18, sniff: 1.0 },
+    attrs: { snaga: 3, spretnost: 6, izdrzljivost: 4, njuh: 4, pamet: 4, sarm: 4 },
     accent: '#c98d63',
     colors: { coat: 0x8a6242, light: 0xe9ddc9, dark: 0x3b2b20, ear: 0x4a3527, eye: 0x3c2a1e, nose: 0x1d1712 },
     look: { pattern: 'patch', ears: 'semi', tail: 'saber', fluff: 1, size: 1.08 },
@@ -56,6 +59,7 @@ export const DOGS = [
     perk: 'Izdržljiva i pažljiva — pravi čuvar čopora.',
     bio: 'Mirna, jaka i uvijek na oprezu. Voli ljude, ne voli buku, a obožava Savu u sumrak.',
     stats: { speed: 1.06, jump: 1.02, sniff: 1.2 },
+    attrs: { snaga: 6, spretnost: 4, izdrzljivost: 4, njuh: 5, pamet: 4, sarm: 2 },
     accent: '#a8834f',
     colors: { coat: 0xa5713f, light: 0xd8b184, dark: 0x2b2320, ear: 0x33261f, eye: 0x5a3a1f, nose: 0x1b1613 },
     look: { pattern: 'saddle', ears: 'big', tail: 'bushy', fluff: 1.05, size: 1.03 },
@@ -70,6 +74,7 @@ export const DOGS = [
     perk: 'Izdržljiv kao saonice na snijegu — najbolji plivač u čoporu.',
     bio: 'Mladi haski mješanac koji je u Brod stigao iz azila. Bijela njuška, tamno sedlo na leđima i rep s crnim vrhom. Na kauču je prvak u spavanju, a vani ga nitko ne može zaustaviti.',
     stats: { speed: 1.08, jump: 1.06, sniff: 1.12, swim: 1.3 },
+    attrs: { snaga: 5, spretnost: 4, izdrzljivost: 6, njuh: 4, pamet: 2, sarm: 4 },
     accent: '#5fb3a5',
     // prema Vedranovim fotografijama: krem-bijela njuška, prsa i noge, tamno sedlo sa sivim prijelazom,
     // polupreklopljene uši sa svjetlosmeđim vrhovima, gusti sivi rep s crnim vrhom, smeđe oči
@@ -448,7 +453,7 @@ export const QUESTS = [
     intro: [
       'Ej, mladi! Osjetio sam te — cijeli Brod je tvoj prijatelj. Ali ovo zadnje ne ide sam.',
       'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
-      'Pozovi prijatelja. Bez drugog psa, brod neće ni pomisliti da pristane.',
+      'Pozovi prijatelja. Ako nikoga nema, moj stari Bundaš će stati uz tebe — on zna svaku dasku tog mosta.',
     ],
     thanks: ['Vidiš? Dva srca, jedan most. Brod je tu.', 'Ukrcaj se kad si spreman. Poloj čeka.'],
   },
@@ -588,28 +593,42 @@ export const ITEMS = {
   vest_pockets: { id: 'vest_pockets', slot: 'vest', name: 'Prsluk s džepovima', icon: '🎽', desc: '+4 mjesta u torbici.', stats: { bag: 4 }, price: 260 },
   vest_reflect: { id: 'vest_reflect', slot: 'vest', name: 'Reflektirajući prsluk', icon: '🦺', desc: 'Tragovi su vidljivi i na minimapi.', stats: {}, flags: ['reflect'], price: 180 },
   hat_fisher: { id: 'hat_fisher', slot: 'hat', name: 'Ribarska kapa', icon: '🧢', desc: 'Njuh +10%. Miriše na Jozu.', stats: { sniff: 1.1 }, price: 140 },
-  hat_helmet: { id: 'hat_helmet', slot: 'hat', name: 'Kaciga', icon: '⛑️', desc: 'Skok +15%. Za hrabre skakače.', stats: { jump: 1.15 }, price: 200 },
+  hat_helmet: { id: 'hat_helmet', slot: 'hat', name: 'Kaciga', icon: '⛑️', desc: 'Snaga +1. Skok +15%. Za hrabre skakače.', attrs: { snaga: 1 }, stats: { jump: 1.15 }, price: 200 },
   hat_cap: { id: 'hat_cap', slot: 'hat', name: 'Šilterica', icon: '🧢', desc: 'Brzina +8%. Lagana kao pero.', stats: { speed: 1.08 }, price: 160 },
-  glasses_read: { id: 'glasses_read', slot: 'glasses', name: 'Naočale za čitanje', icon: '👓', desc: 'Otkivaju rune i skrivene tragove.', stats: {}, flags: ['read'], price: 300 },
+  glasses_read: { id: 'glasses_read', slot: 'glasses', name: 'Naočale za čitanje', icon: '👓', desc: 'Pamet +1. Otkivaju rune i skrivene tragove.', attrs: { pamet: 1 }, stats: {}, flags: ['read'], price: 300 },
   glasses_sun: { id: 'glasses_sun', slot: 'glasses', name: 'Sunčane naočale', icon: '🕶️', desc: 'XP +10%. Izgledaš kao zvijezda.', stats: { xp: 1.1 }, price: 220 },
   glasses_magnify: { id: 'glasses_magnify', slot: 'glasses', name: 'Lupa', icon: '🔍', desc: 'Kosti +20%. Sitno postaje veliko.', stats: { bones: 1.2 }, price: 240 },
   boots_rubber: { id: 'boots_rubber', slot: 'boots', name: 'Gumene čizme', icon: '🥾', desc: 'Blato te ne usporava.', stats: {}, flags: ['mud'], price: 200 },
   boots_sneakers: { id: 'boots_sneakers', slot: 'boots', name: 'Teniserke', icon: '👟', desc: 'Brzina +10%. Za brze šape.', stats: { speed: 1.1 }, price: 180 },
-  vest_azil: { id: 'vest_azil', slot: 'vest', name: 'Prsluk volontera', icon: '🧡', desc: 'Lavež +15%, brzina +5%. Nagrada iz azila — ne prodaje se.', stats: { bark: 1.15, speed: 1.05 } },
-  collar_heart: { id: 'collar_heart', slot: 'collar', name: 'Ogrlica sa srcem', icon: '💛', desc: 'Njuh +20%, XP +10%. Mrvičin dar heroju azila.', stats: { sniff: 1.2, xp: 1.1 } },
-  boots_hiking: { id: 'boots_hiking', slot: 'boots', name: 'Planinarske čizme', icon: '🥾', desc: 'Skok +20%. Drže te na zemlji.', stats: { jump: 1.2 }, price: 220 },
-  boots_vine: { id: 'boots_vine', slot: 'boots', rarity: 'epic', name: 'Čizmice vinogradara', icon: '🥾', desc: 'Brzina +8%, njuh +8%, blato te ne usporava. Stipin dar.', stats: { speed: 1.08, sniff: 1.08 }, flags: ['mud'] },
+  vest_azil: { id: 'vest_azil', slot: 'vest', name: 'Prsluk volontera', icon: '🧡', desc: 'Šarm +1. Lavež +15%, brzina +5%. Nagrada iz azila — ne prodaje se.', attrs: { sarm: 1 }, stats: { bark: 1.15, speed: 1.05 } },
+  collar_heart: { id: 'collar_heart', slot: 'collar', name: 'Ogrlica sa srcem', icon: '💛', desc: 'Šarm i Pamet +1. Njuh +20%, XP +10%. Mrvičin dar heroju azila.', attrs: { sarm: 1, pamet: 1 }, stats: { sniff: 1.2, xp: 1.1 } },
+  boots_hiking: { id: 'boots_hiking', slot: 'boots', name: 'Planinarske čizme', icon: '🥾', desc: 'Snaga +1. Skok +20%. Drže te na zemlji.', attrs: { snaga: 1 }, stats: { jump: 1.2 }, price: 220 },
+  boots_vine: { id: 'boots_vine', slot: 'boots', rarity: 'epic', name: 'Čizmice vinogradara', icon: '🥾', desc: 'Izdržljivost +1. Brzina +8%, njuh +8%, blato te ne usporava. Stipin dar.', attrs: { izdrzljivost: 1 }, stats: { speed: 1.08, sniff: 1.08 }, flags: ['mud'] },
   // nalazi iz svijeta (kopanje, zbirke) — ne prodaju se
   hat_straw: { id: 'hat_straw', slot: 'hat', rarity: 'rare', name: 'Slamnati šešir', icon: '👒', desc: 'XP +10%, brzina +4%. Iskopan na ranču.', stats: { xp: 1.1, speed: 1.04 } },
-  charm_acorn: { id: 'charm_acorn', slot: 'charm', rarity: 'rare', name: 'Zlatni žir', icon: '🌰', desc: 'Njuh +12%, kopanje 25% brže.', stats: { sniff: 1.12 }, flags: ['fastdig'] },
-  charm_clover: { id: 'charm_clover', slot: 'charm', rarity: 'epic', name: 'Djetelina s četiri lista', icon: '🍀', desc: 'Dvostruka šansa za rijetke nalaze i dijelove zbirki.', stats: {}, flags: ['lucky'] },
-  charm_compass: { id: 'charm_compass', slot: 'charm', rarity: 'epic', name: 'Stari kompas', icon: '🧭', desc: 'Rupe s blagom vidiš izdaleka i na minimapi.', stats: {}, flags: ['dowsing'] },
-  charm_coin: { id: 'charm_coin', slot: 'charm', rarity: 'rare', name: 'Kovanica s Tvrđave', icon: '🪙', desc: 'Kosti +15%, XP +5%. Nagrada zbirke „Stari Brod”.', stats: { bones: 1.15, xp: 1.05 } },
-  charm_shell: { id: 'charm_shell', slot: 'charm', rarity: 'rare', name: 'Savska školjka', icon: '🐚', desc: 'Plivanje +30%, njuh +8%. Nagrada zbirke „Savsko blago”.', stats: { swim: 1.3, sniff: 1.08 } },
-  charm_horseshoe: { id: 'charm_horseshoe', slot: 'charm', rarity: 'rare', name: 'Potkova sreće', icon: '🧲', desc: 'Skok +10%, brzina +5%. Nagrada zbirke „Ranč i nebo”.', stats: { jump: 1.1, speed: 1.05 } },
-  charm_truffle: { id: 'charm_truffle', slot: 'charm', rarity: 'epic', name: 'Tartufarski privjesak', icon: '🟤', desc: 'Njuh +25%, kopanje brže. Nagrada zbirke „Blago Vinogorja”.', stats: { sniff: 1.25 }, flags: ['fastdig'] },
-  charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve +8%. Za psa koji je skupio sve četiri zbirke.', stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
+  charm_acorn: { id: 'charm_acorn', slot: 'charm', rarity: 'rare', name: 'Zlatni žir', icon: '🌰', desc: 'Njuh +1. Njuh +12%, kopanje 25% brže.', attrs: { njuh: 1 }, stats: { sniff: 1.12 }, flags: ['fastdig'] },
+  charm_clover: { id: 'charm_clover', slot: 'charm', rarity: 'epic', name: 'Djetelina s četiri lista', icon: '🍀', desc: 'Šarm +1. Dvostruka šansa za rijetke nalaze i dijelove zbirki.', attrs: { sarm: 1 }, stats: {}, flags: ['lucky'] },
+  charm_compass: { id: 'charm_compass', slot: 'charm', rarity: 'epic', name: 'Stari kompas', icon: '🧭', desc: 'Pamet +1. Rupe s blagom vidiš izdaleka i na minimapi.', attrs: { pamet: 1 }, stats: {}, flags: ['dowsing'] },
+  charm_coin: { id: 'charm_coin', slot: 'charm', rarity: 'rare', name: 'Kovanica s Tvrđave', icon: '🪙', desc: 'Šarm +1. Kosti +15%, XP +5%. Nagrada zbirke „Stari Brod”.', attrs: { sarm: 1 }, stats: { bones: 1.15, xp: 1.05 } },
+  charm_shell: { id: 'charm_shell', slot: 'charm', rarity: 'rare', name: 'Savska školjka', icon: '🐚', desc: 'Izdržljivost +1. Plivanje +30%, njuh +8%. Nagrada zbirke „Savsko blago”.', attrs: { izdrzljivost: 1 }, stats: { swim: 1.3, sniff: 1.08 } },
+  charm_horseshoe: { id: 'charm_horseshoe', slot: 'charm', rarity: 'rare', name: 'Potkova sreće', icon: '🧲', desc: 'Spretnost +1. Skok +10%, brzina +5%. Nagrada zbirke „Ranč i nebo”.', attrs: { spretnost: 1 }, stats: { jump: 1.1, speed: 1.05 } },
+  charm_truffle: { id: 'charm_truffle', slot: 'charm', rarity: 'epic', name: 'Tartufarski privjesak', icon: '🟤', desc: 'Njuh (osobina) +2. Njuh +25%, kopanje brže. Nagrada zbirke „Blago Vinogorja”.', attrs: { njuh: 2 }, stats: { sniff: 1.25 }, flags: ['fastdig'] },
+  charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve osobine +1. Sve +8%. Za psa koji je skupio sve četiri zbirke.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
 };
+
+// Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
+// Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
+// a ukupna vrijednost (osnova + bodovi + oprema) otključava teže izazove.
+export const ATTRS = [
+  { id: 'snaga', icon: '💪', name: 'Snaga', short: 'SNA', desc: 'Guraš teške sanduke i kamenje, brže kopaš, lavež je jači.', per: { dig: 0.05, bark: 0.03, push: 1 } },
+  { id: 'spretnost', icon: '🤸', name: 'Spretnost', short: 'SPR', desc: 'Brže trčiš i više skačeš. Treba za grede, visoke skokove i utrke.', per: { speed: 0.02, jump: 0.03 } },
+  { id: 'izdrzljivost', icon: '🫁', name: 'Izdržljivost', short: 'IZD', desc: 'Brže plivaš i poslastice (buffovi) traju dulje.', per: { swim: 0.06, buff: 0.06 } },
+  { id: 'njuh', icon: '👃', name: 'Njuh', short: 'NJU', desc: 'Dalje njušiš, rupe s blagom vidiš izdaleka, češće nađeš rijetke stvari.', per: { sniff: 0.05, see: 0.05, luck: 0.012 } },
+  { id: 'pamet', icon: '🧠', name: 'Pamet', short: 'PAM', desc: 'Više XP-a, savjeti u zagonetkama i pametni odgovori u razgovorima.', per: { xp: 0.04 } },
+  { id: 'sarm', icon: '💖', name: 'Šarm', short: 'ŠAR', desc: 'Više kostiju, jeftinija trgovina, životinje i ljudi te radije slušaju.', per: { bones: 0.04, shop: 0.025, herd: 0.06 } },
+];
+export const ATTR_BY_ID = Object.fromEntries(ATTRS.map((a) => [a.id, a]));
+export const ATTR_RULES = { perLevel: 2, max: 20, respecCost: 150 };
 
 export const RARITY = {
   common: { name: 'obično', color: '#d9d2c3' },
@@ -1208,6 +1227,13 @@ export const MRVICA_DOG = {
   id: 'mrvica', name: 'Mrvica',
   colors: { coat: 0xd9a86b, light: 0xf6ead6, dark: 0x8a5a34, ear: 0x9a6236, eye: 0x4a2f1c, nose: 0x2a1d18 },
   look: { pattern: 'patch', ears: 'floppy', tail: 'curl', fluff: 1.1, size: 0.55 },
+};
+
+// Djedov stari pas: pomaže u co-op izazovima kad igraš sam.
+export const BUNDAS_DOG = {
+  id: 'bundas', name: 'Bundaš',
+  colors: { coat: 0x7a5a3c, light: 0xe0cca8, dark: 0x4a3424, ear: 0x5a3e28, eye: 0x3a2616, nose: 0x1e1612 },
+  look: { pattern: 'patch', ears: 'floppy', tail: 'saber', fluff: 1.25, size: 0.92 },
 };
 
 export const STORY_NPCS = [

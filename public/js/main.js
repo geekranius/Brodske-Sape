@@ -14,6 +14,8 @@ import { createDog } from './models.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
 import { Zajednica } from './community.js';
+import { Platform } from './platform.js';
+import { Report } from './report.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -205,9 +207,11 @@ net.on('joined', (m) => {
     rewards: m.rewards || [],
     linked: !!m.linked,
   });
+  platform.attach(game);
   ui.hideLobby();
   ui.setCamHint(false);
   try {
+    if (platform.touchEnabled()) throw new Error('dodir');
     const p = canvas.requestPointerLock?.();
     if (p && p.catch) p.catch(() => {});
   } catch {
@@ -218,6 +222,7 @@ net.on('joined', (m) => {
 net.on('disconnected', (m) => {
   game?.dispose();
   game = null;
+  platform.detach();
   joining = false;
   ui.showLobby();
   ui.setServerState('bad', 'veza prekinuta');
@@ -231,6 +236,8 @@ net.on('disconnected', (m) => {
   refreshLobby();
   if (mode !== 'node') ui.setServerState('bad', 'veza prekinuta');
 });
+
+const platform = new Platform({ renderer, ui });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -268,6 +275,7 @@ async function boot() {
   const version = status?.version || '';
 
   new Zajednica({ base: cloudBase, ui, getGame: () => game }).init();
+  platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform, base: cloudBase || CONFIG.reportUrl, version, mode });
 
   if (mode === 'node') {
     try {
@@ -317,4 +325,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

@@ -6,4 +6,6 @@ export const CONFIG = {
   cloudUrl: '',
   // Google OAuth Client ID za spremanje svijeta na Google Drive (nije tajna).
   googleClientId: '',
+  // Kamo idu prijave bugova i ideja (gumb 🐞) kad igra ne radi s Cloudflarea. Worker ih šalje na GitHub.
+  reportUrl: 'https://brodske-sape.paw-to-paw.com',
 };

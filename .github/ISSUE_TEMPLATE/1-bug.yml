@@ -1,0 +1,45 @@
+name: 🐞 Bug
+description: Nešto u igri ne radi kako treba.
+title: "🐞 "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hvala što pomažeš da Brodske šape budu bolje! Najlakše je prijaviti **iz igre**: tipka **O** → „🐞 Bug ili ideja”, pa se podaci o verziji i uređaju dodaju sami.
+        Prijava je javna: ne upisuj pravo ime i prezime, adresu, mail ni broj telefona.
+  - type: textarea
+    id: sto
+    attributes:
+      label: Što se dogodilo?
+      placeholder: npr. Pas propadne kroz most u Polju kad skoči s ograde.
+    validations:
+      required: true
+  - type: textarea
+    id: ocekivano
+    attributes:
+      label: Što si očekivao/la?
+  - type: textarea
+    id: koraci
+    attributes:
+      label: Kako se može ponoviti?
+      placeholder: |
+        1. Uđi u Poloj
+        2. Idi do mosta
+        3. Skoči s ograde
+  - type: input
+    id: gdje
+    attributes:
+      label: Gdje u igri (kraj, quest)?
+      placeholder: Poloj, quest „Jožina mreža”
+  - type: dropdown
+    id: uredaj
+    attributes:
+      label: Na čemu igraš?
+      multiple: true
+      options: [Računalo (tipkovnica i miš), Gamepad, Mobitel, Tablet, Steam Deck, Drugo]
+  - type: input
+    id: verzija
+    attributes:
+      label: Verzija igre (vidi se u lobbyju)
+      placeholder: 1.5.0

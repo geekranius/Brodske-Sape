@@ -433,7 +433,6 @@ export function createWorld(scene) {
   const lightFwd = SUN_OFF.clone().normalize().negate();
   const lightRight = new THREE.Vector3().crossVectors(lightFwd, new THREE.Vector3(0, 1, 0)).normalize();
   const lightUp = new THREE.Vector3().crossVectors(lightRight, lightFwd).normalize();
-  const texel = (SHADOW_HALF * 2) / dir.shadow.mapSize.x;
   const tmpC = new THREE.Vector3();
   const skyRig = {
     group: skyGroup,
@@ -447,6 +446,7 @@ export function createWorld(scene) {
       skyGroup.position.set(camPos.x, 0, camPos.z);
       // središte okvira sjene: malo ispred psa, u smjeru pogleda
       tmpC.set(focus.x, 0, focus.z);
+      const texel = (SHADOW_HALF * 2) / dir.shadow.mapSize.x;
       const r = tmpC.dot(lightRight);
       const u = tmpC.dot(lightUp);
       const f = tmpC.dot(lightFwd);
@@ -1436,6 +1436,16 @@ export function createWorld(scene) {
     // popločano: tu pas ne kopa rupe
     noDig: [{ x: 0, z: 11, w: 50, d: 38 }],
     waterY,
+    // razina vodene površine (pas pliva s leđima i glavom iznad nje)
+    waterSurfaceAt: () => waterY,
+    // ako je cilj na mostu, a pas nije na mostu: vodi ga do ulaza na most
+    routeVia(from, t) {
+      const onBridgeRect = (x, z) => x > BRIDGE.x1 && x < BRIDGE.x2 && z > BRIDGE.z1 && z < BRIDGE.z2;
+      if (onBridgeRect(t.x, t.z) && t.z > BRIDGE.rampEnd - 2 && !onBridgeRect(from.x, from.z)) {
+        return { x: (BRIDGE.x1 + BRIDGE.x2) / 2, z: BRIDGE.z1 - 2.5, label: `ulaz na most → ${t.label || 'cilj'}` };
+      }
+      return null;
+    },
     bridge: BRIDGE,
     groundHeight,
     isWater,

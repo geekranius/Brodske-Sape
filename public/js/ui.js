@@ -1,8 +1,8 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES } from './content.js';
+import { DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 
-const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal'];
+const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -67,6 +67,10 @@ export class UI {
       invHint: $('invHint'),
       collections: $('collections'),
       skillsModal: $('skillsModal'),
+      charModal: $('charModal'),
+      charBody: $('charBody'),
+      attrPoints: $('attrPoints'),
+      invStats: $('invStats'),
       skillPoints: $('skillPoints'),
       skillTree: $('skillTree'),
       shopModal: $('shopModal'),
@@ -223,7 +227,7 @@ export class UI {
     this.el.dogBadgeIcon.textContent = dog.emoji;
     this.el.dogBadgeName.textContent = `${data.name} · ${dog.name}`;
     this.el.dogBadgeBreed.textContent = `${dog.breed} · ${dog.age}`;
-    this.el.levelPill.textContent = `Razina ${data.level} · ${data.levelName}`;
+    this.el.levelPill.innerHTML = `Razina ${data.level} · ${escapeHtml(data.levelName)}${data.attrPoints ? ` <span class="ptsDot" title="Slobodni bodovi osobina (C)">+${data.attrPoints}</span>` : ''}`;
     this.el.xpFill.style.width = `${Math.round(data.xpPercent * 100)}%`;
     this.el.boneCount.textContent = data.bones;
     this.el.achCount.textContent = `${data.achGot}/${data.achTotal}`;
@@ -526,6 +530,26 @@ export class UI {
       }
       this.el.equipSlots.appendChild(el);
     }
+    // sažetak statsa odmah ispod opreme
+    if (data.stats && this.el.invStats) {
+      const st = data.stats;
+      const p = (v) => `${Math.round(v * 100)}%`;
+      const cls = (v) => (v > 1.001 ? 'up' : '');
+      this.el.invStats.innerHTML = `<div class="panelTitle">Statsi psa</div>
+        <div class="isGrid">
+          <span>🏃 Brzina <b class="${cls(st.speed)}">${p(st.speed)}</b></span>
+          <span>🦘 Skok <b class="${cls(st.jump)}">${p(st.jump)}</b></span>
+          <span>👃 Njuh <b class="${cls(st.sniff)}">${p(st.sniff)}</b></span>
+          <span>🏊 Plivanje <b class="${cls(st.swim)}">${p(st.swim)}</b></span>
+          <span>📣 Lavež <b>${st.bark.toFixed(1)} m</b></span>
+          <span>⭐ XP <b class="${cls(st.xp)}">${p(st.xp)}</b></span>
+          <span>🦴 Kosti <b class="${cls(st.bones)}">${p(st.bones)}</b></span>
+          <span>⛏️ Kopanje <b class="${cls(st.dig)}">${p(st.dig)}</b></span>
+        </div>
+        <div class="isAttrs">${(data.attrs || []).map((a) => `<span title="${a.name}">${a.icon} ${a.short} ${a.total}</span>`).join('')}</div>
+        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · ${data.attrPoints} slobodnih bodova` : ''}</button>`;
+      this.el.invStats.querySelector('.isMore').addEventListener('click', () => data.onOpenChar?.());
+    }
 
     this.el.invGrid.innerHTML = '';
     const owned = data.equipment.filter((id) => !Object.values(data.equipped).includes(id));
@@ -586,6 +610,91 @@ export class UI {
           </div>`;
         })
         .join('')}</div>`;
+  }
+
+  toggleCharacter(data, force = false) {
+    if (!force && !this.el.charModal.classList.contains('hidden')) {
+      this.closeModal('charModal');
+      return;
+    }
+    this.closeAllModals();
+    this.renderCharacter(data);
+    this.showModal('charModal');
+  }
+
+  // Lik psa: osobine (s gumbom +) i svi statsi s izvorima bonusa.
+  renderCharacter(data) {
+    this.el.attrPoints.textContent = data.points;
+    const attrRows = data.attrs
+      .map((a) => {
+        const pct = Math.min(100, (a.total / ATTR_RULES.max) * 100);
+        const parts = [`pasmina ${a.base}`];
+        if (a.spent) parts.push(`bodovi +${a.spent}`);
+        if (a.items) parts.push(`oprema +${a.items}`);
+        const can = data.points > 0 && !a.capped;
+        return `<div class="attrRow">
+          <div class="attrIcon">${a.icon}</div>
+          <div class="attrMain">
+            <div class="attrTop"><b>${a.name}</b><span class="attrVal">${a.total}</span></div>
+            <div class="attrBar"><i style="width:${pct}%"></i></div>
+            <div class="attrDesc">${a.desc}</div>
+            <div class="attrSrc">${parts.join(' · ')}</div>
+          </div>
+          <button class="attrPlus" data-attr="${a.id}" ${can ? '' : 'disabled'} title="${can ? 'Dodaj 1 bod' : a.capped ? 'Najviše ' + ATTR_RULES.max : 'Nema slobodnih bodova'}">+</button>
+        </div>`;
+      })
+      .join('');
+    const st = data.stats;
+    const SRC = { pasmina: 'pasmina', oprema: 'oprema', vjestine: 'vještine', osobine: 'osobine', poslastice: 'poslastice' };
+    const pctOf = (v) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
+    const chips = (key, addMode = false, fmt = pctOf) => {
+      const src = st.src[key] || {};
+      return Object.entries(src)
+        .filter(([, v]) => (addMode ? v !== 0 : Math.abs(v - 1) > 0.001))
+        .map(([k, v]) => `<span class="srcChip src_${k}">${SRC[k] || k} ${addMode ? fmt(v) : pctOf(v)}</span>`)
+        .join('');
+    };
+    const rows = [
+      ['🏃', 'Brzina', `${Math.round(st.speed * 100)}%`, 'speed'],
+      ['🦘', 'Skok', `${Math.round(st.jump * 100)}%`, 'jump'],
+      ['👃', 'Njuh', `${Math.round(st.sniff * 100)}%`, 'sniff'],
+      ['📣', 'Lavež', `${st.bark.toFixed(1)} m`, 'bark'],
+      ['🏊', 'Plivanje', `${Math.round(st.swim * 100)}%`, 'swim'],
+      ['⭐', 'XP', `${Math.round(st.xp * 100)}%`, 'xp'],
+      ['🦴', 'Kosti', `${Math.round(st.bones * 100)}%`, 'bones'],
+      ['⛏️', 'Kopanje', `${Math.round(st.dig * 100)}%`, 'dig'],
+      ['🔭', 'Vid za blago', `${Math.round(st.see * 100)}%`, 'see'],
+      ['🍀', 'Rijetki nalazi', `+${Math.round(st.luck * 100)}%`, 'luck', true, (v) => `+${Math.round(v * 100)}%`],
+      ['🛒', 'Cijene u trgovini', `${Math.round(st.shop * 100)}%`, 'shop'],
+      ['🐐', 'Stado te sluša', `${Math.round(st.herd * 100)}%`, 'herd'],
+      ['🍪', 'Trajanje poslastica', `${Math.round(st.buff * 100)}%`, 'buff'],
+      ['🎒', 'Torba', `+${st.bag} mjesta`, 'bag', true, (v) => `+${v}`],
+    ];
+    const statRows = rows
+      .map(([icon, name, val, key, addMode, fmt]) => `<div class="statRow"><span class="stIcon">${icon}</span><span class="stName">${name}</span><b class="stVal">${val}</b><div class="stSrc">${chips(key, addMode, fmt)}</div></div>`)
+      .join('');
+    const FLAG_NAMES = { doublejump: '🤸 Dvostruki skok', supersniff: '👃 Supernjuh', rider: '🐎 Jahač', mud: '🥾 Blato ne usporava', night: '🌙 Noćni vid', fastdig: '⛏️ Brzo kopanje', lucky: '🍀 Sretna šapa', dowsing: '🧭 Blago na minimapi', reflect: '🦺 Tragovi na minimapi', read: '👓 Čita rune', waterproof: '💧 Vodootporan' };
+    const flags = [...st.flags].map((f) => `<span class="flagChip">${FLAG_NAMES[f] || f}</span>`).join('') || '<span class="flagNone">Još nema posebnih moći. Dobivaš ih vještinama (K) i opremom.</span>';
+    this.el.charBody.innerHTML = `
+      <div class="charHead">
+        <div class="charName">${escapeHtml(data.name)} · ${escapeHtml(data.dog.name)}</div>
+        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · <b>${data.skillPoints}</b> skill bod(a) čeka u stablu (K)` : ''}</div>
+      </div>
+      <div class="charGrid">
+        <div class="charCol">
+          <div class="panelTitle">Osobine</div>
+          ${attrRows}
+          <button class="ghostBtn respecBtn" ${data.attrs.some((a) => a.spent) ? '' : 'disabled'}>↺ Preraspodijeli bodove ${data.respecCost ? `(${data.respecCost} 🦴)` : '(prvi put besplatno)'}</button>
+        </div>
+        <div class="charCol">
+          <div class="panelTitle">Statsi i odakle dolaze</div>
+          <div class="statList">${statRows}</div>
+          <div class="panelTitle" style="margin-top:12px">Posebne moći</div>
+          <div class="flagList">${flags}</div>
+        </div>
+      </div>`;
+    this.el.charBody.querySelectorAll('[data-attr]').forEach((b) => b.addEventListener('click', () => data.onSpend(b.dataset.attr)));
+    this.el.charBody.querySelector('.respecBtn')?.addEventListener('click', () => data.onRespec());
   }
 
   toggleSkills(data, force = false) {
@@ -652,10 +761,11 @@ export class UI {
         const it = ITEMS[id];
         if (!it) return '';
         const owned = data.equipment.includes(id);
+        const price = data.priceOf ? data.priceOf(it.price) : it.price;
         return `<div class="shopItem ${owned ? 'owned' : ''}">
           <div class="siIcon">${it.icon}</div>
           <div class="siBody"><div class="siName">${it.name}</div><div class="siDesc">${it.desc}</div></div>
-          <button class="buyBtn" data-buy="${id}" ${owned || data.bones < it.price ? 'disabled' : ''}>${owned ? 'kupljeno' : `${it.price} 🦴`}</button>
+          <button class="buyBtn" data-buy="${id}" ${owned || data.bones < price ? 'disabled' : ''}>${owned ? 'kupljeno' : `${price} 🦴`}</button>
         </div>`;
       })
       .join('');
@@ -666,7 +776,7 @@ export class UI {
         return `<div class="shopItem">
           <div class="siIcon">${tr.icon}</div>
           <div class="siBody"><div class="siName">${tr.name} ×${t.qty}</div><div class="siDesc">${tr.desc}</div></div>
-          <button class="buyBtn" data-treat="${t.id}" ${data.bones < t.price ? 'disabled' : ''}>${t.price} 🦴</button>
+          <button class="buyBtn" data-treat="${t.id}" ${data.bones < (data.priceOf ? data.priceOf(t.price) : t.price) ? 'disabled' : ''}>${data.priceOf ? data.priceOf(t.price) : t.price} 🦴</button>
         </div>`;
       })
       .join('');

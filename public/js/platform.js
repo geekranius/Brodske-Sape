@@ -1,0 +1,483 @@
+// Platforma: postavke, cijeli zaslon, gamepad (i Steam Deck), dodirne kontrole
+// za mobitel i tablet te instalacija igre iz preglednika (PWA).
+// Sve tipke idu kroz iste događaje kao tipkovnica, pa dijalozi i prozori rade jednako.
+
+const LS_KEY = 'bs_settings';
+const isCoarse = () => window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true;
+
+function press(code, key = '') {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key || code, bubbles: true }));
+}
+function release(code, key = '') {
+  window.dispatchEvent(new KeyboardEvent('keyup', { code, key: key || code, bubbles: true }));
+}
+function tap(code, key) {
+  press(code, key);
+  setTimeout(() => release(code, key), 60);
+}
+
+// Gamepad (standardni raspored: Xbox, PlayStation, Steam Deck)
+const PAD_BUTTONS = {
+  0: { code: 'Space', key: ' ', hold: true, label: 'A: skok / dalje' },
+  1: { code: 'KeyB', key: 'b', label: 'B: laj / zatvori' },
+  2: { code: 'KeyE', key: 'e', label: 'X: razgovor, kopanje' },
+  3: { code: 'KeyF', key: 'f', label: 'Y: njuškaj' },
+  4: { code: 'KeyR', key: 'r', label: 'LB: sljedeći quest' },
+  5: { code: 'KeyL', key: 'l', label: 'RB: ljubimac' },
+  8: { code: 'KeyM', key: 'm', label: 'View/Select: karta' },
+  9: { code: 'KeyO', key: 'o', label: 'Menu/Start: postavke' },
+  12: { code: 'KeyQ', key: 'q', label: '▲ dnevnik' },
+  13: { code: 'KeyI', key: 'i', label: '▼ torba' },
+  14: { code: 'KeyK', key: 'k', label: '◀ vještine' },
+  15: { code: 'KeyC', key: 'c', label: '▶ lik psa' },
+};
+
+export class Platform {
+  constructor({ renderer, ui }) {
+    this.renderer = renderer;
+    this.ui = ui;
+    this.game = null;
+    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, ...this.load() };
+    this.installEvt = null;
+    this.pad = { index: null, prev: [], sprint: false, toast: false };
+    this.touch = { stick: null, look: null, active: false };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.installEvt = e;
+      this.refreshInstallButtons();
+    });
+    window.addEventListener('appinstalled', () => {
+      this.installEvt = null;
+      this.refreshInstallButtons();
+      this.game?.ui.toast({ icon: '📲', title: 'Igra je instalirana', text: 'Pokreni je iz ikone Brodske šape.' });
+    });
+    window.addEventListener('gamepadconnected', (e) => {
+      this.pad.index = e.gamepad.index;
+      this.game?.ui.toast({ icon: '🎮', title: 'Kontroler spojen', text: 'Lijeva palica: hodanje · desna: kamera · A skok · X razgovor · Y njuh · B laj.' });
+      this.renderSettings();
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      this.pad.index = null;
+      if (this.game) this.game.analog = null;
+      this.renderSettings();
+    });
+    document.addEventListener('fullscreenchange', () => this.refreshFullscreenButtons());
+
+    // service worker za instalaciju (i rad bez interneta za već učitane dijelove)
+    if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    this.buildTouchUI();
+    this.buildHudButtons();
+    this.bindLobbyButtons();
+    this.applyTouchVisibility();
+    this.applyGfx();
+  }
+
+  load() {
+    try {
+      return JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  save() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(this.settings));
+    } catch {
+      /* privatni način */
+    }
+  }
+
+  attach(game) {
+    this.game = game;
+    game.platform = this;
+    this.applyGfx();
+    this.applyTouchVisibility();
+  }
+
+  detach() {
+    if (this.game) this.game.analog = null;
+    this.game = null;
+    this.applyTouchVisibility();
+  }
+
+  // ------------------------------------------------------------ grafika
+  applyGfx() {
+    const g = this.settings.gfx;
+    const dpr = window.devicePixelRatio || 1;
+    const pr = g === 'high' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85;
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    const game = this.game;
+    const sun = game?.skyRig?.sun;
+    if (sun) {
+      const size = g === 'high' ? 2048 : 1024;
+      sun.castShadow = g !== 'low';
+      if (sun.shadow.mapSize.x !== size) {
+        sun.shadow.mapSize.set(size, size);
+        sun.shadow.map?.dispose();
+        sun.shadow.map = null;
+      }
+    }
+    game?.ambient?.setEnabled?.(g !== 'low');
+  }
+
+  // ------------------------------------------------------------ cijeli zaslon
+  get fullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  async toggleFullscreen() {
+    try {
+      if (this.fullscreen) {
+        await (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+      } else {
+        const el = document.documentElement;
+        await (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI: 'hide' });
+        if (isCoarse()) screen.orientation?.lock?.('landscape').catch(() => {});
+      }
+    } catch {
+      this.game?.ui.toast({ icon: '⛶', title: 'Cijeli zaslon nije dostupan', text: isIOS() ? 'Na iPhoneu instaliraj igru: Podijeli → Dodaj na početni zaslon.' : 'Pritisni F11 na tipkovnici.' });
+    }
+    this.refreshFullscreenButtons();
+  }
+
+  refreshFullscreenButtons() {
+    document.querySelectorAll('[data-fs]').forEach((b) => {
+      b.textContent = this.fullscreen ? '🗗' : '⛶';
+      b.title = this.fullscreen ? 'Izađi iz cijelog zaslona' : 'Cijeli zaslon';
+    });
+    this.renderSettings();
+  }
+
+  // ------------------------------------------------------------ instalacija (PWA)
+  canInstall() {
+    return !!this.installEvt || (isIOS() && !isStandalone());
+  }
+
+  async install() {
+    if (this.installEvt) {
+      this.installEvt.prompt();
+      try {
+        await this.installEvt.userChoice;
+      } catch {
+        /* odustao */
+      }
+      this.installEvt = null;
+      this.refreshInstallButtons();
+      return;
+    }
+    const msg = isIOS()
+      ? 'Na iPhoneu i iPadu: dodirni Podijeli (kvadrat sa strelicom) → „Dodaj na početni zaslon”.'
+      : 'U izborniku preglednika odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.';
+    if (this.game) this.game.ui.toast({ icon: '📲', title: 'Instaliraj igru', text: msg });
+    else alert(msg);
+  }
+
+  refreshInstallButtons() {
+    document.querySelectorAll('[data-install]').forEach((b) => b.classList.toggle('hidden', !this.canInstall() || isStandalone()));
+    this.renderSettings();
+  }
+
+  bindLobbyButtons() {
+    const row = document.createElement('div');
+    row.className = 'lobbyTools';
+    row.innerHTML = `<button type="button" class="ghostBtn" data-fs>⛶</button>
+      <button type="button" class="ghostBtn hidden" data-install>📲 Instaliraj igru</button>
+      <button type="button" class="ghostBtn" data-report title="Prijavi bug ili pošalji ideju">🐞 Bug ili ideja</button>`;
+    document.getElementById('lobby')?.appendChild(row);
+    row.querySelector('[data-fs]').addEventListener('click', () => this.toggleFullscreen());
+    row.querySelector('[data-install]').addEventListener('click', () => this.install());
+    row.querySelector('[data-report]').addEventListener('click', () => this.report?.open());
+    this.refreshInstallButtons();
+    this.refreshFullscreenButtons();
+  }
+
+  buildHudButtons() {
+    const cur = document.getElementById('currency');
+    if (!cur) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'hudBtns';
+    wrap.innerHTML = `<button type="button" class="hudBtn" data-fs title="Cijeli zaslon">⛶</button>
+      <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>`;
+    cur.appendChild(wrap);
+    wrap.querySelector('[data-fs]').addEventListener('click', () => this.toggleFullscreen());
+    wrap.querySelector('[data-settings]').addEventListener('click', () => this.openSettings());
+  }
+
+  // ------------------------------------------------------------ postavke
+  openSettings(force = false) {
+    const modal = document.getElementById('settingsModal');
+    if (!modal) return;
+    if (!force && !modal.classList.contains('hidden')) {
+      this.ui.closeModal('settingsModal');
+      return;
+    }
+    this.ui.closeAllModals();
+    this.renderSettings(true);
+    this.ui.showModal('settingsModal');
+  }
+
+  renderSettings(force = false) {
+    const body = document.getElementById('settingsBody');
+    const modal = document.getElementById('settingsModal');
+    if (!body || (!force && modal?.classList.contains('hidden'))) return;
+    const s = this.settings;
+    const muted = this.game?.audio?.muted;
+    const seg = (name, val, opts) =>
+      `<div class="seg">${opts.map(([v, label]) => `<button type="button" class="${String(val) === String(v) ? 'on' : ''}" data-set="${name}" data-val="${v}">${label}</button>`).join('')}</div>`;
+    const padName = this.pad.index != null ? navigator.getGamepads?.()[this.pad.index]?.id || 'spojen' : null;
+    body.innerHTML = `
+      <div class="setRow"><div><b>🔊 Zvuk</b><small>Tipka U uključuje i isključuje zvuk.</small></div>${seg('mute', muted ? 1 : 0, [[0, 'Uključen'], [1, 'Isključen']])}</div>
+      <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
+      <div class="setRow"><div><b>🌿 Grafika</b><small>Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
+      <div class="setRow"><div><b>👆 Dodirne kontrole</b><small>Palica i gumbi na ekranu za mobitel i tablet.</small></div>${seg('touch', s.touch, [['auto', 'Auto'], ['on', 'Uvijek'], ['off', 'Nikad']])}</div>
+      <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
+      <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
+      <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
+      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod (do kraja = trk) · RT: trk</span><span>Desna palica: kamera</span></div>` : ''}
+      <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
+      <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>`;
+    body.querySelectorAll('[data-set]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const name = b.dataset.set;
+        const raw = b.dataset.val;
+        if (name === 'mute') {
+          const want = raw === '1';
+          if (this.game && this.game.audio.muted !== want) this.game.audio.toggleMute();
+        } else if (name === 'sens') this.settings.sens = Number(raw);
+        else if (name === 'invertY') this.settings.invertY = raw === '1';
+        else this.settings[name] = raw;
+        this.save();
+        if (name === 'gfx') this.applyGfx();
+        if (name === 'touch') this.applyTouchVisibility();
+        this.renderSettings(true);
+      }),
+    );
+    body.querySelector('[data-act="fs"]')?.addEventListener('click', () => this.toggleFullscreen());
+    body.querySelector('[data-act="install"]')?.addEventListener('click', () => this.install());
+    body.querySelector('[data-act="report"]')?.addEventListener('click', () => this.report?.open());
+  }
+
+  // ------------------------------------------------------------ dodirne kontrole
+  touchEnabled() {
+    return this.settings.touch === 'on' || (this.settings.touch === 'auto' && isCoarse());
+  }
+
+  applyTouchVisibility() {
+    const on = this.touchEnabled() && !!this.game;
+    this.touch.active = on;
+    document.body.classList.toggle('touchMode', this.touchEnabled());
+    this.touchEl?.classList.toggle('hidden', !on);
+  }
+
+  buildTouchUI() {
+    const el = document.createElement('div');
+    el.id = 'touchUI';
+    el.className = 'hidden';
+    el.innerHTML = `
+      <div class="tStickZone"><div class="tStick"><div class="tKnob"></div></div></div>
+      <div class="tBtns">
+        <button type="button" class="tBtn tJump" data-code="Space" data-hold="1">⤒<small>skok</small></button>
+        <button type="button" class="tBtn tAct" data-code="KeyE">E<small>radnja</small></button>
+        <button type="button" class="tBtn tSniff" data-code="KeyF">👃<small>njuh</small></button>
+        <button type="button" class="tBtn tBark" data-code="KeyB">📣<small>laj</small></button>
+        <button type="button" class="tBtn tRun" data-code="ShiftLeft" data-toggle="1">🏃<small>trk</small></button>
+      </div>
+      <div class="tMenu">
+        <button type="button" data-code="KeyQ" title="Dnevnik">📜</button>
+        <button type="button" data-code="KeyI" title="Torba">🎒</button>
+        <button type="button" data-code="KeyC" title="Lik psa">🐕</button>
+        <button type="button" data-code="KeyK" title="Vještine">🌟</button>
+        <button type="button" data-code="KeyM" title="Karta">🗺️</button>
+        <button type="button" data-code="Enter" title="Chat">💬</button>
+        <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
+      </div>`;
+    document.body.appendChild(el);
+    this.touchEl = el;
+
+    // gumbi
+    el.querySelectorAll('.tBtn, .tMenu button').forEach((b) => {
+      const code = b.dataset.code;
+      const key = code === 'Space' ? ' ' : code === 'Enter' ? 'Enter' : code.replace('Key', '').toLowerCase();
+      if (b.dataset.toggle) {
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          b.classList.toggle('on');
+          if (b.classList.contains('on')) this.game?.keys.add(code);
+          else this.game?.keys.delete(code);
+        });
+        return;
+      }
+      if (b.dataset.hold) {
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          b.classList.add('down');
+          press(code, key);
+        });
+        const up = () => {
+          b.classList.remove('down');
+          release(code, key);
+        };
+        b.addEventListener('pointerup', up);
+        b.addEventListener('pointercancel', up);
+        b.addEventListener('pointerleave', up);
+        return;
+      }
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        b.classList.add('down');
+        tap(code, key);
+        setTimeout(() => b.classList.remove('down'), 140);
+      });
+    });
+
+    // palica za hodanje
+    const zone = el.querySelector('.tStickZone');
+    const stick = el.querySelector('.tStick');
+    const knob = el.querySelector('.tKnob');
+    const R = 52;
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      const rect = zone.getBoundingClientRect();
+      // palica se pojavi tamo gdje je palac dotaknuo ekran
+      const cx = Math.min(Math.max(e.clientX - rect.left, R + 8), rect.width - R - 8);
+      const cy = Math.min(Math.max(e.clientY - rect.top, R + 8), rect.height - R - 8);
+      stick.style.left = `${cx - R}px`;
+      stick.style.top = `${cy - R}px`;
+      stick.classList.add('on');
+      this.touch.stick = { id: e.pointerId, cx: rect.left + cx, cy: rect.top + cy };
+      this.moveStick(e, knob, R);
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (this.touch.stick?.id === e.pointerId) this.moveStick(e, knob, R);
+    });
+    const endStick = (e) => {
+      if (this.touch.stick?.id !== e.pointerId) return;
+      this.touch.stick = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      stick.classList.remove('on');
+      if (this.game) this.game.analog = null;
+    };
+    zone.addEventListener('pointerup', endStick);
+    zone.addEventListener('pointercancel', endStick);
+
+    // kamera: povuci prstom bilo gdje po sceni
+    const canvas = document.getElementById('scene');
+    canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.touch.active) e.preventDefault();
+      },
+      { passive: false },
+    );
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.touch.active || e.pointerType === 'mouse') return;
+      this.touch.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      this.touch.pinch = this.touch.pinch || new Map();
+      this.touch.pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.touch.active || !this.game || e.pointerType === 'mouse') return;
+      const pm = this.touch.pinch;
+      if (pm?.has(e.pointerId)) pm.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // dva prsta: zumiranje kamere
+      if (pm && pm.size >= 2) {
+        const [a, b] = [...pm.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (this.touch.pinchD) this.game.dist = Math.min(13, Math.max(4.2, this.game.dist - (d - this.touch.pinchD) * 0.02));
+        this.touch.pinchD = d;
+        return;
+      }
+      const l = this.touch.look;
+      if (!l || l.id !== e.pointerId) return;
+      const dx = e.clientX - l.x;
+      const dy = e.clientY - l.y;
+      l.x = e.clientX;
+      l.y = e.clientY;
+      const s = this.settings.sens;
+      this.game.yaw -= dx * 0.0062 * s;
+      this.game.pitch = Math.min(0.95, Math.max(-0.06, this.game.pitch + dy * 0.0048 * s * (this.settings.invertY ? -1 : 1)));
+    });
+    const endLook = (e) => {
+      this.touch.pinch?.delete(e.pointerId);
+      if ((this.touch.pinch?.size || 0) < 2) this.touch.pinchD = null;
+      if (this.touch.look?.id === e.pointerId) this.touch.look = null;
+    };
+    canvas.addEventListener('pointerup', endLook);
+    canvas.addEventListener('pointercancel', endLook);
+  }
+
+  moveStick(e, knob, R) {
+    const st = this.touch.stick;
+    let dx = e.clientX - st.cx;
+    let dy = e.clientY - st.cy;
+    const d = Math.hypot(dx, dy);
+    if (d > R) {
+      dx = (dx / d) * R;
+      dy = (dy / d) * R;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (this.game) {
+      const m = Math.min(1, d / R);
+      this.game.analog = m < 0.15 ? null : { x: dx / R, z: -dy / R, run: m > 0.93 };
+    }
+  }
+
+  // ------------------------------------------------------------ gamepad
+  update(dt) {
+    const game = this.game;
+    if (!game || !navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    let pad = this.pad.index != null ? pads[this.pad.index] : null;
+    if (!pad) {
+      for (const p of pads) if (p && p.connected) pad = p;
+      if (!pad) return;
+      this.pad.index = pad.index;
+    }
+    const dz = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
+    const lx = dz(pad.axes[0] || 0);
+    const ly = dz(pad.axes[1] || 0);
+    const rx = dz(pad.axes[2] || 0);
+    const ry = dz(pad.axes[3] || 0);
+    const b = (i) => !!pad.buttons[i]?.pressed;
+    const rt = (pad.buttons[7]?.value || 0) > 0.4;
+    const m = Math.hypot(lx, ly);
+    // u prozorima i dijalogu palica ne pomiče psa
+    const busy = game.ui.dialogueOpen || game.ui.modalOpen || game.ui.chatOpen;
+    if (!busy && m > 0) game.analog = { x: lx, z: -ly, run: rt || m > 0.95 || this.pad.sprint, pad: true };
+    else if (game.analog?.pad) game.analog = null;
+    if (!busy && (rx || ry)) {
+      const s = this.settings.sens;
+      game.yaw -= rx * dt * 2.8 * s;
+      game.pitch = Math.min(0.95, Math.max(-0.06, game.pitch + ry * dt * 1.9 * s * (this.settings.invertY ? -1 : 1)));
+    }
+    // L3 uključi/isključi trk
+    if (b(10) && !this.pad.prev[10]) this.pad.sprint = !this.pad.sprint;
+    // gumbi -> iste tipke kao na tipkovnici
+    for (const [i, map] of Object.entries(PAD_BUTTONS)) {
+      const now = b(Number(i));
+      const was = !!this.pad.prev[i];
+      if (now && !was) {
+        // B u prozoru zatvara prozor (kao Esc)
+        if (Number(i) === 1 && (game.ui.modalOpen || game.ui.dialogueOpen)) press('Escape', 'Escape');
+        else if (Number(i) === 0 && game.ui.dialogueOpen) press('KeyE', 'e');
+        else if (Number(i) === 2 && game.ui.dialogueOpen) press('Digit2', '2');
+        else if (Number(i) === 3 && game.ui.dialogueOpen) press('Digit3', '3');
+        else press(map.code, map.key);
+      } else if (!now && was) release(map.code, map.key);
+    }
+    this.pad.prev = pad.buttons.map((x) => x.pressed);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}

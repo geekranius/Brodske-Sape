@@ -157,6 +157,13 @@ export class Ambient {
     }
   }
 
+  setEnabled(on) {
+    this.enabled = on;
+    this.grass.visible = on;
+    this.points.visible = on;
+    for (const b of this.butterflies) b.mesh.visible = on;
+  }
+
   dispose() {
     this.scene.remove(this.grass, this.points);
     for (const b of this.butterflies) this.scene.remove(b.mesh);
@@ -227,6 +234,7 @@ export class Ambient {
 
   update(dt) {
     const g = this.game;
+    if (this.enabled === false) return;
     this.uTime.value += dt;
     const key = `${g.region}|${Math.floor(g.pos.x / CELL)}|${Math.floor(g.pos.z / CELL)}`;
     if (key !== this.lastKey) {

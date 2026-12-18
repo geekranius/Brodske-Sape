@@ -527,6 +527,10 @@ export function createPolojWorld(scene) {
     bounds,
     fog: { color: 0xbcd3c2, near: 55, far: 240 },
     waterY: -0.7,
+    waterSurfaceAt: (x, z) => {
+      for (const p of PONDS) if (inPond(x, z, p)) return 0.055;
+      return -0.7;
+    },
     swimYAt: (x, z) => {
       for (const p of PONDS) if (inPond(x, z, p)) return 0.12;
       return -0.45;

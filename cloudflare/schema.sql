@@ -27,3 +27,21 @@ CREATE TABLE IF NOT EXISTS igraci (
 CREATE INDEX IF NOT EXISTS igraci_email ON igraci(email, pas);
 CREATE INDEX IF NOT EXISTS igraci_token ON igraci(token_hash);
 CREATE INDEX IF NOT EXISTS igraci_ip ON igraci(ip_hash, kreirano);
+
+-- Prijave bugova, ideja i prijedloga iz igre (v1.5). Prosljeđuju se kao issue na GitHub
+-- kad je postavljena tajna GITHUB_TOKEN; do tada čekaju ovdje i šalju se kasnije.
+CREATE TABLE IF NOT EXISTS prijedlozi (
+  id TEXT PRIMARY KEY,
+  vrsta TEXT NOT NULL,              -- bug | ideja | izmjena | svijet | drugo
+  naslov TEXT NOT NULL,
+  opis TEXT NOT NULL,
+  kontekst TEXT,                    -- JSON: verzija, kraj, uređaj… (bez osobnih podataka)
+  ime TEXT,                         -- ime iz igre, samo ako se igrač htio potpisati
+  kreirano INTEGER NOT NULL,
+  ip_hash TEXT,                     -- samo za ograničenje broja prijava
+  issue_broj INTEGER,
+  issue_url TEXT,
+  greska TEXT
+);
+CREATE INDEX IF NOT EXISTS prijedlozi_ip ON prijedlozi(ip_hash, kreirano);
+CREATE INDEX IF NOT EXISTS prijedlozi_cekaju ON prijedlozi(issue_broj, kreirano);

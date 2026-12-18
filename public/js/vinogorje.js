@@ -535,6 +535,7 @@ export function createVinogorjeWorld(scene) {
     fog: { color: 0xe9d9b0, near: 110, far: 380 },
     waterY: -0.4,
     swimYAt: (x, z) => (isWater(x, z) ? 0.12 : -0.45),
+    waterSurfaceAt: () => 0.05,
     map: {
       water: [],
       ponds: [{ x: POND.x, z: POND.z, r: POND.r }],
