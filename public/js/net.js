@@ -8,6 +8,12 @@ export class Net {
     this.handlers = new Map();
     this.connected = false;
     this.kind = '';
+    // korisnički račun (racun.js): kad je igra pokrenuta s računom, napredak i Šapa po šapa idu na račun
+    this.racun = null;
+  }
+
+  get viaRacun() {
+    return !!this.racun?.game;
   }
 
   on(type, fn) {
@@ -114,8 +120,8 @@ export class Net {
     if (this.link && this.connected) this.link.send(obj);
   }
 
-  join(name, dogId, password = '') {
-    this.send({ t: 'join', name, dogId, password });
+  join(name, dogId, password = '', ulaznica = '') {
+    this.send({ t: 'join', name, dogId, password, ulaznica });
   }
 
   state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '') {
@@ -123,15 +129,18 @@ export class Net {
   }
 
   linkCode() {
-    this.send({ t: 'link_code' });
+    if (this.viaRacun) this.racun.linkCode();
+    else this.send({ t: 'link_code' });
   }
 
   unlink() {
-    this.send({ t: 'unlink' });
+    if (this.viaRacun) this.racun.unlink();
+    else this.send({ t: 'unlink' });
   }
 
   rewardAck(ids) {
-    this.send({ t: 'reward_ack', ids });
+    if (this.viaRacun) this.racun.rewardAck(ids);
+    else this.send({ t: 'reward_ack', ids });
   }
 
   chat(text) {
@@ -143,7 +152,8 @@ export class Net {
   }
 
   saveProgress(data) {
-    this.send({ t: 'progress', data });
+    if (this.viaRacun) this.racun.save(data);
+    else this.send({ t: 'progress', data });
   }
 
   leave() {

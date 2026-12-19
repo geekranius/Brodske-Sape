@@ -154,6 +154,7 @@ export class PlayPanel {
       this.bh = new BrowserHost({
         world: w,
         base: this.env.base,
+        racunBase: this.env.racunBase,
         version: this.version,
         drive: this.drive,
         onStatus: (s, a, b) => this.hostStatus(s, a, b),
@@ -263,7 +264,7 @@ export class PlayPanel {
       this.net.attach(link, 'rtc');
       this.joinedRoom = kod;
       this.ui.setServerState('ok', 'spojen/a kod prijatelja');
-      this.msg(`Spojen/a na sobu ${kod}. Upiši ime, odaberi psa i uđi.`);
+      this.msg(`Spojen/a na sobu ${kod}. Odaberi psa i uđi.`);
     } catch (err) {
       this.ui.setServerState('bad', 'nije spojeno');
       this.msg(err.message, true);

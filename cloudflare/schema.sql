@@ -82,3 +82,34 @@ CREATE TABLE IF NOT EXISTS ogranicenja (
   kreirano INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ogranicenja_kljuc ON ogranicenja(kljuc, kreirano);
+
+-- Korisnički računi igrača (v1.7). Napredak svakog psa sprema se na račun igrača,
+-- pa igrač ima svoj napredak na kojem god se serveru igra. Lozinke: PBKDF2 + tajni papar.
+CREATE TABLE IF NOT EXISTS racuni (
+  id TEXT PRIMARY KEY,
+  ime TEXT NOT NULL,                -- korisničko ime kako ga igrač piše (prikazuje se iznad psa)
+  ime_kljuc TEXT NOT NULL UNIQUE,   -- malim slovima, bez kvačica i razmaka (nitko ne može uzeti "sličnu" verziju imena)
+  lozinka TEXT NOT NULL,            -- pbkdf2$iteracije$sol$hash
+  kreirano INTEGER NOT NULL,
+  prijava_u INTEGER,
+  ip_hash TEXT                      -- samo za ograničenje broja novih računa
+);
+CREATE TABLE IF NOT EXISTS racun_sesije (
+  hash TEXT PRIMARY KEY,            -- SHA-256 tokena prijave
+  racun TEXT NOT NULL,
+  kreirano INTEGER NOT NULL,
+  koristeno INTEGER NOT NULL,
+  oznaka TEXT
+);
+CREATE INDEX IF NOT EXISTS racun_sesije_racun ON racun_sesije(racun);
+CREATE TABLE IF NOT EXISTS racun_psi (
+  racun TEXT NOT NULL,
+  dog_id TEXT NOT NULL,
+  data TEXT,                        -- cijeli napredak psa (JSON)
+  sazetak TEXT,                     -- sažetak za lobby i Šapa po šapa (JSON)
+  azurirano INTEGER,
+  igra TEXT,                        -- koja otvorena igra smije spremati (stara kartica ne može pregaziti novu)
+  igra_u INTEGER,
+  most_veza TEXT,                   -- veza za Šapa po šapa (most_veze.id)
+  PRIMARY KEY (racun, dog_id)
+);

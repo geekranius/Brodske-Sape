@@ -772,3 +772,24 @@ body.touchMode .hudBtns{display:none}
   .dogAvatar.portrait{height:80px}
   .dogName{font-size:15px; flex-wrap:wrap; gap:0 6px}
 }
+
+/* korisnički račun igrača (v1.7) */
+.racunBox{margin:14px 0 6px; padding:12px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.03)}
+.racunForm{display:flex; flex-wrap:wrap; gap:8px}
+.racunForm input{flex:1 1 140px; min-width:0; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font-size:15px; font-family:inherit}
+.racunForm input:focus{outline:none; border-color:rgba(242,165,65,.65)}
+.racunForm input.hidden{display:none}
+.racunForm .miniBtn{flex:1 1 100%}
+.racunIn{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:15px}
+#racunNapomena{margin-top:8px}
+#racunMsg:empty{display:none}
+#racunMsg{margin-top:8px}
+#racunMsg.bad{color:#ffb4a2}
+.dogProg{font-size:11px; color:#b7e7b8; margin-top:3px}
+.dogPlaying{font-size:11px; color:rgba(247,239,226,.6); margin-top:2px}
+.racunDogs{display:grid; gap:6px; margin:8px 0}
+.racunDogs .miniBtn{text-align:left}
+.formRow input[type=password]{width:100%; box-sizing:border-box; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font-size:15px; font-family:inherit}
+.racunSekcija{border-top:1px solid var(--line); margin-top:14px; padding-top:10px}
+.racunSekcija h3{margin:0 0 6px; font-size:14px}
+#racunModalMsg.bad{color:#ffb4a2}

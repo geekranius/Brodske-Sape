@@ -1,12 +1,12 @@
 // Server igre koji radi u ovoj kartici preglednika.
 // Napredak se sprema u IndexedDB (i po želji na Google Drive), prijatelji se spajaju kodom sobe.
-import { GameHost } from './hostcore.js';
+import { GameHost, provjeriUlaznicu } from './hostcore.js';
 import { RoomHost } from './rtc.js';
 import { putWorld, worldUpdated, exportJson } from './worldstore.js';
 import { HostBridge } from './hostbridge.js';
 
 export class BrowserHost {
-  constructor({ world, base, version, drive, onStatus, onPlayers }) {
+  constructor({ world, base, racunBase, version, drive, onStatus, onPlayers }) {
     this.world = world;
     this.base = base;
     this.drive = drive;
@@ -21,6 +21,8 @@ export class BrowserHost {
       // most za Šapa po šapa preko Cloudflarea (isti API za aplikaciju kao Node server)
       onExtra: (client, msg) => this.bridge.handle(client, msg),
       joinExtra: (dogId) => this.bridge.joinExtra(dogId),
+      // korisnički računi: ime i napredak igrača dolaze s računa, server samo provjerava ulaznicu
+      verifyTicket: racunBase ? (u) => provjeriUlaznicu(racunBase, u, world.room) : null,
     });
     this.bridge = new HostBridge({ base, world, host: this.host, onSave: () => this.saveSoon() });
     // obavijesti lobby kad se netko spoji ili ode
@@ -45,7 +47,8 @@ export class BrowserHost {
     } else {
       this.onStatus('lokalno');
     }
-    this.bridge.start();
+    // stari most po svijetu treba samo bez računa (s računima je veza sa Šapa po šapa na računu igrača)
+    if (!this.host.accounts) this.bridge.start();
     this.onUnload = () => this.flush();
     window.addEventListener('pagehide', this.onUnload);
   }
@@ -72,17 +75,20 @@ export class BrowserHost {
       onclose: null,
     };
     let closed = false;
-    client = this.host.connect({
-      send: (obj) => {
-        const c = clone(obj);
-        queueMicrotask(() => !closed && link.onmessage?.(c));
+    client = this.host.connect(
+      {
+        send: (obj) => {
+          const c = clone(obj);
+          queueMicrotask(() => !closed && link.onmessage?.(c));
+        },
+        close: () => {
+          if (closed) return;
+          closed = true;
+          queueMicrotask(() => link.onclose?.());
+        },
       },
-      close: () => {
-        if (closed) return;
-        closed = true;
-        queueMicrotask(() => link.onclose?.());
-      },
-    });
+      { local: true, ip: 'lokalno' }
+    );
     return link;
   }
 

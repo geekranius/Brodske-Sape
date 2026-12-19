@@ -6,9 +6,10 @@
 //  • /potvrda, /odjava potvrda maila i odjava (brisanje podataka)
 //  • /api/admin/igraci.csv  popis potvrđenih igrača za autora igre
 //  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
+//  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
 
-const VERZIJA = '1.6.2';
+const VERZIJA = '1.7.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -112,6 +113,7 @@ export default {
           prijedlozi: !!env.DB,
           github: !!env.GITHUB_TOKEN,
           most: !!env.DB,
+          racuni: !!(env.DB && env.TAJNA),
           googleClientId: env.GOOGLE_CLIENT_ID || '',
         });
       }
@@ -123,6 +125,8 @@ export default {
       if (p === '/api/admin/igraci.csv') return await adminCsv(req, env, url);
       if (p === '/api/prijedlozi' && req.method === 'POST') return await noviPrijedlog(req, env, ctx);
       if (p === '/api/admin/prijedlozi.json') return await adminPrijedlozi(req, env, url);
+      if (p.startsWith('/api/racun')) return await racun(req, env, url);
+      if (p === '/api/admin/racun/lozinka' && req.method === 'POST') return await adminLozinka(req, env);
       if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p.startsWith('/api/progress/')) return await most(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
 
@@ -142,7 +146,9 @@ export default {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM most_kodovi WHERE istice < ?').bind(Date.now()),
       env.DB.prepare('DELETE FROM ogranicenja WHERE kreirano < ?').bind(Date.now() - DAN),
-      env.DB.prepare('DELETE FROM most_veze WHERE kreirano < ? AND (azurirano IS NULL OR azurirano < ?) AND id NOT IN (SELECT veza FROM most_tokeni)').bind(Date.now() - 30 * DAN, Date.now() - 30 * DAN),
+      env.DB.prepare('DELETE FROM most_veze WHERE kreirano < ? AND (azurirano IS NULL OR azurirano < ?) AND id NOT IN (SELECT veza FROM most_tokeni) AND id NOT IN (SELECT most_veza FROM racun_psi WHERE most_veza IS NOT NULL)').bind(Date.now() - 30 * DAN, Date.now() - 30 * DAN),
+      // prijave na računu koje se pola godine nisu koristile
+      env.DB.prepare('DELETE FROM racun_sesije WHERE koristeno < ?').bind(Date.now() - 180 * DAN),
     ]).catch((e) => console.error('most', e));
   },
 };
@@ -709,6 +715,20 @@ function nagradaZa(body) {
   return null;
 }
 
+// jednokratni kod (6 znamenki, 10 min) koji igrač upiše u aplikaciju
+async function izdajKod(env, vezaId) {
+  await env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ? OR istice < ?').bind(vezaId, Date.now()).run();
+  const expires = Date.now() + MOST_KOD_TTL;
+  for (let i = 0; i < 6; i++) {
+    const c = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+    try {
+      await env.DB.prepare('INSERT INTO most_kodovi (kod, veza, istice) VALUES (?, ?, ?)').bind(c, vezaId, expires).run();
+      return { code: c, expires };
+    } catch {}
+  }
+  return null;
+}
+
 async function most(req, env, url) {
   if (!env.DB) return json({ error: 'Povezivanje sa Šapa po šapa nije uključeno na ovom serveru.' }, 503);
   const p = url.pathname;
@@ -740,17 +760,9 @@ async function most(req, env, url) {
       const sz = JSON.stringify(b.sazetak);
       if (sz.length <= 20000) await env.DB.prepare('UPDATE most_veze SET sazetak = ?, azurirano = ? WHERE id = ?').bind(sz, Date.now(), red.id).run();
     }
-    await env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ? OR istice < ?').bind(red.id, Date.now()).run();
-    let code = null;
-    const expires = Date.now() + MOST_KOD_TTL;
-    for (let i = 0; i < 6 && !code; i++) {
-      const c = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
-      try {
-        await env.DB.prepare('INSERT INTO most_kodovi (kod, veza, istice) VALUES (?, ?, ?)').bind(c, red.id, expires).run();
-        code = c;
-      } catch {}
-    }
-    if (!code) return json({ error: 'Kod trenutno nije moguće napraviti. Pokušaj ponovno.' }, 503);
+    const k = await izdajKod(env, red.id);
+    if (!k) return json({ error: 'Kod trenutno nije moguće napraviti. Pokušaj ponovno.' }, 503);
+    const { code, expires } = k;
     return json({ ok: true, code, expires, linked: (await brojTokena(env, red.id)) > 0, ...(nova || {}) });
   }
   if (p === '/api/most/sync' && req.method === 'POST') {
@@ -845,4 +857,324 @@ async function most(req, env, url) {
     return json({ ok: true, reward, dailyCapReached: kosti >= MOST_DNEVNO_KOSTI });
   }
   return json({ error: 'Nepoznata API putanja.' }, 404);
+}
+
+// ---------------------------------------------------------------- korisnički računi igrača
+// Račun = korisničko ime + lozinka (bez maila i drugih osobnih podataka).
+// Napredak svakog psa sprema se na račun (racun_psi), pa igrač ima svoj napredak na bilo kojem
+// serveru: u svojoj kartici, kod prijatelja preko koda sobe ili na Node serveru.
+// Server igre ne vidi lozinku ni token: od igrača dobije samo kratku potpisanu "ulaznicu"
+// i provjeri je ovdje (/api/racun/provjeri), pa nitko ne može ući pod tuđim imenom.
+const PBKDF2_ITER = 10000; // uz tajni papar (TAJNA); više bi prešlo CPU ograničenje besplatnog plana
+const ULAZNICA_TTL = 10 * 60 * 1000;
+const NAPREDAK_MAX = 200000;
+const IME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{1,14}[\p{L}\p{N}]$/u;
+const IGRA_RE = /^[A-Za-z0-9_-]{16,40}$/;
+
+// "Vedran", "vedran", "Ve dran" i "Védran" su isto ime
+function kljucImena(ime) {
+  return String(ime || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[\s_.-]+/g, '');
+}
+
+function cistoIme(ime) {
+  return String(ime || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+
+async function hashLozinke(env, lozinka, sol, iter = PBKDF2_ITER) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(String(lozinka)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sol + ':' + env.TAJNA), iterations: iter }, key, 256);
+  return `pbkdf2$${iter}$${sol}$${b64url(bits)}`;
+}
+
+async function provjeriLozinku(env, lozinka, spremljeno) {
+  const [vrsta, iter, sol] = String(spremljeno || '').split('$');
+  if (vrsta !== 'pbkdf2' || !sol) return false;
+  return sameStr(await hashLozinke(env, lozinka, sol, Number(iter) || PBKDF2_ITER), spremljeno);
+}
+
+function losaLozinka(l) {
+  l = String(l || '');
+  if (l.length < 6) return 'Lozinka mora imati barem 6 znakova.';
+  if (l.length > 128) return 'Lozinka je predugačka.';
+  return null;
+}
+
+async function novaSesija(env, racunId, oznaka) {
+  const token = randomToken(32);
+  const now = Date.now();
+  await env.DB.prepare('INSERT INTO racun_sesije (hash, racun, kreirano, koristeno, oznaka) VALUES (?, ?, ?, ?, ?)').bind(await sha256(token), racunId, now, now, String(oznaka || '').slice(0, 60)).run();
+  return token;
+}
+
+async function racunIzTokena(req, env) {
+  const m = String(req.headers.get('authorization') || '').match(/^Bearer\s+([A-Za-z0-9_-]{20,128})$/);
+  if (!m) return null;
+  const hash = await sha256(m[1]);
+  const red = await env.DB.prepare('SELECT r.id, r.ime, r.kreirano, s.koristeno, s.hash AS sesija FROM racun_sesije s JOIN racuni r ON r.id = s.racun WHERE s.hash = ?').bind(hash).first();
+  if (!red) return null;
+  // zapiši korištenje najviše jednom na sat (manje pisanja u bazu)
+  if (Date.now() - (red.koristeno || 0) > 60 * 60 * 1000) await env.DB.prepare('UPDATE racun_sesije SET koristeno = ? WHERE hash = ?').bind(Date.now(), hash).run();
+  return red;
+}
+
+async function ulaznica(env, racun, soba) {
+  const payload = b64url(enc.encode(JSON.stringify({ r: racun.id, i: racun.ime, s: soba || '', e: Date.now() + ULAZNICA_TTL })));
+  return payload + '.' + (await hmac(env.TAJNA, 'ulaznica:' + payload));
+}
+
+async function procitajUlaznicu(env, u) {
+  const [payload, sig] = String(u || '').split('.');
+  if (!payload || !sig || payload.length > 600) return null;
+  if (!sameStr(sig, await hmac(env.TAJNA, 'ulaznica:' + payload))) return null;
+  let d;
+  try {
+    d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+  } catch {
+    return null;
+  }
+  if (!d || !d.r || !d.i || !(d.e > Date.now())) return null;
+  return d;
+}
+
+function procitajSazetak(s) {
+  try {
+    return s ? JSON.parse(s) : null;
+  } catch {
+    return null;
+  }
+}
+
+function cistiSazetak(dogId, ime, s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  const out = { ...s, dogId, player: ime };
+  const txt = JSON.stringify(out);
+  return txt.length <= 20000 ? txt : null;
+}
+
+async function vezaRacuna(env, racunId, dogId, stvori) {
+  const red = await env.DB.prepare('SELECT most_veza, sazetak FROM racun_psi WHERE racun = ? AND dog_id = ?').bind(racunId, dogId).first();
+  if (red?.most_veza) {
+    const v = await env.DB.prepare('SELECT * FROM most_veze WHERE id = ?').bind(red.most_veza).first();
+    if (v) return v;
+  }
+  if (!stvori) return null;
+  const id = randomToken(15);
+  const now = Date.now();
+  await env.DB.batch([
+    // tajnu veze nitko ne zna: vezom upravlja račun
+    env.DB.prepare('INSERT INTO most_veze (id, tajna_hash, dog_id, sazetak, azurirano, kreirano) VALUES (?, ?, ?, ?, ?, ?)').bind(id, await sha256(randomToken(24)), dogId, red?.sazetak || null, now, now),
+    env.DB.prepare('INSERT INTO racun_psi (racun, dog_id, most_veza) VALUES (?, ?, ?) ON CONFLICT (racun, dog_id) DO UPDATE SET most_veza = excluded.most_veza').bind(racunId, dogId, id),
+  ]);
+  return env.DB.prepare('SELECT * FROM most_veze WHERE id = ?').bind(id).first();
+}
+
+async function racun(req, env, url) {
+  if (!env.DB || !env.TAJNA) return json({ error: 'Računi još nisu uključeni na ovom serveru.' }, 503);
+  const p = url.pathname;
+  let b = {};
+  if (req.method === 'POST' || req.method === 'DELETE') {
+    try {
+      b = await readJson(req, p === '/api/racun/napredak' ? NAPREDAK_MAX + 40000 : 8192);
+    } catch {
+      return json({ error: 'Neispravan zahtjev.' }, 400);
+    }
+  }
+
+  // ---- novi račun i prijava
+  if (p === '/api/racun/novi' && req.method === 'POST') {
+    const ime = cistoIme(b.ime);
+    if (!IME_RE.test(ime)) return json({ error: 'Korisničko ime ima 3 do 16 znakova: slova, brojke, razmak, točka, crtica.' }, 400);
+    const kljuc = kljucImena(ime);
+    if (kljuc.length < 3) return json({ error: 'Korisničko ime je prekratko.' }, 400);
+    const lose = losaLozinka(b.lozinka);
+    if (lose) return json({ error: lose }, 400);
+    const ipk = await ipKljuc(req, env, 'racunnovi');
+    if (await ograniceno(env, ipk, 6, 60 * 60 * 1000)) return json({ error: 'Previše novih računa s ove mreže. Pokušaj za sat vremena.' }, 429);
+    if (await env.DB.prepare('SELECT 1 FROM racuni WHERE ime_kljuc = ?').bind(kljuc).first()) return json({ error: 'To korisničko ime je zauzeto. Odaberi drugo.', zauzeto: true }, 409);
+    const id = randomToken(15);
+    try {
+      await env.DB.prepare('INSERT INTO racuni (id, ime, ime_kljuc, lozinka, kreirano, prijava_u, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, ime, kljuc, await hashLozinke(env, b.lozinka, randomToken(12)), Date.now(), Date.now(), ipk)
+        .run();
+    } catch {
+      return json({ error: 'To korisničko ime je zauzeto. Odaberi drugo.', zauzeto: true }, 409);
+    }
+    const token = await novaSesija(env, id, b.uredaj);
+    return json({ ok: true, token, racun: { id, ime } });
+  }
+  if (p === '/api/racun/prijava' && req.method === 'POST') {
+    const kljuc = kljucImena(cistoIme(b.ime));
+    if (await ograniceno(env, await ipKljuc(req, env, 'racunprijava'), 20, 10 * 60 * 1000)) return json({ error: 'Previše pokušaja. Pričekaj 10 minuta.' }, 429);
+    if (await ograniceno(env, 'prijava:' + (await hmac(env.TAJNA, kljuc)).slice(0, 22), 10, 10 * 60 * 1000)) return json({ error: 'Previše krivih pokušaja za ovaj račun. Pričekaj 10 minuta.' }, 429);
+    const red = kljuc ? await env.DB.prepare('SELECT * FROM racuni WHERE ime_kljuc = ?').bind(kljuc).first() : null;
+    if (!red || !(await provjeriLozinku(env, b.lozinka, red.lozinka))) return json({ error: 'Krivo korisničko ime ili lozinka.' }, 401);
+    await env.DB.prepare('UPDATE racuni SET prijava_u = ? WHERE id = ?').bind(Date.now(), red.id).run();
+    const token = await novaSesija(env, red.id, b.uredaj);
+    return json({ ok: true, token, racun: { id: red.id, ime: red.ime } });
+  }
+  // server igre provjerava ulaznicu igrača (bez tokena: ulaznica je potpisana)
+  if (p === '/api/racun/provjeri' && req.method === 'POST') {
+    const d = await procitajUlaznicu(env, b.ulaznica);
+    if (!d) return json({ error: 'Prijava nije valjana. Prijavi se ponovno.' }, 401);
+    return json({ ok: true, racun: d.r, ime: d.i, soba: d.s });
+  }
+
+  // ---- sve ostalo traži prijavu
+  const ja = await racunIzTokena(req, env);
+  if (!ja) return json({ error: 'Prijava je istekla. Prijavi se ponovno.', odjava: true }, 401);
+
+  if (p === '/api/racun/ja' && req.method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT dog_id, sazetak, azurirano, most_veza FROM racun_psi WHERE racun = ?').bind(ja.id).all();
+    const psi = {};
+    for (const r of results) {
+      const s = procitajSazetak(r.sazetak);
+      if (s || r.azurirano) psi[r.dog_id] = { ...(s || {}), updated: r.azurirano || 0 };
+    }
+    return json({ racun: { id: ja.id, ime: ja.ime, kreirano: ja.kreirano }, psi });
+  }
+  if (p === '/api/racun/odjava' && req.method === 'POST') {
+    if (b.svugdje) await env.DB.prepare('DELETE FROM racun_sesije WHERE racun = ?').bind(ja.id).run();
+    else await env.DB.prepare('DELETE FROM racun_sesije WHERE hash = ?').bind(ja.sesija).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/racun/lozinka' && req.method === 'POST') {
+    const red = await env.DB.prepare('SELECT lozinka FROM racuni WHERE id = ?').bind(ja.id).first();
+    if (await ograniceno(env, 'lozinka:' + ja.id, 8, 10 * 60 * 1000)) return json({ error: 'Previše pokušaja. Pričekaj 10 minuta.' }, 429);
+    if (!red || !(await provjeriLozinku(env, b.stara, red.lozinka))) return json({ error: 'Stara lozinka nije točna.' }, 401);
+    const lose = losaLozinka(b.nova);
+    if (lose) return json({ error: lose }, 400);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE racuni SET lozinka = ? WHERE id = ?').bind(await hashLozinke(env, b.nova, randomToken(12)), ja.id),
+      // odjavi sve druge uređaje
+      env.DB.prepare('DELETE FROM racun_sesije WHERE racun = ? AND hash != ?').bind(ja.id, ja.sesija),
+    ]);
+    return json({ ok: true });
+  }
+  if (p === '/api/racun' && req.method === 'DELETE') {
+    const red = await env.DB.prepare('SELECT lozinka FROM racuni WHERE id = ?').bind(ja.id).first();
+    if (!red || !(await provjeriLozinku(env, b.lozinka, red.lozinka))) return json({ error: 'Lozinka nije točna.' }, 401);
+    const { results } = await env.DB.prepare('SELECT most_veza FROM racun_psi WHERE racun = ? AND most_veza IS NOT NULL').bind(ja.id).all();
+    const st = [];
+    for (const r of results) {
+      st.push(env.DB.prepare('DELETE FROM most_tokeni WHERE veza = ?').bind(r.most_veza));
+      st.push(env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ?').bind(r.most_veza));
+      st.push(env.DB.prepare('DELETE FROM most_veze WHERE id = ?').bind(r.most_veza));
+    }
+    st.push(env.DB.prepare('DELETE FROM racun_psi WHERE racun = ?').bind(ja.id));
+    st.push(env.DB.prepare('DELETE FROM racun_sesije WHERE racun = ?').bind(ja.id));
+    st.push(env.DB.prepare('DELETE FROM racuni WHERE id = ?').bind(ja.id));
+    await env.DB.batch(st);
+    return json({ ok: true });
+  }
+
+  const dogId = DOG_IDS.includes(b.dogId) ? b.dogId : null;
+
+  // ---- početak igre: preuzmi napredak psa, postani jedina igra koja smije spremati, dobij ulaznicu
+  if (p === '/api/racun/igra' && req.method === 'POST') {
+    if (!dogId) return json({ error: 'Nepoznat pas.' }, 400);
+    const soba = KOD_RE.test(String(b.soba || '')) ? String(b.soba) : '';
+    const igra = randomToken(15);
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO racun_psi (racun, dog_id, igra, igra_u) VALUES (?, ?, ?, ?) ON CONFLICT (racun, dog_id) DO UPDATE SET igra = excluded.igra, igra_u = excluded.igra_u').bind(ja.id, dogId, igra, now).run();
+    const red = await env.DB.prepare('SELECT data, azurirano FROM racun_psi WHERE racun = ? AND dog_id = ?').bind(ja.id, dogId).first();
+    let data = null;
+    try {
+      data = red?.data ? JSON.parse(red.data) : null;
+    } catch {}
+    return json({ ok: true, igra, data, azurirano: red?.azurirano || 0, ulaznica: await ulaznica(env, ja, soba), ime: ja.ime });
+  }
+  // nova ulaznica (ponovno spajanje na isti ili drugi server)
+  if (p === '/api/racun/ulaznica' && req.method === 'POST') {
+    const soba = KOD_RE.test(String(b.soba || '')) ? String(b.soba) : '';
+    return json({ ok: true, ulaznica: await ulaznica(env, ja, soba) });
+  }
+  if (p === '/api/racun/napredak' && req.method === 'POST') {
+    if (!dogId) return json({ error: 'Nepoznat pas.' }, 400);
+    const data = b.data;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return json({ error: 'Neispravan napredak.' }, 400);
+    const txt = JSON.stringify(data);
+    if (txt.length > NAPREDAK_MAX) return json({ error: 'Napredak je prevelik.' }, 413);
+    const sz = cistiSazetak(dogId, ja.ime, b.sazetak);
+    const now = Date.now();
+    if (b.uvoz) {
+      // prijenos starog napretka iz datoteke ili sa starog servera
+      if (await ograniceno(env, 'uvoz:' + ja.id, 20, 60 * 60 * 1000)) return json({ error: 'Previše uvoza. Pokušaj kasnije.' }, 429);
+      await env.DB.prepare('INSERT INTO racun_psi (racun, dog_id, data, sazetak, azurirano) VALUES (?, ?, ?, ?, ?) ON CONFLICT (racun, dog_id) DO UPDATE SET data = excluded.data, sazetak = excluded.sazetak, azurirano = excluded.azurirano, igra = NULL')
+        .bind(ja.id, dogId, txt, sz, now)
+        .run();
+    } else {
+      const igra = String(b.igra || '');
+      if (!IGRA_RE.test(igra)) return json({ error: 'Neispravna igra.' }, 400);
+      const r = await env.DB.prepare('UPDATE racun_psi SET data = ?, sazetak = COALESCE(?, sazetak), azurirano = ? WHERE racun = ? AND dog_id = ? AND igra = ?').bind(txt, sz, now, ja.id, dogId, igra).run();
+      if (!r.meta?.changes) return json({ error: 'S ovim psom tvog računa sada se igra na drugom mjestu. Napredak odavde se više ne sprema.', drugdje: true }, 409);
+    }
+    if (sz) await env.DB.prepare('UPDATE most_veze SET sazetak = ?, azurirano = ? WHERE id = (SELECT most_veza FROM racun_psi WHERE racun = ? AND dog_id = ?)').bind(sz, now, ja.id, dogId).run();
+    return json({ ok: true, azurirano: now });
+  }
+  // Šapa po šapa: veza je na računu (radi na svakom serveru)
+  if (p === '/api/racun/most' && req.method === 'POST') {
+    if (!dogId) return json({ error: 'Nepoznat pas.' }, 400);
+    const radnja = String(b.radnja || '');
+    if (radnja === 'kod') {
+      if (await ograniceno(env, 'mostkod:' + ja.id, 12, 10 * 60 * 1000)) return json({ error: 'Previše kodova. Pričekaj par minuta.' }, 429);
+      const v = await vezaRacuna(env, ja.id, dogId, true);
+      const k = await izdajKod(env, v.id);
+      if (!k) return json({ error: 'Kod trenutno nije moguće napraviti. Pokušaj ponovno.' }, 503);
+      return json({ ok: true, ...k, linked: (await brojTokena(env, v.id)) > 0 });
+    }
+    const v = await vezaRacuna(env, ja.id, dogId, false);
+    if (radnja === 'sync') {
+      if (!v) return json({ ok: true, linked: false, rewards: [] });
+      let rewards = [];
+      try {
+        rewards = JSON.parse(v.nagrade || '[]');
+      } catch {}
+      return json({ ok: true, linked: (await brojTokena(env, v.id)) > 0, rewards });
+    }
+    if (radnja === 'potvrda') {
+      if (!v) return json({ ok: true });
+      const ids = new Set((Array.isArray(b.ids) ? b.ids : []).slice(0, 100).map(String));
+      let lista = [];
+      try {
+        lista = JSON.parse(v.nagrade || '[]');
+      } catch {}
+      await env.DB.prepare('UPDATE most_veze SET nagrade = ? WHERE id = ?').bind(JSON.stringify(lista.filter((r) => !ids.has(String(r.id)))), v.id).run();
+      return json({ ok: true });
+    }
+    if (radnja === 'prekini') {
+      if (v) {
+        await env.DB.batch([env.DB.prepare('DELETE FROM most_tokeni WHERE veza = ?').bind(v.id), env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ?').bind(v.id), env.DB.prepare("UPDATE most_veze SET nagrade = '[]' WHERE id = ?").bind(v.id)]);
+      }
+      return json({ ok: true });
+    }
+    return json({ error: 'Nepoznata radnja.' }, 400);
+  }
+  return json({ error: 'Nepoznata API putanja.' }, 404);
+}
+
+// autor igre može postaviti novu lozinku računa (igrač je zaboravio lozinku, računi nemaju mail)
+async function adminLozinka(req, env) {
+  if (!env.DB || !env.TAJNA || !env.ADMIN_KLJUC) return json({ error: 'Admin pristup nije postavljen.' }, 503);
+  const m = String(req.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/);
+  if (!m || !sameStr(m[1], env.ADMIN_KLJUC)) return json({ error: 'Krivi ključ.' }, 401);
+  let b;
+  try {
+    b = await readJson(req);
+  } catch {
+    return json({ error: 'Neispravan zahtjev.' }, 400);
+  }
+  const lose = losaLozinka(b.nova);
+  if (lose) return json({ error: lose }, 400);
+  const red = await env.DB.prepare('SELECT id FROM racuni WHERE ime_kljuc = ?').bind(kljucImena(cistoIme(b.ime))).first();
+  if (!red) return json({ error: 'Nema tog računa.' }, 404);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE racuni SET lozinka = ? WHERE id = ?').bind(await hashLozinke(env, b.nova, randomToken(12)), red.id),
+    env.DB.prepare('DELETE FROM racun_sesije WHERE racun = ?').bind(red.id),
+  ]);
+  return json({ ok: true });
 }

@@ -21,6 +21,31 @@ const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
 
+// "Vedran", "vedran", "Ve dran" i "Védran" su isto ime (kao na Workeru)
+export function kljucImena(ime) {
+  return String(ime || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[\s_.-]+/g, '');
+}
+
+// Ulaznicu je potpisao Cloudflare; server je ne može provjeriti sam pa pita Worker.
+export async function provjeriUlaznicu(base, ulaznica, soba) {
+  let r;
+  try {
+    r = await fetch(base.replace(/\/$/, '') + '/api/racun/provjeri', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ulaznica }) });
+  } catch {
+    throw new Error('Server ne može provjeriti prijavu (nema interneta). Pokušaj ponovno.');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.racun) throw new Error(j.error || 'Prijava nije valjana. Prijavi se ponovno.');
+  // ulaznica izdana za drugu sobu ne vrijedi ovdje
+  if (j.soba && soba && j.soba !== soba) throw new Error('Prijava je za drugu sobu. Spoji se ponovno.');
+  return j;
+}
+
 function uid() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -65,6 +90,9 @@ export function progressSummary(dogId, row) {
  * @param {(password:string, client) => string|null} [opts.checkPassword]  vrati poruku greške ili null
  * @param {(client, msg) => boolean} [opts.onExtra]  poruke koje jezgra ne zna (most za Šapa po šapa)
  * @param {(dogId) => object} [opts.joinExtra]  dodatna polja u 'joined' poruci
+ * @param {(ulaznica:string, client) => Promise<{racun:string, ime:string}>} [opts.verifyTicket]
+ *        korisnički računi: provjeri ulaznicu igrača (baci grešku ako ne valja). Kad je postavljeno,
+ *        napredak se ne čuva na serveru nego na računu igrača, a ime iznad psa je ime računa.
  * @param {(text) => void} [opts.log]
  */
 export class GameHost {
@@ -79,6 +107,10 @@ export class GameHost {
     this.tickTimer = setInterval(() => this.tick(), 66); // 15 Hz
   }
 
+  get accounts() {
+    return !!this.opts.verifyTicket;
+  }
+
   stop() {
     clearInterval(this.tickTimer);
     for (const c of [...this.clients]) this.disconnect(c);
@@ -86,7 +118,7 @@ export class GameHost {
 
   // Nova veza. link = { send(obj), close() }. Vraća klijenta za receive/disconnect.
   connect(link, info = {}) {
-    const client = { id: uid(), ip: info.ip || 'x', link, closed: false, player: null, msgCount: 0, msgWindow: 0 };
+    const client = { id: uid(), ip: info.ip || 'x', local: !!info.local, link, closed: false, player: null, msgCount: 0, msgWindow: 0 };
     this.clients.add(client);
     return client;
   }
@@ -121,6 +153,7 @@ export class GameHost {
       dogs: DOG_IDS,
       players: this.joinedPlayers(),
       password: !!this.opts.passwordRequired,
+      racuni: this.accounts,
       version: this.version,
       ...(this.opts.lobbyExtra ? this.opts.lobbyExtra() : {}),
     };
@@ -213,9 +246,19 @@ export class GameHost {
         this.broadcast({ t: 'emote', id: p.id, name: p.name, kind }, client.id);
         break;
       }
+      case 'stari_preuzet': {
+        // igrač je stari napredak psa s ovog svijeta prenio na svoj račun: više se nikome ne nudi
+        const p = client.player;
+        const row = p && this.store[p.dogId];
+        if (!p?.racun || !row || row.preuzeo || !this.canClaim(client, row)) return;
+        row.preuzeo = p.racun;
+        row.preuzeoIme = p.name;
+        this.opts.onSave?.(p.dogId);
+        break;
+      }
       case 'progress': {
         const p = client.player;
-        if (!p) return;
+        if (!p || this.accounts) return; // s računima napredak ide na račun igrača
         const data = msg.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (JSON.stringify(data).length > 200000) return;
@@ -259,18 +302,50 @@ export class GameHost {
     this.objs.delete(region);
   }
 
-  onJoin(client, msg, now) {
-    if (client.player) return;
-    const name = String(msg.name || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
+  // stari napredak psa (spremljen na ovom svijetu prije računa) smije preuzeti onaj tko sjedi
+  // za računalom servera ili igrač čije se ime računa podudara s imenom iz starog napretka
+  canClaim(client, row) {
+    return !!(row?.data && !row.preuzeo && (client.local || (row.name && kljucImena(row.name) === kljucImena(client.player?.name))));
+  }
+
+  async onJoin(client, msg, now) {
+    if (client.player || client.joining) return;
+    let name = String(msg.name || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
     const dogId = String(msg.dogId || '');
-    if (!name) return this.send(client, { t: 'join_error', reason: 'Upiši svoje ime.' });
+    let racun = null;
     if (this.opts.checkPassword) {
       const err = this.opts.checkPassword(String(msg.password || ''), client);
       if (err) return this.send(client, { t: 'join_error', reason: err, password: true });
     }
     if (!DOG_IDS.includes(dogId)) return this.send(client, { t: 'join_error', reason: 'Nepoznat pas.' });
-    const taken = [...this.players.values()].find((p) => p.dogId === dogId);
-    if (taken) return this.send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
+    if (this.accounts) {
+      // ime dolazi s računa (potpisana ulaznica), ne iz onoga što je igrač upisao
+      if (!msg.ulaznica) return this.send(client, { t: 'join_error', reason: 'Prijavi se svojim računom pa uđi u igru.', racun: true });
+      client.joining = true;
+      try {
+        const v = await this.opts.verifyTicket(String(msg.ulaznica), client);
+        racun = String(v.racun);
+        name = String(v.ime || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
+      } catch (err) {
+        client.joining = false;
+        return this.send(client, { t: 'join_error', reason: err?.message || 'Prijava nije valjana. Prijavi se ponovno.', racun: true });
+      }
+      client.joining = false;
+      if (client.closed || client.player) return;
+      // isti račun može biti u igri samo jednom: stara veza (npr. zaboravljena kartica) izlazi
+      for (const c of [...this.clients]) {
+        if (c !== client && c.player?.racun === racun) {
+          this.send(c, { t: 'odjavljen', reason: 'Ušao/la si u igru sa svojim računom na drugom mjestu.' });
+          c.player.racun = null; // ne izbaciti ga dvaput
+          setTimeout(() => this.disconnect(c), 300); // neka poruka stigne prije zatvaranja
+
+        }
+      }
+    } else {
+      const taken = [...this.players.values()].find((p) => p.dogId === dogId);
+      if (taken) return this.send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
+    }
+    if (!name) return this.send(client, { t: 'join_error', reason: 'Upiši svoje ime.' });
     const p = {
       id: client.id,
       name,
@@ -282,6 +357,7 @@ export class GameHost {
       anim: 'idle',
       region: 'brod',
       joined: now,
+      racun,
     };
     this.players.set(client.id, p);
     client.player = p;
@@ -290,10 +366,13 @@ export class GameHost {
       t: 'joined',
       you: this.publicPlayer(p),
       players: this.joinedPlayers().filter((o) => o.id !== p.id),
-      progress: stored && stored.data ? stored.data : null,
+      // s računima igrač donosi svoj napredak; server nikome ne daje tuđi
+      progress: !this.accounts && stored && stored.data ? stored.data : null,
+      stari: this.accounts && this.canClaim(client, stored) ? { name: stored.name, updated: stored.updated, data: stored.data } : null,
+      racuni: this.accounts,
       rewards: [],
       linked: false,
-      ...(this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
+      ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
     });
     this.broadcast({ t: 'peer_join', player: this.publicPlayer(p) }, client.id);
     this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
