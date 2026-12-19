@@ -89,8 +89,8 @@ export class Racun {
   }
 
   // ------------------------------------------------------------ prijava
-  async register(ime, lozinka, email) {
-    const r = await this.api('/api/racun/novi', { ime, lozinka, email, uredaj: uredaj() });
+  async register(ime, lozinka, email, tjedno = true) {
+    const r = await this.api('/api/racun/novi', { ime, lozinka, email, tjedno, uredaj: uredaj() });
     this.setSession(r);
     return r;
   }
@@ -117,6 +117,12 @@ export class Racun {
   }
   async forgotPassword(ime) {
     return this.api('/api/racun/zaboravljena', { ime });
+  }
+  async setWeekly(da) {
+    return this.api('/api/racun/tjedno', { da });
+  }
+  async exportAll() {
+    return this.api('/api/racun/izvoz');
   }
   async setEmail(email, lozinka) {
     return this.api('/api/racun/email', { email, lozinka });
@@ -200,6 +206,7 @@ export class Racun {
     this.saving = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
       .then(() => {
         if (!g.dirty) store(PENDING, null);
+        this.onSaved?.();
       })
       .catch((err) => {
         if (err.status === 409 && err.data?.drugdje) {
@@ -221,9 +228,11 @@ export class Racun {
   }
 
   async endGame() {
+    const had = !!this.game;
     await this.flush();
     this.stopBridge();
     this.game = null;
+    if (had) this.onGameEnd?.();
   }
 
   // prenesi stari napredak (iz datoteke ili sa starog servera) na račun

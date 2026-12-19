@@ -93,7 +93,10 @@ CREATE TABLE IF NOT EXISTS racuni (
   kreirano INTEGER NOT NULL,
   prijava_u INTEGER,
   ip_hash TEXT,                     -- samo za ograničenje broja novih računa
-  email TEXT                        -- (v1.7.1) samo za link za novu lozinku; igrača ili roditelja
+  email TEXT,                       -- (v1.7.1) link za novu lozinku i tjedni pregled; igrača ili roditelja
+  tjedno INTEGER NOT NULL DEFAULT 1, -- šalji tjedni mail s napretkom
+  tjedno_u INTEGER,                 -- kad je poslan zadnji tjedni mail
+  tjedno_sazetak TEXT               -- sažeci pasa iz zadnjeg tjednog maila (za "ovaj tjedan")
 );
 CREATE INDEX IF NOT EXISTS racuni_email ON racuni(email);
 CREATE TABLE IF NOT EXISTS racun_sesije (

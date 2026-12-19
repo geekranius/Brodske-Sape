@@ -9,7 +9,7 @@
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
 
-const VERZIJA = '1.7.1';
+const VERZIJA = '1.7.2';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -128,6 +128,7 @@ export default {
       if (p.startsWith('/api/racun')) return await racun(req, env, url, ctx);
       if (p === '/nova-lozinka') return await novaLozinkaStranica(req, env, url);
       if (p === '/makni-mail') return await makniMail(req, env, url);
+      if (p === '/bez-tjednog') return await bezTjednog(req, env, url);
       if (p === '/api/admin/racun/lozinka' && req.method === 'POST') return await adminLozinka(req, env);
       if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p.startsWith('/api/progress/')) return await most(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
@@ -142,6 +143,7 @@ export default {
   // svaki dan: obriši nepotvrđene prijave starije od 7 dana
   async scheduled(event, env) {
     if (!env.DB) return;
+    await tjedniMailovi(env).catch((e) => console.error('tjedno', e));
     await env.DB.prepare('DELETE FROM igraci WHERE potvrdjeno = 0 AND kreirano < ?').bind(Date.now() - 7 * DAN).run();
     await proslijediCekajuce(env, 20).catch((e) => console.error('prijedlozi', e));
     // most za Šapa po šapa: istekli kodovi, stara ograničenja, napuštene veze bez aplikacije
@@ -993,11 +995,11 @@ async function mailDobrodoslice(req, env, { id, ime, email }, promjena = false) 
   const makni = `${base}/makni-mail?id=${id}&s=${await potpisMaknimail(env, id, email)}`;
   const subject = promjena ? `Mail za račun ${ime} u Brodskim šapama` : `Dobrodošli u Brodske šape, ${ime}!`;
   const html = mailOkvir(`<p>${promjena ? `Ova adresa je upisana kao mail za račun <b>${esc(ime)}</b> u igri <b>Brodske šape</b>.` : `Napravljen je račun <b>${esc(ime)}</b> u igri <b>Brodske šape</b>. Napredak svih pasa sprema se na taj račun.`}</p>
-<p>Ovu adresu koristimo samo za slanje linka za novu lozinku kad je igrač zaboravi. Ne šaljemo reklame.</p>
+<p>Na ovu adresu šaljemo link za novu lozinku kad je igrač zaboravi i, ako je uključeno, kratki tjedni pregled napretka. Ne šaljemo reklame.</p>
 <p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Igraj Brodske šape</a></p>
 <p style="color:#666;font-size:13px">Ako ovo niste bili vi ili ne želite da je adresa na računu: <a href="${makni}">ukloni moj mail s računa</a>.<br>Pravila privatnosti: <a href="${base}/privatnost.html">${base}/privatnost.html</a></p>`);
   const text = `${promjena ? `Ova adresa je upisana kao mail za račun ${ime} u igri Brodske šape.` : `Napravljen je račun ${ime} u igri Brodske šape.`}
-Adresu koristimo samo za link za novu lozinku.
+Adresu koristimo za link za novu lozinku i tjedni pregled napretka (može se isključiti).
 Igra: ${base}
 Ako ovo niste bili vi, uklonite mail s računa: ${makni}`;
   return { to: email, subject, html, text };
@@ -1072,6 +1074,75 @@ async function makniMail(req, env, url) {
   return html('<h1>✅ Mail je uklonjen</h1><p>Na ovu adresu više nećemo slati poruke za taj račun.</p>');
 }
 
+// ---- tjedni mail s napretkom
+// Cron radi svaki dan; svaki dan pošalje dio računa kojima je prošlo 7 dana (Gmail ograničenje ~100 mailova dnevno).
+const TJEDNO_DNEVNO = 40;
+const DOG_IMENA = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe', balto: 'Balto' };
+
+async function potpisTjedno(env, id) {
+  return hmac(env.TAJNA, 'bez-tjednog:' + id);
+}
+
+async function tjedniMailovi(env) {
+  if (!env.TAJNA || !(env.APPS_SCRIPT_URL || env.RESEND_API_KEY)) return;
+  const sad = Date.now();
+  const { results } = await env.DB.prepare('SELECT id, ime, email, tjedno_u, tjedno_sazetak FROM racuni WHERE tjedno = 1 AND email IS NOT NULL AND (tjedno_u IS NULL OR tjedno_u < ?) ORDER BY tjedno_u LIMIT ?')
+    .bind(sad - 7 * DAN + 2 * 60 * 60 * 1000, TJEDNO_DNEVNO)
+    .all();
+  const base = (env.JAVNI_URL || '').replace(/\/$/, '');
+  for (const r of results) {
+    const { results: psi } = await env.DB.prepare('SELECT dog_id, sazetak, azurirano FROM racun_psi WHERE racun = ? AND sazetak IS NOT NULL').bind(r.id).all();
+    let prije = {};
+    try {
+      prije = JSON.parse(r.tjedno_sazetak || '{}') || {};
+    } catch {}
+    const sada = {};
+    const redovi = [];
+    let igrao = false;
+    for (const p of psi) {
+      const s = procitajSazetak(p.sazetak);
+      if (!s?.started) continue;
+      const st = prije[p.dog_id] || {};
+      const novo = { level: s.level || 1, quests: s.questsDone || 0, bones: s.bones || 0, ach: (s.achievements || []).length };
+      sada[p.dog_id] = novo;
+      const tjedan = (p.azurirano || 0) > sad - 7 * DAN;
+      if (tjedan) igrao = true;
+      const razlika = [];
+      if (st.level != null && novo.level > st.level) razlika.push(`+${novo.level - st.level} razina`);
+      if (st.quests != null && novo.quests > st.quests) razlika.push(`+${novo.quests - st.quests} questova`);
+      if (st.ach != null && novo.ach > st.ach) razlika.push(`+${novo.ach - st.ach} postignuća`);
+      if (st.bones != null && novo.bones !== st.bones) razlika.push(`${novo.bones > st.bones ? '+' : ''}${novo.bones - st.bones} kostiju`);
+      redovi.push({ pas: DOG_IMENA[p.dog_id] || p.dog_id, s, razlika, tjedan });
+    }
+    // ništa za javiti (još nije igrao ni s jednim psom): samo pomakni datum
+    if (redovi.length) {
+      const bez = `${base}/bez-tjednog?id=${r.id}&s=${await potpisTjedno(env, r.id)}`;
+      const lista = redovi
+        .map((x) => `<li><b>${esc(x.pas)}</b>: razina ${x.s.level} (${esc(x.s.levelName || '')}), ${x.s.questsDone}/${x.s.questsTotal} questova, ${x.s.bones} 🦴, ${(x.s.achievements || []).length} postignuća${x.razlika.length ? `<br><span style="color:#2e7d32">ovaj tjedan: ${esc(x.razlika.join(', '))}</span>` : ''}</li>`)
+        .join('');
+      const uvod = igrao ? `Evo što su psi računa <b>${esc(r.ime)}</b> napravili ovaj tjedan u igri <b>Brodske šape</b>:` : `Psi računa <b>${esc(r.ime)}</b> ovaj tjedan su odmarali. Ovo je stanje u igri <b>Brodske šape</b>:`;
+      const html = mailOkvir(`<p>${uvod}</p><ul>${lista}</ul>
+<p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Nastavi igrati</a></p>
+<p style="color:#666;font-size:13px">Ne želiš ove mailove? <a href="${bez}">Isključi tjedni pregled</a> (ili u igri: ⚙️ Račun).</p>`);
+      const text = `${igrao ? 'Napredak ovaj tjedan' : 'Stanje'} za račun ${r.ime} (Brodske šape):\n${redovi.map((x) => `- ${x.pas}: razina ${x.s.level}, ${x.s.questsDone}/${x.s.questsTotal} questova, ${x.s.bones} kostiju${x.razlika.length ? ` (ovaj tjedan: ${x.razlika.join(', ')})` : ''}`).join('\n')}\nIgra: ${base}\nIsključi tjedni pregled: ${bez}`;
+      const ok = await posaljiMail(env, { to: r.email, subject: igrao ? `Tjedan u Brodskim šapama: ${r.ime}` : `Psi te čekaju u Brodskim šapama, ${r.ime}`, html, text });
+      if (!ok) break; // mail ne radi (npr. dnevno ograničenje): nastavi sutra
+    }
+    await env.DB.prepare('UPDATE racuni SET tjedno_u = ?, tjedno_sazetak = ? WHERE id = ?').bind(sad, JSON.stringify(sada), r.id).run();
+  }
+}
+
+async function bezTjednog(req, env, url) {
+  if (!env.DB || !env.TAJNA) return html('<h1>Nije dostupno</h1>', 503);
+  const id = String(url.searchParams.get('id') || '');
+  const s = String(url.searchParams.get('s') || '');
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(id) || !sameStr(s, await potpisTjedno(env, id))) return html('<h1>Link ne vrijedi</h1>', 400);
+  // GET samo pita (skeneri linkova u mailu ne smiju sami isključiti)
+  if (req.method !== 'POST') return html('<h1>Tjedni pregled napretka</h1><p>Isključiti tjedne mailove s napretkom za ovaj račun?</p><form method="post"><button type="submit">Isključi</button></form>');
+  await env.DB.prepare('UPDATE racuni SET tjedno = 0 WHERE id = ?').bind(id).run();
+  return html('<h1>✅ Isključeno</h1><p>Više nećemo slati tjedni pregled. Uključiti ga možeš u igri: ⚙️ Račun.</p>');
+}
+
 async function racun(req, env, url, ctx) {
   if (!env.DB || !env.TAJNA) return json({ error: 'Računi još nisu uključeni na ovom serveru.' }, 503);
   const p = url.pathname;
@@ -1099,8 +1170,8 @@ async function racun(req, env, url, ctx) {
     if (await env.DB.prepare('SELECT 1 FROM racuni WHERE ime_kljuc = ?').bind(kljuc).first()) return json({ error: 'To korisničko ime je zauzeto. Odaberi drugo.', zauzeto: true }, 409);
     const id = randomToken(15);
     try {
-      await env.DB.prepare('INSERT INTO racuni (id, ime, ime_kljuc, lozinka, kreirano, prijava_u, ip_hash, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, ime, kljuc, await hashLozinke(env, b.lozinka, randomToken(12)), Date.now(), Date.now(), ipk, email)
+      await env.DB.prepare('INSERT INTO racuni (id, ime, ime_kljuc, lozinka, kreirano, prijava_u, ip_hash, email, tjedno, tjedno_u) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, ime, kljuc, await hashLozinke(env, b.lozinka, randomToken(12)), Date.now(), Date.now(), ipk, email, b.tjedno === false ? 0 : 1, Date.now())
         .run();
     } catch {
       return json({ error: 'To korisničko ime je zauzeto. Odaberi drugo.', zauzeto: true }, 409);
@@ -1150,8 +1221,23 @@ async function racun(req, env, url, ctx) {
       const s = procitajSazetak(r.sazetak);
       if (s || r.azurirano) psi[r.dog_id] = { ...(s || {}), updated: r.azurirano || 0 };
     }
-    const em = await env.DB.prepare('SELECT email FROM racuni WHERE id = ?').bind(ja.id).first();
-    return json({ racun: { id: ja.id, ime: ja.ime, kreirano: ja.kreirano, email: em?.email || '' }, psi });
+    const em = await env.DB.prepare('SELECT email, tjedno FROM racuni WHERE id = ?').bind(ja.id).first();
+    return json({ racun: { id: ja.id, ime: ja.ime, kreirano: ja.kreirano, email: em?.email || '', tjedno: !!em?.tjedno }, psi });
+  }
+  // cijeli napredak svih pasa (kopija na Google Drive ili u datoteku)
+  if (p === '/api/racun/izvoz' && req.method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT dog_id, data, azurirano FROM racun_psi WHERE racun = ? AND data IS NOT NULL').bind(ja.id).all();
+    const psi = {};
+    for (const r of results) {
+      try {
+        psi[r.dog_id] = { name: ja.ime, data: JSON.parse(r.data), updated: r.azurirano || 0 };
+      } catch {}
+    }
+    return json({ ime: ja.ime, psi });
+  }
+  if (p === '/api/racun/tjedno' && req.method === 'POST') {
+    await env.DB.prepare('UPDATE racuni SET tjedno = ? WHERE id = ?').bind(b.da ? 1 : 0, ja.id).run();
+    return json({ ok: true, tjedno: !!b.da });
   }
   if (p === '/api/racun/odjava' && req.method === 'POST') {
     if (b.svugdje) await env.DB.prepare('DELETE FROM racun_sesije WHERE racun = ?').bind(ja.id).run();

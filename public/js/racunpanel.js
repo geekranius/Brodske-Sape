@@ -2,6 +2,22 @@
 import { DOGS, DOG_BY_ID } from './content.js';
 import { progressSummary } from './hostcore.js';
 import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
+import { Drive } from './drive.js';
+
+const DRIVE_KEY = 'bs_racun_drive';
+const DRIVE_GAP = 5 * 60 * 1000;
+function driveState() {
+  try {
+    return JSON.parse(localStorage.getItem(DRIVE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+function setDriveState(s) {
+  try {
+    localStorage.setItem(DRIVE_KEY, JSON.stringify(s));
+  } catch {}
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,8 +37,13 @@ function opisNapretka(dogId, row) {
 }
 
 export class RacunPanel {
-  constructor({ racun, ui, onChange }) {
+  constructor({ racun, ui, onChange, googleClientId }) {
     this.racun = racun;
+    this.drive = new Drive(googleClientId);
+    this.driveLast = 0;
+    // kopija na Google Drive nakon spremanja na račun (samo dok je Google prijava aktivna, bez skočnih prozora)
+    racun.onSaved = () => this.autoDrive();
+    racun.onGameEnd = () => this.autoDrive(true);
     this.ui = ui;
     this.onChange = onChange || (() => {});
     this.mode = 'prijava';
@@ -56,6 +77,7 @@ export class RacunPanel {
     $('racunTabNovi').classList.toggle('sel', m === 'novi');
     $('racunLozinka2').classList.toggle('hidden', m !== 'novi');
     $('racunEmail').classList.toggle('hidden', m !== 'novi');
+    $('racunTjednoWrap').classList.toggle('hidden', m !== 'novi');
     $('racunZaboravljena').classList.toggle('hidden', m === 'novi');
     $('racunNapomena').classList.toggle('hidden', m !== 'novi');
     $('racunLozinka').autocomplete = m === 'novi' ? 'new-password' : 'current-password';
@@ -80,6 +102,7 @@ export class RacunPanel {
       const r = await this.racun.me();
       this.psi = r.psi || {};
       this.email = r.racun?.email || '';
+      this.tjedno = !!r.racun?.tjedno;
       this.render();
       if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
     } catch (err) {
@@ -99,7 +122,7 @@ export class RacunPanel {
     $('racunGo').disabled = true;
     this.msg(this.mode === 'novi' ? 'Stvaram račun…' : 'Prijavljujem…');
     try {
-      if (this.mode === 'novi') await this.racun.register(ime, loz, email);
+      if (this.mode === 'novi') await this.racun.register(ime, loz, email, $('racunTjedno').checked);
       else await this.racun.login(ime, loz);
       $('racunLozinka').value = '';
       $('racunLozinka2').value = '';
@@ -167,6 +190,21 @@ export class RacunPanel {
         <div class="formRow"><input id="racunEmailLozinka" type="password" placeholder="tvoja lozinka (za potvrdu)" autocomplete="current-password" /></div>
         <button id="racunEmailGo" class="miniBtn" type="button">${this.email ? 'Promijeni mail' : 'Dodaj mail'}</button>
       </div>
+      ${this.email ? `<label class="racunCheck"><input id="racunTjednoSet" type="checkbox" ${this.tjedno ? 'checked' : ''} /> Šalji tjedni pregled napretka na mail</label>` : ''}
+      ${
+        this.drive.available
+          ? `<div class="racunSekcija">
+        <h3>☁️ Kopija na Google Drive</h3>
+        <p class="tiny">Napredak svih pasa s računa sprema se i na tvoj Google Drive (igra vidi samo svoje datoteke). ${this.driveInfo()}</p>
+        <label class="racunCheck"><input id="racunDriveAuto" type="checkbox" ${this.driveOn() ? 'checked' : ''} /> Spremaj automatski dok igram (svakih 5 min i na kraju igre)</label>
+        <div class="playRow">
+          <button id="racunDriveSave" class="miniBtn" type="button">☁️ Spremi kopiju sada</button>
+          <button id="racunDriveLoad" class="miniBtn" type="button">📥 Vrati s Drivea</button>
+          <button id="racunFileSave" class="miniBtn" type="button">💾 Preuzmi kopiju</button>
+        </div>
+      </div>`
+          : ''
+      }
       <div class="racunSekcija">
         <h3>🔑 Promijeni lozinku</h3>
         <div class="formRow"><input id="racunStara" type="password" placeholder="stara lozinka" autocomplete="current-password" /></div>
@@ -183,6 +221,13 @@ export class RacunPanel {
     $('racunUvozFile').onchange = (e) => this.importFile(e.target.files?.[0]);
     $('racunLozinkaGo').onclick = () => this.changePassword();
     $('racunEmailGo').onclick = () => this.changeEmail();
+    if ($('racunTjednoSet')) $('racunTjednoSet').onchange = (e) => this.setWeekly(e.target.checked);
+    if ($('racunDriveSave')) {
+      $('racunDriveSave').onclick = () => this.driveSave(true);
+      $('racunDriveLoad').onclick = () => this.driveLoad();
+      $('racunDriveAuto').onchange = (e) => this.driveAuto(e.target.checked);
+    }
+    $('racunFileSave') && ($('racunFileSave').onclick = () => this.fileSave());
     $('racunOdjava').onclick = () => this.logout(false);
     $('racunOdjavaSve').onclick = () => this.logout(true);
     $('racunBrisi').onclick = () => this.deleteAccount();
@@ -251,6 +296,108 @@ export class RacunPanel {
       this.modalMsg(`✓ Napredak psa ${dog} je na tvom računu.`);
       await this.refresh();
       this.renderModal();
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async setWeekly(da) {
+    try {
+      await this.racun.setWeekly(da);
+      this.tjedno = da;
+      this.modalMsg(da ? '✓ Tjedni pregled je uključen.' : '✓ Tjedni pregled je isključen.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  // ------------------------------------------------------------ Google Drive
+  driveOn() {
+    const d = driveState();
+    return d.racun === this.racun.state?.id && !!d.auto;
+  }
+  driveInfo() {
+    const d = driveState();
+    if (d.racun !== this.racun.state?.id || !d.synced) return '';
+    return `Zadnja kopija: ${datum(d.synced)}.`;
+  }
+  async backupJson() {
+    const r = await this.racun.exportAll();
+    // isti oblik kao izvoz svijeta, pa se može i uvesti kao svijet
+    return JSON.stringify({ format: 'brodske-sape-svijet', v: 1, name: `Račun ${r.ime}`, racun: r.ime, progress: r.psi, exported: Date.now() }, null, 1);
+  }
+  async driveSave(fromClick = false) {
+    try {
+      if (fromClick) await this.drive.signIn();
+      if (!this.drive.signedIn) return false;
+      const d = driveState();
+      const same = d.racun === this.racun.state?.id;
+      const id = await this.drive.upload(`Račun ${this.racun.ime}`, await this.backupJson(), same ? d.fileId : null);
+      setDriveState({ ...(same ? d : {}), racun: this.racun.state.id, fileId: id, synced: Date.now(), auto: same ? d.auto : false });
+      this.driveLast = Date.now();
+      if (fromClick) {
+        this.modalMsg('✓ Kopija napretka je na tvom Google Driveu.');
+        this.renderModal();
+      }
+      return true;
+    } catch (err) {
+      if (fromClick) this.modalMsg(err.message, true);
+      return false;
+    }
+  }
+  async driveAuto(on) {
+    if (on) {
+      const ok = await this.driveSave(true);
+      if (!ok) return this.renderModal();
+    }
+    setDriveState({ ...driveState(), racun: this.racun.state.id, auto: on });
+    this.modalMsg(on ? '✓ Napredak će se spremati i na Drive dok igraš.' : 'Automatsko spremanje na Drive je isključeno.');
+  }
+  async autoDrive(force = false) {
+    if (!this.racun.signedIn || !this.driveOn()) return;
+    if (!force && Date.now() - this.driveLast < DRIVE_GAP) return;
+    if (!this.drive.signedIn) {
+      // Google prijava traje sat vremena; nova traži klik
+      if (force) this.msg('☁️ Kopija na Google Drive čeka prijavu: ⚙️ Račun → Spremi kopiju sada.');
+      return;
+    }
+    this.driveLast = Date.now();
+    await this.driveSave(false);
+  }
+  async driveLoad() {
+    try {
+      await this.drive.signIn();
+      const files = (await this.drive.list()).filter((f) => /Račun|Racun|svijet|Brodske/i.test(f.name));
+      const list = $('racunUvozLista');
+      if (!files.length) return this.modalMsg('Na Driveu nema spremljenih kopija.');
+      list.innerHTML = files.map((f, i) => `<button class="miniBtn" type="button" data-f="${i}">📄 ${esc(f.name)}<br><span class="tiny">${datum(Date.parse(f.modifiedTime))}</span></button>`).join('');
+      list.querySelectorAll('[data-f]').forEach(
+        (b) =>
+          (b.onclick = async () => {
+            try {
+              const f = files[Number(b.dataset.f)];
+              const parsed = parseWorldFile(await this.drive.download(f.id));
+              this.showImportChoices([{ label: `Drive: ${f.name}`, progress: parsed.progress }]);
+            } catch (err) {
+              this.modalMsg(err.message, true);
+            }
+          })
+      );
+      this.modalMsg('Odaberi kopiju, pa psa kojeg želiš vratiti na račun.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+  async fileSave() {
+    try {
+      const blob = new Blob([await this.backupJson()], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Brodske sape - Racun ${this.racun.ime}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch (err) {
       this.modalMsg(err.message, true);
     }

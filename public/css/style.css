@@ -795,3 +795,5 @@ body.touchMode .hudBtns{display:none}
 #racunModalMsg.bad{color:#ffb4a2}
 #racunZaboravljena{margin-top:6px}
 .racunForm input[type=email]{flex:1 1 100%}
+.racunCheck{display:flex; gap:8px; align-items:center; font-size:13px; color:rgba(247,239,226,.8); margin:8px 0; cursor:pointer}
+.racunForm .racunCheck{flex:1 1 100%; margin:0}

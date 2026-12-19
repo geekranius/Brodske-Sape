@@ -371,7 +371,7 @@ async function boot() {
   if (accounts) {
     racun = new Racun(racunBase);
     net.racun = racun;
-    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby() });
+    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId });
     racunPanel.init();
   }
   refreshLobby();
