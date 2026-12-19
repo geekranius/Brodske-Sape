@@ -92,8 +92,10 @@ CREATE TABLE IF NOT EXISTS racuni (
   lozinka TEXT NOT NULL,            -- pbkdf2$iteracije$sol$hash
   kreirano INTEGER NOT NULL,
   prijava_u INTEGER,
-  ip_hash TEXT                      -- samo za ograničenje broja novih računa
+  ip_hash TEXT,                     -- samo za ograničenje broja novih računa
+  email TEXT                        -- (v1.7.1) samo za link za novu lozinku; igrača ili roditelja
 );
+CREATE INDEX IF NOT EXISTS racuni_email ON racuni(email);
 CREATE TABLE IF NOT EXISTS racun_sesije (
   hash TEXT PRIMARY KEY,            -- SHA-256 tokena prijave
   racun TEXT NOT NULL,

@@ -38,6 +38,7 @@ export class RacunPanel {
       this.submit();
     };
     $('racunPostavke').onclick = () => this.openModal();
+    $('racunZaboravljena').onclick = () => this.forgot();
     this.racun.onChange(() => this.render());
     this.render();
     if (this.racun.signedIn) this.refresh();
@@ -54,6 +55,8 @@ export class RacunPanel {
     $('racunTabPrijava').classList.toggle('sel', m === 'prijava');
     $('racunTabNovi').classList.toggle('sel', m === 'novi');
     $('racunLozinka2').classList.toggle('hidden', m !== 'novi');
+    $('racunEmail').classList.toggle('hidden', m !== 'novi');
+    $('racunZaboravljena').classList.toggle('hidden', m === 'novi');
     $('racunNapomena').classList.toggle('hidden', m !== 'novi');
     $('racunLozinka').autocomplete = m === 'novi' ? 'new-password' : 'current-password';
     $('racunGo').textContent = m === 'novi' ? 'Napravi račun' : 'Prijavi se';
@@ -76,7 +79,9 @@ export class RacunPanel {
     try {
       const r = await this.racun.me();
       this.psi = r.psi || {};
+      this.email = r.racun?.email || '';
       this.render();
+      if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
     } catch (err) {
       if (this.racun.signedIn) this.msg(err.message, true);
     }
@@ -88,14 +93,17 @@ export class RacunPanel {
     const loz = $('racunLozinka').value;
     if (!ime || !loz) return this.msg('Upiši korisničko ime i lozinku.', true);
     if (this.mode === 'novi' && loz !== $('racunLozinka2').value) return this.msg('Lozinke se ne podudaraju.', true);
+    const email = $('racunEmail').value.trim();
+    if (this.mode === 'novi' && !/^\S+@\S+\.\S+$/.test(email)) return this.msg('Upiši mail (svoj ili od roditelja). Trebat će ako zaboraviš lozinku.', true);
     this.busy = true;
     $('racunGo').disabled = true;
     this.msg(this.mode === 'novi' ? 'Stvaram račun…' : 'Prijavljujem…');
     try {
-      if (this.mode === 'novi') await this.racun.register(ime, loz);
+      if (this.mode === 'novi') await this.racun.register(ime, loz, email);
       else await this.racun.login(ime, loz);
       $('racunLozinka').value = '';
       $('racunLozinka2').value = '';
+      $('racunEmail').value = '';
       const novi = this.mode === 'novi';
       this.setMode('prijava');
       this.msg(novi ? `Račun ${this.racun.ime} je spreman. Odaberi psa i uđi u igru.` : '');
@@ -105,6 +113,17 @@ export class RacunPanel {
     } finally {
       this.busy = false;
       $('racunGo').disabled = false;
+    }
+  }
+
+  async forgot() {
+    const upis = window.prompt('Upiši korisničko ime ili mail računa. Poslat ćemo ti link za novu lozinku.', $('racunIme').value.trim());
+    if (!upis || !upis.trim()) return;
+    try {
+      const r = await this.racun.forgotPassword(upis.trim());
+      this.msg(r.poruka || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
+    } catch (err) {
+      this.msg(err.message, true);
     }
   }
 
@@ -142,6 +161,13 @@ export class RacunPanel {
         <div id="racunUvozLista" class="racunDogs"></div>
       </div>
       <div class="racunSekcija">
+        <h3>✉️ Mail za novu lozinku</h3>
+        <p class="tiny">${this.email ? `Sada: <b>${esc(this.email)}</b>` : '<span class="badText">Račun nema mail. Bez njega ne možeš sam/a dobiti novu lozinku ako je zaboraviš.</span>'}</p>
+        <div class="formRow"><input id="racunNoviEmail" type="email" placeholder="mail (tvoj ili od roditelja)" autocomplete="email" /></div>
+        <div class="formRow"><input id="racunEmailLozinka" type="password" placeholder="tvoja lozinka (za potvrdu)" autocomplete="current-password" /></div>
+        <button id="racunEmailGo" class="miniBtn" type="button">${this.email ? 'Promijeni mail' : 'Dodaj mail'}</button>
+      </div>
+      <div class="racunSekcija">
         <h3>🔑 Promijeni lozinku</h3>
         <div class="formRow"><input id="racunStara" type="password" placeholder="stara lozinka" autocomplete="current-password" /></div>
         <div class="formRow"><input id="racunNova" type="password" placeholder="nova lozinka (barem 6 znakova)" autocomplete="new-password" /></div>
@@ -156,6 +182,7 @@ export class RacunPanel {
     $('racunUvozDatoteka').onclick = () => $('racunUvozFile').click();
     $('racunUvozFile').onchange = (e) => this.importFile(e.target.files?.[0]);
     $('racunLozinkaGo').onclick = () => this.changePassword();
+    $('racunEmailGo').onclick = () => this.changeEmail();
     $('racunOdjava').onclick = () => this.logout(false);
     $('racunOdjavaSve').onclick = () => this.logout(true);
     $('racunBrisi').onclick = () => this.deleteAccount();
@@ -224,6 +251,17 @@ export class RacunPanel {
       this.modalMsg(`✓ Napredak psa ${dog} je na tvom računu.`);
       await this.refresh();
       this.renderModal();
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async changeEmail() {
+    try {
+      const r = await this.racun.setEmail($('racunNoviEmail').value.trim(), $('racunEmailLozinka').value);
+      this.email = r.email;
+      this.renderModal();
+      this.modalMsg('✓ Mail je spremljen. Poslali smo poruku na tu adresu.');
     } catch (err) {
       this.modalMsg(err.message, true);
     }

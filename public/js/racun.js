@@ -89,8 +89,8 @@ export class Racun {
   }
 
   // ------------------------------------------------------------ prijava
-  async register(ime, lozinka) {
-    const r = await this.api('/api/racun/novi', { ime, lozinka, uredaj: uredaj() });
+  async register(ime, lozinka, email) {
+    const r = await this.api('/api/racun/novi', { ime, lozinka, email, uredaj: uredaj() });
     this.setSession(r);
     return r;
   }
@@ -114,6 +114,12 @@ export class Racun {
     this.state = null;
     store(KEY, null);
     this.changed();
+  }
+  async forgotPassword(ime) {
+    return this.api('/api/racun/zaboravljena', { ime });
+  }
+  async setEmail(email, lozinka) {
+    return this.api('/api/racun/email', { email, lozinka });
   }
   async changePassword(stara, nova) {
     return this.api('/api/racun/lozinka', { stara, nova });

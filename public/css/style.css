@@ -793,3 +793,5 @@ body.touchMode .hudBtns{display:none}
 .racunSekcija{border-top:1px solid var(--line); margin-top:14px; padding-top:10px}
 .racunSekcija h3{margin:0 0 6px; font-size:14px}
 #racunModalMsg.bad{color:#ffb4a2}
+#racunZaboravljena{margin-top:6px}
+.racunForm input[type=email]{flex:1 1 100%}

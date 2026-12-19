@@ -131,9 +131,11 @@
             <input id="racunIme" name="username" maxlength="16" placeholder="korisničko ime" autocomplete="username" autocapitalize="off" spellcheck="false" />
             <input id="racunLozinka" name="password" type="password" maxlength="128" placeholder="lozinka" autocomplete="current-password" />
             <input id="racunLozinka2" type="password" maxlength="128" placeholder="ponovi lozinku" autocomplete="new-password" class="hidden" />
+            <input id="racunEmail" type="email" maxlength="254" placeholder="mail (tvoj ili od roditelja)" autocomplete="email" class="hidden" />
             <button id="racunGo" class="miniBtn main" type="submit">Prijavi se</button>
           </form>
-          <div id="racunNapomena" class="tiny hidden">Ime se vidi iznad tvog psa. Ne upisuj prezime. Lozinku zapamti: račun nema mail, pa je novu lozinku moguće dobiti samo od autora igre.</div>
+          <div id="racunNapomena" class="tiny hidden">Ime se vidi iznad tvog psa, zato ne upisuj prezime. Mail služi samo za novu lozinku ako je zaboraviš.</div>
+          <button id="racunZaboravljena" class="linkBtn" type="button">Zaboravio/la sam lozinku</button>
         </div>
         <div id="racunIn" class="racunIn hidden">
           <span>👤 <b id="racunImeTxt"></b></span>
