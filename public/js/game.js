@@ -408,13 +408,15 @@ export class Game {
       scene.add(mesh);
       return { ...h, mesh, mounted: false };
     });
-    this.goats = RAMARIN_GOATS.map((g) => {
-      const mesh = createGoat(g.look);
-      mesh.position.set(g.x, 0, g.z);
-      mesh.visible = false;
-      scene.add(mesh);
-      return { ...g, mesh, x: g.x, z: g.z, vx: 0, vz: 0, pen: false };
+    // Ivine koze na Ramarinu: isto stado kao kokoši, korak questa je tipa 'herd'
+    this.goatFlock = new Flock(this, {
+      id: 'koze', region: 'ramarin', questId: 'koze', stepType: 'herd', animals: RAMARIN_GOATS, pen: RAMARIN_GOAT_PEN, gateKey: 'goatGate',
+      create: (a) => createGoat(a.look), speed: 3.6, icon: '🐐', outsideLabel: 'koza', nameInLabel: true,
+      makeTag: (a) => makeNameTag(`🐐 ${a.name}`, '#ffce7a'), tagY: 1.45,
+      inText: (a, n, total) => `${n}/${total} koze u toru. ${total - n === 1 ? 'Još jedna!' : `Još ${total - n}.`}`,
+      doneTitle: 'Sve koze su u toru!', doneText: 'Vrati se Ivi po nagradu.', achievement: 'kozar',
     });
+    this.goats = this.goatFlock.animals;
     this.mounted = null;
     this.activity = null;
     this.convoy = null;
@@ -1531,6 +1533,19 @@ export class Game {
           this.objectiveGroups.push(g);
           this.objectives.push({ kind: 'coopBell', questId: q.id, index: i, x: b.x, z: b.z, label: 'zvono', group: g, stepIndex });
         });
+      } else if (step.type === 'herd' || step.type === 'flock') {
+        // svjetlo i natpis na ulazu u tor/dvorište, da se odmah vidi kamo tjerati životinje
+        const flock = step.type === 'herd' ? this.goatFlock : this.chickens;
+        const at = flock.gateFront();
+        const g = createBeacon(0x7ac77d);
+        g.scale.setScalar(0.75);
+        g.position.set(at.x, this.world.groundHeight(at.x, at.z), at.z);
+        const tag = makeNameTag(step.type === 'herd' ? '⬇ ULAZ U TOR ⬇' : '⬇ ULAZ U DVORIŠTE ⬇', '#7ac77d');
+        tag.position.y = 3.6 / 0.75;
+        tag.scale.multiplyScalar(1.6 / 0.75);
+        g.add(tag);
+        this.scene.add(g);
+        this.objectiveGroups.push(g);
       } else if (step.type === 'coopCenter') {
         const g = createBeacon(0x7ac77d);
         g.position.set(step.x, this.world.groundHeight(step.x, step.z), step.z);
@@ -1565,7 +1580,7 @@ export class Game {
         const n = NPC_BY_ID[q.giver];
         if (n) out.push({ x: n.x, z: n.z });
       } else if (step.type === 'herd') {
-        out.push({ x: (RAMARIN_GOAT_PEN.x1 + RAMARIN_GOAT_PEN.x2) / 2, z: (RAMARIN_GOAT_PEN.z1 + RAMARIN_GOAT_PEN.z2) / 2 });
+        out.push(this.goatFlock.gateFront());
       } else if (step.type === 'flock') {
         out.push(this.chickens.penCenter());
       } else if (step.type === 'convoy' && this.convoy) {
@@ -1664,7 +1679,7 @@ export class Game {
         text = `${step.title} (${n}/${step.count})`;
         progress = n / step.count;
       } else if (step.type === 'herd') {
-        const n = this.goatsInPen();
+        const n = this.goatFlock.count();
         text = `${step.title} (${n}/${step.count})`;
         progress = n / step.count;
       } else if (step.type === 'flock') {
@@ -2650,78 +2665,6 @@ export class Game {
     }
   }
 
-  updateGoats(dt) {
-    if (this.region !== 'ramarin') return;
-    const quest = this.progress.quests.koze;
-    const step = quest && quest.status === 'active' ? QUEST_BY_ID.koze.steps[quest.step] : null;
-    const herding = step && step.type === 'herd';
-    const pen = RAMARIN_GOAT_PEN;
-    let inPen = 0;
-    for (const g of this.goats) {
-      g.mesh.visible = true;
-      const dx = g.x - this.pos.x;
-      const dz = g.z - this.pos.z;
-      const dist = Math.hypot(dx, dz);
-      // koza u toru se smiri i više ne bježi od psa
-      const herdR = 6 * Math.sqrt(this.herdPower || 1);
-      if (herding && dist < herdR && !g.pen) {
-        const push = (herdR - dist) * 2.2 * dt;
-        g.vx += (dx / (dist || 1)) * push;
-        g.vz += (dz / (dist || 1)) * push;
-      }
-      // blizu otvorenih vrata koze same skrenu unutra (kao pravo stado)
-      const gate = this.world.goatGate;
-      if (gate) {
-        const gd = Math.hypot(gate.x - g.x, gate.z - g.z);
-        // izvana prema vratima dok traje zadatak; unutra se odmaknu od vrata da ne zakrče prolaz
-        if ((herding && !g.pen && gd < 7) || (g.pen && gd < 3.5)) {
-          const tx = gate.inX - g.x;
-          const tz = gate.inZ - g.z;
-          const td = Math.hypot(tx, tz) || 1;
-          g.vx += (tx / td) * 1.6 * dt;
-          g.vz += (tz / td) * 1.6 * dt;
-        }
-      }
-      // koze se sudaraju s ogradama i kućama: u tor se ulazi samo kroz vrata
-      const w = this.world;
-      const nx = g.x + g.vx * dt + Math.sin(this.time * 0.7 + g.id.charCodeAt(1)) * dt * 0.25;
-      const nz = g.z + g.vz * dt + Math.cos(this.time * 0.5 + g.id.charCodeAt(1)) * dt * 0.2;
-      if (!w.isBlocked(nx, g.z, 0.45, 0)) g.x = nx;
-      else g.vx *= -0.5;
-      if (!w.isBlocked(g.x, nz, 0.45, 0)) g.z = nz;
-      else g.vz *= -0.5;
-      g.vx *= 0.9;
-      g.vz *= 0.9;
-      g.x = THREE.MathUtils.clamp(g.x, this.world.bounds.minX + 2, this.world.bounds.maxX - 2);
-      g.z = THREE.MathUtils.clamp(g.z, this.world.bounds.minZ + 2, this.world.bounds.maxZ - 2);
-      g.mesh.position.set(g.x, this.world.groundHeight(g.x, g.z), g.z);
-      g.mesh.rotation.y = Math.atan2(g.vx, g.vz) + Math.PI / 2;
-      g.mesh.userData.update?.(dt, this.time);
-      const isIn = g.x > pen.x1 && g.x < pen.x2 && g.z > pen.z1 && g.z < pen.z2;
-      g.pen = isIn;
-      if (isIn) inPen++;
-    }
-    if (herding && inPen >= step.count) {
-      this.ui.toast({ icon: '🐐', title: 'Koze su u toru!', text: 'Ivo će biti zadovoljan.' });
-      this.finishStep('koze');
-    }
-  }
-
-  scatterGoats(x, z, radius = 12, power = 4.2) {
-    for (const g of this.goats) {
-      if (this.region !== 'ramarin') return;
-      const dx = g.x - x;
-      const dz = g.z - z;
-      const d = Math.hypot(dx, dz);
-      if (d < radius && d > 0.01) {
-        const p = power * (1 - d / radius);
-        g.vx += (dx / d) * p;
-        g.vz += (dz / d) * p;
-        this.effects.burst(new THREE.Vector3(g.x, 0.6, g.z), 0xe8e0cc, 6, 1.4, { up: 1.2 });
-      }
-    }
-  }
-
   startConvoy(step) {
     this.cancelConvoy(false);
     if (!step || !step.waypoints) return;
@@ -3175,10 +3118,6 @@ export class Game {
   }
 
   // ------------------------------------------------------------ helperi za nove questove
-  goatsInPen() {
-    const pen = RAMARIN_GOAT_PEN;
-    return this.goats.filter((g) => g.x > pen.x1 && g.x < pen.x2 && g.z > pen.z1 && g.z < pen.z2).length;
-  }
 
   updateRideQuest() {
     const q = QUEST_BY_ID.jahanje;
@@ -3721,10 +3660,10 @@ export class Game {
         t = near(step.targets.filter((id) => !(st.talked || []).includes(id)).map((id) => npcT(id)).filter(Boolean));
         break;
       case 'herd':
-        if (this.goatsInPen() >= step.count) t = npcT(q.giver);
+        if (this.goatFlock.count() >= step.count) t = npcT(q.giver);
         else {
-          const out = this.goats.filter((g) => !g.pen).map((g) => ({ x: g.x, z: g.z, label: 'koza izvan tora' }));
-          t = out.length ? near(out) : { x: (RAMARIN_GOAT_PEN.x1 + RAMARIN_GOAT_PEN.x2) / 2, z: (RAMARIN_GOAT_PEN.z1 + RAMARIN_GOAT_PEN.z2) / 2, label: 'kozji tor' };
+          const out = this.goatFlock.targets();
+          t = out.length ? near(out) : { ...this.goatFlock.gateFront(), label: 'ulaz u kozji tor' };
         }
         break;
       case 'flock': {
@@ -3859,9 +3798,9 @@ export class Game {
       this.lastTrainingMsg = this.time;
       this.ui.toast({ icon: '🔊', title: 'Lavež je preslab', text: `Ova sjena traži domet ${weakNeed}. Vježbaj Glas ili nabavi Ogrlicu sa zvečkama.` });
     }
-    if (this.region === 'ramarin' && this.progress.quests.koze?.status === 'active') {
-      this.scatterGoats(this.pos.x, this.pos.z, 12, 4.5);
-    }
+    // lavež gurne obližnje koze/kokoši od psa (malo prema ulazu), one u ogradi ostaju mirne
+    this.goatFlock.bark(this.pos.x, this.pos.z, Math.min(12, 6 + radius * 0.4), 4.5);
+    this.chickens.bark(this.pos.x, this.pos.z, Math.min(12, 6 + radius * 0.4), 4);
     if (scared) {
       this.audio.howl();
       this.refreshQuestVisuals();
@@ -4363,7 +4302,7 @@ export class Game {
     this.dog.userData.update(dt, { moving: moving && !this.mounted, running: running && !this.mounted, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming });
     this.updatePet(dt);
     this.updateHorses(dt);
-    this.updateGoats(dt);
+    this.goatFlock.update(dt);
     this.updateSport(dt);
     this.golf.update(dt);
     this.explore.update(dt);

@@ -524,7 +524,7 @@ export function createVinogorjeWorld(scene) {
     colliders,
     roads,
     // kokošinjac: vrata i točka unutra prema kojoj kokoši skreću
-    coopGate: coopGate && { x: coopGate.x, z: coopGate.z, inX: coopGate.x - 5, inZ: coopGate.z },
+    coopGate: coopGate && { x: coopGate.x, z: coopGate.z, inX: coopGate.x - 5, inZ: coopGate.z, width: coopGate.width },
     groundHeight,
     isWater,
     zoneAt,
