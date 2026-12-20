@@ -13,6 +13,7 @@ import {
   LOZNICA_SPAWN, MARSONIJA_SPAWN, JELAS_SPAWN, LOZNICA_ENTRANCE, MARSONIJA_ENTRANCE, JELAS_ENTRANCE,
   DILJ_BONES, DILJ_SPAWN,
 } from './content.js';
+import { TAJNE } from './tajne-sadrzaj.js';
 
 // polumjer lika u tlocrtu (koliko mjesta zauzima) i visina oznake !/?/★ iznad njega
 export const NPC_R = { human: 0.45, cat: 0.3, parrot: 0.3, rabbit: 0.3, horse: 1.1, owl: 0.3, dog: 0.4, biker: 0.6 };
@@ -53,6 +54,8 @@ export function staticEntities() {
   for (const [region, sp] of Object.entries(spawns)) add(region, 'dolazak', `početak:${region}`, sp, 0.42);
   // izlaz iz tamnice: pas se pojavi ispred ulaza
   for (const [id, e] of Object.entries({ loznica: LOZNICA_ENTRANCE, marsonija: MARSONIJA_ENTRANCE, jelas: JELAS_ENTRANCE })) add(e.region, 'dolazak', `izlaz iz ${id}`, e.out, 0.42);
+  // skrivene tajne (glasine): mjesto kopanja ne smije biti pod likom, stablom ili u zidu
+  for (const t of TAJNE) add(t.region, 'tajna', t.id, t, 0.6);
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`
   for (const q of ALL_QUESTS) {

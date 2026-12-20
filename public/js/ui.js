@@ -1,6 +1,7 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
+import { TAJNE } from './tajne-sadrzaj.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
@@ -1383,6 +1384,17 @@ export class UI {
     html += places.map((z) => (seen.has(z.id)
       ? `<div class="dailyItem done"><div class="dailyIcon">📍</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(z.name)}</div><div class="dailyFoot">${escapeHtml(z.fact)}</div></div></div>`
       : '<div class="dailyItem"><div class="dailyIcon">❔</div><div class="dailyBody"><div class="dailyTitle">Neotkriveno mjesto</div><div class="dailyFoot">Istraži puteljke Dilj gore.</div></div></div>')).join('');
+    html += '</div>';
+    // tajne i glasine (sve regije)
+    const tj = progress.tajne || {};
+    const tFound = new Set(tj.found || []);
+    const tHeard = new Set(tj.heard || []);
+    html += `<div class="qSection"><div class="qSectionHead">🗝️ Tajne i glasine <span>${tFound.size}/${TAJNE.length}</span></div>`;
+    html += TAJNE.map((t) => (tFound.has(t.id)
+      ? `<div class="dailyItem done"><div class="dailyIcon">${t.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(t.name)}</div><div class="dailyFoot">${escapeHtml(t.nalaz)}</div></div></div>`
+      : tHeard.has(t.id)
+        ? `<div class="dailyItem"><div class="dailyIcon">👂</div><div class="dailyBody"><div class="dailyTitle">Glasina: ${escapeHtml(t.name)} · ${escapeHtml(REGION_INFO[t.region]?.short || t.region)}</div><div class="dailyFoot">${escapeHtml(t.glasina)} ${escapeHtml(keyText('Na mjestu njuši [F], pa kopaj [E].'))}</div></div></div>`
+        : '<div class="dailyItem"><div class="dailyIcon">❔</div><div class="dailyBody"><div class="dailyTitle">Neispričana tajna</div><div class="dailyFoot">Razgovaraj s likovima i pitaj „Čuješ li kakve glasine?”.</div></div></div>')).join('');
     html += '</div>';
     this.el.questList.innerHTML = html;
   }

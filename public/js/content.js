@@ -3,6 +3,7 @@
 
 import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
+import { TAJNE_ACHIEVEMENTS } from './tajne-sadrzaj.js';
 // Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
 export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
 
@@ -525,6 +526,7 @@ export const ACHIEVEMENTS = [
   { id: 'kosara', icon: '🧺', name: 'Košara za azil', desc: 'Odnesi Stipinu košaru Vesni.' },
 ];
 ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],

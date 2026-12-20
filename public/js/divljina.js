@@ -11,6 +11,7 @@ import { STAZE } from './dilj-teren.js';
 import { ALL_NPCS, TREATS, REGION_INFO } from './content.js';
 import { createNPC } from './models.js';
 import { keyText } from './ui.js';
+import { zauzetaMjesta } from './razmak.js';
 
 // ------------------------------------------------------------------ ulaz u Dilj iz Vinogorja
 export function addDiljEntrance(world) {
@@ -81,6 +82,10 @@ export const EVENTS = {
     text: 'Srna je izašla iz šume. Plaha je!', how: 'Hodaj do srne polako (bez trčanja) i pritisni [E] kad si blizu.', reward: { bones: 60, xp: 100 } },
   baloni: { icon: '🎈', name: 'Odbjegli baloni', color: 0xff7a8a, regions: ['brod', 'poloj', 'ramarin'],
     text: 'Baloni s dječjeg rođendana zapeli su nisko iznad trave.', how: 'Stani ispod balona i skoči ([Skok]) da ga uhvatiš. Ima ih tri.', reward: { bones: 60, xp: 60 } },
+  pljusak: { icon: '🌧️', name: 'Ljetni pljusak', color: 0x7fb6e8, regions: EVENT_REGIONS,
+    text: 'Pada topla ljetna kiša i stvorile su se lokve. Psi obožavaju lokve!', how: 'Idi do plavog stupa i ugazi u sve tri lokve.', reward: { bones: 50, xp: 60 } },
+  krijesnice: { icon: '✨', name: 'Ples krijesnica', color: 0xd8ff7a, regions: ['poloj', 'ramarin', 'vinogorje', 'dilj'],
+    text: 'Krijesnice su izašle ranije nego inače i svijetle iznad trave.', how: 'Idi do zelenkastog stupa i protrči kroz svih pet krijesnica.', reward: { bones: 60, xp: 70 } },
 };
 const RARE = new Set(['duga', 'zvijezda', 'torbar']);
 
@@ -122,7 +127,7 @@ export function currentEvent(region, now = Date.now()) {
 }
 
 // slobodno, ravno mjesto za događaj (isti izračun za sve igrače)
-function eventSpot(world, region, seed, npcs) {
+function eventSpot(world, region, seed, npcs, avoid = []) {
   const r = rng(seed);
   const b = world.bounds;
   const ok = (x, z) => {
@@ -134,6 +139,7 @@ function eventSpot(world, region, seed, npcs) {
     if (!world.hilly && Math.abs(gy) > 0.3) return false;
     if (world.isMud?.(x, z)) return false;
     for (const n of npcs) if (Math.hypot(n.x - x, n.z - z) < 5) return false;
+    for (const o of avoid) if (Math.hypot(o.x - x, o.z - z) < o.r + 2.8) return false;
     return true;
   };
   for (let i = 0; i < 80; i++) {
@@ -397,7 +403,9 @@ export class Divljina {
     const world = g.worlds[e.region];
     if (!world) return;
     const npcs = ALL_NPCS.filter((n) => (n.region || 'brod') === e.region);
-    const spot = eventSpot(world, e.region, e.seed, npcs);
+    // ne na škrinji, kosti, cilju questa ni rupi s blagom (sve je isto za sve igrače)
+    const avoid = [...zauzetaMjesta(e.region, 0.3), ...(g.explore?.spots?.[e.region] || []).map((d) => ({ x: d.x, z: d.z, r: 1 }))];
+    const spot = eventSpot(world, e.region, e.seed, npcs, avoid);
     if (!spot) return;
     const def = EVENTS[e.kind];
     const ev = { ...e, def, spot, group: new THREE.Group(), t: 0, revealed: false, fled: false, hold: 0, balloons: [] };
@@ -559,6 +567,49 @@ export class Divljina {
         group.add(b);
         ev.balloons.push(b);
       }
+    } else if (ev.kind === 'pljusak') {
+      // tri lokve oko mjesta i kiša koja pada u krugu
+      ev.puddles = [];
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + (ev.seed % 100) / 16;
+        const px = Math.cos(a) * 1.9;
+        const pz = Math.sin(a) * 1.9;
+        const m = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), new THREE.MeshLambertMaterial({ color: 0x5b8fc4, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(px, world.groundHeight(spot.x + px, spot.z + pz) - gy + 0.05, pz);
+        m.userData = { x: px, z: pz };
+        group.add(m);
+        ev.puddles.push(m);
+      }
+      const N = 500;
+      const pos = new Float32Array(N * 3);
+      const r = rng(ev.seed + 11);
+      for (let i = 0; i < N; i++) {
+        const a = r() * Math.PI * 2;
+        const d = Math.sqrt(r()) * 16;
+        pos[i * 3] = Math.cos(a) * d;
+        pos[i * 3 + 1] = r() * 14;
+        pos[i * 3 + 2] = Math.sin(a) * d;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      ev.rain = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xbfd9f2, size: 0.09, transparent: true, opacity: 0.75, depthWrite: false }));
+      group.add(ev.rain);
+    } else if (ev.kind === 'krijesnice') {
+      ev.flies = [];
+      const geo = new THREE.SphereGeometry(0.11, 8, 6);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + (ev.seed % 50) / 9;
+        const fx = Math.cos(a) * (1.3 + (i % 2) * 0.6);
+        const fz = Math.sin(a) * (1.3 + (i % 2) * 0.6);
+        const f = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xe4ff8a }));
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8ff7a, transparent: true, opacity: 0.3, depthWrite: false }));
+        f.add(halo);
+        f.userData = { x: fx, z: fz, ph: i * 1.3, wl: null, wr: null };
+        f.position.set(fx, world.groundHeight(spot.x + fx, spot.z + fz) - gy + 0.8, fz);
+        group.add(f);
+        ev.flies.push(f);
+      }
     }
     if (done) group.visible = ev.kind === 'torbar';
   }
@@ -663,6 +714,42 @@ export class Divljina {
         }
       }
       if (left === 0) this.complete(ev, 'Svi baloni su vraćeni na rođendan. Djeca ti pjevaju!');
+    } else if (ev.kind === 'pljusak' && ev.rain) {
+      const a = ev.rain.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        let y = a.getY(i) - dt * 12;
+        if (y < 0) y += 14;
+        a.setY(i, y);
+      }
+      a.needsUpdate = true;
+      if (!done) {
+        let left = 0;
+        for (const p of ev.puddles) {
+          if (p.userData.got) continue;
+          if (Math.hypot(g.pos.x - (ev.spot.x + p.userData.x), g.pos.z - (ev.spot.z + p.userData.z)) < 0.9) {
+            p.userData.got = true;
+            p.material.color.setHex(0x9fd0ff);
+            g.audio.tone?.(660, 0.08, 'sine', 0.1);
+            g.effects.burst(new THREE.Vector3(g.pos.x, g.pos.y + 0.2, g.pos.z), 0x9fd0ff, 14, 2);
+          } else left++;
+        }
+        if (left === 0) this.complete(ev, 'Pljus, pljus, pljus! Sav si mokar i presretan.');
+      }
+    } else if (ev.kind === 'krijesnice' && ev.flies && !done) {
+      let left = 0;
+      for (const f of ev.flies) {
+        if (!f.visible) continue;
+        const u = f.userData;
+        const fy = gy(ev.spot.x + u.x, ev.spot.z + u.z) - gy(ev.spot.x, ev.spot.z);
+        f.position.y = fy + 0.7 + Math.sin(t * 2 + u.ph) * 0.25;
+        f.children[0].material.opacity = 0.2 + Math.abs(Math.sin(t * 3 + u.ph)) * 0.3;
+        if (Math.hypot(g.pos.x - (ev.spot.x + u.x), g.pos.z - (ev.spot.z + u.z)) < 0.8) {
+          f.visible = false;
+          g.audio.pickup();
+          g.effects.burst(new THREE.Vector3(ev.spot.x + u.x, g.pos.y + 0.8, ev.spot.z + u.z), 0xd8ff7a, 10, 1.5);
+        } else left++;
+      }
+      if (left === 0) this.complete(ev, 'Krijesnice su ti zaplesale oko repa. Kakav prizor!');
     }
     // traka napretka i odbrojavanje osvježi svake sekunde
     if (now - this.trackerAt > 1000) {
@@ -771,6 +858,8 @@ export class Divljina {
     const left = fmtTime(ev.end - Date.now());
     let step = `${keyText(ev.def.how)} · ${d} m · još ${left}`;
     if (ev.kind === 'leptiri' && ev.hold > 0) step = `Stoj mirno… ${Math.min(3, ev.hold).toFixed(1)}/3 s`;
+    if (ev.kind === 'pljusak') step = `Lokve ${ev.puddles.filter((p) => p.userData.got).length}/3 · ${d} m · još ${left}`;
+    if (ev.kind === 'krijesnice') step = `Krijesnice ${ev.flies.filter((f) => !f.visible).length}/5 · ${d} m · još ${left}`;
     if (ev.kind === 'baloni') step = `Uhvaćeno ${ev.balloons.filter((b) => !b.visible).length}/3 · ${d} m · još ${left}`;
     if (ev.kind === 'srna' && ev.fled) step = 'Srna je pobjegla. Sljedeći put hodaj polako!';
     return { title: `🌟 ${ev.def.icon} ${ev.def.name}`, step, progress: Math.max(0, Math.min(1, (Date.now() - ev.start) / (ev.end - ev.start))) };
