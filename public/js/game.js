@@ -89,6 +89,13 @@ function stepNpcId(q, step) {
 }
 
 // Regija u kojoj se odvija korak — priča prelazi iz Broda u Poloj i Ramarin i natrag.
+// smjer svijeta riječima (−z je sjever, +x istok)
+const COMPASS = ['sjeverno', 'sjeveroistočno', 'istočno', 'jugoistočno', 'južno', 'jugozapadno', 'zapadno', 'sjeverozapadno'];
+export function compassWord(dx, dz) {
+  const a = Math.atan2(dx, -dz); // 0 = sjever, π/2 = istok
+  return COMPASS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+}
+
 export function stepRegion(q, step) {
   if (!step) return q.region || 'brod';
   if (step.region) return step.region;
@@ -473,6 +480,22 @@ export class Game {
     this.checkZone(true);
     this.bindEvents();
     this.ui.onTrackerSelect = (id) => this.selectQuest(id);
+    this.ui.onQuestDetail = (id) => this.openQuestDetail(id);
+    this.ui.onTrackerSort = () => this.updateTracker();
+    this.ui.onQuestDetailAction = (id, act) => {
+      if (act === 'follow') {
+        this.selectQuest(id);
+        this.refreshQuestDetail();
+      } else if (act === 'map') {
+        this.selectQuest(id, true);
+        this.ui.closeModal('questDetailModal');
+        this.openMap(true);
+      } else if (act === 'sniff') {
+        this.selectQuest(id, true);
+        this.ui.closeModal('questDetailModal');
+        this.doSniff?.();
+      }
+    };
     this.ui.onQuestSelect = (id) => {
       this.selectQuest(id);
       this.ui.renderQuests(this.progress);
@@ -1643,6 +1666,7 @@ export class Game {
     this.ensureSelectedQuest();
     const sel = this.progress.selectedQuest;
     const questItems = [];
+    this._trkPts = new Map();
     for (const q of ALL_QUESTS) {
       const st = this.progress.quests[q.id];
       if (!st || st.status !== 'active') continue;
@@ -1693,12 +1717,9 @@ export class Game {
         text = `${step.title}${this.playersInRegion() < 2 ? ' · zalaj kod svog zvona, Bundaš kod drugog' : ''}`;
       }
       const selected = q.id === sel;
-      if (selected) {
-        const t = this.questTarget(q);
-        if (t && t.region !== this.region) text += ` · u ${REGION_INFO[t.region]?.short || t.region}`;
-        else if (t) text += ` · ${Math.round(Math.hypot(t.x - this.pos.x, t.z - this.pos.z))} m`;
-      }
-      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, st.step) : '', progress, selected, story: !!q.story });
+      // udaljenost i smjer za svaki quest (ravna crta do cilja, bez obilaska puta: jeftino i stabilno)
+      const where = this.questWhere(q);
+      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, st.step) : '', progress, selected, story: !!q.story, ...where });
     }
     // glavna priča još nije počela: pokaži kamo ići
     const sn = this.storyNextGiver();
@@ -1708,12 +1729,125 @@ export class Game {
     }
     if (sn) {
       const gReg = sn.region;
-      const gdje = gReg !== this.region ? ` (${REGION_INFO[gReg]?.short})` : sn.giver ? ` · ${Math.round(Math.hypot(sn.giver.x - this.pos.x, sn.giver.z - this.pos.z))} m` : '';
-      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.giver?.name || ''} ima novo poglavlje: „${sn.quest.title}”${gdje}`, progress: 0, selected: !questItems.some((qi) => qi.selected), story: true });
+      const where = gReg !== this.region ? { far: REGION_INFO[gReg]?.short || gReg } : sn.giver ? this.whereTo(sn.giver.x, sn.giver.z) : {};
+      if (gReg === this.region && sn.giver) this._trkPts.set('_story', { x: sn.giver.x, z: sn.giver.z });
+      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.giver?.name || ''} ima novo poglavlje: „${sn.quest.title}”`, progress: 0, selected: !questItems.some((qi) => qi.selected), story: true, ...where });
     }
-    questItems.sort((a, b) => (b.selected ? 1 : 0) - (a.selected ? 1 : 0));
-    const others = this.activeQuests().length - questItems.length;
-    this.ui.setTracker([...items, ...questItems].slice(0, 4), others > 0 ? `+${others} u drugim krajevima · Q` : '');
+    // kao u velikim RPG-ovima: najbliži quest gore, questovi u drugim krajevima na dnu
+    const sortMode = this.ui.trackerSort?.() || 'dist';
+    const key = (it) => (it.dist != null ? it.dist : it.far ? 1e7 : 1e6);
+    questItems.sort((a, b) => (sortMode === 'sel' ? (b.selected ? 1 : 0) - (a.selected ? 1 : 0) : 0) || key(a) - key(b));
+    const MAX = 6;
+    const shown = [...items, ...questItems].slice(0, Math.max(MAX, items.length + 1));
+    // praćeni quest se uvijek vidi, i kad je daleko ili u drugom kraju
+    const selIt = questItems.find((it) => it.selected);
+    if (selIt && !shown.includes(selIt)) shown[shown.length - 1] = selIt;
+    const shownIds = new Set(shown.map((it) => it.id).filter(Boolean));
+    const hiddenHere = questItems.filter((it) => it.id && !shownIds.has(it.id)).length;
+    const others = this.activeQuests().filter((q) => !questItems.some((it) => it.id === q.id)).length;
+    const foot = [hiddenHere > 0 ? `+${hiddenHere} dalje` : '', others > 0 ? `+${others} u drugim krajevima` : ''].filter(Boolean).join(' · ');
+    this.ui.setTracker(shown, foot ? `${foot} · Q` : '');
+    if (this.ui.questDetailId) this.refreshQuestDetail();
+  }
+
+  // strelice u trackeru prate okretanje kamere (cilj se računa svakih 0,6 s, smjer češće)
+  updateTrackerArrows() {
+    const pts = this._trkPts;
+    if (!pts?.size) return;
+    const fresh = new Map();
+    for (const [id, p] of pts) fresh.set(id, this.whereTo(p.x, p.z));
+    this.ui.setTrackerArrows(fresh);
+  }
+
+  // udaljenost (m) i smjer strelice u odnosu na kameru (stupnjevi, 0 = ravno naprijed, + = desno)
+  whereTo(x, z) {
+    const dx = x - this.pos.x;
+    const dz = z - this.pos.z;
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    const fwd = -dx * sy - dz * cy;
+    const right = dx * cy - dz * sy;
+    return { dist: Math.round(Math.hypot(dx, dz)), ang: Math.round((Math.atan2(right, fwd) * 180) / Math.PI) };
+  }
+
+  questWhere(q) {
+    const t = this.questTarget(q, false);
+    if (!t) return {};
+    if (t.region !== this.region) return { far: REGION_INFO[t.region]?.short || t.region };
+    this._trkPts?.set(q.id, { x: t.x, z: t.z });
+    return this.whereTo(t.x, t.z);
+  }
+
+  // ------------------------------------------------------------ detalji questa (klik u trackeru)
+  questDetailInfo(id) {
+    const q = QUEST_BY_ID[id];
+    if (!q) return null;
+    const st = this.progress.quests[id];
+    const active = st?.status === 'active';
+    const step = active ? q.steps[st.step] : null;
+    const giver = NPC_BY_ID[q.giver];
+    const giverRegion = giver?.region || q.region || 'brod';
+    const zoneIn = (region, x, z) => {
+      const w = region === this.region ? this.world : this.worlds?.[region];
+      try { return w?.zoneAt?.(x, z)?.name || ''; } catch { return ''; }
+    };
+    const t = active ? this.questTarget(q, false) : null;
+    let loc = null;
+    if (t) {
+      const here = t.region === this.region;
+      const w = here ? this.whereTo(t.x, t.z) : null;
+      loc = {
+        label: t.label,
+        region: REGION_INFO[t.region]?.name || t.region,
+        regionIcon: REGION_INFO[t.region]?.icon || '',
+        zone: zoneIn(t.region, t.x, t.z),
+        here,
+        dist: w?.dist,
+        ang: w?.ang,
+        compass: here ? compassWord(t.x - this.pos.x, t.z - this.pos.z) : '',
+      };
+    }
+    const steps = q.steps.map((s, i) => ({
+      text: stepText(q, i, st),
+      done: !!st && (st.status === 'done' || i < st.step),
+      current: active && i === st.step,
+    }));
+    let progress = 0;
+    if (active && step) {
+      const arr = st.collected?.[st.step];
+      if (Array.isArray(arr) && step.count) progress = arr.filter(Boolean).length / step.count;
+      else if (step.type === 'talkMany') progress = (st.talked?.length || 0) / step.count;
+      else if (step.type === 'sports') progress = (st.sportsDone || []).length / step.count;
+      else if (step.type === 'riddle') progress = (st.riddleIndex || 0) / step.count;
+      else if (step.type === 'herd') progress = this.goatsInPen() / step.count;
+      else if (step.type === 'flock') progress = this.chickens.count() / step.count;
+    }
+    return {
+      id,
+      title: q.title,
+      story: q.story || 0,
+      status: st?.status || 'new',
+      text: st?.status === 'done' ? q.done : q.text,
+      giver: giver ? { name: giver.name, region: REGION_INFO[giverRegion]?.short || giverRegion, zone: zoneIn(giverRegion, giver.x, giver.z) } : null,
+      steps,
+      how: active ? stepHow(q, st.step) : '',
+      progress: Math.min(1, progress),
+      loc,
+      reward: q.reward,
+      selected: this.progress.selectedQuest === id,
+    };
+  }
+
+  openQuestDetail(id) {
+    const info = this.questDetailInfo(id);
+    if (!info) return;
+    this.audio.ui();
+    this.ui.showQuestDetail(info);
+  }
+
+  refreshQuestDetail() {
+    const info = this.questDetailInfo(this.ui.questDetailId);
+    if (info) this.ui.showQuestDetail(info, true);
   }
 
   // ------------------------------------------------------------ interakcija
@@ -3666,7 +3800,7 @@ export class Game {
   }
 
   // Sljedeći cilj odabranog questa: { x, z, label, region }.
-  questTarget(q) {
+  questTarget(q, route = true) {
     const st = this.progress.quests[q.id];
     if (!st || st.status !== 'active') return null;
     const step = q.steps[st.step];
@@ -3756,7 +3890,7 @@ export class Game {
         break;
     }
     if (!t) return null;
-    if (region === this.region && this.world.routeVia) {
+    if (route && region === this.region && this.world.routeVia) {
       const via = this.world.routeVia(this.pos, t);
       if (via) t = { ...t, ...via, finalX: t.x, finalZ: t.z };
     }
@@ -4595,6 +4729,7 @@ export class Game {
     if (this.time - this.lastMap > 0.12) {
       this.lastMap = this.time;
       this.drawMinimap();
+      this.updateTrackerArrows();
     }
   }
 
