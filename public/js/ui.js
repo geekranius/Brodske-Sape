@@ -305,7 +305,7 @@ export class UI {
         .map((it) => {
           const prog = it.progress ? `<div class="trackProgress"><i style="width:${Math.round(it.progress * 100)}%"></i></div>` : '';
           const attrs = it.id ? ` data-quest="${escapeHtml(it.id)}" title="Klikni da pratiš ovaj quest (F pokazuje trag)"` : '';
-          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}${it.story ? ' story' : ''}"${attrs}><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${prog}</div>`;
+          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}${it.story ? ' story' : ''}"${attrs}><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${it.how ? `<div class="trackHow">💡 ${escapeHtml(it.how)}</div>` : ''}${prog}</div>`;
         })
         .join('');
     }
@@ -336,7 +336,7 @@ export class UI {
 
   toast({ icon = '✨', title, text = '', kind = '', ms = 4800 }) {
     title = this.rod(title);
-    text = this.rod(text);
+    text = keyText(this.rod(text));
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.innerHTML = `<div class="toastIcon">${icon}</div><div><b>${escapeHtml(title)}</b>${text ? `<span>${escapeHtml(text)}</span>` : ''}</div>`;
@@ -384,7 +384,7 @@ export class UI {
 
   // ------------------------------------------------------------ dijalozi
   openDialogue({ npc, questTag = null, lines, options = [], onClose }) {
-    lines = (lines || []).map((l) => this.rod(l));
+    lines = (lines || []).map((l) => keyText(this.rod(l)));
     this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, optionsShown: false };
     const emoji = npc ? npc.emoji || '💬' : '🐾';
     this.el.dlgPortrait.textContent = emoji;
@@ -973,7 +973,8 @@ export class UI {
           .map((s, i) => {
             const complete = st && (st.status === 'done' || i < st.step);
             const active = st && st.status === 'active' && i === st.step;
-            return `<div class="${complete ? 'ok' : ''}">${escapeHtml(stepText(q, i, st))}${active ? ' ←' : ''}</div>`;
+            const how = active ? stepHow(q, i) : '';
+            return `<div class="${complete ? 'ok' : ''}${active ? ' now' : ''}">${escapeHtml(stepText(q, i, st))}${active ? ' ←' : ''}${how ? `<div class="qHow">💡 Kako: ${escapeHtml(how)}</div>` : ''}</div>`;
           })
           .join('')
         : '';
@@ -985,7 +986,7 @@ export class UI {
             <div class="qTitle">${q.story ? `<span class="qChapter">${q.story}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
             <div class="qTag ${st?.status === 'active' ? 'active' : st?.status === 'done' ? 'done' : ''}">${tag}</div>
           </div>
-          ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text)}</div>`}
+          ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(keyText(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text))}</div>`}
           ${steps ? `<div class="qSteps">${steps}</div>` : ''}
           ${cls === 'done' ? '' : `<div class="qReward">Nagrada: ${reward} · ${npc ? escapeHtml(npc.name) : '—'}</div>`}
           ${st?.status === 'active' ? (progress.selectedQuest === q.id ? '<div class="qFollow on">🧭 Pratiš ovaj quest · F pokazuje trag</div>' : `<button type="button" class="qFollow" data-follow="${q.id}">🧭 Prati ovaj quest</button>`) : ''}
@@ -1210,15 +1211,94 @@ export function meetsRequire(quest, progress) {
 export function stepText(quest, index, state) {
   const step = quest.steps[index];
   if (!step) return '';
+  const title = keyText(step.title);
   if (step.type === 'talkMany') {
     const n = state?.talked?.length || 0;
-    return `${step.title} (${n}/${step.count})`;
+    return `${title} (${n}/${step.count})`;
   }
   if (step.type === 'spots' || step.type === 'dig' || step.type === 'bark' || step.type === 'hiddenSpots' || step.type === 'trail') {
     const n = state?.collected?.[index]?.filter(Boolean).length || 0;
-    return `${step.title} (${n}/${step.count})`;
+    return `${title} (${n}/${step.count})`;
   }
-  return step.title;
+  return title;
+}
+
+// Tipke u tekstovima questova pišu se kao [E], [F], [B], [Shift], [Skok].
+// Na tipkovnici ostaju slova, a na mobitelu postaju imena gumba na ekranu.
+const KEY_NAMES = {
+  E: ['E', 'gumb E'],
+  F: ['F', 'gumb 👃 njuh'],
+  B: ['B', 'gumb 📣 laj'],
+  Shift: ['Shift', 'gumb 🏃 trk'],
+  Skok: ['razmaknica', 'gumb ⤒ skok'],
+};
+export function keyText(text) {
+  const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
+  return String(text || '').replace(/\[(E|F|B|Shift|Skok)\]/g, (_, k) => KEY_NAMES[k][touch ? 1 : 0]);
+}
+
+function npcName(id) {
+  return NPC_BY_ID[id]?.name || 'lik';
+}
+
+// „Kako?” — jedna jednostavna rečenica za djecu: što točno napraviti u ovom koraku.
+// Korak može imati svoj `how`, inače se uzme opis prema vrsti koraka.
+export function stepHow(quest, index) {
+  const step = quest?.steps?.[index];
+  if (!step) return '';
+  if (step.how) return keyText(step.how);
+  const giver = npcName(quest.giver);
+  let t = '';
+  switch (step.type) {
+    case 'talk':
+      t = `Idi do lika ${npcName(step.npc || quest.giver)} (ima ❓ iznad glave) i pritisni [E]. 🧭 strelica i [F] pokazuju put.`;
+      break;
+    case 'talkMany':
+      t = `Priđi svakom liku s ❓ iznad glave i pritisni [E]: ${step.targets.map(npcName).join(', ')}.`;
+      break;
+    case 'spots':
+      t = 'Idi do žutih svjetlećih krugova i kod svakoga pritisni [E]. [F] pokazuje put do najbližeg.';
+      break;
+    case 'dig':
+      t = 'Idi do smeđih krugova na tlu i pritisni [E] da kopaš.';
+      break;
+    case 'hiddenSpots':
+      t = 'Ovo se ne vidi okom! Pritisni [F] da njuškaš i pojavit će se plavi krugovi. Priđi im i pritisni [E].';
+      break;
+    case 'bark':
+      t = 'Priđi blizu i zalaj ([B]) da ih otjeraš.';
+      break;
+    case 'trail':
+      t = 'Hodaj po svjetlećim šapicama na tlu, jednu za drugom. [F] ih jače osvijetli.';
+      break;
+    case 'reach':
+      t = 'Samo dođi do označenog mjesta. 🧭 strelica na karti i [F] pokazuju put.';
+      break;
+    case 'riddle':
+      t = `Razgovaraj s likom ${giver} ([E]) i odaberi točan odgovor. Ako pogriješiš, smiješ probati opet.`;
+      break;
+    case 'memory':
+      t = `Razgovaraj s likom ${giver} ([E]). Zapamti kojim redom svjetiljke zasvijetle, pa ih ponovi istim redom.`;
+      break;
+    case 'sports':
+      t = `Razgovaraj s likom ${giver} ([E]) i odaberi igru. Odigraj ${step.count} različite igre.`;
+      break;
+    case 'herd':
+      t = 'Koze bježe od psa. Obiđi kozu pa hodaj prema njoj tako da je guraš kroz otvorena vrata u tor.';
+      break;
+    case 'flock':
+      t = 'Kokoši bježe od psa. Obiđi kokoš pa hodaj prema njoj tako da je guraš kroz vrata u kokošinjac.';
+      break;
+    case 'ride':
+      t = 'Priđi konju i pritisni [E] da ga uzjašeš. Zatim projaši kroz sve svjetleće točke.';
+      break;
+    case 'convoy':
+      t = 'Trči odmah iza motora. Ako zaostaneš, bikeri te pričekaju.';
+      break;
+    default:
+      t = '';
+  }
+  return keyText(t);
 }
 
 function escapeHtml(s) {

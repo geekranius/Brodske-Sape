@@ -363,7 +363,7 @@ export const QUESTS = [
     id: 'buhtle', title: 'Buhtle za cijeli Brod', giver: 'stjepan',
     text: 'Stjepan ima tri vrećice toplih buhtli, a dostavljača boli glava. Raznosi ih po gradu.',
     steps: [
-      { type: 'talkMany', title: 'Dostavi buhtle', targets: ['ruza', 'jozo', 'luka'], count: 3 },
+      { type: 'talkMany', title: 'Odnesi buhtle susjedima', targets: ['ruza', 'jozo', 'luka'], count: 3 },
       { type: 'talk', title: 'Vrati se Stjepanu', npc: 'stjepan' },
     ],
     reward: { bones: 100, xp: 90 },
@@ -385,7 +385,7 @@ export const QUESTS = [
     id: 'rijeci', title: 'Lorine riječi', giver: 'lora',
     text: 'Papiga Lora skuplja riječi Brođana. Popričaj s četvero ljudi i donesi joj njihove riječi.',
     steps: [
-      { type: 'talkMany', title: 'Sakupi riječi', targets: ['marko', 'ruza', 'luka', 'jozo'], count: 4 },
+      { type: 'talkMany', title: 'Pitaj ljude za njihovu riječ', targets: ['marko', 'ruza', 'luka', 'jozo'], count: 4 },
       { type: 'talk', title: 'Donesi riječi Lori', npc: 'lora' },
     ],
     reward: { bones: 90, xp: 85 },
@@ -395,7 +395,7 @@ export const QUESTS = [
     id: 'mreza', title: 'Jožina mreža', giver: 'jozo',
     text: 'Ribaru Jozi se mreža zamrsila na tri mjesta duž rive. Razveži čvorove.',
     steps: [
-      { type: 'spots', title: 'Razveži čvorove', spots: [
+      { type: 'spots', title: 'Razveži čvorove na mreži uz rivu', spots: [
         { x: 18, z: 78.5, label: 'čvor' }, { x: 45, z: 79, label: 'čvor' }, { x: 5, z: 72, label: 'čvor' },
       ], count: 3 },
       { type: 'talk', title: 'Javi Jozi', npc: 'jozo' },
@@ -445,7 +445,7 @@ export const QUESTS = [
     id: 'sjenke', title: 'Sjene u parku', giver: 'luka',
     text: 'Djed Luka tvrdi da se po parku noću šuljaju tri sjene. Zalaj na njih i otjeraj ih.',
     steps: [
-      { type: 'bark', title: 'Otjeraj sjene lavežom', targets: [
+      { type: 'bark', title: 'Otjeraj sjene lavežom', how: 'Sjene su tamni likovi s ljubičastim sjajem u parku. Priđi im blizu i zalaj ([B]).', targets: [
         { x: -38, z: 44 }, { x: -22, z: 58 }, { x: -34, z: 62 },
       ], count: 3 },
       { type: 'talk', title: 'Javi djedu Luki', npc: 'luka' },
@@ -458,9 +458,9 @@ export const QUESTS = [
     text: 'Djed Luka zna staru brodsku priču: brod pristaje samo kad ga dva psa zajedno pozovu s mosta. Trebaju ti prijatelj i tri zajednička izazova.',
     require: { quests: 9 }, requirePlayers: 2, finale: true, coop: true,
     steps: [
-      { type: 'coopPlates', title: 'Stanite na dvije daske mosta (3 s)', plates: [{ x: 66, z: 96 }, { x: 74, z: 96 }], hold: 3 },
-      { type: 'coopBark', title: 'Zalajte zajedno kod dva zvona', bells: [{ x: 66, z: 104 }, { x: 74, z: 104 }], window: 5 },
-      { type: 'coopCenter', title: 'Stanite zajedno na sredinu mosta (4 s)', x: 70, z: 110, r: 5.5, hold: 4 },
+      { type: 'coopPlates', title: 'Stanite na dvije daske mosta (3 s)', how: 'Ti stani na jednu dasku, a prijatelj (ili djedov pas Bundaš) na drugu. Ostanite stajati 3 sekunde.', plates: [{ x: 66, z: 96 }, { x: 74, z: 96 }], hold: 3 },
+      { type: 'coopBark', title: 'Zalajte zajedno kod dva zvona', how: 'Stani kod jednog zvona i zalaj ([B]). Prijatelj (ili Bundaš) mora zalajati kod drugog zvona u isto vrijeme.', bells: [{ x: 66, z: 104 }, { x: 74, z: 104 }], window: 5 },
+      { type: 'coopCenter', title: 'Stanite zajedno na sredinu mosta (4 s)', how: 'Oba psa stanu u svjetleći krug na sredini mosta i ostanu u njemu 4 sekunde.', x: 70, z: 110, r: 5.5, hold: 4 },
     ],
     reward: { bones: 600, xp: 500, skillPoint: 1 },
     done: 'Brod je pristao uz most. Put do Polja je otvoren!',
@@ -839,7 +839,7 @@ export const POLOJ_QUESTS = [
   },
   {
     id: 'kitica', region: 'poloj', title: 'Petrov zmaj', giver: 'petar',
-    text: 'Petrov zmaj se raspao po trstici. Dijelovi se vide samo kad njuškaš (F).',
+    text: 'Petrov zmaj se raspao po trstici. Dijelovi se vide samo kad njuškaš ([F]).',
     steps: [
       { type: 'hiddenSpots', title: 'Nađi dijelove zmaja', spots: [
         { x: -60, z: 4, label: 'dio zmaja' }, { x: -46, z: -2, label: 'dio zmaja' },
@@ -854,7 +854,7 @@ export const POLOJ_QUESTS = [
     id: 'splav', region: 'poloj', title: 'Rokin splav', giver: 'roko',
     text: 'Ribar Roko treba tri daske i dva užeta, a zatim pamćenje za svjetiljke.',
     steps: [
-      { type: 'spots', title: 'Skupi daske i užad', spots: [
+      { type: 'spots', title: 'Skupi 3 daske i 2 užeta', spots: [
         { x: 10, z: 50, label: 'daska' }, { x: 24, z: 44, label: 'daska' }, { x: -14, z: 46, label: 'daska' },
         { x: 6, z: 64, label: 'uže' }, { x: -16, z: 54, label: 'uže' },
       ], count: 5 },
@@ -866,9 +866,9 @@ export const POLOJ_QUESTS = [
   },
   {
     id: 'mocvarne_sjenke', region: 'poloj', title: 'Sjene oko tornja', giver: 'zoran',
-    text: 'Četiri močvarne sjene ne podnose lavež dometa 14+. Vježbaj Glas ili nabavi zvončiće.',
+    text: 'Četiri močvarne sjene skrivaju se oko tornja. Boje se samo jako glasnog laveža: nauči vještinu Glas (K) ili nosi Ogrlicu sa zvečkama.',
     steps: [
-      { type: 'bark', title: 'Otjeraj četiri sjene', minBark: 14, targets: [
+      { type: 'bark', title: 'Otjeraj četiri sjene', how: 'Priđi sjeni i zalaj ([B]). Ako ne bježi, lavež ti je pretih: nauči vještinu Glas (K) ili stavi Ogrlicu sa zvečkama.', minBark: 14, targets: [
         { x: 44, z: 20 }, { x: 58, z: 24 }, { x: 52, z: 40 }, { x: 40, z: 34 },
       ], count: 4 },
       { type: 'talk', title: 'Javi čuvaru Zoranu', npc: 'zoran' },
@@ -1050,7 +1050,7 @@ export const RAMARIN_QUESTS = [
     id: 'jahanje', region: 'ramarin', title: 'Jahanje u prirodi', giver: 'rea',
     text: 'Popni se na konja (E kod konja) i prođi pet jahačkih kontrolnih točaka.',
     steps: [
-      { type: 'ride', title: 'Projaši stazu', spots: [
+      { type: 'ride', title: 'Projaši kroz kontrolne točke', spots: [
         { x: -44, z: 30 }, { x: -4, z: 28 }, { x: 30, z: 12 }, { x: -20, z: -30 }, { x: -52, z: -4 },
       ], count: 5 },
       { type: 'talk', title: 'Vrati se Rei', npc: 'rea' },
@@ -1062,10 +1062,10 @@ export const RAMARIN_QUESTS = [
     id: 'pista', region: 'ramarin', title: 'Pista 08/26', giver: 'luka_pilot',
     text: 'Očisti tri prepreke s travnate piste i provjeri vjetrokaz prije leta.',
     steps: [
-      { type: 'spots', title: 'Očisti pistu', spots: [
+      { type: 'spots', title: 'Makni prepreke s piste', spots: [
         { x: 60, z: 56, label: 'prepreka' }, { x: 120, z: 46, label: 'prepreka' }, { x: 190, z: 32, label: 'prepreka' },
       ], count: 3 },
-      { type: 'reach', title: 'Provjeri vjetrokaz', x: 44, z: 52, r: 6 },
+      { type: 'reach', title: 'Provjeri vjetrokaz', how: 'Vjetrokaz je vreća na stupu uz pistu koja pokazuje vjetar. Samo dođi do njega.', x: 44, z: 52, r: 6 },
       { type: 'talk', title: 'Javi pilotu Luki', npc: 'luka_pilot' },
     ],
     reward: { bones: 320, xp: 280, treat: 'riblja', qty: 2 },
@@ -1144,7 +1144,7 @@ export const POLOJ_EXTRA_QUESTS = [
   },
   {
     id: 'kamen_mudraca', region: 'poloj', title: 'Kamen mudraca', giver: 'sova',
-    text: 'Tri kamena s runama skrivena su u vrbovoj šumi. Njuškaj (F) i pronađi ih.',
+    text: 'Tri kamena s runama skrivena su u vrbovoj šumi. Njuškaj ([F]) i pronađi ih.',
     require: { quest: 'sovine_zagonetke' },
     steps: [
       { type: 'hiddenSpots', title: 'Nađi tri kamena', spots: [
@@ -1157,7 +1157,7 @@ export const POLOJ_EXTRA_QUESTS = [
   },
   {
     id: 'stara_mreza', region: 'poloj', title: 'Stara mreža', giver: 'roko',
-    text: 'Roko je izgubio tri stara mreže u trstici uz vodu. Nađi ih.',
+    text: 'Roko je izgubio tri stare mreže u trstici uz vodu. Nađi ih.',
     require: { quest: 'splav' },
     steps: [
       { type: 'spots', title: 'Nađi mreže', spots: [
@@ -1313,7 +1313,7 @@ export const STORY_QUESTS = [
       'Njezina kućica još miriše na nju. Možeš li uhvatiti trag? Pritisni F i nos će ti pokazati šapice.',
     ],
     steps: [
-      { type: 'trail', title: 'Prati Mrvičin trag (F pojača njuh)', label: 'trag šapica', count: 17, points: [
+      { type: 'trail', title: 'Prati Mrvičine šapice na tlu', label: 'trag šapica', count: 17, points: [
         { x: 88, z: 46 }, { x: 82, z: 40 }, { x: 78, z: 32 }, { x: 75, z: 22 }, { x: 74, z: 12 }, { x: 73, z: 5 },
         { x: 66, z: 1 }, { x: 56, z: 2 }, { x: 46, z: 3 }, { x: 36, z: 4 }, { x: 27, z: 8 }, { x: 22, z: 18 },
         { x: 22, z: 28 }, { x: 25, z: 38 }, { x: 26.5, z: 47 }, { x: 26.5, z: 56 }, { x: 27, z: 62 },
@@ -1342,7 +1342,7 @@ export const STORY_QUESTS = [
       'I pitaj susjede. Baka Ruža sve vidi s klupe, poštar Marko sve zna, a Mica i Lora... pa, one sve čuju.',
     ],
     steps: [
-      { type: 'spots', title: 'Zalijepi plakate po Brodu', count: 4, spots: [
+      { type: 'spots', title: 'Zalijepi plakate po Brodu', how: 'Idi do žutih krugova po gradu i kod svakoga pritisni [E] da zalijepiš plakat.', count: 4, spots: [
         { x: -14, z: 3, label: 'plakat — Trg' }, { x: 36, z: 5, label: 'plakat — Korzo' },
         { x: -40, z: -24, label: 'plakat — Tvrđava' }, { x: 60, z: 70, label: 'plakat — most' },
       ] },
@@ -1385,7 +1385,7 @@ export const STORY_QUESTS = [
       { type: 'trail', title: 'Prati trag do Starog mlina', label: 'trag šapica', count: 6, points: [
         { x: -16, z: 10 }, { x: -18, z: 0 }, { x: -20, z: -10 }, { x: -20, z: -20 }, { x: -20, z: -29 }, { x: -20, z: -36 },
       ] },
-      { type: 'hiddenSpots', title: 'Njuškaj oko mlina (F)', count: 3, spots: [
+      { type: 'hiddenSpots', title: 'Pronjuškaj oko Starog mlina', count: 3, spots: [
         { x: -32, z: -46, label: 'crvena vrpca' }, { x: -8, z: -42, label: 'prazna zdjelica' }, { x: -30, z: -40, label: 'otisak šape' },
       ] },
       { type: 'talk', npc: 'sova', title: 'Pitaj Sovu što je vidjela noću', option: 'Ramarin? Idem!', lines: [
@@ -1606,9 +1606,9 @@ export const VINOGORJE_QUESTS = [
       'Ne treba ih ozlijediti — samo zalaj (B) da odlete. Četiri jata su.',
       'A ako nađeš grozdove koje su otkinuli, donesi mi ih.',
     ],
-    text: 'Čvorci jedu Stipino grožđe. Lavežom (B) otjeraj četiri jata i pokupi otkinute grozdove.',
+    text: 'Čvorci jedu Stipino grožđe. Lavežom ([B]) otjeraj četiri jata i pokupi otkinute grozdove.',
     steps: [
-      { type: 'bark', title: 'Otjeraj čvorke lavežom', visual: 'birds', label: 'jato čvoraka', targets: [
+      { type: 'bark', title: 'Otjeraj čvorke lavežom', how: 'Čvorci su jata ptica u vinogradu. Priđi im blizu i zalaj ([B]).', visual: 'birds', label: 'jato čvoraka', targets: [
         { x: 30, z: -22 }, { x: 62, z: -36 }, { x: 40, z: 16 }, { x: 72, z: 22 },
       ], count: 4 },
       { type: 'spots', title: 'Pokupi otkinute grozdove', spots: [
@@ -1699,12 +1699,12 @@ export const KATAKOMBE_QUESTS = [
     require: { quest: 'kljucevi', level: 4 },
     text: 'Siđi u katakombe ispod Tvrđave i otvori staru škrinju. Bez borbe: ploče, sanduci, njuh i plivanje. Lakše u paru.',
     steps: [
-      { type: 'flag', title: 'Siđi u katakombe (stube iza Ive)', flag: 'kat_usao', region: 'brod', x: -91.5, z: -49 },
-      { type: 'flag', title: 'Otvori vrata Dvorane ploča', flag: 'kat_d1', region: 'katakombe', x: 0, z: -3 },
-      { type: 'flag', title: 'Popni se na izbočinu', flag: 'kat_izbocina', region: 'katakombe', x: 0, z: -24 },
-      { type: 'flag', title: 'Složi urne mirisa po redu', flag: 'kat_d3', region: 'katakombe', x: 0, z: -42 },
-      { type: 'flag', title: 'Prijeđi podzemni kanal', flag: 'kat_kanal', region: 'katakombe', x: 0, z: -65 },
-      { type: 'flag', title: 'Otvori škrinju Tvrđave', flag: 'kat_skrinja', region: 'katakombe', x: 0, z: -88 },
+      { type: 'flag', title: 'Siđi u katakombe', how: 'Stube su iza arheologinje Ive kod Tvrđave. Stani kraj njih i pritisni [E].', flag: 'kat_usao', region: 'brod', x: -91.5, z: -49 },
+      { type: 'flag', title: 'Otvori vrata Dvorane ploča', how: 'Na podu su dvije ploče i obje moraju biti pritisnute. Stani na jednu, a na drugu gurni drveni sanduk (ili neka stane prijatelj).', flag: 'kat_d1', region: 'katakombe', x: 0, z: -3 },
+      { type: 'flag', title: 'Popni se na izbočinu', how: 'Izbočina je previsoka za običan skok. Dogurajte veliki sanduk do zida (treba Snaga 8 ili dva psa), pa skoči ([Skok]) na sanduk i gore.', flag: 'kat_izbocina', region: 'katakombe', x: 0, z: -24 },
+      { type: 'flag', title: 'Dotakni urne pravim redom', how: 'U dvorani pritisni [F]: iznad urni se pojave brojevi. Dotakni urne tim redom ([E]). Pomaže i natpis na kamenu.', flag: 'kat_d3', region: 'katakombe', x: 0, z: -42 },
+      { type: 'flag', title: 'Prijeđi podzemni kanal', how: 'Most se spusti dok nešto stoji na ploči. Gurni mali sanduk na ploču i pređi most. Na drugoj strani povuci polugu ([E]) da most ostane dolje.', flag: 'kat_kanal', region: 'katakombe', x: 0, z: -65 },
+      { type: 'flag', title: 'Otvori škrinju Tvrđave', how: 'Škrinja je u zadnjoj dvorani. Priđi joj i pritisni [E].', flag: 'kat_skrinja', region: 'katakombe', x: 0, z: -88 },
       { type: 'talk', title: 'Javi se Ivi', npc: 'iva_kat' },
     ],
     reward: { bones: 350, xp: 420, skillPoint: 1 },
@@ -1787,7 +1787,7 @@ export const CHALLENGE_QUESTS = [
     text: 'Istrči Rivu uz Savu kroz tri obruča brže od 7,8 sekundi.',
     intro: ['Sprint po Rivi: ▶ START je na zapadnom kraju šetnice uz Savu, 🏁 CILJ kod klupa u sredini. Strelice na tlu pokazuju put. Za broncu treba ispod 7,8 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
     steps: [
-      { type: 'flag', title: 'Istrči Sprint po Rivi ispod 7,8 s (🥉)', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
+      { type: 'flag', title: 'Istrči Rivu od ▶ START do 🏁 CILJ za manje od 7,8 s', how: 'Stani u zeleni krug ispod slavoluka ▶ START i pritisni [E]. Vrijeme kreće kad izađeš iz kruga. Trči ([Shift]) kroz 3 obruča do slavoluka 🏁 CILJ.', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
@@ -1799,7 +1799,7 @@ export const CHALLENGE_QUESTS = [
     text: 'Popni se na Toranj spretnosti i zazvoni brončanim zvonom.',
     intro: ['Toranj iza mene ima pet platformi. Na trećoj je brončano zvono.', 'Zadnji skok do njega je visok. Treba ti jači skok: Spretnost, čizme ili medenjak.'],
     steps: [
-      { type: 'flag', title: 'Zazvoni brončanim zvonom na tornju (🥉)', flag: 'iz_skok_bronca', region: 'brod', x: 65, z: 19.6 },
+      { type: 'flag', title: 'Popni se na toranj do brončanog zvona', how: 'Toranj ima 5 platformi. Skači ([Skok]) s jedne na drugu. Kad staneš na treću, zazvoni brončano zvono.', flag: 'iz_skok_bronca', region: 'brod', x: 65, z: 19.6 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
@@ -1811,7 +1811,7 @@ export const CHALLENGE_QUESTS = [
     text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 23 sekunde.',
     intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 23 sekunde. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
     steps: [
-      { type: 'flag', title: 'Savski maraton ispod 23 s (🥉): ▶ START → 3 bove → 🏁 CILJ', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
+      { type: 'flag', title: 'Otplivaj Savski maraton za manje od 23 s', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Plivaj do 3 bove redom (prate te strelice na vodi), pa se vrati na obalu u krug 🏁 CILJ.', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
@@ -1820,12 +1820,12 @@ export const CHALLENGE_QUESTS = [
   {
     id: 'trojac', region: 'brod', title: 'Brodski trojac', giver: 'ana', finale: true,
     require: { allQuests: ['izazov_trk', 'izazov_skok', 'izazov_plivanje'], level: 5 },
-    text: 'Osvoji srebro u sve tri discipline. Za to pas mora biti stvarno spreman.',
+    text: 'Osvoji srebrnu medalju 🥈 u sve tri utrke: Sprint po Rivi, Toranj spretnosti i Savski maraton. Za to pas mora biti jači: rasporedi bodove osobina (C) i nosi dobru opremu.',
     intro: ['Tri bronce? Sad pravi izazov: srebro u trčanju, skoku i plivanju.', 'To ne ide bez treninga. Rasporedi bodove osobina, nosi pravu opremu i uzmi poslasticu prije starta.'],
     steps: [
-      { type: 'flag', title: 'Srebro u Sprintu po Rivi (ispod 7,1 s)', flag: 'iz_trk_srebro', region: 'brod', x: -78, z: 74 },
-      { type: 'flag', title: 'Srebrno zvono na Tornju spretnosti', flag: 'iz_skok_srebro', region: 'brod', x: 65, z: 19.6 },
-      { type: 'flag', title: 'Srebro u Savskom maratonu (ispod 20 s)', flag: 'iz_plivanje_srebro', region: 'brod', x: 38, z: 79.3 },
+      { type: 'flag', title: 'Sprint po Rivi: stigni do CILJ-a za manje od 7,1 s 🥈', how: 'Stani u zeleni krug ▶ START na Rivi i pritisni [E]. Trči ([Shift]) kroz 3 obruča do 🏁 CILJ-a. Presporo? Digni Spretnost (C), obuj teniserke ili pojedi kolačić prije starta.', flag: 'iz_trk_srebro', region: 'brod', x: -78, z: 74 },
+      { type: 'flag', title: 'Toranj spretnosti: zazvoni srebrnim zvonom 🥈', how: 'Srebrno zvono je na četvrtoj platformi, iznad brončanog. Skači ([Skok]) gore. Ne dobaciš? Digni Spretnost (C), obuj planinarske čizme ili pojedi medenjak.', flag: 'iz_skok_srebro', region: 'brod', x: 65, z: 19.6 },
+      { type: 'flag', title: 'Savski maraton: vrati se u CILJ za manje od 20 s 🥈', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Oplivaj 3 bove pa natrag u 🏁 CILJ. Presporo? Digni Izdržljivost (C) ili nađi savsku školjku.', flag: 'iz_plivanje_srebro', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 400, xp: 500, skillPoint: 1, item: 'collar_trojac' },
@@ -1891,11 +1891,11 @@ export const LABIRINT_QUESTS = [
     require: { level: 6, anyFlag: ['visitedRamarin'] },
     text: 'Ratarica Kata je posadila labirint od kukuruza koji se mijenja svaki dan. U sredini je zlatni klip. Bez borbe: njuh, vidikovac, bala sijena i strašila koja pjevaju.',
     steps: [
-      { type: 'flag', title: 'Uđi u labirint (vrata kod Kate)', flag: 'lab_usao', region: 'ramarin', x: -78.5, z: -6 },
-      { type: 'flag', title: 'Pronađi put kroz kukuruz (F ili vidikovac)', flag: 'lab_kroz', region: 'labirint', x: 0, z: -5 },
-      { type: 'flag', title: 'Otvori vrata Gumna (dvije ploče)', flag: 'lab_g1', region: 'labirint', x: 0, z: -11 },
-      { type: 'flag', title: 'Ponovi pjesmu strašila (zvono, pa B)', flag: 'lab_g2', region: 'labirint', x: 0, z: -26 },
-      { type: 'flag', title: 'Uzmi zlatni klip', flag: 'lab_klip', region: 'labirint', x: 0, z: -46 },
+      { type: 'flag', title: 'Uđi u kukuruzni labirint', how: 'Vrata su kod ratarice Kate na zapadu ranča. Stani ispred njih i pritisni [E].', flag: 'lab_usao', region: 'ramarin', x: -78.5, z: -6 },
+      { type: 'flag', title: 'Pronađi put kroz kukuruz', how: 'Pritisni [F]: zlatne iskrice pokažu dio puta. Ili se popni na vidikovac (rampa desno od ulaza) i pogledaj labirint odozgo.', flag: 'lab_kroz', region: 'labirint', x: 0, z: -5 },
+      { type: 'flag', title: 'Otvori vrata Gumna', how: 'Dvije drvene ploče moraju biti pritisnute u isto vrijeme. Stani na jednu, a na drugu gurni balu sijena (ili neka stane prijatelj).', flag: 'lab_g1', region: 'labirint', x: 0, z: -11 },
+      { type: 'flag', title: 'Ponovi pjesmu strašila', how: 'Pozvoni zvonom ([E]) i zapamti kojim redom strašila zasvijetle. Zatim istim redom stani kod svakog strašila i zalaj ([B]).', flag: 'lab_g2', region: 'labirint', x: 0, z: -26 },
+      { type: 'flag', title: 'Uzmi zlatni klip', how: 'Klip je na postolju ispred vjetrenjače. Priđi i pritisni [E].', flag: 'lab_klip', region: 'labirint', x: 0, z: -46 },
       { type: 'talk', title: 'Javi se Kati na ulazu', npc: 'kata_lab' },
     ],
     reward: { bones: 300, xp: 380, skillPoint: 1 },
