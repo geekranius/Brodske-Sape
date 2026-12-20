@@ -4096,6 +4096,23 @@ export class Game {
     return { quest, giver, region, zone };
   }
 
+  // najbliži korak aktivnog questa u regiji u kojoj je pas (za njuh kad je praćeni quest drugdje)
+  localQuestTarget() {
+    let best = null;
+    let bestD = Infinity;
+    for (const q of ALL_QUESTS) {
+      if (this.progress.quests[q.id]?.status !== 'active') continue;
+      const t = this.questTarget(q);
+      if (!t || t.region !== this.region) continue;
+      const d = Math.hypot(t.x - this.pos.x, t.z - this.pos.z);
+      if (d < bestD) {
+        bestD = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
   doSniff() {
     if (!this.started || this.ui.dialogueOpen || this.ui.chatOpen) return;
     this.audio.ensure();
@@ -4111,15 +4128,17 @@ export class Game {
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
 
-    // 1) odabrani quest ima prednost
-    const qt = this.selectedTarget();
+    // 1) odabrani quest ima prednost, ali samo ako je u ovoj regiji. Ako je drugdje, njuška
+    //    vodi do questa koji se može riješiti ovdje, pa tek onda kaže kamo otputovati.
+    const tKey = this.isTouch() ? '🗺️' : 'T';
+    let qt = this.selectedTarget();
+    let away = null;
+    if (qt && qt.region !== this.region) {
+      away = qt;
+      qt = this.localQuestTarget();
+    }
+    const awayNote = away ? ` Praćeni quest „${away.questTitle}” je u ${REGION_INFO[away.region]?.loc || away.region}.` : '';
     if (qt) {
-      if (qt.region !== this.region) {
-        const ri = REGION_INFO[qt.region];
-        this.sniff = null;
-        this.ui.toast({ icon: '🧭', title: `Trag vodi u ${ri?.short || qt.region}`, text: `${qt.questTitle}: ${qt.label}. Otvori kartu (T) i otputuj tamo.` });
-        return;
-      }
       const d = Math.hypot(qt.x - this.pos.x, qt.z - this.pos.z);
       this.sniff = { x: qt.x, z: qt.z, fx: qt.finalX ?? qt.x, fz: qt.finalZ ?? qt.z, until: this.time + sniffTime, label: qt.label, quest: qt.questTitle };
       this.audio.tone(880, 0.1, 'sine', 0.1);
@@ -4129,7 +4148,30 @@ export class Game {
         this.ui.toast({ icon: '🏁', title: `Ovdje je START · ${qt.questTitle}`, text: `${hint}${extra}`, ms: 7000 });
         return;
       }
-      this.ui.toast({ icon: '🐽', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m${extra}` });
+      this.ui.toast({ icon: '🐽', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m.${awayNote}${extra}`, ms: away ? 7000 : 4800 });
+      return;
+    }
+    // ovdje nema ništa za odabrani quest: prvo lik koji ovdje ima novi zadatak, inače kamo otputovati
+    if (away) {
+      let giver = null;
+      let gd = Infinity;
+      for (const e of this.npcs) {
+        if (e.region !== this.region || !e.mesh.visible || !['!', '★', '!s'].includes(e.markerKind)) continue;
+        const d = Math.hypot(e.npc.x - this.pos.x, e.npc.z - this.pos.z);
+        if (d < gd) {
+          gd = d;
+          giver = e.npc;
+        }
+      }
+      if (giver) {
+        this.sniff = { x: giver.x, z: giver.z, fx: giver.x, fz: giver.z, until: this.time + sniffTime, label: giver.name };
+        this.sniffRouteAt = 0;
+        this.audio.tone(880, 0.1, 'sine', 0.1);
+        this.ui.toast({ icon: '🐽', title: `Trag: ${giver.name} ima zadatak`, text: `${Math.round(gd)} m odavde.${awayNote}${extra}`, ms: 7000 });
+        return;
+      }
+      this.sniff = null;
+      this.ui.toast({ icon: '🧭', title: `Trag vodi u ${REGION_INFO[away.region]?.short || away.region}`, text: `${away.questTitle}: ${away.label}. Ovdje nemaš drugih zadataka. Otvori kartu (${tKey}) i otputuj tamo.${extra}`, ms: 7000 });
       return;
     }
 

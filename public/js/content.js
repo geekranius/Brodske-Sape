@@ -1264,12 +1264,12 @@ export const FAST_TRAVEL = [
 ];
 
 export const REGION_INFO = {
-  brod: { name: 'Slavonski Brod', short: 'Brod', icon: '🏙️', lockHint: '' },
-  poloj: { name: 'Poloj', short: 'Poloj', icon: '⛵', lockHint: 'Dovrši „Brod dolazi” kod djeda Luke i ukrcaj se kod kapetana Šime.' },
-  ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
-  vinogorje: { name: 'Brodsko vinogorje', short: 'Vinogorje', icon: '🍇', lockHint: 'Traktorist Đuro na sjevernoj ulici u Brodu vozi gore.' },
-  katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
-  labirint: { name: 'Kukuruzni labirint', short: 'Labirint', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
+  brod: { name: 'Slavonski Brod', short: 'Brod', loc: 'Brodu', icon: '🏙️', lockHint: '' },
+  poloj: { name: 'Poloj', short: 'Poloj', loc: 'Poloju', icon: '⛵', lockHint: 'Dovrši „Brod dolazi” kod djeda Luke i ukrcaj se kod kapetana Šime.' },
+  ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', loc: 'Ramarinu', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
+  vinogorje: { name: 'Brodsko vinogorje', short: 'Vinogorje', loc: 'Vinogorju', icon: '🍇', lockHint: 'Traktorist Đuro na sjevernoj ulici u Brodu vozi gore.' },
+  katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', loc: 'Katakombama', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
+  labirint: { name: 'Kukuruzni labirint', short: 'Labirint', loc: 'Labirintu', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
 };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
