@@ -8,9 +8,9 @@
 //  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
-import { AI_UPIT, cistiMojPas, procitajAi, spojiAi } from '../../public/js/mojpas.js';
+import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 
-const VERZIJA = '1.8.0';
+const VERZIJA = '1.9.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -134,7 +134,7 @@ export default {
       if (p === '/zajednica-potvrda') return await zajednicaPotvrda(req, env, url);
       if (p === '/zajednica-odjava') return await zajednicaOdjava(req, env, url);
       if (p === '/api/admin/racun/lozinka' && req.method === 'POST') return await adminLozinka(req, env);
-      if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p.startsWith('/api/progress/')) return await most(req, env, url);
+      if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p === '/api/xp' || p.startsWith('/api/progress/')) return await most(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
 
       return env.ASSETS.fetch(req);
@@ -740,6 +740,86 @@ function nagradaZa(body) {
   return null;
 }
 
+// ---- pas i XP iz aplikacije
+// Pri povezivanju aplikacija pošalje ime, spol, pasminu i avatar psa te ukupni XP psa u aplikaciji.
+// Prvi put se postojeći XP jednom pretvori u XP i kosti u igri (s gornjom granicom), poslije
+// svaki novi XP iz aplikacije stiže kao nagrada uz isto dnevno ograničenje kao šetnje i treninzi.
+const APP_XP_KOSTI = 0.5; // 1 XP iz aplikacije = 1 XP i pola kosti u igri
+const APP_UVOZ_XP = 3000;
+const APP_UVOZ_KOSTI = 1500;
+const APP_LOOK_KLJUCEVI = ['build', 'head', 'muzzle', 'ears', 'tail', 'coat', 'pattern', 'c1', 'c2', 'c3', 'c4', 'eye', 'nose'];
+
+function cistiPasAplikacije(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+  const look = {};
+  const l = raw.look && typeof raw.look === 'object' ? raw.look : {};
+  for (const k of APP_LOOK_KLJUCEVI) {
+    const v = l[k];
+    if (typeof v === 'number' && Number.isFinite(v)) look[k] = Math.round(v * 1000) / 1000;
+    else if (typeof v === 'string' && /^[#a-z0-9+_-]{1,24}$/i.test(v)) look[k] = v;
+  }
+  const ime = txt(raw.ime, 16);
+  if (!ime) return null;
+  return { ime, spol: raw.spol === 'f' ? 'f' : 'm', pasmina: txt(raw.pasmina, 30), velicina: ['xs', 's', 'm', 'l', 'xl'].includes(raw.velicina) ? raw.velicina : '', look };
+}
+
+// XP iz aplikacije → nagrada u igri (red = svjež redak most_veze)
+async function xpIzAplikacije(env, red, ukupno) {
+  const total = Math.floor(Number(ukupno));
+  if (!Number.isFinite(total) || total < 0 || total > 10000000) return null;
+  let lista = [];
+  try {
+    lista = JSON.parse(red.nagrade || '[]');
+  } catch {}
+  const danas = new Date().toISOString().slice(0, 10);
+  let kosti = red.dan === danas ? red.dan_kosti || 0 : 0;
+  let xp = red.dan === danas ? red.dan_xp || 0 : 0;
+  let r = null;
+  if (red.app_xp == null) {
+    // prvi uvoz: sav dosadašnji trud iz aplikacije, jednom po vezi
+    if (total > 0) {
+      r = { id: 'uvoz-' + randomToken(8), kind: 'uvoz', xp: Math.min(total, APP_UVOZ_XP), bones: Math.min(Math.round(total * APP_XP_KOSTI), APP_UVOZ_KOSTI), appXp: total, text: `Uvoz iz Šapa po šapa: ${total} XP iz aplikacije` };
+    }
+  } else if (total > red.app_xp) {
+    const d = total - red.app_xp;
+    const dx = Math.max(0, Math.min(d, MOST_DNEVNO_XP - xp));
+    const dk = Math.max(0, Math.min(Math.round(d * APP_XP_KOSTI), MOST_DNEVNO_KOSTI - kosti));
+    if (dx || dk) r = { id: 'xp-' + randomToken(8), kind: 'xp', xp: dx, bones: dk, appXp: d, text: `Novi XP u Šapa po šapa: +${d}` };
+    xp += dx;
+    kosti += dk;
+  }
+  // XP u aplikaciji se ne smanjuje (pamti se najveći), pa brisanje i ponovni unos ne donose ništa
+  const novi = Math.max(total, red.app_xp || 0);
+  if (r) {
+    r.at = Date.now();
+    lista.push(r);
+  }
+  await env.DB.prepare('UPDATE most_veze SET app_xp = ?, nagrade = ?, dan = ?, dan_kosti = ?, dan_xp = ? WHERE id = ?')
+    .bind(novi, JSON.stringify(lista.slice(-50)), danas, kosti, xp, red.id)
+    .run();
+  return r;
+}
+
+// pas iz aplikacije: spremi ga uz vezu, a za „Moj pas” na računu napravi lika iz avatara aplikacije
+async function pasIzAplikacije(env, red, raw) {
+  const pas = cistiPasAplikacije(raw);
+  if (!pas) return false;
+  await env.DB.prepare('UPDATE most_veze SET app_pas = ? WHERE id = ?').bind(JSON.stringify(pas), red.id).run();
+  if (red.dog_id !== 'moj') return false;
+  const rp = await env.DB.prepare("SELECT racun, json_extract(data, '$.mojPas') AS iz FROM racun_psi WHERE most_veza = ?").bind(red.id).first();
+  if (!rp) return false;
+  let staro = null;
+  try {
+    staro = rp.iz ? cistiMojPas(JSON.parse(rp.iz)) : null;
+  } catch {}
+  const izgled = izgledIzAplikacije(pas, staro);
+  if (!izgled) return false;
+  const txt = JSON.stringify(izgled);
+  await env.DB.prepare("UPDATE racun_psi SET data = json_set(COALESCE(data, '{}'), '$.mojPas', json(?)) WHERE racun = ? AND dog_id = 'moj'").bind(txt, rp.racun).run();
+  return true;
+}
+
 // jednokratni kod (6 znamenki, 10 min) koji igrač upiše u aplikaciju
 async function izdajKod(env, vezaId) {
   await env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ? OR istice < ?').bind(vezaId, Date.now()).run();
@@ -837,7 +917,16 @@ async function most(req, env, url) {
       env.DB.prepare('DELETE FROM most_kodovi WHERE kod = ?').bind(code),
       env.DB.prepare('INSERT INTO most_tokeni (hash, veza, kreirano, koristeno, oznaka) VALUES (?, ?, ?, ?, ?)').bind(await sha256(token), red.id, Date.now(), Date.now(), String(b.label || 'Šapa po šapa').slice(0, 40)),
     ]);
-    return json({ token, dogId: red.dog_id, summary: sazetakVeze(red) });
+    // aplikacija može odmah poslati psa i njegov XP (nije obavezno, stare verzije to ne šalju)
+    let mojPas = false;
+    let imported = null;
+    try {
+      if (b.pas) mojPas = await pasIzAplikacije(env, red, b.pas);
+      if (b.xp != null) imported = await xpIzAplikacije(env, await env.DB.prepare('SELECT * FROM most_veze WHERE id = ?').bind(red.id).first(), b.xp);
+    } catch (e) {
+      console.error('most uvoz', e?.message || e);
+    }
+    return json({ token, dogId: red.dog_id, summary: sazetakVeze(red), imported, mojPas, rate: { xp: 1, bones: APP_XP_KOSTI, maxXp: APP_UVOZ_XP, maxBones: APP_UVOZ_KOSTI } });
   }
   if (p === '/api/link' && req.method === 'DELETE') {
     const v = await vezaTokena(req, env);
@@ -850,6 +939,14 @@ async function most(req, env, url) {
     const v = await vezaTokena(req, env);
     if (!v || v.dog_id !== prog[1]) return json({ error: 'Pas nije povezan s ovom aplikacijom.' }, 401);
     return json(sazetakVeze(v));
+  }
+  // aplikacija javlja ukupni XP psa; igra dobije razliku od prošlog puta
+  if (p === '/api/xp' && req.method === 'POST') {
+    const v = await vezaTokena(req, env);
+    if (!v) return json({ error: 'Nepoznat token.' }, 401);
+    if (await ograniceno(env, 'appxp:' + v.id, 20, 60 * 60 * 1000)) return json({ error: 'Previše zahtjeva.' }, 429);
+    const reward = await xpIzAplikacije(env, v, b.xp);
+    return json({ ok: true, reward });
   }
   if (p === '/api/reward' && req.method === 'POST') {
     const v = await vezaTokena(req, env);

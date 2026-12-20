@@ -154,10 +154,10 @@ function primijeniMojPas(iz, odaberi = false) {
   if (odaberi && iz) ui.selectedDog = 'moj';
   ui.renderDogs(takenList());
 }
-async function ucitajMojPasSRacuna() {
+async function ucitajMojPasSRacuna(odaberi = false) {
   if (!racun?.signedIn) return;
   const iz = await mojPanel.ucitaj();
-  if (iz && JSON.stringify(iz) !== JSON.stringify(DOG_BY_ID.moj.izgled || null)) primijeniMojPas(iz);
+  if (iz && JSON.stringify(iz) !== JSON.stringify(DOG_BY_ID.moj.izgled || null)) primijeniMojPas(iz, odaberi);
 }
 
 function refreshLobby() {
@@ -402,7 +402,7 @@ async function boot() {
   if (accounts) {
     racun = new Racun(racunBase);
     net.racun = racun;
-    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId });
+    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true) });
     racunPanel.init();
     mojPanel.racun = racun;
     // nakon prijave (ili odmah, ako je igrač već prijavljen) dohvati svog psa s računa

@@ -110,7 +110,8 @@ Radi na oba načina igranja:
 | Metoda i putanja | Opis |
 |---|---|
 | `GET /api/status` | ime igre, verzija, tko je online, treba li lozinka |
-| `POST /api/link` `{code}` | zamijeni kod iz igre za `{token, dogId, summary}` |
+| `POST /api/link` `{code, xp?, pas?}` | zamijeni kod iz igre za `{token, dogId, summary, imported, mojPas}`. `xp` = ukupni XP psa u aplikaciji: prvi put se jednom pretvori u XP i kosti u igri (1 XP = 1 XP + ½ kosti, najviše 3000 XP / 1500 kostiju). `pas` = `{ime, spol:"m"\|"f", pasmina, velicina, look}` (avatar iz aplikacije); za psa `moj` na računu igra od toga napravi „Moj pas” (ako je već napravljen iz fotografija, preuzme samo ime, spol i pasminu) |
+| `POST /api/xp` + token, `{xp}` | novi ukupni XP psa u aplikaciji; razlika od prošlog puta postaje XP i kosti u igri (isti dnevni limit kao šetnje) |
 | `GET /api/progress/:dogId` + `Authorization: Bearer <token>` | sažetak napretka (razina, XP, kosti, questovi, postignuća, skillovi, oprema, regije) |
 | `POST /api/reward` + token, `{id, kind:"walk", km, minutes}` / `{id, kind:"training", skill, reps}` / `{id, kind:"achievement", title}` | nagrada u igri; server sam računa iznos, `id` sprječava dupliće, dnevni limit 200 kostiju / 250 XP |
 | `DELETE /api/link` + token | prekini vezu |

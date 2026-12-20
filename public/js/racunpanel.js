@@ -39,8 +39,9 @@ function opisNapretka(dogId, row) {
 }
 
 export class RacunPanel {
-  constructor({ racun, ui, onChange, googleClientId }) {
+  constructor({ racun, ui, onChange, googleClientId, onMojPas }) {
     this.racun = racun;
+    this.onMojPas = onMojPas || (() => {});
     this.drive = new Drive(googleClientId);
     this.driveLast = 0;
     // kopija na Google Drive nakon spremanja na račun (samo dok je Google prijava aktivna, bez skočnih prozora)
@@ -172,7 +173,7 @@ export class RacunPanel {
   }
 
   pawHtml(k) {
-    const opts = DOGS.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+    const opts = DOGS.filter((d) => d.id !== 'moj').map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('') + '<option value="moj">📸 Moj pas (pas iz aplikacije)</option>';
     return `<div class="pawPromo">
       <h3>🐶 Imaš psa? Poveži igru sa Šapa po šapa</h3>
       <p class="tiny" style="color:inherit">Šapa po šapa je besplatna aplikacija za brigu o psu: šetnje, trening nagrađivanjem, zdravlje i podsjetnici (cijepljenja, tablete, kontrole). Kad je povežeš s igrom:</p>
@@ -184,8 +185,9 @@ export class RacunPanel {
       <ol>
         <li><a href="${PAW_URL}" target="_blank" rel="noopener">Otvori Šapa po šapa</a> i instaliraj je (na mobitelu: izbornik preglednika → „Dodaj na početni zaslon”).</li>
         <li>U aplikaciji napravi račun i dodaj svog psa.</li>
-        <li>Odaberi psa iz igre i klikni „Pokaži kod”, pa u aplikaciji otvori <b>Brodske šape → Poveži</b> i upiši kod.</li>
+        <li>Odaberi psa iz igre i klikni „Pokaži kod”, pa u aplikaciji otvori <b>Brodske šape → Poveži s igrom</b> i upiši kod.</li>
       </ol>
+      <p class="tiny" style="color:inherit">🐕 <b>Već imaš psa u aplikaciji?</b> Odaberi <b>📸 Moj pas</b>: igra preuzme njegovo ime, pasminu i izgled iz aplikacije. Dosadašnji XP iz aplikacije jednom se pretvori u <b>XP i kosti</b> u igri (1 XP = 1 XP i ½ 🦴, najviše 3000 XP i 1500 🦴), a poslije svaki novi XP iz aplikacije stiže u igru.</p>
       <div class="playRow"><select id="${k}PawPas">${opts}</select><button id="${k}PawKod" class="miniBtn" type="button">Pokaži kod</button></div>
       <div id="${k}PawOut"></div>
     </div>`;
@@ -204,11 +206,39 @@ export class RacunPanel {
         const r = await this.racun.linkCodeFor(sel.value);
         const mins = Math.max(1, Math.round((r.expires - Date.now()) / 60000));
         out.innerHTML = `<div class="pawCode">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
-          <p class="tiny" style="color:inherit">U aplikaciji: <b>Brodske šape → Poveži</b>. Adresa igre: <b>${esc(this.racun.base)}</b>. Kod vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>`;
+          <p class="tiny" style="color:inherit">U aplikaciji: <b>Brodske šape → Poveži s igrom</b>. Adresa igre: <b>${esc(this.racun.base)}</b>. Kod vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>
+          <p class="tiny" id="${k}PawStanje" style="color:inherit">⏳ Čekam da upišeš kod u aplikaciju…</p>`;
+        this.cekajVezu(k, sel.value, r.expires, r.linked);
       } catch (err) {
         out.innerHTML = `<span class="badText">${esc(err.message)}</span>`;
       }
     };
+  }
+
+  // dok je kod otvoren, provjerava je li ga aplikacija upisala (za „Moj pas” odmah preuzme psa iz aplikacije)
+  cekajVezu(k, dogId, istice, bio) {
+    clearTimeout(this.vezaTimer);
+    const kraj = Math.min(istice || 0, Date.now() + 10 * 60_000);
+    let prije = null;
+    const korak = async () => {
+      const el = $(k + 'PawStanje');
+      if (!el || Date.now() > kraj) return;
+      try {
+        const r = await this.racun.api('/api/racun/most', { dogId, radnja: 'sync' });
+        const n = Array.isArray(r.rewards) ? r.rewards.length : 0;
+        if (prije === null) prije = n;
+        if ((r.linked && !bio) || n > prije) {
+          const uvoz = (r.rewards || []).find((x) => x?.kind === 'uvoz');
+          el.innerHTML = `✅ <b>Povezano!</b>${dogId === 'moj' ? ' Tvoj pas iz aplikacije je stigao u igru (📸 Moj pas).' : ''}${uvoz ? ` Kad uđeš u igru čeka te <b>+${uvoz.xp} XP i +${uvoz.bones} 🦴</b> iz aplikacije.` : ''}`;
+          if (dogId === 'moj') this.onMojPas();
+          return;
+        }
+      } catch {
+        /* pokušaj ponovno */
+      }
+      this.vezaTimer = setTimeout(korak, 4000);
+    };
+    this.vezaTimer = setTimeout(korak, 3000);
   }
 
   zajednicaHtml() {

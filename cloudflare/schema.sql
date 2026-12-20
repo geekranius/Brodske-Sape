@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS most_veze (
   vidjeno TEXT NOT NULL DEFAULT '[]',   -- id-jevi aktivnosti (bez duplića)
   dan TEXT,
   dan_kosti INTEGER NOT NULL DEFAULT 0,
-  dan_xp INTEGER NOT NULL DEFAULT 0
+  dan_xp INTEGER NOT NULL DEFAULT 0,
+  app_xp INTEGER,                   -- zadnji ukupni XP psa u aplikaciji (NULL = još nije uvezen)
+  app_pas TEXT                      -- ime, spol, pasmina i izgled psa iz aplikacije (JSON)
 );
 CREATE TABLE IF NOT EXISTS most_tokeni (
   hash TEXT PRIMARY KEY,

@@ -3756,8 +3756,10 @@ export class Game {
       ids.push(r.id);
       if (this.progress.bridgeRewards.includes(r.id)) continue; // već primljeno
       this.progress.bridgeRewards.push(r.id);
-      const bones = Math.max(0, Math.min(100, Number(r.bones) || 0));
-      const xp = Math.max(0, Math.min(100, Number(r.xp) || 0));
+      // jednokratni uvoz XP-a iz aplikacije smije biti veći (granice računa server)
+      const cap = r.kind === 'uvoz' ? { bones: 1500, xp: 3000 } : r.kind === 'xp' ? { bones: 200, xp: 250 } : { bones: 100, xp: 100 };
+      const bones = Math.max(0, Math.min(cap.bones, Number(r.bones) || 0));
+      const xp = Math.max(0, Math.min(cap.xp, Number(r.xp) || 0));
       this.progress.bones = (this.progress.bones || 0) + bones;
       if (xp) this.addXp(xp);
       if (r.kind === 'walk' && r.km) this.progress.stats.realWalkKm = Math.round(((this.progress.stats.realWalkKm || 0) + Number(r.km)) * 10) / 10;

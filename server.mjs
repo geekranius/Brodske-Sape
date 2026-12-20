@@ -225,6 +225,36 @@ function rewardFor(body) {
   return null;
 }
 
+// XP iz aplikacije (isto kao na Workeru): prvi put jednom uvoz s granicom, poslije razlika uz dnevno ograničenje
+const APP_XP_KOSTI = 0.5;
+const APP_UVOZ_XP = 3000;
+const APP_UVOZ_KOSTI = 1500;
+function appXpReward(dogId, ukupno) {
+  const total = Math.floor(Number(ukupno));
+  if (!Number.isFinite(total) || total < 0 || total > 10000000) return null;
+  const b = rewardBucket(dogId);
+  let r = null;
+  if (b.appXp == null) {
+    if (total > 0) r = { id: 'uvoz-' + crypto.randomBytes(6).toString('base64url'), kind: 'uvoz', xp: Math.min(total, APP_UVOZ_XP), bones: Math.min(Math.round(total * APP_XP_KOSTI), APP_UVOZ_KOSTI), appXp: total, text: `Uvoz iz Šapa po šapa: ${total} XP iz aplikacije` };
+  } else if (total > b.appXp) {
+    const d = total - b.appXp;
+    const dx = Math.max(0, Math.min(d, REWARD_DAILY_XP - b.dayXp));
+    const dk = Math.max(0, Math.min(Math.round(d * APP_XP_KOSTI), REWARD_DAILY_BONES - b.dayBones));
+    b.dayXp += dx;
+    b.dayBones += dk;
+    if (dx || dk) r = { id: 'xp-' + crypto.randomBytes(6).toString('base64url'), kind: 'xp', xp: dx, bones: dk, appXp: d, text: `Novi XP u Šapa po šapa: +${d}` };
+  }
+  b.appXp = Math.max(total, b.appXp || 0);
+  if (r) {
+    r.at = Date.now();
+    b.pending.push(r);
+    if (b.pending.length > 50) b.pending = b.pending.slice(-50);
+  }
+  saveBridgeSoon();
+  if (r) deliverRewards(dogId);
+  return r;
+}
+
 function deliverRewards(dogId) {
   if (host.accounts) return; // s računima nagrade iz Šapa po šapa stižu preko računa igrača
   const b = bridge.rewards[dogId];
@@ -273,7 +303,8 @@ async function handleApi(req, res, url) {
       if (!c.closed && c.player?.dogId === entry.dogId) send(c, { t: 'linked' });
     }
     console.log(`[most] povezan pas ${entry.dogId}`);
-    return json(req, res, 200, { token, dogId: entry.dogId, summary: progressSummary(entry.dogId) });
+    const imported = body.xp != null ? appXpReward(entry.dogId, body.xp) : null;
+    return json(req, res, 200, { token, dogId: entry.dogId, summary: progressSummary(entry.dogId), imported, mojPas: false });
   }
   if (p === '/api/link' && req.method === 'DELETE') {
     const owner = tokenOwner(req);
@@ -288,6 +319,18 @@ async function handleApi(req, res, url) {
     const owner = tokenOwner(req);
     if (!owner || owner.dogId !== prog[1]) return json(req, res, 401, { error: 'Pas nije povezan s ovom aplikacijom.' });
     return json(req, res, 200, progressSummary(owner.dogId));
+  }
+  if (p === '/api/xp' && req.method === 'POST') {
+    if (rateLimited('xp:' + clientIp(req), 20, 60 * 60 * 1000)) return json(req, res, 429, { error: 'Previše zahtjeva.' });
+    const owner = tokenOwner(req);
+    if (!owner) return json(req, res, 401, { error: 'Nepoznat token.' });
+    let body;
+    try {
+      body = await readBody(req);
+    } catch {
+      return json(req, res, 400, { error: 'Neispravan zahtjev.' });
+    }
+    return json(req, res, 200, { ok: true, reward: appXpReward(owner.dogId, body.xp) });
   }
   if (p === '/api/reward' && req.method === 'POST') {
     if (rateLimited('reward:' + clientIp(req), 30, 60 * 1000)) return json(req, res, 429, { error: 'Previše zahtjeva.' });
