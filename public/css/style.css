@@ -164,9 +164,9 @@ button{font-family:inherit}
 .onlineDot{width:7px;height:7px;border-radius:50%; background:var(--good); box-shadow:0 0 8px var(--good); flex:0 0 auto}
 .onlineRow small{color:rgba(247,239,226,.45); font-size:10px; margin-left:auto}
 
-#minimapWrap{position:absolute; right:16px; bottom:16px; width:220px; text-align:center}
+#minimapWrap{position:absolute; right:16px; bottom:16px; width:var(--mm,220px); text-align:center}
 #minimap{
-  width:220px; height:220px; border-radius:18px; border:1px solid var(--line);
+  width:var(--mm,220px); height:var(--mm,220px); border-radius:18px; border:1px solid var(--line);
   background:rgba(16,20,18,.75); box-shadow:var(--shadow); backdrop-filter:blur(6px);
 }
 #zoneLabel{
@@ -446,8 +446,8 @@ button{font-family:inherit}
   .achList{grid-template-columns:1fr}
   .helpGrid{grid-template-columns:1fr 1fr}
   #chatWrap{width:min(360px,60vw)}
-  #minimapWrap{width:150px}
-  #minimap{width:150px; height:150px}
+  #minimapWrap{width:var(--mm,150px)}
+  #minimap{width:var(--mm,150px); height:var(--mm,150px)}
   #helpHint{display:none}
   .invLayout{grid-template-columns:1fr}
   .equipSlots{display:grid; grid-template-columns:repeat(3,1fr)}
@@ -686,10 +686,10 @@ button{font-family:inherit}
 .tMenu{position:absolute; top:calc(env(safe-area-inset-top) + 6px); right:calc(env(safe-area-inset-right) + 8px); display:flex; gap:5px; pointer-events:auto}
 .tMenu button{width:38px; height:38px; border-radius:11px; border:1px solid var(--line); background:rgba(24,20,16,.72); font-size:17px; color:var(--cream); padding:0}
 body.touchMode #helpHint{display:none}
-body.touchMode #minimapWrap{bottom:auto; top:54px; right:10px; width:112px}
+body.touchMode #minimapWrap{bottom:auto; top:54px; right:10px; width:var(--mm,112px)}
 body.touchMode #currency .coin:nth-child(2), body.touchMode #currency .coin:nth-child(3){display:none}
 body.touchMode #topbar{right:310px}
-body.touchMode #minimap{width:112px; height:112px}
+body.touchMode #minimap{width:var(--mm,112px); height:var(--mm,112px)}
 body.touchMode #zoneLabel{font-size:9.5px}
 body.touchMode #toasts{top:52px; right:auto; left:50%; transform:translateX(-50%); align-items:center}
 body.touchMode #toasts .toast:nth-child(n+3){display:none}
@@ -853,3 +853,68 @@ body.racuni #zajednicaOpen{display:none !important}
 .mojPasGdje{display:flex; flex-direction:column; gap:4px; margin:10px 0 0; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.03)}
 .mojPasGdje label{font-size:13px; cursor:pointer}
 .mojPasGdje input:disabled + b{opacity:.45}
+
+/* ---------------- v1.10: prilagodljivo sučelje (hud.js) ---------------- */
+#topbar, #questTracker, #chatWrap, #toasts, #buffBar, #helpHint, #chTimer, #interactPrompt, #resumeBanner{zoom:var(--hud-scale,1)}
+#touchUI .tMenu{zoom:var(--hud-scale,1)}
+#topbar, #questTracker, #minimapWrap, #chatWrap, #buffBar, #helpHint{opacity:var(--hud-op,1); transition:opacity .2s}
+body:not(.touchMode) #questTracker:hover, body:not(.touchMode) #minimapWrap:hover, body:not(.touchMode) #topbar:hover{opacity:1}
+.trackHead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px}
+.trkBtns{display:flex; gap:4px}
+.trkBtns button{pointer-events:auto; width:24px; height:22px; border-radius:7px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream); font-size:12px; line-height:1; cursor:pointer; padding:0}
+.trkBtns button:hover{background:rgba(255,255,255,.14)}
+body.hudTrkCollapsed #trackerBody, body.hudTrkCollapsed #trackerFoot{display:none}
+body.hudTrkCollapsed #questTracker{width:auto; min-width:150px; padding:8px 12px}
+body.hudTrkCollapsed .trackHead{margin-bottom:0; cursor:pointer}
+body.hudTrk-hidden #questTracker{display:none}
+body.hudTrk-compact #questTracker, body.hudTrk-auto #questTracker{width:min(250px,44vw)}
+body.hudNoMap #minimapWrap{display:none}
+body.hudMapSquare #minimap{border-radius:16px}
+body.hudChat-short #chatLog{max-height:64px}
+body.hudChat-short #chatLog .chatLine:nth-last-child(n+4){display:none}
+body.hudChat-hidden #chatLog{display:none}
+body.hudToastsCompact .toast{min-width:150px; max-width:240px; padding:6px 10px; gap:7px}
+body.hudToastsCompact .toast span{font-size:10.5px}
+body.hudToastsCompact .toastIcon{font-size:17px}
+body.hudToastsCompact #toasts .toast:nth-last-child(n+3){display:none}
+body.hudNoOnline #onlinePanel{display:none}
+body.hudNoCoins #currency .coin{display:none}
+body.hudNoHelp #helpHint{display:none}
+body.hudNoBuffs #buffBar{display:none}
+body.hudOff #topbar, body.hudOff #questTracker, body.hudOff #minimapWrap, body.hudOff #chatWrap, body.hudOff #buffBar, body.hudOff #helpHint{display:none}
+/* premještanje */
+#questTracker.hudMoved, #minimapWrap.hudMoved, #chatWrap.hudMoved{position:fixed}
+body.hudEdit #questTracker, body.hudEdit #minimapWrap, body.hudEdit #chatWrap, body.hudEdit #dogBadge{pointer-events:auto; cursor:grab; outline:2px dashed rgba(255,206,122,.85); outline-offset:3px; touch-action:none; opacity:1}
+body.hudEdit #chatWrap{min-height:60px; min-width:180px; background:rgba(12,10,8,.35); border-radius:12px}
+body.hudEdit .dragging{cursor:grabbing; outline-color:#8dff9a}
+body.hudEdit #questTracker::after, body.hudEdit #minimapWrap::after, body.hudEdit #chatWrap::after, body.hudEdit #dogBadge::after{
+  content:"✋ " attr(data-hud-name); position:absolute; left:6px; top:-24px; font-size:11px; font-weight:800; color:#241505;
+  background:var(--amber2); padding:2px 8px; border-radius:999px; white-space:nowrap; pointer-events:none}
+body.hudEdit #touchUI{display:none}
+#hudEditBar{position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 10px); transform:translateX(-50%); z-index:60; display:flex; gap:8px; align-items:center;
+  background:rgba(18,15,12,.94); border:1px solid rgba(242,165,65,.6); border-radius:14px; padding:8px 12px; box-shadow:var(--shadow); font-size:13px; flex-wrap:wrap; justify-content:center; max-width:94vw}
+#hudEditBar.hidden{display:none}
+/* postavke sučelja */
+.setGroup{margin-top:10px; font-size:12px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; color:var(--amber2)}
+.setGroup small{text-transform:none; letter-spacing:0; font-weight:600; color:rgba(247,239,226,.5)}
+.hudRange{display:flex; align-items:center; gap:8px; flex:none}
+.hudRange input{width:150px; accent-color:var(--amber2)}
+.hudRange output{font-size:12px; font-weight:800; min-width:52px; text-align:right; font-variant-numeric:tabular-nums}
+.hudRangeWrap{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.ghostBtn.small{padding:5px 10px; font-size:12px}
+.ghostBtn.on{border-color:var(--amber2); color:var(--amber2)}
+.hudChips{display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end}
+.hudChip{border:1px solid var(--line); background:rgba(255,255,255,.04); color:rgba(247,239,226,.6); border-radius:999px; padding:6px 10px; font-size:12px; font-weight:700; cursor:pointer}
+.hudChip.on{background:rgba(122,199,125,.18); border-color:rgba(122,199,125,.6); color:var(--cream)}
+/* povratak nakon pukle veze */
+#resumeBanner{position:absolute; left:50%; top:110px; transform:translateX(-50%); z-index:5; display:flex; gap:8px; align-items:center;
+  background:rgba(18,15,12,.92); border:1px solid rgba(111,195,255,.6); border-radius:12px; padding:8px 14px; font-size:13px; box-shadow:var(--shadow); white-space:nowrap; animation:resumePulse 1.6s ease-in-out infinite}
+#resumeBanner.hidden{display:none}
+@keyframes resumePulse{50%{border-color:rgba(111,195,255,.15)}}
+/* mobitel: manje i prozračnije po zadanom */
+body.touchMode #questTracker{padding:8px 10px; top:62px}
+body.touchMode .trackTitle{font-size:12px}
+body.touchMode #trackerBody{font-size:11px; max-height:34vh; overflow:auto}
+body.touchMode #dogBadge{min-width:0}
+body.touchMode #dogBadgeBreed{display:none}
+#touchUI .tBtns{zoom:max(.85, var(--hud-scale,1))}

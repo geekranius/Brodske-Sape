@@ -172,7 +172,8 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **H** | pomoć |
 | **M** | velika karta |
 | **U** | zvuk uključi / isključi |
-| **O** | postavke: grafika, cijeli zaslon, dodirne kontrole, osjetljivost, gamepad, instalacija |
+| **O** | postavke: grafika, cijeli zaslon, dodirne kontrole, osjetljivost, gamepad, instalacija, **sučelje (HUD)** |
+| **V** | sakrij ili vrati cijelo sučelje (na mobitelu 👁 gore desno) |
 | **Enter** | chat |
 | Kotačić | zoom |
 
@@ -189,7 +190,19 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 - **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
 - **Grafika** (visoka, srednja, niska) u postavkama: niska gasi sjene i travu za slabije uređaje.
 
-**Minimapa** je okrugla i okreće se s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. U velikoj karti možeš uključiti da je sjever uvijek gore.
+**Minimapa** se okreće s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. Na izazovima i mini-igrama minimapa crta stazu: ▶ start, brojevi bova ili obruča i 🏁 cilj.
+
+### Prilagodba sučelja (⚙️ → Sučelje)
+
+- **Veličina** i **prozirnost** svih ploča, brzi izbor *Zadano / Kompaktno / Minimalno*.
+- **Minimapa:** krug, kvadrat ili sakrivena; veličina (ili automatski), zoom, okretanje sa psom ili sjever gore.
+- **Tvoj put:** svi questovi, *Auto* (pokaže sve kad se nešto promijeni, pa se nakon 8 s skupi na praćeni quest), samo praćeni ili sakriven. Gumbi ▾ i ✕ na samoj kutiji je sklapaju i sakrivaju.
+- **Chat** cijeli, kratki (zadnje tri poruke) ili sakriven; male obavijesti; uključi ili isključi kosti i torbu, igrače online, pojačanja i tipke na dnu.
+- **Premjesti dijelove:** povuci Tvoj put, minimapu, chat ili psa kamo želiš. Sve se pamti u tom pregledniku. Na mobitelu je sučelje po zadanom manje.
+
+### Pukla veza i mobitel u pozadini
+
+Kad na mobitelu odeš u drugu aplikaciju ili signal nakratko nestane, tvoj pas ostaje u svijetu još **dvije minute**. Kad se vratiš, igra se sama ponovno spoji i nastaviš kao da nisi ni otišao/la, bez povratka u lobby. Zatvaranje kartice odmah oslobađa psa.
 
 ---
 

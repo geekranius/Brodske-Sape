@@ -2,6 +2,8 @@
 // za mobitel i tablet te instalacija igre iz preglednika (PWA).
 // Sve tipke idu kroz iste događaje kao tipkovnica, pa dijalozi i prozori rade jednako.
 
+import { HudSettings } from './hud.js';
+
 const LS_KEY = 'bs_settings';
 const isCoarse = () => window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -71,6 +73,7 @@ export class Platform {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
+    this.hud = new HudSettings(ui);
     this.buildTouchUI();
     this.buildHudButtons();
     this.bindLobbyButtons();
@@ -204,11 +207,13 @@ export class Platform {
     if (!cur) return;
     const wrap = document.createElement('div');
     wrap.className = 'hudBtns';
-    wrap.innerHTML = `<button type="button" class="hudBtn" data-fs title="Cijeli zaslon">⛶</button>
+    wrap.innerHTML = `<button type="button" class="hudBtn" data-hudoff title="Sakrij sučelje (V)">👁</button>
+      <button type="button" class="hudBtn" data-fs title="Cijeli zaslon">⛶</button>
       <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>`;
     cur.appendChild(wrap);
     wrap.querySelector('[data-fs]').addEventListener('click', () => this.toggleFullscreen());
     wrap.querySelector('[data-settings]').addEventListener('click', () => this.openSettings());
+    wrap.querySelector('[data-hudoff]').addEventListener('click', () => this.hud.toggleAll());
   }
 
   // ------------------------------------------------------------ postavke
@@ -243,7 +248,9 @@ export class Platform {
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
       ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod (do kraja = trk) · RT: trk</span><span>Desna palica: kamera</span></div>` : ''}
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
-      <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>`;
+      <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
+      ${this.hud.settingsHtml()}`;
+    this.hud.bindSettings(body, () => this.renderSettings(true));
     body.querySelectorAll('[data-set]').forEach((b) =>
       b.addEventListener('click', () => {
         const name = b.dataset.set;
@@ -297,6 +304,7 @@ export class Platform {
         <button type="button" data-code="KeyK" title="Vještine">🌟</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
+        <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>
         <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
       </div>`;
     document.body.appendChild(el);

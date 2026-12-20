@@ -1785,7 +1785,7 @@ export const CHALLENGE_QUESTS = [
     id: 'izazov_trk', region: 'brod', title: 'Sprint po Rivi', giver: 'ana',
     require: { level: 3 },
     text: 'Istrči Rivu uz Savu kroz tri obruča brže od 7,8 sekundi.',
-    intro: ['Sprint po Rivi: start je na zapadnom kraju šetnice uz Savu, cilj kod klupa u sredini. Za broncu treba ispod 7,8 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
+    intro: ['Sprint po Rivi: ▶ START je na zapadnom kraju šetnice uz Savu, 🏁 CILJ kod klupa u sredini. Strelice na tlu pokazuju put. Za broncu treba ispod 7,8 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
     steps: [
       { type: 'flag', title: 'Istrči Sprint po Rivi ispod 7,8 s (🥉)', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
@@ -1809,9 +1809,9 @@ export const CHALLENGE_QUESTS = [
     id: 'izazov_plivanje', region: 'brod', title: 'Savski maraton', giver: 'ana',
     require: { level: 3 },
     text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 23 sekunde.',
-    intro: ['Savski maraton kreće sa šetnice. Tri bove, pa natrag na obalu do cilja.', 'Za broncu treba ispod 23 sekunde. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
+    intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 23 sekunde. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
     steps: [
-      { type: 'flag', title: 'Preplivaj Savski maraton ispod 23 s (🥉)', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
+      { type: 'flag', title: 'Savski maraton ispod 23 s (🥉): ▶ START → 3 bove → 🏁 CILJ', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },

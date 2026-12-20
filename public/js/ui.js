@@ -126,11 +126,7 @@ export class UI {
       const btn = e.target.closest('[data-follow]');
       if (btn) this.onQuestSelect?.(btn.dataset.follow);
     });
-    this.el.mapToggleNorth?.addEventListener('click', () => {
-      this.northUp = !this.northUp;
-      localStorage.setItem('bs_northUp', this.northUp ? '1' : '0');
-      this.el.mapToggleNorth.textContent = this.northUp ? 'Minimapa: sjever gore' : 'Minimapa: okreće se sa psom';
-    });
+    this.el.mapToggleNorth?.addEventListener('click', () => this.setNorthUp(!this.northUp));
     if (this.el.mapToggleNorth) this.el.mapToggleNorth.textContent = this.northUp ? 'Minimapa: sjever gore' : 'Minimapa: okreće se sa psom';
     MODALS.map((id) => $(id)).filter(Boolean).forEach((m) => {      m.addEventListener('mousedown', (e) => {
         if (e.target === m) this.closeModal(m.id);
@@ -279,7 +275,28 @@ export class UI {
     }
   }
 
+  // ponovno nacrtaj tracker sa zadnjim podacima (npr. kad se promijeni postavka sučelja)
+  refreshTracker() {
+    if (this._trkArgs) {
+      this._trackerHtml = null;
+      this.setTracker(...this._trkArgs);
+    }
+  }
+
   setTracker(items, foot = '') {
+    this._trkArgs = [items, foot];
+    // potpis bez udaljenosti („· 118 m”): mijenja se samo kad se promijeni quest ili korak
+    const sig = (items || []).map((it) => `${it.id || ''}|${it.title}|${String(it.step || '').replace(/\s*·\s*\d+\s*m\b/g, '')}`).join('~');
+    if (sig !== this._trkSig) {
+      const first = this._trkSig === undefined;
+      this._trkSig = sig;
+      if (!first) this.hud?.trackerChanged();
+    }
+    if (this.hud) {
+      const v = this.hud.trackerItems(items);
+      items = v.items;
+      if (!v.foot) foot = '';
+    }
     let html;
     if (!items || items.length === 0) {
       html = `<div class="muted">Priđi nekom liku i pritisni <b>E</b> za razgovor. Likovi s <b>!</b> imaju zadatak.</div>`;
@@ -1031,9 +1048,19 @@ export class UI {
   }
 
   // ------------------------------------------------------------ minimapa
+  setNorthUp(on) {
+    this.northUp = !!on;
+    try {
+      localStorage.setItem('bs_northUp', this.northUp ? '1' : '0');
+    } catch {
+      /* privatni način */
+    }
+    if (this.el.mapToggleNorth) this.el.mapToggleNorth.textContent = this.northUp ? 'Minimapa: sjever gore' : 'Minimapa: okreće se sa psom';
+  }
+
   drawMinimap(opts) {
     const c = this.el.minimap;
-    drawMinimap(this.minimapCtx, c.width, c.height, { ...opts, northUp: this.northUp });
+    drawMinimap(this.minimapCtx, c.width, c.height, { ...opts, northUp: this.northUp, radius: this.hudMap?.radius || opts.radius, shape: this.hudMap?.shape });
   }
 
   // ------------------------------------------------------------ velika karta + brzo putovanje

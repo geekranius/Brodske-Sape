@@ -120,8 +120,9 @@ export class Net {
     if (this.link && this.connected) this.link.send(obj);
   }
 
-  join(name, dogId, password = '', ulaznica = '', moj = null) {
-    this.send({ t: 'join', name, dogId, password, ulaznica, ...(moj ? { moj } : {}) });
+  // nastavak: ključ koji je server dao kod zadnjeg ulaska; s njim se nakon pukle veze vraća isti pas
+  join(name, dogId, password = '', ulaznica = '', moj = null, nastavak = '') {
+    this.send({ t: 'join', name, dogId, password, ulaznica, ...(moj ? { moj } : {}), ...(nastavak ? { nastavak } : {}) });
   }
 
   state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '') {

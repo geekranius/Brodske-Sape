@@ -17,6 +17,7 @@ import { MojPasPanel, lokalniMojPas } from './mojpaspanel.js';
 import { createDog } from './models.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
+import { spojiNaSobu } from './rtc.js';
 import { Zajednica } from './community.js';
 import { Platform } from './platform.js';
 import { Report } from './report.js';
@@ -135,6 +136,10 @@ let racunPanel = null;
 let accounts = false; // treba li za igru račun (server provjerava prijavu)
 let leaveReason = '';
 let joinSeq = 0;
+// ponovno spajanje bez izlaska iz igre (mobitel u pozadini, slab signal)
+let resume = null; // { until, tries, timer, name, dogId, moj }
+let lastJoin = null; // { name, dogId, moj, nastavak }
+const RESUME_MS = 100000; // malo kraće od AWAY_MS na serveru
 
 function takenList() {
   // „Moj pas” je svakome svoj, pa nikad nije zauzet
@@ -227,6 +232,7 @@ async function tryJoin() {
   } catch {
     /* privatni način rada */
   }
+  lastJoin = { name, dogId, moj, nastavak: '' };
   if (!acc) {
     net.join(name, dogId, ui.el.serverPassword?.value || '', '', moj);
     return;
@@ -263,6 +269,10 @@ net.on('lobby', (m) => {
 });
 
 net.on('join_error', (m) => {
+  if (resume) {
+    endResume(m.reason || 'Ne mogu se vratiti u igru.');
+    return;
+  }
   joinSeq++;
   if (racun?.game) racun.endGame();
   // prijava je istekla: pokaži obrazac za prijavu
@@ -284,6 +294,11 @@ net.on('racun_drugdje', (m) => {
 });
 
 net.on('joined', (m) => {
+  if (lastJoin) lastJoin.nastavak = m.nastavak || '';
+  if (resume && game && m.you?.dogId === game.dogId) {
+    finishResume(m);
+    return;
+  }
   joining = false;
   ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
   if (game) game.dispose();
@@ -336,7 +351,98 @@ net.on('joined', (m) => {
   }
 });
 
+// ---------------------------------------------------------------- povratak nakon pukle veze
+const resumeEl = document.createElement('div');
+resumeEl.id = 'resumeBanner';
+resumeEl.className = 'hidden';
+document.getElementById('hud')?.appendChild(resumeEl);
+
+function canResume(kind) {
+  if (!game || !lastJoin || leaveReason) return false;
+  if (kind === 'ws') return mode === 'node';
+  if (kind === 'rtc') return !!(playPanel?.joinedRoom && playPanel.env?.base);
+  return false;
+}
+
+function startResume() {
+  resume = { until: Date.now() + RESUME_MS, tries: 0, timer: null, busy: false };
+  resumeEl.innerHTML = '📶 <b>Veza je pukla.</b> <span>Spajam ponovno… igra te čeka.</span>';
+  resumeEl.classList.remove('hidden');
+  tryResume();
+}
+
+async function tryResume() {
+  if (!resume || resume.busy) return;
+  if (Date.now() > resume.until) return endResume();
+  // u pozadini (druga aplikacija) ne trošimo bateriju: pokušaj čim se igra opet vidi
+  if (document.hidden) {
+    resume.timer = setTimeout(tryResume, 1500);
+    return;
+  }
+  resume.busy = true;
+  resume.tries++;
+  try {
+    if (!net.connected) {
+      if (mode === 'node') await net.connect();
+      else net.attach(await spojiNaSobu(playPanel.env.base, playPanel.joinedRoom, 12000), 'rtc');
+    }
+    if (!resume) return;
+    let ulaznica = '';
+    if (ui.accountMode && racun?.signedIn) ulaznica = await racun.ticket(lobbyInfo.room || playPanel?.joinedRoom || '');
+    if (!resume) return;
+    net.join(lastJoin.name, lastJoin.dogId, ui.el.serverPassword?.value || '', ulaznica, lastJoin.moj, lastJoin.nastavak);
+    // odgovor ('joined' ili 'join_error') završava povratak; ako ne stigne, pokušaj ponovno
+    resume.timer = setTimeout(() => {
+      if (!resume) return;
+      resume.busy = false;
+      tryResume();
+    }, 8000);
+  } catch {
+    if (!resume) return;
+    resume.busy = false;
+    resume.timer = setTimeout(tryResume, Math.min(8000, 1500 * resume.tries));
+  }
+}
+
+function finishResume(m) {
+  clearTimeout(resume?.timer);
+  resume = null;
+  resumeEl.classList.add('hidden');
+  game.selfId = m.you.id;
+  // napredak koji je nastao dok veze nije bilo
+  game.net.saveProgress(game.progress);
+  ui.toast({ icon: '📶', title: 'Opet si u igri', text: m.resumed ? 'Veza je vraćena, sve je kako si ostavio/la.' : 'Veza je vraćena.' });
+}
+
+function endResume(reason = '') {
+  clearTimeout(resume?.timer);
+  resume = null;
+  resumeEl.classList.add('hidden');
+  if (reason) leaveReason = reason;
+  goToLobby({ kind: net.kind });
+}
+
 net.on('disconnected', (m) => {
+  if (resume) {
+    // veza je pukla usred pokušaja: probaj ponovno
+    resume.busy = false;
+    clearTimeout(resume.timer);
+    resume.timer = setTimeout(tryResume, 1500);
+    return;
+  }
+  if (canResume(m?.kind)) {
+    startResume();
+    return;
+  }
+  goToLobby(m);
+});
+
+// pravi izlazak (zatvorena kartica): server odmah oslobađa psa
+window.addEventListener('pagehide', (e) => {
+  if (!e.persisted && game && net.connected) net.leave();
+});
+
+function goToLobby(m) {
   game?.dispose();
   game = null;
   joinSeq++;
@@ -357,7 +463,12 @@ net.on('disconnected', (m) => {
   lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
   refreshLobby();
   if (mode !== 'node') ui.setServerState('bad', 'veza prekinuta');
-});
+  // veza još radi (server je samo odbio povratak): osvježi popis pasa u lobbyju
+  if (net.connected) {
+    ui.setServerState('ok', 'server pronađen');
+    net.send({ t: 'hello' });
+  }
+}
 
 const platform = new Platform({ renderer, ui });
 

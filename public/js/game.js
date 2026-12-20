@@ -11,7 +11,7 @@ import {
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
-  createSpotMarker, createBeacon, createShadow,
+  createSpotMarker, createBeacon, createShadow, makeNameTag,
   updateDogEquipment, createChest, createTreat, createHoop,
   createGoat, createBiker, createDuck, createHorse, createPawTrail, createRaceFlag, createChicken, createBirdFlock,
 } from './models.js';
@@ -202,6 +202,9 @@ function lerpAngle(a, b, t) {
 export class Game {
   constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false }) {
     this.scene = scene;
+    // sve što igra doda u scenu (pas, likovi, kosti…) mora otići s njom, inače nakon ponovnog
+    // ulaska u igru stari pas ostane stajati u svijetu kao „duh”
+    this.sceneBase = new Set(scene.children);
     this.camera = camera;
     this.canvas = canvas;
     this.world = world;
@@ -642,6 +645,9 @@ export class Game {
         case 'KeyO':
           this.platform?.openSettings();
           break;
+        case 'KeyV':
+          this.platform?.hud?.toggleAll();
+          break;
         case 'Enter':
           e.preventDefault();
           this.ui.openChat();
@@ -757,6 +763,7 @@ export class Game {
     this.maze?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
+    for (const obj of [...this.scene.children]) if (!this.sceneBase.has(obj)) this.scene.remove(obj);
   }
 
   // ------------------------------------------------------------ mreža
@@ -2872,6 +2879,11 @@ export class Game {
       for (const b of SPORTS_FIELD.swimBuoys) {
         const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), new THREE.MeshLambertMaterial({ color: 0xff7a3d, emissive: 0x401a08 }));
         buoy.position.set(b.x, 0.05, b.z);
+        const last = act.buoys.length === SPORTS_FIELD.swimBuoys.length - 1;
+        const tag = makeNameTag(last ? `🏁 bova ${act.buoys.length + 1} · cilj` : `bova ${act.buoys.length + 1}`, '#6fc3ff');
+        tag.position.y = 1.4;
+        tag.scale.multiplyScalar(0.75);
+        buoy.add(tag);
         this.sportGroup.add(buoy);
         act.buoys.push(buoy);
       }
@@ -3741,6 +3753,13 @@ export class Game {
   }
 
   selectedTarget() {
+    // dok traje izazov ili mini-igra, cilj je sljedeća točka staze (bova, obruč, cilj)
+    const run = this.challenges?.runTarget?.();
+    if (run) return { ...run, questTitle: 'Izazov' };
+    if (this.activity && this.region === 'poloj') {
+      const st = this.sportTarget(this.activity);
+      if (st) return { x: st.x, z: st.z, region: 'poloj', label: 'sljedeći cilj', questTitle: 'Mini-igra' };
+    }
     this.ensureSelectedQuest();
     const q = QUEST_BY_ID[this.progress.selectedQuest];
     return q ? this.questTarget(q) : null;
@@ -4652,7 +4671,25 @@ export class Game {
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
       digs: this.explore ? this.explore.minimapDots() : [],
+      course: this.minimapCourse(),
     });
+  }
+
+  // staza izazova ili mini-igre na minimapi: start, brojevi i cilj, spojeni crtkano
+  minimapCourse() {
+    const ch = this.challenges?.minimapCourse?.();
+    if (ch) return ch;
+    const a = this.activity;
+    if (!a || this.region !== 'poloj') return null;
+    if (a.type === 'swim') {
+      const b = SPORTS_FIELD.swimBuoys;
+      return { swim: true, pts: [{ ...SPORTS_FIELD.swimStart, label: '▶', kind: 'start' }, ...b.map((p, i) => ({ x: p.x, z: p.z, label: i === b.length - 1 ? '🏁' : String(i + 1), kind: i === b.length - 1 ? 'finish' : 'gate', done: i < a.cp, next: i === a.cp }))] };
+    }
+    if (a.type === 'race' || a.type === 'arena') {
+      const list = a.type === 'race' ? SPORTS_FIELD.raceTrack : SPORTS_FIELD.hoops;
+      return { pts: list.map((p, i) => ({ x: p.x, z: p.z, label: i === list.length - 1 ? '🏁' : String(i + 1), kind: i === list.length - 1 ? 'finish' : 'gate', done: i < a.cp, next: i === a.cp })) };
+    }
+    return null;
   }
 }
 

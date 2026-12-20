@@ -21,6 +21,9 @@ const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
+// Igrač čija je veza pukla (mobitel je otišao u drugu aplikaciju, slab signal) ostaje u svijetu
+// još dvije minute. Ako se u tom roku vrati s istim ključem nastavka, nastavlja kao da nije ni otišao.
+export const AWAY_MS = 120000;
 
 // "Vedran", "vedran", "Ve dran" i "Védran" su isto ime (kao na Workeru)
 export function kljucImena(ime) {
@@ -114,7 +117,7 @@ export class GameHost {
 
   stop() {
     clearInterval(this.tickTimer);
-    for (const c of [...this.clients]) this.disconnect(c);
+    for (const c of [...this.clients]) this.disconnect(c, true);
   }
 
   // Nova veza. link = { send(obj), close() }. Vraća klijenta za receive/disconnect.
@@ -172,24 +175,42 @@ export class GameHost {
     this.broadcast({ t: 'sys', text });
   }
 
-  disconnect(client) {
+  // immediate: igrač je sam izašao (ili ga je zamijenila nova veza istog računa).
+  // Inače mu pas ostaje u svijetu AWAY_MS, da se može tiho vratiti (vidi onJoin, „nastavak”).
+  disconnect(client, immediate = false) {
     if (client.closed) return;
     client.closed = true;
     this.clients.delete(client);
     const p = this.players.get(client.id);
     if (p) {
-      this.players.delete(client.id);
-      this.forgetEmptyRegion(p.region);
-      this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
-      this.broadcast({ t: 'sys', text: `${p.name} (${p.moj?.ime || p.dogId}) je napustio/la igru.` });
-      this.broadcastLobby();
-      this.log(`[igra] odspojen: ${p.name} [${p.dogId}]`);
+      if (immediate || client.local || !p.nastavak) this.dropPlayer(client.id, p);
+      else {
+        p.away = Date.now() + AWAY_MS;
+        p.awayFrom = Date.now();
+        p.anim = 'sit';
+        this.log(`[igra] veza pukla, čekam povratak: ${p.name} [${p.dogId}]`);
+      }
     }
     try {
       client.link.close();
     } catch {
       /* ignore */
     }
+  }
+
+  dropPlayer(key, p, quiet = false) {
+    if (this.players.get(key) !== p) return;
+    this.players.delete(key);
+    this.forgetEmptyRegion(p.region);
+    this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
+    if (!quiet) this.broadcast({ t: 'sys', text: `${p.name} (${p.moj?.ime || p.dogId}) je napustio/la igru.` });
+    this.broadcastLobby();
+    this.log(`[igra] odspojen: ${p.name} [${p.dogId}]`);
+  }
+
+  // igrači koji se nisu vratili na vrijeme
+  dropAway(now = Date.now()) {
+    for (const [key, p] of [...this.players]) if (p.away && p.away < now) this.dropPlayer(key, p);
   }
 
   receive(client, msg) {
@@ -291,7 +312,7 @@ export class GameHost {
         break;
       }
       case 'leave':
-        this.disconnect(client);
+        this.disconnect(client, true);
         break;
       default:
         this.opts.onExtra?.(client, msg);
@@ -341,11 +362,21 @@ export class GameHost {
         if (c !== client && c.player?.racun === racun) {
           this.send(c, { t: 'odjavljen', reason: 'Ušao/la si u igru sa svojim računom na drugom mjestu.' });
           c.player.racun = null; // ne izbaciti ga dvaput
-          setTimeout(() => this.disconnect(c), 300); // neka poruka stigne prije zatvaranja
+          setTimeout(() => this.disconnect(c, true), 300); // neka poruka stigne prije zatvaranja
 
         }
       }
-    } else if (dogId !== MOJ_ID) {
+    }
+    // povratak nakon pukle veze: isti ključ nastavka, isti pas (i isti račun) → isti pas u svijetu
+    const nast = typeof msg.nastavak === 'string' ? msg.nastavak : '';
+    for (const [key, o] of [...this.players]) {
+      if (!o.away) continue;
+      const same = nast && o.nastavak === nast && o.dogId === dogId && (!this.accounts || o.racun === racun);
+      if (same) return this.resume(client, key, o, now);
+      // isti račun ili isto ime s istim psom bez ključa (npr. osvježena stranica): stari pas odlazi odmah
+      if ((racun && o.racun === racun) || (!this.accounts && o.dogId === dogId && kljucImena(o.name) === kljucImena(name))) this.dropPlayer(key, o, true);
+    }
+    if (!this.accounts && dogId !== MOJ_ID) {
       // svatko ima svog „Mog psa”, pa on nikad nije zauzet
       const taken = [...this.players.values()].find((p) => p.dogId === dogId);
       if (taken) return this.send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
@@ -364,6 +395,8 @@ export class GameHost {
       joined: now,
       racun,
       moj: dogId === MOJ_ID ? cistiMojPas(msg.moj) || cistiMojPas(ZADANI_IZGLED) : null,
+      nastavak: uid(),
+      away: 0,
     };
     this.players.set(client.id, p);
     client.player = p;
@@ -371,6 +404,7 @@ export class GameHost {
     this.send(client, {
       t: 'joined',
       you: this.publicPlayer(p, true),
+      nastavak: p.nastavak,
       players: this.joinedPlayers(true).filter((o) => o.id !== p.id),
       // s računima igrač donosi svoj napredak; server nikome ne daje tuđi
       progress: !this.accounts && stored && stored.data ? stored.data : null,
@@ -386,8 +420,35 @@ export class GameHost {
     this.log(`[igra] pridružen: ${name} [${dogId}] (${this.players.size} ukupno)`);
   }
 
+  // Tihi povratak: ista oznaka igrača, bez poruka „dolazi/odlazi” drugima.
+  resume(client, key, p, now) {
+    this.players.delete(key);
+    client.id = p.id;
+    p.away = 0;
+    p.anim = 'idle';
+    this.players.set(client.id, p);
+    client.player = p;
+    this.send(client, {
+      t: 'joined',
+      resumed: true,
+      you: this.publicPlayer(p, true),
+      nastavak: p.nastavak,
+      players: this.joinedPlayers(true).filter((o) => o.id !== p.id),
+      progress: null,
+      stari: null,
+      racuni: this.accounts,
+      rewards: [],
+      linked: false,
+      ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(p.dogId) : {}),
+    });
+    const objs = this.objs.get(p.region);
+    if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
+    this.log(`[igra] vratio/la se: ${p.name} [${p.dogId}] nakon ${Math.round((now - (p.awayFrom || now)) / 1000)} s`);
+  }
+
   tick() {
     if (this.players.size === 0) return;
+    this.dropAway();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }
