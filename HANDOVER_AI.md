@@ -426,6 +426,7 @@ Current: `doSniff()` searches nearest objective/bone/chest/treat and sets `this.
 8. Use Croatian in player-facing strings, English in code identifiers/comments is fine.
 9. If adding a new region: update server region whitelist, `worlds` in `main.js`, `switchRegion`, zones, content, minimap bounds, travel.
 10. If adding a new quest step type: handle it in `refreshQuestVisuals`, `getQuestTargets`, `updateTracker`, `refreshNpcMarkers`, `update()` / specific helper, and `stepText`.
+11. **Nothing may overlap or hide anything (Vedran, 20.12.2026).** NPCs, chests, bones, treats, animals, quest spots and arrival points must not stand inside buildings/fences/trees, under tree canopies, on each other, and NPC markers (!/?/★) must stay visible. Every fixed-position thing is listed in `public/js/razmak.js`; `npm test` (`tests/preklapanja.test.mjs`) builds all worlds in Node and fails on any overlap. If you add a new kind of placed thing, add it to `staticEntities()`. Random decoration (trees, willows) must skip spots with `blizuStvari(region, x, z)`. In game, `razmakni()` moves anything still inside a collider to the nearest free spot and warns in the console — treat that warning as a bug to fix in `content.js`.
 
 ---
 

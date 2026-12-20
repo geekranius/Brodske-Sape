@@ -5,6 +5,7 @@ import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './p
 import { buildFence } from './fences.js';
 import { createTractor } from './models.js';
 import { makeWaterMaterial } from './water.js';
+import { blizuStvari } from './razmak.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -1330,7 +1331,7 @@ export function createWorld(scene) {
   bench(40, 2.2, Math.PI);
   bench(66, 2.2, Math.PI);
   for (const x of [-38, -25, 0, 14, 32, 47, 58, 70, 82]) lamp(x, 2.4);
-  for (const x of [-30, -8, 6, 20, 36, 55, 68, 80]) tree(x, -11.5, 0.85);
+  for (const x of [-30, -8, 6, 20, 36, 60, 70, 80]) tree(x, -11.5, 0.85); // ne iznad klupe s Micom (54)
   sign('KORZO', 30, 5.5, 0, '#ffce7a');
 
   // južni blok
@@ -1473,15 +1474,20 @@ export function createWorld(scene) {
     const x = -100 + Math.random() * 200;
     const z = -110 + Math.random() * 22;
     if (x > -50 && x < 20) continue;
+    if (blizuStvari('brod', x, z)) continue; // krošnja ne smije prekriti lik, škrinju ni cilj
     tree(x, z, 0.8 + Math.random() * 0.5);
   }
   // istočni šumarak
   for (let i = 0; i < 10; i++) {
-    tree(104 + Math.random() * 10, -60 + Math.random() * 100, 0.8 + Math.random() * 0.4);
+    const x = 104 + Math.random() * 10;
+    const z = -60 + Math.random() * 100;
+    if (!blizuStvari('brod', x, z)) tree(x, z, 0.8 + Math.random() * 0.4);
   }
   // zapadni pojas
   for (let i = 0; i < 8; i++) {
-    tree(-108 + Math.random() * 8, -20 + Math.random() * 60, 0.85 + Math.random() * 0.3);
+    const x = -108 + Math.random() * 8;
+    const z = -20 + Math.random() * 60;
+    if (!blizuStvari('brod', x, z)) tree(x, z, 0.85 + Math.random() * 0.3);
   }
 
   // ------------------------------------------------ brod za Poloj

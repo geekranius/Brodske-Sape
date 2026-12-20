@@ -29,6 +29,7 @@ import { NavGrid, samplePath } from './pathfind.js';
 import { Maze } from './maze.js';
 import { WATER_TIME } from './water.js';
 import { stepText, meetsRequire } from './ui.js';
+import { razmakni, markerYOf } from './razmak.js';
 
 const INTERACT_NPC = 3.8;
 const INTERACT_SPOT = 2.7;
@@ -320,12 +321,16 @@ export class Game {
     this.serverPlayers = [];
     for (const p of players || []) this.addRemote(p);
 
+    // ---- razmak: ništa ne smije stajati u zgradi, ogradi ili stablu (test to provjerava;
+    // ovo je sigurnosna mreža ako se svijet promijeni, a podaci ne)
+    if (worlds) razmakni(this.worlds);
+
     // ---- NPC-ovi (sve regije, vidljiva samo aktivna)
     this.npcs = ALL_NPCS.map((npc) => {
       const region = npc.region || 'brod';
       const mesh = createNPC(npc);
       scene.add(mesh);
-      const markerY = npc.markerY || { human: 2.55, cat: 1.55, parrot: 2.5, rabbit: 1.65, horse: 3.3, owl: 2.2, dog: 1.5, biker: 2.5 }[npc.kind] || 2.3;
+      const markerY = markerYOf(npc);
       const sprites = {};
       const wrap = new THREE.Group();
       wrap.position.set(npc.x, markerY + (npc.y || 0), npc.z);

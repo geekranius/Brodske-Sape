@@ -6,6 +6,7 @@ import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './p
 import { buildFence } from './fences.js';
 import { buildGolfCourse } from './golf.js';
 import { makeWaterMaterial } from './water.js';
+import { blizuStvari } from './razmak.js';
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas');
@@ -531,13 +532,17 @@ export function createRamarinWorld(scene) {
     const x = -90 + Math.random() * 140;
     const z = -85 + Math.random() * 40;
     if (Math.abs(x + 20) < 25 && Math.abs(z) < 25) continue;
+    if (blizuStvari('ramarin', x, z)) continue;
     tree(x, z, 0.8 + Math.random() * 0.5, Math.random() > 0.7 ? 'willow' : 'poplar');
   }
   for (let i = 0; i < 10; i++) {
-    tree(-80 + i * 14, 76 + Math.random() * 6, 1 + Math.random() * 0.4, 'poplar');
+    const z = 76 + Math.random() * 6;
+    if (!blizuStvari('ramarin', -80 + i * 14, z)) tree(-80 + i * 14, z, 1 + Math.random() * 0.4, 'poplar');
   }
   for (let i = 0; i < 12; i++) {
-    tree(210 + Math.random() * 60, -40 + Math.random() * 60, 0.8 + Math.random() * 0.4, Math.random() > 0.6 ? 'willow' : 'poplar');
+    const x = 210 + Math.random() * 60;
+    const z = -40 + Math.random() * 60;
+    if (!blizuStvari('ramarin', x, z)) tree(x, z, 0.8 + Math.random() * 0.4, Math.random() > 0.6 ? 'willow' : 'poplar');
   }
   // daleka brda (Dilj)
   for (let i = 0; i < 9; i++) {
