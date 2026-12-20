@@ -532,6 +532,17 @@ button{font-family:inherit}
 .check input{margin-top:3px; accent-color:var(--amber)}
 .fileList{display:flex; flex-direction:column; gap:6px; margin:10px 0}
 .fileList button{text-align:left}
+.recentWrap{margin-top:10px}
+.recentHead{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; opacity:.7; margin-bottom:6px}
+.recentList{display:flex; flex-direction:column; gap:6px}
+.recentItem{display:flex; gap:6px; align-items:stretch}
+.recentItem .recentGo{flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; min-width:0}
+.recentItem .recentName{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.recentItem .recentMeta{font-size:12px; font-weight:400; opacity:.8}
+.recentItem .recentDel{flex:0 0 auto; padding:9px 11px}
+.recentDot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; background:rgba(255,255,255,.3); vertical-align:middle}
+.recentDot.on{background:#6fd37a}
+.recentDot.off{background:#c9776a}
 .okText{color:#b7e7b8}
 .badText{color:#ffb4a2}
 .radioRow{display:flex; gap:16px; flex-wrap:wrap}
