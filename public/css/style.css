@@ -918,3 +918,52 @@ body.touchMode #trackerBody{font-size:11px; max-height:34vh; overflow:auto}
 body.touchMode #dogBadge{min-width:0}
 body.touchMode #dogBadgeBreed{display:none}
 #touchUI .tBtns{zoom:max(.85, var(--hud-scale,1))}
+
+/* ---------------- Usporedba opreme (kao u RPG-ovima) ---------------- */
+.cmpChips{display:flex; flex-wrap:wrap; gap:3px; margin-top:5px}
+.cmpChip{font-size:9.5px; font-weight:800; border-radius:6px; padding:1px 5px; line-height:1.4; background:rgba(255,255,255,.06); color:rgba(247,239,226,.7)}
+.cmpChip.up{background:rgba(122,199,125,.16); color:var(--good)}
+.cmpChip.down{background:rgba(232,104,86,.16); color:#ff9a8a}
+.shopItem.canCmp{cursor:pointer; transition:.14s}
+.shopItem.canCmp:hover{border-color:rgba(242,165,65,.5)}
+.cmpOverlay{position:fixed; inset:0; z-index:60; background:rgba(8,7,6,.55); display:flex; align-items:center; justify-content:center; padding:14px}
+.cmpBox{
+  width:min(560px,96vw); max-height:90vh; overflow:auto; border-radius:18px; padding:16px 18px;
+  background:linear-gradient(180deg,rgba(40,33,26,.99),rgba(22,18,14,.99)); border:1px solid rgba(242,165,65,.35); box-shadow:var(--shadow);
+}
+.cmpHead{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; font-size:15px}
+.cmpSides{display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch}
+.cmpItem{border:1px solid var(--line); border-radius:13px; padding:10px; background:rgba(255,255,255,.035); text-align:center; min-width:0}
+.cmpItem.empty{opacity:.6}
+.cmpItem:last-child{border-color:rgba(242,165,65,.45); background:rgba(242,165,65,.07)}
+.cmpLabel{font-size:9.5px; text-transform:uppercase; letter-spacing:1px; color:rgba(255,206,122,.7); font-weight:800}
+.cmpIcon{font-size:30px; margin:4px 0}
+.cmpName{font-weight:800; font-size:13px; line-height:1.25}
+.cmpRar{font-size:10px; color:rgba(247,239,226,.45); margin-top:2px}
+.cmpBonus{list-style:none; margin:8px 0 0; padding:0; text-align:left; font-size:11px; line-height:1.5; color:rgba(247,239,226,.82)}
+.cmpBonus li.none{color:rgba(247,239,226,.4); text-align:center}
+.cmpVs{align-self:center; font-weight:900; color:var(--amber2); font-size:13px}
+.cmpVerdict{margin:12px 0 8px; padding:8px 10px; border-radius:10px; font-weight:800; font-size:12.5px; background:rgba(255,255,255,.05)}
+.cmpVerdict.up{background:rgba(122,199,125,.14); color:var(--good)}
+.cmpVerdict.down{background:rgba(232,104,86,.14); color:#ff9a8a}
+.cmpVerdict.mix{background:rgba(242,165,65,.14); color:var(--amber2)}
+.cmpTable{width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums}
+.cmpTable th{font-size:9.5px; text-transform:uppercase; letter-spacing:.8px; color:rgba(247,239,226,.45); text-align:right; padding:2px 4px; font-weight:800}
+.cmpTable th:first-child{text-align:left}
+.cmpTable td{padding:5px 4px; border-top:1px solid rgba(255,255,255,.06); text-align:right; white-space:nowrap}
+.cmpTable td:first-child{text-align:left; white-space:normal}
+.cmpTable td small{display:block; font-size:10px; color:rgba(247,239,226,.45)}
+.cmpTable td.arr{color:rgba(247,239,226,.35); padding:5px 0}
+.cmpTable td.v{color:rgba(247,239,226,.75)}
+.cmpTable td.v.new{font-weight:800; color:var(--cream)}
+.cmpTable td.d{font-weight:800}
+.cmpTable tr.up td.d, .cmpTable tr.up td.v.new{color:var(--good)}
+.cmpTable tr.down td.d, .cmpTable tr.down td.v.new{color:#ff9a8a}
+.cmpFlags{list-style:none; margin:8px 0 0; padding:0; font-size:12px; font-weight:700; line-height:1.6}
+.cmpFlags .up{color:var(--good)} .cmpFlags .down{color:#ff9a8a}
+.cmpNote{margin-top:10px; font-size:12px; color:var(--amber2)}
+.cmpBtns{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.cmpBtns .dlgBtn{flex:1 1 auto}
+.cmpBtns .dlgBtn:disabled{opacity:.4; cursor:not-allowed}
+.cmpHint{font-size:10.5px; color:rgba(247,239,226,.35); margin-top:8px; text-align:center}
+@media (max-width:520px){ .cmpSides{grid-template-columns:1fr 1fr} .cmpVs{display:none} .cmpTable td small{display:none} }
