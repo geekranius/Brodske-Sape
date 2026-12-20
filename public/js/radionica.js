@@ -93,11 +93,11 @@ export class Radionica {
   }
 
   // [{ src, fx }] za lik psa
-  statSources() {
+  statSources(equipped = this.p.equipped || {}) {
     const out = [];
     for (const fx of treeFx(this.p.tree.n, this.g.dogId)) out.push({ src: 'stablo', fx });
     const craft = this.craft;
-    for (const id of Object.values(this.p.equipped || {})) {
+    for (const id of Object.values(equipped)) {
       for (const fx of itemExtraFx(id, this.p.itemMods[id], craft)) out.push({ src: 'ukrasi', fx });
     }
     const cs = {};
@@ -106,9 +106,9 @@ export class Radionica {
     return out;
   }
 
-  attrBonus(id) {
+  attrBonus(id, equipped) {
     let n = 0;
-    for (const { fx } of this.statSources()) n += fxAttrs(fx)[id] || 0;
+    for (const { fx } of this.statSources(equipped)) n += fxAttrs(fx)[id] || 0;
     return n;
   }
 

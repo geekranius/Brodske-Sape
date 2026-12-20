@@ -954,7 +954,7 @@ export class Game {
 
   // Ukupni statsi psa. Svaki faktor pamti izvor (pasmina, oprema, vještine,
   // osobine, poslastice) da ih lik psa (C) može pokazati.
-  getStats() {
+  getStats(equipped = this.progress.equipped || {}) {
     const base = DOG_BY_ID[this.dogId].stats;
     const s = {
       speed: base.speed || 1,
@@ -988,7 +988,7 @@ export class Game {
       s[key] += v;
       note(key, source, v, true);
     };
-    for (const id of Object.values(this.progress.equipped)) {
+    for (const id of Object.values(equipped)) {
       const it = ITEMS[id];
       if (!it) continue;
       for (const [k, v] of Object.entries(it.stats || {})) {
@@ -1000,7 +1000,7 @@ export class Game {
     // stablo vještina, ukrasi na opremi (dragulji, rune, ojačanje, začaravanje) i stablo zanata
     s.reveal = 0;
     s.pack = 0;
-    for (const { src, fx } of this.zanat?.statSources() || []) {
+    for (const { src, fx } of this.zanat?.statSources(equipped) || []) {
       for (const [k, v] of Object.entries(fx)) {
         if (k === 'flags') for (const f of v) s.flags.add(f);
         else if (k === 'luck' || k === 'bag' || k === 'reveal' || k === 'pack') add(k, v, src);
@@ -1038,10 +1038,10 @@ export class Game {
     return DOG_BY_ID[this.dogId].attrs?.[id] || 3;
   }
 
-  attrItems(id) {
+  attrItems(id, equipped = this.progress.equipped || {}) {
     let n = 0;
-    for (const iid of Object.values(this.progress.equipped || {})) n += ITEMS[iid]?.attrs?.[id] || 0;
-    return n + (this.zanat?.attrBonus(id) || 0);
+    for (const iid of Object.values(equipped)) n += ITEMS[iid]?.attrs?.[id] || 0;
+    return n + (this.zanat?.attrBonus(id, equipped) || 0);
   }
 
   packNearby() {
