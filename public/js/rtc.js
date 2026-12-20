@@ -117,6 +117,7 @@ export class RoomHost {
 
   async start() {
     this.ice = await iceServers(this.base);
+    this.iceAt = Date.now();
     this.open();
   }
 
@@ -164,6 +165,11 @@ export class RoomHost {
   }
 
   async newPeer(id) {
+    // TURN pristupni podaci vrijede nekoliko sati, a server (npr. node host.mjs) radi danima.
+    if (Date.now() - (this.iceAt || 0) > 60 * 60 * 1000) {
+      this.ice = await iceServers(this.base);
+      this.iceAt = Date.now();
+    }
     const pc = new RTCPeerConnection({ iceServers: this.ice || STUN });
     const dc = pc.createDataChannel('igra', { ordered: true });
     const peer = { pc, dc, open: false, pending: [], remoteSet: false };

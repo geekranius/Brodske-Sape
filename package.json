@@ -7,6 +7,7 @@
   "description": "Brodske šape — 3D LAN MMO avantura u Slavonskom Brodu",
   "scripts": {
     "start": "node server.mjs",
+    "host": "node host.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {
