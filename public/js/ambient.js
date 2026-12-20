@@ -14,6 +14,7 @@ const TINT = {
   poloj: 0xdff2e0,
   ramarin: 0xfff0c4,
   vinogorje: 0xf4f7d0,
+  dilj: 0xe6f2d0,
 };
 
 function hash(a, b, s) {
@@ -185,15 +186,16 @@ export class Ambient {
         const x = (cx + hash(cx, cz, salt + k * 2)) * CELL;
         const z = (cz + hash(cz, cx, salt + k * 2 + 1)) * CELL;
         if (w.bounds && (x < w.bounds.minX || x > w.bounds.maxX || z < w.bounds.minZ || z > w.bounds.maxZ)) continue;
-        if (Math.abs(w.groundHeight(x, z)) > 0.04) continue;
+        const gy = w.groundHeight(x, z);
+        if (!w.hilly && Math.abs(gy) > 0.04) continue;
         if (w.isWater(x, z) || w.isWater(x + 0.8, z) || w.isWater(x, z + 0.8)) continue;
         if (w.isMud?.(x, z)) continue;
         let onRoad = false;
         for (const r of roads) if (naCesti(r, x, z, 0.3)) { onRoad = true; break; }
         if (onRoad) continue;
-        if (w.isBlocked(x, z, 0.35, 0.05)) continue;
+        if (w.isBlocked(x, z, 0.35, (w.hilly ? gy : 0) + 0.05)) continue;
         const v = hash(cx * 3 + k, cz * 5, salt);
-        list.push({ x, z, rot: v * 6.28, s: 0.6 + hash(cx, cz * 7 + k, salt) * 0.6, shade: 0.82 + v * 0.3 });
+        list.push({ x, z, y: w.hilly ? gy : 0, rot: v * 6.28, s: 0.6 + hash(cx, cz * 7 + k, salt) * 0.6, shade: 0.82 + v * 0.3 });
       }
     }
     this.cache.set(key, list);
@@ -219,7 +221,7 @@ export class Ambient {
           if (edge <= 0.02) continue;
           this.tmpQ.setFromAxisAngle(this.up, t.rot);
           this.tmpS.setScalar(t.s * edge);
-          this.tmpP.set(t.x, 0, t.z);
+          this.tmpP.set(t.x, t.y || 0, t.z);
           this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS);
           this.grass.setMatrixAt(n, this.tmpM);
           this.tmpC.copy(tint).multiplyScalar(t.shade);

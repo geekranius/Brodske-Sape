@@ -10,6 +10,7 @@ import {
   ALL_NPCS, ALL_QUESTS, BONES, POLOJ_BONES, RAMARIN_BONES, VINOGORJE_BONES, CHESTS, RAMARIN_CHESTS,
   TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS, RAMARIN_HORSES, RAMARIN_GOATS, VINOGORJE_CHICKENS, TRAINING, SPORTS_FIELD,
   FAST_TRAVEL, SPAWN, POLOJ_SPAWN, RAMARIN_SPAWN, VINOGORJE_SPAWN, KATAKOMBE_SPAWN, LABIRINT_SPAWN, TRAVEL,
+  DILJ_BONES, DILJ_SPAWN,
 } from './content.js';
 
 // polumjer lika u tlocrtu (koliko mjesta zauzima) i visina oznake !/?/★ iznad njega
@@ -36,7 +37,7 @@ export function staticEntities() {
     out.push(e);
   };
   for (const n of ALL_NPCS) add(n.region || 'brod', 'lik', n.id, n, NPC_R[n.kind] || 0.45, { y: n.y || 0, npc: n });
-  for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES]]) {
+  for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES]]) {
     list.forEach((p, i) => add(region, 'kost', `${region}:${i}`, p, 0.3));
   }
   for (const c of [...CHESTS, ...RAMARIN_CHESTS]) add(c.region, 'škrinja', c.id, c, 0.55);
@@ -47,7 +48,7 @@ export function staticEntities() {
   TRAINING.hoops.forEach((h, i) => add(TRAINING.region, 'obruč', `trening:${i}`, h, 0.8));
   SPORTS_FIELD.hoops.forEach((h, i) => add('poloj', 'obruč', `arena:${i}`, h, 0.8));
   // mjesta dolaska (početak, brzo putovanje, brod): pas se ne smije pojaviti na liku ili škrinji
-  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN };
+  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, dilj: DILJ_SPAWN };
   for (const [region, sp] of Object.entries(spawns)) add(region, 'dolazak', `početak:${region}`, sp, 0.42);
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`

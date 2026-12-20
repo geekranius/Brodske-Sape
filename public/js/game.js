@@ -8,6 +8,7 @@ import {
   FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, EMOTES, MRVICA_DOG, BUNDAS_DOG,
   VINOGORJE_ZONES, VINOGORJE_BONES, VINOGORJE_SPAWN, VINOGORJE_CHICKENS, VINOGORJE_PEN,
   KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
+  DILJ_ZONES, DILJ_SPAWN, DILJ_BONES,
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
@@ -27,6 +28,7 @@ import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
 import { Maze } from './maze.js';
+import { Divljina } from './divljina.js';
 import { Radionica } from './radionica.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
@@ -39,10 +41,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'dilj'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, dilj: DILJ_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, dilj: DILJ_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', dilj: 'Dilj gora' };
 const FAST_TRAVEL_COOLDOWN = 4;
 
 function defaultProgress() {
@@ -352,10 +354,14 @@ export class Game {
       const region = npc.region || 'brod';
       const mesh = createNPC(npc);
       scene.add(mesh);
-      const markerY = markerYOf(npc);
+      // brdovita regija (Dilj): lik stoji na tlu, a ne na visini 0
+      const hw = this.worlds?.[region];
+      const groundY = hw?.hilly ? hw.groundHeight(npc.x, npc.z) : 0;
+      mesh.position.y += groundY;
+      const markerY = markerYOf(npc) + (npc.y || 0) + groundY;
       const sprites = {};
       const wrap = new THREE.Group();
-      wrap.position.set(npc.x, markerY + (npc.y || 0), npc.z);
+      wrap.position.set(npc.x, markerY, npc.z);
       for (const kind of ['!', '?', '★', '!s']) {
         const s = makeMarker(kind === '!s' ? '!' : kind, kind === '★' ? '#7ac77d' : kind === '!s' ? '#5fb8ff' : '#f2a541');
         s.visible = false;
@@ -371,7 +377,7 @@ export class Game {
 
     // ---- kosti u obje regije
     this.bones = [];
-    for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES]]) {
+    for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES]]) {
       const w = this.worlds[region] || this.world;
       list.forEach(([x, z], i) => {
         const key = `${region}:${i}`;
@@ -584,6 +590,11 @@ export class Game {
       this.trackerProviders.push(() => this.maze.trackerItem());
       if (this.region === 'labirint') this.maze.onEnter();
     }
+    // divljina (Dilj gora: zagonetke, škrinja, ploče) i povremeni događaji u svijetu
+    this.divljina = new Divljina(this);
+    this.interactionProviders.push(() => this.divljina.interactions());
+    this.trackerProviders.push(() => this.divljina.trackerItem());
+    if (this.region === 'dilj') this.divljina.onRegion(null, 'dilj');
     // izazovi s medaljama (trk, toranj, Sava)
     if (this.worlds.brod?.challengeProps) {
       this.challenges = new Challenges(this);
@@ -860,6 +871,7 @@ export class Game {
     if (this.pet) this.scene.remove(this.pet.mesh);
     this.dungeon?.dispose();
     this.maze?.dispose();
+    this.divljina?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
@@ -2463,6 +2475,7 @@ export class Game {
   }
 
   openTravelDialogue(npc) {
+    if (npc.divljina && this.divljina?.travelDialogue(npc)) return;
     const target = npc.travel || (npc.id === 'kapetan' ? 'poloj' : 'brod');
     const self = this;
     if (npc.id === 'kata' || npc.id === 'kata_lab') {
@@ -2570,6 +2583,7 @@ export class Game {
     if (!this.worlds[region]) return;
     if (this.region === 'katakombe' && region !== 'katakombe') this.dungeon?.onLeave();
     if (this.region === 'labirint' && region !== 'labirint') this.maze?.onLeave();
+    const prevRegionDiv = this.region;
     this.vault = null;
     this.region = region;
     this.world = this.worlds[region];
@@ -2643,6 +2657,7 @@ export class Game {
     }
     if (region === 'katakombe') this.dungeon?.onEnter();
     if (region === 'labirint') this.maze?.onEnter();
+    this.divljina?.onRegion(prevRegionDiv, region);
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -2658,10 +2673,11 @@ export class Game {
       vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na sjeveru.',
       katakombe: 'Pet dvorana bez borbe: ploče, sanduci, izbočina, urne mirisa i kanal. Lakše je u paru!',
       labirint: 'Kukuruz viši od psa. Njuh (F) i vidikovac pokazuju put, a u srcu je zlatni klip.',
+      dilj: 'Brda, šume i puteljci s markacijama. Istraži sve: svako novo mjesto krije zanimljivost.',
     };
     this.ui.toast({
-      icon: region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
-      title: `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' ? 'na' : 'u'} ${names[region] || region}`,
+      icon: region === 'dilj' ? '🥾' : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      title: `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' || region === 'dilj' ? 'na' : 'u'} ${region === 'dilj' ? 'Dilj goru' : names[region] || region}`,
       text: tips[region] || '',
     });
     this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
@@ -3687,6 +3703,7 @@ export class Game {
     if (region === 'vinogorje') return !!f.visitedVinogorje;
     if (region === 'katakombe') return !!f.kat_usao;
     if (region === 'labirint') return !!f.lab_usao;
+    if (region === 'dilj') return !!f.visitedDilj;
     return false;
   }
 
@@ -3754,7 +3771,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen));
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen));
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     });
   }
@@ -4005,6 +4022,7 @@ export class Game {
     this.progress.stats.barks = (this.progress.stats.barks || 0) + 1;
     this.dailyEvent('bark');
     this.maze?.onBark();
+    this.divljina?.onBark();
     this.checkAchievements();
 
     // otjeraj sjene
@@ -4214,6 +4232,7 @@ export class Game {
     // rupe s blagom i izgubljene stvari u krugu
     const found = this.explore ? this.explore.onSniff() : { text: '' };
     this.dungeon?.onSniff();
+    if (this.divljina?.onSniff()) return; // događaj u blizini (pala zvijezda, duga…)
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
 
@@ -4340,9 +4359,17 @@ export class Game {
       this.progress.visited.push(zone.id);
       if (!force) {
         const pool = ZONES_BY_REGION[this.region] || ZONES;
-        const total = pool.length;
-        const got = pool.filter((z) => this.progress.visited.includes(z.id)).length;
-        this.ui.toast({ icon: '📍', title: zone.name, text: `Nova zona otkrivena (${got}/${total}).` });
+        if (zone.fact) {
+          // otkriće s zanimljivošću (Dilj gora): nagrada za istraživanje
+          const places = pool.filter((z) => z.fact);
+          const got = places.filter((z) => this.progress.visited.includes(z.id)).length;
+          this.rewardSimple({ bones: 15, xp: 35, icon: '📍', title: `Otkriveno: ${zone.name} (${got}/${places.length})`, text: `Znaš li? ${zone.fact}` });
+          if (got >= places.length) this.unlock('dilj_sve');
+        } else {
+          const total = pool.length;
+          const got = pool.filter((z) => this.progress.visited.includes(z.id)).length;
+          this.ui.toast({ icon: '📍', title: zone.name, text: `Nova zona otkrivena (${got}/${total}).` });
+        }
       }
       this.checkAchievements();
       this.saveSoon();
@@ -4728,6 +4755,7 @@ export class Game {
     this.updateCoop(dt);
     this.dungeon?.update(dt);
     this.maze?.update(dt);
+    this.divljina?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
@@ -4801,7 +4829,7 @@ export class Game {
     if (this.skyRig) {
       const fx = this.pos.x - Math.sin(this.yaw) * 28;
       const fz = this.pos.z - Math.cos(this.yaw) * 28;
-      this.skyRig.update(dt, this.camera.position, { x: fx, z: fz });
+      this.skyRig.update(dt, this.camera.position, { x: fx, y: this.pos.y, z: fz });
     }
     this.ambient?.update(dt);
 
@@ -4907,7 +4935,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: this.explore ? this.explore.minimapDots() : [],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : [])],
       course: this.minimapCourse(),
     });
   }
