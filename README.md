@@ -206,6 +206,16 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 
 Kad na mobitelu odeš u drugu aplikaciju ili signal nakratko nestane, tvoj pas ostaje u svijetu još **dvije minute**. Kad se vratiš, igra se sama ponovno spoji i nastaviš kao da nisi ni otišao/la, bez povratka u lobby. Zatvaranje kartice odmah oslobađa psa.
 
+### Zvuk i glazba (⚙️ → Zvuk, Glazba, Zvukovi svijeta, Govor likova)
+
+Sav zvuk se stvara u pregledniku (Web Audio), bez ijedne audio datoteke i bez licenci.
+
+- **Svijet zvuči po mjestu:** na Korzu žamor i golubovi, uz Savu voda (s lijeve ili desne strane, ovisno gdje je rijeka), kod fontane žubor, na Poloju žabe i mlin, na Ramarinu konji, koze i avion na pisti, u Vinogorju cvrčci i traktor, na Dilju djetlić, kukavica i slap, u podzemlju kapljice s odjekom, u Ložionici para i zviždaljka. Noću po stvarnom satu (21–5 h) ptice utihnu, a čuju se cvrčci i sova.
+- **Koraci po podlozi:** trava, kamen, šljunak, daske, blato, lišće, kukuruz, špilja, voda; na konju kopita.
+- **Likovi govore:** mrmljanje po slogovima, kao u Nintendo igrama, s bojom pravih samoglasnika iz rečenice. Svaki lik ima svoj glas, životinje prvo kažu nešto svoje. Ako uređaj ima hrvatski glas, „Čitaj naglas” stvarno pročita rečenicu. Lik s questom za tebe zazvoni kad prođeš blizu.
+- **Glazba:** svaka regija ima svoju melodiju (Brod tamburica i bugarija, Poloj frula, Ramarin trzalice, Vinogorje valcer na harmonici, Dilj frula i bordun, Jelas zvončići, podzemlje tajanstveni zvončići, labirint zaigrani pizzicato). Dok istražuješ, svira fraza ili dvije pa utihne; u izazovima i igrama svira brzo kolo bez prestanka; noću ista melodija svira kao uspavanka.
+- Na mobitelu zvuk krene tek nakon prvog dodira. Postavke glasnoće pamte se na uređaju.
+
 ---
 
 ## Glavna priča: „Put kući”
@@ -351,7 +361,11 @@ Brodske-Sape/
       ├─ models.js         psi, konji, koze, bikeri, avioni, oprema
       ├─ content.js        likovi, questovi, predmeti, postignuća, točke putovanja
       ├─ ui.js             HUD, dijalozi, torba, skillovi, shop, karta
-      ├─ net.js / effects.js / audio.js
+      ├─ net.js / effects.js
+      ├─ audio.js          zvučni motor: glasnoće, trzalica (Karplus-Strong), kratki zvukovi
+      ├─ zvuk-podaci.js    zvučna karta (zona → ambijent), podloge, govor, glazbene teme
+      ├─ zvuk-svijeta.js   ambijent, izvori, životinje, koraci, govor likova
+      ├─ glazba.js         glazba po regiji i trenutku
 ```
 
 ## Kako predložiti izmjenu

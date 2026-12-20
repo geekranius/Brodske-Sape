@@ -25,6 +25,7 @@ import { GolfGame } from './golf.js';
 import { Exploration } from './explore.js';
 import { Flock } from './flock.js';
 import { Ambient } from './ambient.js';
+import { ZvukSvijeta } from './zvuk-svijeta.js';
 import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
@@ -308,6 +309,10 @@ export class Game {
     this.skyRig = this.worlds.brod?.skyRig || null;
     this.applyFog();
     this.ambient = new Ambient(this);
+    // zvukovi svijeta, govor likova i glazba po regiji i trenutku
+    this.zvuk = new ZvukSvijeta(this);
+    this.ui.onDialogueLine = (npc, text) => this.zvuk.govori(npc, text);
+    this.ui.onDialogueClose = () => this.zvuk.utisajGovor();
     const badge = document.getElementById('dogBadge');
     if (badge) {
       badge.style.cursor = 'pointer';
@@ -855,6 +860,9 @@ export class Game {
   dispose() {
     this.disposed = true;
     this.ambient?.dispose();
+    this.zvuk?.dispose();
+    this.ui.onDialogueLine = null;
+    this.ui.onDialogueClose = null;
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
@@ -4871,6 +4879,7 @@ export class Game {
       this.skyRig.update(dt, this.camera.position, { x: fx, y: this.pos.y, z: fz });
     }
     this.ambient?.update(dt);
+    this.zvuk?.update(dt);
 
     if (this.time - this.lastBuffHud > 1) {
       this.lastBuffHud = this.time;

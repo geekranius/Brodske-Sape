@@ -1,0 +1,435 @@
+// Zvučna karta svijeta: što se čuje gdje, po kakvoj podlozi pas hoda, kako likovi
+// „govore” i od čega je sastavljena glazba. Čisti podaci i matematika bez Web Audija,
+// pa ih dijele zvuk-svijeta.js, glazba.js i testovi.
+
+// ------------------------------------------------------------------ ambijent
+// Podloge (beds) su stalni zvukovi 0..1: vjetar, grad (žamor), cvrcci, lisce, spilja,
+// stroj, kukuruz. Kratki zvukovi (jednokratni) imaju učestalost u minuti.
+// Voda (rijeka, jezero, potok) se ne upisuje ovdje: računa se iz blizine vode oko psa.
+
+const R = (podloge, zvukovi = {}) => ({ podloge, zvukovi });
+
+export const ZVUK_REGIJA = {
+  brod: R({ grad: 0.3, vjetar: 0.22 }, { ptica: 5, golub: 2.5, zvono: 0.5, pasDaleko: 0.6, bicikl: 0.8 }),
+  poloj: R({ vjetar: 0.3, cvrcci: 0.25 }, { ptica: 5, zaba: 3, patka: 1.5 }),
+  ramarin: R({ vjetar: 0.35, cvrcci: 0.3 }, { ptica: 5, konjDaleko: 1, avion: 0.35, kokos: 0.6 }),
+  vinogorje: R({ cvrcci: 0.42, vjetar: 0.28 }, { ptica: 6, traktor: 0.45, zvono: 0.3, kokos: 0.6 }),
+  dilj: R({ vjetar: 0.38, lisce: 0.35 }, { ptica: 8, djetlic: 1.4, kukavica: 1.1 }),
+  katakombe: R({ spilja: 0.8 }, { kapljica: 6, kamencic: 1 }),
+  labirint: R({ kukuruz: 0.65, cvrcci: 0.35 }, { vrana: 1.5, ptica: 2 }),
+  loznica: R({ stroj: 0.55, spilja: 0.35 }, { para: 3, kapljica: 2, zvizdaljka: 0.5, metal: 1.5 }),
+  marsonija: R({ spilja: 0.5, vjetar: 0.12 }, { kapljica: 4, kamencic: 1.2 }),
+  jelas: R({ vjetar: 0.28, cvrcci: 0.2 }, { zaba: 6, caplja: 2, ptica: 8, patka: 2 }),
+};
+
+// zone mijenjaju ili dodaju na zvuk regije
+export const ZVUK_ZONA = {
+  // Brod
+  trg: R({ grad: 0.55 }, { golub: 6, ptica: 3, zvono: 0.8 }),
+  korzo: R({ grad: 0.65 }, { golub: 5, bicikl: 1.5 }),
+  riva: R({ grad: 0.3, vjetar: 0.3 }, { galeb: 2, brodSirena: 0.4, ptica: 3 }),
+  sava: R({ grad: 0.08, vjetar: 0.42 }, { galeb: 3, brodSirena: 0.5, riba: 1 }),
+  most: R({ grad: 0.12, vjetar: 0.55 }, { galeb: 2, brodSirena: 0.5 }),
+  tvrdjava: R({ grad: 0.08, vjetar: 0.45 }, { ptica: 4, vrana: 1, zvono: 0.7 }),
+  samostan: R({ grad: 0.1 }, { zvono: 2, ptica: 5 }),
+  vrt: R({ grad: 0.05, cvrcci: 0.3 }, { ptica: 8, bumbar: 2.5 }),
+  livada: R({ grad: 0.05, cvrcci: 0.5, vjetar: 0.25 }, { ptica: 7, bumbar: 1.5, pasDaleko: 1.2 }),
+  // Poloj
+  poloj_voda: R({}, { zaba: 6, galeb: 1, riba: 2, patka: 2 }),
+  poloj_mlin: R({}, { ptica: 4 }),
+  poloj_blato: R({ cvrcci: 0.4 }, { zaba: 8 }),
+  poloj_suma: R({ lisce: 0.55 }, { ptica: 9, djetlic: 2 }),
+  poloj_toranj: R({ vjetar: 0.55 }, { galeb: 2 }),
+  poloj_selo: R({ grad: 0.1 }, { kokos: 3, pasDaleko: 1, ptica: 4 }),
+  poloj_trgovina: R({ grad: 0.15 }, { kokos: 1, ptica: 3 }),
+  poloj_dock: R({}, { galeb: 2, brodSirena: 0.3, riba: 2 }),
+  // Ramarin
+  ramarin_tor: R({}, { koza: 3 }),
+  ramarin_hangar: R({ vjetar: 0.5 }, { avion: 1.5, metal: 1 }),
+  ramarin_pista: R({ vjetar: 0.65 }, { avion: 1.6 }),
+  ramarin_arena: R({}, { konjDaleko: 4 }),
+  ramarin_staje: R({}, { konjDaleko: 4, kokos: 1.5 }),
+  ramarin_jezero: R({}, { zaba: 3, riba: 2, patka: 1.5 }),
+  ramarin_sport: R({ grad: 0.12 }, { ptica: 3 }),
+  ramarin_restoran: R({ grad: 0.28 }, { ptica: 3 }),
+  ramarin_kukuruz: R({ kukuruz: 0.55, cvrcci: 0.5 }, { vrana: 1 }),
+  // Vinogorje
+  vino_kokosinjac: R({}, { kokos: 6 }),
+  vino_vinograd: R({ cvrcci: 0.6 }, { ptica: 5 }),
+  vino_suma: R({ lisce: 0.5 }, { ptica: 8, djetlic: 2, kukavica: 1 }),
+  vino_vidikovac: R({ vjetar: 0.6 }, { ptica: 3 }),
+  vino_ribnjak: R({}, { zaba: 6, riba: 3 }),
+  // Dilj
+  dilj_klupa: R({ vjetar: 0.5 }, {}),
+  dilj_dom: R({ grad: 0.12 }, { ptica: 5 }),
+  dilj_jezero: R({}, { zaba: 4, riba: 2 }),
+  dilj_cardak: R({ vjetar: 0.8, lisce: 0.15 }, { sokol: 1.2 }),
+  dilj_pecina: R({ spilja: 0.6, lisce: 0.1 }, { kapljica: 6 }),
+  dilj_paprat: R({ lisce: 0.6 }, { ptica: 6 }),
+  dilj_cistina: R({ cvrcci: 0.3 }, { ptica: 7 }),
+  // Labirint
+  lab_strasila: R({}, { vrana: 3 }),
+};
+
+// stvarni sat igrača: noću (21–5 h) manje ptica, više cvrčaka, žaba i sova
+export function jeNoc(sat) {
+  return sat >= 21 || sat < 5;
+}
+
+const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija']);
+export const jePodzemlje = (region) => PODZEMLJE.has(region);
+
+// konačni recept za mjesto: regija + zona + doba dana
+export function zvukMjesta(region, zoneId, noc = false) {
+  const reg = ZVUK_REGIJA[region] || ZVUK_REGIJA.brod;
+  const zona = ZVUK_ZONA[zoneId];
+  const podloge = { ...reg.podloge, ...(zona?.podloge || {}) };
+  const zvukovi = { ...reg.zvukovi, ...(zona?.zvukovi || {}) };
+  if (noc && !jePodzemlje(region)) {
+    if (zvukovi.ptica) zvukovi.ptica *= 0.2;
+    if (zvukovi.golub) zvukovi.golub *= 0.2;
+    if (zvukovi.galeb) zvukovi.galeb *= 0.3;
+    delete zvukovi.kukavica;
+    delete zvukovi.bumbar;
+    delete zvukovi.avion;
+    delete zvukovi.traktor;
+    podloge.cvrcci = Math.min(0.8, (podloge.cvrcci || 0) + 0.3);
+    if (podloge.grad) podloge.grad *= 0.4;
+    if (zvukovi.zaba) zvukovi.zaba *= 1.5;
+    zvukovi.sova = 1.2;
+  }
+  return { podloge, zvukovi };
+}
+
+// ------------------------------------------------------------------ izvori na karti
+// stalni zvukovi s mjestom: čuju se jače što je pas bliže, i s lijeve/desne strane
+export const IZVORI = {
+  brod: [{ id: 'fontana', x: 0, z: 11, r: 24, vol: 0.5 }],
+  poloj: [{ id: 'mlin', x: -22, z: -46, r: 34, vol: 0.6 }],
+  dilj: [
+    { id: 'slap', x: 36, z: -74, r: 40, vol: 0.75 },
+    { id: 'izvor', x: -30, z: -56, r: 16, vol: 0.4 },
+  ],
+  marsonija: [{ id: 'fontana', x: 0, z: -75, r: 18, vol: 0.4 }],
+  loznica: [{ id: 'lokomotiva', x: 0, z: -73, r: 26, vol: 0.5 }],
+  vinogorje: [{ id: 'kokosinjac', x: -48, z: 38, r: 22, vol: 0.35 }],
+};
+
+// glasnoća i strana (pan) izvora prema kameri; yaw je kut kamere iz game.js
+export function prostorno(sx, sz, px, pz, yaw, r) {
+  const dx = sx - px;
+  const dz = sz - pz;
+  const d = Math.hypot(dx, dz);
+  if (d >= r) return { vol: 0, pan: 0, d };
+  const k = 1 - d / r;
+  const vol = k * k;
+  // desno od kamere: (cos yaw, -sin yaw)
+  const pan = d < 0.5 ? 0 : ((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d) * Math.min(1, d / 4) * 0.85;
+  return { vol, pan, d };
+}
+
+// ------------------------------------------------------------------ koraci
+// Podloga pod šapama: o njoj ovisi zvuk koraka (trava, kamen, daske, blato...)
+export const PODLOGE = ['trava', 'kamen', 'staza', 'drvo', 'blato', 'lisce', 'kukuruz', 'spilja', 'voda'];
+
+const SUME = new Set(['poloj_suma', 'vino_suma', 'dilj_paprat', 'dilj_bukva', 'dilj_lugarnica']);
+const DASKE = new Set(['poloj_dock', 'dilj_most']);
+
+export function podloga({ region, zoneId = '', cesta = null, blato = false, voda = false, daske = false }) {
+  if (voda) return 'voda';
+  if (blato) return 'blato';
+  if (PODZEMLJE.has(region)) return 'spilja';
+  if (daske || DASKE.has(zoneId)) return 'drvo';
+  if (cesta) {
+    if (region === 'brod' || cesta === 'runway' || cesta === 'korzo' || cesta === 'riva') return 'kamen';
+    return 'staza';
+  }
+  if (region === 'labirint' || zoneId === 'ramarin_kukuruz') return 'kukuruz';
+  if (zoneId === 'most') return 'kamen';
+  if (SUME.has(zoneId) || region === 'dilj') return 'lisce';
+  return 'trava';
+}
+
+// je li točka na cesti (isti oblik kao u ambient.js); vraća vrstu ceste ili null
+export function cestaNa(roads, x, z) {
+  for (const r of roads || []) {
+    const c = Math.cos(r.rot || 0);
+    const s = Math.sin(r.rot || 0);
+    const dx = x - r.x;
+    const dz = z - r.z;
+    if (Math.abs(dx * c - dz * s) < r.w / 2 && Math.abs(dx * s + dz * c) < r.d / 2) return r.kind || 'road';
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ govor likova
+// „Nintendo” mrmljanje: svaki slog teksta postaje kratki zvuk s bojom hrvatskog
+// samoglasnika (a, e, i, o, u), pa rečenica zvuči kao da lik stvarno nešto govori.
+export const FORMANTI = {
+  a: [800, 1250],
+  e: [480, 1850],
+  i: [300, 2300],
+  o: [480, 880],
+  u: [330, 760],
+  r: [450, 1300], // slogotvorno r (prst, krv)
+};
+
+export function slogovi(text, max = 14) {
+  const t = String(text || '')
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/<[^>]*>/g, ' ');
+  const out = [];
+  const re = /[aeiou]+|(?<![aeiou])r(?![aeiou])/g;
+  let m;
+  while ((m = re.exec(t)) && out.length < max) {
+    const v = m[0][0];
+    // stanka na interpunkciji između slogova
+    const prije = t.slice(Math.max(0, m.index - 3), m.index);
+    out.push({ v, stanka: /[.,!?…:;—–]/.test(prije) });
+  }
+  return out;
+}
+
+export function hashStr(s) {
+  let h = 2166136261;
+  for (const ch of String(s)) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+// boja glasa po liku: visina (Hz), brzina govora, vrsta (životinje imaju svoj zvuk)
+export function glasLika(npc) {
+  if (!npc) return { f0: 260, brzina: 1.1, vrsta: 'pas' };
+  const h = hashStr(npc.id || npc.name || '');
+  const kind = npc.kind || 'human';
+  const role = `${npc.role || ''} ${npc.name || ''}`.toLowerCase();
+  let f0 = 150 + (h % 140);
+  if (/baka|djed|stari|starica/.test(role)) f0 = 135 + (h % 60);
+  if (/dijete|djevoj|dečk|mali |mala |štene|klinac/.test(role)) f0 = 300 + (h % 80);
+  if (/biker|kapetan|traktor|kovač|lugar/.test(role)) f0 = 110 + (h % 40);
+  const ANIMAL = { cat: 420, parrot: 520, owl: 180, horse: 120, rabbit: 470, dog: 340, biker: 115 };
+  if (ANIMAL[kind]) f0 = ANIMAL[kind] + (h % 30);
+  return { f0, brzina: 0.9 + ((h >>> 8) % 30) / 100, vrsta: kind };
+}
+
+// tekst za čitanje naglas: bez emojija, oznaka tipki i HTML-a
+export function tekstZaCitanje(text) {
+  return String(text || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\[([^\]]*)\]/g, '$1')
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// ------------------------------------------------------------------ glazba
+// Svaka regija ima svoju temu: tonalitet, tempo, mjeru, akorde i glavni instrument.
+// Melodiju slaže generator iz motiva koji je za temu uvijek isti, pa se tema prepoznaje
+// (kao melodija lokacije u Nintendo igrama), a svaka fraza ima malu varijaciju.
+const DUR = [0, 2, 4, 5, 7, 9, 11];
+const MOL = [0, 2, 3, 5, 7, 8, 10];
+const DORSKI = [0, 2, 3, 5, 7, 9, 10];
+const MIKSOLIDIJSKI = [0, 2, 4, 5, 7, 9, 10];
+
+export const TEME = {
+  // Brod: tamburica i bugarija, slavonski štih
+  brod: { ime: 'Korzo u predvečerje', root: 55, ljestvica: DUR, tempo: 96, mjera: 4, akordi: [0, 3, 4, 0, 5, 3, 4, 0], vodi: 'tambura', pratnja: 'bugarija', bas: 'korak', gustoca: 0.7 },
+  // Poloj: frula nad mirnom vodom
+  poloj: { ime: 'Vrbe na Poloju', root: 50, ljestvica: DUR, tempo: 76, mjera: 4, akordi: [0, 5, 3, 4, 0, 5, 3, 0], vodi: 'frula', pratnja: 'arpeggio', bas: 'dugi', gustoca: 0.5, pentatonika: true },
+  // Ramarin: veselo trzanje, ranč
+  ramarin: { ime: 'Dobro jutro, Ramarin', root: 48, ljestvica: DUR, tempo: 108, mjera: 4, akordi: [0, 0, 3, 0, 4, 3, 4, 0], vodi: 'pizz', pratnja: 'bumcika', bas: 'korak', gustoca: 0.75 },
+  // Vinogorje: valcer na harmonici
+  vinogorje: { ime: 'Valcer među trsovima', root: 53, ljestvica: DUR, tempo: 100, mjera: 3, akordi: [0, 4, 4, 0, 3, 0, 4, 0], vodi: 'harmonika', pratnja: 'valcer', bas: 'valcer', gustoca: 0.65 },
+  // Dilj: frula i bordun, gora
+  dilj: { ime: 'Puteljak na Dilju', root: 57, ljestvica: DORSKI, tempo: 72, mjera: 4, akordi: [0, 0, 6, 0, 3, 3, 6, 0], vodi: 'frula', pratnja: 'harfa', bas: 'bordun', gustoca: 0.5 },
+  // Jelas: ptice, voda, zvončići
+  jelas: { ime: 'Čaplje na Jelasu', root: 52, ljestvica: DUR, tempo: 80, mjera: 4, akordi: [0, 3, 0, 4, 5, 3, 4, 0], vodi: 'zvoncici', pratnja: 'arpeggio', bas: 'dugi', gustoca: 0.5, pentatonika: true },
+  // podzemlje: tajanstveno, ali ne strašno
+  podzemlje: { ime: 'Ispod Tvrđave', root: 50, ljestvica: DORSKI, tempo: 64, mjera: 4, akordi: [0, 0, 6, 6, 3, 3, 4, 0], vodi: 'zvoncici', pratnja: 'pad', bas: 'bordun', gustoca: 0.35 },
+  // labirint: zaigrano, na prstima
+  labirint: { ime: 'Gdje je izlaz?', root: 60, ljestvica: MIKSOLIDIJSKI, tempo: 116, mjera: 4, akordi: [0, 6, 0, 6, 3, 4, 6, 0], vodi: 'pizz', pratnja: 'bumcika', bas: 'korak', gustoca: 0.8, kratko: true },
+  // izazovi, igre i utrke: brzo kolo
+  akcija: { ime: 'Kolo na Poloju', root: 50, ljestvica: DUR, tempo: 138, mjera: 2, akordi: [0, 0, 4, 4, 0, 0, 4, 0, 3, 3, 0, 0, 4, 4, 4, 0], vodi: 'tambura', pratnja: 'bugarija', bas: 'korak', gustoca: 0.9 },
+  // tužni i dirljivi trenuci (glavna priča) mogu koristiti mol
+  sjeta: { ime: 'Put kući', root: 57, ljestvica: MOL, tempo: 70, mjera: 4, akordi: [0, 5, 2, 6, 0, 3, 4, 0], vodi: 'frula', pratnja: 'harfa', bas: 'dugi', gustoca: 0.45 },
+};
+
+export const TEMA_REGIJE = {
+  brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas',
+  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint',
+};
+
+// koja glazba sada: izazov > tema regije; noću (stvarni sat) ista melodija, ali kao uspavanka
+export function odaberiTemu({ region, akcija = false, noc = false }) {
+  if (akcija) return 'akcija';
+  const t = TEMA_REGIJE[region] || 'brod';
+  if (noc && !jePodzemlje(region) && region !== 'labirint') return `${t}@noc`;
+  return t;
+}
+
+// tema po id-u; „brod@noc” je noćna inačica: sporije, tiše, zvončići umjesto tambure
+const nocne = new Map();
+export function temaPo(id) {
+  if (TEME[id]) return TEME[id];
+  const [baza, var_] = String(id).split('@');
+  if (var_ !== 'noc' || !TEME[baza]) return null;
+  if (!nocne.has(baza)) {
+    const t = TEME[baza];
+    nocne.set(baza, {
+      ...t,
+      ime: `${t.ime} (noću)`,
+      tempo: Math.round(t.tempo * 0.8),
+      vodi: t.vodi === 'frula' ? 'frula' : 'zvoncici',
+      pratnja: t.mjera === 3 ? 'harfa' : 'arpeggio',
+      bas: 'dugi',
+      gustoca: t.gustoca * 0.8,
+    });
+  }
+  return nocne.get(baza);
+}
+
+// mali deterministički generator slučajnih brojeva (ista tema = isti motiv)
+export function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return (s >>> 0) / 4294967296;
+  };
+}
+
+// ritmovi motiva po taktu (u dobama); zbroj = mjera
+const RITMOVI = {
+  4: [[1, 1, 1, 1], [1.5, 0.5, 1, 1], [0.5, 0.5, 1, 2], [1, 0.5, 0.5, 2], [2, 1, 1], [1, 1, 2], [0.5, 0.5, 0.5, 0.5, 1, 1]],
+  3: [[1, 1, 1], [2, 1], [1.5, 0.5, 1], [1, 0.5, 0.5, 1], [3]],
+  2: [[0.5, 0.5, 0.5, 0.5], [1, 0.5, 0.5], [0.5, 0.5, 1], [0.25, 0.25, 0.5, 1], [1, 1]],
+};
+
+// stupanj ljestvice → MIDI
+export function stupanjUMidi(tema, st) {
+  const lj = tema.ljestvica;
+  const n = lj.length;
+  const okt = Math.floor(st / n);
+  const i = ((st % n) + n) % n;
+  return tema.root + lj[i] + 12 * okt;
+}
+
+const KORACI = [-3, -2, -1, -1, 0, 1, 1, 2, 3];
+const PENTA_PRESKOCI = new Set([3, 6]); // dur pentatonika: bez 4. i 7. stupnja
+
+// Jedna fraza (svi taktovi akorda): note glasa, akordi pratnje i bas.
+// Vraća [{ b: doba od početka, d: trajanje u dobama, m: midi, ins, v: jačina }]
+export function fraza(temaId, broj = 0) {
+  const tema = temaPo(temaId);
+  const mjera = tema.mjera;
+  const sid = String(temaId).split('@')[0]; // noćna inačica ima istu melodiju
+  const motivRng = rng(hashStr(sid));
+  const varRng = rng(hashStr(sid) ^ (broj * 2654435761));
+  const ritmovi = RITMOVI[mjera];
+  // motiv: dva takta ritma i smjer kretanja; isti za cijelu temu
+  const motiv = [0, 1].map(() => {
+    const r = ritmovi[Math.floor(motivRng() * ritmovi.length)];
+    return r.map(() => KORACI[Math.floor(motivRng() * KORACI.length)]);
+  });
+  const motivRitam = [0, 1].map((i) => ritmovi[Math.floor(rng(hashStr(sid) + i * 97)() * ritmovi.length)]);
+  const out = [];
+  const lead = 7; // glas oktavu iznad tonike
+  let st = lead + (tema.akordi[0] % 7);
+  let prev = st;
+  const nTakta = tema.akordi.length;
+  for (let bar = 0; bar < nTakta; bar++) {
+    const akord = tema.akordi[bar];
+    const tonovi = [akord, akord + 2, akord + 4];
+    const b0 = bar * mjera;
+    // forma: A A' B A (po dva takta); B ima vlastiti ritam
+    const dio = Math.floor(bar / 2) % 4;
+    const zadnji = bar === nTakta - 1;
+    let ritam = dio === 2 ? ritmovi[Math.floor(varRng() * ritmovi.length)] : motivRitam[bar % 2];
+    if (zadnji) ritam = mjera === 2 ? [1, 1] : mjera === 3 ? [3] : [2, 2];
+    const smjer = motiv[bar % 2];
+    let t = 0;
+    ritam.forEach((d, i) => {
+      // gustoća: neke note postaju stanke (ne prva u taktu)
+      const pauza = i > 0 && !(zadnji && i === ritam.length - 1) && varRng() > tema.gustoca + 0.25;
+      let korak = smjer[i % smjer.length] || 0;
+      if (dio === 1 && varRng() < 0.3) korak = -korak; // A' malo drugačije
+      st += korak;
+      // jake dobe sjednu na ton akorda (najbliži)
+      if (t === 0 || (mjera === 4 && t === 2)) st = najbliziTon(st, tonovi, korak);
+      if (tema.pentatonika && PENTA_PRESKOCI.has(((st % 7) + 7) % 7)) st += korak >= 0 ? 1 : -1;
+      // bez velikih skokova i u lijepom rasponu
+      while (st - prev > 6) st -= 7;
+      while (prev - st > 6) st += 7;
+      if (st > lead + 9) st -= 7;
+      if (st < lead - 3) st += 7;
+      if (zadnji && i === ritam.length - 1) st = Math.abs(prev - lead) <= Math.abs(prev - lead - 7) ? lead : lead + 7; // kraj na tonici
+      if (!pauza) {
+        prev = st; // skokovi se mjere od zadnje odsvirane note
+        const dd = tema.kratko ? Math.min(d, 0.5) : d;
+        out.push({ b: b0 + t, d: dd, m: stupanjUMidi(tema, st), ins: tema.vodi, v: t === 0 ? 0.9 : 0.7 });
+      }
+      t += d;
+    });
+    // pratnja
+    const korijen = stupanjUMidi(tema, akord);
+    const akordMidi = tonovi.map((s) => stupanjUMidi(tema, s));
+    pratnja(out, tema, b0, akordMidi);
+    // bas
+    const basM = korijen - 12;
+    const kvinta = stupanjUMidi(tema, akord + 4) - 12;
+    if (tema.bas === 'korak') {
+      for (let k = 0; k < mjera; k += 2 > mjera ? 1 : 2) out.push({ b: b0 + k, d: 1, m: k % 4 === 0 ? basM : kvinta, ins: 'bas', v: 0.8 });
+      if (mjera === 2) out.push({ b: b0 + 1, d: 1, m: kvinta, ins: 'bas', v: 0.6 });
+    } else if (tema.bas === 'valcer') out.push({ b: b0, d: 1, m: basM, ins: 'bas', v: 0.8 });
+    else if (tema.bas === 'bordun') {
+      if (bar % 2 === 0) out.push({ b: b0, d: mjera * 2, m: tema.root - 12, ins: 'pad', v: 0.45 });
+    } else out.push({ b: b0, d: mjera, m: basM, ins: 'bas', v: 0.6 });
+  }
+  return { tema, note: out.sort((a, b) => a.b - b.b), doba: nTakta * mjera };
+}
+
+// ton akorda najbliži st, u smjeru kretanja melodije (da se melodija ne zaglavi na istom tonu)
+function najbliziTon(st, tonovi, smjer = 0) {
+  let best = st;
+  let bd = Infinity;
+  for (const t of tonovi) {
+    for (const o of [-14, -7, 0, 7, 14]) {
+      const c = t + o;
+      if ((smjer > 0 && c < st) || (smjer < 0 && c > st)) continue;
+      const d = Math.abs(c - st);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+  }
+  return best;
+}
+
+function pratnja(out, tema, b0, akord) {
+  const m = tema.mjera;
+  const [a, b, c] = akord;
+  switch (tema.pratnja) {
+    case 'bugarija': // udarci na neparne osmine, kao bugarija u tamburaškom sastavu
+      for (let k = 0.5; k < m; k += 1) for (const n of [a, b, c]) out.push({ b: b0 + k, d: 0.4, m: n, ins: 'gitara', v: 0.4 });
+      break;
+    case 'bumcika':
+      for (let k = 1; k < m; k += 2) for (const n of [a, b, c]) out.push({ b: b0 + k, d: 0.5, m: n, ins: 'gitara', v: 0.4 });
+      break;
+    case 'valcer':
+      for (let k = 1; k < m; k++) for (const n of [a, b, c]) out.push({ b: b0 + k, d: 0.8, m: n, ins: 'harmonikaAkord', v: 0.35 });
+      break;
+    case 'arpeggio':
+      [a, b, c, b].slice(0, m).forEach((n, i) => out.push({ b: b0 + i, d: 1, m: n, ins: 'gitara', v: 0.35 }));
+      break;
+    case 'harfa':
+      [a, b, c, a + 12].slice(0, m).forEach((n, i) => out.push({ b: b0 + i, d: 1.5, m: n, ins: 'harfa', v: 0.35 }));
+      break;
+    default: // pad
+      for (const n of [a, b, c]) out.push({ b: b0, d: m, m: n, ins: 'pad', v: 0.3 });
+  }
+}

@@ -5,6 +5,12 @@
 import { HudSettings } from './hud.js';
 
 const LS_KEY = 'bs_settings';
+const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
+// ima li uređaj hrvatski (ili srodni) glas za čitanje naglas
+function hrGlas() {
+  if (typeof speechSynthesis === 'undefined') return false;
+  return speechSynthesis.getVoices().some((v) => /^(hr|bs|sr-Latn|sh)/i.test(v.lang));
+}
 const isCoarse = () => window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true;
@@ -234,12 +240,16 @@ export class Platform {
     const modal = document.getElementById('settingsModal');
     if (!body || (!force && modal?.classList.contains('hidden'))) return;
     const s = this.settings;
-    const muted = this.game?.audio?.muted;
+    const au = this.game?.audio;
+    const muted = au?.muted;
     const seg = (name, val, opts) =>
       `<div class="seg">${opts.map(([v, label]) => `<button type="button" class="${String(val) === String(v) ? 'on' : ''}" data-set="${name}" data-val="${v}">${label}</button>`).join('')}</div>`;
     const padName = this.pad.index != null ? navigator.getGamepads?.()[this.pad.index]?.id || 'spojen' : null;
     body.innerHTML = `
       <div class="setRow"><div><b>🔊 Zvuk</b><small>Tipka U uključuje i isključuje zvuk.</small></div>${seg('mute', muted ? 1 : 0, [[0, 'Uključen'], [1, 'Isključen']])}</div>
+      <div class="setRow"><div><b>🎵 Glazba</b><small>Svaka regija ima svoju melodiju; u izazovima svira kolo.</small></div>${seg('glazba', au?.razina.glazba ?? 2, RAZINA_OPC)}</div>
+      <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>
+      <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Mrmljanje kao u Nintendo igrama ili pravo čitanje naglas na hrvatskom.' : 'Mrmljanje kao u Nintendo igrama. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Mrmljanje'], ['citaj', 'Čitaj naglas']])}</div>
       <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
       <div class="setRow"><div><b>🌿 Grafika</b><small>Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
       <div class="setRow"><div><b>👆 Dodirne kontrole</b><small>Palica i gumbi na ekranu za mobitel i tablet.</small></div>${seg('touch', s.touch, [['auto', 'Auto'], ['on', 'Uvijek'], ['off', 'Nikad']])}</div>
@@ -258,6 +268,12 @@ export class Platform {
         if (name === 'mute') {
           const want = raw === '1';
           if (this.game && this.game.audio.muted !== want) this.game.audio.toggleMute();
+        } else if (name === 'glazba' || name === 'svijet') {
+          this.game?.audio.setRazina(name, Number(raw));
+          this.game?.audio.ensure();
+        } else if (name === 'govor') {
+          this.game?.audio.setGovor(raw);
+          if (raw === 'citaj' && !hrGlas()) this.game?.ui.toast({ icon: '🗣️', title: 'Nema hrvatskog glasa', text: 'Ovaj uređaj nema hrvatski glas za čitanje, pa likovi mrmljaju.' });
         } else if (name === 'sens') this.settings.sens = Number(raw);
         else if (name === 'invertY') this.settings.invertY = raw === '1';
         else this.settings[name] = raw;
