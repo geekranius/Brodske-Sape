@@ -3,6 +3,7 @@ import { DOGS, DOG_BY_ID } from './content.js';
 import { progressSummary } from './hostcore.js';
 import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
 import { Drive } from './drive.js';
+import { pawAppLink } from './ui.js';
 
 const DRIVE_KEY = 'bs_racun_drive';
 // aplikacija Šapa po šapa (Paw to Paw): briga o psu, šetnje, trening; povezuje se s igrom kodom
@@ -173,22 +174,17 @@ export class RacunPanel {
   }
 
   pawHtml(k) {
-    const opts = DOGS.filter((d) => d.id !== 'moj').map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('') + '<option value="moj">📸 Moj pas (pas iz aplikacije)</option>';
+    const opts = DOGS.filter((d) => d.id !== 'moj').map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
     return `<div class="pawPromo">
       <h3>🐶 Imaš psa? Poveži igru sa Šapa po šapa</h3>
-      <p class="tiny" style="color:inherit">Šapa po šapa je besplatna aplikacija za brigu o psu: šetnje, trening nagrađivanjem, zdravlje i podsjetnici (cijepljenja, tablete, kontrole). Kad je povežeš s igrom:</p>
-      <ul>
-        <li>svaka <b>stvarna šetnja</b> s tvojim psom donosi <b>kosti i XP</b> u igri,</li>
-        <li><b>trening</b> i postignuća u aplikaciji otključavaju nagrade za psa u igri,</li>
-        <li>aplikacija prikazuje napredak tvog psa iz igre. Više šetnje, jači pas u oba svijeta!</li>
-      </ul>
+      <p class="tiny" style="color:inherit"><a href="${PAW_URL}" target="_blank" rel="noopener">Šapa po šapa</a> je besplatna aplikacija za brigu o psu (šetnje, trening, zdravlje). Povezani pas u igri dobiva <b>XP i kosti</b> za sve što s njim radiš u stvarnosti.</p>
       <ol>
-        <li><a href="${PAW_URL}" target="_blank" rel="noopener">Otvori Šapa po šapa</a> i instaliraj je (na mobitelu: izbornik preglednika → „Dodaj na početni zaslon”).</li>
-        <li>U aplikaciji napravi račun i dodaj svog psa.</li>
-        <li>Odaberi psa iz igre i klikni „Pokaži kod”, pa u aplikaciji otvori <b>Brodske šape → Poveži s igrom</b> i upiši kod.</li>
+        <li>Odaberi psa: <b>📸 Moj pas</b> = tvoj pas iz aplikacije (ime, pasmina i izgled), ili bilo kojeg psa iz igre.</li>
+        <li>Dodirni <b>📱 Poveži s aplikacijom</b>. Otvori se aplikacija, potvrdiš psa i gotovo.</li>
       </ol>
-      <p class="tiny" style="color:inherit">🐕 <b>Već imaš psa u aplikaciji?</b> Odaberi <b>📸 Moj pas</b>: igra preuzme njegovo ime, pasminu i izgled iz aplikacije. Dosadašnji XP iz aplikacije jednom se pretvori u <b>XP i kosti</b> u igri (1 XP = 1 XP i ½ 🦴, najviše 3000 XP i 1500 🦴), a poslije svaki novi XP iz aplikacije stiže u igru.</p>
-      <div class="playRow"><select id="${k}PawPas">${opts}</select><button id="${k}PawKod" class="miniBtn" type="button">Pokaži kod</button></div>
+      <div class="playRow"><select id="${k}PawPas"><option value="moj">📸 Moj pas (iz aplikacije)</option>${opts}</select><button id="${k}PawApp" class="miniBtn main" type="button">📱 Poveži s aplikacijom</button></div>
+      <p class="tiny" style="color:inherit">Aplikacija je na drugom uređaju ili je nemaš? <button id="${k}PawKod" class="linkBtn" type="button" style="margin:0;font-size:inherit">Pokaži kod</button> pa ga upiši u aplikaciji: <b>Više → Brodske Šape → Poveži s igrom</b>.</p>
+      <p class="tiny" style="color:inherit">Dosadašnji XP iz aplikacije jednom postaje XP i kosti u igri (1 XP = 1 XP i ½ 🦴, najviše 3000 XP i 1500 🦴), a poslije svaki novi XP stiže sam.</p>
       <div id="${k}PawOut"></div>
     </div>`;
   }
@@ -199,20 +195,28 @@ export class RacunPanel {
       const last = localStorage.getItem('bs_dog');
       if (last && DOG_BY_ID[last]) sel.value = last;
     } catch {}
-    $(k + 'PawKod').onclick = async () => {
+    const pokazi = async (app) => {
       const out = $(k + 'PawOut');
+      // prozor se otvara odmah na dodir (inače ga preglednik blokira), adresa stiže s kodom
+      const win = app ? window.open('', '_blank') : null;
       out.innerHTML = '<span class="tiny">Tražim kod…</span>';
       try {
         const r = await this.racun.linkCodeFor(sel.value);
         const mins = Math.max(1, Math.round((r.expires - Date.now()) / 60000));
-        out.innerHTML = `<div class="pawCode">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
-          <p class="tiny" style="color:inherit">U aplikaciji: <b>Brodske šape → Poveži s igrom</b>. Adresa igre: <b>${esc(this.racun.base)}</b>. Kod vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>
-          <p class="tiny" id="${k}PawStanje" style="color:inherit">⏳ Čekam da upišeš kod u aplikaciju…</p>`;
+        const url = pawAppLink(r.code, this.racun.base);
+        if (win) win.location.href = url;
+        out.innerHTML = `${app ? `<p class="tiny" style="color:inherit">📱 Aplikacija se otvara u novoj kartici. Ako se nije otvorila: <a href="${esc(url)}" target="_blank" rel="noopener"><b>otvori je ovdje</b></a>.</p>` : ''}
+          <div class="pawCode">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
+          <p class="tiny" style="color:inherit">Kod za drugi uređaj: u aplikaciji <b>Više → Brodske Šape → Poveži s igrom</b>. Vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>
+          <p class="tiny" id="${k}PawStanje" style="color:inherit">⏳ Čekam potvrdu u aplikaciji…</p>`;
         this.cekajVezu(k, sel.value, r.expires, r.linked);
       } catch (err) {
+        win?.close();
         out.innerHTML = `<span class="badText">${esc(err.message)}</span>`;
       }
     };
+    $(k + 'PawApp').onclick = () => pokazi(true);
+    $(k + 'PawKod').onclick = () => pokazi(false);
   }
 
   // dok je kod otvoren, provjerava je li ga aplikacija upisala (za „Moj pas” odmah preuzme psa iz aplikacije)
