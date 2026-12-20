@@ -3,11 +3,21 @@ import { BrowserHost } from './browserhost.js';
 import { spojiNaSobu, cistiKod, ispravanKod } from './rtc.js';
 import { listWorlds, createWorld, getWorld, putWorld, downloadWorld, importWorld, exportJson } from './worldstore.js';
 import { Drive } from './drive.js';
+import { DOG_BY_ID } from './content.js';
+import { zadnjeSobe, zapamtiSobu, zaboraviSobu, prijeKoliko } from './zadnjesobe.js';
 
 const $ = (id) => document.getElementById(id);
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function zadnjiNacin() {
+  try {
+    return localStorage.getItem('bs_nacin') || '';
+  } catch {
+    return '';
+  }
 }
 
 function vrijeme(ts) {
@@ -24,12 +34,17 @@ export class PlayPanel {
     this.bh = null;
     this.busy = false;
     this.drive = new Drive(env.googleClientId);
+    this.joinedRoom = '';
+    this.sobaStanje = new Map(); // kod -> { online, t }
   }
 
   async init() {
     $('playPanel').classList.remove('hidden');
     $('tabHost').onclick = () => this.tab('host');
-    $('tabJoin').onclick = () => this.tab('join');
+    $('tabJoin').onclick = () => {
+      this.tab('join');
+      this.renderRecent(true);
+    };
     $('worldNew').onclick = () => this.newWorld();
     $('hostStart').onclick = () => this.startHost();
     $('hostStop').onclick = () => this.stopHost();
@@ -52,6 +67,18 @@ export class PlayPanel {
       $('tabJoin').disabled = true;
       $('tabJoin').title = 'Spajanje kodom radi kad je igra otvorena s Cloudflarea.';
     }
+    // ime svijeta stiže s lobbyjem: zapamti ga uz kod sobe
+    this.net.on('lobby', (m) => {
+      if (this.bh || !this.joinedRoom || m.mode !== 'browser' || m.room !== this.joinedRoom) return;
+      zapamtiSobu(this.joinedRoom, { ime: m.serverName });
+      this.renderRecent();
+    });
+    // pas s kojim je igrač zadnji put ušao na taj server
+    this.net.on('joined', (m) => {
+      if (this.bh || !this.joinedRoom) return;
+      zapamtiSobu(this.joinedRoom, { pas: m.you?.dogId });
+      this.renderRecent();
+    });
     window.addEventListener('beforeunload', (e) => {
       if (this.bh && this.bh.guestCount > 1) {
         e.preventDefault();
@@ -70,8 +97,74 @@ export class PlayPanel {
       $('roomInput').value = kod;
       this.join();
     } else {
+      // tko se zadnji put spajao kod prijatelja, odmah vidi svoje zadnje servere
+      if (this.env.base && zadnjeSobe().length && zadnjiNacin() === 'join') this.tab('join');
       this.ui.setServerState('', 'pokreni server ili upiši kod');
     }
+    this.renderRecent(true);
+  }
+
+  // ---------------------------------------------------------------- zadnji serveri
+  renderRecent(provjeri = false) {
+    const wrap = $('recentWrap');
+    const box = $('recentList');
+    if (!wrap || !box) return;
+    const list = this.env.base ? zadnjeSobe() : [];
+    wrap.classList.toggle('hidden', !list.length);
+    box.innerHTML = list
+      .map((s) => {
+        const st = this.sobaStanje.get(s.kod);
+        const dot = st ? (st.online ? 'on' : 'off') : '';
+        const stanje = st ? (st.online ? 'radi' : 'ugašen') : '';
+        const pas = s.pas && DOG_BY_ID[s.pas] ? ` · s psom ${DOG_BY_ID[s.pas].name}` : '';
+        const ime = s.ime ? `${esc(s.ime)} · ${esc(s.kod)}` : esc(s.kod);
+        return `<div class="recentItem">
+          <button class="miniBtn recentGo" type="button" data-kod="${esc(s.kod)}" title="Spoji se na sobu ${esc(s.kod)}">
+            <span class="recentName"><span class="recentDot ${dot}"></span>${ime}</span>
+            <span class="recentMeta">${[stanje, prijeKoliko(s.zadnje) + pas].filter(Boolean).join(' · ')}</span>
+          </button>
+          <button class="miniBtn recentDel" type="button" data-del="${esc(s.kod)}" title="Makni s popisa" aria-label="Makni ${esc(s.kod)} s popisa">✕</button>
+        </div>`;
+      })
+      .join('');
+    box.querySelectorAll('[data-kod]').forEach((b) => {
+      b.onclick = () => {
+        if (this.busy || this.bh) return;
+        if (this.net.connected && this.joinedRoom === b.dataset.kod) {
+          this.msg(`Već si spojen/a na sobu ${b.dataset.kod}. Odaberi psa i uđi.`);
+          return;
+        }
+        $('roomInput').value = b.dataset.kod;
+        this.join();
+      };
+    });
+    box.querySelectorAll('[data-del]').forEach((b) => {
+      b.onclick = () => {
+        zaboraviSobu(b.dataset.del);
+        this.renderRecent();
+      };
+    });
+    if (provjeri) this.checkRecent(list);
+  }
+
+  // radi li soba sada (ima li host otvorenu karticu ili konzolni server)
+  async checkRecent(list) {
+    const sada = Date.now();
+    const zaProvjeru = list.filter((s) => sada - (this.sobaStanje.get(s.kod)?.t || 0) > 20000);
+    if (!zaProvjeru.length) return;
+    await Promise.all(
+      zaProvjeru.map(async (s) => {
+        try {
+          const r = await fetch(new URL('/api/soba/' + s.kod, this.env.base), { cache: 'no-store' });
+          if (!r.ok) return;
+          const j = await r.json();
+          this.sobaStanje.set(s.kod, { online: !!j.online, t: Date.now() });
+        } catch {
+          /* bez stanja */
+        }
+      })
+    );
+    this.renderRecent();
   }
 
   msg(text, bad = false) {
@@ -168,6 +261,11 @@ export class PlayPanel {
       $('roomCopy').disabled = !this.env.base;
       $('tabJoin').disabled = true;
       this.msg('');
+      try {
+        localStorage.setItem('bs_nacin', 'host');
+      } catch {
+        /* privatni način rada */
+      }
     } catch (err) {
       this.msg('Server se ne može pokrenuti: ' + err.message, true);
       this.bh = null;
@@ -263,6 +361,14 @@ export class PlayPanel {
       const link = await spojiNaSobu(this.env.base, kod);
       this.net.attach(link, 'rtc');
       this.joinedRoom = kod;
+      zapamtiSobu(kod);
+      this.sobaStanje.set(kod, { online: true, t: Date.now() });
+      try {
+        localStorage.setItem('bs_nacin', 'join');
+      } catch {
+        /* privatni način rada */
+      }
+      this.renderRecent();
       this.ui.setServerState('ok', 'spojen/a kod prijatelja');
       this.msg(`Spojen/a na sobu ${kod}. Odaberi psa i uđi.`);
     } catch (err) {
