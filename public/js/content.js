@@ -121,7 +121,7 @@ export const NPCS = [
       'Ako nešto izgubim, znaš gdje sam — na klupi, s rukama u krilu.',
     ],
     intro: [
-      'Joj, dušo draga, dobro da si {došao|došla}. Izgubila sam naočale negdje oko fontane i sad ne vidim ni svoj nos.',
+      'Joj, dušo draga, dobro da si {došao|došla}. Spotaknula sam se kod fontane i sve mi se rasulo: naočale, kutija i lančić. Sad ne vidim ni svoj nos.',
       'Bez njih ne mogu ni na placu, a kamoli doma. Bila bih ti zahvalna cijelu večer... i sutra.',
       'Pogledaj okolo: kod klupe, kod fontane, možda kod placa. Vi psi imate nos za to.',
     ],
@@ -165,8 +165,8 @@ export const NPCS = [
     ],
     intro: [
       'Ti... pas. Ne, ne bježi, trebam te.',
-      'Izgubila sam ogrlicu sa zvoncem. Bez njega ne mogu mirno spavati — ne čujem sebe kad hodam.',
-      'Pala mi je negdje po Korzu. Ti imaš nos, ja imam dostojanstvo. Nađi je i zvat ću te prijateljem. Samo nemoj nikome reći.',
+      'Ogrlica sa zvoncem mi je pukla. Bez zvonca ne mogu mirno spavati — ne čujem sebe kad hodam.',
+      'Remen, kopča i zvonce su se razletjeli po Korzu. Ti imaš nos, ja imam dostojanstvo. Nađi sve tri stvari i zvat ću te prijateljem. Samo nemoj nikome reći.',
     ],
     thanks: [
       'Zvonce! Čuješ? Mrrr. To je moj zvuk.',
@@ -233,7 +233,7 @@ export const NPCS = [
     ],
     thanks: [
       'Vidiš? Tvrđava pamti one koji je čuvaju. Od danas si i ti jedan od njih.',
-      'Ovo je medaljon starog kapetana. Nosi ga — Brod će ti biti zahvalan.',
+      'Stari kapetan bi ti dao medalju. Ja ti dajem kosti iz tvrđavske kuhinje, to psu više vrijedi.',
     ],
     busy: ['Ključevi: bastion, dvorište i jedno mjesto koje samo nos može naći.'],
   },
@@ -293,13 +293,9 @@ export const NPCS = [
     ],
     thanks: [
       'Vidiš kako park diše kad nema sjenki? To je mir. Zapamti ga.',
-      'Sjedni samnom. Ne moraš ništa. Samo budi tu.',
+      'Sjedni sa mnom. Ne moraš ništa. Samo budi tu.',
     ],
-    intro2: [
-      'Ej, mladi! Cijeli Brod je tvoj prijatelj — ali ovo zadnje ne ide sam.',
-      'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
-      'Pozovi prijatelja i zajedno pozovite brod. Poloj čeka s one strane Save.',
-    ],
+    deliver: ['Buhtle! Stjepan zna da djed u parku zaboravi doručkovati. Hvala ti, mladi.'],
     story: ['Moja riječ je "strpljenje". Park te nauči. Sava te nauči još više.'],
     busy: ['Tri sjene u parku. Laj, i ne štedi glas.'],
   },
@@ -349,10 +345,10 @@ export const NPCS = [
 export const QUESTS = [
   {
     id: 'naocale', title: 'Naočale bake Ruže', giver: 'ruza',
-    text: 'Ruža ne vidi ni svoj nos. Nađi njezine naočale oko Trga pobjede i vrati ih.',
+    text: 'Ruža ne vidi ni svoj nos. Nađi njezine naočale, kutiju i lančić oko Trga pobjede i vrati ih.',
     steps: [
-      { type: 'spots', title: 'Pronađi naočale', spots: [
-        { x: 13, z: 5, label: 'naočale' }, { x: -14, z: 21, label: 'naočale' }, { x: 19, z: 23, label: 'naočale' },
+      { type: 'spots', title: 'Pronađi naočale, kutiju i lančić', spots: [
+        { x: 13, z: 5, label: 'naočale' }, { x: -14, z: 21, label: 'kutija za naočale' }, { x: 19, z: 23, label: 'lančić za naočale' },
       ], count: 3 },
       { type: 'talk', title: 'Vrati naočale Ruži', npc: 'ruza' },
     ],
@@ -361,7 +357,7 @@ export const QUESTS = [
   },
   {
     id: 'buhtle', title: 'Buhtle za cijeli Brod', giver: 'stjepan',
-    text: 'Stjepan ima tri vrećice toplih buhtli, a dostavljača boli glava. Raznosi ih po gradu.',
+    text: 'Stjepan ima tri vrećice toplih buhtli, a dostavljač je dobio gripu. Raznesi ih po gradu.',
     steps: [
       { type: 'talkMany', title: 'Odnesi buhtle susjedima', targets: ['ruza', 'jozo', 'luka'], count: 3 },
       { type: 'talk', title: 'Vrati se Stjepanu', npc: 'stjepan' },
@@ -371,10 +367,10 @@ export const QUESTS = [
   },
   {
     id: 'zvonce', title: 'Zvonce mačke Mice', giver: 'mica',
-    text: 'Mica je izgubila ogrlicu sa zvoncem na Korzu. Nađi je prije nego padne mrak.',
+    text: 'Micina ogrlica sa zvoncem je pukla na Korzu. Nađi zvonce, remen i kopču.',
     steps: [
-      { type: 'spots', title: 'Pronađi zvonce', spots: [
-        { x: 40, z: 4, label: 'zvonce' }, { x: 59, z: -2.5, label: 'zvonce' }, { x: 36, z: -5, label: 'zvonce' },
+      { type: 'spots', title: 'Pronađi dijelove Micine ogrlice', spots: [
+        { x: 40, z: 4, label: 'zvonce' }, { x: 59, z: -2.5, label: 'remen ogrlice' }, { x: 36, z: -5, label: 'kopča ogrlice' },
       ], count: 3 },
       { type: 'talk', title: 'Vrati zvonce Mici', npc: 'mica' },
     ],
@@ -455,15 +451,15 @@ export const QUESTS = [
   },
   {
     id: 'brodska_noc', title: 'Brod dolazi', giver: 'luka',
-    text: 'Djed Luka zna staru brodsku priču: brod pristaje samo kad ga dva psa zajedno pozovu s mosta. Trebaju ti prijatelj i tri zajednička izazova.',
-    require: { quests: 9 }, requirePlayers: 2, finale: true, coop: true,
+    text: 'Djed Luka zna staru brodsku priču: brod pristaje samo kad ga dva psa zajedno pozovu s mosta. Trebaju ti prijatelj (ili djedov pas Bundaš) i tri zajednička izazova.',
+    require: { quests: 9 }, requirePlayers: 2, finale: true, coop: true, soloOk: true,
     steps: [
       { type: 'coopPlates', title: 'Stanite na dvije daske mosta (3 s)', how: 'Ti stani na jednu dasku, a prijatelj (ili djedov pas Bundaš) na drugu. Ostanite stajati 3 sekunde.', plates: [{ x: 66, z: 96 }, { x: 74, z: 96 }], hold: 3 },
       { type: 'coopBark', title: 'Zalajte zajedno kod dva zvona', how: 'Stani kod jednog zvona i zalaj ([B]). Prijatelj (ili Bundaš) mora zalajati kod drugog zvona u isto vrijeme.', bells: [{ x: 66, z: 104 }, { x: 74, z: 104 }], window: 5 },
       { type: 'coopCenter', title: 'Stanite zajedno na sredinu mosta (4 s)', how: 'Oba psa stanu u svjetleći krug na sredini mosta i ostanu u njemu 4 sekunde.', x: 70, z: 110, r: 5.5, hold: 4 },
     ],
     reward: { bones: 600, xp: 500, skillPoint: 1 },
-    done: 'Brod je pristao uz most. Put do Polja je otvoren!',
+    done: 'Brod je pristao uz most. Put do Poloja je otvoren!',
     intro: [
       'Ej, mladi! Osjetio sam te — cijeli Brod je tvoj prijatelj. Ali ovo zadnje ne ide sam.',
       'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
@@ -496,13 +492,13 @@ export const ACHIEVEMENTS = [
   { id: 'skupljac', icon: '🦴', name: 'Skupljač kostiju', desc: 'Pokupi 20 kostiju razbacanih po svijetu.' },
   { id: 'sveznalica', icon: '⭐', name: 'Srce Broda', desc: 'Dovrši sve questove u gradu.' },
   { id: 'posada', icon: '🚢', name: 'Posada', desc: 'Zajedno s prijateljem prizovi brod na most.' },
-  { id: 'putnik', icon: '⛵', name: 'Putnik', desc: 'Prvi put preplovi Savu do Polja.' },
-  { id: 'polojar', icon: '🧭', name: 'Polojar', desc: 'Posjeti sve zone Polja.' },
+  { id: 'putnik', icon: '⛵', name: 'Putnik', desc: 'Prvi put preplovi Savu do Poloja.' },
+  { id: 'polojar', icon: '🧭', name: 'Polojar', desc: 'Posjeti sve zone Poloja.' },
   { id: 'opremljen', icon: '🎒', name: 'Opremljen', desc: 'Skupi 5 različitih komada opreme.' },
   { id: 'modna_ikona', icon: '🎩', name: 'Modna ikona', desc: 'Nosi opremu u svih pet slotova.' },
   { id: 'sladokusac', icon: '🍬', name: 'Sladokusac', desc: 'Pojedi 5 poslastica.' },
   { id: 'trener', icon: '🏅', name: 'Trener', desc: 'Završi trening na livadi.' },
-  { id: 'mudrac', icon: '🦉', name: 'Mudrac s Polja', desc: 'Riješi sve Sovine zagonetke.' },
+  { id: 'mudrac', icon: '🦉', name: 'Mudrac s Poloja', desc: 'Riješi sve Sovine zagonetke.' },
   { id: 'biker', icon: '🏍️', name: 'Biker', desc: 'Prođi u koloni do Ranča Ramarin.' },
   { id: 'rancer', icon: '🌾', name: 'Rancer', desc: 'Prvi put dođi na Ranč Ramarin.' },
   { id: 'povezan', icon: '📱', name: 'Pravi pas', desc: 'Poveži igru s aplikacijom Šapa po šapa (tipka P).' },
@@ -539,7 +535,7 @@ export const LEVELS = [
   { xp: 300, name: 'Istraživač' },
   { xp: 550, name: 'Brodska šapa' },
   { xp: 850, name: 'Stari znalac' },
-  { xp: 1200, name: 'Legenda Broda' },
+  { xp: 1200, name: 'Junak Korza' },
   { xp: 1600, name: 'Putnik' },
   { xp: 2100, name: 'Polojski mudrac' },
   { xp: 2700, name: 'Čuvar Save' },
@@ -767,7 +763,7 @@ export const POLOJ_NPCS = [
     intro: [
       'Joj, pas! Tri patkice su mi pobjegle u blatnu ravnicu.',
       'Ne mogu ja tamo — upala bih do koljena. A ti, ako imaš gumene čizme, možeš.',
-      'Škrinja kod pristana? Tamo je moj poklon za brze šape. Nađi čizme, pa patkice.',
+      'U škrinji kod pristana čeka te moj poklon: gumene čizme. Uzmi ih, pa po patkice.',
     ],
     thanks: ['Vidiš, vidiš! Sve tri. Ti si {pravi pastir|prava pastirica}. Uzmi poslasticu, {zaslužio|zaslužila} si.'],
     busy: ['Tri patkice u blatu. Gumene čizme!'],
@@ -778,11 +774,11 @@ export const POLOJ_NPCS = [
     look: { feathers: 0x8a7a5e, light: 0xe8ddc0, eye: 0xffce56 },
     idle: ['Huuu. Ti si pas. Ja sam sova. Zagonetke su moje.', 'Huuu. Mudrost je kao blato — duboka i ljepljiva.'],
     intro: [
-      'Huuu. Došao si po mudrost? Mudrost se ne daje. Mudrost se rješava.',
+      'Huuu. {Došao|Došla} si po mudrost? Mudrost se ne daje. Mudrost se rješava.',
       'Tri zagonetke. Za svaku imaš tri odgovora. Razmisli prije nego lajneš.',
-      'Spreman? Huuu.',
+      '{Spreman|Spremna}? Huuu.',
     ],
-    thanks: ['Huuu. Odgovorio si. Sad znaš da znaš.', 'Uzmi ovu mudrost i nosi je kao ogrlicu.'],
+    thanks: ['Huuu. {Odgovorio|Odgovorila} si. Sad znaš da znaš.', 'Uzmi ovu mudrost i nosi je kao ogrlicu.'],
     busy: ['Zagonetke čekaju. Huuu.'],
   },
   {
@@ -818,17 +814,17 @@ export const POLOJ_NPCS = [
     idle: ['Toranj stoji, sjene se šuljaju. Klasičan utorak.', 'Lavež mora biti jak. Slab lavež ih samo nasmije.'],
     intro: [
       'Četiri močvarne sjene kruže oko tornja. Ne mogu ih otjerati sam.',
-      'Tvoj lavež mora biti jak — barem domet 14. Vježbaj Glas ili nabavi Ogrlicu sa zvečkama.',
-      'Kad ih otjeraš, toranj će opet gledati preko cijelog Polja.',
+      'Tvoj lavež se mora čuti barem 14 metara daleko. Nauči vještinu Glas (K) ili nađi Ogrlicu sa zvečkama, kažu da je u škrinji u Vrbovoj šumi.',
+      'Kad ih otjeraš, toranj će opet gledati preko cijelog Poloja.',
     ],
     thanks: ['Vidiš? Snaga nije u zubima, nego u glasu.', 'Toranj je tvoj prijatelj. I ja.'],
-    busy: ['Sjene! Laj, ali glasno — domet barem 14.'],
+    busy: ['Sjene! Laj, ali glasno: lavež se mora čuti barem 14 metara.'],
   },
   {
     id: 'cico', name: 'Trgovac Cico', role: 'pet shop', kind: 'human', emoji: '🛒',
     x: 12, z: 27, ry: 0, region: 'poloj', shop: true,
     look: { shirt: 0xb4553b, pants: 0x3a3028, skin: 0xd8a179, hair: 0x2f2118, apron: 0xe8ddc0 },
-    idle: ['Dobro došao u Pet shop Cico! Sve za psa, ništa za mačke.', 'Torba ti je puna? Proširi je! Kod mene!'],
+    idle: ['{Dobrodošao|Dobrodošla} u Pet shop Cico! Sve za psa, ništa za mačke.', 'Torba ti je puna? Proširi je! Kod mene!'],
   },
 ];
 
@@ -870,7 +866,7 @@ export const POLOJ_QUESTS = [
       { type: 'talk', title: 'Vrati zmaja Petru', npc: 'petar' },
     ],
     reward: { bones: 200, xp: 190, treat: 'medenjak', qty: 2 },
-    done: 'Zmaj opet leti iznad Polja. Petar viče od sreće.',
+    done: 'Zmaj opet leti iznad Poloja. Petar viče od sreće.',
   },
   {
     id: 'splav', region: 'poloj', title: 'Rokin splav', giver: 'roko',
@@ -904,7 +900,7 @@ export const POLOJ_QUESTS = [
 export const SPORTS = {
   fetch: { id: 'fetch', name: 'Loptica', icon: '🎾', desc: 'Rudi baca lopticu — donesi je natrag 5 puta.', duration: 80, reward: { bones: 70, xp: 55 } },
   race: { id: 'race', name: 'Utrka s kozom', icon: '🐐', desc: 'Prevari kozu na stazi i prođi sve zastavice.', duration: 90, reward: { bones: 90, xp: 70 } },
-  swim: { id: 'swim', name: 'Plivanje', icon: '🌊', desc: 'Zaplivaj do tri bove i vrati se na obalu.', duration: 90, reward: { bones: 90, xp: 70 } },
+  swim: { id: 'swim', name: 'Plivanje', icon: '🌊', desc: 'Kod Starog mlina zaplivaj redom do tri bove.', duration: 90, reward: { bones: 90, xp: 70 } },
   arena: { id: 'arena', name: 'Arena', icon: '🏟️', desc: 'Prođi agility stazu od pet obruča prije vremena.', duration: 60, reward: { bones: 80, xp: 65 } },
 };
 
@@ -929,7 +925,7 @@ export const RAMARIN_SPAWN = { x: -52, z: 66, ry: Math.PI };
 export const RAMARIN_ZONES = [
   { id: 'ramarin_tor', name: 'Kozji tor', rect: [26, -42, 44, -26], color: '#c9b98a' },
   { id: 'ramarin_hangar', name: 'Hangar i pista', rect: [30, 44, 92, 84], color: '#8a7a5c' },
-  { id: 'ramarin_pista', name: 'Pista 08/26', rect: [35, -12, 292, 48], color: '#6d8a3c' },
+  { id: 'ramarin_pista', name: 'Pista 08/26', rect: [76, 8, 276, 56], color: '#6d8a3c' },
   { id: 'ramarin_arena', name: 'Jahačka arena', rect: [-74, -70, -40, -32], color: '#b09a6f' },
   { id: 'ramarin_staje', name: 'Staje i paddock', rect: [-48, -52, 8, -12], color: '#8a6b45' },
   { id: 'ramarin_jezero', name: 'Jezero i vinarija', rect: [-12, 22, 28, 60], color: '#2f6f80' },
@@ -987,7 +983,7 @@ export const RAMARIN_NPCS = [
     look: { shirt: 0x8a5a3a, pants: 0x3a3228, skin: 0xdcae85, hair: 0x5a3a22, hat: 0x6b4a2f },
     idle: ['Konji te čekaju. Samo polako, bez naglih pokreta.', 'Jahanje je razgovor bez riječi.', 'Ako skupiš sijeno, staje će ti biti zahvalne.'],
     intro: [
-      'Dobro došao na Ramarin! Ja sam Rea. Konji su mi najbolji prijatelji.',
+      '{Dobrodošao|Dobrodošla} na Ramarin! Ja sam Rea. Konji su mi najbolji prijatelji.',
       'Trebam sijeno za staje. Šest bala je razbacano po paddocku i oko staje.',
       'Kad doneseš, pokazat ću ti kako se jaše. Prava slavonska šetnja!',
     ],
@@ -1014,15 +1010,15 @@ export const RAMARIN_NPCS = [
     look: { shirt: 0x3f6f80, pants: 0x2f3a46, skin: 0xd8a179, hair: 0x3a2a1e, hat: 0x1f3a52 },
     idle: ['Pista 08/26. Trava, 685 metara, dovoljno za ultralake.', 'Vjetar je danas 08. Ili 26. Nikad ne pitaj pilota dvaput.'],
     intro: [
-      'Hej, mali! Ti si prvi pas koji je došao do piste.',
+      'Hej, {mali|mala}! Ti si prvi pas koji je došao do piste.',
       'Prije leta moram očistiti tri prepreke s travnate piste i provjeriti vjetrokaz.',
       'Očisti pistu, provjeri vjetrokaz i vrati se. Onda možemo pričati o letu.',
     ],
-    thanks: ['Pista je čista. Vjetrokaz pokazuje 08. Danas se leti!', 'Ti bi bio dobar kopilot. Samo bez repa na komandama.'],
+    thanks: ['Pista je čista. Vjetrokaz pokazuje 08. Danas se leti!', 'Ti bi {bio dobar kopilot|bila dobra kopilotkinja}. Samo bez repa na komandama.'],
     intro2: [
       'Letimo? Prvo ispit. Tri pitanja o pisti i zraku.',
       'Odgovori točno i upisujem te u pilotsku knjigu. Bez brige, padneš li — samo na ispitu.',
-      'Spreman?',
+      '{Spreman|Spremna}?',
     ],
     busy: ['Tri prepreke i vjetrokaz. Pista se ne čisti sama.'],
   },
@@ -1030,7 +1026,7 @@ export const RAMARIN_NPCS = [
     id: 'dado_ramarin', name: 'Biker Dado', role: 'vođa kolone', kind: 'biker', emoji: '🏍️',
     x: -52, z: 64, ry: 0.2, region: 'ramarin', travel: 'poloj',
     look: { shirt: 0x2b2b2b, pants: 0x242424, skin: 0xd8a179, hair: 0x3a2a1e, helmet: 0xc4553f, bike: 0x1f1f1f },
-    idle: ['Kolona je stigla. Harley je dobro podnio put.', 'Ako hoćeš natrag u Poloj, samo reci.'],
+    idle: ['Kolona je stigla. Harley je dobro podnio put.', 'Ako hoćeš natrag na Poloj, samo reci.'],
   },
   {
     id: 'anja', name: 'Anja', role: 'domaćica Ramarina', kind: 'human', emoji: '🍲',
@@ -1038,7 +1034,7 @@ export const RAMARIN_NPCS = [
     look: { shirt: 0xb4553b, pants: 0x3f3a44, skin: 0xdcae85, hair: 0x6b4a2f, apron: 0xf0e6d2 },
     idle: ['Restoran miriše na roštilj. Pas bi to znao cijeniti.', 'Ramarin nije samo hrana — pogledaj jezero i pistu.'],
     intro: [
-      '{Dobrodošao|Dobrodošla} u Ramarin! Ja sam Anja. Prije ručka, pokaži mi da si {obišao|obišla} ranč.',
+      '{Dobrodošao|Dobrodošla} na Ramarin! Ja sam Anja. Prije ručka, pokaži mi da si {obišao|obišla} ranč.',
       'Prođi kroz restoran, jezero, arenu i pistu. Kad vidiš sve, kuham ti nešto posebno.',
       'To je najljepši način da upoznaš Ramarin.',
     ],
@@ -1074,6 +1070,12 @@ export const RAMARIN_QUESTS = [
   {
     id: 'jahanje', region: 'ramarin', title: 'Jahanje u prirodi', giver: 'rea',
     text: 'Popni se na konja (E kod konja) i prođi pet jahačkih kontrolnih točaka.',
+    intro: [
+      'Obećala sam ti jahanje! Vihor je najmirniji, čeka kraj staje.',
+      'Priđi konju i pritisni [E] da ga uzjašeš. Zatim projaši kroz pet svjetlećih točaka po ranču.',
+      'Kad prođeš sve, sjaši ([E]) i javi mi se. Polako, konj osjeti kad žuriš.',
+    ],
+    thanks: ['Pa ti jašeš kao pravi slavonski jahač! Vihor te sluša.', 'Od danas smiješ jahati kad god hoćeš. Konji te znaju.'],
     steps: [
       { type: 'ride', title: 'Projaši kroz kontrolne točke', spots: [
         { x: -44, z: 30 }, { x: -4, z: 28 }, { x: 30, z: 12 }, { x: -20, z: -30 }, { x: -52, z: -4 },
@@ -1088,7 +1090,7 @@ export const RAMARIN_QUESTS = [
     text: 'Očisti tri prepreke s travnate piste i provjeri vjetrokaz prije leta.',
     steps: [
       { type: 'spots', title: 'Makni prepreke s piste', spots: [
-        { x: 59, z: 53, label: 'prepreka' }, { x: 120, z: 46, label: 'prepreka' }, { x: 190, z: 32, label: 'prepreka' },
+        { x: 100, z: 45.4, label: 'prepreka' }, { x: 120, z: 46, label: 'prepreka' }, { x: 190, z: 32, label: 'prepreka' },
       ], count: 3 },
       { type: 'reach', title: 'Provjeri vjetrokaz', how: 'Vjetrokaz je vreća na stupu uz pistu koja pokazuje vjetar. Samo dođi do njega.', x: 44, z: 52, r: 6 },
       { type: 'talk', title: 'Javi pilotu Luki', npc: 'luka_pilot' },
@@ -1101,12 +1103,13 @@ export const RAMARIN_QUESTS = [
     text: 'Tri pitanja o pisti, vjetru i ultralakim avionima. Odgovori točno.',
     steps: [
       { type: 'riddle', title: 'Odgovori pilotu', riddles: [
-        { q: 'Što znači oznaka piste 08/26?', options: ['Smjer piste u stupnjevima', 'Dužinu piste u metrima', 'Broj aviona na pisti'], answer: 0, hint: 'Kompass ima 360 stupnjeva.' },
+        { q: 'Što znači oznaka piste 08/26?', options: ['Smjer piste u stupnjevima', 'Dužinu piste u metrima', 'Broj aviona na pisti'], answer: 0, hint: 'Kompas ima 360 stupnjeva. 08 znači 80°, a 26 znači 260°.' },
         { q: 'Što pokazuje vjetrokaz?', options: ['Smjer i jačinu vjetra', 'Temperaturu zraka', 'Dubinu jezera'], answer: 0, hint: 'Piloti ga gledaju prije polijetanja.' },
-        { q: 'Koliko je duga pista Ramarin?', options: ['685 metara', '100 metara', '5 kilometara'], answer: 0, hint: 'Piše na ploči hangara.' },
+        { q: 'Koliko je duga pista Ramarin?', options: ['685 metara', '100 metara', '5 kilometara'], answer: 0, hint: 'Piše na ploči na početku piste.' },
       ], count: 3 },
       { type: 'talk', title: 'Položi ispit kod Luke', npc: 'luka_pilot' },
     ],
+    thanks: ['Tri od tri! Upisujem te u pilotsku knjigu.', 'Od danas si službeno {moj kopilot|moja kopilotkinja}. Rep ostaje izvan komandi.'],
     reward: { bones: 360, xp: 340, skillPoint: 1 },
     done: 'Letački ispit položen. Luka te službeno zove kopilotom.',
   },
@@ -1117,7 +1120,7 @@ export const RAMARIN_QUESTS = [
       { type: 'reach', title: 'Dođi do restorana', x: -20, z: 20, r: 9 },
       { type: 'reach', title: 'Dođi do jezera', x: 8, z: 60, r: 10 },
       { type: 'reach', title: 'Dođi do arene', x: -58, z: -46, r: 14 },
-      { type: 'reach', title: 'Dođi do piste', x: 56, z: 52, r: 10 },
+      { type: 'reach', title: 'Dođi do piste', x: 86, z: 47, r: 10 },
       { type: 'talk', title: 'Vrati se Anji', npc: 'anja' },
     ],
     reward: { bones: 260, xp: 240, treat: 'buhtla', qty: 2 },
@@ -1134,7 +1137,7 @@ export const POLOJ_EXTRA_NPCS = [
     idle: ['Loptica! Loptica! ...Oprosti. Profesionalna deformacija.', 'Trči, skači, plivaj. Pas je stvoren za sve tri.', 'Arena je spremna. Samo se zagrij.'],
     intro: [
       'Hej, kolega! Ja sam Rudi, trener Polojskih igara.',
-      'Imamo lopticu, utrku s kozom, plivanje i arenu. Pobijedi u svima i postaješ Polojska zvijezda.',
+      'Imamo lopticu, utrku s kozom, plivanje i arenu. Pobijedi u loptici, utrci i plivanju i postaješ Polojska zvijezda. Arena je za vježbu.',
       'Ako želiš samo vježbati — samo reci. Igra se ne plaća kostima, ali se plaća znojem.',
     ],
     thanks: ['Svaka čast! Tri igre, jedan pas. Ti si Polojska zvijezda.', 'Evo nagrada. I zapamti: loptica je uvijek važnija od ponosa.'],
@@ -1142,7 +1145,7 @@ export const POLOJ_EXTRA_NPCS = [
   },
   {
     id: 'dado', name: 'Biker Dado', role: 'vođa kolone', kind: 'biker', emoji: '🏍️',
-    x: -26, z: 44, ry: -0.4, region: 'poloj', quest: 'bikerska_kolona',
+    x: -26, z: 44, ry: -0.4, region: 'poloj', quest: 'bikerska_kolona', travel: 'ramarin', travelFlag: 'ramarinUnlocked',
     look: { shirt: 0x2b2b2b, pants: 0x242424, skin: 0xd8a179, hair: 0x3a2a1e, helmet: 0xc4553f, bike: 0x1f1f1f },
     idle: ['Harley je spreman. Kolona čeka.', 'Ramarin? Cesta je dobra, samo prati nas.', 'Bikeri ne ostavljaju pse za sobom.'],
     intro: [
@@ -1150,7 +1153,7 @@ export const POLOJ_EXTRA_NPCS = [
       'Drži se uz nas. Ako zaostaneš, čekamo. Ako skreneš, tražimo te.',
       'Ramarin ima konje, koze i pistu. Drži se ceste i gledaj nas.',
     ],
-    thanks: ['Dobro došao u kolonu. Ramarin je odmah iza brda.', 'Drž\' se, krećemo!'],
+    thanks: ['{Dobrodošao|Dobrodošla} u kolonu. Ramarin je odmah iza brda.', 'Drž\' se, krećemo!'],
     busy: ['Kolona čeka. Samo nas prati.'],
   },
 ];
@@ -1171,6 +1174,12 @@ export const POLOJ_EXTRA_QUESTS = [
     id: 'kamen_mudraca', region: 'poloj', title: 'Kamen mudraca', giver: 'sova',
     text: 'Tri kamena s runama skrivena su u vrbovoj šumi. Njuškaj ([F]) i pronađi ih.',
     require: { quest: 'sovine_zagonetke' },
+    intro: [
+      'Huuu. Zagonetke si {riješio|riješila}. Sad nešto teže: kamen mudraca.',
+      'Netko ga je razbio na tri dijela i sakrio u vrbovu šumu. Okom ih nećeš vidjeti.',
+      'Njuškaj ([F]) između vrba. Kamen s runama miriše na mahovinu i staru kišu. Donesi mi sva tri.',
+    ],
+    thanks: ['Huuu. Sva tri dijela. Kamen je opet cijeli.', 'Sad znaš i gledati i njušiti. To je pola mudrosti. Druga polovica je strpljenje.'],
     steps: [
       { type: 'hiddenSpots', title: 'Nađi tri kamena', spots: [
         { x: -58, z: 18, label: 'kamen' }, { x: -72, z: -8, label: 'kamen' }, { x: -38, z: -30, label: 'kamen' },
@@ -1184,6 +1193,11 @@ export const POLOJ_EXTRA_QUESTS = [
     id: 'stara_mreza', region: 'poloj', title: 'Stara mreža', giver: 'roko',
     text: 'Roko je izgubio tri stare mreže u trstici uz vodu. Nađi ih.',
     require: { quest: 'splav' },
+    intro: [
+      'Splav plovi, ali bez mreža nema ribe. Tri stare mreže su mi otplovile u trsticu uz vodu.',
+      'Mokre su i teške, ali tvoj nos ih nađe po mirisu ribe. Pogledaj uz obalu kod mola.',
+    ],
+    thanks: ['Sve tri mreže! Malo su zamršene, ali to je moj posao.', 'Evo ti riblja poslastica. Sutra opet lovimo.'],
     steps: [
       { type: 'spots', title: 'Nađi mreže', spots: [
         { x: 10, z: 66, label: 'mreža' }, { x: 24, z: 58, label: 'mreža' }, { x: -18, z: 60, label: 'mreža' },
@@ -1269,7 +1283,7 @@ export const FAST_TRAVEL = [
 export const REGION_INFO = {
   brod: { name: 'Slavonski Brod', short: 'Brod', loc: 'Brodu', icon: '🏙️', lockHint: '' },
   poloj: { name: 'Poloj', short: 'Poloj', loc: 'Poloju', icon: '⛵', lockHint: 'Dovrši „Brod dolazi” kod djeda Luke i ukrcaj se kod kapetana Šime.' },
-  ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', loc: 'Ramarinu', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom iz Polja.' },
+  ramarin: { name: 'Ranč Ramarin', short: 'Ramarin', loc: 'Ramarinu', icon: '🐴', lockHint: 'Dođi s bikerskom kolonom s Poloja.' },
   vinogorje: { name: 'Brodsko vinogorje', short: 'Vinogorje', loc: 'Vinogorju', icon: '🍇', lockHint: 'Traktorist Đuro na sjevernoj ulici u Brodu vozi gore.' },
   katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', loc: 'Katakombama', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
   labirint: { name: 'Kukuruzni labirint', short: 'Labirint', loc: 'Labirintu', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
@@ -1346,7 +1360,7 @@ export const STORY_QUESTS = [
       { type: 'talk', npc: 'jozo', title: 'Trag nestaje kod vode. Pitaj ribara Jozu', option: 'Hvala, Jozo', lines: [
         'Malo štene, svijetlo, s jednim smeđim uhom? Vidio sam ga u zoru!',
         'Skočilo je na teretnu skelu „Zora” koja vozi drva niz Savu. Mislio sam da je brodarovo...',
-        'Skela ide do Polja, s one strane rijeke. Tamo pristaje svako jutro.',
+        'Skela ide do Poloja, s one strane rijeke. Tamo pristaje svako jutro.',
       ] },
       { type: 'talk', npc: 'vesna', title: 'Javi Vesni što znaš', option: 'Pronaći ćemo je', lines: [
         'Na skeli? Za Poloj? Joj, Mrvice moja... Ona ne zna ni plivati kako treba.',
@@ -1372,15 +1386,15 @@ export const STORY_QUESTS = [
         { x: -40, z: -24, label: 'plakat — Tvrđava' }, { x: 60, z: 70, label: 'plakat — most' },
       ] },
       { type: 'talkMany', title: 'Raspitaj se kod susjeda', targets: ['ruza', 'marko', 'mica', 'lora'], count: 4, option: 'Zapamti', lines: {
-        ruza: ['Mrvica? Ona mala svijetla? Jučer mi je pojela pola buhtle iz krila i pobjegla! Nisam se ni naljutila.', 'Imala je ono jedno smeđe uho. Kao da ga je posudila od drugog psa.'],
-        marko: ['Svako jutro nosim poštu na skelu „Zora”. Jutros je kapetan skele vikao da mu netko jede sendvič.', 'Skela pristaje u Polju, kod Rokinog mola. Roko sve vidi s vode.'],
+        ruza: ['Mrvica? Ona mala svijetla? Jutros u zoru mi je pojela pola buhtle iz krila i pobjegla prema rivi! Nisam se ni naljutila.', 'Imala je ono jedno smeđe uho. Kao da ga je posudila od drugog psa.'],
+        marko: ['Svako jutro nosim poštu na skelu „Zora”. Jutros je kapetan skele vikao da mu netko jede sendvič.', 'Skela pristaje na Poloju, kod Rokinog mola. Roko sve vidi s vode.'],
         mica: ['Štene? Glasno, nespretno, miriše na mlijeko i ribu. Prošlo je pored moje klupe bez pozdrava.', 'Ako ga nađeš, nauči ga manirima. Mrrr.'],
         lora: ['MRVICA! POLOJ! MRVICA! POLOJ!', 'Lora je to čula od ribara. Lora sve čuje. Lora je pametna papiga.'],
       } },
-      { type: 'talk', npc: 'luka', title: 'Pitaj djeda Luku kako stići do Polja', option: 'Pozvat ću prijatelja', lines: [
-        'Do Polja, kažeš? Skela vozi samo drva. Ali ima jedan brod...',
+      { type: 'talk', npc: 'luka', title: 'Pitaj djeda Luku kako stići do Poloja', option: 'Pozvat ću prijatelja', lines: [
+        'Do Poloja, kažeš? Skela vozi samo drva. Ali ima jedan brod...',
         'Stara brodska priča: kad dva psa zajedno pozovu brod s mosta, on pristane. Trebat će ti prijatelj.',
-        'Pomozi gradu, nađi druga — i brod će doći. A kad dođe, Mrvica je samo jedan dan daleko.',
+        'Pomozi gradu, nađi druga (ili posudi mog starog Bundaša) i brod će doći. A kad dođe, Mrvica je samo jedan dan daleko.',
       ] },
       { type: 'talk', npc: 'vesna', title: 'Vrati se Vesni', option: 'Idemo na Poloj', lines: [
         'Plakati su posvuda! Dvoje ljudi je već zvalo da žele udomiti psa iz azila. Vidiš što si {napravio|napravila}?',
@@ -1395,7 +1409,7 @@ export const STORY_QUESTS = [
     id: 'prica_3', story: 3, region: 'poloj', title: 'Tragovi u blatu', giver: 'roko',
     require: { quest: 'prica_2', anyFlag: ['ship', 'visitedPoloj'] },
     lockedLines: ['Štene sa skele? Pričaj s Vesnom u Brodu pa dođi. Ja ne idem nigdje, ja sam ribar.'],
-    text: 'Ribar Roko je vidio štene sa skele. Prati trag preko Polja do Starog mlina.',
+    text: 'Ribar Roko je vidio štene sa skele. Prati trag preko Poloja do Starog mlina.',
     intro: [
       'Ti tražiš ono štene sa skele „Zora”? Iskočilo je čim je skela dotaknula mol. Brzo je, malo.',
       'Otrčalo je prema selu, ravno baki Jelki. Kod Jelke svi gladni završe.',
@@ -1405,7 +1419,7 @@ export const STORY_QUESTS = [
       { type: 'talk', npc: 'baka_jelka', title: 'Pitaj baku Jelku', option: 'Hvala, bako', lines: [
         'Mala svijetla? Dala sam joj zdjelicu mlijeka i komad kruha. Jela je kao da nije jela tjedan dana.',
         'Onda su prošle moje patkice, a ona za njima! Prema mlinu, preko polja.',
-        'Patkice su se vratile. Ona nije. Požuri, srce.',
+        'Patkice su se vratile, sve osim tri lutalice u blatu. Ona nije. Požuri, srce.',
       ] },
       { type: 'trail', title: 'Prati trag do Starog mlina', label: 'trag šapica', count: 6, points: [
         { x: -16, z: 10 }, { x: -18, z: 0 }, { x: -20, z: -10 }, { x: -20, z: -20 }, { x: -20, z: -29 }, { x: -20, z: -36 },
@@ -1425,10 +1439,10 @@ export const STORY_QUESTS = [
   {
     id: 'prica_4', story: 4, region: 'ramarin', title: 'Šapice u sijenu', giver: 'anja',
     require: { quest: 'prica_3', anyFlag: ['ramarinUnlocked', 'visitedRamarin'] },
-    lockedLines: ['Štene iz Broda? Prvo dođi do nas, pse. Bikeri iz Polja znaju put.'],
+    lockedLines: ['Štene iz Broda? Prvo dođi do nas, pse. Bikeri s Poloja znaju put.'],
     text: 'Netko na ranču krade kobasice iz kuhinje, a konji su noću nemirni. Raspitaj se i pronađi Mrvicu.',
     intro: [
-      'Dobro došao! Čekaj... ti tražiš štene? Onda znam zašto mi iz kuhinje nestaju kobasice!',
+      '{Dobrodošao|Dobrodošla}! Čekaj... ti tražiš štene? Onda znam zašto mi iz kuhinje nestaju kobasice!',
       'Bikeri su jučer stali na ručak. Kad su otišli, nešto malo je ostalo. Nitko ga ne može uhvatiti.',
       'Pitaj Ivu, Reu i pilota Luku. Oni su stalno vani, nešto su sigurno vidjeli.',
     ],
@@ -1472,13 +1486,13 @@ export const STORY_QUESTS = [
       ] },
       { type: 'talk', npc: 'vesna', title: 'Vrati Mrvicu Vesni', option: 'Mrvica je doma', setFlag: 'mrvicaHome', lines: [
         'MRVICE! (Vesna kleči u travi, a Mrvica joj skače u krilo i liže je po licu.)',
-        'Ti si je pronašao. Preko Save, preko Polja, sve do Ramarina. Ne znam kako da ti zahvalim.',
+        'Ti si je {pronašao|pronašla}. Preko Save, preko Poloja, sve do Ramarina. Ne znam kako da ti zahvalim.',
         'Imam još jednu molbu. U azilu su još tri šteneta, Mrvičina braća. Pomozi mi da im nađemo dom.',
       ] },
       { type: 'talkMany', title: 'Nađi dom za tri šteneta', targets: ['ruza', 'stjepan', 'luka'], count: 3, option: 'Dogovoreno', lines: {
         ruza: ['Štene? Za mene? Dušo, ja sam sama na klupi već deset godina.', '...Dobro. Uzet ću ono najmirnije. Bit će nam lijepo na klupi.'],
         stjepan: ['Pekari ustaju u četiri. Pas bi mi pravio društvo dok tijesto raste.', 'Dovedi mi onog s najvećim apetitom. Imam buhtli i za njega.'],
-        luka: ['Moj stari pas Buco bi se smijao da me vidi. Ali park je velik, a ja sam sam.', 'Uzimam ono najživahnije. Neka me tjera da hodam.'],
+        luka: ['Moj Bundaš je star i najradije spava pod klupom. Ali park je velik, a njemu treba mlađi drug.', 'Uzimam ono najživahnije. Neka tjera i mene i Bundaša da hodamo.'],
       } },
       { type: 'talk', npc: 'vesna', title: 'Javi Vesni dobre vijesti', option: 'Mrvica, idemo!', setFlag: 'mrvicaPet', lines: [
         'Sva tri šteneta imaju dom! Ruža, Stjepan i djed Luka... ne mogu vjerovati.',
@@ -1532,7 +1546,7 @@ export const VINOGORJE_NPCS = [
     id: 'duro_vino', name: 'Traktorist Đuro', role: 'vozi natrag u Brod', kind: 'human', emoji: '🚜',
     x: 4.5, z: 55, ry: Math.PI, region: 'vinogorje', travel: 'brod', quest: 'vino_dobrodoslica',
     look: { shirt: 0x3f6f9a, pants: 0x3a3428, skin: 0xd8a179, hair: 0x6b5a3f, hat: 0x2f5a3a },
-    idle: ['Kad budeš htio dolje u Brod, samo reci.', 'Tartufi, grožđe i kokoši — Vinogorje ima sve.'],
+    idle: ['Kad budeš {htio|htjela} dolje u Brod, samo reci.', 'Tartufi, grožđe i kokoši — Vinogorje ima sve.'],
     intro: [
       '{Dobrodošao|Dobrodošla} u Brodsko vinogorje! Odavde se vidi cijeli Brod i Sava.',
       'Gore žive tri dobra čovjeka koja trebaju pametnog psa: vinar Stipo, tartufarka Mara i teta Dragica s kokošima.',
@@ -1555,7 +1569,7 @@ export const VINOGORJE_NPCS = [
     look: { shirt: 0x4f6b3a, pants: 0x3f3a44, skin: 0xdcae85, hair: 0x3a2a1e, apron: 0x8a6b45 },
     idle: ['Najbolji tartufi rastu pod starim hrastovima.', 'Psi nanjuše tartuf na dva metra ispod zemlje. Ljudi ni na dva centimetra.'],
     intro: [
-      'Pas! Baš te trebam. Moj stari Žućo više ne čuje dobro, a tartufi se ne traže sami.',
+      'Pas! Baš te trebam. Moj stari Žućo više ne njuši kao nekad, a tartufi se ne traže sami.',
       'Prati Žućin trag u hrastovu šumu, pa njuši. Gdje zemlja zamiriše na češnjak i med, tamo kopaj.',
       'Donesi mi tri tartufa i naučit ću te tajni tartufara.',
     ],
@@ -1582,10 +1596,10 @@ export const VINOGORJE_QUESTS = [
     id: 'vino_dobrodoslica', region: 'vinogorje', title: 'Dobrodošlica u Vinogorju', giver: 'duro_vino',
     text: 'Đuro te dovezao u Brodsko vinogorje. Upoznaj Stipu, Maru i Dragicu.',
     steps: [
-      { type: 'talkMany', title: 'Upoznaj ljude Vinogorja', targets: ['stipo', 'mara', 'dragica'], count: 3,
+      { type: 'talkMany', title: 'Upoznaj ljude Vinogorja', targets: ['stipo', 'mara', 'dragica'], count: 3, option: 'Drago mi je',
         lines: {
-          stipo: ['Stipo, drago mi je. Ovo je moja klijet, a ono dolje moj vinograd.', 'Ako budeš imao vremena, imam ja posla za jednog lajavca.'],
-          mara: ['Mara. Tražim tartufe po šumi već trideset godina.', 'Vidim po nosu da si ti tragač. Javi se kad budeš spreman.'],
+          stipo: ['Stipo, drago mi je. Ovo je moja klijet, a ono dolje moj vinograd.', 'Ako budeš {imao|imala} vremena, imam ja posla za jednog lajavca.'],
+          mara: ['Mara. Tražim tartufe po šumi već trideset godina.', 'Vidim po nosu da si ti tragač. Javi se kad budeš {spreman|spremna}.'],
           dragica: ['Dragica, a ovo su moje kokoši. Barem kad su na broju...', 'Vrati se do mene, trebat ću te.'],
         } },
       { type: 'talk', title: 'Javi se Đuri', npc: 'duro_vino' },
@@ -1641,6 +1655,7 @@ export const VINOGORJE_QUESTS = [
       ].map((p) => ({ ...p, label: 'grozd' })), count: 3 },
       { type: 'talk', title: 'Javi Stipi', npc: 'stipo' },
     ],
+    thanks: ['Čvorci su otišli, a grozdovi su na sigurnom. Takvog psa nije bilo u Vinogorju otkad pamtim!', 'Evo ti medenjaka. Ako se čvorci vrate, znam koga zovem.'],
     reward: { bones: 240, xp: 220, treat: 'medenjak', qty: 2 },
     done: 'Vinograd je miran, a Stipo kaže da je ovo najbolja berba u deset godina.',
   },
@@ -1648,20 +1663,20 @@ export const VINOGORJE_QUESTS = [
     id: 'vidikovac', region: 'vinogorje', title: 'Košara za azil', giver: 'stipo',
     require: { allQuests: ['kokosi', 'tartufi', 'cvorci'] },
     intro: [
-      'Pomogao si cijelom Vinogorju. Sad ti ja nešto pokažem.',
-      'Popni se na vidikovac na jugu, pa pogledaj prema Brodu. Vidi se i azil na Livadi.',
+      '{Pomogao|Pomogla} si cijelom Vinogorju. Sad ti ja nešto pokažem.',
+      'Popni se na vidikovac na sjeveru (kamena kula, rampa je s južne strane), pa pogledaj prema Brodu. Vidi se i azil na Livadi.',
       'Onda ti dam košaru — grožđe, jaja i tartufi za Vesnu i pse u azilu.',
     ],
     text: 'Popni se na vidikovac, pa odnesi Stipinu košaru Vesni u azil u Brodu.',
     steps: [
-      { type: 'reach', title: 'Popni se na vidikovac', x: 0, z: -62, r: 3.6 },
+      { type: 'reach', title: 'Popni se na vidikovac', how: 'Vidikovac je kamena kula na sjeveru Vinogorja. Popni se drvenom rampom s južne strane do vrha.', x: 0, z: -62, r: 3.6 },
       { type: 'talk', title: 'Uzmi košaru od Stipe', npc: 'stipo',
         lines: { stipo: ['Lijepo, a? Cijeli Brod na dlanu.', 'Evo košare. Grožđe, jaja i Marin tartuf. Neka Vesna proda tartuf i kupi hranu psima.'] } },
       { type: 'talk', title: 'Odnesi košaru Vesni u azil', npc: 'vesna', region: 'brod',
         lines: { vesna: ['Košara iz Vinogorja? Tartuf?! Ovo je pola mjeseca hrane za azil!', 'Ti stvarno povezuješ cijeli kraj. Hvala ti, od svih nas.'] } },
     ],
     reward: { bones: 420, xp: 380, skillPoint: 1, item: 'boots_vine' },
-    done: 'Azil ima hranu za mjesec dana, a Vinogorje novog prijatelja. Stipo ti šalje čizmice vinogradara.',
+    done: 'Azil ima hranu za pola mjeseca, a Vinogorje novog prijatelja. Stipo ti šalje čizmice vinogradara.',
   },
 ];
 
@@ -1730,8 +1745,9 @@ export const KATAKOMBE_QUESTS = [
       { type: 'flag', title: 'Dotakni urne pravim redom', how: 'U dvorani pritisni [F]: iznad urni se pojave brojevi. Dotakni urne tim redom ([E]). Pomaže i natpis na kamenu.', flag: 'kat_d3', region: 'katakombe', x: 0, z: -42 },
       { type: 'flag', title: 'Prijeđi podzemni kanal', how: 'Most se spusti dok nešto stoji na ploči. Gurni mali sanduk na ploču i pređi most. Na drugoj strani povuci polugu ([E]) da most ostane dolje.', flag: 'kat_kanal', region: 'katakombe', x: 0, z: -65 },
       { type: 'flag', title: 'Otvori škrinju Tvrđave', how: 'Škrinja je u zadnjoj dvorani. Priđi joj i pritisni [E].', flag: 'kat_skrinja', region: 'katakombe', x: 0, z: -88 },
-      { type: 'talk', title: 'Javi se Ivi', npc: 'iva_kat' },
+      { type: 'talk', title: 'Javi se Ivi u Tvrđavi', how: 'Tajne stube iza škrinje vode ravno gore u Tvrđavu, do Ive. Ili se vrati do nje na ulaz u katakombe.', npc: 'iva', alt: ['iva_kat'], region: 'brod' },
     ],
+    thanks: ['{Otvorio|Otvorila} si škrinju Tvrđave! Ovo ću upisati u knjigu Broda.', 'Katakombe se svaki dan malo promijene, pa navrati opet po blago.'],
     reward: { bones: 350, xp: 420, skillPoint: 1 },
     done: 'Katakombe su otvorene. Iva ih upisuje u knjigu Broda, a ti se možeš vratiti po blago svaki dan.',
   },
@@ -1901,7 +1917,7 @@ export const LABIRINT_NPCS = [
     x: -5.5, z: 44.5, ry: Math.PI / 2, region: 'labirint', travel: 'ramarin',
     look: { shirt: 0xd9a03f, pants: 0x4a5a3a, skin: 0xe2b48f, hair: 0x5a3a22, hat: 0xe8d08a },
     idle: [
-      'Izgubio se? Pritisni F: njuh pokaže nekoliko polja pravog puta. Što bolji Njuh, to dalje vidiš.',
+      '{Izgubio|Izgubila} si se? Pritisni F: njuh pokaže nekoliko polja pravog puta. Što bolji Njuh, to dalje vidiš.',
       'Pas na vidikovcu vidi cijeli labirint. Dok stoji gore, suncokreti svijetle na pravom putu za sve pse.',
       'Gumno: obje ploče moraju biti pritisnute. Sam? Gurni balu sijena na jednu. Jači pas je gura brže.',
       'Strašila pjevaju kad pozvoniš zvonom. Zalaj (B) kod svakog strašila istim redom. Pametan pas vidi i brojeve.',
@@ -1923,6 +1939,7 @@ export const LABIRINT_QUESTS = [
       { type: 'flag', title: 'Uzmi zlatni klip', how: 'Klip je na postolju ispred vjetrenjače. Priđi i pritisni [E].', flag: 'lab_klip', region: 'labirint', x: 0, z: -46 },
       { type: 'talk', title: 'Javi se Kati na ulazu', npc: 'kata_lab' },
     ],
+    thanks: ['Zlatni klip! {Našao|Našla} si ga! Upisujem te na ploču pobjednika.', 'Sutra će kukuruz pokazati neke nove putove. Dođi opet!'],
     reward: { bones: 300, xp: 380, skillPoint: 1 },
     done: 'Kata je upisala tvoje ime na ploču pobjednika labirinta. Sutra je labirint opet drukčiji!',
   },

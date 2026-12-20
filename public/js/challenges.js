@@ -449,7 +449,7 @@ export class Challenges {
     const best = this.rec(id).best;
     g.ui.toast({
       icon: ch.icon,
-      title: `${ch.name}: spreman!`,
+      title: `${ch.name}: {spreman|spremna} si!`,
       text: `Vrijeme kreće čim izađeš iz kruga. Prati strelice i svjetlosni stup${ch.finish ? ', a završavaš u krugu 🏁 CILJ' : ', pa natrag u startni krug'}. ${MEDALS.map((m, i) => `${m.icon} ${num(ch.times[i], ch.times[i] % 1 ? 1 : 0)} s`).join(' · ')}${best ? ` · tvoje najbolje ${num(best, 1)} s` : ''}`,
     });
   }
@@ -480,7 +480,7 @@ export class Challenges {
     }
   }
 
-  cancel(msg = true, text = 'Vrati se u startni krug kad budeš spreman.') {
+  cancel(msg = true, text = 'Vrati se u startni krug kad budeš {spreman|spremna}.') {
     if (!this.run) return;
     const ch = CHALLENGES[this.run.id];
     this.run = null;

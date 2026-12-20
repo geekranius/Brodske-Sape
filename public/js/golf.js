@@ -198,7 +198,7 @@ export class GolfGame {
       return;
     }
     if (Math.hypot(course.center.x - g.pos.x, course.center.z - g.pos.z) > 28) {
-      this.stop('Otišao/la si predaleko od staze.');
+      this.stop('{Otišao|Otišla} si predaleko od staze.');
       return;
     }
     const h = course.holes[a.hole];
