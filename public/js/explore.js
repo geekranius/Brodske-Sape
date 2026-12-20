@@ -32,7 +32,7 @@ function freeSpot(world, x, z, avoid) {
   if (world.isBlocked(x, z, 0.9, 0) || world.isBlocked(x, z, 0.9, 0.6)) return false;
   for (const [ox, oz] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (world.isWater(x + ox, z + oz)) return false;
   if (Math.abs(world.groundHeight(x, z)) > 0.5) return false;
-  for (const r of [...(world.roads || []), ...(world.noDig || [])]) if (Math.abs(x - r.x) < r.w / 2 + 0.5 && Math.abs(z - r.z) < r.d / 2 + 0.5) return false;
+  for (const r of [...(world.roads || []), ...(world.noDig || [])]) if (naCesti(r, x, z, 0.5)) return false;
   for (const a of avoid) if (Math.hypot(a.x - x, a.z - z) < a.r) return false;
   return true;
 }
@@ -514,4 +514,13 @@ export class Exploration {
       rewardItem: ITEMS[c.reward.item],
     }));
   }
+}
+
+// je li (x, z) na cesti/pisti; r.rot = zakret oko Y kao u Three.js
+function naCesti(r, x, z, pad) {
+  const c = Math.cos(r.rot || 0);
+  const s = Math.sin(r.rot || 0);
+  const dx = x - r.x;
+  const dz = z - r.z;
+  return Math.abs(dx * c - dz * s) < r.w / 2 + pad && Math.abs(dx * s + dz * c) < r.d / 2 + pad;
 }

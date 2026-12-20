@@ -34,11 +34,13 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
   // ceste
   for (const r of world.roads || []) {
     ctx.fillStyle = r.kind === 'korzo' ? COLORS.korzo : r.kind === 'runway' ? COLORS.runway : COLORS.road;
-    const x1 = r.x - r.w / 2;
-    const x2 = r.x + r.w / 2;
-    const z1 = r.z - r.d / 2;
-    const z2 = r.z + r.d / 2;
-    poly(ctx, toScreen, [[x1, z1], [x2, z1], [x2, z2], [x1, z2]]);
+    // rot = zakret oko osi Y kao u Three.js (npr. pista na Ramarinu)
+    const c = Math.cos(r.rot || 0);
+    const s = Math.sin(r.rot || 0);
+    const corner = (lx, lz) => [r.x + lx * c + lz * s, r.z - lx * s + lz * c];
+    const hw = r.w / 2;
+    const hd = r.d / 2;
+    poly(ctx, toScreen, [corner(-hw, -hd), corner(hw, -hd), corner(hw, hd), corner(-hw, hd)]);
     ctx.fill();
   }
   // most

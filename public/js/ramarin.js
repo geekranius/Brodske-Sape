@@ -1,7 +1,7 @@
 // Ranč Ramarin — restoran, jezero, staje, arena, sportski tereni i travnata pista 08/26.
 import * as THREE from 'three';
 import { RAMARIN_ZONES, RAMARIN_SPAWN } from './content.js';
-import { createPlane } from './models.js';
+import { createPlane, PLANE_SIZE } from './models.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 import { buildFence } from './fences.js';
 import { buildGolfCourse } from './golf.js';
@@ -433,88 +433,182 @@ export function createRamarinWorld(scene) {
   sign('KOZE', 26, -26, 0.5, '#d9b04a');
 
   // ---------------- pista 08/26
+  // Pista počinje istočno od hangara (prag 26 na x≈80) da ne ulazi u hangar i parkiralište aviona.
   const runwayAngle = 0.17;
+  const RWY = { x: 155, z: 36, from: -76, to: 116, half: 6 }; // lokalno po osi piste
+  const rwyLen = RWY.to - RWY.from;
+  const rwyMid = (RWY.from + RWY.to) / 2;
   const runwayGroup = new THREE.Group();
-  runwayGroup.position.set(155, 0, 36);
+  runwayGroup.position.set(RWY.x, 0, RWY.z);
   runwayGroup.rotation.y = runwayAngle;
   root.add(runwayGroup);
   const runwayMat = new THREE.MeshLambertMaterial({ color: 0x9aa85e });
-  const runway = new THREE.Mesh(new THREE.BoxGeometry(233, 0.08, 12), runwayMat);
-  runway.position.y = 0.03;
+  const runway = new THREE.Mesh(new THREE.BoxGeometry(rwyLen, 0.08, RWY.half * 2), runwayMat);
+  runway.position.set(rwyMid, 0.03, 0);
   runway.receiveShadow = true;
   runwayGroup.add(runway);
   // pokošene trake
   for (let i = -5; i <= 5; i++) {
-    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(233, 0.7), new THREE.MeshLambertMaterial({ color: i % 2 ? 0x8fa052 : 0xa8b46a }));
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(rwyLen, 0.7), new THREE.MeshLambertMaterial({ color: i % 2 ? 0x8fa052 : 0xa8b46a }));
     stripe.rotation.x = -Math.PI / 2;
-    stripe.position.set(0, 0.075, i * 1.05);
+    stripe.position.set(rwyMid, 0.075, i * 1.05);
     runwayGroup.add(stripe);
   }
   // središnja linija
-  for (let x = -108; x <= 108; x += 16) {
+  for (let x = RWY.from + 14; x <= RWY.to - 10; x += 16) {
     const dash = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.45), new THREE.MeshBasicMaterial({ color: 0xf7f2e6 }));
     dash.rotation.x = -Math.PI / 2;
     dash.position.set(x, 0.09, 0);
     runwayGroup.add(dash);
   }
   // rubni markeri
-  for (let x = -110; x <= 110; x += 14) {
+  for (let x = RWY.from + 2; x <= RWY.to - 2; x += 14) {
     for (const z of [-5.8, 5.8]) {
       const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.42, 6), new THREE.MeshLambertMaterial({ color: 0xf7f2e6 }));
       marker.position.set(x, 0.22, z);
       runwayGroup.add(marker);
     }
   }
-  // threshold stripes
-  for (const side of [-1, 1]) {
+  // pragovi
+  for (const end of [RWY.from + 4, RWY.to - 4]) {
     for (let i = 0; i < 4; i++) {
       const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 8), new THREE.MeshBasicMaterial({ color: 0xf7f2e6 }));
       stripe.rotation.x = -Math.PI / 2;
-      stripe.position.set(side * 112, 0.09, -4 + i * 2.6);
+      stripe.position.set(end, 0.09, -4 + i * 2.6);
       runwayGroup.add(stripe);
     }
   }
-  for (let i = -3; i <= 3; i++) {
-    const marker = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ color: 0xf7f2e6 }));
-    marker.rotation.x = -Math.PI / 2;
-    marker.position.set(0, 0.08, i * 1.6);
-    runwayGroup.add(marker);
-  }
-  // vjetrokaz
+  // vjetrokaz (uz parkiralište aviona)
   const sockPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 6), new THREE.MeshLambertMaterial({ color: 0x8a8a8a }));
-  sockPole.position.set(44, 2.5, 52);
+  sockPole.position.set(42, 2.5, 53);
   root.add(sockPole);
   const sock = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3, 8, 1, true), new THREE.MeshLambertMaterial({ color: 0xff7a3d, side: THREE.DoubleSide }));
   sock.rotation.z = -Math.PI / 2;
-  sock.position.set(46.3, 4.6, 52);
+  sock.position.set(44.3, 4.6, 53);
   root.add(sock);
+  addCircle(42, 53, 0.25, 5);
   updaters.push((dt, t) => {
     sock.rotation.y = Math.sin(t * 1.5) * 0.2;
   });
-  sign('PISTA 08/26 · 685 m', 42, 48, 0.3, '#8fbf5a');
+  sign('PISTA 08/26 · 685 m', 86, 58, 0.17, '#8fbf5a');
 
-  // hangar i avioni
-  building(56, 62, 24, 14, 7, 0xb8b0a0, 0x5a6068, 0, 4);
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(26, 18), new THREE.MeshLambertMaterial({ map: gravel.clone() }));
+  // ---------------- hangar (otvorena vrata prema pisti) i avioni
+  const HANGAR = { x: 57, z: 66, w: 24, d: 14, h: 6, door: 14 };
+  {
+    const hx = HANGAR.x;
+    const hz = HANGAR.z;
+    const hw = HANGAR.w / 2;
+    const hd = HANGAR.d / 2;
+    const hh = HANGAR.h;
+    const dw = HANGAR.door / 2;
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xc9c4b8 });
+    const trimMat = new THREE.MeshLambertMaterial({ color: 0x3f6f8f });
+    const roofMat = new THREE.MeshLambertMaterial({ color: 0x6d7780, side: THREE.DoubleSide });
+    const g = new THREE.Group();
+    g.position.set(hx, 0, hz);
+    root.add(g);
+    const box = (w, h, d, x, y, z, m = wallMat) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      g.add(mesh);
+      return mesh;
+    };
+    const t = 0.4;
+    box(t, hh, HANGAR.d, -hw, hh / 2, 0); // lijevi zid
+    box(t, hh, HANGAR.d, hw, hh / 2, 0); // desni zid
+    box(HANGAR.w, hh, t, 0, hh / 2, hd); // stražnji zid
+    const stub = hw - dw;
+    box(stub, hh, t, -hw + stub / 2, hh / 2, -hd); // prednji zid lijevo od vrata
+    box(stub, hh, t, hw - stub / 2, hh / 2, -hd); // prednji zid desno od vrata
+    box(HANGAR.door, 1.3, t, 0, hh - 0.65, -hd, trimMat); // greda iznad vrata
+    // klizna vrata, razmaknuta ispred zidova
+    for (const s of [-1, 1]) {
+      const panel = box(stub - 0.4, hh - 1.4, 0.16, s * (hw - stub / 2), (hh - 1.4) / 2, -hd - 0.3, trimMat);
+      for (let i = 0; i < 6; i++) box(0.06, hh - 1.5, 0.05, panel.position.x - stub / 2 + 0.6 + i * (stub - 1.2) / 5, (hh - 1.4) / 2, -hd - 0.4, wallMat);
+    }
+    // bačvasti krov
+    const arch = new THREE.CylinderGeometry(hw + 0.4, hw + 0.4, HANGAR.d + 1, 28, 1, true, -Math.PI / 2, Math.PI);
+    const roof = new THREE.Mesh(arch, roofMat);
+    roof.rotation.x = -Math.PI / 2;
+    roof.scale.set(1, 1, 0.3);
+    roof.position.y = hh;
+    roof.castShadow = true;
+    g.add(roof);
+    for (const s of [-1, 1]) {
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(hw + 0.4, 28, 0, Math.PI), wallMat);
+      cap.scale.set(1, 0.3, 1);
+      cap.position.set(0, hh, s * (hd + 0.02));
+      if (s < 0) cap.rotation.y = Math.PI;
+      g.add(cap);
+    }
+    // natpis HANGAR na pročelju
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#3f6f8f';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = '#f7efe2';
+    ctx.font = '900 70px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✈ HANGAR', 256, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshBasicMaterial({ map: tex }));
+    label.rotation.y = Math.PI;
+    label.position.set(0, hh - 0.65, -hd - 0.22);
+    g.add(label);
+    // pod i radni stol unutra
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(HANGAR.w - 0.6, HANGAR.d - 0.6), new THREE.MeshLambertMaterial({ color: 0x8c8a84 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.05;
+    floor.receiveShadow = true;
+    g.add(floor);
+    box(3.2, 0.9, 1.1, hw - 2.2, 0.45, hd - 1.0, darkWood);
+    box(0.6, 0.5, 0.4, hw - 2.8, 1.15, hd - 1.0, new THREE.MeshLambertMaterial({ color: 0xc4553f }));
+    // sudari: zidovi, a kroz vrata se ulazi
+    addSegment(hx - hw, hz - hd, hx - hw, hz + hd, t + 0.1, hh);
+    addSegment(hx + hw, hz - hd, hx + hw, hz + hd, t + 0.1, hh);
+    addSegment(hx - hw, hz + hd, hx + hw, hz + hd, t + 0.1, hh);
+    addSegment(hx - hw, hz - hd, hx - dw, hz - hd, 0.9, hh);
+    addSegment(hx + dw, hz - hd, hx + hw, hz - hd, 0.9, hh);
+    addCollider(hx + hw - 2.2, hz + hd - 1.0, 3.2, 1.1, 0, 1.0);
+  }
+  // šljunčano parkiralište ispred hangara i rulna staza do praga piste
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(30, 17), new THREE.MeshLambertMaterial({ map: gravel.clone() }));
   apron.rotation.x = -Math.PI / 2;
-  apron.position.set(62, 0.04, 49);
+  apron.position.set(58, 0.04, 50.5);
+  apron.receiveShadow = true;
   root.add(apron);
-  const plane1 = createPlane(0xf2f2f2);
-  plane1.position.set(58, 0, 47);
-  plane1.rotation.y = -0.2;
-  root.add(plane1);
-  const plane2 = createPlane(0xd94b4b);
-  plane2.position.set(68, 0, 49);
-  plane2.rotation.y = 0.4;
-  plane2.scale.setScalar(0.92);
-  root.add(plane2);
-  addCollider(58, 47, 8, 8);
-  addCollider(68, 49, 8, 8);
+  const taxi = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshLambertMaterial({ map: gravel.clone() }));
+  taxi.rotation.x = -Math.PI / 2;
+  taxi.position.set(78, 0.035, 49.5);
+  root.add(taxi);
+
+  // Avioni: sudar je samo trup (uska kutija uz os aviona), ispod krila i oko repa pas prolazi.
+  const planes = [];
+  function parkPlane(x, z, ry, color, accent, opts = {}) {
+    const p = createPlane(color, accent, opts);
+    p.position.set(x, 0, z);
+    p.rotation.y = ry;
+    root.add(p);
+    const mid = (PLANE_SIZE.nose + PLANE_SIZE.tail) / 2;
+    const len = PLANE_SIZE.nose - PLANE_SIZE.tail;
+    const cx = x + Math.cos(ry) * mid;
+    const cz = z - Math.sin(ry) * mid;
+    addCollider(cx, cz, len, PLANE_SIZE.body, ry, 2.2);
+    planes.push(p);
+    return p;
+  }
+  parkPlane(51, 50, Math.PI / 2 + 0.15, 0xf4f4f2, 0xc4553f); // bijeli, nosom prema pisti
+  parkPlane(71, 50, Math.PI / 2 - 0.35, 0xd94b4b, 0xf4f4f2, { spin: 1.5 }); // crveni, Luka ga zagrijava
+  parkPlane(HANGAR.x, HANGAR.z + 1, Math.PI / 2, 0xf2c14e, 0x2f5d8a); // žuti u hangaru
   updaters.push((dt, t) => {
-    plane1.userData.update?.(dt, t);
-    plane2.userData.update?.(dt, t);
+    for (const p of planes) p.userData.update?.(dt, t);
   });
-  sign('HANGAR', 56, 54, 0, '#8fb6cf');
   const fuel = new THREE.Group();
   fuel.position.set(74, 0, 58);
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.2, 10), new THREE.MeshLambertMaterial({ color: 0xd9b04a }));
@@ -583,8 +677,10 @@ export function createRamarinWorld(scene) {
     roads: [
       { x: -52, z: 55, w: 8, d: 30, kind: 'road' },
       { x: -20, z: 14, w: 45, d: 7, kind: 'road' },
-      { x: 155, z: 36, w: 233, d: 12, kind: 'runway' },
+      { x: 155 + Math.cos(0.17) * 20, z: 36 - Math.sin(0.17) * 20, w: 192, d: 12, rot: 0.17, kind: 'runway' },
     ],
+    // bez trave, kopanja i izgubljenih stvari: parkiralište aviona, rulna staza i hangar
+    noDig: [{ x: 58, z: 50.5, w: 30, d: 17 }, { x: 78, z: 49.5, w: 12, d: 8 }, { x: 57, z: 66, w: 24, d: 14 }],
     groundHeight,
     isWater,
     zoneAt,

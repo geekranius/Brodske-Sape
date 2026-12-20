@@ -189,7 +189,7 @@ export class Ambient {
         if (w.isWater(x, z) || w.isWater(x + 0.8, z) || w.isWater(x, z + 0.8)) continue;
         if (w.isMud?.(x, z)) continue;
         let onRoad = false;
-        for (const r of roads) if (Math.abs(x - r.x) < r.w / 2 + 0.3 && Math.abs(z - r.z) < r.d / 2 + 0.3) { onRoad = true; break; }
+        for (const r of roads) if (naCesti(r, x, z, 0.3)) { onRoad = true; break; }
         if (onRoad) continue;
         if (w.isBlocked(x, z, 0.35, 0.05)) continue;
         const v = hash(cx * 3 + k, cz * 5, salt);
@@ -313,4 +313,13 @@ export class Ambient {
       b.mesh.visible = Math.hypot(b.x - cp.x, b.z - cp.z) > 2.4 && (!g.world.isWater(b.x, b.z) || b.y > 0.6);
     }
   }
+}
+
+// je li (x, z) na cesti/pisti; r.rot = zakret oko Y kao u Three.js
+function naCesti(r, x, z, pad) {
+  const c = Math.cos(r.rot || 0);
+  const s = Math.sin(r.rot || 0);
+  const dx = x - r.x;
+  const dz = z - r.z;
+  return Math.abs(dx * c - dz * s) < r.w / 2 + pad && Math.abs(dx * s + dz * c) < r.d / 2 + pad;
 }
