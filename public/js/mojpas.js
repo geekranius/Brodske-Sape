@@ -310,7 +310,7 @@ export function izAnalize(ai, paleta, staro = ZADANI_IZGLED) {
   if (MAP.dlaka[ai.dlaka]) iz.dlaka = MAP.dlaka[ai.dlaka];
   if (MAP.njuska[ai.njuska]) iz.njuska = MAP.njuska[ai.njuska];
   if (iz.usi === 'erect' && iz.velicina >= 1.1) iz.usi = 'big';
-  iz.lice = ai.lice === 'svijetlo' ? 'light' : '';
+  if (ai.lice) iz.lice = ai.lice === 'svijetlo' ? 'light' : '';
   const b = ai.boje || {};
   const p = paleta || [];
   const c = (k) => (b[k] ? boja(b[k], null) : null);

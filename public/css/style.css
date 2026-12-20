@@ -839,3 +839,6 @@ body.racuni #zajednicaOpen{display:none !important}
 @media (max-width:720px){ .mojPasGrid{grid-template-columns:minmax(0,1fr)} .mojPasCard{padding:14px 12px} .mojPasRed > label{flex-basis:100px} }
 .mojPasCard .tiny{color:rgba(247,239,226,.72); font-size:12px}
 .mojPasLijevo,.mojPasDesno{min-width:0}
+.mojPasGdje{display:flex; flex-direction:column; gap:4px; margin:10px 0 0; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.03)}
+.mojPasGdje label{font-size:13px; cursor:pointer}
+.mojPasGdje input:disabled + b{opacity:.45}

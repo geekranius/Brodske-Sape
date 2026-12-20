@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createDog } from './models.js';
 import { DOG_BY_ID } from './content.js';
+import { mozeNaUredaju, modelSpremljen, prepoznajNaUredaju, VELICINA_MB } from './mojpasuredaj.js';
 import { cistiMojPas, mojPasDef, paletaSlike, spojiPalete, izPalete, izAnalize, rgbBroj, ZADANI_IZGLED, UZORCI, USI, REPOVI } from './mojpas.js';
 
 const KEY = 'bs_moj_pas';
@@ -104,7 +105,29 @@ export class MojPasPanel {
     this.fillForm();
     this.renderPhotos();
     this.status('');
+    this.renderGdje();
     this.startPreview();
+  }
+
+  // Gdje se prepoznaje: na uređaju (ako je dovoljno jak) ili na serveru (samo s računom). Igrač uvijek vidi i bira.
+  async renderGdje() {
+    const ur = mozeNaUredaju();
+    const srv = this.mozeAi();
+    const ri = this.el.querySelector('[value="uredaj"]');
+    const rs = this.el.querySelector('[value="server"]');
+    ri.disabled = !ur.da;
+    rs.disabled = !srv;
+    this.el.querySelector('[data-gdje-server]').textContent = srv ? 'fotografije se pošalju na obradu i odmah zaborave' : 'treba prijava računom';
+    const uEl = this.el.querySelector('[data-gdje-uredaj]');
+    uEl.textContent = ur.da ? 'fotografije ne napuštaju uređaj' : `ne može: ${ur.razlog}`;
+    if (!ri.checked && !rs.checked) (ur.da ? ri : srv ? rs : ri).checked = ur.da || !srv;
+    if (ur.da && !(await modelSpremljen())) uEl.textContent += `; prvi put preuzima model (~${VELICINA_MB} MB, najbolje na Wi-Fi)`;
+    this.renderPhotos();
+  }
+
+  gdje() {
+    const r = this.el.querySelector('[name="mojPasGdje"]:checked');
+    return r && !r.disabled ? r.value : null;
   }
 
   close() {
@@ -129,6 +152,10 @@ export class MojPasPanel {
             <label class="miniBtn">➕ Dodaj fotografije<input type="file" accept="image/*" multiple hidden data-file></label>
             <button class="miniBtn main" type="button" data-ai disabled>✨ Prepoznaj psa</button>
           </div>
+          <div class="mojPasGdje" data-gdje>
+            <label><input type="radio" name="mojPasGdje" value="uredaj"> <b>📱 Na ovom uređaju</b> <span class="tiny" data-gdje-uredaj></span></label>
+            <label><input type="radio" name="mojPasGdje" value="server"> <b>☁️ Na serveru (Cloudflare)</b> <span class="tiny" data-gdje-server></span></label>
+          </div>
           <div class="mojPasStatus tiny" data-status></div>
           <div class="mojPasVelika hidden" data-velika-wrap><p class="tiny">Dodirni psa na fotografiji da uzmeš boju za: <b data-slot-ime></b></p><canvas data-velika></canvas></div>
           <div class="mojPasPaleta" data-paleta></div>
@@ -148,7 +175,7 @@ export class MojPasPanel {
         </div>
       </div>
       <div class="mojPasDno">
-        <span class="tiny">🔒 Fotografije se ne spremaju. Za prepoznavanje se jednom pošalju na Cloudflare Workers AI i odmah zaborave. Spremi se samo opis psa (boje, uši, rep).</span>
+        <span class="tiny">🔒 Fotografije se nigdje ne spremaju. Boje se uvijek računaju na tvom uređaju. Prepoznavanje „Na ovom uređaju” ne šalje fotografije nikamo; „Na serveru” ih jednom pošalje na Cloudflare Workers AI, koji ih odmah zaboravi. Spremi se samo opis psa (boje, uši, rep).</span>
         <span class="mojPasDnoGumbi"><button class="miniBtn" type="button" data-x>Odustani</button><button class="miniBtn main" type="button" data-spremi>🐾 Spremi psa</button></span>
       </div>
     </div>`;
@@ -161,6 +188,7 @@ export class MojPasPanel {
     });
     q('[data-file]').addEventListener('change', (e) => this.dodaj([...e.target.files]).finally(() => (e.target.value = '')));
     q('[data-ai]').addEventListener('click', () => this.prepoznaj());
+    m.querySelectorAll('[name="mojPasGdje"]').forEach((r) => r.addEventListener('change', () => this.renderPhotos()));
     q('[data-spremi]').addEventListener('click', () => this.spremi());
     for (const f of m.querySelectorAll('[data-f]')) {
       f.addEventListener(f.type === 'range' || f.type === 'text' ? 'input' : 'change', () => this.readForm());
@@ -253,7 +281,7 @@ export class MojPasPanel {
     this.iz = izPalete(this.paleta(), this.iz);
     this.fillForm();
     this.rebuildDog();
-    this.status(this.mozeAi() ? 'Boje su uzete s fotografija. Klikni ✨ Prepoznaj psa za uši, rep i šare.' : 'Boje su uzete s fotografija. Uši, rep i šare odaberi desno.');
+    this.status(this.gdje() ? 'Boje su uzete s fotografija. Klikni ✨ Prepoznaj psa za uši, rep i šare.' : 'Boje su uzete s fotografija. Uši, rep i šare odaberi desno.');
   }
 
   paleta() {
@@ -279,8 +307,7 @@ export class MojPasPanel {
       })
     );
     const ai = this.el.querySelector('[data-ai]');
-    ai.disabled = !this.slike.length || !this.mozeAi();
-    ai.title = this.mozeAi() ? '' : 'Prepoznavanje radi kad si prijavljen/a svojim računom.';
+    ai.disabled = !this.slike.length || !this.gdje() || this.radi;
     const pal = this.paleta();
     const pb = this.el.querySelector('[data-paleta]');
     pb.innerHTML = pal.map((p) => `<button type="button" class="mojPasChip" style="background:${hex(p.boja)}" data-c="${p.boja}" title="Postavi kao: ${esc(SLOTOVI.find((s) => s[0] === this.slot)?.[1])}"></button>`).join('');
@@ -320,12 +347,24 @@ export class MojPasPanel {
   }
 
   async prepoznaj() {
-    if (!this.slike.length || !this.mozeAi()) return;
-    const btn = this.el.querySelector('[data-ai]');
-    btn.disabled = true;
-    this.status('✨ Gledam fotografije… (do 20 sekundi)');
+    const gdje = this.gdje();
+    if (!this.slike.length || !gdje || this.radi) return;
+    this.radi = true;
+    this.renderPhotos();
     try {
-      const r = await this.racun.prepoznajPsa(this.slike.map((s) => s.dataUrl));
+      let r;
+      if (gdje === 'uredaj') {
+        this.status('📱 Pripremam prepoznavanje na tvom uređaju…');
+        const ai = await prepoznajNaUredaju(
+          this.slike.map((s) => s.canvas),
+          (p) => this.status(`📱 Preuzimam model na tvoj uređaj (samo prvi put): ${Math.round(p * 100)} %`)
+        );
+        r = { pas: ai.pas, ai };
+        this.renderGdje();
+      } else {
+        this.status('☁️ Šaljem fotografije na Cloudflare na prepoznavanje… (do 20 sekundi)');
+        r = await this.racun.prepoznajPsa(this.slike.map((s) => s.dataUrl));
+      }
       if (!r.pas) {
         this.status('Na fotografijama ne vidim psa. Probaj fotografiju na kojoj se vidi cijeli pas.', true);
         return;
@@ -335,11 +374,14 @@ export class MojPasPanel {
       this.iz.ime = ime; // ime ne pogađamo
       this.fillForm();
       this.rebuildDog();
-      this.status(`Gotovo! Prepoznato: ${r.ai.pasmina || 'pas'}. Pogledaj psa gore i popravi što ne valja, pa klikni Spremi.`);
+      const gdjeTxt = gdje === 'uredaj' ? 'na tvom uređaju' : 'na Cloudflareu';
+      this.status(`Gotovo (${gdjeTxt})! Prepoznato: ${r.ai.pasmina || 'pas'}. Pogledaj psa gore i popravi što ne valja, pa klikni Spremi.`);
     } catch (e) {
-      this.status((e.message || 'Prepoznavanje nije uspjelo.') + ' Boje s fotografija su ostale, ostalo odaberi ručno.', true);
+      const savjet = gdje === 'uredaj' && this.mozeAi() ? ' Probaj „Na serveru”.' : '';
+      this.status((e.message || 'Prepoznavanje nije uspjelo.') + savjet + ' Boje s fotografija su ostale, ostalo odaberi ručno.', true);
     } finally {
-      btn.disabled = !this.slike.length || !this.mozeAi();
+      this.radi = false;
+      this.renderPhotos();
     }
   }
 
