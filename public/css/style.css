@@ -532,6 +532,17 @@ button{font-family:inherit}
 .check input{margin-top:3px; accent-color:var(--amber)}
 .fileList{display:flex; flex-direction:column; gap:6px; margin:10px 0}
 .fileList button{text-align:left}
+.recentWrap{margin-top:10px}
+.recentHead{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; opacity:.7; margin-bottom:6px}
+.recentList{display:flex; flex-direction:column; gap:6px}
+.recentItem{display:flex; gap:6px; align-items:stretch}
+.recentItem .recentGo{flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; min-width:0}
+.recentItem .recentName{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.recentItem .recentMeta{font-size:12px; font-weight:400; opacity:.8}
+.recentItem .recentDel{flex:0 0 auto; padding:9px 11px}
+.recentDot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; background:rgba(255,255,255,.3); vertical-align:middle}
+.recentDot.on{background:#6fd37a}
+.recentDot.off{background:#c9776a}
 .okText{color:#b7e7b8}
 .badText{color:#ffb4a2}
 .radioRow{display:flex; gap:16px; flex-wrap:wrap}
@@ -793,3 +804,52 @@ body.touchMode .hudBtns{display:none}
 .racunSekcija{border-top:1px solid var(--line); margin-top:14px; padding-top:10px}
 .racunSekcija h3{margin:0 0 6px; font-size:14px}
 #racunModalMsg.bad{color:#ffb4a2}
+#racunZaboravljena{margin-top:6px}
+.racunForm input[type=email]{flex:1 1 100%}
+.racunCheck{display:flex; gap:8px; align-items:center; font-size:13px; color:rgba(247,239,226,.8); margin:8px 0; cursor:pointer}
+.racunForm .racunCheck{flex:1 1 100%; margin:0}
+body.racuni #zajednicaOpen{display:none !important}
+.racunCheck.sub{padding-left:24px; font-size:12px; color:rgba(247,239,226,.6)}
+.pawPromo{border:1px solid rgba(242,165,65,.35); background:rgba(242,165,65,.07); border-radius:14px; padding:12px 14px; margin:12px 0}
+.pawPromo h3{margin:0 0 6px; font-size:15px}
+.pawPromo ul,.pawPromo ol{margin:6px 0 8px 18px; padding:0; font-size:13px; line-height:1.5}
+.pawPromo .pawCode{font-size:28px; letter-spacing:4px; font-weight:800; margin:6px 0; color:var(--amber)}
+.pawPromo select{padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font:inherit}
+.racunForm .racunCheck input{flex:0 0 auto; width:auto; padding:0; margin:0; min-width:0}
+.racunForm .racunCheck{justify-content:flex-start; text-align:left}
+.pawPromo a{color:var(--amber); font-weight:700}
+
+/* ---------------- Moj pas (pas iz fotografija) ---------------- */
+.mojPasCard{width:min(900px,96vw)}
+.mojPasGrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:8px}
+.mojPasPreview{width:100%; max-width:320px; aspect-ratio:320/260; display:block; margin:0 auto; border-radius:16px; background:radial-gradient(circle at 50% 70%,rgba(242,165,65,.18),rgba(0,0,0,.2)); cursor:grab; touch-action:none}
+.mojPasFotke{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.mojPasFotka{position:relative; width:84px; height:84px; border-radius:12px; overflow:hidden; border:2px solid var(--line); cursor:pointer}
+.mojPasFotka.sel{border-color:var(--amber)}
+.mojPasFotka img{width:100%; height:100%; object-fit:cover; display:block}
+.mojPasMakni{position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:7px; border:0; background:rgba(0,0,0,.6); color:#fff; cursor:pointer; font-size:11px}
+.mojPasPrazno{padding:8px 0}
+.mojPasGumbi{display:flex; gap:8px; flex-wrap:wrap}
+.mojPasStatus{min-height:18px; margin:8px 0}
+.mojPasVelika canvas{width:100%; border-radius:12px; cursor:crosshair; display:block}
+.mojPasPaleta{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+.mojPasChip{width:30px; height:30px; border-radius:50%; border:2px solid rgba(255,255,255,.35); cursor:pointer}
+.mojPasRed{display:flex; align-items:center; gap:10px}
+.mojPasRed > label{flex:0 0 130px; margin:0}
+.mojPasRed select,.mojPasRed input[type=range]{flex:1; min-width:0}
+.mojPasRed select{padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font:inherit}
+.mojPasBoje{margin-top:10px}
+.mojPasBoja{display:flex; align-items:center; gap:8px; margin:5px 0; padding:3px 6px; border-radius:10px; border:1px solid transparent}
+.mojPasBoja.sel{border-color:var(--amber); background:rgba(242,165,65,.08)}
+.mojPasBoja input[type=color]{width:38px; height:28px; border:0; background:none; padding:0; cursor:pointer}
+.mojPasSlot{width:26px; height:26px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream); cursor:pointer}
+.mojPasDno{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); flex-wrap:wrap}
+.mojPasDno .tiny{flex:1 1 300px}
+.mojPasDnoGumbi{display:flex; gap:8px}
+.dogEdit{margin-top:6px; display:inline-block; font-size:12px; padding:5px 9px}
+@media (max-width:720px){ .mojPasGrid{grid-template-columns:minmax(0,1fr)} .mojPasCard{padding:14px 12px} .mojPasRed > label{flex-basis:100px} }
+.mojPasCard .tiny{color:rgba(247,239,226,.72); font-size:12px}
+.mojPasLijevo,.mojPasDesno{min-width:0}
+.mojPasGdje{display:flex; flex-direction:column; gap:4px; margin:10px 0 0; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.03)}
+.mojPasGdje label{font-size:13px; cursor:pointer}
+.mojPasGdje input:disabled + b{opacity:.45}

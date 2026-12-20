@@ -160,18 +160,22 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     headGroup.add(blob(mDark, 0.17, 0.08, 0.15, 0, 0.11, -0.01));
     headGroup.add(blob(mDark, 0.03, 0.07, 0.04, 0, 0.09, 0.16));
   }
+  // duljina njuške (look.snout, 1 = kao do sada; „Moj pas” je može mijenjati)
+  const sn = look.snout || 1;
+  const snZ = 0.22 + (sn - 1) * 0.05;
   const snout = new THREE.Mesh(DG.snout, darkFace ? mDark : pat === 'husky' ? mLight : mCoat);
   snout.rotation.x = Math.PI / 2;
-  snout.position.set(0, -0.05, 0.22);
+  snout.scale.y = sn;
+  snout.position.set(0, -0.05, snZ);
   snout.castShadow = true;
   headGroup.add(snout);
-  if (!darkFace && pat !== 'husky') headGroup.add(blob(mLight, 0.075, 0.05, 0.1, 0, -0.09, 0.23));
+  if (!darkFace && pat !== 'husky') headGroup.add(blob(mLight, 0.075, 0.05, 0.1 * sn, 0, -0.09, snZ + 0.01));
   const nose = new THREE.Mesh(DG.nose, mNose);
   nose.scale.set(1, 0.8, 0.8);
-  nose.position.set(0, -0.02, 0.36);
+  nose.position.set(0, -0.02, snZ + 0.14 * sn);
   headGroup.add(nose);
   const tongue = new THREE.Mesh(DG.tongue, mPink);
-  tongue.position.set(0, -0.12, 0.27);
+  tongue.position.set(0, -0.12, snZ + 0.05 * sn);
   tongue.rotation.x = 0.5;
   tongue.visible = false;
   headGroup.add(tongue);
@@ -259,13 +263,14 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   const curl = look.tail === 'curl' ? [0.9, 0.75, 0.7] : look.tail === 'bushy' ? [-0.55, -0.25, -0.15] : [-0.35, -0.25, 0.1];
   for (let i = 0; i < 3; i++) {
     const seg = new THREE.Group();
-    seg.position.z = i === 0 ? 0 : -0.19;
+    const kratak = look.tail === 'short' ? 0.42 : 1; // kratak rep: isti dijelovi, kraći
+    seg.position.z = i === 0 ? 0 : -0.19 * kratak;
     seg.rotation.x = curl[i];
     const m = new THREE.Mesh(DG.tail, tailMat(i));
     m.rotation.x = Math.PI / 2;
-    m.position.z = -0.1;
+    m.position.z = -0.1 * kratak;
     const s = (look.tail === 'bushy' || look.tail === 'curl' ? 1.35 : 1) * (1 - i * 0.08) * look.fluff;
-    m.scale.set(s, 1, s);
+    m.scale.set(s, kratak, s);
     seg.add(m);
     parent.add(seg);
     parent = seg;

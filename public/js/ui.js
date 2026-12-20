@@ -157,19 +157,26 @@ export class UI {
       card.dataset.dog = dog.id;
       const names = this.taken.get(dog.id) || [];
       const takenBy = names.map(escapeHtml).join(', ');
-      if (names.length && !shared) card.classList.add('taken');
+      const moj = dog.id === 'moj'; // svatko ima svog, nikad nije zauzet
+      if (names.length && !shared && !moj) card.classList.add('taken');
       if (this.selectedDog === dog.id) card.classList.add('sel');
       const prog = shared ? this.dogProgress?.[dog.id] : null;
       card.innerHTML = `
         <div class="dogAvatar${this.portraits?.[dog.id] ? ' portrait' : ''}" style="background:linear-gradient(150deg, ${dog.accent}55, #2a2118)">${this.portraits?.[dog.id] ? `<img src="${this.portraits[dog.id]}" alt="${dog.name}">` : dog.emoji}</div>
-        <div class="dogName">${dog.name} <small>${dog.sex} · ${dog.age}</small></div>
-        <div class="dogBreed">${dog.breed}</div>
+        <div class="dogName">${escapeHtml(dog.name)} <small>${moj && !dog.izgled ? 'tvoj pas' : `${dog.sex} · ${dog.age}`}</small></div>
+        <div class="dogBreed">${escapeHtml(dog.breed)}</div>
         <div class="dogPerk">${dog.perk}</div>
         ${prog?.started ? `<div class="dogProg">Tvoj napredak: razina ${prog.level} · ${prog.questsDone}/${prog.questsTotal} questova</div>` : ''}
-        ${names.length ? (shared ? `<div class="dogPlaying">u igri: ${takenBy}</div>` : `<div class="takenTag">${takenBy}</div>`) : ''}
+        ${names.length && !moj ? (shared ? `<div class="dogPlaying">u igri: ${takenBy}</div>` : `<div class="takenTag">${takenBy}</div>`) : ''}
+        ${moj ? `<span class="miniBtn dogEdit" data-uredi>${dog.izgled ? '✏️ Uredi psa' : '📸 Napravi iz fotografija'}</span>` : ''}
       `;
-      card.addEventListener('click', () => {
-        if (!shared && this.taken.has(dog.id)) {
+      card.addEventListener('click', (e) => {
+        // „Moj pas”: prvi put (ili gumb Uredi) otvara izradu psa iz fotografija
+        if (moj && (!dog.izgled || e.target.closest('[data-uredi]'))) {
+          this.hooks.onMojPas?.();
+          return;
+        }
+        if (!shared && !moj && this.taken.has(dog.id)) {
           this.showError(`${names.join(', ')} već igra s psom ${dog.name}.`);
           return;
         }
@@ -186,7 +193,7 @@ export class UI {
 
   refreshJoinState() {
     const name = this.el.playerName.value.trim();
-    const ok = name.length > 0 && this.selectedDog && (this.accountMode || !this.taken.has(this.selectedDog));
+    const ok = name.length > 0 && this.selectedDog && (this.accountMode || this.selectedDog === 'moj' || !this.taken.has(this.selectedDog));
     this.el.joinBtn.disabled = !ok;
   }
 
@@ -262,7 +269,7 @@ export class UI {
       const row = document.createElement('div');
       row.className = 'onlineRow';
       const dog = DOG_BY_ID[p.dogId];
-      row.innerHTML = `<span class="onlineDot"></span><span>${escapeHtml(p.name)}</span><small>${dog ? dog.name : p.dogId}${p.id === selfId ? ' · ti' : ''}</small>`;
+      row.innerHTML = `<span class="onlineDot"></span><span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.dogName || (dog ? dog.name : p.dogId))}${p.id === selfId ? ' · ti' : ''}</small>`;
       this.el.onlineList.appendChild(row);
     }
     if (players.length === 0) {

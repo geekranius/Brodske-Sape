@@ -92,8 +92,16 @@ CREATE TABLE IF NOT EXISTS racuni (
   lozinka TEXT NOT NULL,            -- pbkdf2$iteracije$sol$hash
   kreirano INTEGER NOT NULL,
   prijava_u INTEGER,
-  ip_hash TEXT                      -- samo za ograničenje broja novih računa
+  ip_hash TEXT,                     -- samo za ograničenje broja novih računa
+  email TEXT,                       -- (v1.7.1) link za novu lozinku i tjedni pregled; igrača ili roditelja
+  tjedno INTEGER NOT NULL DEFAULT 1, -- šalji tjedni mail s napretkom
+  tjedno_u INTEGER,                 -- kad je poslan zadnji tjedni mail
+  tjedno_sazetak TEXT,              -- sažeci pasa iz zadnjeg tjednog maila (za "ovaj tjedan")
+  zajednica INTEGER NOT NULL DEFAULT 0, -- (v1.7.3) Zajednica: 0 ne, 1 čeka potvrdu maila, 2 potvrđeno
+  odrasla INTEGER,                  -- 1 = 16+, 0 = pristanak daje roditelj
+  zajednica_u INTEGER               -- kad je potvrđeno
 );
+CREATE INDEX IF NOT EXISTS racuni_email ON racuni(email);
 CREATE TABLE IF NOT EXISTS racun_sesije (
   hash TEXT PRIMARY KEY,            -- SHA-256 tokena prijave
   racun TEXT NOT NULL,

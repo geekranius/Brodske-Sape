@@ -89,8 +89,8 @@ export class Racun {
   }
 
   // ------------------------------------------------------------ prijava
-  async register(ime, lozinka) {
-    const r = await this.api('/api/racun/novi', { ime, lozinka, uredaj: uredaj() });
+  async register(ime, lozinka, email, opts = {}) {
+    const r = await this.api('/api/racun/novi', { ime, lozinka, email, tjedno: opts.tjedno !== false, zajednica: !!opts.zajednica, odrasla: !!opts.odrasla, uredaj: uredaj() });
     this.setSession(r);
     return r;
   }
@@ -114,6 +114,35 @@ export class Racun {
     this.state = null;
     store(KEY, null);
     this.changed();
+  }
+  async forgotPassword(ime) {
+    return this.api('/api/racun/zaboravljena', { ime });
+  }
+  async setCommunity(da, odrasla) {
+    return this.api('/api/racun/zajednica', { da, odrasla });
+  }
+  // kod za Šapa po šapa iz lobbyja (bez ulaska u igru)
+  async linkCodeFor(dogId) {
+    return this.api('/api/racun/most', { dogId, radnja: 'kod' });
+  }
+  // „Moj pas”: izgled na računu i prepoznavanje psa s fotografija (Workers AI)
+  async mojPas() {
+    return (await this.api('/api/racun/mojpas')).izgled || null;
+  }
+  async spremiMojPas(izgled) {
+    return (await this.api('/api/racun/mojpas', { izgled })).izgled;
+  }
+  async prepoznajPsa(slike) {
+    return this.api('/api/racun/mojpas/analiza', { slike });
+  }
+  async setWeekly(da) {
+    return this.api('/api/racun/tjedno', { da });
+  }
+  async exportAll() {
+    return this.api('/api/racun/izvoz');
+  }
+  async setEmail(email, lozinka) {
+    return this.api('/api/racun/email', { email, lozinka });
   }
   async changePassword(stara, nova) {
     return this.api('/api/racun/lozinka', { stara, nova });
@@ -194,6 +223,7 @@ export class Racun {
     this.saving = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
       .then(() => {
         if (!g.dirty) store(PENDING, null);
+        this.onSaved?.();
       })
       .catch((err) => {
         if (err.status === 409 && err.data?.drugdje) {
@@ -215,9 +245,11 @@ export class Racun {
   }
 
   async endGame() {
+    const had = !!this.game;
     await this.flush();
     this.stopBridge();
     this.game = null;
+    if (had) this.onGameEnd?.();
   }
 
   // prenesi stari napredak (iz datoteke ili sa starog servera) na račun

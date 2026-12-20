@@ -131,9 +131,14 @@
             <input id="racunIme" name="username" maxlength="16" placeholder="korisničko ime" autocomplete="username" autocapitalize="off" spellcheck="false" />
             <input id="racunLozinka" name="password" type="password" maxlength="128" placeholder="lozinka" autocomplete="current-password" />
             <input id="racunLozinka2" type="password" maxlength="128" placeholder="ponovi lozinku" autocomplete="new-password" class="hidden" />
+            <input id="racunEmail" type="email" maxlength="254" placeholder="mail (tvoj ili od roditelja)" autocomplete="email" class="hidden" />
+            <label id="racunTjednoWrap" class="racunCheck hidden"><input id="racunTjedno" type="checkbox" checked /> Šalji mi tjedni pregled napretka na mail</label>
+            <label id="racunZajednicaWrap" class="racunCheck hidden"><input id="racunZajednica" type="checkbox" /> 📬 Pridruži me Zajednici Brodskih šapa: novosti, nagrade i bonovi</label>
+            <label id="racunOdraslaWrap" class="racunCheck sub hidden"><input id="racunOdrasla" type="checkbox" /> Imam 16 ili više godina (inače pristanak daje roditelj, na upisani mail)</label>
             <button id="racunGo" class="miniBtn main" type="submit">Prijavi se</button>
           </form>
-          <div id="racunNapomena" class="tiny hidden">Ime se vidi iznad tvog psa. Ne upisuj prezime. Lozinku zapamti: račun nema mail, pa je novu lozinku moguće dobiti samo od autora igre.</div>
+          <div id="racunNapomena" class="tiny hidden">Ime se vidi iznad tvog psa, zato ne upisuj prezime. Mail služi za novu lozinku ako je zaboraviš i za tjedni pregled napretka (možeš ga isključiti).</div>
+          <button id="racunZaboravljena" class="linkBtn" type="button">Zaboravio/la sam lozinku</button>
         </div>
         <div id="racunIn" class="racunIn hidden">
           <span>👤 <b id="racunImeTxt"></b></span>
@@ -177,6 +182,10 @@
           <div class="playRow">
             <input id="roomInput" maxlength="7" placeholder="npr. K7M2QX" autocomplete="off" />
             <button id="roomJoin" class="miniBtn main" type="button">Spoji se</button>
+          </div>
+          <div id="recentWrap" class="recentWrap hidden">
+            <div class="recentHead">Zadnji serveri</div>
+            <div id="recentList" class="recentList"></div>
           </div>
         </div>
         <div id="playMsg" class="tiny"></div>
@@ -231,6 +240,13 @@
     <p class="muted">Svijet se može spremati na <b>tvoj</b> Google Drive. Tako ga možeš pokrenuti na bilo kojem računalu. Igra vidi samo datoteke koje je sama napravila.</p>
     <div id="driveBody"></div>
     <div id="driveMsg" class="tiny"></div>
+  </div>
+</div>
+
+<div id="dobrodosliModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>🎉 Dobrodošli u Brodske šape!</h2><button class="closeBtn" data-close="dobrodosliModal">✕</button></div>
+    <div id="dobrodosliBody"></div>
   </div>
 </div>
 

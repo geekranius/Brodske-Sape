@@ -9,13 +9,15 @@
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/signal/*", "/potvrda", "/odjava"]
+    "run_worker_first": ["/api/*", "/signal/*", "/potvrda", "/odjava", "/nova-lozinka", "/makni-mail", "/bez-tjednog", "/zajednica-potvrda", "/zajednica-odjava"]
   },
   "routes": [{ "pattern": "brodske-sape.paw-to-paw.com", "custom_domain": true }],
   "durable_objects": {
     "bindings": [{ "name": "SOBE", "class_name": "Soba" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Soba"] }],
+  // Workers AI (besplatnih 10 000 neurona dnevno): „Moj pas” prepoznaje psa s fotografija.
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",
