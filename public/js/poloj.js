@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { POLOJ_ZONES, POLOJ_SPAWN } from './content.js';
 import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './physics.js';
 import { makeWaterMaterial } from './water.js';
+import { blizuStvari } from './razmak.js';
 
 function makeCanvas(size, draw) {
   const c = document.createElement('canvas');
@@ -317,7 +318,9 @@ export function createPolojWorld(scene) {
     if (scale > 0.9) addCircle(x, z, 0.42 * scale, 6);
   }
   for (let i = 0; i < 12; i++) {
-    willow(-76 + Math.random() * 34, -34 + Math.random() * 34, 0.9 + Math.random() * 0.4);
+    const x = -76 + Math.random() * 34;
+    const z = -34 + Math.random() * 34;
+    if (!blizuStvari('poloj', x, z, 4)) willow(x, z, 0.9 + Math.random() * 0.4); // ne preko Sove, škrinje ni dijela zmaja
   }
   for (const [x, z] of [[-36, 30], [-46, 44], [32, -4], [20, -26], [62, 44], [70, 8], [-52, -42]]) willow(x, z, 0.85 + Math.random() * 0.3);
   willow(4, -18, 1.1);
@@ -331,6 +334,7 @@ export function createPolojWorld(scene) {
       const h = 0.7 + Math.random() * 0.9;
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 4), new THREE.MeshLambertMaterial({ color: 0x5d7a3a }));
       stem.position.set((Math.random() - 0.5) * 1.8, h / 2, (Math.random() - 0.5) * 1.8);
+      stem.userData.razmakIgnore = true; // tanka stabljika ništa ne skriva
       g.add(stem);
       const head = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 5), new THREE.MeshLambertMaterial({ color: 0x6b4a2f }));
       head.position.set(stem.position.x, h + 0.08, stem.position.z);

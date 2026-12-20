@@ -352,7 +352,7 @@ export const QUESTS = [
     text: 'Ruža ne vidi ni svoj nos. Nađi njezine naočale oko Trga pobjede i vrati ih.',
     steps: [
       { type: 'spots', title: 'Pronađi naočale', spots: [
-        { x: 13, z: 5, label: 'naočale' }, { x: -14, z: 21, label: 'naočale' }, { x: 20, z: 24, label: 'naočale' },
+        { x: 13, z: 5, label: 'naočale' }, { x: -14, z: 21, label: 'naočale' }, { x: 19, z: 23, label: 'naočale' },
       ], count: 3 },
       { type: 'talk', title: 'Vrati naočale Ruži', npc: 'ruza' },
     ],
@@ -374,7 +374,7 @@ export const QUESTS = [
     text: 'Mica je izgubila ogrlicu sa zvoncem na Korzu. Nađi je prije nego padne mrak.',
     steps: [
       { type: 'spots', title: 'Pronađi zvonce', spots: [
-        { x: 40, z: 3, label: 'zvonce' }, { x: 59, z: -2.5, label: 'zvonce' }, { x: 36, z: -5, label: 'zvonce' },
+        { x: 40, z: 4, label: 'zvonce' }, { x: 59, z: -2.5, label: 'zvonce' }, { x: 36, z: -5, label: 'zvonce' },
       ], count: 3 },
       { type: 'talk', title: 'Vrati zvonce Mici', npc: 'mica' },
     ],
@@ -527,8 +527,8 @@ export const ACHIEVEMENTS = [
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
   [-40, 42], [-58, 10], [-84, -8], [-52, -70], [-84, -58], [-20, -62], [14, -72],
-  [8, -45], [-30, -10], [46, 30], [66, 60], [88, 20], [20, 72], [70, 96], [-80, 66],
-  [66, -40], [-95, 30], [-46, 74], [10, 34], [90, 44],
+  [8, -45], [-30, -8], [46, 30], [66, 60], [88, 20], [20, 72], [70, 96], [-77, 66],
+  [66, -36], [-95, 30], [-46, 74], [10, 34], [90, 44],
 ];
 
 export const LEVELS = [
@@ -563,8 +563,8 @@ export const POLOJ_ZONES = [
 export const POLOJ_SPAWN = { x: 0, z: 56, ry: Math.PI };
 
 export const POLOJ_BONES = [
-  [-6, 48], [16, 40], [-26, 34], [30, 30], [10, 12], [-30, 8], [-58, -8], [-48, -24],
-  [36, -8], [50, -22], [-20, -44], [50, 34], [62, 20], [-70, 20], [24, 54], [-44, 46],
+  [-6, 48], [16, 40], [-26, 34], [30, 30], [10, 16], [-30, 8], [-58, -8], [-48, -24],
+  [36, -8], [50, -22], [-18, -39], [53, 38], [62, 20], [-70, 20], [24, 54], [-42, 48],
   [6, 66], [-64, -32], [42, 44], [20, -34],
 ];
 
@@ -572,20 +572,20 @@ export const POLOJ_BONES = [
 export const CHESTS = [
   // Brod
   { id: 'b1', region: 'brod', x: -70, z: -72, item: 'hat_fisher' },
-  { id: 'b2', region: 'brod', x: -40, z: 56, item: 'collar_rope' },
+  { id: 'b2', region: 'brod', x: -37, z: 56, item: 'collar_rope' },
   { id: 'b3', region: 'brod', x: 92, z: 22, item: 'boots_sneakers' },
   { id: 'b4', region: 'brod', x: 10, z: 76, treat: 'riblja', qty: 2 },
-  { id: 'b5', region: 'brod', x: 22, z: -76, treat: 'medenjak', qty: 2 },
-  { id: 'b6', region: 'brod', x: 40, z: -56, item: 'glasses_sun' },
+  { id: 'b5', region: 'brod', x: 20, z: -78, treat: 'medenjak', qty: 2 },
+  { id: 'b6', region: 'brod', x: 39, z: -58, item: 'glasses_sun' },
   { id: 'b7', region: 'brod', x: 86, z: 58, item: 'vest_rain' },
   { id: 'b8', region: 'brod', x: 70, z: 140, treat: 'zvjezdica', qty: 1 },
   { id: 'b9', region: 'brod', x: -84, z: 20, treat: 'kolacic', qty: 3 },
   // Poloj
   { id: 'p1', region: 'poloj', x: 6, z: 58, item: 'boots_rubber' },
   { id: 'p2', region: 'poloj', x: -58, z: -22, item: 'collar_bells' },
-  { id: 'p3', region: 'poloj', x: 48, z: 30, item: 'hat_helmet' },
+  { id: 'p3', region: 'poloj', x: 57, z: 36, item: 'hat_helmet' },
   { id: 'p4', region: 'poloj', x: 44, z: -26, item: 'glasses_read' },
-  { id: 'p5', region: 'poloj', x: -24, z: -48, item: 'vest_pockets' },
+  { id: 'p5', region: 'poloj', x: -30, z: -50, item: 'vest_pockets' },
   { id: 'p6', region: 'poloj', x: -66, z: 40, treat: 'suseno', qty: 3 },
   { id: 'p7', region: 'poloj', x: 28, z: 46, treat: 'buhtla', qty: 2 },
 ];
@@ -593,17 +593,17 @@ export const CHESTS = [
 export const TREAT_SPAWNS = [
   // Brod
   { region: 'brod', x: 14, z: 20, treat: 'kolacic' },
-  { region: 'brod', x: 52, z: 10, treat: 'riblja' },
+  { region: 'brod', x: 53, z: 10, treat: 'riblja' },
   { region: 'brod', x: -20, z: 50, treat: 'medenjak' },
-  { region: 'brod', x: 30, z: -40, treat: 'suseno' },
-  { region: 'brod', x: 66, z: 44, treat: 'buhtla' },
+  { region: 'brod', x: 30, z: -37, treat: 'suseno' },
+  { region: 'brod', x: 68, z: 46, treat: 'buhtla' },
   { region: 'brod', x: -60, z: 20, treat: 'kolacic' },
   { region: 'brod', x: 78, z: 78, treat: 'zvjezdica' },
   // Poloj
-  { region: 'poloj', x: -10, z: 30, treat: 'riblja' },
+  { region: 'poloj', x: -11, z: 27, treat: 'riblja' },
   { region: 'poloj', x: 30, z: 10, treat: 'medenjak' },
   { region: 'poloj', x: 58, z: -10, treat: 'suseno' },
-  { region: 'poloj', x: -40, z: -30, treat: 'kolacic' },
+  { region: 'poloj', x: -41, z: -32, treat: 'kolacic' },
   { region: 'poloj', x: 0, z: 66, treat: 'buhtla' },
   { region: 'poloj', x: 18, z: 52, treat: 'zvjezdica' },
 ];
@@ -791,7 +791,7 @@ export const POLOJ_NPCS = [
   },
   {
     id: 'zoran', name: 'Čuvar Zoran', role: 'čuvar obalnog tornja', kind: 'human', emoji: '🗼',
-    x: 50, z: 32, ry: -1.2, region: 'poloj', quest: 'mocvarne_sjenke',
+    x: 50, z: 36, ry: -1.2, region: 'poloj', quest: 'mocvarne_sjenke',
     look: { shirt: 0x5a5140, pants: 0x3a3833, skin: 0xd7a97f, hair: 0x574a3a, hat: 0x2f3a44 },
     idle: ['Toranj stoji, sjene se šuljaju. Klasičan utorak.', 'Lavež mora biti jak. Slab lavež ih samo nasmije.'],
     intro: [
@@ -855,7 +855,7 @@ export const POLOJ_QUESTS = [
     text: 'Ribar Roko treba tri daske i dva užeta, a zatim pamćenje za svjetiljke.',
     steps: [
       { type: 'spots', title: 'Skupi 3 daske i 2 užeta', spots: [
-        { x: 10, z: 50, label: 'daska' }, { x: 24, z: 44, label: 'daska' }, { x: -14, z: 46, label: 'daska' },
+        { x: 10, z: 50, label: 'daska' }, { x: 24, z: 44, label: 'daska' }, { x: -14, z: 49, label: 'daska' },
         { x: 6, z: 64, label: 'uže' }, { x: -16, z: 54, label: 'uže' },
       ], count: 5 },
       { type: 'memory', title: 'Ponovi Rokin redoslijed svjetiljki', length: 4 },
@@ -918,8 +918,8 @@ export const RAMARIN_ZONES = [
 ];
 
 export const RAMARIN_BONES = [
-  [-52, 60], [-36, 44], [-22, 18], [-4, 32], [26, 56], [26, 18], [40, 4], [56, 48],
-  [82, 34], [120, 28], [160, 22], [210, 18], [-30, -20], [-12, -38], [-46, -44], [-58, 24],
+  [-52, 60], [-36, 44], [-22, 18], [-4, 32], [26, 56], [26, 18], [40, 4], [53, 49],
+  [82, 34], [120, 28], [160, 22], [210, 18], [-30, -21.5], [-12, -36.5], [-46, -44], [-58, 24],
   [4, -6], [34, -14], [24, -34], [-66, 62], [70, 62], [104, 50], [140, 44], [250, 16],
 ];
 
@@ -930,14 +930,14 @@ export const RAMARIN_CHESTS = [
   { id: 'r4', region: 'ramarin', x: 72, z: 68, item: 'glasses_magnify' },
   { id: 'r5', region: 'ramarin', x: -14, z: 18, item: 'boots_hiking' },
   { id: 'r6', region: 'ramarin', x: 84, z: 20, treat: 'zvjezdica', qty: 2 },
-  { id: 'r7', region: 'ramarin', x: -46, z: -40, treat: 'kolacic', qty: 3 },
+  { id: 'r7', region: 'ramarin', x: -47, z: -41.5, treat: 'kolacic', qty: 3 },
 ];
 
 export const RAMARIN_TREAT_SPAWNS = [
-  { region: 'ramarin', x: -44, z: 30, treat: 'riblja' },
+  { region: 'ramarin', x: -44, z: 32, treat: 'riblja' },
   { region: 'ramarin', x: 24, z: 26, treat: 'buhtla' },
   { region: 'ramarin', x: 40, z: 0, treat: 'kolacic' },
-  { region: 'ramarin', x: -20, z: -30, treat: 'medenjak' },
+  { region: 'ramarin', x: -20, z: -27.5, treat: 'medenjak' },
   { region: 'ramarin', x: 96, z: 44, treat: 'suseno' },
   { region: 'ramarin', x: -64, z: 70, treat: 'zvjezdica' },
 ];
@@ -945,13 +945,13 @@ export const RAMARIN_TREAT_SPAWNS = [
 export const RAMARIN_HORSES = [
   { id: 'vihor', name: 'Vihor', gen: 'Vihora', x: -26, z: -26, ry: 0.4, look: { body: 0x6b4b33, mane: 0x241a12, muzzle: 0xc9a583 } },
   { id: 'luna', name: 'Luna', gen: 'Lune', x: -16, z: -30, ry: -0.4, look: { body: 0xd9d4cc, mane: 0xb8b0a4, muzzle: 0xe8ddc9 } },
-  { id: 'bagrem', name: 'Bagrem', gen: 'Bagrema', x: -34, z: -32, ry: 1.1, look: { body: 0x8a5a34, mane: 0x2b211a, muzzle: 0xd0b088 } },
+  { id: 'bagrem', name: 'Bagrem', gen: 'Bagrema', x: -34, z: -29.5, ry: 1.1, look: { body: 0x8a5a34, mane: 0x2b211a, muzzle: 0xd0b088 } },
 ];
 
 export const RAMARIN_GOATS = [
   { id: 'g1', name: 'Bela', x: 22, z: -10, look: { fur: 0xe6e0d2, horn: 0x8a7a5e } },
   { id: 'g2', name: 'Sivko', x: 44, z: -16, look: { fur: 0x9a968c, horn: 0x6b5a44 } },
-  { id: 'g3', name: 'Roga', x: 30, z: 0, look: { fur: 0xb08a63, horn: 0x5a4a36 } },
+  { id: 'g3', name: 'Roga', x: 32, z: 0, look: { fur: 0xb08a63, horn: 0x5a4a36 } },
   { id: 'g4', name: 'Maza', x: 16, z: -28, look: { fur: 0xd7cbb8, horn: 0x8a7a5e } },
 ];
 
@@ -1028,8 +1028,8 @@ export const RAMARIN_QUESTS = [
     text: 'Šest bala sijena razbacano je po paddocku i oko staje. Skupi ih za Reu.',
     steps: [
       { type: 'spots', title: 'Skupi sijeno', spots: [
-        { x: -34, z: -33, label: 'sijeno' }, { x: -28, z: -31, label: 'sijeno' }, { x: -20, z: -34, label: 'sijeno' },
-        { x: -12, z: -32, label: 'sijeno' }, { x: -30, z: -25, label: 'sijeno' }, { x: -10, z: -25, label: 'sijeno' },
+        { x: -36, z: -34.5, label: 'sijeno' }, { x: -28, z: -31, label: 'sijeno' }, { x: -20, z: -34, label: 'sijeno' },
+        { x: -11, z: -30.5, label: 'sijeno' }, { x: -30, z: -25, label: 'sijeno' }, { x: -10, z: -25, label: 'sijeno' },
       ], count: 6 },
       { type: 'talk', title: 'Donesi sijeno Rei', npc: 'rea' },
     ],
@@ -1063,7 +1063,7 @@ export const RAMARIN_QUESTS = [
     text: 'Očisti tri prepreke s travnate piste i provjeri vjetrokaz prije leta.',
     steps: [
       { type: 'spots', title: 'Makni prepreke s piste', spots: [
-        { x: 60, z: 56, label: 'prepreka' }, { x: 120, z: 46, label: 'prepreka' }, { x: 190, z: 32, label: 'prepreka' },
+        { x: 59, z: 53, label: 'prepreka' }, { x: 120, z: 46, label: 'prepreka' }, { x: 190, z: 32, label: 'prepreka' },
       ], count: 3 },
       { type: 'reach', title: 'Provjeri vjetrokaz', how: 'Vjetrokaz je vreća na stupu uz pistu koja pokazuje vjetar. Samo dođi do njega.', x: 44, z: 52, r: 6 },
       { type: 'talk', title: 'Javi pilotu Luki', npc: 'luka_pilot' },
@@ -1092,7 +1092,7 @@ export const RAMARIN_QUESTS = [
       { type: 'reach', title: 'Dođi do restorana', x: -20, z: 20, r: 9 },
       { type: 'reach', title: 'Dođi do jezera', x: 8, z: 60, r: 10 },
       { type: 'reach', title: 'Dođi do arene', x: -58, z: -46, r: 14 },
-      { type: 'reach', title: 'Dođi do piste', x: 56, z: 50, r: 10 },
+      { type: 'reach', title: 'Dođi do piste', x: 56, z: 52, r: 10 },
       { type: 'talk', title: 'Vrati se Anji', npc: 'anja' },
     ],
     reward: { bones: 260, xp: 240, treat: 'buhtla', qty: 2 },

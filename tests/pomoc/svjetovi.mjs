@@ -1,0 +1,45 @@
+// Gradi sve svjetove igre u Nodeu (bez preglednika), za testove rasporeda.
+// Canvas je lažan: teksture se ne crtaju, ali geometrija, sudari i položaji su pravi.
+import { register } from 'node:module';
+
+register(new URL('./three-hook.mjs', import.meta.url));
+
+const ctx2d = new Proxy({}, {
+  get(t, k) {
+    if (k in t) return t[k];
+    if (k === 'measureText') return () => ({ width: 10 });
+    if (k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern') return () => ({ addColorStop() {} });
+    if (k === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
+    return () => {};
+  },
+  set(t, k, v) { t[k] = v; return true; },
+});
+const el = () => ({ width: 0, height: 0, style: {}, getContext: () => ctx2d, addEventListener() {}, appendChild() {}, classList: { add() {}, remove() {}, toggle() {} } });
+globalThis.document ??= { createElement: el, getElementById: () => null, body: { appendChild() {} } };
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+
+export async function sviSvjetovi() {
+  const THREE = await import('three');
+  const js = (f) => import(new URL(`../../public/js/${f}`, import.meta.url).href);
+  const { createWorld } = await js('world.js');
+  const { createPolojWorld } = await js('poloj.js');
+  const { createRamarinWorld } = await js('ramarin.js');
+  const { createVinogorjeWorld } = await js('vinogorje.js');
+  const { createKatakombeWorld, addFortEntrance } = await js('dungeon.js');
+  const { createLabirintWorld, addMazeEntrance } = await js('maze.js');
+  const { addChallengeProps } = await js('challenges.js');
+  const scene = new THREE.Scene();
+  // isti redoslijed kao u main.js
+  const worlds = {
+    brod: createWorld(scene),
+    poloj: createPolojWorld(scene),
+    ramarin: createRamarinWorld(scene),
+    vinogorje: createVinogorjeWorld(scene),
+    katakombe: createKatakombeWorld(scene),
+    labirint: createLabirintWorld(scene),
+  };
+  addFortEntrance(worlds.brod);
+  addChallengeProps(worlds.brod);
+  addMazeEntrance(worlds.ramarin);
+  return { THREE, worlds, js };
+}

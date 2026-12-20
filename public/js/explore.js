@@ -2,6 +2,7 @@
 // Rupe se pune ponovno nakon nekoliko minuta, pa se isplati vraćati i "grindati" po svijetu.
 import * as THREE from 'three';
 import { DIG, COLLECTIONS, COLLECTIONS_ALL_REWARD, LOST_ITEMS, LOST, ITEMS, RARITY, TREATS, ALL_NPCS } from './content.js';
+import { zauzetaMjesta } from './razmak.js';
 
 function hashStr(s) {
   let h = 2166136261;
@@ -82,6 +83,7 @@ export class Exploration {
     const sp = world.spawn || { x: 0, z: 0 };
     avoid.push({ x: sp.x, z: sp.z, r: 8 });
     for (const n of ALL_NPCS) if ((n.region || 'brod') === region) avoid.push({ x: n.x, z: n.z, r: 4 });
+    avoid.push(...zauzetaMjesta(region)); // ni na škrinji, kosti, poslastici ni cilju questa
     const out = [];
     for (let tries = 0; tries < 6000 && out.length < count; tries++) {
       const x = b.minX + 6 + rand() * (b.maxX - b.minX - 12);
@@ -386,6 +388,8 @@ export class Exploration {
       const world = this.game.worlds[it.region];
       const owner = NPC_BY_ID[it.owner];
       let pos = null;
+      // ne na škrinji, kosti, cilju questa ni rupi s blagom
+      const avoid = [...zauzetaMjesta(it.region), ...(this.spots[it.region] || []).map((d) => ({ x: d.x, z: d.z, r: 1.8 }))];
       for (let i = 0; i < 400 && !pos; i++) {
         const a = rand() * Math.PI * 2;
         const r = 22 + rand() * 45;
@@ -393,7 +397,7 @@ export class Exploration {
         const z = owner.z + Math.sin(a) * r;
         const b = world.bounds;
         if (x < b.minX + 4 || x > b.maxX - 4 || z < b.minZ + 4 || z > b.maxZ - 4) continue;
-        if (freeSpot(world, x, z, [])) pos = { x, z };
+        if (freeSpot(world, x, z, avoid)) pos = { x, z };
       }
       pos = pos || { x: owner.x + 6, z: owner.z + 6 };
       const state = p.lost.returned.includes(it.id) ? 'returned' : p.lost.carrying === it.id ? 'carried' : p.lost.picked.includes(it.id) ? 'carried' : 'hidden';
