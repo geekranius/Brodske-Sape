@@ -1,0 +1,16 @@
+{
+  "name": "brodske-sape-cloudflare",
+  "private": true,
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:ugradeno": "node scripts/ugradi-datoteke.mjs && wrangler deploy -c wrangler.ugradeno.jsonc",
+    "baza": "wrangler d1 execute brodske-sape --remote --file=schema.sql",
+    "baza:lokalno": "wrangler d1 execute brodske-sape --local --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

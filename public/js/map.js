@@ -51,12 +51,28 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
   // zgrade
   ctx.lineWidth = 0.8;
   for (const c of world.colliders || []) {
-    const w = c.maxX - c.minX;
-    const d = c.maxZ - c.minZ;
-    if (w * d < 5) continue;
+    if (c.h != null && c.h < 2) continue; // ograde, klupe i auti nisu zgrade
+    if (c.kind === 'corn') continue; // kukuruz (labirint) se ne crta na karti
     ctx.fillStyle = COLORS.building;
     ctx.strokeStyle = COLORS.buildingEdge;
-    poly(ctx, toScreen, [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]]);
+    if (c.type === 'circle') {
+      if (c.r < 1.5) continue;
+      const [sx, sz] = toScreen(c.cx, c.cz);
+      const [ex, ey] = toScreen(c.cx + c.r, c.cz);
+      ctx.beginPath();
+      ctx.arc(sx, sz, Math.max(1, Math.hypot(ex - sx, ey - sz)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      continue;
+    }
+    if (c.type === 'box') {
+      if (c.hw * c.hd * 4 < 5) continue;
+      const pt = (lx, lz) => [c.cx + lx * c.cos + lz * c.sin, c.cz - lx * c.sin + lz * c.cos];
+      poly(ctx, toScreen, [pt(-c.hw, -c.hd), pt(c.hw, -c.hd), pt(c.hw, c.hd), pt(-c.hw, c.hd)]);
+    } else {
+      if ((c.maxX - c.minX) * (c.maxZ - c.minZ) < 5) continue;
+      poly(ctx, toScreen, [[c.minX, c.minZ], [c.maxX, c.minZ], [c.maxX, c.maxZ], [c.minX, c.maxZ]]);
+    }
     ctx.fill();
     ctx.stroke();
   }
@@ -145,7 +161,7 @@ export function drawMinimap(ctx, W, H, opts) {
   ctx.beginPath();
   ctx.arc(cx, cy, Math.min(W, H) / 2 - 2, 0, Math.PI * 2);
   ctx.clip();
-  ctx.fillStyle = COLORS.grass;
+  ctx.fillStyle = world.map?.bg || COLORS.grass;
   ctx.fillRect(0, 0, W, H);
   drawWorldLayer(ctx, world, toScreen, scale);
 
@@ -160,6 +176,12 @@ export function drawMinimap(ctx, W, H, opts) {
     if (bn.taken) continue;
     const [x, y] = toScreen(bn.x, bn.z);
     dot(ctx, x, y, 1.8, 'rgba(250,240,210,0.85)');
+  }
+  // rupe s blagom (smeđe) i izgubljene stvari (zlatne) koje je pas nanjušio
+  for (const d of opts.digs || []) {
+    const [x, y] = toScreen(d.x, d.z);
+    if (d.kind === 'lost') dot(ctx, x, y, 3.4, '#ffd36b', '#5a3a10');
+    else dot(ctx, x, y, 2.6, '#b07a45', 'rgba(40,24,10,0.9)');
   }
   for (const c of opts.chests || []) {
     if (c.opened) continue;
@@ -303,7 +325,7 @@ export function drawFullMap(ctx, W, H, opts) {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = COLORS.grass;
+  ctx.fillStyle = world.map?.bg || COLORS.grass;
   poly(ctx, toScreen, [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]]);
   ctx.fill();
   drawWorldLayer(ctx, world, toScreen, scale);

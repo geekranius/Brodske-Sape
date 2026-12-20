@@ -15,8 +15,21 @@ export class Effects {
     geo.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
     geo.setDrawRange(0, 0);
     this.geo = geo;
+    // okrugle, mekane čestice umjesto kvadratića
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 32;
+    const dc = dot.getContext('2d');
+    const gr = dc.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,0.9)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    dc.fillStyle = gr;
+    dc.fillRect(0, 0, 32, 32);
+    const dotTex = new THREE.CanvasTexture(dot);
     const mat = new THREE.PointsMaterial({
-      size: 0.16,
+      size: 0.2,
+      map: dotTex,
+      alphaTest: 0.05,
       vertexColors: true,
       transparent: true,
       opacity: 0.95,
@@ -51,6 +64,7 @@ export class Effects {
         b: col.b + (Math.random() - 0.5) * 0.2,
         gravity: opts.gravity ?? 6,
         size: opts.size ?? 0.16,
+        floor: opts.floor ?? 0.03,
       });
     }
   }
@@ -71,7 +85,17 @@ export class Effects {
   }
 
   splash(pos) {
-    this.burst(pos, 0xcdeff2, 22, 3.2, { up: 1.6, gravity: 9, life: 0.8, size: 0.14 });
+    this.burst(pos, 0xcdeff2, 22, 3.2, { up: 1.6, gravity: 9, life: 0.8, size: 0.14, floor: pos.y });
+    this.ring(pos, 0xe8f7ff, 0.8, 0.9);
+  }
+
+  // plivanje: kapljice od zamaha šapa i pjena iza psa
+  paddle(pos, dirX, dirZ, moving) {
+    this.burst(pos, 0xe9f8fb, moving ? 4 : 2, moving ? 1.1 : 0.6, { up: 0.9, gravity: 8, life: 0.45, size: 0.1, floor: pos.y, spread: 0.6 });
+    if (moving) {
+      const back = new THREE.Vector3(pos.x - dirX * 0.9, pos.y, pos.z - dirZ * 0.9);
+      this.burst(back, 0xffffff, 3, 0.5, { up: 0.15, gravity: 0.6, life: 0.9, size: 0.12, floor: pos.y });
+    }
   }
 
   confetti(pos) {
@@ -131,8 +155,8 @@ export class Effects {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
-      if (p.y < 0.03) {
-        p.y = 0.03;
+      if (p.y < p.floor) {
+        p.y = p.floor;
         p.vy *= -0.35;
         p.vx *= 0.7;
         p.vz *= 0.7;

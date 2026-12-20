@@ -8,6 +8,19 @@ Igra radi kao stare LAN igre: **jedno računalo je host (server)**, a svi ostali
 
 ---
 
+## 0. Najlakše: igraj iz preglednika, bez instalacije
+
+Kad je igra objavljena na Cloudflareu (upute u [cloudflare/README.md](cloudflare/README.md)), dovoljno je otvoriti njezinu adresu:
+
+1. **🏠 Moj server → ▶ Pokreni server.** Tvoja kartica postaje server. Svijet se sprema u preglednik ovog računala.
+2. **📋 Kopiraj link za prijatelje** i pošalji ga. Prijatelji ga otvore (ili upišu 6-znamenkasti kod u **🔗 Kod prijatelja**) i igrate zajedno preko interneta.
+3. Server radi dok ti je kartica otvorena. Sljedeći put odabereš isti svijet i kod sobe ostaje isti.
+4. **💾 Izvezi / 📂 Uvezi** prenose svijet na drugo računalo. **☁️ Drive** ga sprema na tvoj Google Drive, pa ga možeš pokrenuti bilo gdje. Uvesti se može i `data/progress.json` s Node servera.
+
+Po želji se možeš prijaviti u **📬 Zajednicu Brodskih šapa** (novosti, nagrade, bonovi). Prijava traži potvrdu maila, za mlađe od 16 godina potvrđuje roditelj, a odjava briše sve podatke. Vidi [pravila privatnosti](public/privatnost.html).
+
+Sve radi na besplatnim razinama Cloudflarea i Googlea.
+
 ## 1. Host: pokreni server (jedno računalo)
 
 Treba samo **Node.js 18 ili noviji** → <https://nodejs.org> (LTS).
@@ -32,7 +45,7 @@ Na Windowsu prvi put pokreni **`firewall.bat` kao administrator** (desni klik �
 
 1. Otvori adresu koju je ispisao host (npr. `http://192.168.1.16:3000`) u Chromeu, Edgeu ili Firefoxu.
 2. Upiši ime, odaberi psa i uđi. Ime i pas se pamte za idući put.
-3. Do 4 igrača istovremeno, svaki sa svojim psom.
+3. Do 5 igrača istovremeno, svaki sa svojim psom.
 
 Napredak (kosti, razina, questovi, oprema, poslastice, skillovi **i mjesto gdje si stao**) sprema se **na hostu**, po psu, u `data/progress.json`.
 
@@ -45,7 +58,7 @@ winget install Cloudflare.cloudflared
 cloudflared tunnel --url http://localhost:3000
 ```
 
-Dobit ćeš `https://….trycloudflare.com` adresu. **Postavi lozinku servera** da ti strani ljudi ne preuzmu pse:
+Dobit ćeš `https://….trycloudflare.com` adresu. Pošalji je prijateljima: spajaju se s bilo koje mreže, bez otvaranja portova na ruteru. Adresa vrijedi dok `cloudflared` radi (nakon ponovnog pokretanja dobiješ novu). **Postavi lozinku servera** da ti strani ljudi ne preuzmu pse:
 
 ```powershell
 $env:GAME_PASSWORD="tajna-lozinka"; node server.mjs     # PowerShell
@@ -75,7 +88,10 @@ Igra se povezuje s aplikacijom **Šapa po šapa**: stvarne šetnje i treninzi ps
 2. U aplikaciji upiši adresu servera i kod.
 3. Gotovo. Aplikacija dobije token koji vrijedi **samo za tog psa**. Vezu prekidaš u igri (P → *Prekini vezu*).
 
-Aplikacija na internetu (https) može se spojiti samo na server s **https** adresom, npr. preko Cloudflare Tunnela.
+Radi na oba načina igranja:
+
+- **Igra iz preglednika** (brodske-sape.paw-to-paw.com, 🏠 Moj server): u aplikaciju upišeš adresu `https://brodske-sape.paw-to-paw.com` i kod. Svijet u tvojoj kartici svake dvije minute pošalje sažetak napretka na Cloudflare, a nagrade iz šetnji čekaju tamo dok svijet ne otvoriš. Aplikacija vidi zadnji poslani napredak i kad je svijet zatvoren.
+- **Node server** (start.bat): u aplikaciju upišeš adresu svog servera. Aplikacija na internetu (https) može se spojiti samo na server s **https** adresom, npr. preko Cloudflare Tunnela.
 
 ### API za aplikaciju
 
@@ -87,7 +103,7 @@ Aplikacija na internetu (https) može se spojiti samo na server s **https** adre
 | `POST /api/reward` + token, `{id, kind:"walk", km, minutes}` / `{id, kind:"training", skill, reps}` / `{id, kind:"achievement", title}` | nagrada u igri; server sam računa iznos, `id` sprječava dupliće, dnevni limit 200 kostiju / 250 XP |
 | `DELETE /api/link` + token | prekini vezu |
 
-Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak bez tokena **nije** javno dostupan.
+Tokeni se čuvaju samo kao SHA-256 hash (Node: `data/bridge.json`, preglednik: D1 tablice `most_*`). Napredak bez tokena **nije** javno dostupan. API je isti na obje adrese, pa aplikacija samo mijenja adresu servera.
 
 ---
 
@@ -99,6 +115,7 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **Mo** | Belgijski ovčar | 12 godina | najbolji njuh |
 | **Koda** | Belgijaner / mješanac | 2 godine | najviši skok |
 | **Rexe** | Njemački ovčar | 3 godine | izdržljiva |
+| **Balto** | Haski mješanac | 1 godina i 8 mjeseci | najbolji plivač, izdržljiv |
 
 ---
 
@@ -109,26 +126,69 @@ Tokeni se na disku čuvaju samo kao SHA-256 hash (`data/bridge.json`). Napredak 
 | **W A S D** | kretanje |
 | **Miš** | kamera (klik u scenu; **Esc** oslobađa miš) |
 | **Shift** | sprint |
-| **Space** | skok |
-| **E** | razgovor / pretraži / otvori škrinju / uzjaši ili sjaši konja |
-| **1–4** | odgovor u razgovoru (E = istaknuti odgovor) |
-| **F** | njuškaj: trag do sljedećeg cilja **questa koji pratiš** |
+| **Space** | skok: preskače niske ograde i živice (uz vještinu **Akrobat** i drugi skok u zraku) |
+| **E** | razgovor / pretraži / otvori škrinju / **kopaj** / pokupi izgubljenu stvar / uzjaši ili sjaši konja |
+| **1–9** | odgovor u razgovoru (E = istaknuti odgovor) |
+| **F** | njuškaj: trag do sljedećeg cilja **questa koji pratiš**, skrivene rupe s blagom i izgubljene stvari u blizini |
 | **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
 | **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
-| **I** | torba |
+| **I** | torba (oprema i zbroj statsa) |
+| **C** | **osobine psa**: atributi, bodovi po razini i odakle dolazi svaki bonus |
 | **K** | skill stablo |
-| **Q** | questovi (gumb „Prati ovaj quest”) |
+| **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
+| **1–5** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
+| **L** | ljubimica Mrvica: pozovi je ili je pošalji na odmor (nakon glavne priče) |
 | **P** | poveži sa Šapa po šapa |
 | **Tab** | postignuća |
 | **H** | pomoć |
-| **M** | zvuk |
+| **M** | velika karta |
+| **U** | zvuk uključi / isključi |
+| **O** | postavke: grafika, cijeli zaslon, dodirne kontrole, osjetljivost, gamepad, instalacija |
 | **Enter** | chat |
 | Kotačić | zoom |
+
+### Gamepad (Xbox, PlayStation, Steam Deck)
+
+Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna palica: kamera. **RT** ili klik lijeve palice: trk.
+**A** skok (u razgovoru: odaberi), **B** laj (u izborniku: natrag), **X** radnja E, **Y** njuh, **LB** sljedeći quest koji pratiš, **RB** ljubimica,
+**Back** karta, **Start** postavke, križ: dnevnik, torba, skillovi, osobine.
+
+### Mobitel, tablet, cijeli zaslon i instalacija
+
+- Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: dnevnik, torba, osobine, skillovi, karta, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
+- **⛶** u lobbyju ili gore desno u igri prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
+- **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
+- **Grafika** (visoka, srednja, niska) u postavkama: niska gasi sjene i travu za slabije uređaje.
 
 **Minimapa** je okrugla i okreće se s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. U velikoj karti možeš uključiti da je sjever uvijek gore.
 
 ---
+
+## Glavna priča: „Put kući”
+
+Pet poglavlja koja povezuju cijeli svijet. U oluji je iz **azila na Livadi** pobjeglo štene **Mrvica**, a volonterka **Vesna** traži pomoć.
+
+1. **Prazna kućica** (Brod): prati trag šapica od azila do rive, ribar Jozo zna kamo je štene otišlo.
+2. **Cijeli Brod traži** (Brod): plakati po gradu, susjedi i njihove priče, djed Luka i stari brod.
+3. **Tragovi u blatu** (Poloj): Roko, baka Jelka, trag do Starog mlina i Sova koja sve vidi.
+4. **Šapice u sijenu** (Ramarin): ranč, kradljivac kobasica i štene između bala sijena.
+5. **Put kući** (Ramarin → Brod): let s pilotom Lukom, povratak u azil i novi dom za tri šteneta.
+
+Na kraju te Mrvica bira za svog čovjeka i prati te kroz cijeli svijet (tipka **L**). Vide je i drugi igrači. Likovi s **plavim !** imaju novo poglavlje.
+
+## Istraživanje: kopanje, njuškanje, zbirke
+
+Umjesto borbe pas otkriva svijet nosom i šapama:
+- **Rupe s blagom**: u svakoj regiji 20-ak mjesta sa svježom zemljom. **F** ih otkriva i na većoj udaljenosti, **E** kopa. Unutra su kosti, poslastice, dijelovi zbirki, rijetka oprema i ponekad zlatna kost. Rupa se sama napuni za nekoliko minuta, pa se isplati obilaziti krajeve.
+- **Zbirke** (torba, I): Stari Brod, Savsko blago, Ranč i Vinogorje, po šest komada. Puna zbirka daje privjesak, a sve četiri zvjezdani privjesak.
+- **Izgubljeno-nađeno**: svaki dan ljudi izgube tri stvari (iste za sve igrače). Nanjuši ih, odnesi vlasniku (oznaka **?**) i dobij kosti i XP.
+- Vještine **Kopač → Tragač → Arheolog → Legenda Broda** brže kopaju, vide rupe izdaleka i donose rjeđe stvari.
+- **Njuška (F) vodi pravim putem**: trag šapa i strelica idu oko zgrada, kroz vrata ograda i preko mosta (mreža puteva u `pathfind.js`). Kad u blizini nema ništa za tebe, njuška kaže u kojoj regiji te čekaju questovi.
+
+## Dnevni zadaci
+
+Svaki dan tri zadatka (skupljanje kostiju, lavež, sprint, plivanje, igre, druženje s prijateljem…). Isti su za sve igrače pa ih prijatelji rade zajedno. Tko dovrši sva tri više dana zaredom, dobiva bonus niza (do +50 %).
 
 ## Svjetovi
 
@@ -148,7 +208,7 @@ Močvarno pristanište, selo, pet shop, blatna ravnica, vrbova šuma, mlin i tor
 
 Tu su i **trening/grind** (igre se mogu igrati iznova), pet shop s proširenjem torbe, zagonetke, skriveni kamenovi i jahanje konja u Ramarinu.
 
-### 3. Ranč Ramarin (6 questova)
+### 3. Ranč Ramarin (8 questova + pas-golf)
 Stvarni Ramarin nalazi se u Garčinu, na adresi Gardunska 18. U igri su prepoznatljivi dijelovi:
 - restoran, hotel i bungalovi,
 - jezero s vinarijom u brežuljku i pristaništem,
@@ -158,20 +218,59 @@ Stvarni Ramarin nalazi se u Garčinu, na adresi Gardunska 18. U igri su prepozna
 - **travnata pista 08/26**, dimenzije 685 × 30 m, nadmorska visina 85 m, frekvencija 123,500 MHz,
 - hangar, dva ultralaka aviona, vjetrokaz i gorivo.
 
-Questovi: sijeno za staje, koze u tor, jahanje kroz ranč, čišćenje piste, letački ispit i obilazak ranča.
+Questovi: sijeno za staje, koze u tor (kroz vrata tora), jahanje kroz ranč, čišćenje piste, letački ispit i obilazak ranča.
+
+**Pas-golf** kod sportskih terena: četiri staze, lopticu guraš njuškom. Brojiš udarce i pokušaš biti ispod para.
 
 **Bikerska kolona:** nakon dva polojska questa biker Dado vodi kolonu Harleya do Ramarina. Drži se uz motore — čekaju ako zaostaneš.
 
+### 4. Brodsko vinogorje (5 questova)
+Traktorist **Đuro** kod Tvrđave vozi te gore traktorom. Vinogradi, stara klijet s košnicama, kokošinjac s ograđenim dvorištem, hrastova šuma s tartufima, ribnjak i drveni vidikovac s kojeg se vidi cijeli Brod.
+
+Questovi: upoznaj vinogorce, **kokoši u kokošinjac** (natjeraj ih kroz vrata pa nanjuši jaja), **tajna tartufara** (trag u šumu i kopanje tartufa), **čvorci u vinogradu** (otjeraj jata lavežom) i **košara za azil** (vidikovac pa košara Vesni u Brod, nagrada: Čizmice vinogradara).
+
+
+### 5. Katakombe Tvrđave (co-op tamnica, bez borbe)
+Od razine 4, nakon questa „Ključevi Tvrđave”: **Arheologinja Iva** u dvorištu Tvrđave pušta te niz stube ispod Tvrđave. Pet dvorana sa zagonetkama, za jednog ili više pasa (do 4 psa dobiju dodatak od 25 % po psu):
+
+1. **Dvorana ploča:** dvije ploče moraju biti pritisnute istodobno (pas + pas ili pas + sanduk).
+2. **Dvorana izbočine:** izbočina je previsoka za skok. Težak sanduk pogura pas sa **Snagom 8** ili dva psa zajedno.
+3. **Dvorana mirisa:** dotakni četiri urne pravim redom. Njuh (**Njuh 8** otkrije cijeli red) i natpis na zidu (**Pamet 7** pročita cijelu zagonetku) pomažu. Redoslijed se mijenja svaki dan.
+4. **Podzemni kanal:** most se spušta dok netko stoji na ploči, a poluga s druge strane ga zaključa za sve. Jak plivač (**Izdržljivost 8**) prepliva struju.
+5. **Riznica:** škrinja daje blago svim psima koji su unutra kad se otvori. Prvi put epski privjesak „Ključ katakombi”, poslije dnevna nagrada.
+
+Sanduci, vrata, urne i most dijele se između svih igrača u tamnici. Kamen za vraćanje u svakoj dvorani vrati sanduke na početak ako zapnu.
+
+### 6. Kukuruzni labirint (Ramarin, co-op, bez borbe)
+Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint koji svaki dan izraste drukčije (isti za sve igrače tog dana).
+
+1. **Labirint:** zidovi kukuruza viši od psa. **F** pokaže nekoliko sljedećih polja puta (više s boljim **Njuhom**). S **vidikovca** (rampa desno od ulaza) kamera se digne iznad polja, a suncokreti na pravom putu zasvijetle za sve pse u labirintu, pa jedan pas može voditi ostale.
+2. **Gumno:** dvije ploče moraju biti pritisnute istodobno. Dva psa, ili pas i bala sijena koju pas gura (brže sa **Snagom**, a još brže kad gura više pasa).
+3. **Pjevajuća strašila:** pozvoni zvonom, zapamti redoslijed šešira i zalaj (**B**) kod strašila istim redom. S **Pameti 7** iznad šešira pišu brojevi. Psi mogu lajati naizmjence.
+4. **Zlatni klip:** nagrada za sve pse u sobi (+25 % po dodatnom psu), prvi put epski **Kukuruzni šešir**, poslije dnevna nagrada. Prečac vodi natrag do ulaza.
+
+### Izazovi s medaljama (Brod, od razine 3)
+**Trenerica Ana** na livadi (pokraj Tornja spretnosti) mjeri vrijeme u tri discipline. Obični pas ne stigne ni do bronce: treba mu bolja osobina, oprema, vještina ili poslastica. Uđi u svijetleći startni krug i pritisni **E**. Vrijeme kreće čim izađeš iz kruga.
+
+| Izazov | Gdje | Što odlučuje | 🥉 / 🥈 / 🥇 |
+|---|---|---|---|
+| 🏃 **Sprint po Rivi** | šetnica uz Savu, tri obruča | brzina: Spretnost, teniserke, šilterica, vještina Brzina, kolačić | 7,8 / 7,1 / 6,5 s |
+| 🤸 **Toranj spretnosti** | pet platformi na livadi, zvona na vrhu | skok: Spretnost, planinarske čizme, kaciga, medenjak, Akrobat (dvostruki skok) | zadnji skok 1,75 / 2,15 / 2,7 m |
+| 🏊 **Savski maraton** | sa šetnice oko tri bove i natrag | plivanje: Izdržljivost, savska školjka, vještina Plivač | 23 / 20 / 17 s |
+
+Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan za broncu u svakoj disciplini, a **Brodski trojac** (razina 5) traži srebro u sve tri i daje epsku **Ogrlicu trojca**. Ana u razgovoru pokazuje tvoje rezultate, tvoje trenutne statse i što da poboljšaš.
 ---
 
 ## Oprema, poslastice, skillovi
 
-- **15 predmeta** u 5 slotova: ogrlica, prsluk, kapa, naočale, cipelice. Trajni efekti, 3D prikaz na psu.
+- **27 predmeta** u 6 slotova: ogrlica, prsluk, kapa, naočale, cipelice i privjesak. Trajni efekti, 3D prikaz na psu. Boja imena pokazuje rijetkost: obična, rijetka, epska, legendarna.
 - **6 poslastica**: buffovi 5–30 min (brzina, njuh, skok, lavež, XP, sve). Spremaju se u torbu i jedu kasnije.
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
-- **11 skillova**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba.
+- **17 skillova u 5 razina**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba, Akrobat (dvostruki skok), Tragač, Arheolog, Supernjuh, Jahač i Legenda Broda.
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
-- **25 postignuća**, uključujući jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
+- **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina daje **2 boda** koja sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
+- U osobinama vidiš svaki stat i **odakle dolazi**: pasmina, oprema, vještine, osobine, poslastice.
+- **38 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
 
@@ -200,6 +299,12 @@ Brodske-Sape/
       ├─ world.js          Slavonski Brod
       ├─ poloj.js          Poloj: selo, blato, šuma, mlin, toranj
       ├─ ramarin.js        Ramarin: restoran, jezero, staje, arena, pista
+      ├─ vinogorje.js      Brodsko vinogorje: vinograd, klijet, kokošinjac, šuma, vidikovac
+      ├─ explore.js        rupe s blagom, zbirke, izgubljeno-nađeno
+      ├─ dungeon.js / maze.js   Katakombe Tvrđave i Kukuruzni labirint (co-op zagonetke)
+      ├─ pathfind.js       mreža puteva za njušku (A* oko zidova, kroz vrata)
+      ├─ fences.js / golf.js / flock.js   ograde s vratima, pas-golf, stado (kokoši)
+      ├─ ambient.js        trava na vjetru, leptiri, pelud
       ├─ models.js         psi, konji, koze, bikeri, avioni, oprema
       ├─ content.js        likovi, questovi, predmeti, postignuća, točke putovanja
       ├─ ui.js             HUD, dijalozi, torba, skillovi, shop, karta
@@ -208,7 +313,11 @@ Brodske-Sape/
 
 ## Kako predložiti izmjenu
 
-Otvori *Issue* s idejom (novi svijet, quest, lik, greška) ili pošalji *Pull Request*. Za razvoj nikad ne koristi pravi save: pokreni testni server na drugom portu i s drugom mapom podataka (`PORT=3002 DATA_DIR=/tmp/brodske-test node server.mjs`). Pravila za razvoj su u [HANDOVER_AI.md](HANDOVER_AI.md).
+Najlakše **iz igre**: tipka **O** → **🐞 Bug ili ideja** (ili gumb u lobbyju). Odabereš vrstu (bug, ideja, izmjena, svijet/level, drugo), napišeš naslov i opis, a igra sama doda verziju, kraj, poziciju i uređaj. Prijava postaje *Issue* na GitHubu s oznakom `iz-igre`, bez GitHub računa. Mail adrese i brojevi telefona automatski se skrivaju jer su prijave javne.
+
+Isto možeš i izravno na GitHubu: otvori *Issue* po predlošku (bug, ideja, izmjena, svijet/level) ili pošalji *Pull Request*.
+
+Za autora igre: Worker šalje prijave na GitHub kad ima tajnu `GITHUB_TOKEN` (fine-grained token samo za ovaj repo, dozvola **Issues: Read and write**). Bez nje se prijave spremaju u D1 i proslijede čim se tajna postavi (svaki dan u 3:17, ili odmah `POST /api/admin/prijedlozi.json?proslijedi=1`). Popis: `GET /api/admin/prijedlozi.json` s `ADMIN_KLJUC`. Za razvoj nikad ne koristi pravi save: pokreni testni server na drugom portu i s drugom mapom podataka (`PORT=3002 DATA_DIR=/tmp/brodske-test node server.mjs`). Pravila za razvoj su u [HANDOVER_AI.md](HANDOVER_AI.md).
 
 ---
 

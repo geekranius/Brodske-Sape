@@ -1,0 +1,308 @@
+// Jezgra servera igre, ista za Node server (WebSocket) i server u pregledniku (WebRTC).
+// Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
+import { LEVELS, ALL_QUESTS, DOGS } from './content.js';
+
+export const DOG_IDS = DOGS.map((d) => d.id);
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint'];
+const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
+// granice po regiji (malo šire od granica svijeta u klijentu)
+const LIMITS = {
+  brod: { minX: -125, maxX: 125, minZ: -125, maxZ: 160 },
+  poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
+  ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
+  vinogorje: { minX: -95, maxX: 95, minZ: -83, maxZ: 81 },
+  katakombe: { minX: -15, maxX: 15, minZ: -100, maxZ: 28 },
+  labirint: { minX: -30, maxX: 30, minZ: -62, maxZ: 60 },
+};
+// zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
+const OBJ_MAX = 64;
+const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
+const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
+const PETS = ['mrvica'];
+const EMOTES = ['bark', 'jump', 'howl', 'wag'];
+
+function uid() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+// Sažetak napretka psa (bez internih detalja). Koriste ga most za Šapa po šapa i zajednica.
+const QUEST_TOTAL = ALL_QUESTS.length;
+export function progressSummary(dogId, row) {
+  const d = row?.data || null;
+  if (!d) return { dogId, player: null, updated: 0, started: false };
+  const quests = Object.values(d.quests || {});
+  let level = 1;
+  for (let i = 0; i < LEVELS.length; i++) if ((d.xp || 0) >= LEVELS[i].xp) level = i + 1;
+  return {
+    dogId,
+    player: row.name,
+    updated: row.updated,
+    started: true,
+    level,
+    xp: d.xp || 0,
+    bones: d.bones || 0,
+    questsDone: quests.filter((q) => q.status === 'done').length,
+    questsTotal: QUEST_TOTAL,
+    levelName: LEVELS[level - 1]?.name || '',
+    questsActive: Object.entries(d.quests || {}).filter(([, q]) => q.status === 'active').map(([id]) => id),
+    achievements: d.achievements || [],
+    skills: d.skills || {},
+    equipped: d.equipped || {},
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao)),
+    lastRegion: d.lastPos?.region || 'brod',
+    stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
+    // medalje izazova: -1 nema, 0 bronca, 1 srebro, 2 zlato
+    medals: Object.fromEntries(Object.entries(d.challenges || {}).map(([k, v]) => [k, { medal: v?.medal ?? -1, best: v?.best ?? null }])),
+  };
+}
+
+/**
+ * @param {object} opts
+ * @param {object} opts.store            { [dogId]: { name, data, updated } } — mijenja se na mjestu
+ * @param {() => void} opts.onSave       pozove se kad se napredak promijeni
+ * @param {() => object} [opts.lobbyExtra]  dodatna polja za lobby poruku (lan adrese, ime servera…)
+ * @param {(password:string, client) => string|null} [opts.checkPassword]  vrati poruku greške ili null
+ * @param {(client, msg) => boolean} [opts.onExtra]  poruke koje jezgra ne zna (most za Šapa po šapa)
+ * @param {(dogId) => object} [opts.joinExtra]  dodatna polja u 'joined' poruci
+ * @param {(text) => void} [opts.log]
+ */
+export class GameHost {
+  constructor(opts) {
+    this.opts = opts;
+    this.store = opts.store;
+    this.version = opts.version || '';
+    this.clients = new Set();
+    this.players = new Map();
+    this.objs = new Map(); // regija → Map(id → stanje)
+    this.log = opts.log || (() => {});
+    this.tickTimer = setInterval(() => this.tick(), 66); // 15 Hz
+  }
+
+  stop() {
+    clearInterval(this.tickTimer);
+    for (const c of [...this.clients]) this.disconnect(c);
+  }
+
+  // Nova veza. link = { send(obj), close() }. Vraća klijenta za receive/disconnect.
+  connect(link, info = {}) {
+    const client = { id: uid(), ip: info.ip || 'x', link, closed: false, player: null, msgCount: 0, msgWindow: 0 };
+    this.clients.add(client);
+    return client;
+  }
+
+  send(client, obj) {
+    if (!client || client.closed) return;
+    try {
+      client.link.send(obj);
+    } catch {
+      /* veza se zatvara */
+    }
+  }
+
+  broadcast(obj, excludeId = null) {
+    for (const c of this.clients) {
+      if (c.closed || !c.player || c.id === excludeId) continue;
+      this.send(c, obj);
+    }
+  }
+
+  publicPlayer(p) {
+    return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '' };
+  }
+
+  joinedPlayers() {
+    return [...this.players.values()].map((p) => this.publicPlayer(p));
+  }
+
+  lobbyPayload() {
+    return {
+      t: 'lobby',
+      dogs: DOG_IDS,
+      players: this.joinedPlayers(),
+      password: !!this.opts.passwordRequired,
+      version: this.version,
+      ...(this.opts.lobbyExtra ? this.opts.lobbyExtra() : {}),
+    };
+  }
+
+  broadcastLobby() {
+    const payload = this.lobbyPayload();
+    for (const c of this.clients) if (!c.closed) this.send(c, payload);
+  }
+
+  sys(text) {
+    this.broadcast({ t: 'sys', text });
+  }
+
+  disconnect(client) {
+    if (client.closed) return;
+    client.closed = true;
+    this.clients.delete(client);
+    const p = this.players.get(client.id);
+    if (p) {
+      this.players.delete(client.id);
+      this.forgetEmptyRegion(p.region);
+      this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
+      this.broadcast({ t: 'sys', text: `${p.name} (${p.dogId}) je napustio/la igru.` });
+      this.broadcastLobby();
+      this.log(`[igra] odspojen: ${p.name} [${p.dogId}]`);
+    }
+    try {
+      client.link.close();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  receive(client, msg) {
+    if (!msg || typeof msg !== 'object' || client.closed) return;
+    // osnovna zaštita od poplave poruka
+    const now = Date.now();
+    client.msgCount += 1;
+    if (now - client.msgWindow > 1000) {
+      client.msgWindow = now;
+      client.msgCount = 1;
+    } else if (client.msgCount > 90) {
+      return;
+    }
+
+    switch (msg.t) {
+      case 'hello':
+        this.send(client, this.lobbyPayload());
+        break;
+      case 'join':
+        this.onJoin(client, msg, now);
+        break;
+      case 'state': {
+        const p = client.player;
+        if (!p) return;
+        const x = Number(msg.x);
+        const y = Number(msg.y);
+        const z = Number(msg.z);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+        const prevRegion = p.region || 'brod';
+        p.region = REGIONS.includes(msg.region) ? msg.region : 'brod';
+        if (p.region !== prevRegion) {
+          this.forgetEmptyRegion(prevRegion);
+          const objs = this.objs.get(p.region);
+          if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
+        }
+        const L = LIMITS[p.region];
+        p.x = Math.max(L.minX, Math.min(L.maxX, x));
+        p.y = Math.max(-2, Math.min(40, y));
+        p.z = Math.max(L.minZ, Math.min(L.maxZ, z));
+        p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
+        p.anim = ANIMS.includes(msg.anim) ? msg.anim : 'idle';
+        if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
+        p.pet = PETS.includes(msg.pet) ? msg.pet : '';
+        break;
+      }
+      case 'chat': {
+        const p = client.player;
+        if (!p) return;
+        const txt = String(msg.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 180);
+        if (!txt) return;
+        this.broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text: txt });
+        break;
+      }
+      case 'emote': {
+        const p = client.player;
+        if (!p) return;
+        const kind = EMOTES.includes(msg.kind) ? msg.kind : 'bark';
+        this.broadcast({ t: 'emote', id: p.id, name: p.name, kind }, client.id);
+        break;
+      }
+      case 'progress': {
+        const p = client.player;
+        if (!p) return;
+        const data = msg.data;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+        if (JSON.stringify(data).length > 200000) return;
+        this.store[p.dogId] = { name: p.name, data, updated: now };
+        this.opts.onSave?.(p.dogId);
+        break;
+      }
+      case 'obj': {
+        // zajednički objekt u regiji (sanduk, vrata, urna…): spremi i proslijedi psima u istoj regiji
+        const p = client.player;
+        if (!p || msg.region !== p.region || !OBJ_ID_RE.test(String(msg.id || ''))) return;
+        const s = msg.s == null ? null : msg.s;
+        if (s !== null && (typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300)) return;
+        let objs = this.objs.get(p.region);
+        if (!objs) this.objs.set(p.region, (objs = new Map()));
+        if (s === null) objs.delete(msg.id);
+        else {
+          if (!objs.has(msg.id) && objs.size >= OBJ_MAX) return;
+          objs.set(msg.id, s);
+        }
+        const out = { t: 'obj', region: p.region, id: msg.id, s, from: p.id };
+        for (const c of this.clients) {
+          if (c.closed || !c.player || c.id === client.id || c.player.region !== p.region) continue;
+          this.send(c, out);
+        }
+        break;
+      }
+      case 'leave':
+        this.disconnect(client);
+        break;
+      default:
+        this.opts.onExtra?.(client, msg);
+        break;
+    }
+  }
+
+  // kad u regiji više nema nikoga, njezini objekti se vraćaju na početak
+  forgetEmptyRegion(region) {
+    if (!region || !this.objs.has(region)) return;
+    for (const p of this.players.values()) if (p.region === region) return;
+    this.objs.delete(region);
+  }
+
+  onJoin(client, msg, now) {
+    if (client.player) return;
+    const name = String(msg.name || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
+    const dogId = String(msg.dogId || '');
+    if (!name) return this.send(client, { t: 'join_error', reason: 'Upiši svoje ime.' });
+    if (this.opts.checkPassword) {
+      const err = this.opts.checkPassword(String(msg.password || ''), client);
+      if (err) return this.send(client, { t: 'join_error', reason: err, password: true });
+    }
+    if (!DOG_IDS.includes(dogId)) return this.send(client, { t: 'join_error', reason: 'Nepoznat pas.' });
+    const taken = [...this.players.values()].find((p) => p.dogId === dogId);
+    if (taken) return this.send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
+    const p = {
+      id: client.id,
+      name,
+      dogId,
+      x: SPAWN.x + (Math.random() - 0.5) * 1.8,
+      y: SPAWN.y,
+      z: SPAWN.z + (Math.random() - 0.5) * 1.8,
+      ry: SPAWN.ry,
+      anim: 'idle',
+      region: 'brod',
+      joined: now,
+    };
+    this.players.set(client.id, p);
+    client.player = p;
+    const stored = this.store[dogId] || null;
+    this.send(client, {
+      t: 'joined',
+      you: this.publicPlayer(p),
+      players: this.joinedPlayers().filter((o) => o.id !== p.id),
+      progress: stored && stored.data ? stored.data : null,
+      rewards: [],
+      linked: false,
+      ...(this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
+    });
+    this.broadcast({ t: 'peer_join', player: this.publicPlayer(p) }, client.id);
+    this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
+    this.broadcastLobby();
+    this.log(`[igra] pridružen: ${name} [${dogId}] (${this.players.size} ukupno)`);
+  }
+
+  tick() {
+    if (this.players.size === 0) return;
+    this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
+  }
+}

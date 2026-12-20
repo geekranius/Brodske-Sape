@@ -1,10 +1,13 @@
-// WebSocket klijent.
+// Mrežni klijent igre. Ista pravila poruka za tri vrste veze:
+//  • WebSocket do Node servera (LAN / vlastiti server)
+//  • lokalna veza do servera u ovoj kartici (host u pregledniku)
+//  • WebRTC kanal do prijateljevog preglednika (spajanje kodom sobe)
 export class Net {
   constructor() {
-    this.ws = null;
+    this.link = null;
     this.handlers = new Map();
     this.connected = false;
-    this.wantClose = false;
+    this.kind = '';
   }
 
   on(type, fn) {
@@ -13,20 +16,62 @@ export class Net {
     return this;
   }
 
-  emit(type, data) {
+  off(type, fn) {
     const list = this.handlers.get(type);
-    if (list) for (const fn of list) fn(data);
+    if (!list) return this;
+    const i = list.indexOf(fn);
+    if (i >= 0) list.splice(i, 1);
+    return this;
   }
 
-  connect() {
+  emit(type, data) {
+    const list = this.handlers.get(type);
+    if (list) for (const fn of [...list]) fn(data);
+  }
+
+  // Spoji gotovu vezu: { send(obj), close(), onmessage(obj), onclose() }.
+  attach(link, kind) {
+    this.link = link;
+    this.kind = kind;
+    this.connected = true;
+    link.onmessage = (msg) => {
+      if (this.link === link && msg && typeof msg.t === 'string') this.emit(msg.t, msg);
+    };
+    link.onclose = () => {
+      if (this.link !== link) return;
+      this.connected = false;
+      this.link = null;
+      this.emit('disconnected', { kind });
+    };
+    this.send({ t: 'hello' });
+  }
+
+  // Prekini vezu bez poruke "veza prekinuta" (npr. kad igrač sam promijeni server).
+  detach() {
+    const l = this.link;
+    this.link = null;
+    this.connected = false;
+    try {
+      l?.close();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  connect(url) {
     return new Promise((resolve, reject) => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const ws = new WebSocket(`${proto}://${location.host}/ws`);
-      this.ws = ws;
+      const ws = new WebSocket(url || `${proto}://${location.host}/ws`);
       let settled = false;
+      const link = {
+        send: (obj) => ws.readyState === 1 && ws.send(JSON.stringify(obj)),
+        close: () => ws.close(),
+        onmessage: null,
+        onclose: null,
+      };
       ws.onopen = () => {
-        this.connected = true;
-        this.send({ t: 'hello' });
+        settled = true;
+        this.attach(link, 'ws');
         resolve();
       };
       ws.onmessage = (ev) => {
@@ -36,11 +81,10 @@ export class Net {
         } catch {
           return;
         }
-        this.emit(msg.t, msg);
+        link.onmessage?.(msg);
       };
       ws.onclose = () => {
-        this.connected = false;
-        this.emit('disconnected', {});
+        link.onclose?.();
         if (!settled) {
           settled = true;
           reject(new Error('Veza sa serverom nije uspostavljena.'));
@@ -53,8 +97,13 @@ export class Net {
         }
       };
       setTimeout(() => {
-        if (!settled && !this.connected) {
+        if (!settled) {
           settled = true;
+          try {
+            ws.close();
+          } catch {
+            /* ignore */
+          }
           reject(new Error('Server ne odgovara.'));
         }
       }, 6000);
@@ -62,17 +111,15 @@ export class Net {
   }
 
   send(obj) {
-    if (this.ws && this.ws.readyState === 1) {
-      this.ws.send(JSON.stringify(obj));
-    }
+    if (this.link && this.connected) this.link.send(obj);
   }
 
   join(name, dogId, password = '') {
     this.send({ t: 'join', name, dogId, password });
   }
 
-  state(x, y, z, ry, anim, region = 'brod', eq = '') {
-    this.send({ t: 'state', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, ry: Math.round(ry * 1000) / 1000, anim, region, eq });
+  state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '') {
+    this.send({ t: 'state', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, ry: Math.round(ry * 1000) / 1000, anim, region, eq, pet });
   }
 
   linkCode() {

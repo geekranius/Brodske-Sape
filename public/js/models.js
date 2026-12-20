@@ -41,153 +41,258 @@ function box(w, h, d, m, x = 0, y = 0, z = 0) {
 }
 
 // ------------------------------------------------------------------ PAS
+// Zaobljen, "crtićki" pas: tijelo od kapsula i kugli, velike oči s odsjajem,
+// šare po pasmini (dog.look u content.js). Okvir (glava, noge, ogrlica) je isti kao prije,
+// pa oprema iz updateDogEquipment sjeda na isto mjesto.
+const DG = {
+  torso: new THREE.CapsuleGeometry(0.215, 0.44, 6, 14),
+  neck: new THREE.CapsuleGeometry(0.13, 0.16, 4, 10),
+  leg: new THREE.CapsuleGeometry(0.064, 0.28, 4, 10),
+  snout: new THREE.CapsuleGeometry(0.083, 0.12, 4, 10),
+  tail: new THREE.CapsuleGeometry(0.06, 0.16, 4, 8),
+  sphere: new THREE.SphereGeometry(1, 18, 14),
+  ear: new THREE.ConeGeometry(0.095, 0.25, 10),
+  earInner: new THREE.ConeGeometry(0.06, 0.17, 10),
+  earBase: new THREE.CylinderGeometry(0.062, 0.1, 0.13, 10),
+  earBaseInner: new THREE.CylinderGeometry(0.035, 0.06, 0.1, 10),
+  earTip: new THREE.ConeGeometry(0.064, 0.14, 10),
+  eye: new THREE.SphereGeometry(0.046, 14, 10),
+  pupil: new THREE.SphereGeometry(0.03, 12, 8),
+  shine: new THREE.SphereGeometry(0.011, 8, 6),
+  nose: new THREE.SphereGeometry(0.048, 12, 8),
+  tongue: new THREE.BoxGeometry(0.075, 0.016, 0.12),
+  collar: new THREE.TorusGeometry(0.2, 0.035, 6, 18),
+  tag: new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10),
+};
+
+function blob(m, sx, sy, sz, x, y, z, shadow = false) {
+  const mesh = new THREE.Mesh(DG.sphere, m);
+  mesh.scale.set(sx, sy, sz);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = shadow;
+  return mesh;
+}
+
+// Poze za emocije psa (tipke 1–5). Kutovi nogu su u prostoru tijela; tijelo se okreće oko kukova.
+const POSES = {
+  sit: { rx: -0.6, y: -0.2, legs: { fl: 0.6, fr: 0.6, bl: -0.85, br: -0.85 }, head: 0.2 },
+  paw: { rx: -0.6, y: -0.2, legs: { fl: 0.6, fr: -0.95, bl: -0.85, br: -0.85 }, head: 0.05 },
+  howl: { rx: -0.72, y: -0.2, legs: { fl: 0.72, fr: 0.72, bl: -0.85, br: -0.85 }, head: -0.8 },
+  lie: { rx: 0, y: -0.31, legs: { fl: -1.45, fr: -1.45, bl: -1.3, br: -1.3 }, head: 0.12 },
+  roll: { rx: 0, y: -0.2, legs: { fl: -1.1, fr: -1.1, bl: -1.0, br: -1.0 }, head: 0.1, roll: true },
+  // kopanje: njuška dolje, prednje šape naizmjence grebu zemlju
+  dig: { rx: 0.3, y: -0.04, legs: { fl: -0.35, fr: -0.35, bl: 0.18, br: 0.18 }, head: 0.55, dig: true },
+};
+export const DOG_POSES = Object.keys(POSES);
+
 export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
-  const dog = DOG_BY_ID[dogId] || DOG_BY_ID.roxy;
+  // dogId je id psa iz content.js ili gotov opis psa (npr. štene Mrvica)
+  const dog = typeof dogId === 'object' && dogId ? dogId : DOG_BY_ID[dogId] || DOG_BY_ID.roxy;
   const c = dog.colors;
-  const isHusky = dogId === 'roxy';
-  const isMal = dogId === 'mo';
-  const isMix = dogId === 'koda';
-  const isGsd = dogId === 'rexe';
+  const look = { pattern: 'plain', ears: 'erect', tail: 'saber', fluff: 1, size: 1, ...(dog.look || {}) };
+  const pat = look.pattern;
 
   const root = new THREE.Group();
   const body = new THREE.Group();
+  body.scale.setScalar(look.size);
   root.add(body);
 
   const mCoat = mat(c.coat);
   const mLight = mat(c.light);
   const mDark = mat(c.dark);
   const mEar = mat(c.ear);
-  const mEye = basicMat(c.eye);
+  const mPink = mat(0xe58a8f);
+  const mNose = mat(c.nose, { emissive: 0x111111 });
+  const mWhite = basicMat(0xffffff);
 
-  const torso = new THREE.Mesh(GEO.torso, mCoat);
-  torso.position.set(0, 0.62, 0);
+  const lightBelly = pat === 'husky' || pat === 'patch' || pat === 'tuxedo';
+  // trup
+  const torso = new THREE.Mesh(DG.torso, mCoat);
+  torso.rotation.x = Math.PI / 2;
+  torso.position.set(0, 0.64, -0.02);
+  torso.scale.set(1.02 * look.fluff, 1, 0.98);
   torso.castShadow = true;
   body.add(torso);
-
-  const chest = new THREE.Mesh(GEO.chest, isHusky ? mLight : mCoat);
-  chest.position.set(0, 0.64, 0.34);
-  chest.castShadow = true;
+  const chest = blob(lightBelly ? mLight : mCoat, 0.25 * look.fluff, 0.26, 0.22, 0, 0.66, 0.3, true);
   body.add(chest);
-
-  const hip = new THREE.Mesh(GEO.hip, mCoat);
-  hip.position.set(0, 0.65, -0.33);
-  hip.castShadow = true;
+  const hip = blob(mCoat, 0.24 * look.fluff, 0.24, 0.22, 0, 0.67, -0.32, true);
   body.add(hip);
+  if (lightBelly) body.add(blob(mLight, 0.17, 0.1, 0.36, 0, 0.47, 0.02));
 
-  if (isGsd) {
-    const saddle = box(0.5, 0.13, 0.62, mDark, 0, 0.78, -0.08);
-    body.add(saddle);
-  }
-  if (isMix) {
-    const patch = box(0.3, 0.28, 0.3, mat(c.light), 0.13, 0.62, 0.28);
-    body.add(patch);
-  }
-  if (isHusky) {
-    const ruff = new THREE.Mesh(GEO.sphere, mLight);
-    ruff.scale.set(0.3, 0.26, 0.24);
-    ruff.position.set(0, 0.72, 0.36);
-    body.add(ruff);
-  }
-  if (isMal) {
-    const lean = box(0.4, 0.12, 0.5, mDark, 0, 0.8, 0.04);
-    body.add(lean);
+  // šare po pasmini
+  if (pat === 'saddle') {
+    if (look.saddleEdge) {
+      // sivi prijelaz oko tamnog sedla (Balto)
+      const mEdge = mat(look.saddleEdge);
+      body.add(blob(mEdge, 0.245, 0.16, 0.47, 0, 0.745, -0.06));
+      body.add(blob(mEdge, 0.2, 0.13, 0.15, 0, 0.79, 0.27));
+    }
+    body.add(blob(mDark, 0.235, 0.15, 0.4, 0, 0.77, -0.08));
+  } else if (pat === 'husky') {
+    body.add(blob(mDark, 0.2, 0.12, 0.34, 0, 0.8, -0.06));
+    // gusto krzno oko vrata
+    body.add(blob(mLight, 0.26 * look.fluff, 0.22, 0.17, 0, 0.7, 0.4));
+  } else if (pat === 'malinois') {
+    body.add(blob(mDark, 0.16, 0.08, 0.3, 0, 0.83, 0.02));
+  } else if (pat === 'patch') {
+    body.add(blob(mLight, 0.13, 0.15, 0.16, 0.12, 0.66, 0.3));
   }
 
-  // vrat + glava
-  const neck = box(0.24, 0.26, 0.24, isHusky ? mLight : mCoat, 0, 0.79, 0.42);
-  neck.rotation.x = -0.34;
+  // vrat
+  const neck = new THREE.Mesh(DG.neck, pat === 'husky' ? mLight : mCoat);
+  neck.position.set(0, 0.8, 0.4);
+  neck.rotation.x = 0.75;
   body.add(neck);
 
+  // glava
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 0.94, 0.53);
+  headGroup.position.set(0, 0.95, 0.52);
   body.add(headGroup);
-
-  const head = new THREE.Mesh(GEO.head, isMal ? mat(c.dark) : mCoat);
-  head.castShadow = true;
+  const darkFace = (pat === 'malinois' || pat === 'saddle') && look.face !== 'light';
+  const head = blob(mCoat, 0.185, 0.165, 0.18, 0, 0.02, 0, true);
   headGroup.add(head);
-
-  const snout = new THREE.Mesh(GEO.snout, isMal || isGsd ? mat(c.dark) : mCoat);
-  snout.position.set(0, -0.045, 0.24);
+  // obrazi (puniji izgled)
+  headGroup.add(blob(pat === 'husky' ? mLight : mCoat, 0.11, 0.09, 0.1, -0.1, -0.04, 0.06));
+  headGroup.add(blob(pat === 'husky' ? mLight : mCoat, 0.11, 0.09, 0.1, 0.1, -0.04, 0.06));
+  if (pat === 'husky') {
+    // bijela maska s tamnom "kapom" i crtom između očiju
+    headGroup.add(blob(mLight, 0.15, 0.11, 0.1, 0, -0.02, 0.09));
+    headGroup.add(blob(mDark, 0.17, 0.08, 0.15, 0, 0.11, -0.01));
+    headGroup.add(blob(mDark, 0.03, 0.07, 0.04, 0, 0.09, 0.16));
+  }
+  const snout = new THREE.Mesh(DG.snout, darkFace ? mDark : pat === 'husky' ? mLight : mCoat);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, -0.05, 0.22);
   snout.castShadow = true;
   headGroup.add(snout);
+  if (!darkFace && pat !== 'husky') headGroup.add(blob(mLight, 0.075, 0.05, 0.1, 0, -0.09, 0.23));
+  const nose = new THREE.Mesh(DG.nose, mNose);
+  nose.scale.set(1, 0.8, 0.8);
+  nose.position.set(0, -0.02, 0.36);
+  headGroup.add(nose);
+  const tongue = new THREE.Mesh(DG.tongue, mPink);
+  tongue.position.set(0, -0.12, 0.27);
+  tongue.rotation.x = 0.5;
+  tongue.visible = false;
+  headGroup.add(tongue);
 
-  // maska / svjetlija njuška
-  if (isHusky) {
-    const maskL = box(0.2, 0.18, 0.02, mDark, -0.09, 0.09, 0.171);
-    const maskR = box(0.2, 0.18, 0.02, mDark, 0.09, 0.09, 0.171);
-    headGroup.add(maskL, maskR);
-    const blaze = box(0.07, 0.2, 0.02, mLight, 0, 0.08, 0.173);
-    headGroup.add(blaze);
-  } else {
-    const muzzleLight = box(0.19, 0.12, 0.16, mLight, 0, -0.06, 0.25);
-    headGroup.add(muzzleLight);
+  // oči: bjeloočnica, šarenica u boji psa, odsjaj (izgledaju živo i djeci simpatično)
+  const mIris = basicMat(c.eye);
+  const mPupil = basicMat(0x141414);
+  const eyes = [];
+  for (const sx of [-1, 1]) {
+    const eg = new THREE.Group();
+    eg.position.set(0.082 * sx, 0.055, 0.148);
+    const white = new THREE.Mesh(DG.eye, mWhite);
+    white.scale.set(1, 1.05, 0.7);
+    const iris = new THREE.Mesh(DG.pupil, mIris);
+    iris.position.set(0, -0.002, 0.026);
+    iris.scale.set(1.05, 1.1, 0.6);
+    const pupil = new THREE.Mesh(DG.pupil, mPupil);
+    pupil.scale.set(0.55, 0.62, 0.5);
+    pupil.position.set(0, -0.002, 0.04);
+    const shine = new THREE.Mesh(DG.shine, mWhite);
+    shine.position.set(0.012 * sx, 0.014, 0.05);
+    eg.add(white, iris, pupil, shine);
+    headGroup.add(eg);
+    eyes.push(eg);
+    // obrva (daje izraz)
+    const brow = blob(pat === 'husky' ? mLight : mDark, 0.035, 0.014, 0.02, 0.085 * sx, 0.115, 0.15);
+    headGroup.add(brow);
   }
 
-  const nose = new THREE.Mesh(GEO.nose, mat(c.nose));
-  nose.position.set(0, 0.015, 0.375);
-  headGroup.add(nose);
-
-  const eyeL = new THREE.Mesh(GEO.eye, mEye);
-  eyeL.position.set(-0.095, 0.07, 0.17);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.095;
-  headGroup.add(eyeL, eyeR);
-
   // uši
-  const earL = new THREE.Mesh(GEO.ear, mEar);
-  earL.position.set(-0.115, 0.24, -0.02);
-  earL.rotation.z = isHusky ? 0.12 : 0.2;
-  earL.rotation.x = isMix ? 0.25 : 0.05;
-  if (isMix) earL.rotation.z = 0.5;
-  earL.scale.setScalar(isGsd ? 1.25 : 1);
-  const earR = earL.clone();
-  earR.position.x = 0.115;
-  earR.rotation.z = -earL.rotation.z;
-  earR.rotation.x = earL.rotation.x;
-  earR.scale.setScalar(isGsd ? 1.25 : 1);
+  const earSpec = { erect: [0.15, 0.06, 1], big: [0.12, 0.04, 1.25], semi: [0.22, 0.75, 0.95], floppy: [0.55, 1.6, 0.9], fold: [0.3, 0.12, 1.05] }[look.ears] || [0.15, 0.06, 1];
+  const makeEar = (sx) => {
+    const g = new THREE.Group();
+    g.position.set(0.105 * sx, 0.17, -0.02);
+    if (look.ears === 'fold') {
+      // uho stoji do pola, a vrh se preklopi naprijed (Balto)
+      const base = new THREE.Mesh(DG.earBase, mCoat);
+      base.position.y = 0.065;
+      base.castShadow = true;
+      const innerB = new THREE.Mesh(DG.earBaseInner, mPink);
+      innerB.position.set(0, 0.06, 0.035);
+      const tip = new THREE.Group();
+      tip.position.y = 0.13;
+      tip.rotation.x = 1.75;
+      const tipMesh = new THREE.Mesh(DG.earTip, mEar);
+      tipMesh.position.y = 0.06;
+      tipMesh.scale.z = 0.55;
+      tip.add(tipMesh);
+      g.add(base, innerB, tip);
+    } else {
+      const outer = new THREE.Mesh(DG.ear, mEar);
+      outer.position.y = 0.11;
+      outer.castShadow = true;
+      const inner = new THREE.Mesh(DG.earInner, pat === 'husky' ? mLight : mPink);
+      inner.position.set(0, 0.09, 0.03);
+      g.add(outer, inner);
+    }
+    g.rotation.z = -earSpec[0] * sx;
+    g.rotation.x = earSpec[1];
+    g.scale.setScalar(earSpec[2]);
+    g.userData.baseX = earSpec[1];
+    return g;
+  };
+  const earL = makeEar(-1);
+  const earR = makeEar(1);
   headGroup.add(earL, earR);
 
-  // ogrlica s imenom
-  const collar = new THREE.Mesh(GEO.collar, mat(new THREE.Color(accent).getHex()));
-  collar.position.set(0, 0.78, 0.36);
-  collar.rotation.x = -0.3;
+  // ogrlica s pločicom
+  const collar = new THREE.Mesh(DG.collar, mat(new THREE.Color(accent).getHex()));
+  collar.position.set(0, 0.78, 0.38);
+  collar.rotation.x = Math.PI / 2 - 0.75;
   body.add(collar);
-  const tag = new THREE.Mesh(GEO.tag, mat(0xffd166, { emissive: 0x6b4a00, emissiveIntensity: 0.5 }));
+  const tag = new THREE.Mesh(DG.tag, mat(0xffd166, { emissive: 0x6b4a00, emissiveIntensity: 0.5 }));
   tag.rotation.x = Math.PI / 2;
-  tag.position.set(0, 0.68, 0.52);
+  tag.position.set(0, 0.66, 0.5);
   body.add(tag);
 
-  // rep
+  // rep od tri dijela; huski ga nosi zavijenog preko leđa
   const tail = new THREE.Group();
-  tail.position.set(0, 0.74, -0.5);
-  const tailBase = new THREE.Mesh(GEO.tail, isHusky ? mLight : mCoat);
-  tailBase.position.z = -0.18;
-  tailBase.rotation.x = isHusky ? -0.9 : -0.5;
-  tail.add(tailBase);
-  const tailTip = new THREE.Mesh(GEO.tailTip, isHusky ? mLight : mCoat);
-  tailTip.position.set(0, isHusky ? 0.12 : -0.02, -0.44);
-  tailTip.rotation.x = isHusky ? -1.35 : -0.7;
-  tail.add(tailTip);
+  tail.position.set(0, 0.76, -0.5);
+  const tailSegs = [];
+  const mTail = look.tailColor ? mat(look.tailColor) : mCoat;
+  const tailMat = (i) => (i === 2 && (pat === 'husky' || pat === 'patch') ? mLight : i === 2 && pat !== 'plain' ? mDark : mTail);
+  let parent = tail;
+  const curl = look.tail === 'curl' ? [0.9, 0.75, 0.7] : look.tail === 'bushy' ? [-0.55, -0.25, -0.15] : [-0.35, -0.25, 0.1];
+  for (let i = 0; i < 3; i++) {
+    const seg = new THREE.Group();
+    seg.position.z = i === 0 ? 0 : -0.19;
+    seg.rotation.x = curl[i];
+    const m = new THREE.Mesh(DG.tail, tailMat(i));
+    m.rotation.x = Math.PI / 2;
+    m.position.z = -0.1;
+    const s = (look.tail === 'bushy' || look.tail === 'curl' ? 1.35 : 1) * (1 - i * 0.08) * look.fluff;
+    m.scale.set(s, 1, s);
+    seg.add(m);
+    parent.add(seg);
+    parent = seg;
+    tailSegs.push(seg);
+  }
   body.add(tail);
 
   // noge
   const legs = [];
   const legPos = [
-    [-0.18, 0.46, 0.29, 'fl'],
-    [0.18, 0.46, 0.29, 'fr'],
-    [-0.18, 0.46, -0.31, 'bl'],
-    [0.18, 0.46, -0.31, 'br'],
+    [-0.14, 0.53, 0.28, 'fl'],
+    [0.14, 0.53, 0.28, 'fr'],
+    [-0.14, 0.53, -0.32, 'bl'],
+    [0.14, 0.53, -0.32, 'br'],
   ];
+  const sockMat = pat === 'husky' || pat === 'patch' || pat === 'tuxedo' ? mLight : pat === 'saddle' || pat === 'malinois' ? mat(c.light) : mCoat;
   for (const [x, y, z, key] of legPos) {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, z);
-    const upper = new THREE.Mesh(GEO.leg, isGsd || isMal ? mCoat : mCoat);
-    upper.position.y = -0.17;
+    // bedro je dijelom u tijelu, pa noga izlazi iz trupa bez "šava"
+    const back = key[0] === 'b';
+    const thigh = blob(mCoat, 0.1, back ? 0.17 : 0.14, back ? 0.15 : 0.12, 0, 0.02, back ? -0.03 : 0.01);
+    const upper = new THREE.Mesh(DG.leg, mCoat);
+    upper.position.y = -0.24;
     upper.castShadow = true;
-    const paw = new THREE.Mesh(GEO.paw, isHusky || isMix ? mLight : mCoat);
-    paw.position.set(0, -0.41, 0.03);
-    paw.castShadow = true;
-    pivot.add(upper, paw);
+    const paw = blob(sockMat, 0.08, 0.055, 0.1, 0, -0.475, 0.03, true);
+    pivot.add(thigh, upper, paw);
     body.add(pivot);
     legs.push({ pivot, key, paw });
   }
@@ -201,6 +306,9 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
 
   let phase = 0;
   let tailWag = 0;
+  let blink = 2 + Math.random() * 3;
+  let earTwitch = 3 + Math.random() * 4;
+  let breath = Math.random() * 6;
   const equipBody = new THREE.Group();
   const equipHead = new THREE.Group();
   body.add(equipBody);
@@ -209,27 +317,104 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
 
   root.userData.parts = parts;
   root.userData.type = 'dog';
-  root.userData.dogId = dogId;
+  root.userData.dogId = dog.id;
+  root.userData.size = look.size || 1;
+  let rollT = 0;
 
   function update(dt, state = {}) {
-    const { moving = false, running = false, airborne = false, speed = 0, wag = 1 } = state;
-    const targetAmp = airborne ? 0 : moving ? (running ? 0.85 : 0.55) : 0.06;
-    const speedFactor = running ? 13 : 8;
+    const { moving = false, running = false, airborne = false, wag = 1, swimming = false } = state;
+    if (swimming) {
+      swimUpdate(dt, moving);
+      return;
+    }
+    const targetAmp = airborne ? 0 : moving ? (running ? 0.9 : 0.55) : 0.04;
+    const speedFactor = running ? 14 : 8.5;
     if (moving && !airborne) phase += dt * speedFactor;
     else phase += dt * 2;
+    const P = !moving && !airborne ? POSES[state.pose] : null;
+    const k = Math.min(1, dt * 10);
     for (const { pivot, key } of legs) {
-      const offset = key === 'fl' || key === 'br' ? 0 : Math.PI;
+      // kas: dijagonalni parovi; u trku galop (prednje pa stražnje)
+      const offset = running ? (key[0] === 'f' ? 0 : Math.PI * 0.6) + (key[1] === 'r' ? 0.35 : 0) : key === 'fl' || key === 'br' ? 0 : Math.PI;
       let v = Math.sin(phase + offset) * targetAmp;
-      if (airborne) v = key[0] === 'f' ? 0.7 : -0.55;
-      pivot.rotation.x += (v - pivot.rotation.x) * Math.min(1, dt * 14);
+      if (airborne) v = key[0] === 'f' ? -0.85 : 0.7;
+      if (P) v = P.legs[key] + (state.pose === 'paw' && key === 'fr' ? Math.sin(phase * 3) * 0.25 : 0) + (P.dig && key[0] === 'f' ? Math.sin(phase * 10 + (key === 'fl' ? 0 : Math.PI)) * 0.75 : 0);
+      pivot.rotation.x += (v - pivot.rotation.x) * (P ? k : Math.min(1, dt * 16));
     }
-    const bob = moving && !airborne ? Math.abs(Math.sin(phase)) * (running ? 0.055 : 0.03) : Math.sin(phase * 0.5) * 0.012;
-    body.position.y = bob;
-    body.rotation.x += ((moving ? (running ? -0.06 : -0.03) : 0) - body.rotation.x) * Math.min(1, dt * 8);
-    headGroup.rotation.x = Math.sin(phase * 0.5) * 0.03 + (moving ? 0.04 : 0);
-    tailWag += ((moving ? wag * 6 : wag * 3) - tailWag) * Math.min(1, dt * 3);
-    tail.rotation.y = Math.sin(performance.now() / 1000 * tailWag) * 0.42;
-    tail.rotation.x = Math.sin(performance.now() / 1000 * tailWag * 0.8) * 0.12;
+    const bob = moving && !airborne ? Math.abs(Math.sin(phase)) * (running ? 0.06 : 0.028) : 0;
+    breath += dt * (running ? 6 : 2.2);
+    torso.scale.x = 1.02 * look.fluff * (1 + Math.sin(breath) * 0.018);
+    const rxT = P ? P.rx : airborne ? -0.12 : moving ? (running ? -0.05 : -0.02) : 0;
+    body.rotation.x += (rxT - body.rotation.x) * Math.min(1, dt * 8);
+    // tijelo se okreće oko kukova, pa stražnjica ostaje na mjestu kad pas sjedne
+    const s = look.size;
+    const a = body.rotation.x;
+    const hy = 0.5 * s;
+    const hz = -0.3 * s;
+    const yT = (P ? hy - (hy * Math.cos(a) - hz * Math.sin(a)) + P.y * s : 0) + bob;
+    const zT = P ? hz - (hy * Math.sin(a) + hz * Math.cos(a)) : 0;
+    body.position.y += (yT - body.position.y) * (P ? k : 1);
+    body.position.z += (zT - body.position.z) * k;
+    if (P && P.roll) {
+      rollT += dt;
+      body.rotation.z = ((rollT % 1.3) / 1.3) * Math.PI * 2;
+    } else {
+      rollT = 0;
+      body.rotation.z += (0 - body.rotation.z) * k;
+    }
+    const headT = P ? P.head : Math.sin(phase * 0.5) * (moving ? 0.05 : 0.025) + (running ? 0.12 : 0);
+    headGroup.rotation.x += (headT - headGroup.rotation.x) * (P ? k : 1);
+    headGroup.rotation.y += ((moving || P ? 0 : Math.sin(breath * 0.21) * 0.25) - headGroup.rotation.y) * Math.min(1, dt * 2);
+    tongue.visible = running || state.pose === 'paw' || state.pose === 'sit' || (!moving && Math.sin(breath * 0.13) > 0.6);
+    // treptanje
+    blink -= dt;
+    const closed = blink < 0.12;
+    for (const e of eyes) e.scale.y = closed ? 0.15 : 1;
+    if (blink < 0) blink = 2.5 + Math.random() * 3.5;
+    // uši se trznu
+    earTwitch -= dt;
+    const tw = earTwitch < 0.18 ? Math.sin((earTwitch / 0.18) * Math.PI) * 0.35 : 0;
+    earL.rotation.x = earL.userData.baseX - tw + (running ? 0.35 : 0);
+    earR.rotation.x = earR.userData.baseX + (running ? 0.35 : 0);
+    if (earTwitch < 0) earTwitch = 3 + Math.random() * 5;
+    // rep maše (brže kad je pas veseo i kreće se)
+    tailWag += ((moving || state.pose === 'paw' || state.pose === 'roll' ? wag * 9 : wag * 4.5) - tailWag) * Math.min(1, dt * 3);
+    const t = performance.now() / 1000;
+    tail.rotation.y = Math.sin(t * tailWag) * (look.tail === 'curl' ? 0.25 : 0.45);
+    tailSegs[1].rotation.y = Math.sin(t * tailWag - 0.6) * 0.25;
+    tail.rotation.x = (airborne ? 0.3 : 0) + Math.sin(t * tailWag * 0.8) * 0.06;
+  }
+
+  // Pseće plivanje: tijelo napola u vodi, njuška gore, prednje šape veslaju
+  // naizmjence, stražnje se odguruju, rep pluta ravno iza.
+  function swimUpdate(dt, moving) {
+    phase += dt * (moving ? 9.5 : 5.5);
+    const k = Math.min(1, dt * 10);
+    for (const { pivot, key } of legs) {
+      const side = key[1] === 'r' ? Math.PI : 0;
+      const v = key[0] === 'f'
+        ? -0.75 + Math.sin(phase + side) * 0.62
+        : 0.55 + Math.sin(phase + side + Math.PI / 2) * (moving ? 0.42 : 0.25);
+      pivot.rotation.x += (v - pivot.rotation.x) * Math.min(1, dt * 18);
+    }
+    breath += dt * 3;
+    torso.scale.x = 1.02 * look.fluff * (1 + Math.sin(breath) * 0.012);
+    body.rotation.x += (-0.3 - body.rotation.x) * k;
+    body.rotation.z += (Math.sin(phase) * 0.05 - body.rotation.z) * k;
+    body.position.y += (Math.sin(phase * 2) * 0.015 - body.position.y) * k;
+    body.position.z += (0 - body.position.z) * k;
+    headGroup.rotation.x += (-0.28 + Math.sin(phase * 2) * 0.03 - headGroup.rotation.x) * k;
+    headGroup.rotation.y += (0 - headGroup.rotation.y) * k;
+    tongue.visible = false;
+    blink -= dt;
+    for (const e of eyes) e.scale.y = blink < 0.12 ? 0.15 : 1;
+    if (blink < 0) blink = 2.5 + Math.random() * 3.5;
+    earL.rotation.x = earL.userData.baseX + 0.3;
+    earR.rotation.x = earR.userData.baseX + 0.3;
+    const t = performance.now() / 1000;
+    tail.rotation.y = Math.sin(t * 3) * 0.18;
+    tailSegs[1].rotation.y = Math.sin(t * 3 - 0.6) * 0.12;
+    tail.rotation.x = -0.25 + Math.sin(t * 2) * 0.04;
   }
 
   root.userData.update = update;
@@ -675,7 +860,7 @@ export function createNPC(npc) {
       model = createOwl(npc);
       break;
     case 'dog':
-      model = createDog(npc.dogId || 'koda');
+      model = createDog(npc.dogDef || npc.dogId || 'koda');
       break;
     case 'biker':
       model = createBiker(npc);
@@ -686,6 +871,52 @@ export function createNPC(npc) {
   model.position.set(npc.x, npc.y || 0, npc.z);
   model.rotation.y = npc.ry ?? 0;
   return model;
+}
+
+// ------------------------------------------------------------------ TRAG ŠAPICA
+// Dva para otisaka u smjeru kretanja. Prvi (aktivni) otisak svijetli i lagano pulsira.
+const PAW = {
+  pad: new THREE.CircleGeometry(0.17, 14),
+  toe: new THREE.CircleGeometry(0.07, 10),
+  ring: new THREE.RingGeometry(0.75, 0.95, 28),
+  wisp: new THREE.CylinderGeometry(0.05, 0.16, 1.8, 8, 1, true),
+};
+export function createPawTrail(dir = 0, active = false) {
+  const g = new THREE.Group();
+  const color = active ? 0x8ff0ff : 0xb5e6f0;
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: active ? 0.95 : 0.55, depthWrite: false });
+  const prints = new THREE.Group();
+  prints.rotation.y = dir;
+  for (const [x, z] of [[-0.24, -0.5], [0.24, 0.45]]) {
+    const pr = new THREE.Group();
+    pr.position.set(x, 0, z);
+    const pad = new THREE.Mesh(PAW.pad, m);
+    pad.rotation.x = -Math.PI / 2;
+    pad.scale.set(1, 0.85, 1);
+    pr.add(pad);
+    for (const [tx, tz] of [[-0.15, 0.18], [-0.055, 0.26], [0.055, 0.26], [0.15, 0.18]]) {
+      const t = new THREE.Mesh(PAW.toe, m);
+      t.rotation.x = -Math.PI / 2;
+      t.position.set(tx, 0.002, tz);
+      pr.add(t);
+    }
+    prints.add(pr);
+  }
+  g.add(prints);
+  if (active) {
+    const ring = new THREE.Mesh(PAW.ring, new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.01;
+    g.add(ring);
+    g.userData.ring = ring;
+    // tanki pramen mirisa iznad otiska, vidi se i iz daljine
+    const wisp = new THREE.Mesh(PAW.wisp, new THREE.MeshBasicMaterial({ color: 0xaef0ff, transparent: true, opacity: 0.35, depthWrite: false }));
+    wisp.position.y = 0.9;
+    g.add(wisp);
+  }
+  g.userData.mat = m;
+  g.userData.active = active;
+  return g;
 }
 
 // ------------------------------------------------------------------ SJENA
@@ -811,6 +1042,36 @@ export function createItem(kind) {
         leaf.rotation.z = (i - 1) * 0.3;
         g.add(leaf);
       }
+      break;
+    }
+    case 'tartuf': {
+      // kvrgav tamni gomoljak
+      const tm = mat(0x3b2a20);
+      for (const [x, y, z, r] of [[0, 0, 0, 0.1], [0.06, 0.03, 0.02, 0.07], [-0.05, 0.02, -0.03, 0.065], [0.01, 0.07, -0.02, 0.06]]) {
+        const b = new THREE.Mesh(GEO.sphere, tm);
+        b.scale.setScalar(r);
+        b.position.set(x, y, z);
+        g.add(b);
+      }
+      break;
+    }
+    case 'grozd': {
+      const gm = mat(0x6b3f8a);
+      for (let i = 0; i < 9; i++) {
+        const b = new THREE.Mesh(GEO.sphere, gm);
+        b.scale.setScalar(0.045);
+        const row = Math.floor(i / 3);
+        b.position.set(((i % 3) - 1) * 0.05 * (1 - row * 0.25), 0.1 - row * 0.06, (i % 2) * 0.02);
+        g.add(b);
+      }
+      const leaf = box(0.12, 0.01, 0.1, mat(0x4f8a3f), 0, 0.16, 0);
+      g.add(leaf);
+      break;
+    }
+    case 'jaje': {
+      const egg = new THREE.Mesh(GEO.sphere, mat(0xf4ead8));
+      egg.scale.set(0.07, 0.095, 0.07);
+      g.add(egg);
       break;
     }
     default: {
@@ -942,6 +1203,9 @@ const EQUIP_COLORS = {
   hat_fisher: 0x5c6f4a, hat_helmet: 0xd9a441, hat_cap: 0xc4553f,
   glasses_read: 0x2b2b2b, glasses_sun: 0x2a2a2a, glasses_magnify: 0x9bd6e8,
   boots_rubber: 0x2f6f4a, boots_sneakers: 0xf2f2f2, boots_hiking: 0x6b4a2f,
+  vest_azil: 0xe07a3f, collar_heart: 0xe8b93a, hat_straw: 0xe3c77a,
+  charm_acorn: 0xd9a441, charm_clover: 0x5ec45e, charm_compass: 0x5fb8ff, charm_coin: 0xf2c14e,
+  charm_shell: 0xf4d6c8, charm_horseshoe: 0xb8b8c0, charm_truffle: 0x7a5236, charm_star: 0xffd84a,
 };
 
 export function updateDogEquipment(root, equipped = {}) {
@@ -976,6 +1240,14 @@ export function updateDogEquipment(root, equipped = {}) {
     }
   }
 
+  if (equipped.charm) {
+    // privjesak visi ispod ogrlice i lagano svijetli
+    const color = EQUIP_COLORS[equipped.charm] || 0xffd36b;
+    const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat(color, { emissive: color, emissiveIntensity: 0.35 }));
+    charm.position.set(0, 0.56, 0.52);
+    p.equipBody.add(charm);
+  }
+
   if (equipped.vest) {
     const color = EQUIP_COLORS[equipped.vest] || 0x8a6b45;
     const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.62), mat(color));
@@ -1005,6 +1277,17 @@ export function updateDogEquipment(root, equipped = {}) {
       const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 12), mat(color));
       crown.position.set(0, 0.36, 0);
       p.equipHead.add(crown);
+    } else if (equipped.hat === 'hat_straw') {
+      // široki slamnati šešir s trakom
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 16), mat(color));
+      brim.position.set(0, 0.25, 0);
+      p.equipHead.add(brim);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.16, 14), mat(color));
+      crown.position.set(0, 0.34, 0);
+      p.equipHead.add(crown);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.04, 14), mat(0xc4553f));
+      band.position.set(0, 0.29, 0);
+      p.equipHead.add(band);
     } else if (equipped.hat === 'hat_helmet') {
       const helm = new THREE.Mesh(GEO.sphere, mat(color));
       helm.scale.set(0.26, 0.18, 0.26);
@@ -1040,7 +1323,7 @@ export function updateDogEquipment(root, equipped = {}) {
     const color = EQUIP_COLORS[equipped.boots] || 0x2f6f4a;
     for (const leg of p.legs) {
       const boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.23), mat(color));
-      boot.position.set(0, -0.4, 0.03);
+      boot.position.set(0, -0.46, 0.03);
       boot.castShadow = true;
       leg.pivot.add(boot);
       leg.boot = boot;
@@ -1151,6 +1434,53 @@ export function createHoop(index = 0) {
   g.add(post);
   g.userData.ring = ring;
   g.userData.index = index;
+  return g;
+}
+
+// Zastavica utrke s brojem; aktivna blješti, prijeđene postanu zelene
+export function createRaceFlag(num = 1, finish = false) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.4, 8), mat(0xf2efe8));
+  pole.position.y = 1.2;
+  pole.castShadow = true;
+  g.add(pole);
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 80;
+  const cx = cv.getContext('2d');
+  const paint = (bg) => {
+    cx.fillStyle = bg;
+    cx.fillRect(0, 0, 128, 80);
+    if (finish) {
+      cx.fillStyle = '#1d1d1d';
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if ((x + y) % 2) cx.fillRect(x * 21, y * 20, 21, 20);
+    }
+    cx.fillStyle = '#fff';
+    cx.strokeStyle = 'rgba(0,0,0,.45)';
+    cx.lineWidth = 6;
+    cx.font = 'bold 56px system-ui, sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.strokeText(String(num), 64, 42);
+    cx.fillText(String(num), 64, 42);
+  };
+  paint('#e2574c');
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  cloth.position.set(0.52, 2.05, 0);
+  g.add(cloth);
+  let state = '';
+  g.userData.setActive = (active, done, t) => {
+    const next = done ? 'done' : active ? 'active' : 'idle';
+    if (next !== state) {
+      state = next;
+      paint(done ? '#5aa860' : active ? '#ffb02e' : '#e2574c');
+      tex.needsUpdate = true;
+    }
+    cloth.rotation.y = Math.sin(t * 3 + num) * 0.25;
+    g.scale.setScalar(active ? 1.15 : 1);
+  };
   return g;
 }
 
@@ -1365,6 +1695,135 @@ export function createDuck() {
     g.position.y = Math.sin(t * 3) * 0.03;
     g.rotation.z = Math.sin(t * 1.5) * 0.05;
   };
+  return g;
+}
+
+// ------------------------------------------------------------------ KOKOŠ, JATO ČVORAKA, TRAKTOR
+export function createChicken(look = {}) {
+  const g = new THREE.Group();
+  const feather = mat(look.color ?? 0xf4efe6);
+  const body = new THREE.Mesh(GEO.sphere, feather);
+  body.scale.set(0.22, 0.2, 0.28);
+  body.position.y = 0.3;
+  body.castShadow = true;
+  g.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 6), feather);
+  tail.rotation.x = -0.9;
+  tail.position.set(0, 0.42, -0.26);
+  g.add(tail);
+  const head = new THREE.Group();
+  head.position.set(0, 0.5, 0.2);
+  const skull = new THREE.Mesh(GEO.sphere, feather);
+  skull.scale.setScalar(0.12);
+  head.add(skull);
+  const comb = new THREE.Mesh(GEO.sphere, mat(0xd8392f));
+  comb.scale.set(0.035, 0.07, 0.09);
+  comb.position.set(0, 0.11, 0);
+  head.add(comb);
+  const wattle = new THREE.Mesh(GEO.sphere, mat(0xd8392f));
+  wattle.scale.set(0.03, 0.05, 0.03);
+  wattle.position.set(0, -0.07, 0.08);
+  head.add(wattle);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 5), mat(0xe8a33d));
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, -0.01, 0.13);
+  head.add(beak);
+  for (const x of [-0.06, 0.06]) {
+    const eye = new THREE.Mesh(GEO.eye, basicMat(0x1a1410));
+    eye.scale.setScalar(0.35);
+    eye.position.set(x, 0.03, 0.09);
+    head.add(eye);
+  }
+  g.add(head);
+  const legs = [];
+  for (const x of [-0.07, 0.07]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 4), mat(0xe8a33d));
+    leg.position.set(x, 0.1, 0.02);
+    g.add(leg);
+    legs.push(leg);
+  }
+  let peck = Math.random() * 10;
+  g.userData.update = (dt, t, moving = false) => {
+    peck += dt;
+    // kljuca zrno, a kad trči njiše se
+    const p = moving ? 0 : Math.max(0, Math.sin(peck * 2.4)) ** 6;
+    head.position.y = 0.5 - p * 0.18;
+    head.position.z = 0.2 + p * 0.08;
+    head.rotation.x = p * 0.9;
+    legs[0].rotation.x = moving ? Math.sin(t * 18) * 0.6 : 0;
+    legs[1].rotation.x = moving ? -Math.sin(t * 18) * 0.6 : 0;
+    body.rotation.z = moving ? Math.sin(t * 18) * 0.08 : 0;
+  };
+  return g;
+}
+
+export function createBirdFlock(n = 7) {
+  const root = new THREE.Group();
+  const m = mat(0x2a2a33);
+  const birds = [];
+  for (let i = 0; i < n; i++) {
+    const b = new THREE.Group();
+    const body = new THREE.Mesh(GEO.sphere, m);
+    body.scale.set(0.07, 0.06, 0.13);
+    b.add(body);
+    const wings = [];
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.01, 0.09), m);
+      w.position.set(sx * 0.11, 0, 0);
+      b.add(w);
+      wings.push(w);
+    }
+    b.userData = { wings, a: (i / n) * Math.PI * 2, r: 0.8 + Math.random() * 0.9, h: 1.3 + Math.random() * 1.2, sp: 1.4 + Math.random() * 0.8 };
+    root.add(b);
+    birds.push(b);
+  }
+  // sjena jata na tlu
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(1.3, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = 0.05;
+  root.add(shade);
+  root.userData.update = (dt, t) => {
+    for (const b of birds) {
+      const d = b.userData;
+      d.a += dt * d.sp;
+      b.position.set(Math.cos(d.a) * d.r, d.h + Math.sin(t * 3 + d.r * 5) * 0.2, Math.sin(d.a) * d.r);
+      b.rotation.y = -d.a;
+      const f = Math.sin(t * 22 + d.r * 10) * 0.7;
+      d.wings[0].rotation.z = f;
+      d.wings[1].rotation.z = -f;
+    }
+  };
+  return root;
+}
+
+export function createTractor(color = 0xc4402f) {
+  const g = new THREE.Group();
+  const paint = mat(color);
+  const dark = mat(0x2a2622);
+  const body = box(1.3, 0.8, 2.2, paint, 0, 1.0, 0.2);
+  body.castShadow = true;
+  g.add(body);
+  const hood = box(1.0, 0.6, 1.2, paint, 0, 1.0, 1.4);
+  hood.castShadow = true;
+  g.add(hood);
+  const cab = box(1.25, 1.1, 1.1, mat(0xf2efe8, { transparent: true, opacity: 0.55 }), 0, 1.95, -0.3);
+  g.add(cab);
+  const roof = box(1.4, 0.1, 1.3, paint, 0, 2.55, -0.3);
+  g.add(roof);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8), dark);
+  pipe.position.set(0.35, 1.7, 1.6);
+  g.add(pipe);
+  for (const [x, z, r, w] of [[-0.78, -0.55, 0.75, 0.4], [0.78, -0.55, 0.75, 0.4], [-0.62, 1.45, 0.42, 0.28], [0.62, 1.45, 0.42, 0.28]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 16), dark);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, r, z);
+    wheel.castShadow = true;
+    g.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, w + 0.02, 12), mat(0xe8c14e));
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(x, r, z);
+    g.add(hub);
+  }
   return g;
 }
 
