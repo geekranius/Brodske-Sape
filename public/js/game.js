@@ -588,6 +588,15 @@ export class Game {
       }
 
       if (this.ui.modalOpen) {
+        // otvorena usporedba opreme: Esc je zatvori, Enter potvrdi
+        if (this.ui.compareOpen) {
+          if (e.code === 'Escape') this.ui.closeCompare();
+          else if (e.code === 'Enter') {
+            e.preventDefault();
+            this.ui.confirmCompare();
+          }
+          return;
+        }
         if (e.code === 'Escape') this.ui.closeAllModals();
         if (e.code === 'KeyQ') this.ui.toggleQuests(this.progress);
         if (e.code === 'KeyI') this.ui.closeAllModals();
@@ -975,7 +984,8 @@ export class Game {
 
   // Ukupni statsi psa. Svaki faktor pamti izvor (pasmina, oprema, vještine,
   // osobine, poslastice) da ih lik psa (C) može pokazati.
-  getStats() {
+  // `equipped` služi za usporedbu opreme: isti izračun s opremom koju igrač tek razmatra.
+  getStats(equipped = this.progress.equipped || {}) {
     const base = DOG_BY_ID[this.dogId].stats;
     const s = {
       speed: base.speed || 1,
@@ -1009,7 +1019,7 @@ export class Game {
       s[key] += v;
       note(key, source, v, true);
     };
-    for (const id of Object.values(this.progress.equipped)) {
+    for (const id of Object.values(equipped)) {
       const it = ITEMS[id];
       if (!it) continue;
       for (const [k, v] of Object.entries(it.stats || {})) {
@@ -1041,7 +1051,7 @@ export class Game {
     if (s.flags.has('fastdig')) mul('dig', 1.25, 'oprema');
     // osobine: bonus za svaki bod iznad osnove pasmine
     for (const a of ATTRS) {
-      const extra = this.attrExtra(a.id);
+      const extra = this.attrExtra(a.id, equipped);
       if (!extra) continue;
       for (const [k, v] of Object.entries(a.per)) {
         if (k === 'luck') add('luck', v * extra, 'osobine');
@@ -1064,18 +1074,37 @@ export class Game {
     return DOG_BY_ID[this.dogId].attrs?.[id] || 3;
   }
 
-  attrItems(id) {
+  attrItems(id, equipped = this.progress.equipped || {}) {
     let n = 0;
-    for (const iid of Object.values(this.progress.equipped || {})) n += ITEMS[iid]?.attrs?.[id] || 0;
+    for (const iid of Object.values(equipped)) n += ITEMS[iid]?.attrs?.[id] || 0;
     return n;
   }
 
-  attrExtra(id) {
-    return (this.progress.attrs?.[id] || 0) + this.attrItems(id);
+  attrExtra(id, equipped) {
+    return (this.progress.attrs?.[id] || 0) + this.attrItems(id, equipped);
   }
 
-  attrTotal(id) {
-    return this.attrBase(id) + this.attrExtra(id);
+  attrTotal(id, equipped) {
+    return this.attrBase(id) + this.attrExtra(id, equipped);
+  }
+
+  // Usporedba opreme kao u RPG-ovima: statsi psa sada i kad bi nosio `id`
+  // umjesto onoga što je sada u istom slotu.
+  compareEquip(id) {
+    const it = ITEMS[id];
+    if (!it) return null;
+    const cur = this.progress.equipped || {};
+    const curId = cur[it.slot] || null;
+    const next = { ...cur, [it.slot]: id };
+    return {
+      id,
+      slot: it.slot,
+      curId,
+      wearing: curId === id,
+      now: this.getStats(cur),
+      after: this.getStats(next),
+      attrs: ATTRS.map((a) => ({ id: a.id, icon: a.icon, short: a.short, name: a.name, now: this.attrTotal(a.id, cur), after: this.attrTotal(a.id, next) })),
+    };
   }
 
   spendAttr(id) {
@@ -1206,11 +1235,12 @@ export class Game {
     this.progress.equipped[it.slot] = id;
     updateDogEquipment(this.dog, this.progress.equipped);
     this.audio.success();
-    this.ui.closeModal('invModal');
     this.ui.toast({ icon: it.icon, title: `Nosiš: ${it.name}`, text: it.desc });
     this.checkAchievements();
     this.updateHud(true);
     this.saveSoon();
+    // torba ostaje otvorena da igrač odmah vidi nove statse i može dalje slagati opremu
+    if (this.ui.el.invModal && !this.ui.el.invModal.classList.contains('hidden')) this.openInventory(true);
   }
 
   unequipSlot(slot) {
@@ -1253,6 +1283,7 @@ export class Game {
       attrs: ATTRS.map((a) => ({ icon: a.icon, short: a.short, name: a.name, total: this.attrTotal(a.id) })),
       attrPoints: this.progress.attrPoints || 0,
       onOpenChar: () => this.openCharacter(true),
+      compare: (id) => this.compareEquip(id),
       onAction: (type, id) => {
         if (type === 'equip') this.equipItem(id);
         else if (type === 'unequip') this.unequipSlot(id);
@@ -1300,7 +1331,9 @@ export class Game {
       items: SHOP.items,
       treats: SHOP.treats,
       priceOf: (base) => this.shopPrice(base),
-      onBuy: (kind, id) => this.buy(kind, id),
+      compare: (id) => this.compareEquip(id),
+      bagFull: this.bagUsed() >= this.bagCapacity(),
+      onBuy: (kind, id, opts) => this.buy(kind, id, opts),
     };
     this.ui.toggleShop(data, force);
   }
@@ -1310,7 +1343,7 @@ export class Game {
     return Math.max(1, Math.round(base * this.getStats().shop));
   }
 
-  buy(kind, id) {
+  buy(kind, id, { equip = false } = {}) {
     if (kind === 'item') {
       const it0 = ITEMS[id];
       if (!it0) return;
@@ -1329,6 +1362,12 @@ export class Game {
       if (!this.addEquipment(id)) {
         this.progress.bones += it.price;
         return;
+      }
+      if (equip) {
+        this.progress.equipped[it0.slot] = id;
+        updateDogEquipment(this.dog, this.progress.equipped);
+        this.ui.toast({ icon: it0.icon, title: `Nosiš: ${it0.name}`, text: it0.desc });
+        this.checkAchievements();
       }
       this.audio.success();
     } else if (kind === 'treat') {

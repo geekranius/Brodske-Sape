@@ -14,6 +14,116 @@ function freeMouse() {
 
 const $ = (id) => document.getElementById(id);
 
+// ------------------------------------------------------------ usporedba opreme
+// Redovi statsa za usporedbu (kao u RPG-ovima): vrijednost sada → s novim predmetom.
+// `why` djetetu kaže čemu stat služi, da zna zašto bi nešto stavio na psa.
+const CMP_STATS = [
+  { k: 'speed', icon: '🏃', name: 'Brzina', why: 'brže trčiš, utrke i dostave' },
+  { k: 'jump', icon: '🦘', name: 'Skok', why: 'više skačeš, ograde i grede' },
+  { k: 'sniff', icon: '👃', name: 'Njuh', why: 'dalje njušiš tragove' },
+  { k: 'swim', icon: '🏊', name: 'Plivanje', why: 'brže plivaš u Savi' },
+  { k: 'bark', icon: '📣', name: 'Lavež', unit: 'm', why: 'lavež se čuje dalje' },
+  { k: 'xp', icon: '⭐', name: 'XP', why: 'brže dižeš razine' },
+  { k: 'bones', icon: '🦴', name: 'Kosti', why: 'više kostiju za trgovinu' },
+  { k: 'dig', icon: '⛏️', name: 'Kopanje', why: 'brže iskopaš blago' },
+  { k: 'see', icon: '🔭', name: 'Vid za blago', why: 'rupe s blagom vidiš izdaleka' },
+  { k: 'luck', icon: '🍀', name: 'Sreća', unit: 'add', why: 'češće nađeš rijetke stvari' },
+  { k: 'shop', icon: '🛒', name: 'Cijene', lower: true, why: 'jeftinija trgovina' },
+  { k: 'buff', icon: '⏳', name: 'Trajanje poslastica', why: 'poslastice traju dulje' },
+  { k: 'bag', icon: '🎒', name: 'Torba', unit: 'slots', why: 'više mjesta u torbici' },
+];
+const CMP_FLAGS = {
+  waterproof: '💧 Ne smočiš krzno',
+  reflect: '🦺 Tragovi i na minimapi',
+  read: '👓 Čitaš rune i skrivene tragove',
+  mud: '🥾 Blato te ne usporava',
+  lucky: '🍀 Dvostruka šansa za rijetke nalaze',
+  dowsing: '🧭 Rupe s blagom vidiš izdaleka',
+  fastdig: '⛏️ Kopanje 25% brže',
+  night: '🌙 Vidiš noću',
+  doublejump: '🤸 Dvostruki skok',
+  supersniff: '👃 Super njuh',
+  rider: '🐎 Jahanje',
+};
+const CMP_ATTR_NAMES = { snaga: 'Snaga', spretnost: 'Spretnost', izdrzljivost: 'Izdržljivost', njuh: 'Njuh (osobina)', pamet: 'Pamet', sarm: 'Šarm' };
+
+function cmpFmt(row, v) {
+  if (row.unit === 'm') return `${v.toFixed(1)} m`;
+  if (row.unit === 'slots') return `+${Math.round(v)}`;
+  if (row.unit === 'add') return `+${Math.round(v * 100)}%`;
+  return `${Math.round(v * 100)}%`;
+}
+
+// razlika u „bodovima” koje igrač vidi (postotni bodovi, metri, mjesta)
+function cmpDelta(row, a, b) {
+  if (row.unit === 'm') return Math.round((b - a) * 10) / 10;
+  if (row.unit === 'slots') return Math.round(b - a);
+  return Math.round(b * 100) - Math.round(a * 100);
+}
+
+function cmpDeltaText(row, d) {
+  const sign = d > 0 ? '+' : '−';
+  const n = Math.abs(d);
+  if (row.unit === 'm') return `${sign}${n.toFixed(1)} m`;
+  if (row.unit === 'slots') return `${sign}${n}`;
+  return `${sign}${n}%`;
+}
+
+// Sve razlike između „sada” i „s novim predmetom”; good = je li promjena dobra za psa
+export function diffEquip(cmp) {
+  const rows = [];
+  for (const r of CMP_STATS) {
+    const a = cmp.now[r.k] ?? 0;
+    const b = cmp.after[r.k] ?? 0;
+    const d = cmpDelta(r, a, b);
+    if (!d) continue;
+    rows.push({ ...r, a, b, d, good: r.lower ? d < 0 : d > 0 });
+  }
+  const attrs = (cmp.attrs || []).filter((a) => a.after !== a.now).map((a) => ({ ...a, d: a.after - a.now, good: a.after > a.now }));
+  const fa = cmp.now.flags || new Set();
+  const fb = cmp.after.flags || new Set();
+  const gained = [...fb].filter((f) => !fa.has(f) && CMP_FLAGS[f]);
+  const lost = [...fa].filter((f) => !fb.has(f) && CMP_FLAGS[f]);
+  const up = rows.filter((r) => r.good).length + attrs.filter((a) => a.good).length + gained.length;
+  const down = rows.filter((r) => !r.good).length + attrs.filter((a) => !a.good).length + lost.length;
+  return { rows, attrs, gained, lost, up, down };
+}
+
+// Bonusi samog predmeta, u retcima (za kartice jedna pokraj druge)
+function itemBonusLines(it) {
+  if (!it) return [];
+  const out = [];
+  for (const [k, v] of Object.entries(it.attrs || {})) out.push(`${CMP_ATTR_NAMES[k] || k} +${v}`);
+  for (const [k, v] of Object.entries(it.stats || {})) {
+    const r = CMP_STATS.find((x) => x.k === k);
+    if (!r) continue;
+    if (k === 'bag') out.push(`${r.icon} Torba +${v} mjesta`);
+    else {
+      const pct = Math.round((v - 1) * 100);
+      out.push(`${r.icon} ${r.name} ${pct >= 0 ? '+' : '−'}${Math.abs(pct)}%`);
+    }
+  }
+  for (const f of it.flags || []) if (CMP_FLAGS[f]) out.push(CMP_FLAGS[f]);
+  return out;
+}
+
+// Mali pokazatelji na kartici predmeta: ▲ bolje / ▼ lošije u odnosu na ono što pas nosi
+function cmpChips(cmp) {
+  if (!cmp) return '';
+  if (cmp.wearing) return '<div class="cmpChips"><span class="cmpChip same">✔ Pas ovo nosi</span></div>';
+  const df = diffEquip(cmp);
+  const chips = [];
+  for (const r of df.rows) chips.push({ good: r.good, t: `${r.icon} ${r.name} ${cmpDeltaText(r, r.d)}` });
+  for (const a of df.attrs) chips.push({ good: a.good, t: `${a.icon} ${a.short} ${a.d > 0 ? '+' : '−'}${Math.abs(a.d)}` });
+  for (const f of df.gained) chips.push({ good: true, t: CMP_FLAGS[f] });
+  for (const f of df.lost) chips.push({ good: false, t: `bez: ${CMP_FLAGS[f]}` });
+  if (!chips.length) return '<div class="cmpChips"><span class="cmpChip same">= bez promjene</span></div>';
+  chips.sort((x, y) => Number(y.good) - Number(x.good));
+  const shown = chips.slice(0, 4);
+  const more = chips.length - shown.length;
+  return `<div class="cmpChips">${shown.map((c) => `<span class="cmpChip ${c.good ? 'up' : 'down'}">${c.good ? '▲' : '▼'} ${escapeHtml(c.t)}</span>`).join('')}${more > 0 ? `<span class="cmpChip same">+${more}</span>` : ''}</div>`;
+}
+
 export class UI {
   constructor(hooks = {}) {
     this.hooks = hooks;
@@ -610,8 +720,17 @@ export class UI {
       btn.className = 'invItem equip';
       const rar = RARITY[item.rarity || 'common'];
       btn.innerHTML = `<span class="iiIcon">${item.icon}</span><div class="iiName" style="color:${rar.color}">${item.name}</div>
-        <div class="iiDesc">${item.desc}</div><div class="iiTag">${item.rarity ? `${rar.name} · ` : ''}oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>`;
-      btn.addEventListener('click', () => data.onAction('equip', id));
+        <div class="iiDesc">${item.desc}</div><div class="iiTag">${item.rarity ? `${rar.name} · ` : ''}oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>
+        ${data.compare ? cmpChips(data.compare(id)) : ''}`;
+      btn.title = 'Klikni za usporedbu s onim što pas nosi';
+      btn.addEventListener('click', () => {
+        const cmp = data.compare?.(id);
+        if (!cmp) return data.onAction('equip', id);
+        this.openCompare('invModal', cmp, [
+          { label: '✅ Stavi na psa', primary: true, run: () => data.onAction('equip', id) },
+          { label: 'Ostavi u torbi', run: () => {} },
+        ]);
+      });
       this.el.invGrid.appendChild(btn);
     }
     for (const [tid, qty] of Object.entries(data.treats)) {
@@ -631,7 +750,7 @@ export class UI {
     if (!shown) {
       this.el.invGrid.innerHTML = '<div class="invEmpty">Torba je prazna. Istraži svijet i otvori škrinje!</div>';
     }
-    this.el.invHint.textContent = `Mjesta: ${data.bagUsed}/${data.bagCap} · Oprema se nosi, poslastice se jedu.`;
+    this.el.invHint.textContent = `Mjesta: ${data.bagUsed}/${data.bagCap} · Klikni opremu za usporedbu s onom na psu (▲ bolje, ▼ lošije), poslasticu da je pojedeš.`;
     this.renderCollections(data.collections || []);
   }
 
@@ -809,9 +928,10 @@ export class UI {
         if (!it) return '';
         const owned = data.equipment.includes(id);
         const price = data.priceOf ? data.priceOf(it.price) : it.price;
-        return `<div class="shopItem ${owned ? 'owned' : ''}">
+        const cmp = data.compare ? data.compare(id) : null;
+        return `<div class="shopItem ${owned ? 'owned' : ''} ${cmp ? 'canCmp' : ''}" ${cmp ? `data-cmp="${id}" title="Klikni za usporedbu s onim što pas nosi"` : ''}>
           <div class="siIcon">${it.icon}</div>
-          <div class="siBody"><div class="siName">${it.name}</div><div class="siDesc">${it.desc}</div></div>
+          <div class="siBody"><div class="siName">${it.name}</div><div class="siDesc">${it.desc}</div>${cmpChips(cmp)}</div>
           <button class="buyBtn" data-buy="${id}" ${owned || data.bones < price ? 'disabled' : ''}>${owned ? 'kupljeno' : `${price} 🦴`}</button>
         </div>`;
       })
@@ -837,7 +957,26 @@ export class UI {
       <div class="shopSection"><div class="panelTitle">Oprema</div><div class="shopGrid">${itemCards}</div></div>
       <div class="shopSection"><div class="panelTitle">Poslastice</div><div class="shopGrid">${treatCards}</div></div>
       <div class="shopSection"><div class="panelTitle">Torba</div><div class="shopGrid">${bagCard}</div></div>`;
-    this.el.shopBody.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => data.onBuy('item', b.dataset.buy)));
+    // klik na opremu (karticu ili cijenu) prvo pokaže usporedbu, tek onda kupnju
+    const shopCompare = (id) => {
+      const cmp = data.compare?.(id);
+      if (!cmp) return data.onBuy('item', id);
+      const it = ITEMS[id];
+      const price = data.priceOf ? data.priceOf(it.price) : it.price;
+      const owned = data.equipment.includes(id);
+      const canBuy = !owned && data.bones >= price && !data.bagFull;
+      const why = owned ? 'Već imaš ovaj predmet. Stavljaš ga na psa u torbi (I).' : data.bones < price ? `Treba ti još ${price - data.bones} 🦴.` : data.bagFull ? 'Torba je puna. Proširi je dolje u trgovini.' : '';
+      this.openCompare('shopModal', cmp, [
+        { label: `🛒 Kupi i stavi na psa · ${price} 🦴`, primary: true, disabled: !canBuy, run: () => data.onBuy('item', id, { equip: true }) },
+        { label: `Samo kupi · ${price} 🦴`, disabled: !canBuy, run: () => data.onBuy('item', id) },
+        { label: 'Natrag', run: () => {} },
+      ], why);
+    };
+    this.el.shopBody.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      shopCompare(b.dataset.buy);
+    }));
+    this.el.shopBody.querySelectorAll('[data-cmp]').forEach((c) => c.addEventListener('click', () => shopCompare(c.dataset.cmp)));
     this.el.shopBody.querySelectorAll('[data-treat]').forEach((b) => b.addEventListener('click', () => data.onBuy('treat', b.dataset.treat)));
     this.el.shopBody.querySelectorAll('[data-bag]').forEach((b) => b.addEventListener('click', () => data.onBuy('bag', 'bag')));
   }
@@ -938,7 +1077,100 @@ export class UI {
     setTimeout(() => this.el.travelOverlay.classList.add('hidden'), 550);
   }
 
+  // ------------------------------------------------------------ usporedba opreme
+  // Prozor preko torbe ili trgovine: lijevo ono što pas nosi, desno novi predmet,
+  // ispod promjene statsa psa (▲ zeleno bolje, ▼ crveno lošije) i zašto su važne.
+  openCompare(modalId, cmp, buttons, note = '') {
+    this.closeCompare();
+    const card = document.querySelector(`#${modalId} .modalCard`);
+    const it = ITEMS[cmp.id];
+    if (!card || !it) return;
+    const cur = cmp.curId && !cmp.wearing ? ITEMS[cmp.curId] : null;
+    const slot = EQUIP_SLOTS.find((s) => s.id === cmp.slot);
+    const df = diffEquip(cmp);
+    const rar = (x) => RARITY[x.rarity || 'common'];
+    const side = (x, label, empty) => {
+      if (!x) return `<div class="cmpItem empty"><div class="cmpLabel">${label}</div><div class="cmpIcon">${slot?.icon || '·'}</div><div class="cmpName">${empty}</div></div>`;
+      const lines = itemBonusLines(x);
+      return `<div class="cmpItem"><div class="cmpLabel">${label}</div><div class="cmpIcon">${x.icon}</div>
+        <div class="cmpName" style="color:${rar(x).color}">${escapeHtml(x.name)}</div>
+        <div class="cmpRar">${rar(x).name}</div>
+        <ul class="cmpBonus">${lines.length ? lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('') : '<li class="none">bez bonusa</li>'}</ul></div>`;
+    };
+    let verdict;
+    if (cmp.wearing) verdict = { cls: 'same', t: '✔ Tvoj pas ovo već nosi.' };
+    else if (df.up && !df.down) verdict = { cls: 'up', t: '👍 Bolje za tvog psa: sve se promjene penju.' };
+    else if (df.down && !df.up) verdict = { cls: 'down', t: '👎 Lošije od onoga što pas sada nosi.' };
+    else if (df.up && df.down) verdict = { cls: 'mix', t: '⚖️ Nešto bolje, nešto lošije. Odaberi ono što ti sada treba.' };
+    else verdict = { cls: 'same', t: '= Brojke se ne mijenjaju.' };
+    const statRows = df.rows
+      .map((r) => `<tr class="${r.good ? 'up' : 'down'}"><td>${r.icon} ${r.name}<small>${r.why}</small></td>
+        <td class="v">${cmpFmt(r, r.a)}</td><td class="arr">→</td><td class="v new">${cmpFmt(r, r.b)}</td>
+        <td class="d">${r.good ? '▲' : '▼'} ${cmpDeltaText(r, r.d)}</td></tr>`)
+      .join('');
+    const attrRows = df.attrs
+      .map((a) => `<tr class="${a.good ? 'up' : 'down'}"><td>${a.icon} ${a.name}<small>osobina psa</small></td>
+        <td class="v">${a.now}</td><td class="arr">→</td><td class="v new">${a.after}</td>
+        <td class="d">${a.good ? '▲' : '▼'} ${a.d > 0 ? '+' : '−'}${Math.abs(a.d)}</td></tr>`)
+      .join('');
+    const flagRows = [...df.gained.map((f) => `<li class="up">▲ Dobiva: ${CMP_FLAGS[f]}</li>`), ...df.lost.map((f) => `<li class="down">▼ Gubi: ${CMP_FLAGS[f]}</li>`)].join('');
+    const el = document.createElement('div');
+    el.className = 'cmpOverlay';
+    el.innerHTML = `<div class="cmpBox" role="dialog" aria-label="Usporedba opreme">
+      <div class="cmpHead"><b>⚖️ Usporedba · ${slot ? `${slot.icon} ${slot.name}` : ''}</b><button class="closeBtn cmpClose" aria-label="Zatvori">✕</button></div>
+      <div class="cmpSides">
+        ${side(cmp.wearing ? it : cur, 'Na psu sada', 'prazno')}
+        <div class="cmpVs">VS</div>
+        ${side(cmp.wearing ? null : it, 'Novo', 'isti predmet')}
+      </div>
+      <div class="cmpVerdict ${verdict.cls}">${verdict.t}</div>
+      ${statRows || attrRows ? `<table class="cmpTable"><thead><tr><th>Statsi psa</th><th>sada</th><th></th><th>novo</th><th>razlika</th></tr></thead><tbody>${statRows}${attrRows}</tbody></table>` : ''}
+      ${flagRows ? `<ul class="cmpFlags">${flagRows}</ul>` : ''}
+      ${note ? `<div class="cmpNote">${escapeHtml(note)}</div>` : ''}
+      <div class="cmpBtns"></div>
+      <div class="cmpHint">Enter = ${escapeHtml(buttons.find((b) => b.primary)?.label || 'potvrdi')} · Esc = natrag</div>
+    </div>`;
+    const btnWrap = el.querySelector('.cmpBtns');
+    const btns = cmp.wearing ? buttons.filter((b) => !b.primary) : buttons;
+    for (const b of btns) {
+      const bt = document.createElement('button');
+      bt.type = 'button';
+      bt.className = b.primary ? 'dlgBtn primary' : 'dlgBtn';
+      bt.textContent = b.label;
+      bt.disabled = !!b.disabled;
+      bt.addEventListener('click', () => {
+        this.closeCompare();
+        b.run();
+      });
+      btnWrap.appendChild(bt);
+    }
+    el.querySelector('.cmpClose').addEventListener('click', () => this.closeCompare());
+    el.addEventListener('click', (e) => {
+      if (e.target === el) this.closeCompare();
+    });
+    card.appendChild(el);
+    this.compare = { el, primary: btns.find((b) => b.primary && !b.disabled) || null };
+  }
+
+  get compareOpen() {
+    return !!this.compare?.el?.isConnected;
+  }
+
+  closeCompare() {
+    if (!this.compare) return false;
+    this.compare.el.remove();
+    this.compare = null;
+    return true;
+  }
+
+  confirmCompare() {
+    const p = this.compare?.primary;
+    this.closeCompare();
+    p?.run();
+  }
+
   closeModal(id) {
+    if (this.compare && document.getElementById(id)?.contains(this.compare.el)) this.closeCompare();
     if (id === 'memoryModal') {
       this.closeMemory();
       return;
