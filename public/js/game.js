@@ -28,7 +28,7 @@ import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
 import { Maze } from './maze.js';
 import { WATER_TIME } from './water.js';
-import { stepText, meetsRequire } from './ui.js';
+import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
 
 const INTERACT_NPC = 3.8;
 const INTERACT_SPOT = 2.7;
@@ -1735,7 +1735,7 @@ export class Game {
         if (t && t.region !== this.region) text += ` · u ${REGION_INFO[t.region]?.short || t.region}`;
         else if (t) text += ` · ${Math.round(Math.hypot(t.x - this.pos.x, t.z - this.pos.z))} m`;
       }
-      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, progress, selected, story: !!q.story });
+      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, st.step) : '', progress, selected, story: !!q.story });
     }
     // glavna priča još nije počela: pokaži kamo ići
     const sn = this.storyNextGiver();
@@ -1964,7 +1964,7 @@ export class Game {
     if (npc.challenges && this.challenges) {
       const own = actives.find((q) => q.giver === npc.id);
       const lines = this.challenges.boardLines();
-      if (own) lines.splice(1, 0, `Tvoj zadatak: ${stepText(own, this.progress.quests[own.id].step, this.progress.quests[own.id])}.`);
+      if (own) lines.splice(1, 0, `Tvoj zadatak: ${stepText(own, this.progress.quests[own.id].step, this.progress.quests[own.id])}. ${stepHow(own, this.progress.quests[own.id].step)}`.trim());
       const locked = candidates.find((q) => !this.progress.quests[q.id] && !meetsRequire(q, this.progress));
       if (locked && !own) lines.push(locked.id === 'trojac' ? 'Kad osvojiš sve tri bronce i budeš razina 5, imam za tebe pravi izazov: Brodski trojac.' : 'Questove ti dajem od razine 3, ali izazove možeš probati već sada.');
       this.ui.openDialogue({ npc, questTag: 'IZAZOVI', lines });
@@ -1976,7 +1976,7 @@ export class Game {
     if (own) {
       const st = this.progress.quests[own.id];
       const busy = npc.busy && npc.busy.length ? npc.busy[Math.floor(Math.random() * npc.busy.length)] : 'Kako ide? Računam na tebe.';
-      this.ui.openDialogue({ npc, questTag: own.story ? `POGLAVLJE ${own.story}` : 'U TIJEKU', lines: [busy, `Sljedeće: ${stepText(own, st.step, st)}.`] });
+      this.ui.openDialogue({ npc, questTag: own.story ? `POGLAVLJE ${own.story}` : 'U TIJEKU', lines: [busy, `Sljedeće: ${stepText(own, st.step, st)}. ${stepHow(own, st.step)}`.trim()] });
       return;
     }
 
@@ -3255,7 +3255,8 @@ export class Game {
       st.sportsDone = Object.keys(this.progress.sports || {}).filter((t) => step.targets.includes(t) && (this.progress.sports[t] || 0) > 0);
     }
     this.audio.success();
-    this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: `${q.title} — ${q.steps[0].title}`, kind: 'quest' });
+    const how = stepHow(q, 0);
+    this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: `${q.title}: ${stepText(q, 0, st)}.${how ? ` ${how}` : ''}`, kind: 'quest', ms: 9000 });
     if (q.id === 'bikerska_kolona') this.startConvoy(q.steps[0]);
     if (q.id === 'olimpijada' && st.sportsDone.length >= q.steps[0].count) {
       setTimeout(() => this.finishStep('olimpijada'), 300);
@@ -3286,7 +3287,8 @@ export class Game {
     } else {
       this.audio.pickup();
       const next = q.steps[st.step];
-      this.ui.toast({ icon: '➡️', title: 'Novi cilj', text: stepText(q, st.step, st) || next.title });
+      const how = stepHow(q, st.step);
+      this.ui.toast({ icon: '➡️', title: 'Novi cilj', text: `${stepText(q, st.step, st) || next.title}${how ? `. ${how}` : ''}`, ms: how ? 9000 : undefined });
       this.refreshQuestVisuals();
       this.refreshNpcMarkers();
       this.updateTracker();
@@ -3671,7 +3673,10 @@ export class Game {
     if (!silent) {
       this.audio.ui();
       const t = this.selectedTarget();
-      this.ui.toast({ icon: '🧭', title: `Pratiš: ${q.title}`, text: t ? `${t.label}${t.region !== this.region ? ` · ${REGION_INFO[t.region]?.short}` : ''} · pritisni F za trag` : 'Pritisni F za trag.' });
+      const st = this.progress.quests[id];
+      const how = stepHow(q, st.step);
+      const gdje = t && t.region !== this.region ? ` (${REGION_INFO[t.region]?.short})` : '';
+      this.ui.toast({ icon: '🧭', title: `Pratiš: ${q.title}`, text: `Sad: ${stepText(q, st.step, st)}${gdje}.${how ? ` ${how}` : ''}`, ms: 9000 });
     }
     this.updateTracker();
     this.saveSoon();

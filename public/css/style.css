@@ -182,6 +182,7 @@ button{font-family:inherit}
 .trackTitle{font-weight:800; font-size:13px; margin-bottom:3px; color:var(--cream)}
 .trackStep{color:rgba(247,239,226,.75); display:flex; gap:6px}
 .trackStep:before{content:"▸"; color:var(--amber)}
+.trackHow{margin-top:4px; font-size:11.5px; line-height:1.35; color:#ffe2a8; opacity:.92}
 .trackDone{color:var(--good)}
 .trackProgress{height:4px; border-radius:3px; background:rgba(255,255,255,.1); margin-top:8px; overflow:hidden}
 .trackProgress i{display:block; height:100%; background:linear-gradient(90deg,var(--teal),var(--amber2))}
@@ -307,6 +308,9 @@ body.touchMode #chatInputWrap button{width:40px; height:36px; font-size:17px}
 .qSteps div:before{content:"▸ "; color:var(--amber)}
 .qSteps .ok{color:var(--good)}
 .qSteps .ok:before{content:"✓ "; color:var(--good)}
+.qSteps .now{color:var(--cream); font-weight:700}
+.qSteps .qHow{font-weight:500; margin:3px 0 2px 14px; padding:5px 8px; border-radius:8px; background:rgba(255,206,122,.12); color:#ffe2a8; line-height:1.35}
+.qSteps .qHow:before{content:none}
 .qReward{font-size:11.5px; color:rgba(255,206,122,.8); margin-top:6px}
 
 .achList{display:grid; grid-template-columns:1fr 1fr; gap:9px}
