@@ -10,7 +10,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 
-const VERZIJA = '1.9.1';
+const VERZIJA = '1.9.2';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;

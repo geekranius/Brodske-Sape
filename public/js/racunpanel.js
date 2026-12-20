@@ -6,6 +6,41 @@ import { Drive } from './drive.js';
 import { pawAppLink } from './ui.js';
 
 const DRIVE_KEY = 'bs_racun_drive';
+
+// most prema aplikaciji Šapa po šapa na istom uređaju (paw-to-paw.com/most.html u skrivenom okviru)
+let mostOkvir = null;
+let mostBroj = 0;
+function mostAplikacije(t, podaci = {}, cekaj = 20000) {
+  if (!mostOkvir) {
+    mostOkvir = document.createElement('iframe');
+    mostOkvir.src = PAW_URL + '/most.html';
+    mostOkvir.title = 'Šapa po šapa';
+    mostOkvir.setAttribute('aria-hidden', 'true');
+    mostOkvir.style.cssText = 'position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;left:-9999px';
+    document.body.appendChild(mostOkvir);
+  }
+  const n = ++mostBroj;
+  const izvor = new URL(PAW_URL).origin;
+  return new Promise((res, rej) => {
+    let ponovi = 0;
+    const kraj = (fn, v) => {
+      clearTimeout(rok);
+      clearInterval(ponovi);
+      window.removeEventListener('message', slusaj);
+      fn(v);
+    };
+    const slusaj = (e) => {
+      if (e.origin !== izvor || e.source !== mostOkvir.contentWindow || e.data?.most !== 'paw-to-paw' || e.data.n !== n) return;
+      kraj(res, e.data);
+    };
+    const rok = setTimeout(() => kraj(rej, new Error('Aplikacija se ne javlja.')), cekaj);
+    window.addEventListener('message', slusaj);
+    const salji = () => mostOkvir.contentWindow?.postMessage({ ...podaci, t, n }, izvor);
+    // okvir se možda još učitava: šalji ponovno dok ne odgovori (samo upit, povezivanje jednom)
+    salji();
+    if (t === 'psi') ponovi = setInterval(salji, 1000);
+  });
+}
 // aplikacija Šapa po šapa (Paw to Paw): briga o psu, šetnje, trening; povezuje se s igrom kodom
 export const PAW_URL = 'https://paw-to-paw.com';
 const DRIVE_GAP = 5 * 60 * 1000;
@@ -180,7 +215,7 @@ export class RacunPanel {
       <p class="tiny" style="color:inherit"><a href="${PAW_URL}" target="_blank" rel="noopener">Šapa po šapa</a> je besplatna aplikacija za brigu o psu (šetnje, trening, zdravlje). Povezani pas u igri dobiva <b>XP i kosti</b> za sve što s njim radiš u stvarnosti.</p>
       <ol>
         <li>Odaberi psa: <b>📸 Moj pas</b> = tvoj pas iz aplikacije (ime, pasmina i izgled), ili bilo kojeg psa iz igre.</li>
-        <li>Dodirni <b>📱 Poveži s aplikacijom</b>. Otvori se aplikacija, potvrdiš psa i gotovo.</li>
+        <li>Dodirni <b>📱 Poveži s aplikacijom</b> i odaberi svog psa. Ako je aplikacija na ovom uređaju, sve se poveže odmah, bez otvaranja aplikacije.</li>
       </ol>
       <div class="playRow"><select id="${k}PawPas"><option value="moj">📸 Moj pas (iz aplikacije)</option>${opts}</select><button id="${k}PawApp" class="miniBtn main" type="button">📱 Poveži s aplikacijom</button></div>
       <p class="tiny" style="color:inherit">Aplikacija je na drugom uređaju ili je nemaš? <button id="${k}PawKod" class="linkBtn" type="button" style="margin:0;font-size:inherit">Pokaži kod</button> pa ga upiši u aplikaciji: <b>Više → Brodske Šape → Poveži s igrom</b>.</p>
@@ -197,25 +232,48 @@ export class RacunPanel {
     } catch {}
     const pokazi = async (app) => {
       const out = $(k + 'PawOut');
-      // prozor se otvara odmah na dodir (inače ga preglednik blokira), adresa stiže s kodom
-      const win = app ? window.open('', '_blank') : null;
       out.innerHTML = '<span class="tiny">Tražim kod…</span>';
       try {
         const r = await this.racun.linkCodeFor(sel.value);
         const mins = Math.max(1, Math.round((r.expires - Date.now()) / 60000));
         const url = pawAppLink(r.code, this.racun.base);
-        if (win) win.location.href = url;
-        out.innerHTML = `${app ? `<p class="tiny" style="color:inherit">📱 Aplikacija se otvara u novoj kartici. Ako se nije otvorila: <a href="${esc(url)}" target="_blank" rel="noopener"><b>otvori je ovdje</b></a>.</p>` : ''}
+        out.innerHTML = `${app ? `<p class="tiny" style="color:inherit">Aplikacija Šapa po šapa nije pronađena u ovom pregledniku. <a href="${esc(url)}" target="_blank" rel="noopener"><b>📱 Otvori aplikaciju i poveži</b></a> ili upiši kod na drugom uređaju.</p>` : ''}
           <div class="pawCode">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
           <p class="tiny" style="color:inherit">Kod za drugi uređaj: u aplikaciji <b>Više → Brodske Šape → Poveži s igrom</b>. Vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>
           <p class="tiny" id="${k}PawStanje" style="color:inherit">⏳ Čekam potvrdu u aplikaciji…</p>`;
         this.cekajVezu(k, sel.value, r.expires, r.linked);
       } catch (err) {
-        win?.close();
         out.innerHTML = `<span class="badText">${esc(err.message)}</span>`;
       }
     };
-    $(k + 'PawApp').onclick = () => pokazi(true);
+    // aplikacija na ovom uređaju: igra u skrivenom okviru vidi njezine pse i poveže ih bez otvaranja aplikacije
+    const izravno = async () => {
+      const out = $(k + 'PawOut');
+      out.innerHTML = '<span class="tiny">Tražim aplikaciju Šapa po šapa na ovom uređaju…</span>';
+      const psi = await mostAplikacije('psi').then((m) => m?.psi || [], () => []);
+      if (!psi.length) return pokazi(true);
+      const gdje = sel.value === 'moj' ? 'kao 📸 Moj pas' : `s psom ${esc(DOG_BY_ID[sel.value]?.name || sel.value)}`;
+      out.innerHTML = `<p class="tiny" style="color:inherit">Na ovom uređaju imaš Šapa po šapa. Kojeg psa povezujem ${gdje}?</p>
+        <div class="playRow" style="flex-wrap:wrap">${psi.map((p) => `<button class="miniBtn" type="button" data-most="${esc(p.id)}">🐶 ${esc(p.ime)}${p.pasmina ? ` · ${esc(p.pasmina)}` : ''} · ${Number(p.xp) || 0} XP${p.povezan ? ' · povezan' : ''}</button>`).join('')}</div>
+        <p class="tiny" style="color:inherit">Igra dobije ime, spol, pasminu, izgled i XP psa iz aplikacije. <button id="${k}PawDrugi" class="linkBtn" type="button" style="margin:0;font-size:inherit">Aplikacija je na drugom uređaju?</button></p>`;
+      $(k + 'PawDrugi').onclick = () => pokazi(false);
+      out.querySelectorAll('[data-most]').forEach((b) => {
+        b.onclick = async () => {
+          out.querySelectorAll('button').forEach((x) => (x.disabled = true));
+          try {
+            const r = await this.racun.linkCodeFor(sel.value);
+            const m = await mostAplikacije('povezi', { id: b.dataset.most, kod: r.code }, 20000);
+            if (m?.t !== 'povezano') throw new Error(m?.poruka || 'Povezivanje nije uspjelo.');
+            const im = m.imported;
+            out.innerHTML = `<p class="tiny okText">✅ <b>${esc(m.ime)}</b> je povezan${sel.value === 'moj' ? ' i stigao je u igru kao 📸 Moj pas' : ''}.${im ? ` Kad uđeš u igru čeka te <b>+${im.xp} XP i +${im.bones} 🦴</b> iz aplikacije.` : ''} Novi XP iz aplikacije stiže sam.</p>`;
+            if (sel.value === 'moj') this.onMojPas();
+          } catch (err) {
+            out.innerHTML = `<span class="badText">${esc(err.message)}</span>`;
+          }
+        };
+      });
+    };
+    $(k + 'PawApp').onclick = () => izravno();
     $(k + 'PawKod').onclick = () => pokazi(false);
   }
 
