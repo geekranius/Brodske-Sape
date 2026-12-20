@@ -107,7 +107,7 @@ export class NavGrid {
   findPath(fx, fz, tx, tz) {
     const [sx, sz] = this.cellOf(fx, fz);
     const [gx, gz] = this.cellOf(tx, tz);
-    const start = this.nearestOpen(sx, sz);
+    const start = this.nearestOpen(sx, sz, 8); // i s vrha vidikovca ili tornja
     const goal = this.nearestOpen(gx, gz, 6);
     if (start < 0 || goal < 0) return null;
     if (start === goal) return [[tx, tz]];

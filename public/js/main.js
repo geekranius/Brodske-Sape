@@ -414,7 +414,7 @@ function finishResume(m) {
   game.selfId = m.you.id;
   // napredak koji je nastao dok veze nije bilo
   game.net.saveProgress(game.progress);
-  ui.toast({ icon: '📶', title: 'Opet si u igri', text: m.resumed ? 'Veza je vraćena, sve je kako si ostavio/la.' : 'Veza je vraćena.' });
+  ui.toast({ icon: '📶', title: 'Opet si u igri', text: m.resumed ? 'Veza je vraćena, sve je kako si {ostavio|ostavila}.' : 'Veza je vraćena.' });
 }
 
 function endResume(reason = '') {

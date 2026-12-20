@@ -165,7 +165,7 @@ export class Report {
     body.innerHTML = `
       <div class="repKinds">${REPORT_KINDS.map((x) => `<button type="button" class="${x.id === this.kind ? 'on' : ''}" data-kind="${x.id}"><span>${x.icon}</span>${x.label}</button>`).join('')}</div>
       <label class="repLbl" for="repTitle">Naslov</label>
-      <input id="repTitle" maxlength="90" autocomplete="off" placeholder="${this.kind === 'bug' ? 'npr. Pas propada kroz most u Polju' : this.kind === 'svijet' ? 'npr. Tamnica ispod Tvrđave sa zagonetkama' : 'Kratko, u jednoj rečenici'}">
+      <input id="repTitle" maxlength="90" autocomplete="off" placeholder="${this.kind === 'bug' ? 'npr. Pas propada kroz most na Poloju' : this.kind === 'svijet' ? 'npr. Tamnica ispod Tvrđave sa zagonetkama' : 'Kratko, u jednoj rečenici'}">
       <label class="repLbl" for="repText">Opis</label>
       <textarea id="repText" maxlength="4000" rows="6" placeholder="${esc(k.hint)}"></textarea>
       <input id="repWeb" class="repHp" tabindex="-1" autocomplete="off" aria-hidden="true">
