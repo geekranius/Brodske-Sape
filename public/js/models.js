@@ -1627,53 +1627,103 @@ export function createBiker(npc) {
   return root;
 }
 
-export function createPlane(color = 0xf2f2f2) {
+// Mali visokokrilac (kao Cessna / ultralaki). Nos gleda u +X, krila se pružaju po Z.
+// Dimenzije (u jedinicama svijeta): dužina ~7.4, raspon krila ~9.6, visina ~2.8.
+// PLANE_SIZE koristi svijet za sudar: tijelo je prepreka, ispod krila se može proći.
+export const PLANE_SIZE = { nose: 3.35, tail: -4.0, body: 1.25, wingY: 1.98, span: 9.6 };
+
+export function createPlane(color = 0xf2f2f2, accent = 0xc4553f, opts = {}) {
   const g = new THREE.Group();
-  const white = mat(color);
+  const main = mat(color);
+  const stripe = mat(accent);
   const dark = mat(0x2f3a46);
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.32, 5.2, 10), white);
-  body.rotation.z = Math.PI / 2;
-  body.position.set(0, 1.2, 0);
-  body.castShadow = true;
-  g.add(body);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 10), white);
-  nose.rotation.z = -Math.PI / 2;
-  nose.position.set(2.95, 1.2, 0);
-  g.add(nose);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 1.5), white);
-  wing.position.set(0, 1.45, 0);
-  wing.castShadow = true;
-  g.add(wing);
-  const tailWing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 2.2), white);
-  tailWing.position.set(-2.2, 1.5, 0);
-  g.add(tailWing);
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 1.4), white);
-  tail.position.set(-2.6, 1.2, 0);
-  g.add(tail);
+  const metal = mat(0x9aa3ab);
+  const glass = new THREE.MeshLambertMaterial({ color: 0x3e6a80, emissive: 0x0d1a22 });
+  const tire = mat(0x1e1e22);
+  const along = (geo) => { geo.rotateZ(-Math.PI / 2); return geo; }; // os valjka/stošca uz +X
+  const add = (m, x, y, z, shadow = true) => { m.position.set(x, y, z); m.castShadow = shadow; g.add(m); return m; };
+
+  // motor i elisa
+  add(new THREE.Mesh(along(new THREE.CylinderGeometry(0.46, 0.56, 1.1, 14)), main), 2.45, 1.2, 0);
+  add(new THREE.Mesh(along(new THREE.ConeGeometry(0.22, 0.42, 12)), stripe), 3.2, 1.2, 0);
+  for (const z of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), dark), 2.3, 0.95, z, false); // ispuh
   const prop = new THREE.Group();
-  prop.position.set(3.4, 1.2, 0);
-  for (const a of [0, Math.PI / 2]) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 0.1), dark);
-    blade.rotation.x = a;
-    prop.add(blade);
+  prop.position.set(3.05, 1.2, 0);
+  for (const a of [0, Math.PI]) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.16), dark);
+    blade.position.y = 0.45;
+    const arm = new THREE.Group();
+    arm.rotation.x = a;
+    arm.add(blade);
+    prop.add(arm);
   }
+  prop.rotation.x = 0.6;
   g.add(prop);
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshLambertMaterial({ color: 0x4a6d7a, transparent: true, opacity: 0.65 }));
-  cockpit.scale.set(0.7, 0.7, 0.9);
-  cockpit.position.set(0.8, 1.42, 0);
-  g.add(cockpit);
-  for (const [x, z] of [[1.6, 1.0], [-1.6, 1.0], [-1.6, -1.0], [1.6, -1.0]]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 8), dark);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(x, 0.42, z);
-    g.add(wheel);
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, 0.07), dark);
-    strut.position.set(x, 0.8, z);
-    g.add(strut);
+
+  // kabina: zaobljeni trup s prozorima
+  add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.25, 1.15), main), 0.95, 1.38, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 1.17), stripe), 0.95, 1.12, 0, false);
+  const windshield = add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 1.0), glass), 1.98, 1.72, 0, false);
+  windshield.rotation.z = -0.55;
+  for (const z of [-0.585, 0.585]) {
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.5, 0.02), glass), 1.3, 1.7, z, false); // prednji prozor
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.02), glass), 0.35, 1.7, z, false); // stražnji prozor
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.6, 0.02), dark), 0.82, 1.62, z, false); // rub vrata
   }
+
+  // repni dio: sužava se prema repu
+  add(new THREE.Mesh(along(new THREE.CylinderGeometry(0.56, 0.16, 3.4, 12)), main), -1.85, 1.5, 0);
+  add(new THREE.Mesh(along(new THREE.CylinderGeometry(0.4, 0.13, 2.6, 10)), stripe), -2.3, 1.3, 0, false).scale.set(1, 0.35, 1.05);
+  // horizontalni stabilizator i kormilo visine
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 3.3), main), -3.45, 1.55, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 3.3), stripe), -3.98, 1.55, 0, false);
+  // okomiti rep (kosi prednji brid)
+  const fin = new THREE.Shape();
+  fin.moveTo(0, 0); fin.lineTo(-1.25, 0); fin.lineTo(-1.2, 1.35); fin.lineTo(-0.75, 1.35); fin.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.08, bevelEnabled: false });
+  finGeo.translate(0, 0, -0.04);
+  add(new THREE.Mesh(finGeo, main), -2.9, 1.6, 0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.1), stripe), -4.05, 2.4, 0, false);
+
+  // visoko krilo iznad kabine
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 9.6), main), 0.85, 2.05, 0);
+  for (const z of [-4.55, 4.55]) add(new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.16, 0.5), stripe), 0.85, 2.05, z, false);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 2.2), stripe), 0.85, 2.13, 0, false);
+  // upornice krila (od dna trupa do krila)
+  const strutFrom = new THREE.Vector3();
+  const strutTo = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const strut = (from, to) => {
+    const dir = strutTo.copy(to).sub(from);
+    const len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len, 6), metal);
+    m.quaternion.setFromUnitVectors(up, dir.normalize());
+    m.position.copy(from).addScaledVector(dir, len / 2);
+    g.add(m);
+  };
+  for (const s of [-1, 1]) strut(strutFrom.set(0.9, 0.85, s * 0.55), new THREE.Vector3(0.95, 1.98, s * 2.7));
+
+  // podvozak: dva glavna kotača i nosni kotač
+  for (const s of [-1, 1]) {
+    strut(new THREE.Vector3(0.55, 0.8, s * 0.45), new THREE.Vector3(0.45, 0.32, s * 1.15));
+    const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 14), tire), 0.45, 0.3, s * 1.2);
+    wheel.rotation.x = Math.PI / 2;
+    const fairing = add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), stripe), 0.5, 0.4, s * 1.2, false);
+    fairing.scale.set(1.35, 0.62, 0.42); // aerodinamična kapica kotača
+  }
+  strut(new THREE.Vector3(2.4, 0.75, 0), new THREE.Vector3(2.45, 0.25, 0));
+  const nose = add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), tire), 2.45, 0.22, 0);
+  nose.rotation.x = Math.PI / 2;
+
+  // podloške pod kotačima (kad je parkiran)
+  if (opts.chocks !== false) {
+    for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.24), mat(0xe8b93a)), 0.88, 0.07, s * 1.2, false);
+  }
+
+  const spin = opts.spin || 0;
   g.userData.prop = prop;
-  g.userData.update = (dt, t) => {
-    prop.rotation.x += dt * 2;
+  g.userData.update = (dt) => {
+    if (spin) prop.rotation.x += dt * spin;
   };
   return g;
 }
