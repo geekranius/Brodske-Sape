@@ -9,7 +9,7 @@
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/signal/*", "/potvrda", "/odjava"]
+    "run_worker_first": ["/api/*", "/signal/*", "/potvrda", "/odjava", "/nova-lozinka", "/makni-mail", "/bez-tjednog", "/zajednica-potvrda", "/zajednica-odjava"]
   },
   "routes": [{ "pattern": "brodske-sape.paw-to-paw.com", "custom_domain": true }],
   "durable_objects": {

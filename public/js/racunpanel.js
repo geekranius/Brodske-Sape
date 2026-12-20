@@ -1,0 +1,544 @@
+// Lobby: prijava, novi račun i postavke računa (prijenos starog napretka, lozinka, odjava, brisanje).
+import { DOGS, DOG_BY_ID } from './content.js';
+import { progressSummary } from './hostcore.js';
+import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
+import { Drive } from './drive.js';
+
+const DRIVE_KEY = 'bs_racun_drive';
+// aplikacija Šapa po šapa (Paw to Paw): briga o psu, šetnje, trening; povezuje se s igrom kodom
+export const PAW_URL = 'https://paw-to-paw.com';
+const DRIVE_GAP = 5 * 60 * 1000;
+function driveState() {
+  try {
+    return JSON.parse(localStorage.getItem(DRIVE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+function setDriveState(s) {
+  try {
+    localStorage.setItem(DRIVE_KEY, JSON.stringify(s));
+  } catch {}
+}
+
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function datum(ts) {
+  if (!ts) return '';
+  return new Date(ts).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function opisNapretka(dogId, row) {
+  const s = progressSummary(dogId, row);
+  if (!s.started) return 'bez napretka';
+  return `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova, ${s.bones} 🦴`;
+}
+
+export class RacunPanel {
+  constructor({ racun, ui, onChange, googleClientId }) {
+    this.racun = racun;
+    this.drive = new Drive(googleClientId);
+    this.driveLast = 0;
+    // kopija na Google Drive nakon spremanja na račun (samo dok je Google prijava aktivna, bez skočnih prozora)
+    racun.onSaved = () => this.autoDrive();
+    racun.onGameEnd = () => this.autoDrive(true);
+    this.ui = ui;
+    this.onChange = onChange || (() => {});
+    this.mode = 'prijava';
+    this.busy = false;
+    this.psi = {}; // dogId → sažetak s računa
+  }
+
+  init() {
+    $('racunTabPrijava').onclick = () => this.setMode('prijava');
+    $('racunTabNovi').onclick = () => this.setMode('novi');
+    $('racunForm').onsubmit = (e) => {
+      e.preventDefault();
+      this.submit();
+    };
+    $('racunPostavke').onclick = () => this.openModal();
+    $('racunZaboravljena').onclick = () => this.forgot();
+    $('racunZajednica').onchange = (e) => $('racunOdraslaWrap').classList.toggle('hidden', !e.target.checked);
+    this.racun.onChange(() => this.render());
+    this.render();
+    if (this.racun.signedIn) this.refresh();
+  }
+
+  msg(text, bad = false) {
+    const el = $('racunMsg');
+    el.textContent = text || '';
+    el.classList.toggle('bad', !!bad);
+  }
+
+  setMode(m) {
+    this.mode = m;
+    $('racunTabPrijava').classList.toggle('sel', m === 'prijava');
+    $('racunTabNovi').classList.toggle('sel', m === 'novi');
+    $('racunLozinka2').classList.toggle('hidden', m !== 'novi');
+    $('racunEmail').classList.toggle('hidden', m !== 'novi');
+    $('racunTjednoWrap').classList.toggle('hidden', m !== 'novi');
+    $('racunZajednicaWrap').classList.toggle('hidden', m !== 'novi');
+    $('racunOdraslaWrap').classList.toggle('hidden', m !== 'novi' || !$('racunZajednica').checked);
+    $('racunZaboravljena').classList.toggle('hidden', m === 'novi');
+    $('racunNapomena').classList.toggle('hidden', m !== 'novi');
+    $('racunLozinka').autocomplete = m === 'novi' ? 'new-password' : 'current-password';
+    $('racunGo').textContent = m === 'novi' ? 'Napravi račun' : 'Prijavi se';
+    this.msg('');
+  }
+
+  render() {
+    const on = this.racun.signedIn;
+    $('racunOut').classList.toggle('hidden', on);
+    $('racunIn').classList.toggle('hidden', !on);
+    $('racunImeTxt').textContent = this.racun.ime;
+    this.ui.el.playerName.value = on ? this.racun.ime : '';
+    if (!on) this.psi = {};
+    this.ui.dogProgress = this.psi;
+    this.onChange();
+  }
+
+  async refresh() {
+    if (!this.racun.signedIn) return;
+    try {
+      const r = await this.racun.me();
+      this.psi = r.psi || {};
+      this.email = r.racun?.email || '';
+      this.tjedno = !!r.racun?.tjedno;
+      this.zajednica = r.racun?.zajednica || 0;
+      this.odrasla = r.racun?.odrasla;
+      this.render();
+      if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
+    } catch (err) {
+      if (this.racun.signedIn) this.msg(err.message, true);
+    }
+  }
+
+  async submit() {
+    if (this.busy) return;
+    const ime = $('racunIme').value.trim();
+    const loz = $('racunLozinka').value;
+    if (!ime || !loz) return this.msg('Upiši korisničko ime i lozinku.', true);
+    if (this.mode === 'novi' && loz !== $('racunLozinka2').value) return this.msg('Lozinke se ne podudaraju.', true);
+    const email = $('racunEmail').value.trim();
+    if (this.mode === 'novi' && !/^\S+@\S+\.\S+$/.test(email)) return this.msg('Upiši mail (svoj ili od roditelja). Trebat će ako zaboraviš lozinku.', true);
+    this.busy = true;
+    $('racunGo').disabled = true;
+    this.msg(this.mode === 'novi' ? 'Stvaram račun…' : 'Prijavljujem…');
+    try {
+      const zajednica = $('racunZajednica').checked;
+      if (this.mode === 'novi') await this.racun.register(ime, loz, email, { tjedno: $('racunTjedno').checked, zajednica, odrasla: $('racunOdrasla').checked });
+      else await this.racun.login(ime, loz);
+      $('racunLozinka').value = '';
+      $('racunLozinka2').value = '';
+      $('racunEmail').value = '';
+      const novi = this.mode === 'novi';
+      this.setMode('prijava');
+      this.msg(novi ? `Račun ${this.racun.ime} je spreman. Odaberi psa i uđi u igru.` : '');
+      await this.refresh();
+      if (novi) this.showWelcome(zajednica, email);
+    } catch (err) {
+      this.msg(err.message, true);
+    } finally {
+      this.busy = false;
+      $('racunGo').disabled = false;
+    }
+  }
+
+  async forgot() {
+    const upis = window.prompt('Upiši korisničko ime ili mail računa. Poslat ćemo ti link za novu lozinku.', $('racunIme').value.trim());
+    if (!upis || !upis.trim()) return;
+    try {
+      const r = await this.racun.forgotPassword(upis.trim());
+      this.msg(r.poruka || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
+    } catch (err) {
+      this.msg(err.message, true);
+    }
+  }
+
+  // ------------------------------------------------------------ dobrodošlica i Šapa po šapa
+  showWelcome(zajednica, email) {
+    $('dobrodosliBody').innerHTML = `
+      <p>Račun <b>${esc(this.racun.ime)}</b> je spreman. Napredak svakog psa sprema se na njega, na kojem god serveru igraš.</p>
+      <p class="tiny">✉️ Na <b>${esc(email)}</b> smo poslali ${zajednica ? '<b>mail za potvrdu Zajednice</b> (klikni „Potvrđujem”; ako je igrač mlađi od 16, potvrđuje roditelj)' : 'poruku dobrodošlice'}. Pogledaj i neželjenu poštu.</p>
+      ${this.pawHtml('dob')}
+      <div class="playRow"><button id="dobIgraj" class="miniBtn main" type="button">🐾 Odaberi psa i igraj</button></div>`;
+    this.bindPaw('dob');
+    $('dobIgraj').onclick = () => $('dobrodosliModal').classList.add('hidden');
+    $('dobrodosliModal').classList.remove('hidden');
+  }
+
+  pawHtml(k) {
+    const opts = DOGS.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+    return `<div class="pawPromo">
+      <h3>🐶 Imaš psa? Poveži igru sa Šapa po šapa</h3>
+      <p class="tiny" style="color:inherit">Šapa po šapa je besplatna aplikacija za brigu o psu: šetnje, trening nagrađivanjem, zdravlje i podsjetnici (cijepljenja, tablete, kontrole). Kad je povežeš s igrom:</p>
+      <ul>
+        <li>svaka <b>stvarna šetnja</b> s tvojim psom donosi <b>kosti i XP</b> u igri,</li>
+        <li><b>trening</b> i postignuća u aplikaciji otključavaju nagrade za psa u igri,</li>
+        <li>aplikacija prikazuje napredak tvog psa iz igre. Više šetnje, jači pas u oba svijeta!</li>
+      </ul>
+      <ol>
+        <li><a href="${PAW_URL}" target="_blank" rel="noopener">Otvori Šapa po šapa</a> i instaliraj je (na mobitelu: izbornik preglednika → „Dodaj na početni zaslon”).</li>
+        <li>U aplikaciji napravi račun i dodaj svog psa.</li>
+        <li>Odaberi psa iz igre i klikni „Pokaži kod”, pa u aplikaciji otvori <b>Brodske šape → Poveži</b> i upiši kod.</li>
+      </ol>
+      <div class="playRow"><select id="${k}PawPas">${opts}</select><button id="${k}PawKod" class="miniBtn" type="button">Pokaži kod</button></div>
+      <div id="${k}PawOut"></div>
+    </div>`;
+  }
+
+  bindPaw(k) {
+    const sel = $(k + 'PawPas');
+    try {
+      const last = localStorage.getItem('bs_dog');
+      if (last && DOG_BY_ID[last]) sel.value = last;
+    } catch {}
+    $(k + 'PawKod').onclick = async () => {
+      const out = $(k + 'PawOut');
+      out.innerHTML = '<span class="tiny">Tražim kod…</span>';
+      try {
+        const r = await this.racun.linkCodeFor(sel.value);
+        const mins = Math.max(1, Math.round((r.expires - Date.now()) / 60000));
+        out.innerHTML = `<div class="pawCode">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
+          <p class="tiny" style="color:inherit">U aplikaciji: <b>Brodske šape → Poveži</b>. Adresa igre: <b>${esc(this.racun.base)}</b>. Kod vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>`;
+      } catch (err) {
+        out.innerHTML = `<span class="badText">${esc(err.message)}</span>`;
+      }
+    };
+  }
+
+  zajednicaHtml() {
+    const z = this.zajednica || 0;
+    const stanje =
+      z === 2
+        ? '<span class="okText">✓ Član/ica si Zajednice Brodskih šapa.</span>'
+        : z === 1
+          ? '⏳ Čeka potvrdu: otvori mail i klikni „Potvrđujem” (za mlađe od 16 potvrđuje roditelj).'
+          : 'Novosti iz igre, nagrade, bonovi i obavijesti o azilima i psima za udomljavanje. Šaljemo na mail računa, uz tvoj pristanak.';
+    return `<div class="racunSekcija">
+      <h3>📬 Zajednica Brodskih šapa</h3>
+      <p class="tiny" style="color:inherit">${stanje}</p>
+      ${
+        z === 0
+          ? `<label class="racunCheck sub"><input id="racunZajOdrasla" type="checkbox" /> Imam 16 ili više godina (inače pristanak daje roditelj)</label>
+             <button id="racunZajGo" class="miniBtn" type="button" ${this.email ? '' : 'disabled title="Prvo dodaj mail"'}>📬 Pridruži se</button>`
+          : `<div class="playRow">${z === 1 ? '<button id="racunZajPonovi" class="miniBtn" type="button">Pošalji mail ponovno</button>' : ''}<button id="racunZajIzlaz" class="miniBtn" type="button">Izađi iz Zajednice</button></div>`
+      }
+    </div>`;
+  }
+
+  async setCommunity(da, odrasla) {
+    try {
+      const r = await this.racun.setCommunity(da, odrasla);
+      this.zajednica = r.zajednica;
+      if (da) this.odrasla = odrasla;
+      this.renderModal();
+      this.modalMsg(da ? '✓ Poslali smo mail za potvrdu. Pogledaj i neželjenu poštu.' : 'Izašao/la si iz Zajednice. Račun i napredak ostaju.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  // ------------------------------------------------------------ postavke računa
+  modalMsg(text, bad = false) {
+    const el = $('racunModalMsg');
+    el.textContent = text || '';
+    el.classList.toggle('bad', !!bad);
+  }
+
+  async openModal() {
+    $('racunModal').classList.remove('hidden');
+    this.modalMsg('');
+    this.renderModal();
+    await this.refresh();
+    this.renderModal();
+  }
+
+  renderModal() {
+    const psi = DOGS.map((d) => {
+      const s = this.psi[d.id];
+      return `<div>${d.emoji || '🐕'} <b>${esc(d.name)}</b>: ${s?.started ? `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova` : '<span class="tiny">još nije igrano</span>'}</div>`;
+    }).join('');
+    $('racunBody').innerHTML = `
+      <p>Prijavljen/a si kao <b>${esc(this.racun.ime)}</b>. Napredak svakog psa čuva se na računu, pa ga imaš na kojem god serveru igraš.</p>
+      <div class="racunDogs">${psi}</div>
+      <div class="racunSekcija">
+        <h3>📦 Prenesi stari napredak</h3>
+        <p class="tiny">Napredak iz vremena prije računa (svijet u ovom pregledniku, izvezeni svijet ili <code>progress.json</code> s Node servera).</p>
+        <div class="playRow">
+          <button id="racunUvozSvijet" class="miniBtn" type="button">🌍 Iz svijeta u ovom pregledniku</button>
+          <button id="racunUvozDatoteka" class="miniBtn" type="button">📂 Iz datoteke</button>
+          <input id="racunUvozFile" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <div id="racunUvozLista" class="racunDogs"></div>
+      </div>
+      <div class="racunSekcija">
+        <h3>✉️ Mail za novu lozinku</h3>
+        <p class="tiny">${this.email ? `Sada: <b>${esc(this.email)}</b>` : '<span class="badText">Račun nema mail. Bez njega ne možeš sam/a dobiti novu lozinku ako je zaboraviš.</span>'}</p>
+        <div class="formRow"><input id="racunNoviEmail" type="email" placeholder="mail (tvoj ili od roditelja)" autocomplete="email" /></div>
+        <div class="formRow"><input id="racunEmailLozinka" type="password" placeholder="tvoja lozinka (za potvrdu)" autocomplete="current-password" /></div>
+        <button id="racunEmailGo" class="miniBtn" type="button">${this.email ? 'Promijeni mail' : 'Dodaj mail'}</button>
+      </div>
+      ${this.email ? `<label class="racunCheck"><input id="racunTjednoSet" type="checkbox" ${this.tjedno ? 'checked' : ''} /> Šalji tjedni pregled napretka na mail</label>` : ''}
+      ${this.zajednicaHtml()}
+      <div class="racunSekcija">${this.pawHtml('mod')}</div>
+      ${
+        this.drive.available
+          ? `<div class="racunSekcija">
+        <h3>☁️ Kopija na Google Drive</h3>
+        <p class="tiny">Napredak svih pasa s računa sprema se i na tvoj Google Drive (igra vidi samo svoje datoteke). ${this.driveInfo()}</p>
+        <label class="racunCheck"><input id="racunDriveAuto" type="checkbox" ${this.driveOn() ? 'checked' : ''} /> Spremaj automatski dok igram (svakih 5 min i na kraju igre)</label>
+        <div class="playRow">
+          <button id="racunDriveSave" class="miniBtn" type="button">☁️ Spremi kopiju sada</button>
+          <button id="racunDriveLoad" class="miniBtn" type="button">📥 Vrati s Drivea</button>
+          <button id="racunFileSave" class="miniBtn" type="button">💾 Preuzmi kopiju</button>
+        </div>
+      </div>`
+          : ''
+      }
+      <div class="racunSekcija">
+        <h3>🔑 Promijeni lozinku</h3>
+        <div class="formRow"><input id="racunStara" type="password" placeholder="stara lozinka" autocomplete="current-password" /></div>
+        <div class="formRow"><input id="racunNova" type="password" placeholder="nova lozinka (barem 6 znakova)" autocomplete="new-password" /></div>
+        <button id="racunLozinkaGo" class="miniBtn" type="button">Spremi novu lozinku</button>
+      </div>
+      <div class="racunSekcija playRow">
+        <button id="racunOdjava" class="miniBtn" type="button">🚪 Odjavi se</button>
+        <button id="racunOdjavaSve" class="miniBtn" type="button">Odjavi sve uređaje</button>
+        <button id="racunBrisi" class="miniBtn" type="button">🗑️ Obriši račun</button>
+      </div>`;
+    $('racunUvozSvijet').onclick = () => this.listLocalWorlds();
+    $('racunUvozDatoteka').onclick = () => $('racunUvozFile').click();
+    $('racunUvozFile').onchange = (e) => this.importFile(e.target.files?.[0]);
+    $('racunLozinkaGo').onclick = () => this.changePassword();
+    $('racunEmailGo').onclick = () => this.changeEmail();
+    this.bindPaw('mod');
+    if ($('racunZajGo')) $('racunZajGo').onclick = () => this.setCommunity(true, $('racunZajOdrasla').checked);
+    if ($('racunZajPonovi')) $('racunZajPonovi').onclick = () => this.setCommunity(true, !!this.odrasla);
+    if ($('racunZajIzlaz')) $('racunZajIzlaz').onclick = () => this.setCommunity(false);
+    if ($('racunTjednoSet')) $('racunTjednoSet').onchange = (e) => this.setWeekly(e.target.checked);
+    if ($('racunDriveSave')) {
+      $('racunDriveSave').onclick = () => this.driveSave(true);
+      $('racunDriveLoad').onclick = () => this.driveLoad();
+      $('racunDriveAuto').onchange = (e) => this.driveAuto(e.target.checked);
+    }
+    $('racunFileSave') && ($('racunFileSave').onclick = () => this.fileSave());
+    $('racunOdjava').onclick = () => this.logout(false);
+    $('racunOdjavaSve').onclick = () => this.logout(true);
+    $('racunBrisi').onclick = () => this.deleteAccount();
+  }
+
+  // izvori: [{ label, progress, world? }]
+  showImportChoices(sources) {
+    const list = $('racunUvozLista');
+    const rows = [];
+    for (const src of sources) {
+      for (const [dogId, row] of Object.entries(src.progress || {})) {
+        if (!DOG_BY_ID[dogId] || !row?.data) continue;
+        rows.push({ src, dogId, row });
+      }
+    }
+    if (!rows.length) {
+      list.innerHTML = '<span class="tiny">Tu nema spremljenog napretka pasa.</span>';
+      return;
+    }
+    list.innerHTML = rows
+      .map(
+        (r, i) =>
+          `<button class="miniBtn" type="button" data-i="${i}">${esc(DOG_BY_ID[r.dogId].name)} · igrač ${esc(r.row.name || '?')} · ${esc(opisNapretka(r.dogId, r.row))}${r.row.preuzeo ? ` · <span class="badText">već prenio/la ${esc(r.row.preuzeoIme || 'netko')}</span>` : ''}<br><span class="tiny">${esc(r.src.label)} · ${datum(r.row.updated)}</span></button>`
+      )
+      .join('');
+    list.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => this.importRow(rows[Number(b.dataset.i)])));
+  }
+
+  async listLocalWorlds() {
+    try {
+      const worlds = await listWorlds();
+      if (!worlds.length) return this.modalMsg('U ovom pregledniku nema spremljenih svjetova.');
+      this.showImportChoices(worlds.map((w) => ({ label: `svijet „${w.name}”`, progress: w.progress, world: w })));
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async importFile(file) {
+    if (!file) return;
+    try {
+      const parsed = parseWorldFile(await file.text());
+      this.showImportChoices([{ label: `datoteka ${file.name}`, progress: parsed.progress }]);
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    } finally {
+      $('racunUvozFile').value = '';
+    }
+  }
+
+  async importRow({ src, dogId, row }) {
+    const dog = DOG_BY_ID[dogId].name;
+    const cur = this.psi[dogId];
+    const q = cur?.started
+      ? `Na računu već imaš napredak psa ${dog} (razina ${cur.level}, ${cur.questsDone} questova). Zamijeniti ga starim napretkom (${opisNapretka(dogId, row)})?`
+      : `Prenijeti napredak psa ${dog} (${opisNapretka(dogId, row)}) na račun ${this.racun.ime}?`;
+    if (!window.confirm(q)) return;
+    try {
+      await this.racun.importDog(dogId, row.data);
+      if (src.world) {
+        // u svijetu zapamti da je ovaj napredak prenesen (ne nudi se drugima)
+        row.preuzeo = this.racun.state.id;
+        row.preuzeoIme = this.racun.ime;
+        await putWorld(src.world).catch(() => {});
+      }
+      this.modalMsg(`✓ Napredak psa ${dog} je na tvom računu.`);
+      await this.refresh();
+      this.renderModal();
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async setWeekly(da) {
+    try {
+      await this.racun.setWeekly(da);
+      this.tjedno = da;
+      this.modalMsg(da ? '✓ Tjedni pregled je uključen.' : '✓ Tjedni pregled je isključen.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  // ------------------------------------------------------------ Google Drive
+  driveOn() {
+    const d = driveState();
+    return d.racun === this.racun.state?.id && !!d.auto;
+  }
+  driveInfo() {
+    const d = driveState();
+    if (d.racun !== this.racun.state?.id || !d.synced) return '';
+    return `Zadnja kopija: ${datum(d.synced)}.`;
+  }
+  async backupJson() {
+    const r = await this.racun.exportAll();
+    // isti oblik kao izvoz svijeta, pa se može i uvesti kao svijet
+    return JSON.stringify({ format: 'brodske-sape-svijet', v: 1, name: `Račun ${r.ime}`, racun: r.ime, progress: r.psi, exported: Date.now() }, null, 1);
+  }
+  async driveSave(fromClick = false) {
+    try {
+      if (fromClick) await this.drive.signIn();
+      if (!this.drive.signedIn) return false;
+      const d = driveState();
+      const same = d.racun === this.racun.state?.id;
+      const id = await this.drive.upload(`Račun ${this.racun.ime}`, await this.backupJson(), same ? d.fileId : null);
+      setDriveState({ ...(same ? d : {}), racun: this.racun.state.id, fileId: id, synced: Date.now(), auto: same ? d.auto : false });
+      this.driveLast = Date.now();
+      if (fromClick) {
+        this.modalMsg('✓ Kopija napretka je na tvom Google Driveu.');
+        this.renderModal();
+      }
+      return true;
+    } catch (err) {
+      if (fromClick) this.modalMsg(err.message, true);
+      return false;
+    }
+  }
+  async driveAuto(on) {
+    if (on) {
+      const ok = await this.driveSave(true);
+      if (!ok) return this.renderModal();
+    }
+    setDriveState({ ...driveState(), racun: this.racun.state.id, auto: on });
+    this.modalMsg(on ? '✓ Napredak će se spremati i na Drive dok igraš.' : 'Automatsko spremanje na Drive je isključeno.');
+  }
+  async autoDrive(force = false) {
+    if (!this.racun.signedIn || !this.driveOn()) return;
+    if (!force && Date.now() - this.driveLast < DRIVE_GAP) return;
+    if (!this.drive.signedIn) {
+      // Google prijava traje sat vremena; nova traži klik
+      if (force) this.msg('☁️ Kopija na Google Drive čeka prijavu: ⚙️ Račun → Spremi kopiju sada.');
+      return;
+    }
+    this.driveLast = Date.now();
+    await this.driveSave(false);
+  }
+  async driveLoad() {
+    try {
+      await this.drive.signIn();
+      const files = (await this.drive.list()).filter((f) => /Račun|Racun|svijet|Brodske/i.test(f.name));
+      const list = $('racunUvozLista');
+      if (!files.length) return this.modalMsg('Na Driveu nema spremljenih kopija.');
+      list.innerHTML = files.map((f, i) => `<button class="miniBtn" type="button" data-f="${i}">📄 ${esc(f.name)}<br><span class="tiny">${datum(Date.parse(f.modifiedTime))}</span></button>`).join('');
+      list.querySelectorAll('[data-f]').forEach(
+        (b) =>
+          (b.onclick = async () => {
+            try {
+              const f = files[Number(b.dataset.f)];
+              const parsed = parseWorldFile(await this.drive.download(f.id));
+              this.showImportChoices([{ label: `Drive: ${f.name}`, progress: parsed.progress }]);
+            } catch (err) {
+              this.modalMsg(err.message, true);
+            }
+          })
+      );
+      this.modalMsg('Odaberi kopiju, pa psa kojeg želiš vratiti na račun.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+  async fileSave() {
+    try {
+      const blob = new Blob([await this.backupJson()], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Brodske sape - Racun ${this.racun.ime}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async changeEmail() {
+    try {
+      const r = await this.racun.setEmail($('racunNoviEmail').value.trim(), $('racunEmailLozinka').value);
+      this.email = r.email;
+      this.renderModal();
+      this.modalMsg('✓ Mail je spremljen. Poslali smo poruku na tu adresu.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async changePassword() {
+    try {
+      await this.racun.changePassword($('racunStara').value, $('racunNova').value);
+      this.modalMsg('✓ Lozinka je promijenjena. Drugi uređaji su odjavljeni.');
+      $('racunStara').value = '';
+      $('racunNova').value = '';
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+
+  async logout(svugdje) {
+    await this.racun.logout(svugdje);
+    $('racunModal').classList.add('hidden');
+    this.msg(svugdje ? 'Odjavljen/a si sa svih uređaja.' : 'Odjavljen/a si.');
+  }
+
+  async deleteAccount() {
+    const loz = window.prompt(`Brisanje računa ${this.racun.ime} briše i napredak svih pasa na njemu. To se ne može vratiti.\n\nZa potvrdu upiši svoju lozinku:`);
+    if (!loz) return;
+    try {
+      await this.racun.deleteAccount(loz);
+      $('racunModal').classList.add('hidden');
+      this.msg('Račun je obrisan.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
+    }
+  }
+}

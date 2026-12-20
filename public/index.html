@@ -104,7 +104,7 @@
 
       <div class="howTo">
         <div class="howTitle">Kako se igra</div>
-        <div class="howRow"><b>1.</b> Upiši ime i odaberi psa — svaki pas može imati samo jednog igrača.</div>
+        <div class="howRow"><b>1.</b> Prijavi se svojim računom i odaberi psa. Isti pas može igrati više igrača, svatko sa svojim napretkom.</div>
         <div class="howRow"><b>2.</b> Novi igrači kreću s Trga pobjede; povratnici nastavljaju točno gdje su stali.</div>
         <div class="howRow"><b>3.</b> Priđi liku, pritisni <b>E</b>, prihvati quest i istraži grad.</div>
         <div class="howRow"><b>4.</b> Pokreni svoj server i pošalji prijateljima kod sobe (ili link iz lokalne mreže) — igrate zajedno.</div>
@@ -115,9 +115,36 @@
       <div class="cardHead">
         <div>
           <h2>Tko si ti?</h2>
-          <p class="muted">Odaberi svog psa. Izbor je zaključan dok si u igri.</p>
+          <p class="muted">Prijavi se svojim računom i odaberi psa. Napredak se sprema na tvoj račun, na kojem god serveru igraš.</p>
         </div>
         <div id="serverBadge" class="serverBadge">povezivanje…</div>
+      </div>
+
+      <!-- korisnički račun igrača -->
+      <div id="racunBox" class="racunBox">
+        <div id="racunOut">
+          <div class="playTabs">
+            <button id="racunTabPrijava" class="playTab sel" type="button">👤 Prijava</button>
+            <button id="racunTabNovi" class="playTab" type="button">✨ Novi račun</button>
+          </div>
+          <form id="racunForm" class="racunForm" autocomplete="on">
+            <input id="racunIme" name="username" maxlength="16" placeholder="korisničko ime" autocomplete="username" autocapitalize="off" spellcheck="false" />
+            <input id="racunLozinka" name="password" type="password" maxlength="128" placeholder="lozinka" autocomplete="current-password" />
+            <input id="racunLozinka2" type="password" maxlength="128" placeholder="ponovi lozinku" autocomplete="new-password" class="hidden" />
+            <input id="racunEmail" type="email" maxlength="254" placeholder="mail (tvoj ili od roditelja)" autocomplete="email" class="hidden" />
+            <label id="racunTjednoWrap" class="racunCheck hidden"><input id="racunTjedno" type="checkbox" checked /> Šalji mi tjedni pregled napretka na mail</label>
+            <label id="racunZajednicaWrap" class="racunCheck hidden"><input id="racunZajednica" type="checkbox" /> 📬 Pridruži me Zajednici Brodskih šapa: novosti, nagrade i bonovi</label>
+            <label id="racunOdraslaWrap" class="racunCheck sub hidden"><input id="racunOdrasla" type="checkbox" /> Imam 16 ili više godina (inače pristanak daje roditelj, na upisani mail)</label>
+            <button id="racunGo" class="miniBtn main" type="submit">Prijavi se</button>
+          </form>
+          <div id="racunNapomena" class="tiny hidden">Ime se vidi iznad tvog psa, zato ne upisuj prezime. Mail služi za novu lozinku ako je zaboraviš i za tjedni pregled napretka (možeš ga isključiti).</div>
+          <button id="racunZaboravljena" class="linkBtn" type="button">Zaboravio/la sam lozinku</button>
+        </div>
+        <div id="racunIn" class="racunIn hidden">
+          <span>👤 <b id="racunImeTxt"></b></span>
+          <button id="racunPostavke" class="miniBtn" type="button">⚙️ Račun</button>
+        </div>
+        <div id="racunMsg" class="tiny"></div>
       </div>
 
       <!-- server u pregledniku / spajanje kodom sobe (kad igra nije pokrenuta preko Node servera) -->
@@ -160,8 +187,11 @@
         <div id="playMsg" class="tiny"></div>
       </div>
 
-      <label class="nameLabel" for="playerName">Tvoje ime</label>
-      <input id="playerName" maxlength="16" placeholder="npr. Ivan" autocomplete="off" />
+      <!-- ime igrača = ime računa (ostavljeno zbog starog koda i načina bez računa) -->
+      <div id="nameWrap" class="hidden">
+        <label class="nameLabel" for="playerName">Tvoje ime</label>
+        <input id="playerName" maxlength="16" placeholder="npr. Ivan" autocomplete="off" />
+      </div>
       <div id="passwordWrap" class="hidden">
         <label class="nameLabel" for="serverPassword">Lozinka servera</label>
         <input id="serverPassword" type="password" maxlength="64" placeholder="pitaj onoga tko hosta igru" autocomplete="off" />
@@ -175,7 +205,7 @@
 
       <div class="lobbyFoot">
         <div id="lanInfo">Server traži mrežu…</div>
-        <div class="tiny">Igra se sprema po psu — kad se vratiš, nastavljaš gdje si stao.</div>
+        <div class="tiny">Svaki pas ima svoj napredak na tvom računu. Kad se vratiš, nastavljaš gdje si stao/la.</div>
         <button id="zajednicaOpen" class="linkBtn hidden" type="button">📬 Zajednica Brodskih šapa: novosti, nagrade i bonovi</button>
       </div>
     </div>
@@ -206,6 +236,21 @@
     <p class="muted">Svijet se može spremati na <b>tvoj</b> Google Drive. Tako ga možeš pokrenuti na bilo kojem računalu. Igra vidi samo datoteke koje je sama napravila.</p>
     <div id="driveBody"></div>
     <div id="driveMsg" class="tiny"></div>
+  </div>
+</div>
+
+<div id="dobrodosliModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>🎉 Dobrodošli u Brodske šape!</h2><button class="closeBtn" data-close="dobrodosliModal">✕</button></div>
+    <div id="dobrodosliBody"></div>
+  </div>
+</div>
+
+<div id="racunModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>👤 Moj račun</h2><button class="closeBtn" data-close="racunModal">✕</button></div>
+    <div id="racunBody"></div>
+    <div id="racunModalMsg" class="tiny"></div>
   </div>
 </div>
 

@@ -121,6 +121,22 @@ npx wrangler secret put TURN_KEY_ID
 npx wrangler secret put TURN_KEY_API_TOKEN
 ```
 
+## 8. Korisnički računi igrača (v1.7)
+
+Svaki igrač ima račun (korisničko ime + lozinka, bez maila). Napredak svakog psa sprema se na račun u D1, pa igrač ima svoj napredak na kojem god serveru igra: u svojoj kartici, kod prijatelja preko koda sobe ili na Node serveru. Isti pas može igrati više igrača, svatko sa svojim napretkom.
+
+- Tablice `racuni`, `racun_sesije`, `racun_psi` su u `schema.sql` (`npm run baza` ih doda, postojeće tablice ostaju).
+- Treba tajna `TAJNA` (njome se potpisuju ulaznice i „papri” lozinke). Ako se `TAJNA` promijeni, sve lozinke prestaju vrijediti.
+- Server igre od igrača dobije samo potpisanu ulaznicu (vrijedi 10 min) i provjeri je na `/api/racun/provjeri`. Ime iznad psa je ime računa, pa nitko ne može ući pod tuđim imenom.
+- Stari napredak (prije računa): igrač ga prenese u „⚙️ Račun → Prenesi stari napredak” (svijet u pregledniku, izvezeni svijet ili `progress.json`). Na serveru ga dobije automatski i onaj čije se ime računa podudara sa starim imenom igrača.
+- Zaboravljena lozinka (računi nemaju mail):
+
+```powershell
+curl -X POST https://brodske-sape.paw-to-paw.com/api/admin/racun/lozinka -H "authorization: Bearer ADMIN_KLJUC" -H "content-type: application/json" -d "{\"ime\":\"Ana\",\"nova\":\"nova-lozinka\"}"
+```
+
+Node server (`server.mjs`) provjerava prijave preko `RACUN_URL` (zadano javna adresa igre). Za LAN bez interneta pokreni ga s `RACUNI=0` (stari način: upiše se ime, napredak je na serveru).
+
 ## Lokalno testiranje
 
 ```powershell

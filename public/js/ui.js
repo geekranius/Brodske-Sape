@@ -143,32 +143,39 @@ export class UI {
   }
 
   // ------------------------------------------------------------ lobby
+  // taken = [{ dogId, name }] tko je trenutno u igri. S računima isti pas može igrati više igrača
+  // (svaki ima svoj napredak), pa je to samo informacija. dogProgress = sažeci s računa.
   renderDogs(taken) {
-    this.taken = new Map(taken.map((t) => [t.dogId, t.name]));
+    this.taken = new Map();
+    for (const t of taken) this.taken.set(t.dogId, [...(this.taken.get(t.dogId) || []), t.name]);
+    const shared = !!this.accountMode;
     this.el.dogGrid.innerHTML = '';
     for (const dog of DOGS) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'dogCard';
       card.dataset.dog = dog.id;
-      const takenBy = this.taken.get(dog.id);
-      if (takenBy) card.classList.add('taken');
+      const names = this.taken.get(dog.id) || [];
+      const takenBy = names.map(escapeHtml).join(', ');
+      if (names.length && !shared) card.classList.add('taken');
       if (this.selectedDog === dog.id) card.classList.add('sel');
+      const prog = shared ? this.dogProgress?.[dog.id] : null;
       card.innerHTML = `
         <div class="dogAvatar${this.portraits?.[dog.id] ? ' portrait' : ''}" style="background:linear-gradient(150deg, ${dog.accent}55, #2a2118)">${this.portraits?.[dog.id] ? `<img src="${this.portraits[dog.id]}" alt="${dog.name}">` : dog.emoji}</div>
         <div class="dogName">${dog.name} <small>${dog.sex} · ${dog.age}</small></div>
         <div class="dogBreed">${dog.breed}</div>
         <div class="dogPerk">${dog.perk}</div>
-        ${takenBy ? `<div class="takenTag">${takenBy}</div>` : ''}
+        ${prog?.started ? `<div class="dogProg">Tvoj napredak: razina ${prog.level} · ${prog.questsDone}/${prog.questsTotal} questova</div>` : ''}
+        ${names.length ? (shared ? `<div class="dogPlaying">u igri: ${takenBy}</div>` : `<div class="takenTag">${takenBy}</div>`) : ''}
       `;
       card.addEventListener('click', () => {
-        if (this.taken.has(dog.id)) {
-          this.showError(`${takenBy} već igra s psom ${dog.name}.`);
+        if (!shared && this.taken.has(dog.id)) {
+          this.showError(`${names.join(', ')} već igra s psom ${dog.name}.`);
           return;
         }
         this.selectedDog = dog.id;
         this.showError('');
-        this.renderDogs([...this.taken.entries()].map(([dogId, name]) => ({ dogId, name })));
+        this.renderDogs(taken);
         this.refreshJoinState();
         this.hooks.onDogSelect?.(dog.id);
       });
@@ -179,7 +186,7 @@ export class UI {
 
   refreshJoinState() {
     const name = this.el.playerName.value.trim();
-    const ok = name.length > 0 && this.selectedDog && !this.taken.has(this.selectedDog);
+    const ok = name.length > 0 && this.selectedDog && (this.accountMode || !this.taken.has(this.selectedDog));
     this.el.joinBtn.disabled = !ok;
   }
 

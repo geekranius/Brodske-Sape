@@ -19,6 +19,8 @@ import { PlayPanel } from './lobbyhost.js';
 import { Zajednica } from './community.js';
 import { Platform } from './platform.js';
 import { Report } from './report.js';
+import { Racun } from './racun.js';
+import { RacunPanel } from './racunpanel.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -123,12 +125,26 @@ document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);
 
 const net = new Net();
+// korisnički račun igrača: postavlja se u boot() kad se zna adresa Workera
+let racun = null;
+let racunPanel = null;
+let accounts = false; // treba li za igru račun (server provjerava prijavu)
+let leaveReason = '';
+let joinSeq = 0;
 
 function takenList() {
   return (lobbyInfo.players || []).map((p) => ({ dogId: p.dogId, name: p.name }));
 }
 
 function refreshLobby() {
+  // server bez računa (Node s RACUNI=0) → staro upisivanje imena
+  const acc = accounts && lobbyInfo.racuni !== false;
+  ui.accountMode = acc;
+  // Zajednica je uz račun (⚙️ Račun); stari zaseban gumb samo bez računa
+  document.body.classList.toggle('racuni', acc);
+  document.getElementById('nameWrap').classList.toggle('hidden', acc);
+  document.getElementById('racunBox').classList.toggle('hidden', !acc);
+  if (acc && racun) ui.el.playerName.value = racun.ime;
   ui.renderDogs(takenList());
   const n = (lobbyInfo.players || []).length;
   ui.setServerState('ok', n === 0 ? 'server · nitko online' : `server · ${n} online`);
@@ -139,13 +155,25 @@ function refreshLobby() {
   } else ui.el.lanInfo.textContent = 'Pokreni svoj server ili upiši kod sobe koji ti je poslao prijatelj.';
 }
 
-function tryJoin() {
+function resetJoinBtn() {
+  joining = false;
+  ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+  ui.refreshJoinState();
+}
+
+async function tryJoin() {
   if (joining) return;
   if (!net.connected) {
     ui.showError(mode === 'node' ? 'Veza sa serverom nije aktivna. Osvježi stranicu ili pokreni start.bat.' : 'Prvo pokreni svoj server ili se spoji kodom sobe.');
     return;
   }
-  const name = ui.el.playerName.value.trim();
+  const acc = ui.accountMode;
+  if (acc && !racun?.signedIn) {
+    ui.showError('Prvo se prijavi ili napravi račun (gore).');
+    document.getElementById('racunIme')?.focus();
+    return;
+  }
+  const name = acc ? racun.ime : ui.el.playerName.value.trim();
   const dogId = ui.selectedDog;
   if (!name) {
     ui.showError('Upiši svoje ime.');
@@ -155,7 +183,7 @@ function tryJoin() {
     ui.showError('Odaberi psa.');
     return;
   }
-  if (takenList().some((t) => t.dogId === dogId)) {
+  if (!acc && takenList().some((t) => t.dogId === dogId)) {
     ui.showError('Taj pas je već zauzet. Odaberi drugog.');
     return;
   }
@@ -165,18 +193,36 @@ function tryJoin() {
   ui.showError('');
   audio.init();
   try {
-    localStorage.setItem('bs_name', name);
+    if (!acc) localStorage.setItem('bs_name', name);
     localStorage.setItem('bs_dog', dogId);
   } catch {
     /* privatni način rada */
   }
-  net.join(name, dogId, ui.el.serverPassword?.value || '');
+  if (!acc) {
+    net.join(name, dogId, ui.el.serverPassword?.value || '');
+    return;
+  }
+  // s računom: preuzmi napredak psa s računa i ulaznicu za ovaj server
+  const seq = ++joinSeq;
+  ui.el.joinBtn.textContent = 'Učitavam tvoj napredak…';
+  try {
+    const [start] = await Promise.all([racun.startGame(dogId, lobbyInfo.room || ''), racun.bridgeState(dogId)]);
+    if (seq !== joinSeq || !joining) return;
+    ui.el.joinBtn.textContent = 'Ulazim u Brod…';
+    net.join(start.ime || name, dogId, ui.el.serverPassword?.value || '', start.ulaznica);
+  } catch (err) {
+    if (seq !== joinSeq) return;
+    racun.game = null;
+    resetJoinBtn();
+    ui.showError(err.message || 'Ne mogu učitati napredak s računa.');
+    audio.error();
+  }
 }
 
 net.on('lobby', (m) => {
   lobbyInfo = m;
   ui.setPasswordNeeded(m.password);
-  if (joining) {
+  if (joining && !ui.accountMode) {
     // ako je odabrani pas u međuvremenu zauzet
     if (takenList().some((t) => t.dogId === ui.selectedDog)) {
       joining = false;
@@ -188,6 +234,10 @@ net.on('lobby', (m) => {
 });
 
 net.on('join_error', (m) => {
+  joinSeq++;
+  if (racun?.game) racun.endGame();
+  // prijava je istekla: pokaži obrazac za prijavu
+  if (m.racun) racunPanel?.refresh();
   joining = false;
   ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
   ui.showError(m.reason || 'Ne mogu ući u igru.');
@@ -195,10 +245,33 @@ net.on('join_error', (m) => {
   audio.error();
 });
 
+net.on('odjavljen', (m) => {
+  leaveReason = m.reason || '';
+});
+
+net.on('racun_drugdje', (m) => {
+  ui.toast({ icon: '⚠️', title: 'Napredak se ovdje više ne sprema', text: m.text || 'S ovim psom tvog računa igra se na drugom mjestu.', ms: 15000 });
+  ui.addChat({ sys: true, text: '⚠️ ' + (m.text || 'S ovim psom tvog računa igra se na drugom mjestu.') });
+});
+
 net.on('joined', (m) => {
   joining = false;
   ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
   if (game) game.dispose();
+  // s računom: napredak i Šapa po šapa dolaze s računa, ne sa servera
+  const viaRacun = !!(m.racuni && racun?.game && racun.game.dogId === m.you.dogId);
+  if (!viaRacun && racun?.game) racun.endGame();
+  let progress = viaRacun ? racun.game.data : m.progress;
+  if (viaRacun && m.stari?.data) {
+    // stari napredak ovog psa s ovog svijeta (prije računa): prenesi ga na račun
+    const dog = DOG_BY_ID[m.you.dogId]?.name || 'psa';
+    const ok = !progress || window.confirm(`Na ovom svijetu postoji stari napredak psa ${dog} (igrač ${m.stari.name}). Prenijeti ga na tvoj račun? Napredak tog psa koji sada imaš na računu bit će zamijenjen.`);
+    if (ok) {
+      progress = m.stari.data;
+      racun.game.data = progress;
+      net.send({ t: 'stari_preuzet' });
+    }
+  }
   game = new Game({
     scene,
     camera,
@@ -210,13 +283,18 @@ net.on('joined', (m) => {
     net,
     dogId: m.you.dogId,
     playerName: m.you.name,
-    progress: m.progress,
+    progress,
     spawnPoint: { x: m.you.x, y: m.you.y, z: m.you.z, ry: m.you.ry },
     selfId: m.you.id,
     players: m.players,
-    rewards: m.rewards || [],
-    linked: !!m.linked,
+    rewards: viaRacun ? racun.bridge.pending : m.rewards || [],
+    linked: viaRacun ? racun.bridge.linked : !!m.linked,
   });
+  if (viaRacun) {
+    // odmah spremi (npr. preneseni stari napredak) i pokreni vezu sa Šapa po šapa
+    if (progress) racun.save(game.progress);
+    racun.startBridge();
+  }
   platform.attach(game);
   ui.hideLobby();
   ui.setCamHint(false);
@@ -232,15 +310,20 @@ net.on('joined', (m) => {
 net.on('disconnected', (m) => {
   game?.dispose();
   game = null;
+  joinSeq++;
+  racun?.endGame();
+  racunPanel?.refresh();
   platform.detach();
   joining = false;
   ui.showLobby();
   ui.setServerState('bad', 'veza prekinuta');
   ui.showError(
-    m?.kind === 'rtc'
+    leaveReason ||
+    (m?.kind === 'rtc'
       ? 'Veza s prijateljevim serverom je prekinuta. Možda je zatvorio karticu. Spoji se ponovno kodom sobe.'
-      : 'Veza sa serverom je prekinuta. Provjeri je li server još pokrenut, pa osvježi stranicu.'
+      : 'Veza sa serverom je prekinuta. Provjeri je li server još pokrenut, pa osvježi stranicu.')
   );
+  leaveReason = '';
   ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
   lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
   refreshLobby();
@@ -284,6 +367,17 @@ async function boot() {
   const cloudBase = mode === 'cloud' ? location.origin : CONFIG.cloudUrl || '';
   const version = status?.version || '';
 
+  // korisnički računi: na Cloudflareu isti Worker, inače adresa iz Node servera ili config.js
+  const racunBase = mode === 'cloud' ? location.origin : mode === 'node' ? status?.racunUrl || '' : CONFIG.racunUrl || '';
+  accounts = !!racunBase;
+  if (accounts) {
+    racun = new Racun(racunBase);
+    net.racun = racun;
+    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId });
+    racunPanel.init();
+  }
+  refreshLobby();
+
   new Zajednica({ base: cloudBase, ui, getGame: () => game }).init();
   platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform, base: cloudBase || CONFIG.reportUrl, version, mode });
 
@@ -298,7 +392,7 @@ async function boot() {
     return;
   }
   ui.el.lanInfo.textContent = 'Pokreni svoj server ili upiši kod sobe koji ti je poslao prijatelj.';
-  playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
+  playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, racunBase, googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
   await playPanel.init();
 }
 
@@ -335,4 +429,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
