@@ -2,6 +2,8 @@
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 
+// aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
+export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
 const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES };
 
@@ -1117,7 +1119,8 @@ export class UI {
     if (state.code) {
       const mins = Math.max(1, Math.round((state.expires - Date.now()) / 60000));
       html += `<div class="pawCode">${escapeHtml(state.code.slice(0, 3))} ${escapeHtml(state.code.slice(3))}</div>
-        <p class="muted">U aplikaciji otvori <b>Brodske šape → Poveži</b>, upiši adresu servera <b>${escapeHtml(state.base || location.origin)}</b> i ovaj kod. Vrijedi ${mins} min.</p>`;
+        <a class="dlgBtn primary" href="${escapeHtml(pawAppLink(state.code, state.base || location.origin))}" target="_blank" rel="noopener">📱 Otvori aplikaciju i poveži</a>
+        <p class="muted">Na drugom uređaju: u aplikaciji Šapa po šapa otvori <b>Više → Brodske Šape → Poveži s igrom</b> i upiši ovaj kod (adresa igre: <b>${escapeHtml(state.base || location.origin)}</b>). Vrijedi ${mins} min.</p>`;
       if (state.base) html += `<p class="muted small">Igra ide preko preglednika: aplikacija vidi napredak dok je ovaj svijet otvoren, a nagrade iz šetnji stižu čim ga sljedeći put otvoriš.</p>`;
     } else if (!state.done) {
       html += `<button type="button" class="dlgBtn primary" data-paw="code">Pokaži kod za povezivanje</button>`;
