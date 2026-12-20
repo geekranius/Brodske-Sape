@@ -89,8 +89,8 @@ export class Racun {
   }
 
   // ------------------------------------------------------------ prijava
-  async register(ime, lozinka, email, tjedno = true) {
-    const r = await this.api('/api/racun/novi', { ime, lozinka, email, tjedno, uredaj: uredaj() });
+  async register(ime, lozinka, email, opts = {}) {
+    const r = await this.api('/api/racun/novi', { ime, lozinka, email, tjedno: opts.tjedno !== false, zajednica: !!opts.zajednica, odrasla: !!opts.odrasla, uredaj: uredaj() });
     this.setSession(r);
     return r;
   }
@@ -117,6 +117,13 @@ export class Racun {
   }
   async forgotPassword(ime) {
     return this.api('/api/racun/zaboravljena', { ime });
+  }
+  async setCommunity(da, odrasla) {
+    return this.api('/api/racun/zajednica', { da, odrasla });
+  }
+  // kod za Šapa po šapa iz lobbyja (bez ulaska u igru)
+  async linkCodeFor(dogId) {
+    return this.api('/api/racun/most', { dogId, radnja: 'kod' });
   }
   async setWeekly(da) {
     return this.api('/api/racun/tjedno', { da });

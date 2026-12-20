@@ -5,6 +5,8 @@ import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
 import { Drive } from './drive.js';
 
 const DRIVE_KEY = 'bs_racun_drive';
+// aplikacija Šapa po šapa (Paw to Paw): briga o psu, šetnje, trening; povezuje se s igrom kodom
+export const PAW_URL = 'https://paw-to-paw.com';
 const DRIVE_GAP = 5 * 60 * 1000;
 function driveState() {
   try {
@@ -60,6 +62,7 @@ export class RacunPanel {
     };
     $('racunPostavke').onclick = () => this.openModal();
     $('racunZaboravljena').onclick = () => this.forgot();
+    $('racunZajednica').onchange = (e) => $('racunOdraslaWrap').classList.toggle('hidden', !e.target.checked);
     this.racun.onChange(() => this.render());
     this.render();
     if (this.racun.signedIn) this.refresh();
@@ -78,6 +81,8 @@ export class RacunPanel {
     $('racunLozinka2').classList.toggle('hidden', m !== 'novi');
     $('racunEmail').classList.toggle('hidden', m !== 'novi');
     $('racunTjednoWrap').classList.toggle('hidden', m !== 'novi');
+    $('racunZajednicaWrap').classList.toggle('hidden', m !== 'novi');
+    $('racunOdraslaWrap').classList.toggle('hidden', m !== 'novi' || !$('racunZajednica').checked);
     $('racunZaboravljena').classList.toggle('hidden', m === 'novi');
     $('racunNapomena').classList.toggle('hidden', m !== 'novi');
     $('racunLozinka').autocomplete = m === 'novi' ? 'new-password' : 'current-password';
@@ -103,6 +108,8 @@ export class RacunPanel {
       this.psi = r.psi || {};
       this.email = r.racun?.email || '';
       this.tjedno = !!r.racun?.tjedno;
+      this.zajednica = r.racun?.zajednica || 0;
+      this.odrasla = r.racun?.odrasla;
       this.render();
       if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
     } catch (err) {
@@ -122,7 +129,8 @@ export class RacunPanel {
     $('racunGo').disabled = true;
     this.msg(this.mode === 'novi' ? 'Stvaram račun…' : 'Prijavljujem…');
     try {
-      if (this.mode === 'novi') await this.racun.register(ime, loz, email, $('racunTjedno').checked);
+      const zajednica = $('racunZajednica').checked;
+      if (this.mode === 'novi') await this.racun.register(ime, loz, email, { tjedno: $('racunTjedno').checked, zajednica, odrasla: $('racunOdrasla').checked });
       else await this.racun.login(ime, loz);
       $('racunLozinka').value = '';
       $('racunLozinka2').value = '';
@@ -131,6 +139,7 @@ export class RacunPanel {
       this.setMode('prijava');
       this.msg(novi ? `Račun ${this.racun.ime} je spreman. Odaberi psa i uđi u igru.` : '');
       await this.refresh();
+      if (novi) this.showWelcome(zajednica, email);
     } catch (err) {
       this.msg(err.message, true);
     } finally {
@@ -147,6 +156,90 @@ export class RacunPanel {
       this.msg(r.poruka || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
     } catch (err) {
       this.msg(err.message, true);
+    }
+  }
+
+  // ------------------------------------------------------------ dobrodošlica i Šapa po šapa
+  showWelcome(zajednica, email) {
+    $('dobrodosliBody').innerHTML = `
+      <p>Račun <b>${esc(this.racun.ime)}</b> je spreman. Napredak svakog psa sprema se na njega, na kojem god serveru igraš.</p>
+      <p class="tiny">✉️ Na <b>${esc(email)}</b> smo poslali ${zajednica ? '<b>mail za potvrdu Zajednice</b> (klikni „Potvrđujem”; ako je igrač mlađi od 16, potvrđuje roditelj)' : 'poruku dobrodošlice'}. Pogledaj i neželjenu poštu.</p>
+      ${this.pawHtml('dob')}
+      <div class="playRow"><button id="dobIgraj" class="miniBtn main" type="button">🐾 Odaberi psa i igraj</button></div>`;
+    this.bindPaw('dob');
+    $('dobIgraj').onclick = () => $('dobrodosliModal').classList.add('hidden');
+    $('dobrodosliModal').classList.remove('hidden');
+  }
+
+  pawHtml(k) {
+    const opts = DOGS.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+    return `<div class="pawPromo">
+      <h3>🐶 Imaš psa? Poveži igru sa Šapa po šapa</h3>
+      <p class="tiny" style="color:inherit">Šapa po šapa je besplatna aplikacija za brigu o psu: šetnje, trening nagrađivanjem, zdravlje i podsjetnici (cijepljenja, tablete, kontrole). Kad je povežeš s igrom:</p>
+      <ul>
+        <li>svaka <b>stvarna šetnja</b> s tvojim psom donosi <b>kosti i XP</b> u igri,</li>
+        <li><b>trening</b> i postignuća u aplikaciji otključavaju nagrade za psa u igri,</li>
+        <li>aplikacija prikazuje napredak tvog psa iz igre. Više šetnje, jači pas u oba svijeta!</li>
+      </ul>
+      <ol>
+        <li><a href="${PAW_URL}" target="_blank" rel="noopener">Otvori Šapa po šapa</a> i instaliraj je (na mobitelu: izbornik preglednika → „Dodaj na početni zaslon”).</li>
+        <li>U aplikaciji napravi račun i dodaj svog psa.</li>
+        <li>Odaberi psa iz igre i klikni „Pokaži kod”, pa u aplikaciji otvori <b>Brodske šape → Poveži</b> i upiši kod.</li>
+      </ol>
+      <div class="playRow"><select id="${k}PawPas">${opts}</select><button id="${k}PawKod" class="miniBtn" type="button">Pokaži kod</button></div>
+      <div id="${k}PawOut"></div>
+    </div>`;
+  }
+
+  bindPaw(k) {
+    const sel = $(k + 'PawPas');
+    try {
+      const last = localStorage.getItem('bs_dog');
+      if (last && DOG_BY_ID[last]) sel.value = last;
+    } catch {}
+    $(k + 'PawKod').onclick = async () => {
+      const out = $(k + 'PawOut');
+      out.innerHTML = '<span class="tiny">Tražim kod…</span>';
+      try {
+        const r = await this.racun.linkCodeFor(sel.value);
+        const mins = Math.max(1, Math.round((r.expires - Date.now()) / 60000));
+        out.innerHTML = `<div class="pawCode">${esc(r.code.slice(0, 3))} ${esc(r.code.slice(3))}</div>
+          <p class="tiny" style="color:inherit">U aplikaciji: <b>Brodske šape → Poveži</b>. Adresa igre: <b>${esc(this.racun.base)}</b>. Kod vrijedi ${mins} min.${r.linked ? ' Ovaj pas je već povezan; novi kod dodaje još jedan uređaj.' : ''}</p>`;
+      } catch (err) {
+        out.innerHTML = `<span class="badText">${esc(err.message)}</span>`;
+      }
+    };
+  }
+
+  zajednicaHtml() {
+    const z = this.zajednica || 0;
+    const stanje =
+      z === 2
+        ? '<span class="okText">✓ Član/ica si Zajednice Brodskih šapa.</span>'
+        : z === 1
+          ? '⏳ Čeka potvrdu: otvori mail i klikni „Potvrđujem” (za mlađe od 16 potvrđuje roditelj).'
+          : 'Novosti iz igre, nagrade, bonovi i obavijesti o azilima i psima za udomljavanje. Šaljemo na mail računa, uz tvoj pristanak.';
+    return `<div class="racunSekcija">
+      <h3>📬 Zajednica Brodskih šapa</h3>
+      <p class="tiny" style="color:inherit">${stanje}</p>
+      ${
+        z === 0
+          ? `<label class="racunCheck sub"><input id="racunZajOdrasla" type="checkbox" /> Imam 16 ili više godina (inače pristanak daje roditelj)</label>
+             <button id="racunZajGo" class="miniBtn" type="button" ${this.email ? '' : 'disabled title="Prvo dodaj mail"'}>📬 Pridruži se</button>`
+          : `<div class="playRow">${z === 1 ? '<button id="racunZajPonovi" class="miniBtn" type="button">Pošalji mail ponovno</button>' : ''}<button id="racunZajIzlaz" class="miniBtn" type="button">Izađi iz Zajednice</button></div>`
+      }
+    </div>`;
+  }
+
+  async setCommunity(da, odrasla) {
+    try {
+      const r = await this.racun.setCommunity(da, odrasla);
+      this.zajednica = r.zajednica;
+      if (da) this.odrasla = odrasla;
+      this.renderModal();
+      this.modalMsg(da ? '✓ Poslali smo mail za potvrdu. Pogledaj i neželjenu poštu.' : 'Izašao/la si iz Zajednice. Račun i napredak ostaju.');
+    } catch (err) {
+      this.modalMsg(err.message, true);
     }
   }
 
@@ -191,6 +284,8 @@ export class RacunPanel {
         <button id="racunEmailGo" class="miniBtn" type="button">${this.email ? 'Promijeni mail' : 'Dodaj mail'}</button>
       </div>
       ${this.email ? `<label class="racunCheck"><input id="racunTjednoSet" type="checkbox" ${this.tjedno ? 'checked' : ''} /> Šalji tjedni pregled napretka na mail</label>` : ''}
+      ${this.zajednicaHtml()}
+      <div class="racunSekcija">${this.pawHtml('mod')}</div>
       ${
         this.drive.available
           ? `<div class="racunSekcija">
@@ -221,6 +316,10 @@ export class RacunPanel {
     $('racunUvozFile').onchange = (e) => this.importFile(e.target.files?.[0]);
     $('racunLozinkaGo').onclick = () => this.changePassword();
     $('racunEmailGo').onclick = () => this.changeEmail();
+    this.bindPaw('mod');
+    if ($('racunZajGo')) $('racunZajGo').onclick = () => this.setCommunity(true, $('racunZajOdrasla').checked);
+    if ($('racunZajPonovi')) $('racunZajPonovi').onclick = () => this.setCommunity(true, !!this.odrasla);
+    if ($('racunZajIzlaz')) $('racunZajIzlaz').onclick = () => this.setCommunity(false);
     if ($('racunTjednoSet')) $('racunTjednoSet').onchange = (e) => this.setWeekly(e.target.checked);
     if ($('racunDriveSave')) {
       $('racunDriveSave').onclick = () => this.driveSave(true);
