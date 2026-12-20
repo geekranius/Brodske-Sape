@@ -125,6 +125,16 @@ export class Racun {
   async linkCodeFor(dogId) {
     return this.api('/api/racun/most', { dogId, radnja: 'kod' });
   }
+  // „Moj pas”: izgled na računu i prepoznavanje psa s fotografija (Workers AI)
+  async mojPas() {
+    return (await this.api('/api/racun/mojpas')).izgled || null;
+  }
+  async spremiMojPas(izgled) {
+    return (await this.api('/api/racun/mojpas', { izgled })).izgled;
+  }
+  async prepoznajPsa(slike) {
+    return this.api('/api/racun/mojpas/analiza', { slike });
+  }
   async setWeekly(da) {
     return this.api('/api/racun/tjedno', { da });
   }

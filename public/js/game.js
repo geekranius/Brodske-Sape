@@ -18,6 +18,7 @@ import {
 import { Effects } from './effects.js';
 import { STEP_UP } from './physics.js';
 import { shareMaterials } from './optimize.js';
+import { MOJ_ID, mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { GolfGame } from './golf.js';
 import { Exploration } from './explore.js';
 import { Flock } from './flock.js';
@@ -180,6 +181,12 @@ class Follower {
   }
 }
 
+// lik psa drugog igrača; „Moj pas” je svakome drukčiji
+function remoteDef(p, moj) {
+  if (p.dogId !== MOJ_ID) return DOG_BY_ID[p.dogId] || DOG_BY_ID.roxy;
+  return mojPasDef(moj || ZADANI_IZGLED, { stats: DOG_BY_ID.moj.stats, attrs: DOG_BY_ID.moj.attrs });
+}
+
 // „spreman” / „spremna” prema spolu psa
 function spreman(dogId) {
   return DOG_BY_ID[dogId]?.sex === 'ženka' ? 'spremna' : 'spreman';
@@ -204,6 +211,7 @@ export class Game {
     this.net = net;
     this.dogId = dogId;
     this.playerName = playerName;
+    this.mojiPsi = new Map(); // id igrača → opis njegovog „Mog psa”
     this.selfId = selfId;
     this.effects = new Effects(scene);
     this.time = 0;
@@ -221,6 +229,8 @@ export class Game {
     const hadSkillPoints = !!(progress && Object.prototype.hasOwnProperty.call(progress, 'skillPoints'));
     this.progress = { ...def, ...(progress || {}) };
     this.progress.stats = { ...def.stats, ...((progress && progress.stats) || {}) };
+    // „Moj pas”: izgled s kojim je igrač ušao čuva se i u napretku (na računu)
+    if (dogId === MOJ_ID && DOG_BY_ID.moj.izgled) this.progress.mojPas = DOG_BY_ID.moj.izgled;
     this.progress.visited = this.progress.visited || [];
     this.progress.achievements = this.progress.achievements || [];
     this.progress.quests = this.progress.quests || {};
@@ -798,7 +808,8 @@ export class Game {
     const p = m.player;
     if (p && p.id !== this.selfId) {
       this.addRemote(p);
-      this.ui.toast({ icon: '🐕', title: `${p.name} dolazi u igru`, text: `${DOG_BY_ID[p.dogId]?.name || 'Pas'} je ${spreman(p.dogId)} za avanturu.` });
+      const d = remoteDef(p, p.moj);
+      this.ui.toast({ icon: '🐕', title: `${p.name} dolazi u igru`, text: `${d.name || 'Pas'} je ${d.sex === 'ženka' ? 'spremna' : 'spreman'} za avanturu.` });
       this.audio.ui();
       this.unlock('copor');
     }
@@ -827,7 +838,10 @@ export class Game {
   }
 
   addRemote(p) {
-    const dog = createDog(p.dogId, { name: p.name, accent: DOG_BY_ID[p.dogId]?.accent || '#ffce7a' });
+    // „Moj pas” drugog igrača crta se iz njegovog opisa (stiže kod ulaska, ne u svakom stanju)
+    if (p.moj) this.mojiPsi.set(p.id, p.moj);
+    const def = remoteDef(p, this.mojiPsi.get(p.id));
+    const dog = createDog(def, { name: p.name, accent: def.accent || '#ffce7a' });
     const region = REGIONS.includes(p.region) ? p.region : 'brod';
     const gy = (this.worlds[region] || this.world).groundHeight(p.x, p.z);
     dog.position.set(p.x, gy, p.z);
@@ -861,10 +875,10 @@ export class Game {
     const list = [{ id: this.selfId, name: this.playerName, dogId: this.dogId }];
     for (const p of this.serverPlayers) {
       if (p.id === this.selfId) continue;
-      if (!list.find((x) => x.id === p.id)) list.push({ id: p.id, name: p.name, dogId: p.dogId });
+      if (!list.find((x) => x.id === p.id)) list.push({ id: p.id, name: p.name, dogId: p.dogId, dogName: this.mojiPsi.get(p.id)?.ime });
     }
     for (const r of this.remotes.values()) {
-      if (!list.find((x) => x.id === r.id)) list.push({ id: r.id, name: r.name, dogId: r.dogId });
+      if (!list.find((x) => x.id === r.id)) list.push({ id: r.id, name: r.name, dogId: r.dogId, dogName: this.mojiPsi.get(r.id)?.ime });
     }
     this.ui.setOnline(list, this.selfId);
   }

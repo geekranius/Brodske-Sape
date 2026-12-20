@@ -12,7 +12,8 @@ import { UI } from './ui.js';
 import { Net } from './net.js';
 import { Audio } from './audio.js';
 import { Game } from './game.js';
-import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID, DOGS, ACHIEVEMENTS } from './content.js';
+import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID, DOGS, ACHIEVEMENTS, postaviMojPas } from './content.js';
+import { MojPasPanel, lokalniMojPas } from './mojpaspanel.js';
 import { createDog } from './models.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
@@ -59,7 +60,7 @@ addMazeEntrance(ramarinWorld);
 for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
-function makeDogPortraits() {
+function makeDogPortraits(list = DOGS) {
   const W = 288;
   const H = 150;
   const out = {};
@@ -81,7 +82,7 @@ function makeDogPortraits() {
     const prevColor = new THREE.Color();
     renderer.getClearColor(prevColor);
     const prevAlpha = renderer.getClearAlpha();
-    for (const d of DOGS) {
+    for (const d of list) {
       const dog = createDog(d.id);
       dog.rotation.y = 1.0;
       for (let i = 0; i < 10; i++) dog.userData.update(0.05, {});
@@ -119,7 +120,10 @@ let playPanel = null;
 const ui = new UI({
   onJoin: () => tryJoin(),
   onDogSelect: () => ui.showError(''),
+  onMojPas: () => mojPanel.open(),
 });
+// „Moj pas” iz ovog preglednika (s računa stiže u boot())
+postaviMojPas(lokalniMojPas());
 ui.portraits = makeDogPortraits();
 document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);
@@ -133,7 +137,27 @@ let leaveReason = '';
 let joinSeq = 0;
 
 function takenList() {
-  return (lobbyInfo.players || []).map((p) => ({ dogId: p.dogId, name: p.name }));
+  // „Moj pas” je svakome svoj, pa nikad nije zauzet
+  return (lobbyInfo.players || []).filter((p) => p.dogId !== 'moj').map((p) => ({ dogId: p.dogId, name: p.name }));
+}
+
+// „Moj pas”: izrada iz fotografija i izgled s računa
+const mojPanel = new MojPasPanel({ racun: null, onSaved: (iz) => primijeniMojPas(iz, true) });
+function primijeniMojPas(iz, odaberi = false) {
+  postaviMojPas(iz);
+  try {
+    const p = makeDogPortraits([DOG_BY_ID.moj]);
+    if (p.moj) ui.portraits.moj = p.moj;
+  } catch {
+    /* bez portreta */
+  }
+  if (odaberi && iz) ui.selectedDog = 'moj';
+  ui.renderDogs(takenList());
+}
+async function ucitajMojPasSRacuna() {
+  if (!racun?.signedIn) return;
+  const iz = await mojPanel.ucitaj();
+  if (iz && JSON.stringify(iz) !== JSON.stringify(DOG_BY_ID.moj.izgled || null)) primijeniMojPas(iz);
 }
 
 function refreshLobby() {
@@ -183,6 +207,11 @@ async function tryJoin() {
     ui.showError('Odaberi psa.');
     return;
   }
+  if (dogId === 'moj' && !DOG_BY_ID.moj.izgled) {
+    mojPanel.open();
+    return;
+  }
+  const moj = dogId === 'moj' ? DOG_BY_ID.moj.izgled : null;
   if (!acc && takenList().some((t) => t.dogId === dogId)) {
     ui.showError('Taj pas je već zauzet. Odaberi drugog.');
     return;
@@ -199,7 +228,7 @@ async function tryJoin() {
     /* privatni način rada */
   }
   if (!acc) {
-    net.join(name, dogId, ui.el.serverPassword?.value || '');
+    net.join(name, dogId, ui.el.serverPassword?.value || '', '', moj);
     return;
   }
   // s računom: preuzmi napredak psa s računa i ulaznicu za ovaj server
@@ -209,7 +238,7 @@ async function tryJoin() {
     const [start] = await Promise.all([racun.startGame(dogId, lobbyInfo.room || ''), racun.bridgeState(dogId)]);
     if (seq !== joinSeq || !joining) return;
     ui.el.joinBtn.textContent = 'Ulazim u Brod…';
-    net.join(start.ime || name, dogId, ui.el.serverPassword?.value || '', start.ulaznica);
+    net.join(start.ime || name, dogId, ui.el.serverPassword?.value || '', start.ulaznica, moj);
   } catch (err) {
     if (seq !== joinSeq) return;
     racun.game = null;
@@ -375,6 +404,14 @@ async function boot() {
     net.racun = racun;
     racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId });
     racunPanel.init();
+    mojPanel.racun = racun;
+    // nakon prijave (ili odmah, ako je igrač već prijavljen) dohvati svog psa s računa
+    let bio = racun.signedIn;
+    racun.onChange(() => {
+      if (racun.signedIn && !bio) ucitajMojPasSRacuna();
+      bio = racun.signedIn;
+    });
+    ucitajMojPasSRacuna();
   }
   refreshLobby();
 

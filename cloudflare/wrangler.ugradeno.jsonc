@@ -13,6 +13,8 @@
     "bindings": [{ "name": "SOBE", "class_name": "Soba" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Soba"] }],
+  // Workers AI (besplatnih 10 000 neurona dnevno): „Moj pas” prepoznaje psa s fotografija.
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",

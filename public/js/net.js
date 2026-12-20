@@ -120,8 +120,8 @@ export class Net {
     if (this.link && this.connected) this.link.send(obj);
   }
 
-  join(name, dogId, password = '', ulaznica = '') {
-    this.send({ t: 'join', name, dogId, password, ulaznica });
+  join(name, dogId, password = '', ulaznica = '', moj = null) {
+    this.send({ t: 'join', name, dogId, password, ulaznica, ...(moj ? { moj } : {}) });
   }
 
   state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '') {
