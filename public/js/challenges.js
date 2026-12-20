@@ -132,7 +132,8 @@ function makeCourseArrows(world, pts, color) {
     const a = pts[i];
     const b = pts[i + 1];
     const len = Math.hypot(b.x - a.x, b.z - a.z);
-    const ang = Math.atan2(b.x - a.x, b.z - a.z);
+    // vrh strelice je nakon rotateX na −Z, a rotation.y okreće +Z prema (sin, cos): zato + π
+    const ang = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI;
     for (let d = 3; d < len - 2; d += 3.2) {
       const x = a.x + ((b.x - a.x) * d) / len;
       const z = a.z + ((b.z - a.z) * d) / len;
@@ -453,6 +454,32 @@ export class Challenges {
     });
   }
 
+  // za quest korak „iz_<izazov>_<medalja>”: kratko objašnjenje kako se izazov pokreće
+  startHint(flag) {
+    const m = /^iz_([a-z]+)_([a-z]+)$/.exec(flag || '');
+    const ch = m && CHALLENGES[m[1]];
+    if (!ch || !ch.start || !ch.gates) return '';
+    const mi = MEDALS.findIndex((x) => x.id === m[2]);
+    const need = mi >= 0 && ch.times ? ` Za ${MEDALS[mi].icon} treba ti ispod ${num(ch.times[mi], ch.times[mi] % 1 ? 1 : 0)} s.` : '';
+    const what = ch.kind === 'swim' ? 'bove' : 'obruča';
+    const armed = this.run?.id === ch.id;
+    return `${armed ? 'Izazov je spreman: izađi iz kruga i trči.' : `Stani u krug i pritisni ${this.game.isTouch?.() ? 'gumb E' : 'E'} (kreni).`} Vrijeme kreće kad izađeš iz kruga, prođi kroz ${ch.gates.length} ${what} do 🏁 CILJA.${need}`;
+  }
+
+  // pas trči stazu, a izazov nije pokrenut: podsjeti ga na E na startu
+  checkUnarmed() {
+    const g = this.game;
+    if (this.run || !this.inBrod() || g.traveling || g.mounted || (this.unarmedAt || 0) > g.time) return;
+    for (const ch of Object.values(CHALLENGES)) {
+      if (!ch.start || !ch.gates?.length) continue;
+      const gt = ch.gates[0];
+      if (Math.hypot(gt.x - g.pos.x, gt.z - g.pos.z) > GATE_R[ch.kind]) continue;
+      this.unarmedAt = g.time + 40;
+      g.ui.toast({ icon: '⏱️', title: `${ch.name}: vrijeme ne teče`, text: `Izazov nije pokrenut. Vrati se u krug ▶ START i pritisni ${g.isTouch?.() ? 'gumb E' : 'E'} (kreni), pa tek onda trči.`, ms: 6500 });
+      return;
+    }
+  }
+
   cancel(msg = true, text = 'Vrati se u startni krug kad budeš spreman.') {
     if (!this.run) return;
     const ch = CHALLENGES[this.run.id];
@@ -505,6 +532,7 @@ export class Challenges {
     }
     this.updateCourse(dt, t);
     this.updateRun();
+    this.checkUnarmed();
   }
 
   updateCourse(dt, t) {

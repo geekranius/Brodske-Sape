@@ -209,6 +209,14 @@ button{font-family:inherit}
   border:1px solid var(--line); border-radius:10px; padding:7px 10px;
 }
 #chatInput{flex:1; background:none; border:0; outline:none; color:var(--cream); font-size:13px}
+#chatInputWrap{pointer-events:auto}
+#chatInputWrap button{flex:none; width:30px; height:30px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font-size:14px; line-height:1; cursor:pointer; padding:0}
+#chatSend{background:var(--amber)!important; color:#231505!important; border-color:transparent!important}
+/* mobitel: tipkovnica prekrije dno ekrana, pa otvoreni chat ide gore na sredinu */
+body.touchMode.chatOpen #chatWrap{top:calc(env(safe-area-inset-top) + 58px)!important; bottom:auto!important; left:50%!important; right:auto!important; transform:translateX(-50%)!important; width:min(560px,88vw)!important; z-index:40; display:flex!important; flex-direction:column-reverse}
+body.touchMode.chatOpen #chatInputWrap{margin:0 0 6px; padding:8px 10px}
+body.touchMode #chatInput{font-size:16px}
+body.touchMode #chatInputWrap button{width:40px; height:36px; font-size:17px}
 
 #toasts{position:absolute; right:16px; top:120px; display:flex; flex-direction:column; gap:8px; align-items:flex-end}
 .toast{
@@ -882,6 +890,7 @@ body.hudNoCoins #currency .coin{display:none}
 body.hudNoHelp #helpHint{display:none}
 body.hudNoBuffs #buffBar{display:none}
 body.hudOff #topbar, body.hudOff #questTracker, body.hudOff #minimapWrap, body.hudOff #chatWrap, body.hudOff #buffBar, body.hudOff #helpHint{display:none}
+body.hudOff.chatOpen #chatWrap{display:block}
 /* premještanje */
 #questTracker.hudMoved, #minimapWrap.hudMoved, #chatWrap.hudMoved{position:fixed}
 body.hudEdit #questTracker, body.hudEdit #minimapWrap, body.hudEdit #chatWrap, body.hudEdit #dogBadge{pointer-events:auto; cursor:grab; outline:2px dashed rgba(255,206,122,.85); outline-offset:3px; touch-action:none; opacity:1}

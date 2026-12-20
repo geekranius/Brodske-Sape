@@ -42,6 +42,8 @@ export class UI {
       chatWrap: $('chatWrap'),
       chatInputWrap: $('chatInputWrap'),
       chatInput: $('chatInput'),
+      chatSend: $('chatSend'),
+      chatClose: $('chatClose'),
       toasts: $('toasts'),
       minimap: $('minimap'),
       zoneLabel: $('zoneLabel'),
@@ -365,17 +367,25 @@ export class UI {
     while (this.el.chatLog.children.length > 9) this.el.chatLog.firstChild.remove();
   }
 
+  // nedovršena poruka ostaje u polju kad se chat zatvori (npr. dodir izvan polja na mobitelu)
   openChat() {
     this.chatOpen = true;
+    document.body.classList.add('chatOpen');
     this.el.chatInputWrap.classList.remove('hidden');
-    this.el.chatInput.value = '';
-    setTimeout(() => this.el.chatInput.focus(), 10);
+    // fokus odmah (dok traje dodir, inače mobitel ne otvori tipkovnicu) i još jednom za svaki slučaj
+    this.el.chatInput.focus();
+    setTimeout(() => this.chatOpen && this.el.chatInput.focus(), 10);
   }
 
   closeChat() {
     this.chatOpen = false;
+    document.body.classList.remove('chatOpen');
     this.el.chatInputWrap.classList.add('hidden');
     this.el.chatInput.blur();
+  }
+
+  clearChat() {
+    this.el.chatInput.value = '';
   }
 
   getChatText() {

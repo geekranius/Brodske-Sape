@@ -576,7 +576,9 @@ export class Game {
       }
 
       if (this.ui.chatOpen) {
+        // Esc ili ponovno 💬 / Enter (gumb na mobitelu) zatvara chat; poruka iz polja se pošalje
         if (e.code === 'Escape') this.ui.closeChat();
+        else if (e.code === 'Enter') this.submitChat();
         return;
       }
 
@@ -715,9 +717,7 @@ export class Game {
       if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        const text = this.ui.getChatText();
-        if (text) this.net.chat(text);
-        this.ui.closeChat();
+        this.submitChat();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -725,6 +725,23 @@ export class Game {
       }
       e.stopPropagation();
     };
+    // dodir izvan polja ili sklapanje tipkovnice: chat se zatvori da igra ne ostane zaključana
+    this.onChatBlur = () => {
+      setTimeout(() => {
+        if (this.ui.chatOpen && document.activeElement !== this.ui.el.chatInput) this.ui.closeChat();
+      }, 150);
+    };
+    // dodir bilo gdje izvan chata (osim gumba 💬, koji sam zatvara) zatvori chat; nedovršena poruka ostaje
+    this.onChatOutside = (e) => {
+      if (!this.ui.chatOpen) return;
+      const t = e.target;
+      if (t?.closest?.('#chatWrap') || t?.closest?.('[data-code="Enter"]')) return;
+      this.ui.closeChat();
+    };
+    // gumbi ne smiju maknuti fokus s polja prije klika
+    this.onChatBtnDown = (e) => e.preventDefault();
+    this.onChatSendClick = () => this.submitChat();
+    this.onChatCloseClick = () => this.ui.closeChat();
     this.onBeforeUnload = () => {
       if (!this.progress) return;
       this.rememberPosition(true);
@@ -740,6 +757,20 @@ export class Game {
     window.addEventListener('beforeunload', this.onBeforeUnload);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
     this.ui.el.chatInput.addEventListener('keydown', this.onChatKey);
+    this.ui.el.chatInput.addEventListener('blur', this.onChatBlur);
+    document.addEventListener('pointerdown', this.onChatOutside, true);
+    for (const b of [this.ui.el.chatSend, this.ui.el.chatClose]) b?.addEventListener('pointerdown', this.onChatBtnDown);
+    this.ui.el.chatSend?.addEventListener('click', this.onChatSendClick);
+    this.ui.el.chatClose?.addEventListener('click', this.onChatCloseClick);
+  }
+
+  submitChat() {
+    const text = this.ui.getChatText();
+    if (text) {
+      this.net.chat(text);
+      this.ui.clearChat();
+    }
+    this.ui.closeChat();
   }
 
   dispose() {
@@ -754,6 +785,12 @@ export class Game {
     window.removeEventListener('beforeunload', this.onBeforeUnload);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     this.ui.el.chatInput.removeEventListener('keydown', this.onChatKey);
+    this.ui.el.chatInput.removeEventListener('blur', this.onChatBlur);
+    document.removeEventListener('pointerdown', this.onChatOutside, true);
+    for (const b of [this.ui.el.chatSend, this.ui.el.chatClose]) b?.removeEventListener('pointerdown', this.onChatBtnDown);
+    this.ui.el.chatSend?.removeEventListener('click', this.onChatSendClick);
+    this.ui.el.chatClose?.removeEventListener('click', this.onChatCloseClick);
+    if (this.ui.chatOpen) this.ui.closeChat();
     if (this.camHintTimer) clearTimeout(this.camHintTimer);
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.rememberPosition(true);
@@ -3706,7 +3743,7 @@ export class Game {
         t = { x: step.x, z: step.z, label: step.title };
         break;
       case 'flag':
-        t = step.x != null ? { x: step.x, z: step.z, label: step.title } : null;
+        t = step.x != null ? { x: step.x, z: step.z, label: step.title, flag: step.flag } : null;
         break;
       case 'coopPlates':
         t = near(step.plates.map((p) => ({ x: p.x, z: p.z, label: 'daska' })));
@@ -4030,6 +4067,12 @@ export class Game {
       const d = Math.hypot(qt.x - this.pos.x, qt.z - this.pos.z);
       this.sniff = { x: qt.x, z: qt.z, fx: qt.finalX ?? qt.x, fz: qt.finalZ ?? qt.z, until: this.time + sniffTime, label: qt.label, quest: qt.questTitle };
       this.audio.tone(880, 0.1, 'sine', 0.1);
+      // pas već stoji na startu izazova: reci što treba napraviti, ne samo „1 m”
+      const hint = d < 6 ? this.challenges?.startHint?.(qt.flag) : '';
+      if (hint) {
+        this.ui.toast({ icon: '🏁', title: `Ovdje je START · ${qt.questTitle}`, text: `${hint}${extra}`, ms: 7000 });
+        return;
+      }
       this.ui.toast({ icon: '🐽', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m${extra}` });
       return;
     }

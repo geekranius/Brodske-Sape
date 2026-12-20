@@ -29,6 +29,36 @@ export function redact(s) {
     .replace(/(?:\+|00)?\d[\d\s/().-]{7,}\d/g, (m) => (m.replace(/\D/g, '').length >= 8 ? '[broj skriven]' : m));
 }
 
+// Zadnje greške iz igre (bez osobnih podataka) idu uz prijavu buga, da autor vidi što je puklo.
+const LOG = [];
+function zapisi(vrsta, poruka) {
+  const t = redact(String(poruka || '').replace(/https?:\/\/[^\s)]+\/(?=[^/\s)]+\.js)/g, '')).replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!t) return;
+  const zadnja = LOG[LOG.length - 1];
+  if (zadnja && zadnja.t === t) {
+    zadnja.n++;
+    return;
+  }
+  const d = new Date();
+  LOG.push({ vrsta, t, n: 1, kad: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` });
+  if (LOG.length > 12) LOG.shift();
+}
+if (typeof window !== 'undefined' && !window.__bsLog) {
+  window.__bsLog = LOG;
+  window.addEventListener('error', (e) => zapisi('greška', `${e.message || e.error?.message || 'greška'}${e.filename ? ` @${e.filename.split('/').pop()}:${e.lineno}` : ''}`));
+  window.addEventListener('unhandledrejection', (e) => zapisi('promise', e.reason?.message || e.reason));
+  const orig = console.error.bind(console);
+  console.error = (...a) => {
+    try {
+      zapisi('console', a.map((x) => (x instanceof Error ? x.message : typeof x === 'string' ? x : '')).join(' '));
+    } catch {}
+    orig(...a);
+  };
+}
+export function zadnjeGreske() {
+  return LOG.map((l) => `[${l.kad}] ${l.t}${l.n > 1 ? ` (×${l.n})` : ''}`).join(' | ').slice(-1500);
+}
+
 function device() {
   const ua = navigator.userAgent || '';
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS/iPadOS' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? (/SteamOS|Steam Deck/i.test(ua) ? 'SteamOS' : 'Linux') : 'nepoznato';
@@ -67,12 +97,16 @@ export class Report {
         c.quest = `${q.title} (${q.id}, korak ${(st?.step ?? 0) + 1}/${q.steps?.length || '?'})`;
       }
       c.igraca = 1 + (g.remotes?.size || 0);
+      const ui = g.ui || {};
+      c.stanje = [ui.chatOpen && 'chat', ui.dialogueOpen && 'razgovor', ui.modalOpen && 'prozor', g.traveling && 'putovanje', g.mounted && 'jahanje', g.swimming && 'plivanje', g.challenges?.run && `izazov ${g.challenges.run.id}`].filter(Boolean).join(', ') || 'ništa';
     }
+    const gr = zadnjeGreske();
+    if (gr) c.greske = gr;
     return c;
   }
 
   contextText(c) {
-    const names = { verzija: 'Verzija', nacin: 'Igra preko', uredaj: 'Uređaj', grafika: 'Grafika', kontrole: 'Kontrole', kraj: 'Kraj', pozicija: 'Pozicija', pas: 'Pas', quest: 'Quest koji prati', igraca: 'Igrača u svijetu' };
+    const names = { verzija: 'Verzija', nacin: 'Igra preko', uredaj: 'Uređaj', grafika: 'Grafika', kontrole: 'Kontrole', kraj: 'Kraj', pozicija: 'Pozicija', pas: 'Pas', quest: 'Quest koji prati', igraca: 'Igrača u svijetu', stanje: 'Otvoreno', greske: 'Zadnje greške' };
     return Object.entries(c)
       .filter(([, v]) => v !== undefined && v !== '')
       .map(([k, v]) => `- ${names[k] || k}: ${v}`)

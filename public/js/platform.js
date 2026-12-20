@@ -475,7 +475,7 @@ export class Platform {
       const was = !!this.pad.prev[i];
       if (now && !was) {
         // B u prozoru zatvara prozor (kao Esc)
-        if (Number(i) === 1 && (game.ui.modalOpen || game.ui.dialogueOpen)) press('Escape', 'Escape');
+        if (Number(i) === 1 && (game.ui.modalOpen || game.ui.dialogueOpen || game.ui.chatOpen)) press('Escape', 'Escape');
         else if (Number(i) === 0 && game.ui.dialogueOpen) press('KeyE', 'e');
         else if (Number(i) === 2 && game.ui.dialogueOpen) press('Digit2', '2');
         else if (Number(i) === 3 && game.ui.dialogueOpen) press('Digit3', '3');

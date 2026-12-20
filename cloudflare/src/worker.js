@@ -11,7 +11,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.10.1';
+const VERZIJA = '1.10.2';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -546,7 +546,7 @@ const VRSTE = {
   svijet: { icon: '🗺️', ime: 'Svijet / level', labels: ['svijet-level', 'iz-igre'] },
   drugo: { icon: '💬', ime: 'Drugo', labels: ['iz-igre'] },
 };
-const KONTEKST_KLJUCEVI = { verzija: 'Verzija', nacin: 'Igra preko', uredaj: 'Uređaj', grafika: 'Grafika', kontrole: 'Kontrole', kraj: 'Kraj', pozicija: 'Pozicija', pas: 'Pas', quest: 'Quest koji prati', igraca: 'Igrača u svijetu' };
+const KONTEKST_KLJUCEVI = { verzija: 'Verzija', nacin: 'Igra preko', uredaj: 'Uređaj', grafika: 'Grafika', kontrole: 'Kontrole', kraj: 'Kraj', pozicija: 'Pozicija', pas: 'Pas', quest: 'Quest koji prati', igraca: 'Igrača u svijetu', stanje: 'Otvoreno', greske: 'Zadnje greške' };
 
 function ocisti(s, max) {
   return String(s ?? '')
@@ -576,7 +576,7 @@ async function noviPrijedlog(req, env, ctx) {
   let kontekst = null;
   if (b.kontekst && typeof b.kontekst === 'object') {
     kontekst = {};
-    for (const k of Object.keys(KONTEKST_KLJUCEVI)) if (b.kontekst[k] != null) kontekst[k] = ocisti(String(b.kontekst[k]).replace(/[`<>]/g, ''), 200);
+    for (const k of Object.keys(KONTEKST_KLJUCEVI)) if (b.kontekst[k] != null) kontekst[k] = ocisti(String(b.kontekst[k]).replace(/[`<>]/g, ''), k === 'greske' ? 1500 : 200);
   }
 
   const ip = req.headers.get('cf-connecting-ip') || 'x';
