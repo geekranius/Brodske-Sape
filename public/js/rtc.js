@@ -64,16 +64,39 @@ function dcLink(dc, pc) {
   };
   let closed = false;
   let lastSeen = Date.now();
+  let otherAway = false; // druga strana je javila da je u pozadini (mobitel u drugoj aplikaciji)
   // Kad druga strana naglo zatvori karticu, WebRTC to javi tek nakon pola minute.
   // Zato obje strane svake 2 s pošalju "ping"; 10 s tišine znači da veze više nema.
+  // Iznimka: strana koja ode u pozadinu javi "bg" i tada se čeka do dvije minute,
+  // a strana koja je sama bila u pozadini po povratku ne broji vrijeme dok je spavala.
+  const QUIET_MS = 10000;
+  const AWAY_QUIET_MS = 120000;
+  const raw = (txt) => {
+    try {
+      if (dc.readyState === 'open') dc.send(txt);
+    } catch {
+      /* veza se zatvara */
+    }
+  };
   const beat = setInterval(() => {
-    if (Date.now() - lastSeen > 10000) return fin();
-    if (dc.readyState === 'open') dc.send('ping');
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (Date.now() - lastSeen > (otherAway ? AWAY_QUIET_MS : QUIET_MS)) return fin();
+    raw('ping');
   }, 2000);
+  const onVis = () => {
+    if (closed) return;
+    if (document.hidden) raw('bg');
+    else {
+      lastSeen = Date.now();
+      raw('fg');
+    }
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
   const fin = () => {
     if (closed) return;
     closed = true;
     clearInterval(beat);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
     try {
       pc.close();
     } catch {
@@ -84,6 +107,10 @@ function dcLink(dc, pc) {
   dc.onmessage = (ev) => {
     lastSeen = Date.now();
     if (ev.data === 'ping') return;
+    if (ev.data === 'bg' || ev.data === 'fg') {
+      otherAway = ev.data === 'bg';
+      return;
+    }
     let msg;
     try {
       msg = JSON.parse(ev.data);

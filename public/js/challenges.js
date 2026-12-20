@@ -5,7 +5,7 @@
 //  • Challenges              — mjerenje vremena, zvona, medalje, nagrade, savjeti
 import * as THREE from 'three';
 import { boxCollider } from './physics.js';
-import { createHoop, makeNameTag } from './models.js';
+import { createHoop, makeNameTag, createBeacon } from './models.js';
 import { CHALLENGES, MEDALS } from './content.js';
 
 const MEDAL_COLORS = [0xcd7f32, 0xd7dde3, 0xffc83d];
@@ -54,6 +54,101 @@ function makePad(color, label) {
   tag.position.y = 2.3;
   g.add(tag);
   g.userData = { disc, ring, tag };
+  return g;
+}
+
+// Slavoluk na startu i cilju: dva stupa i natpis, vidi se izdaleka (START zeleno, CILJ šahovnica)
+function bannerTexture(text, finish) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 128;
+  const c = cv.getContext('2d');
+  if (finish) {
+    const sq = 32;
+    for (let y = 0; y < 128; y += sq) for (let x = 0; x < 512; x += sq) {
+      c.fillStyle = ((x + y) / sq) % 2 ? '#1d1d1d' : '#f4f4f4';
+      c.fillRect(x, y, sq, sq);
+    }
+    c.fillStyle = 'rgba(20,20,20,0.78)';
+    c.fillRect(96, 22, 320, 84);
+  } else {
+    c.fillStyle = '#2f9e57';
+    c.fillRect(0, 0, 512, 128);
+    c.fillStyle = 'rgba(255,255,255,0.18)';
+    c.fillRect(0, 0, 512, 10);
+    c.fillRect(0, 118, 512, 10);
+  }
+  c.fillStyle = '#ffffff';
+  c.font = '900 72px "Segoe UI", system-ui, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeArch(finish, width = 5.2) {
+  const g = new THREE.Group();
+  const postMat = lam(finish ? 0xf4f4f4 : 0x2f9e57);
+  for (const sx of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.6, 8), postMat);
+    post.position.set((sx * width) / 2, 1.8, 0);
+    post.castShadow = true;
+    g.add(post);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: finish ? 0xffce3d : 0x8dff9a }));
+    knob.position.set((sx * width) / 2, 3.7, 0);
+    g.add(knob);
+  }
+  // natpis s obje strane (DoubleSide bi s leđa pisao zrcalno)
+  const mat = new THREE.MeshBasicMaterial({ map: bannerTexture(finish ? '🏁 CILJ' : '▶ START', finish) });
+  const geo = new THREE.PlaneGeometry(width, width / 4);
+  for (const ry of [0, Math.PI]) {
+    const banner = new THREE.Mesh(geo, mat);
+    banner.position.set(0, 3.1, ry ? -0.01 : 0.01);
+    banner.rotation.y = ry;
+    g.add(banner);
+  }
+  return g;
+}
+
+// Strelice po stazi (na tlu ili na vodi): pokazuju kuda se ide od starta preko obruča/bova do cilja
+function makeCourseArrows(world, pts, color) {
+  const g = new THREE.Group();
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.55);
+  shape.lineTo(0.5, -0.1);
+  shape.lineTo(0.22, -0.1);
+  shape.lineTo(0, 0.18);
+  shape.lineTo(-0.22, -0.1);
+  shape.lineTo(-0.5, -0.1);
+  shape.closePath();
+  const geo = new THREE.ShapeGeometry(shape);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+  const arrows = [];
+  let along = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const ang = Math.atan2(b.x - a.x, b.z - a.z);
+    for (let d = 3; d < len - 2; d += 3.2) {
+      const x = a.x + ((b.x - a.x) * d) / len;
+      const z = a.z + ((b.z - a.z) * d) / len;
+      const m = new THREE.Mesh(geo, mat.clone());
+      const gy = world.groundHeight ? world.groundHeight(x, z) : 0;
+      const wy = world.isWater?.(x, z) ? (world.waterSurfaceAt ? world.waterSurfaceAt(x, z) : 0) : -Infinity;
+      m.position.set(x, Math.max(gy, wy) + 0.12, z);
+      m.rotation.y = ang;
+      m.scale.setScalar(1.3);
+      m.renderOrder = 2;
+      g.add(m);
+      arrows.push({ m, along: along + d, seg: i });
+    }
+    along += len;
+  }
+  g.userData = { arrows, total: along };
   return g;
 }
 
@@ -137,19 +232,40 @@ export function addChallengeProps(world) {
   sign.position.set(tw.platforms[0].x - 0.3, 2.6, tw.platforms[0].z + 2.1);
   root.add(sign);
 
-  // ---- startni krugovi (i cilj Savskog maratona)
+  // ---- startni i ciljni krugovi sa slavolukom i strelicama po stazi
+  const gyAt = (x, z) => (world.groundHeight ? world.groundHeight(x, z) : 0);
+  props.arches = {};
+  props.routes = {};
   for (const ch of Object.values(CHALLENGES)) {
     if (!ch.start) continue;
-    const pad = makePad(ch.kind === 'swim' ? 0x6fc3ff : 0xffce7a, `${ch.icon} ${ch.name} · start`);
-    pad.position.set(ch.start.x, 0, ch.start.z);
+    const route = [ch.start, ...ch.gates, ch.finish || ch.start];
+    const pad = makePad(ch.kind === 'swim' ? 0x6fc3ff : 0x7ac77d, `${ch.icon} ${ch.name} · START`);
+    pad.position.set(ch.start.x, gyAt(ch.start.x, ch.start.z), ch.start.z);
     root.add(pad);
     props.pads[ch.id] = pad;
+    // slavoluk stoji na rubu kruga i gleda prema prvom obruču/bovi
+    const first = ch.gates[0];
+    const a1 = makeArch(false);
+    a1.position.set(ch.start.x, gyAt(ch.start.x, ch.start.z), ch.start.z);
+    a1.rotation.y = Math.atan2(first.x - ch.start.x, first.z - ch.start.z) + Math.PI / 2;
+    root.add(a1);
+    props.arches[ch.id] = a1;
     if (ch.finish) {
-      const fin = makePad(0x7ac77d, `🏁 ${ch.name} · cilj`);
-      fin.position.set(ch.finish.x, 0, ch.finish.z);
+      const fin = makePad(0xffce3d, `🏁 ${ch.name} · CILJ`);
+      fin.position.set(ch.finish.x, gyAt(ch.finish.x, ch.finish.z), ch.finish.z);
       root.add(fin);
       props.pads[`${ch.id}_cilj`] = fin;
+      const last = ch.gates[ch.gates.length - 1];
+      const a2 = makeArch(true);
+      a2.position.set(ch.finish.x, gyAt(ch.finish.x, ch.finish.z), ch.finish.z);
+      a2.rotation.y = Math.atan2(ch.finish.x - last.x, ch.finish.z - last.z) + Math.PI / 2;
+      root.add(a2);
+      props.arches[`${ch.id}_cilj`] = a2;
     }
+    const arrows = makeCourseArrows(world, route, ch.kind === 'swim' ? 0x8fd8ff : 0xffe08a);
+    arrows.visible = false;
+    root.add(arrows);
+    props.routes[ch.id] = arrows;
   }
 
   // ---- bove u Savi (uvijek su tu, ukras i putokaz)
@@ -227,11 +343,70 @@ export class Challenges {
     this.el.className = 'hidden';
     (document.getElementById('hud') || document.body).appendChild(this.el);
     this.lastText = '';
+    // svjetlosni stup na sljedećem cilju (obruč, bova ili ciljni krug)
+    this.beacon = createBeacon(0x8dff9a);
+    this.beacon.visible = false;
+    this.props?.root.add(this.beacon);
   }
 
   dispose() {
     this.cancel(false);
     this.el.remove();
+    this.beacon?.removeFromParent();
+    for (const r of Object.values(this.props?.routes || {})) r.visible = false;
+  }
+
+  // sljedeća točka staze dok izazov traje (za njušku, minimapu i svjetlosni stup)
+  nextPoint() {
+    const run = this.run;
+    if (!run) return null;
+    const ch = CHALLENGES[run.id];
+    if (run.phase === 'armed') return { ...ch.gates[0], label: ch.kind === 'swim' ? 'bova 1' : 'obruč 1' };
+    if (run.next < ch.gates.length) return { ...ch.gates[run.next], label: `${ch.kind === 'swim' ? 'bova' : 'obruč'} ${run.next + 1}` };
+    return { ...(ch.finish || ch.start), label: 'cilj', finish: true };
+  }
+
+  runTarget() {
+    const p = this.nextPoint();
+    return p && this.inBrod() ? { x: p.x, z: p.z, region: 'brod', label: p.label } : null;
+  }
+
+  // izazov koji treba nacrtati (staza): onaj koji traje ili onaj čiji je start blizu psa
+  shownCourse() {
+    if (this.run) return this.run.id;
+    const g = this.game;
+    if (!this.inBrod()) return null;
+    let best = null;
+    let bd = 30;
+    for (const ch of Object.values(CHALLENGES)) {
+      if (!ch.start) continue;
+      const d = Math.hypot(ch.start.x - g.pos.x, ch.start.z - g.pos.z);
+      if (d < bd) {
+        bd = d;
+        best = ch.id;
+      }
+    }
+    // i kad igrač prati quest tog izazova
+    if (!best) {
+      const q = g.progress?.selectedQuest || '';
+      const m = /^izazov_(trk|plivanje)$/.exec(q);
+      if (m && g.progress.quests?.[q]?.status === 'active') best = m[1] === 'trk' ? 'trk' : 'plivanje';
+    }
+    return best;
+  }
+
+  // točke staze za minimapu: S, 1, 2, 3, 🏁
+  minimapCourse() {
+    const id = this.shownCourse();
+    if (!id) return null;
+    const ch = CHALLENGES[id];
+    const run = this.run && this.run.id === id ? this.run : null;
+    const next = run ? (run.phase === 'armed' ? 0 : run.next) : -1;
+    const pts = [{ x: ch.start.x, z: ch.start.z, label: '▶', kind: 'start' }];
+    ch.gates.forEach((p, i) => pts.push({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: run && i < next, next: i === next }));
+    const fin = ch.finish || ch.start;
+    pts.push({ x: fin.x, z: fin.z, label: '🏁', kind: 'finish', next: run && next >= ch.gates.length });
+    return { swim: ch.kind === 'swim', pts };
   }
 
   rec(id) {
@@ -274,7 +449,7 @@ export class Challenges {
     g.ui.toast({
       icon: ch.icon,
       title: `${ch.name}: spreman!`,
-      text: `Vrijeme kreće čim izađeš iz kruga. ${MEDALS.map((m, i) => `${m.icon} ${num(ch.times[i], ch.times[i] % 1 ? 1 : 0)} s`).join(' · ')}${best ? ` · tvoje najbolje ${num(best, 1)} s` : ''}`,
+      text: `Vrijeme kreće čim izađeš iz kruga. Prati strelice i svjetlosni stup${ch.finish ? ', a završavaš u krugu 🏁 CILJ' : ', pa natrag u startni krug'}. ${MEDALS.map((m, i) => `${m.icon} ${num(ch.times[i], ch.times[i] % 1 ? 1 : 0)} s`).join(' · ')}${best ? ` · tvoje najbolje ${num(best, 1)} s` : ''}`,
     });
   }
 
@@ -328,7 +503,42 @@ export class Challenges {
       this.checkBells();
       this.trackTowerJump();
     }
+    this.updateCourse(dt, t);
     this.updateRun();
+  }
+
+  updateCourse(dt, t) {
+    const shown = this.inBrod() ? this.shownCourse() : null;
+    for (const [id, grp] of Object.entries(this.props.routes || {})) {
+      grp.visible = id === shown;
+      if (!grp.visible) continue;
+      // val svjetla putuje po strelicama od starta prema cilju
+      const { arrows, total } = grp.userData;
+      const wave = (t * 14) % (total + 10);
+      const run = this.run?.id === id ? this.run : null;
+      const doneSeg = run ? (run.phase === 'armed' ? 0 : run.next) : 0;
+      for (const a of arrows) {
+        const k = Math.max(0, 1 - Math.abs(a.along - wave) / 6);
+        a.m.material.opacity = (run && a.seg < doneSeg ? 0.18 : 0.5) + k * 0.5;
+        a.m.scale.setScalar(1.3 + k * 0.35);
+      }
+    }
+    for (const [id, arch] of Object.entries(this.props.arches || {})) {
+      const base = id.replace(/_cilj$/, '');
+      arch.children.forEach((c) => {
+        if (c.geometry?.type === 'SphereGeometry') c.scale.setScalar(base === shown ? 1 + Math.sin(t * 5) * 0.25 : 1);
+      });
+    }
+    const p = this.nextPoint();
+    this.beacon.visible = !!p && this.inBrod();
+    if (this.beacon.visible) {
+      const ch = CHALLENGES[this.run.id];
+      const w = this.game.world;
+      const water = ch.kind === 'swim' && !p.finish;
+      const y = water ? (w.waterSurfaceAt ? w.waterSurfaceAt(p.x, p.z) : 0) : w.groundHeight(p.x, p.z);
+      this.beacon.position.set(p.x, y, p.z);
+      this.beacon.userData.update?.(dt, t);
+    }
   }
 
   checkBells() {

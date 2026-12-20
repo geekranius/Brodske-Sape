@@ -156,10 +156,22 @@ export function drawMinimap(ctx, W, H, opts) {
     return [cx + (dx * cos - dz * sin) * scale, cy + (dx * sin + dz * cos) * scale];
   };
 
+  const square = opts.shape === 'square';
+  const R = Math.min(W, H) / 2 - 2;
+  const outline = () => {
+    ctx.beginPath();
+    if (square) roundRectPath(ctx, cx - R, cy - R, R * 2, R * 2, 14);
+    else ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  };
+  // točka na rubu karte u smjeru (dx, dy) od sredine
+  const toEdge = (dx, dy, edge) => {
+    const r = square ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy);
+    return { out: r > edge, x: cx + (dx / (r || 1)) * edge, y: cy + (dy / (r || 1)) * edge };
+  };
+
   ctx.save();
   ctx.clearRect(0, 0, W, H);
-  ctx.beginPath();
-  ctx.arc(cx, cy, Math.min(W, H) / 2 - 2, 0, Math.PI * 2);
+  outline();
   ctx.clip();
   ctx.fillStyle = world.map?.bg || COLORS.grass;
   ctx.fillRect(0, 0, W, H);
@@ -213,6 +225,7 @@ export function drawMinimap(ctx, W, H, opts) {
     ctx.lineWidth = 1.3;
     ctx.stroke();
   }
+  drawCourse(ctx, opts.course, toScreen, pulse);
   for (const p of opts.players || []) {
     const [x, y] = toScreen(p.x, p.z);
     dot(ctx, x, y, 4, p.color || '#6fc3ff', '#0c2233');
@@ -233,11 +246,10 @@ export function drawMinimap(ctx, W, H, opts) {
     let [x, y] = toScreen(sel.x, sel.z);
     const dx = x - cx;
     const dy = y - cy;
-    const r = Math.hypot(dx, dy);
-    const edge = Math.min(W, H) / 2 - 11;
-    if (r > edge) {
-      x = cx + (dx / r) * edge;
-      y = cy + (dy / r) * edge;
+    const e = toEdge(dx, dy, Math.min(W, H) / 2 - 11);
+    if (e.out) {
+      x = e.x;
+      y = e.y;
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
@@ -275,21 +287,62 @@ export function drawMinimap(ctx, W, H, opts) {
   playerArrow(ctx, cx, cy, Math.atan2(sx, -sy), 6.5);
 
   // obrub i kompas
-  ctx.beginPath();
-  ctx.arc(cx, cy, Math.min(W, H) / 2 - 2, 0, Math.PI * 2);
+  outline();
   ctx.strokeStyle = 'rgba(255,206,122,0.75)';
   ctx.lineWidth = 3;
   ctx.stroke();
   // sjever je -z
-  const nr = Math.min(W, H) / 2 - 11;
-  const nx = cx + (0 * cos - -1 * sin) * nr;
-  const ny = cy + (0 * sin + -1 * cos) * nr;
+  const ne = toEdge(sin, -cos, Math.min(W, H) / 2 - 11);
+  const nx = ne.x;
+  const ny = ne.y;
   dot(ctx, nx, ny, 8, '#c4553f', '#fff');
   ctx.fillStyle = '#fff';
   ctx.font = '900 10px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('S', nx, ny + 0.5);
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// staza izazova: crtkana linija start → 1 → 2 → 3 → cilj, s oznakama
+function drawCourse(ctx, course, toScreen, pulse) {
+  if (!course?.pts?.length) return;
+  const pts = course.pts.map((p) => ({ ...p, s: toScreen(p.x, p.z) }));
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = course.swim ? 'rgba(160,225,255,0.95)' : 'rgba(255,224,138,0.95)';
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.s[0], p.s[1]) : ctx.moveTo(p.s[0], p.s[1])));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '900 9px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const p of pts) {
+    const [x, y] = p.s;
+    const fill = p.kind === 'start' ? '#2f9e57' : p.kind === 'finish' ? '#f4f4f4' : p.done ? 'rgba(120,120,120,0.9)' : course.swim ? '#e2482f' : '#ffce7a';
+    const r = p.kind === 'gate' ? 6 : 7.5;
+    if (p.next) {
+      ctx.beginPath();
+      ctx.arc(x, y, r + 2 + pulse * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(141,255,154,0.95)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    dot(ctx, x, y, r, fill, '#1b1712');
+    ctx.fillStyle = p.kind === 'finish' ? '#111' : '#fff';
+    ctx.fillText(p.label, x, y + 0.5);
+  }
+  ctx.restore();
 }
 
 function star(ctx, x, y, r, color) {
