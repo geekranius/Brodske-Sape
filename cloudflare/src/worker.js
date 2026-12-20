@@ -8,10 +8,11 @@
 //  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
+import { AI_UPIT, cistiMojPas, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 
-const VERZIJA = '1.7.3';
+const VERZIJA = '1.8.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
-const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto'];
+const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const DAN = 24 * 60 * 60 * 1000;
 
@@ -114,6 +115,7 @@ export default {
           github: !!env.GITHUB_TOKEN,
           most: !!env.DB,
           racuni: !!(env.DB && env.TAJNA),
+          mojPasAi: !!(env.AI && env.DB && env.TAJNA),
           googleClientId: env.GOOGLE_CLIENT_ID || '',
         });
       }
@@ -401,7 +403,7 @@ async function zajednica(req, env, url) {
   return json({ error: 'Nepoznata API putanja.' }, 404);
 }
 
-const DOG_NAMES = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe', balto: 'Balto' };
+const DOG_NAMES = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe', balto: 'Balto', moj: 'Moj pas' };
 
 function mailPotvrde({ email, ime, pas, odrasla, potvrdaLink, odjavaLink, base }) {
   const subject = odrasla ? 'Potvrdi prijavu u zajednicu Brodskih šapa' : `Pristanak roditelja: ${ime} u zajednici Brodskih šapa`;
@@ -1148,7 +1150,7 @@ async function zajednicaOdjava(req, env, url) {
 // ---- tjedni mail s napretkom
 // Cron radi svaki dan; svaki dan pošalje dio računa kojima je prošlo 7 dana (Gmail ograničenje ~100 mailova dnevno).
 const TJEDNO_DNEVNO = 40;
-const DOG_IMENA = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe', balto: 'Balto' };
+const DOG_IMENA = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe', balto: 'Balto', moj: 'Moj pas' };
 
 async function potpisTjedno(env, id) {
   return hmac(env.TAJNA, 'bez-tjednog:' + id);
@@ -1220,7 +1222,7 @@ async function racun(req, env, url, ctx) {
   let b = {};
   if (req.method === 'POST' || req.method === 'DELETE') {
     try {
-      b = await readJson(req, p === '/api/racun/napredak' ? NAPREDAK_MAX + 40000 : 8192);
+      b = await readJson(req, p === '/api/racun/napredak' ? NAPREDAK_MAX + 40000 : p === '/api/racun/mojpas/analiza' ? MOJ_SLIKE_MAX * 3 + 2000 : 8192);
     } catch {
       return json({ error: 'Neispravan zahtjev.' }, 400);
     }
@@ -1370,6 +1372,27 @@ async function racun(req, env, url, ctx) {
     return json({ ok: true });
   }
 
+  // ---- „Moj pas”: izgled psa iz fotografija (spremljen u napretku psa „moj”, polje mojPas)
+  if (p === '/api/racun/mojpas' && req.method === 'GET') {
+    const red = await env.DB.prepare("SELECT json_extract(data, '$.mojPas') AS iz FROM racun_psi WHERE racun = ? AND dog_id = 'moj'").bind(ja.id).first();
+    let izgled = null;
+    try {
+      izgled = red?.iz ? cistiMojPas(JSON.parse(red.iz)) : null;
+    } catch {}
+    return json({ ok: true, izgled });
+  }
+  if (p === '/api/racun/mojpas' && req.method === 'POST') {
+    const izgled = cistiMojPas(b.izgled);
+    if (!izgled) return json({ error: 'Neispravan opis psa.' }, 400);
+    if (await ograniceno(env, 'mojpas:' + ja.id, 40, 60 * 60 * 1000)) return json({ error: 'Previše spremanja. Pokušaj kasnije.' }, 429);
+    const txt = JSON.stringify(izgled);
+    await env.DB.prepare("INSERT INTO racun_psi (racun, dog_id, data) VALUES (?, 'moj', json_object('mojPas', json(?))) ON CONFLICT (racun, dog_id) DO UPDATE SET data = json_set(COALESCE(data, '{}'), '$.mojPas', json(?))")
+      .bind(ja.id, txt, txt)
+      .run();
+    return json({ ok: true, izgled });
+  }
+  if (p === '/api/racun/mojpas/analiza' && req.method === 'POST') return await mojPasAnaliza(env, ja, b);
+
   const dogId = DOG_IDS.includes(b.dogId) ? b.dogId : null;
 
   // ---- početak igre: preuzmi napredak psa, postani jedina igra koja smije spremati, dobij ulaznicu
@@ -1453,6 +1476,41 @@ async function racun(req, env, url, ctx) {
     return json({ error: 'Nepoznata radnja.' }, 400);
   }
   return json({ error: 'Nepoznata API putanja.' }, 404);
+}
+
+// „Moj pas”: model na Workers AI (besplatnih 10 000 neurona dnevno) pogleda fotografije i opiše psa.
+// Fotografije se nigdje ne spremaju. Boje dodatno uzima preglednik izravno s fotografija (mojpas.js).
+// Mistral Small 3.1 je pod licencom Apache 2.0 (bez ograničenja za EU, za razliku od Llame s vidom).
+const MOJ_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+const MOJ_SLIKE_MAX = 260000; // jedna fotografija kao data URL (preglednik je smanji na 512 px)
+const MOJ_DNEVNO_RACUN = 12;
+const MOJ_DNEVNO_SVI = 120; // ~3 fotografije × ~22 neurona: ostaje ispod besplatnih 10 000 neurona dnevno
+async function mojPasAnaliza(env, ja, b) {
+  if (!env.AI) return json({ error: 'Prepoznavanje s fotografija nije uključeno na ovom serveru.', bezAi: true }, 503);
+  const slike = (Array.isArray(b.slike) ? b.slike : []).filter((s) => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= MOJ_SLIKE_MAX).slice(0, 3);
+  if (!slike.length) return json({ error: 'Pošalji barem jednu fotografiju psa.' }, 400);
+  if (await ograniceno(env, 'mojai:' + ja.id, MOJ_DNEVNO_RACUN, DAN)) return json({ error: 'Danas si već puno puta prepoznavao/la psa. Pokušaj sutra ili uredi psa ručno.', bezAi: true }, 429);
+  if (await ograniceno(env, 'mojai:svi', MOJ_DNEVNO_SVI, DAN)) return json({ error: 'Prepoznavanje je za danas potrošeno za sve igrače. Pokušaj sutra ili uredi psa ručno.', bezAi: true }, 429);
+  const odgovori = await Promise.all(
+    slike.map(async (url) => {
+      try {
+        const r = await env.AI.run(MOJ_MODEL, {
+          messages: [{ role: 'user', content: [{ type: 'text', text: AI_UPIT }, { type: 'image_url', image_url: { url } }] }],
+          max_tokens: 400,
+          temperature: 0.1,
+        });
+        return procitajAi(r?.response ?? r?.choices?.[0]?.message?.content);
+      } catch (e) {
+        console.log('mojpas ai', e?.message || e);
+        return null;
+      }
+    })
+  );
+  const dobri = odgovori.filter(Boolean);
+  if (!dobri.length) return json({ error: 'Prepoznavanje trenutno ne radi. Pokušaj kasnije ili uredi psa ručno.', bezAi: true }, 502);
+  const ai = spojiAi(dobri);
+  if (!ai) return json({ ok: true, pas: false });
+  return json({ ok: true, pas: true, ai });
 }
 
 // autor igre može postaviti novu lozinku računa (igrač je zaboravio lozinku, računi nemaju mail)

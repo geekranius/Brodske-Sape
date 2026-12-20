@@ -1,6 +1,7 @@
 // Jezgra servera igre, ista za Node server (WebSocket) i server u pregledniku (WebRTC).
 // Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
 import { LEVELS, ALL_QUESTS, DOGS } from './content.js';
+import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
 export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint'];
@@ -139,12 +140,15 @@ export class GameHost {
     }
   }
 
-  publicPlayer(p) {
-    return { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '' };
+  // full: i opis „Mog psa” (šalje se kod ulaska, ne u svakom stanju igre)
+  publicPlayer(p, full = false) {
+    const o = { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '' };
+    if (full && p.moj) o.moj = p.moj;
+    return o;
   }
 
-  joinedPlayers() {
-    return [...this.players.values()].map((p) => this.publicPlayer(p));
+  joinedPlayers(full = false) {
+    return [...this.players.values()].map((p) => this.publicPlayer(p, full));
   }
 
   lobbyPayload() {
@@ -177,7 +181,7 @@ export class GameHost {
       this.players.delete(client.id);
       this.forgetEmptyRegion(p.region);
       this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
-      this.broadcast({ t: 'sys', text: `${p.name} (${p.dogId}) je napustio/la igru.` });
+      this.broadcast({ t: 'sys', text: `${p.name} (${p.moj?.ime || p.dogId}) je napustio/la igru.` });
       this.broadcastLobby();
       this.log(`[igra] odspojen: ${p.name} [${p.dogId}]`);
     }
@@ -341,7 +345,8 @@ export class GameHost {
 
         }
       }
-    } else {
+    } else if (dogId !== MOJ_ID) {
+      // svatko ima svog „Mog psa”, pa on nikad nije zauzet
       const taken = [...this.players.values()].find((p) => p.dogId === dogId);
       if (taken) return this.send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
     }
@@ -358,14 +363,15 @@ export class GameHost {
       region: 'brod',
       joined: now,
       racun,
+      moj: dogId === MOJ_ID ? cistiMojPas(msg.moj) || cistiMojPas(ZADANI_IZGLED) : null,
     };
     this.players.set(client.id, p);
     client.player = p;
     const stored = this.store[dogId] || null;
     this.send(client, {
       t: 'joined',
-      you: this.publicPlayer(p),
-      players: this.joinedPlayers().filter((o) => o.id !== p.id),
+      you: this.publicPlayer(p, true),
+      players: this.joinedPlayers(true).filter((o) => o.id !== p.id),
       // s računima igrač donosi svoj napredak; server nikome ne daje tuđi
       progress: !this.accounts && stored && stored.data ? stored.data : null,
       stari: this.accounts && this.canClaim(client, stored) ? { name: stored.name, updated: stored.updated, data: stored.data } : null,
@@ -374,8 +380,8 @@ export class GameHost {
       linked: false,
       ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
     });
-    this.broadcast({ t: 'peer_join', player: this.publicPlayer(p) }, client.id);
-    this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
+    this.broadcast({ t: 'peer_join', player: this.publicPlayer(p, true) }, client.id);
+    this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${p.moj?.ime || DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
     this.broadcastLobby();
     this.log(`[igra] pridružen: ${name} [${dogId}] (${this.players.size} ukupno)`);
   }

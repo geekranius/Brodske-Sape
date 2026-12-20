@@ -1,6 +1,8 @@
 // Svi podaci o svijetu: psi, likovi, questovi, postignuća, zone.
 // Koordinate: +x = istok, +z = jug (prema Savi), y = gore.
 
+import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
+
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
 export const DOGS = [
@@ -80,6 +82,18 @@ export const DOGS = [
     // polupreklopljene uši sa svjetlosmeđim vrhovima, gusti sivi rep s crnim vrhom, smeđe oči
     colors: { coat: 0xeee6d8, light: 0xfaf6ee, dark: 0x34363b, ear: 0xe2cba6, eye: 0x5a3a22, nose: 0x1a1a1c },
     look: { pattern: 'saddle', face: 'light', ears: 'fold', tail: 'bushy', tailColor: 0x8e8c87, saddleEdge: 0x8e8c87, fluff: 1.02, size: 1.05 },
+  },
+  // „Moj pas”: igrač ga napravi iz fotografija svog psa (mojpas.js, mojpaspanel.js). Izgled, ime i spol
+  // dolaze od igrača; osobine su uravnotežene i iste za svakoga.
+  {
+    ...mojPasDef(ZADANI_IZGLED),
+    name: 'Moj pas',
+    breed: 'Tvoj pas iz fotografija',
+    age: 'tvoj pas',
+    perk: 'Pošalji fotografije svog psa i igraj s njim u Brodu.',
+    bio: 'Igra iz tvojih fotografija napravi lika s bojama, ušima, repom i šarama tvog psa.',
+    stats: { speed: 1.04, jump: 1.04, sniff: 1.1, swim: 1.05 },
+    attrs: { snaga: 4, spretnost: 4, izdrzljivost: 5, njuh: 4, pamet: 4, sarm: 4 },
   },
 ];
 
@@ -1992,3 +2006,18 @@ export const LOST_ITEMS = [
   { id: 'kuhaca_anja', owner: 'anja', region: 'ramarin', name: 'Anjina kuhača', icon: '🥄', thanks: 'Kuhača! Večeras ti kuham nešto posebno.' },
 ];
 export const LOST = { perDay: 3, reward: { bones: 70, xp: 70 } };
+
+// Izgled „Mog psa” ovog igrača (s računa ili iz preglednika) → DOG_BY_ID.moj, pa ga lobby, HUD
+// i igra prikazuju kao i ostale pse. Drugi igrači s „Mojim psom” crtaju se iz vlastitog opisa (p.moj).
+const MOJ_OSNOVA = { ...DOG_BY_ID.moj };
+export function postaviMojPas(izgled) {
+  const d = DOG_BY_ID.moj;
+  if (!d) return;
+  if (!izgled) {
+    Object.assign(d, MOJ_OSNOVA);
+    delete d.izgled;
+    return;
+  }
+  const t = mojPasDef(izgled, MOJ_OSNOVA);
+  for (const k of ['name', 'breed', 'sex', 'emoji', 'perk', 'bio', 'accent', 'colors', 'look', 'izgled']) d[k] = t[k];
+}

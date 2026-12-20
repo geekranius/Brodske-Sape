@@ -116,6 +116,17 @@ Tokeni se čuvaju samo kao SHA-256 hash (Node: `data/bridge.json`, preglednik: D
 | **Koda** | Belgijaner / mješanac | 2 godine | najviši skok |
 | **Rexe** | Njemački ovčar | 3 godine | izdržljiva |
 | **Balto** | Haski mješanac | 1 godina i 8 mjeseci | najbolji plivač, izdržljiv |
+| **Moj pas** 📸 | tvoj pas | — | napravljen iz tvojih fotografija, uravnotežen |
+
+### Moj pas (pas iz fotografija)
+
+U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra napravi lika u istom stilu kao ostali psi:
+
+- **Boje** uzima preglednik izravno s fotografija (bez interneta). Svaku boju možeš i sam uzeti dodirom na fotografiju.
+- **✨ Prepoznaj psa** (s prijavljenim računom) pošalje smanjene fotografije na Cloudflare Workers AI (model Mistral Small 3.1, licenca Apache 2.0, besplatnih 10 000 neurona dnevno). Model prepozna uši, rep, šare, veličinu i pasminu. Fotografije se ne spremaju nigdje.
+- Sve se može popraviti ručno (uši, rep, šare, veličina, dlaka, njuška, boje), a pas se okreće u 3D pregledu.
+- Opis psa (ne fotografije) sprema se na račun (u napredak psa „moj”) i u preglednik. Drugi igrači vide tvog psa onakvog kakvog si ga napravio/la.
+- Ograničenja: 12 prepoznavanja po računu i 120 za sve igrače dnevno, pa besplatna kvota Workers AI nikad ne prelazi.
 
 ---
 
