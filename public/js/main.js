@@ -140,6 +140,8 @@ function refreshLobby() {
   // server bez računa (Node s RACUNI=0) → staro upisivanje imena
   const acc = accounts && lobbyInfo.racuni !== false;
   ui.accountMode = acc;
+  // Zajednica je uz račun (⚙️ Račun); stari zaseban gumb samo bez računa
+  document.body.classList.toggle('racuni', acc);
   document.getElementById('nameWrap').classList.toggle('hidden', acc);
   document.getElementById('racunBox').classList.toggle('hidden', !acc);
   if (acc && racun) ui.el.playerName.value = racun.ime;

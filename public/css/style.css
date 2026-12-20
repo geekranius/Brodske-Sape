@@ -808,3 +808,13 @@ body.touchMode .hudBtns{display:none}
 .racunForm input[type=email]{flex:1 1 100%}
 .racunCheck{display:flex; gap:8px; align-items:center; font-size:13px; color:rgba(247,239,226,.8); margin:8px 0; cursor:pointer}
 .racunForm .racunCheck{flex:1 1 100%; margin:0}
+body.racuni #zajednicaOpen{display:none !important}
+.racunCheck.sub{padding-left:24px; font-size:12px; color:rgba(247,239,226,.6)}
+.pawPromo{border:1px solid rgba(242,165,65,.35); background:rgba(242,165,65,.07); border-radius:14px; padding:12px 14px; margin:12px 0}
+.pawPromo h3{margin:0 0 6px; font-size:15px}
+.pawPromo ul,.pawPromo ol{margin:6px 0 8px 18px; padding:0; font-size:13px; line-height:1.5}
+.pawPromo .pawCode{font-size:28px; letter-spacing:4px; font-weight:800; margin:6px 0; color:var(--amber)}
+.pawPromo select{padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font:inherit}
+.racunForm .racunCheck input{flex:0 0 auto; width:auto; padding:0; margin:0; min-width:0}
+.racunForm .racunCheck{justify-content:flex-start; text-align:left}
+.pawPromo a{color:var(--amber); font-weight:700}
