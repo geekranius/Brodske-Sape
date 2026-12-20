@@ -29,6 +29,8 @@ node host.mjs --uvoz svijet.json       # prije pokretanja uvezi izvezeni svijet 
 
 Ispiše **kod sobe** i poveznicu `https://brodske-sape.paw-to-paw.com/?soba=KOD`, a prijatelji se spajaju izvana kao i na kartičin server. Kod se zapiše i u `data/konzola/kod.txt`. Napredak se sprema u `data/konzola/preglednik/` (profil headless Chromea), a kopija svijeta svakih 5 minuta i pri gašenju (Ctrl+C) u `data/konzola/svjetovi/`. Svijet ostaje vezan uz port (zadano 3077, `--port`). Drugi preglednik: `CHROME=/put/do/chrome node host.mjs`. Drugi Worker: `--cloud https://…`.
 
+Kod igre server uzima s javne stranice (`--cloud`), pa uvijek vrti istu verziju kao igrači (novi psi, „Moj pas” i sl.). Svakih 5 minuta provjeri ima li nove verzije i, čim nitko ne igra, spremi svijet i sam se prebaci na nju, bez restarta. Lokalne datoteke iz `public/` koristi samo kad javna stranica nije dostupna ili uz `--lokalno`.
+
 Po želji se možeš prijaviti u **📬 Zajednicu Brodskih šapa** (novosti, nagrade, bonovi). Prijava traži potvrdu maila, za mlađe od 16 godina potvrđuje roditelj, a odjava briše sve podatke. Vidi [pravila privatnosti](public/privatnost.html).
 
 Sve radi na besplatnim razinama Cloudflarea i Googlea.

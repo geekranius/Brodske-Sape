@@ -91,6 +91,33 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
+// Kod igre dolazi s javne stranice (CLOUD), pa server uvijek vrti istu verziju kao igrači.
+// Lokalne datoteke iz public/ služe samo kad javna stranica nije dostupna ili uz --lokalno.
+const LOKALNO = !!opt.lokalno || process.env.KONZOLA_LOKALNO === '1';
+const PROVJERA_MS = Number(process.env.KONZOLA_PROVJERA_MS) || 5 * 60_000; // koliko često tražiti novu verziju
+const cloudCache = new Map(); // put → { type, body }; briše se kad izađe nova verzija
+async function izOblaka(pathname) {
+  if (LOKALNO) return null;
+  if (cloudCache.has(pathname)) return cloudCache.get(pathname);
+  try {
+    const r = await fetch(CLOUD + pathname, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+    if (!r.ok) return null;
+    const f = { type: r.headers.get('content-type') || 'application/octet-stream', body: Buffer.from(await r.arrayBuffer()) };
+    cloudCache.set(pathname, f);
+    return f;
+  } catch {
+    return null;
+  }
+}
+async function verzijaOblaka() {
+  try {
+    const r = await fetch(CLOUD + '/api/status', { signal: AbortSignal.timeout(10000), cache: 'no-store' });
+    return (await r.json()).version || null;
+  } catch {
+    return null;
+  }
+}
+
 // Mali statični server samo na 127.0.0.1, za stranicu koju otvara headless Chrome.
 function serveStatic() {
   const server = http.createServer(async (req, res) => {
@@ -98,6 +125,11 @@ function serveStatic() {
       const url = new URL(req.url, 'http://localhost');
       let pathname = decodeURIComponent(url.pathname);
       if (pathname === '/') pathname = '/konzola.html';
+      const f = /^\/[\w./-]+$/.test(pathname) && !pathname.includes('..') ? await izOblaka(pathname) : null;
+      if (f) {
+        res.writeHead(200, { 'content-type': f.type, 'cache-control': 'no-cache' });
+        return res.end(f.body);
+      }
       const filePath = path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^([/\\])+/, ''));
       if (!filePath.startsWith(PUBLIC_DIR)) return res.writeHead(403).end();
       const stat = await fsp.stat(filePath).catch(() => null);
@@ -178,9 +210,13 @@ async function main() {
   const uvozText = opt.uvoz ? await fsp.readFile(path.resolve(String(opt.uvoz)), 'utf8') : null;
 
   const server = await serveStatic();
-  const q = new URLSearchParams({ cloud: CLOUD, svijet: SVIJET, verzija: VERSION });
-  if (uvozText) q.set('uvoz', '1');
-  const pageUrl = `http://127.0.0.1:${PORT}/konzola.html?${q}`;
+  let verzija = (LOKALNO ? null : await verzijaOblaka()) || VERSION;
+  const urlStranice = (v, uvoz = false) => {
+    const q = new URLSearchParams({ cloud: CLOUD, svijet: SVIJET, verzija: v });
+    if (uvoz) q.set('uvoz', '1');
+    return `http://127.0.0.1:${PORT}/konzola.html?${q}`;
+  };
+  const pageUrl = urlStranice(verzija, !!uvozText);
 
   const proc = spawn(
     chrome,
@@ -257,6 +293,8 @@ async function main() {
   let zadnjiIgraci = '';
   let ispisanKod = false;
   let zadnjaKopija = Date.now();
+  let zadnjaProvjera = Date.now();
+  let cekaNova = null;
   for (;;) {
     const s = await cdp.eval('window.konzola').catch(() => null);
     if (s) {
@@ -264,7 +302,7 @@ async function main() {
         ispisanKod = true;
         const link = `${CLOUD}/?soba=${s.kod}`;
         console.log('');
-        console.log(`  Brodske šape ${VERSION}: server radi (svijet "${s.svijet}")`);
+        console.log(`  Brodske šape ${verzija}${LOKALNO ? ' (lokalne datoteke)' : ''}: server radi (svijet "${s.svijet}")`);
         console.log('');
         console.log(`  Kod sobe:  ${s.kod}`);
         console.log(`  Poveznica: ${link}`);
@@ -283,6 +321,32 @@ async function main() {
       if (ig !== zadnjiIgraci) {
         console.log(`[${new Date().toLocaleTimeString('hr-HR')}] Igrači (${s.igraci.length}): ${ig || 'nitko'}`);
         zadnjiIgraci = ig;
+      }
+    }
+    // nova verzija igre na javnoj stranici: kad nitko ne igra, spremi svijet i učitaj novi kod
+    if (!LOKALNO && Date.now() - zadnjaProvjera > PROVJERA_MS) {
+      zadnjaProvjera = Date.now();
+      const nova = await verzijaOblaka();
+      if (nova && nova !== verzija) {
+        if (s && s.igraci.length) {
+          if (cekaNova !== nova) console.log(`Izašla je nova verzija ${nova}. Server prelazi na nju čim nitko ne igra.`);
+          cekaNova = nova;
+        } else {
+          console.log(`Nova verzija igre ${nova} (bila je ${verzija}): spremam svijet i ponovno učitavam server…`);
+          await backup().catch(() => {});
+          await cdp.eval('window.konzolaStop()').catch(() => {});
+          cloudCache.clear();
+          verzija = nova;
+          cekaNova = null;
+          await cdp.send('Page.navigate', { url: urlStranice(verzija) }).catch(() => {});
+          for (let i = 0; i < 150; i++) {
+            await sleep(200);
+            if (await cdp.eval('!!window.konzola && window.konzola.stanje !== "start"').catch(() => false)) break;
+          }
+          ispisanKod = false;
+          zadnje = '';
+          continue;
+        }
       }
     }
     if (Date.now() - zadnjaKopija > 5 * 60_000) {
