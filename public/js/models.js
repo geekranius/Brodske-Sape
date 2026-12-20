@@ -1213,6 +1213,7 @@ const EQUIP_COLORS = {
   charm_shell: 0xf4d6c8, charm_horseshoe: 0xb8b8c0, charm_truffle: 0x7a5236, charm_star: 0xffd84a,
   collar_pletena: 0xc98d63, boots_cavlici: 0x4a4038, vest_kozni: 0x8a5a32, hat_vjetar: 0x5fb3a5,
   glasses_kristal: 0x9fe3ff, charm_zvoncic: 0xffe27a, collar_majstor: 0xffb02e,
+  hat_strojovoda: 0x1f2a3a, charm_marsonija: 0xe3b84a, glasses_dalekozor: 0x2f5d7a,
 };
 
 export function updateDogEquipment(root, equipped = {}) {

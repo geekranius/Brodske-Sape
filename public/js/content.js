@@ -1928,8 +1928,365 @@ export const LABIRINT_QUESTS = [
   },
 ];
 
-export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS];
-export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS];
+// ------------------------------------------------------------------ NOVE RAZINE I QUESTOVI (v1.12)
+// Tri nove tamnice bez borbe (pogon: tamnica.js, opisi: loznica.js, marsonija.js, jelas.js)
+// i novi questovi na Poloju i Ramarinu. Sve vezano za Slavonski Brod i okolicu:
+// tvornica Đuro Đaković (vagoni od 1922.), rimska Marsonija uz Savu, ornitološki
+// rezervat Ribnjaci Jelas, rode, dabrovi, posavski gonič i posavski konj.
+export const LOZNICA_SPAWN = { x: 0, z: 17, ry: Math.PI };
+export const MARSONIJA_SPAWN = { x: 0, z: 17, ry: Math.PI };
+export const JELAS_SPAWN = { x: 0, z: 17, ry: Math.PI };
+// ulazi u svijetu iznad: ry = kamo gleda kapija; out = gdje se pas pojavi kad izađe
+export const LOZNICA_ENTRANCE = { region: 'brod', x: 80, z: -84, ry: 0, r: 3.6, out: { x: 80, z: -80.4, ry: 0 } };
+export const MARSONIJA_ENTRANCE = { region: 'poloj', x: 12, z: -62, ry: 0, r: 3.6, out: { x: 12, z: -58.4, ry: 0 } };
+export const JELAS_ENTRANCE = { region: 'ramarin', x: -30, z: 84, ry: Math.PI, r: 3.6, out: { x: -30, z: 80.4, ry: Math.PI } };
+
+const zoneRows = (prefix, rows, all) => [
+  ...rows.map(([id, name, z1, z2, color]) => ({ id: `${prefix}_${id}`, name, rect: [-12.5, z1, 12.5, z2], color })),
+  { id: all[0], name: all[1], rect: [-120, -120, 120, 120], color: all[2] },
+];
+export const LOZNICA_ZONES = zoneRows('loz', [
+  ['ulaz', 'Ulaz u ložionicu', 10, 25, '#6a4a3a'],
+  ['vagonet', 'Dvorana vagoneta', -14, 10, '#7a5a44'],
+  ['okretnica', 'Okretnica', -40, -14, '#6e5442'],
+  ['ventili', 'Parni ventili', -62, -40, '#5f5a55'],
+  ['lokomotiva', 'Lokomotiva 1922.', -84, -62, '#4a3a30'],
+  ['spremiste', 'Spremište strojovođe', -99, -84, '#8a7240'],
+], ['loznica', 'Stara ložionica', '#5a4236']);
+export const MARSONIJA_ZONES = zoneRows('mar', [
+  ['ulaz', 'Ulaz u Marsoniju', 10, 25, '#c8bba0'],
+  ['mozaik', 'Mozaik CAVE CANEM', -14, 10, '#d8c9a8'],
+  ['terme', 'Rimske terme', -40, -14, '#a9c4c9'],
+  ['miljokaz', 'Miljokaz', -64, -40, '#cbbd9c'],
+  ['kipovi', 'Fontana i kipovi', -86, -64, '#bfb39a'],
+  ['riznica', 'Rimska riznica', -101, -86, '#d9b84a'],
+], ['marsonija', 'Rimska Marsonija', '#bfb39a']);
+export const JELAS_ZONES = zoneRows('jel', [
+  ['ulaz', 'Ulaz u rezervat', 10, 25, '#7f9a52'],
+  ['ustave', 'Ustave i nasip', -16, 10, '#4d8a9a'],
+  ['kolonija', 'Kolonija čaplji', -44, -16, '#6f8f45'],
+  ['brojanje', 'Brojanje ptica', -66, -44, '#8aa05a'],
+  ['promatracnica', 'Promatračnica', -93, -66, '#9a7a4e'],
+], ['jelas', 'Ribnjaci Jelas', '#5d7a3c']);
+// granice za server (malo šire od svijeta)
+export const TAMNICE_LIMITS = {
+  loznica: { minX: -15, maxX: 15, minZ: -101, maxZ: 28 },
+  marsonija: { minX: -15, maxX: 15, minZ: -103, maxZ: 28 },
+  jelas: { minX: -15, maxX: 15, minZ: -95, maxZ: 28 },
+};
+export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas'];
+export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao' };
+
+Object.assign(REGION_INFO, {
+  loznica: { name: 'Stara ložionica', short: 'Ložionica', loc: 'Ložionici', icon: '🚂', lockHint: 'Strojovođa Tomo na istoku Broda, iza Vrta, vodi u ložionicu (razina 5).' },
+  marsonija: { name: 'Rimska Marsonija', short: 'Marsonija', loc: 'Marsoniji', icon: '🏛️', lockHint: 'Arheolog Marin kod iskopa na sjeveru Poloja (razina 7).' },
+  jelas: { name: 'Ribnjaci Jelas', short: 'Jelas', loc: 'Jelasu', icon: '🐦', lockHint: 'Ornitologinja Nada na sjeveru Ramarina vozi na ribnjake (razina 8).' },
+});
+FAST_TRAVEL.push(
+  { id: 'loz_ulaz', region: 'loznica', zone: 'loz_ulaz', name: 'Ulaz u ložionicu', icon: '🚂', x: 0, z: 17, ry: Math.PI },
+  { id: 'mar_ulaz', region: 'marsonija', zone: 'mar_ulaz', name: 'Ulaz u Marsoniju', icon: '🏛️', x: 0, z: 17, ry: Math.PI },
+  { id: 'jel_ulaz', region: 'jelas', zone: 'jel_ulaz', name: 'Ulaz u rezervat Jelas', icon: '🐦', x: 0, z: 17, ry: Math.PI },
+);
+ACHIEVEMENTS.push(
+  { id: 'loznica', icon: '🚂', name: 'Strojovođa', desc: 'Probudi staru lokomotivu u ložionici i otvori škrinju.' },
+  { id: 'marsonija', icon: '🏛️', name: 'Mali Rimljanin', desc: 'Otvori rimsku riznicu u Marsoniji.' },
+  { id: 'jelas', icon: '🐦', name: 'Ornitolog', desc: 'Prebroji čaplje i popni se na promatračnicu na Jelasu.' },
+  { id: 'tamnica_coop', icon: '🤝', name: 'Složna ekipa', desc: 'Otvori škrinju nove tamnice s barem još jednim psom.' },
+  { id: 'tri_tamnice', icon: '🗺️', name: 'Čuvar zavičaja', desc: 'Prođi Ložionicu, Marsoniju i Jelas.' },
+  { id: 'rodin_prijatelj', icon: '🪺', name: 'Rodin prijatelj', desc: 'Pomozi rodama na Poloju složiti gnijezdo.' },
+  { id: 'tragac', icon: '🐾', name: 'Tragač', desc: 'Pronađi izgubljeno štene posavskog goniča.' },
+);
+Object.assign(ITEMS, {
+  hat_strojovoda: { id: 'hat_strojovoda', slot: 'hat', rarity: 'epic', name: 'Kapa strojovođe', icon: '🧢', desc: 'Snaga +1, Pamet +1. Brzina +6%, XP +5%. Iz spremišta stare ložionice.', attrs: { snaga: 1, pamet: 1 }, stats: { speed: 1.06, xp: 1.05 } },
+  charm_marsonija: { id: 'charm_marsonija', slot: 'charm', rarity: 'epic', name: 'Rimski novčić Marsonije', icon: '🪙', desc: 'Pamet +1, Šarm +1. Kosti +12%, XP +8%. Iz rimske riznice ispod Poloja.', attrs: { pamet: 1, sarm: 1 }, stats: { bones: 1.12, xp: 1.08 } },
+  glasses_dalekozor: { id: 'glasses_dalekozor', slot: 'glasses', rarity: 'epic', name: 'Dalekozor ornitologa', icon: '🔭', desc: 'Njuh +1, Pamet +1. Njuh +15%, čitaš skrivene tragove. Nadin dar s Jelasa.', attrs: { njuh: 1, pamet: 1 }, stats: { sniff: 1.15 }, flags: ['read'] },
+});
+
+export const TAMNICE_NPCS = [
+  {
+    id: 'tomo', name: 'Strojovođa Tomo', role: 'čuva staru ložionicu', kind: 'human', emoji: '🚂',
+    x: 76.5, z: -80.6, ry: 0.3, region: 'brod', travel: 'loznica', tamnica: 'loznica', quest: 'loznica',
+    look: { shirt: 0x2f4a6a, pants: 0x26313a, skin: 0xd9a97e, hair: 0x6b6b6b, hat: 0x1f2a3a, scarf: 0xc4553f },
+    idle: ['Ovdje su nekad spavale lokomotive. Danas spava samo jedna: moja stara iz 1922.', 'Brod je grad vlakova! Tvornica je radila vagone, lokomotive i mostove.'],
+    intro: [
+      'Ej, mali! Ja sam Tomo, strojovođa u mirovini. Iza mene je stara ložionica tvornice Đuro Đaković.',
+      'Tvornica je otvorena 1921., a prvi vagoni su iz nje izašli 1922. Unutra je još jedna stara lokomotiva.',
+      'Mehanizmi su zapeli: vagoneti na tračnicama, okretnica, parni ventili. Nema tu ničeg opasnog, samo zagonetke za pametan nos.',
+      'Probudi lokomotivu i spremište je tvoje. S prijateljem je lakše, ali i sam to možeš.',
+    ],
+    thanks: ['Čuo sam zviždaljku sve do Korza! {Probudio|Probudila} si moju staru.', 'Kapa strojovođe je tvoja. Nosi je s ponosom.'],
+    busy: ['Vrata ložionice su iza mene. Pazi na tračnice!'],
+    lockedLines: ['Ložionica je puna starih strojeva. Dođi kad budeš razina 5, pa ću te pustiti unutra.'],
+  },
+  {
+    id: 'tomo_loz', name: 'Strojovođa Tomo', role: 'čeka na ulazu', kind: 'human', emoji: '🚂',
+    x: -5.2, z: 19.5, ry: Math.PI / 2, region: 'loznica', travel: 'brod', tamnica: 'loznica',
+    look: { shirt: 0x2f4a6a, pants: 0x26313a, skin: 0xd9a97e, hair: 0x6b6b6b, hat: 0x1f2a3a, scarf: 0xc4553f },
+    idle: [
+      'Vagonet ide samo po tračnicama. Stani iza njega i guraj uzduž tračnica.',
+      'Okretnica: kad je vagonet na krugu, povuci polugu i krug ga okrene.',
+      'Ventili su tvrdoglavi: svaki okrene i susjede. Manometar na zidu pomaže, a i nos (F).',
+      'Ugljen je težak. Jak pas ga gura brže, a dva psa još brže.',
+      'Zapelo nešto? Kamen povratka (↺) u dvorani vraća vagonete na mjesto.',
+    ],
+    busy: ['Tračnice vode ravno prema lokomotivi. Ja čekam ovdje.'],
+  },
+  {
+    id: 'marin', name: 'Arheolog Marin', role: 'kopa rimsku Marsoniju', kind: 'human', emoji: '🏛️',
+    x: 8.2, z: -59.2, ry: 0.4, region: 'poloj', travel: 'marsonija', tamnica: 'marsonija', quest: 'rimski_novcici', quest2: 'marsonija',
+    look: { shirt: 0xc9a46a, pants: 0x5a4a36, skin: 0xd8a179, hair: 0x2f2118, hat: 0xd9c08a },
+    idle: ['Prije skoro dvije tisuće godina ovdje je stajala Marsonija, rimska postaja uz Savu.', 'Rimska cesta je išla od Siscije do Sirmija. I prolazila baš kraj Broda!'],
+    intro2: [
+      'Novčići su nas doveli do ulaza! Ispod blata je stara Marsonija: mozaici, terme, kipovi i fontana.',
+      'Rimljani su voljeli pse. Na ulaz kuće stavljali su mozaik s natpisom CAVE CANEM, čuvaj se psa!',
+      'Silazi dolje i riješi njihove zagonetke. Riznica je na kraju.',
+    ],
+    thanks: ['Rimsko blago! Ovo ide ravno u muzej. A novčić je tvoj, da ga nosiš za sreću.'],
+    busy: ['Ulaz u iskop je iza mene, između dva stupa.'],
+    lockedLines: ['Iskop je dubok i blatan. Dođi kad budeš malo iskusniji (razina 7).'],
+  },
+  {
+    id: 'marin_mar', name: 'Arheolog Marin', role: 'čeka na ulazu', kind: 'human', emoji: '🏛️',
+    x: -5.2, z: 19.5, ry: Math.PI / 2, region: 'marsonija', travel: 'poloj', tamnica: 'marsonija',
+    look: { shirt: 0xc9a46a, pants: 0x5a4a36, skin: 0xd8a179, hair: 0x2f2118, hat: 0xd9c08a },
+    idle: [
+      'Mozaik: stani na pločicu i okreni je ([E]). Pas mora biti cijeli, a natpis CAVE CANEM dolje.',
+      'Mramorni blokovi su teški, ali klize. Pazi da ih ne zaglaviš u kut!',
+      'Rimski brojevi: I, II, III, IV, V. Četiri je „jedan prije pet”.',
+      'Kipovi moraju gledati u fontanu. Zlatna strelica pokazuje kamo gledaju.',
+    ],
+    busy: ['Ja ću čekati ovdje i crtati karte.'],
+  },
+  {
+    id: 'nada', name: 'Ornitologinja Nada', role: 'broji ptice na Jelasu', kind: 'human', emoji: '🐦',
+    x: -25.6, z: 82.4, ry: Math.PI - 0.3, region: 'ramarin', travel: 'jelas', tamnica: 'jelas', quest: 'ptice_ramarina', quest2: 'jelas',
+    look: { shirt: 0x5d7a4a, pants: 0x4a4436, skin: 0xe0b28a, hair: 0x8a5a32, hat: 0x7a8a5a, scarf: 0xd9a441 },
+    idle: ['Pssst… čuješ? To je žličarka. Ima kljun kao žličicu!', 'Na Jelasu su ribnjaci, a u njima kolonije čaplji i žličarki.'],
+    intro2: [
+      'Bravo, ti stvarno razumiješ ptice! Sad te vodim na pravo mjesto: Ribnjaci Jelas, posebni ornitološki rezervat.',
+      'Nasip je poplavljen, kroz koloniju čaplji se ide samo tiho, a ja trebam nekoga da prebroji ptice.',
+      'Na kraju je promatračnica. Ljestve su pale, ali ti ćeš se snaći.',
+    ],
+    thanks: ['Prebrojano i upisano! Ovaj dalekozor je za tebe, zaslužio ga je svaki pravi ornitolog.'],
+    busy: ['Kombi za Jelas je odmah iza kapije.'],
+    lockedLines: ['Jelas je rezervat i tamo se ide s iskustvom. Dođi kad budeš razina 8.'],
+  },
+  {
+    id: 'nada_jel', name: 'Ornitologinja Nada', role: 'čeka na ulazu', kind: 'human', emoji: '🐦',
+    x: -5.2, z: 19.5, ry: Math.PI / 2, region: 'jelas', travel: 'ramarin', tamnica: 'jelas',
+    look: { shirt: 0x5d7a4a, pants: 0x4a4436, skin: 0xe0b28a, hair: 0x8a5a32, hat: 0x7a8a5a, scarf: 0xd9a441 },
+    idle: [
+      'Ustave: zelena lampica znači da voda teče. Da nasip izroni, voda mora otići.',
+      'Kroz koloniju polako! Bez trčanja i laveža, inače čaplje polete.',
+      'Broje se samo čaplje na gnijezdima. Prazna gnijezda su smicalica!',
+      'Na promatračnicu se dođe kao po stepenicama: niža bala, pa viši sanduk.',
+    ],
+    busy: ['Ja ću ostati ovdje s dalekozorom.'],
+  },
+  {
+    id: 'mato', name: 'Lovočuvar Mato', role: 'čuvar šume s goničem', kind: 'human', emoji: '🌲',
+    x: 64.5, z: -66, ry: -0.5, region: 'ramarin', quest: 'izgubljeni_gonic',
+    look: { shirt: 0x4a5a3a, pants: 0x3a3428, skin: 0xc99064, hair: 0x5a4a3a, hat: 0x3f4a2f },
+    idle: ['Žuja je posavski gonič, naša stara pasmina iz Posavine. Nos joj je bolji od svake karte.', 'Gonič ne lovi da bi ozlijedio: on prati trag i glasom javlja gdje je.'],
+    thanks: ['Štene je doma! Žuja ti maše repom, a to kod goniča znači sve.'],
+    busy: ['Trag je svjež. Prati šapice, a F ti pomaže!'],
+  },
+  {
+    id: 'zuja', name: 'Žuja', role: 'posavski gonič', kind: 'dog', emoji: '🐕', dogId: 'koda',
+    x: 66.5, z: -64.4, ry: -0.9, region: 'ramarin',
+    idle: ['Vau! (Žuja ti njuši uši i maše repom.)', 'Auuuu! (Posavski gonič ima glas koji se čuje kroz cijelu šumu.)'],
+  },
+];
+
+export const TAMNICE_QUESTS = [
+  {
+    id: 'loznica', region: 'brod', title: 'Stara ložionica', giver: 'tomo', coop: true, soloOk: true,
+    require: { level: 5 },
+    text: 'Strojovođa Tomo traži psa koji će probuditi staru lokomotivu iz 1922. u ložionici tvornice Đuro Đaković. Bez borbe: vagoneti, okretnica, ventili i para.',
+    steps: [
+      { type: 'flag', title: 'Uđi u ložionicu', how: 'Kapija s natpisom LOŽIONICA je iza strojovođe Tome, istočno od Vrta. Stani pred nju i pritisni [E].', flag: 'loz_usao', region: 'brod', x: 80, z: -81.5 },
+      { type: 'flag', title: 'Doguraj vagonet na vagu', how: 'Na podu su dvije vage. Stani iza vagoneta i guraj ga po tračnicama na desnu vagu, a ti stani na lijevu (ili neka stane prijatelj).', flag: 'loz_g1', region: 'loznica', x: 0, z: -8 },
+      { type: 'flag', title: 'Okreni vagonet na okretnici', how: 'Guraj vagonet na okrugli krug, povuci polugu ([E]) da se krug okrene, pa ga s lijeve strane guraj na vagu desno.', flag: 'loz_g2', region: 'loznica', x: 0, z: -28 },
+      { type: 'flag', title: 'Pusti paru kroz sva četiri ventila', how: 'Okreni ventile ([E]) dok sva četiri ne svijetle zeleno. Svaki ventil okrene i susjede! Manometar na zidu i njuh ([F]) pomažu.', flag: 'loz_g3', region: 'loznica', x: 0, z: -50 },
+      { type: 'flag', title: 'Probudi lokomotivu', how: 'Doguraj sanduk ugljena na ploču s vatrom kod tendera. Kad iz dimnjaka krene dim, stani kod zlatne zviždaljke i zalaj ([B]).', flag: 'loz_g4', region: 'loznica', x: 0, z: -74 },
+      { type: 'flag', title: 'Otvori škrinju strojovođe', how: 'Škrinja je u spremištu iza drvenih vrata. Priđi joj i pritisni [E].', flag: 'loz_skrinja', region: 'loznica', x: 0, z: -90 },
+      { type: 'talk', title: 'Javi se Tomi', npc: 'tomo_loz' },
+    ],
+    reward: { bones: 360, xp: 430, skillPoint: 1 },
+    done: 'Lokomotiva je opet zazviždala. Tomo kaže da si {pravi strojovođa|prava strojovotkinja}!',
+  },
+  {
+    id: 'rimski_novcici', region: 'poloj', title: 'Rimski novčići', giver: 'marin',
+    require: { polojQuests: 1 },
+    intro: [
+      'Pas! Baš tebe trebam. Ja sam Marin, arheolog. Mislim da je ispod Poloja rimska Marsonija.',
+      'Rimljani su uz Savu imali postaju na cesti od Siscije do Sirmija. Ponekad voda izbaci njihove novčiće.',
+      'Novčići su zakopani plitko, ali se ne vide. Njuškaj ([F]) oko iskopa i Starog mlina i nađi četiri.',
+    ],
+    text: 'Arheolog Marin traži četiri rimska novčića oko iskopa na sjeveru Poloja. Vide se samo kad njuškaš ([F]). Onda slijedi mali ispit iz rimskih brojeva.',
+    steps: [
+      { type: 'hiddenSpots', title: 'Nanjuši četiri rimska novčića', how: 'Novčići su skriveni oko iskopa i Starog mlina na sjeveru Poloja. Pritisni [F]: plave iskrice pokažu novčić, pa priđi i pritisni [E].', spots: [
+        { x: 22, z: -66, label: 'rimski novčić' }, { x: 30, z: -56, label: 'rimski novčić' }, { x: -4, z: -68, label: 'rimski novčić' }, { x: -36, z: -64, label: 'rimski novčić' },
+      ], count: 4 },
+      { type: 'riddle', title: 'Pročitaj rimske brojeve s novčića', how: 'Razgovaraj s Marinom ([E]) i odgovori na tri pitanja. I = 1, V = 5, X = 10.', riddles: [
+        { q: 'Na novčiću piše III. Koji je to broj?', options: ['Tri', 'Trideset', 'Jedan'], answer: 0, hint: 'I je jedan. Tri crtice su…' },
+        { q: 'Kako Rimljani pišu broj četiri?', options: ['IV', 'IIII', 'VI'], answer: 0, hint: 'Jedan PRIJE pet.' },
+        { q: 'Što znači natpis CAVE CANEM na rimskim kućama?', options: ['Čuvaj se psa', 'Dobro došli', 'Zatvoreno'], answer: 0, hint: 'Ima veze s tobom, pas!' },
+      ], count: 3 },
+      { type: 'talk', title: 'Predaj novčiće Marinu', npc: 'marin' },
+    ],
+    reward: { bones: 260, xp: 260, treat: 'medenjak', qty: 2 },
+    done: 'Novčići su iz doba Rimljana! Marin sad zna gdje je ulaz u Marsoniju.',
+    thanks: ['Pravi rimski novčići! Ovaj ima i natpis… MARS… Marsonija! Znao sam!', 'Sad znam gdje je ulaz. Kad budeš razina 7, siđi sa mnom dolje.'],
+  },
+  {
+    id: 'marsonija', region: 'poloj', title: 'Rimska Marsonija', giver: 'marin', coop: true, soloOk: true,
+    require: { quest: 'rimski_novcici', level: 7 },
+    text: 'Siđi u rimsku Marsoniju ispod Poloja i otvori riznicu. Bez borbe: mozaik CAVE CANEM, klizni blokovi u termama, rimski brojevi i kipovi oko fontane.',
+    steps: [
+      { type: 'flag', title: 'Siđi u Marsoniju', how: 'Iskop je između dva rimska stupa iza arheologa Marina, na sjeveru Poloja. Stani ispred i pritisni [E].', flag: 'mar_usao', region: 'poloj', x: 12, z: -59.5 },
+      { type: 'flag', title: 'Složi psa na mozaiku', how: 'Stani na svaku od četiri pločice i pritisni [E] da se okrene. Pas mora biti cijeli, a natpis CAVE CANEM dolje, bliže tebi.', flag: 'mar_g1', region: 'marsonija', x: 0, z: -2 },
+      { type: 'flag', title: 'Doguraj blokove na ploče u termama', how: 'Dva mramorna bloka moraju stati na dvije ploče u kutovima. Guraj blok tako da staneš iza njega. Zapne li, kamen povratka (↺) ih vrati.', flag: 'mar_g2', region: 'marsonija', x: 0, z: -27 },
+      { type: 'flag', title: 'Stani na rimske brojeve redom', how: 'Stani na ploče redom I, II, III, IV, V (1, 2, 3, 4, 5). Miljokaz u sredini objašnjava brojeve, a [F] pokaže redoslijed.', flag: 'mar_g3', region: 'marsonija', x: 0, z: -52 },
+      { type: 'flag', title: 'Okreni kipove prema fontani', how: 'Priđi svakom kipu i pritisni [E] dok zlatna strelica na postolju ne pokazuje u fontanu.', flag: 'mar_g4', region: 'marsonija', x: 0, z: -75 },
+      { type: 'flag', title: 'Otvori rimsku riznicu', how: 'Škrinja je u zadnjoj dvorani. Priđi joj i pritisni [E].', flag: 'mar_skrinja', region: 'marsonija', x: 0, z: -92 },
+      { type: 'talk', title: 'Javi se Marinu', npc: 'marin_mar' },
+    ],
+    reward: { bones: 380, xp: 460, skillPoint: 1 },
+    done: 'Marsonija je otkrivena! Marin piše knjigu o njoj, a ti si u prvom poglavlju.',
+  },
+  {
+    id: 'rodino_gnijezdo', region: 'poloj', title: 'Rodino gnijezdo', giver: 'baka_jelka',
+    require: { quest: 'blatna_staza' },
+    intro: [
+      'Pas, vidiš onaj stup kraj sela? Rode su se vratile iz Afrike, a gnijezdo im je vjetar raznio.',
+      'Rode se svake godine vraćaju u isto gnijezdo. Ako ga ne nađu, odu dalje. To ne smijemo dopustiti!',
+      'Gnijezdo se slaže kao kuća: prvo debele grane, onda tanke grančice, a na vrh meka trava za jaja.',
+    ],
+    text: 'Rodama na Poloju je vjetar raznio gnijezdo. Skupi materijal pravim redom: prvo debele grane, zatim tanke grančice, na kraju meku travu.',
+    steps: [
+      { type: 'spots', ordered: true, title: 'Skupi gnijezdo pravim redom', how: 'Prvo pokupi DEBELE GRANE (obje), zatim TANKE GRANČICE (obje), a na kraju MEKU TRAVU. Kriv redoslijed? Sve se rasipa i kreneš ispočetka.', spots: [
+        { x: -52, z: 52, label: 'debela grana' }, { x: -40, z: 22, label: 'debela grana' },
+        { x: -20, z: 56, label: 'tanka grančica' }, { x: -52, z: 30, label: 'tanka grančica' },
+        { x: -24, z: 40, label: 'meka trava' },
+      ], count: 5, orderGroups: [[0, 1], [2, 3], [4]] },
+      { type: 'reach', title: 'Odnesi sve do rodinog stupa', how: 'Visoki drveni stup s gnijezdom je zapadno od sela. Samo dođi do njega.', x: -32, z: 31.2, r: 3.5 },
+      { type: 'talk', title: 'Javi baki Jelki', npc: 'baka_jelka' },
+    ],
+    reward: { bones: 220, xp: 220, treat: 'suseno', qty: 2 },
+    done: 'Rode kloparaju kljunovima na novom gnijezdu. Baka Jelka kaže da to znači „hvala”.',
+    thanks: ['Čuješ ono klop-klop-klop? To rode kloparaju kljunovima. Tako se pozdravljaju!', 'Svake godine kad se vrate, sjetit ću se tebe.'],
+  },
+  {
+    id: 'dabrova_brana', region: 'poloj', title: 'Dabar se vratio', giver: 'roko',
+    require: { quest: 'splav' },
+    intro: [
+      'Pas, nećeš vjerovati! Uz Savu sam vidio tragove dabra. Dabrovi su davno nestali, a sad su se vratili!',
+      'Prati njegove tragove uz obalu i pogledaj gdje gradi kućicu. Samo gledaj, nemoj ga plašiti.',
+      'Kad se vratiš, reci mi što znaš o dabrovima. Ja ne znam baš ništa!',
+    ],
+    text: 'Ribar Roko je vidio tragove dabra uz Savu. Prati trag do dabrove kućice i nauči nešto o dabrovima.',
+    steps: [
+      { type: 'trail', title: 'Prati dabrove tragove uz obalu', how: 'Tragovi su na tlu uz vodu, istočno od pristaništa. Idi od otiska do otiska, [F] ih jače osvijetli.', label: 'trag dabra', count: 8, points: [
+        { x: 14, z: 66 }, { x: 20, z: 64 }, { x: 26, z: 66 }, { x: 32, z: 64 }, { x: 38, z: 62 }, { x: 44, z: 64 }, { x: 50, z: 62 }, { x: 55, z: 64 },
+      ] },
+      { type: 'reach', title: 'Pogledaj dabrovu kućicu', how: 'Kućica od granja i blata je na kraju traga, uz samu vodu. Priđi polako.', x: 60, z: 64, r: 4 },
+      { type: 'riddle', title: 'Ispričaj Roki o dabrovima', how: 'Vrati se ribaru Roki kod pristaništa i odgovori na tri pitanja.', riddles: [
+        { q: 'Što dabar najradije jede?', options: ['Koru i grančice drveća', 'Ribu', 'Kukuruz'], answer: 0, hint: 'Ima jake zube i obara drveće.' },
+        { q: 'Od čega dabar gradi kućicu?', options: ['Od granja i blata', 'Od kamenja', 'Od slame'], answer: 0, hint: 'Vidio si je na kraju traga.' },
+        { q: 'Čime dabar kormilari kad pliva?', options: ['Ravnim širokim repom', 'Ušima', 'Brkovima'], answer: 0, hint: 'Rep mu izgleda kao veslo.' },
+      ], count: 3 },
+    ],
+    reward: { bones: 240, xp: 240, treat: 'riblja', qty: 2 },
+    done: 'Roko je obećao da neće postavljati mreže kraj dabrove kućice. Sava ima novog susjeda.',
+  },
+  {
+    id: 'ptice_ramarina', region: 'ramarin', title: 'Pera uz jezero', giver: 'nada',
+    require: { anyFlag: ['visitedRamarin'], level: 6 },
+    intro: [
+      'Bok! Ja sam Nada, ornitologinja. To je netko tko proučava ptice.',
+      'Oko Ramarina su ptice ostavile pera. Svako pero govori koja je ptica tu bila. Nađi ih nosom ([F]).',
+      'Onda te ispitam. Ako znaš ptice, vodim te na Ribnjake Jelas, pravi rezervat ptica kraj Broda!',
+    ],
+    text: 'Ornitologinja Nada traži četiri ptičja pera oko Ramarina. Vide se samo kad njuškaš ([F]). Zatim odgovori na tri pitanja o pticama.',
+    steps: [
+      { type: 'hiddenSpots', title: 'Nanjuši četiri ptičja pera', how: 'Pera su oko jezera i na rubu sjeverne livade. Pritisni [F]: plave iskrice pokažu pero, priđi i pritisni [E].', spots: [
+        { x: -12, z: 66, label: 'pero čaplje' }, { x: 26, z: 64, label: 'pero rode' }, { x: -42, z: 78, label: 'pero žličarke' }, { x: 6, z: 82, label: 'pero ždrala' },
+      ], count: 4 },
+      { type: 'riddle', title: 'Odgovori Nadi o pticama', how: 'Razgovaraj s Nadom ([E]) i odgovori na tri pitanja.', riddles: [
+        { q: 'Koja ptica ima kljun kao žličicu?', options: ['Žličarka', 'Vrana', 'Sova'], answer: 0, hint: 'Ime ti sve kaže.' },
+        { q: 'Kamo rode odlete na zimu?', options: ['U Afriku', 'Na Sljeme', 'Nikamo, spavaju'], answer: 0, hint: 'Daleko na jug, gdje je toplo.' },
+        { q: 'Kako se ponašaš kraj ptica koje sjede na gnijezdima?', options: ['Hodam polako i tiho', 'Trčim i lajem', 'Bacam kamenčiće'], answer: 0, hint: 'Ne želiš ih uplašiti.' },
+      ], count: 3 },
+      { type: 'talk', title: 'Javi se Nadi', npc: 'nada' },
+    ],
+    reward: { bones: 260, xp: 260, treat: 'kolacic', qty: 2 },
+    done: 'Nada te upisala u svoju knjigu kao mladog ornitologa.',
+    thanks: ['Svaka čast! Pero čaplje, rode, žličarke i ždrala. Ti stvarno znaš ptice.', 'Kad budeš razina 8, vodim te na Ribnjake Jelas!'],
+  },
+  {
+    id: 'jelas', region: 'ramarin', title: 'Ribnjaci Jelas', giver: 'nada', coop: true, soloOk: true,
+    require: { quest: 'ptice_ramarina', level: 8 },
+    text: 'Pomozi ornitologinji Nadi na Ribnjacima Jelas: ispusti vodu s nasipa, tiho prođi kolonijom čaplji, prebroji ptice i popni se na promatračnicu.',
+    steps: [
+      { type: 'flag', title: 'Kreni na Jelas', how: 'Drvena kapija s natpisom RIBNJACI JELAS je na sjeveru Ramarina, iza Nade. Stani pred nju i pritisni [E].', flag: 'jel_usao', region: 'ramarin', x: -30, z: 81.5 },
+      { type: 'flag', title: 'Ispusti vodu s nasipa', how: 'Okreni kotače ustava ([E]): ZATVORI one koje pune ribnjak, a OTVORI onu koja ga prazni u kanal. Zelena lampica = otvoreno.', flag: 'jel_g1', region: 'jelas', x: 0, z: -4 },
+      { type: 'flag', title: 'Prođi tiho kroz koloniju čaplji', how: 'Hodaj po drvenoj stazi POLAKO: ne trči i ne laj. Usput prebroji čaplje koje sjede na gnijezdima.', flag: 'jel_tiho', region: 'jelas', x: 0, z: -30 },
+      { type: 'flag', title: 'Javi broj čaplji', how: 'Na brojilu ([E]) namjesti broj čaplji koje si {vidio|vidjela} na gnijezdima, pa povuci polugu. Prazna gnijezda se ne broje!', flag: 'jel_g3', region: 'jelas', x: 0, z: -52 },
+      { type: 'flag', title: 'Popni se na promatračnicu', how: 'Doguraj nisku balu i visoki sanduk uz promatračnicu kao stepenice. Skoči ([Skok]) na balu, pa na sanduk, pa gore, i otvori kutiju ([E]).', flag: 'jel_skrinja', region: 'jelas', x: 0, z: -80 },
+      { type: 'talk', title: 'Javi se Nadi', npc: 'nada_jel' },
+    ],
+    reward: { bones: 400, xp: 480, skillPoint: 1 },
+    done: 'Ptice na Jelasu su prebrojane. Nada kaže da je ovo bio najtiši pas kojeg je ikad upoznala.',
+  },
+  {
+    id: 'izgubljeni_gonic', region: 'ramarin', title: 'Izgubljeno štene goniča', giver: 'mato',
+    require: { anyFlag: ['visitedRamarin'] },
+    intro: [
+      'Pas, pomoć! Ja sam Mato, lovočuvar. Ovo je Žuja, posavski gonič. To je stara pasmina iz naše Posavine.',
+      'Žujino štene je otrčalo za leptirom i izgubilo se negdje po ranču.',
+      'Gonič prati trag nosom, kao i ti. Prati male šapice po tlu, a F ti ih jače osvijetli.',
+    ],
+    text: 'Štene posavskog goniča Žuje se izgubilo na Ramarinu. Prati trag malih šapica i dovedi ga natrag.',
+    steps: [
+      { type: 'trail', title: 'Prati male šapice', how: 'Trag kreće kod Mate na jugu ranča. Idi od otiska do otiska, [F] ih jače osvijetli.', label: 'male šapice', count: 10, points: [
+        { x: 60, z: -62 }, { x: 54, z: -58 }, { x: 46, z: -60 }, { x: 38, z: -64 }, { x: 30, z: -68 },
+        { x: 22, z: -72 }, { x: 14, z: -70 }, { x: 6, z: -66 }, { x: -2, z: -70 }, { x: -10, z: -74 },
+      ] },
+      { type: 'spots', title: 'Pronađi štene', how: 'Štene se skriva u visokoj travi na kraju traga. Priđi i pritisni [E].', spots: [{ x: -16, z: -77, label: 'štene goniča' }], count: 1 },
+      { type: 'talk', title: 'Vrati štene Mati', npc: 'mato' },
+    ],
+    reward: { bones: 240, xp: 230, treat: 'buhtla', qty: 2 },
+    done: 'Štene je opet uz Žuju. Mato kaže da bi od tebe bio odličan gonič.',
+  },
+  {
+    id: 'posavac', region: 'ramarin', title: 'Posavski konj', giver: 'rea',
+    require: { quest: 'konji' },
+    intro: [
+      'Znaš li da i Posavina ima svog konja? Zove se posavac ili posavski konj.',
+      'Malen je, jak i miran, i stoljećima je pomagao ljudima na poljima uz Savu.',
+      'Pitaj Ivu, Anju i pilota Luku što znaju o posavcu. Onda te ja ispitam!',
+    ],
+    text: 'Rea želi da naučiš nešto o posavcu, konju iz Posavine. Raspitaj se kod Ive, Anje i pilota Luke, pa odgovori Rei na pitanja.',
+    steps: [
+      { type: 'talkMany', title: 'Pitaj za posavca', how: 'Razgovaraj ([E]) s pastirom Ivom (kozji tor), Anjom (restoran) i pilotom Lukom (hangar).', targets: ['ivo', 'anja', 'luka_pilot'], count: 3, option: 'Zapamti', lines: {
+        ivo: ['Posavac? Moj djed je s njim orao njive. Mali konj, ali vuče kao traktor!'],
+        anja: ['Posavci su mirni i dobri. Djeca su ih jahala bez straha, a zimi su bili vani na pašnjacima uz Savu.'],
+        luka_pilot: ['Iz zraka sam vidio krda posavaca na poplavnim livadama Lonjskog polja. Vole vodu i blato!'],
+      } },
+      { type: 'riddle', title: 'Odgovori Rei o posavcu', how: 'Vrati se Rei kod staja i odgovori na tri pitanja.', riddles: [
+        { q: 'Kako se zove konj iz Posavine?', options: ['Posavac', 'Lipicanac', 'Mustang'], answer: 0, hint: 'Ime je po rijeci Savi.' },
+        { q: 'Kakav je posavac?', options: ['Malen, jak i miran', 'Ogroman i brz kao trkaći konj', 'Divlji i opasan'], answer: 0, hint: 'Ivo kaže da vuče kao traktor, a Anja da je miran.' },
+        { q: 'Gdje posavci najradije pasu?', options: ['Na poplavnim livadama uz rijeku', 'U pustinji', 'Na vrhu planine'], answer: 0, hint: 'Luka ih je vidio iz zraka.' },
+      ], count: 3 },
+    ],
+    reward: { bones: 230, xp: 230, treat: 'medenjak', qty: 2 },
+    done: 'Rea kaže da sad znaš više o konjima od pola ranča.',
+  },
+];
+
+export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS, ...TAMNICE_NPCS];
+export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS, ...TAMNICE_QUESTS];
 
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
