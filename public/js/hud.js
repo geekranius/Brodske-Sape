@@ -148,13 +148,19 @@ export class HudSettings {
     const title = document.querySelector('#questTracker .panelTitle');
     if (!title || title.querySelector('.trkBtns')) return;
     title.classList.add('trackHead');
-    title.innerHTML = `<span>Tvoj put</span><span class="trkBtns"><button type="button" data-trk="collapse" title="Sklopi">▾</button><button type="button" data-trk="hide" title="Sakrij (vraća se u ⚙️ Postavke)">✕</button></span>`;
+    title.innerHTML = `<span>Tvoj put</span><span class="trkBtns"><button type="button" data-trk="sort" title="Redoslijed: najbliži gore ili praćeni gore">📏</button><button type="button" data-trk="collapse" title="Sklopi">▾</button><button type="button" data-trk="hide" title="Sakrij (vraća se u ⚙️ Postavke)">✕</button></span>`;
     title.addEventListener('mousedown', (e) => e.stopPropagation());
     title.addEventListener('click', (e) => {
       const b = e.target.closest('[data-trk]');
       if (b?.dataset.trk === 'hide') {
         this.set({ tracker: 'hidden' });
         this.ui.toast?.({ icon: '📜', title: 'Tvoj put je sakriven', text: 'Questove i dalje vidiš na Q (📜). Vrati ga u ⚙️ Postavke → Sučelje.', ms: 5000 });
+        return;
+      }
+      if (b?.dataset.trk === 'sort') {
+        const next = this.ui.trackerSort() === 'dist' ? 'sel' : 'dist';
+        this.ui.setTrackerSort(next);
+        this.ui.toast?.({ icon: next === 'dist' ? '📏' : '🧭', title: next === 'dist' ? 'Najbliži quest je gore' : 'Praćeni quest je gore', text: next === 'dist' ? 'Questovi u blizini poredani su po udaljenosti.' : 'Ostali questovi su ispod, po udaljenosti.', ms: 3500 });
         return;
       }
       if (b?.dataset.trk === 'collapse' || (!b && this.s.collapsed)) this.set({ collapsed: !this.s.collapsed });

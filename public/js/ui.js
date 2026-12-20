@@ -4,7 +4,7 @@ import { drawMinimap, drawFullMap } from './map.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -230,11 +230,27 @@ export class UI {
     this.el.minimap.addEventListener('click', () => this.onMapClick?.());
     this.el.minimap.title = 'Klikni za veliku kartu (T)';
     this.el.trackerBody.addEventListener('click', (e) => {
+      const fol = e.target.closest('[data-trkfollow]');
+      if (fol) {
+        e.stopPropagation();
+        this.onTrackerSelect?.(fol.dataset.trkfollow);
+        return;
+      }
       const row = e.target.closest('[data-quest]');
-      if (row) this.onTrackerSelect?.(row.dataset.quest);
+      if (row) this.onQuestDetail?.(row.dataset.quest);
+    });
+    this.questDetailId = null;
+    $('questDetailBody')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-qd]');
+      if (b && this.questDetailId) this.onQuestDetailAction?.(this.questDetailId, b.dataset.qd);
     });
     this.el.trackerBody.addEventListener('mousedown', (e) => e.stopPropagation());
     this.el.questList.addEventListener('click', (e) => {
+      const det = e.target.closest('[data-detail]');
+      if (det) {
+        this.onQuestDetail?.(det.dataset.detail);
+        return;
+      }
       const btn = e.target.closest('[data-follow]');
       if (btn) this.onQuestSelect?.(btn.dataset.follow);
     });
@@ -413,11 +429,15 @@ export class UI {
     if (!items || items.length === 0) {
       html = `<div class="muted">Priđi nekom liku i pritisni <b>E</b> za razgovor. Likovi s <b>!</b> imaju zadatak.</div>`;
     } else {
+      // udaljenost i strelica se ne pišu u HTML: mijenjaju se na mjestu (inače bi klik „pobjegao” dok se redak crta ponovo)
       html = items
-        .map((it) => {
+        .map((it, i) => {
           const prog = it.progress ? `<div class="trackProgress"><i style="width:${Math.round(it.progress * 100)}%"></i></div>` : '';
-          const attrs = it.id ? ` data-quest="${escapeHtml(it.id)}" title="Klikni da pratiš ovaj quest (F pokazuje trag)"` : '';
-          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}${it.story ? ' story' : ''}"${attrs}><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div><div class="trackStep">${escapeHtml(it.step)}</div>${it.how ? `<div class="trackHow">💡 ${escapeHtml(it.how)}</div>` : ''}${prog}</div>`;
+          const attrs = it.id ? ` data-quest="${escapeHtml(it.id)}" title="Klikni za detalje: kako se rješava i gdje je"` : '';
+          const hasWhere = it.dist != null || it.far;
+          const where = hasWhere ? `<span class="trkDist${it.far ? ' far' : ''}" data-di="${i}">${it.far ? `🗺️ ${escapeHtml(it.far)}` : '<i class="trkArrow">▲</i><b></b>'}</span>` : '';
+          const follow = it.id && !it.selected ? `<button type="button" class="trkFollow" data-trkfollow="${escapeHtml(it.id)}" title="Prati ovaj quest (F pokazuje trag)">🧭</button>` : '';
+          return `<div class="trackItem${it.selected ? ' selected' : ''}${it.id ? ' clickable' : ''}${it.story ? ' story' : ''}"${attrs}><div class="trackTitleRow"><div class="trackTitle">${it.selected ? '🧭 ' : ''}${escapeHtml(it.title)}</div>${where}${follow}</div><div class="trackStep">${escapeHtml(it.step)}</div>${it.how ? `<div class="trackHow">💡 ${escapeHtml(it.how)}</div>` : ''}${prog}</div>`;
         })
         .join('');
     }
@@ -426,6 +446,86 @@ export class UI {
       this._trackerHtml = html;
       this.el.trackerBody.innerHTML = html;
     }
+    this._trkShown = items || [];
+    this.setTrackerArrows();
+  }
+
+  // samo udaljenosti i strelice (poziva se često, ne dira ostatak trackera)
+  setTrackerArrows(fresh) {
+    const items = this._trkShown || [];
+    for (const el of this.el.trackerBody.querySelectorAll('.trkDist[data-di]')) {
+      const it = items[+el.dataset.di];
+      if (!it || it.far) continue;
+      const w = fresh?.get(it.id || '_story') || it;
+      if (w.dist == null) continue;
+      const b = el.querySelector('b');
+      const txt = w.dist < 6 ? 'tu si' : `${w.dist} m`;
+      if (b && b.textContent !== txt) b.textContent = txt;
+      const a = el.querySelector('.trkArrow');
+      if (a) a.style.transform = `rotate(${w.ang || 0}deg)`;
+      el.classList.toggle('near', w.dist < 6);
+    }
+  }
+
+  trackerSort() {
+    if (!this._trkSort) {
+      try { this._trkSort = localStorage.getItem('bs_trkSort') || 'dist'; } catch { this._trkSort = 'dist'; }
+    }
+    return this._trkSort;
+  }
+
+  setTrackerSort(mode) {
+    this._trkSort = mode;
+    try { localStorage.setItem('bs_trkSort', mode); } catch { /* privatni način */ }
+    this.onTrackerSort?.();
+  }
+
+  // ------------------------------------------------------------ detalji questa (kao dnevnik u RPG-ovima)
+  showQuestDetail(d, refresh = false) {
+    const modal = $('questDetailModal');
+    const body = $('questDetailBody');
+    if (!modal || !body) return;
+    if (refresh && (modal.classList.contains('hidden') || this.questDetailId !== d.id)) return;
+    this.questDetailId = d.id;
+    const r = d.reward || {};
+    const reward = [r.bones ? `🦴 ${r.bones}` : '', r.xp ? `⭐ ${r.xp} XP` : '', r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : ''].filter(Boolean).join(' · ');
+    const shown = d.steps.filter((s) => s.done || s.current);
+    const ahead = d.steps.length - shown.length;
+    const steps = shown.map((s) => `<div class="qdStep${s.done ? ' ok' : ''}${s.current ? ' cur' : ''}"><span>${s.done ? '✓' : '▸'}</span><div>${escapeHtml(s.text)}${s.current && d.progress ? `<div class="trackProgress"><i style="width:${Math.round(d.progress * 100)}%"></i></div>` : ''}</div></div>`).join('')
+      + (ahead > 0 && d.status === 'active' ? `<div class="qdStep ahead"><span>…</span><div>još ${ahead} ${ahead === 1 ? 'korak' : 'koraka'} nakon ovoga</div></div>` : '');
+    const L = d.loc;
+    let loc = '';
+    if (L) {
+      const place = [L.zone, `${L.regionIcon} ${L.region}`.trim()].filter(Boolean).join(', ');
+      if (L.here) {
+        loc = `<div class="qdLoc"><div class="qdArrow" style="transform:rotate(${L.ang || 0}deg)">▲</div><div><b>${escapeHtml(L.label)}</b><br>${L.dist < 6 ? 'Tu si! Pogledaj oko sebe.' : `${L.dist} m ${escapeHtml(L.compass)} od tebe`}<br><small>${escapeHtml(place)}</small></div></div>`;
+      } else {
+        loc = `<div class="qdLoc"><div class="qdArrow far">🗺️</div><div><b>${escapeHtml(L.label)}</b><br>U drugom kraju: ${escapeHtml(place)}<br><small>Otvori kartu (T) i otputuj tamo.</small></div></div>`;
+      }
+    }
+    const story = d.story ? `<span class="qChapter">${d.story}</span>` : '';
+    const status = d.status === 'done' ? '<span class="qTag done">Dovršeno</span>' : d.status === 'active' ? '<span class="qTag active">U tijeku</span>' : '';
+    const html = `
+      <div class="qdHead">${story}<h3>${escapeHtml(d.title)}</h3>${status}</div>
+      ${d.giver ? `<div class="qdGiver">🗣️ Zadatak daje <b>${escapeHtml(d.giver.name)}</b> · ${escapeHtml([d.giver.zone, d.giver.region].filter(Boolean).join(', '))}</div>` : ''}
+      <div class="qdText">${escapeHtml(d.text || '')}</div>
+      ${loc ? '<div class="qdSec">📍 Gdje</div><div id="qdLocBox"></div>' : ''}
+      ${d.how ? `<div class="qdSec">💡 Kako riješiti</div><div class="qdHow">${escapeHtml(d.how)}</div>` : ''}
+      <div class="qdSec">🎯 Koraci</div><div class="qdSteps">${steps}</div>
+      ${reward && d.status !== 'done' ? `<div class="qdSec">🎁 Nagrada</div><div class="qdReward">${reward}</div>` : ''}
+      ${d.status === 'active' ? `<div class="qdBtns">
+        ${d.selected ? '<span class="qFollow on">🧭 Pratiš ovaj quest</span>' : '<button type="button" class="qFollow" data-qd="follow">🧭 Prati ovaj quest</button>'}
+        <button type="button" class="qFollow" data-qd="map">🗺️ Pokaži na karti</button>
+        ${L?.here ? `<button type="button" class="qFollow" data-qd="sniff">${keyText('🐽 Njuši trag [F]')}</button>` : ''}
+      </div>` : ''}`;
+    // udaljenost se osvježava sama; ostatak samo kad se nešto stvarno promijeni (da gumbi ne nestanu ispod prsta)
+    if (html !== this._qdHtml || !refresh) {
+      this._qdHtml = html;
+      body.innerHTML = html;
+    }
+    const box = $('qdLocBox');
+    if (box && box.innerHTML !== loc) box.innerHTML = loc;
+    if (!refresh) this.showModal('questDetailModal');
   }
 
   setZone(name) {
@@ -1175,6 +1275,7 @@ export class UI {
       this.closeMemory();
       return;
     }
+    if (id === 'questDetailModal') this.questDetailId = null;
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   }
@@ -1231,6 +1332,7 @@ export class UI {
           ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(keyText(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text))}</div>`}
           ${steps ? `<div class="qSteps">${steps}</div>` : ''}
           ${cls === 'done' ? '' : `<div class="qReward">Nagrada: ${reward} · ${npc ? escapeHtml(npc.name) : '—'}</div>`}
+          ${st ? `<button type="button" class="qFollow qDetailBtn" data-detail="${q.id}">📋 Detalji</button>` : ''}
           ${st?.status === 'active' ? (progress.selectedQuest === q.id ? '<div class="qFollow on">🧭 Pratiš ovaj quest · F pokazuje trag</div>' : `<button type="button" class="qFollow" data-follow="${q.id}">🧭 Prati ovaj quest</button>`) : ''}
         </div>`;
     };

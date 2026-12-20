@@ -980,3 +980,38 @@ body.touchMode #dogBadgeBreed{display:none}
 .cmpBtns .dlgBtn:disabled{opacity:.4; cursor:not-allowed}
 .cmpHint{font-size:10.5px; color:rgba(247,239,226,.35); margin-top:8px; text-align:center}
 @media (max-width:520px){ .cmpSides{grid-template-columns:1fr 1fr} .cmpVs{display:none} .cmpTable td small{display:none} }
+
+/* više questova u blizini: udaljenost i strelica u svakom retku, detalji na klik */
+.trackTitleRow{display:flex; align-items:flex-start; gap:6px}
+.trackTitleRow .trackTitle{flex:1; min-width:0}
+.trkDist{flex:none; display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:800; color:#ffe2a8; background:rgba(0,0,0,.28); border-radius:8px; padding:1px 6px; white-space:nowrap}
+.trkDist.far{color:rgba(247,239,226,.7); font-weight:700}
+.trkDist.near{color:#9be59e}
+.trkArrow{font-style:normal; display:inline-block; font-size:9px; transition:transform .15s linear}
+.trkFollow{flex:none; pointer-events:auto; width:22px; height:20px; padding:0; border-radius:7px; border:1px solid var(--line); background:rgba(255,255,255,.06); font-size:11px; line-height:1; cursor:pointer}
+.trkFollow:hover{background:rgba(255,206,122,.22)}
+body.touchMode .trkFollow{width:28px; height:26px; font-size:13px}
+.questDetail{display:flex; flex-direction:column; gap:8px; overflow:auto; max-height:72vh}
+.qdHead{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.qdHead h3{margin:0; font-size:18px; flex:1}
+.qdGiver{font-size:13px; color:rgba(247,239,226,.8)}
+.qdText{font-size:13.5px; line-height:1.5; color:rgba(247,239,226,.9); background:rgba(255,255,255,.04); border-radius:10px; padding:9px 11px; font-style:italic}
+.qdSec{font-size:11.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--amber); margin-top:4px}
+.qdLoc{display:flex; gap:12px; align-items:center; font-size:13.5px; line-height:1.45}
+.qdLoc small{color:rgba(247,239,226,.6)}
+.qdArrow{flex:none; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:rgba(255,206,122,.14); border:1px solid rgba(255,206,122,.5); color:#ffe2a8; font-size:16px}
+.qdArrow.far{transform:none}
+.qdHow{font-size:13.5px; line-height:1.45; color:#ffe2a8}
+.qdSteps{display:flex; flex-direction:column; gap:5px}
+.qdStep{display:flex; gap:8px; font-size:13.5px; line-height:1.4}
+.qdStep>span{flex:none; width:14px; color:var(--amber)}
+.qdStep>div{flex:1}
+.qdStep.ok{color:rgba(247,239,226,.55); text-decoration:line-through}
+.qdStep.ok>span{color:var(--good)}
+.qdStep.cur{font-weight:800}
+.qdStep.ahead{color:rgba(247,239,226,.5); font-style:italic}
+.qdReward{font-size:13.5px}
+.qdBtns{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px}
+.qdBtns .qFollow{margin-top:0}
+.qDetailBtn{margin-right:6px}
+body.touchMode .qdBtns .qFollow{padding:10px 12px; font-size:13px}
