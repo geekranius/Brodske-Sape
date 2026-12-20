@@ -475,6 +475,8 @@ export const QUESTS = [
 
 export const ACHIEVEMENTS = [
   { id: 'prvi_korak', icon: '🐾', name: 'Prvi njuškic', desc: 'Dovrši svoj prvi quest.' },
+  { id: 'majstor', icon: '🔨', name: 'Mali majstor', desc: 'Izradi nešto u radionici (J).' },
+  { id: 'darezljiv', icon: '🎁', name: 'Darežljiva šapa', desc: 'Pokloni nešto drugom igraču.' },
   { id: 'katakombe', icon: '🏺', name: 'Čuvar katakombi', desc: 'Otvori škrinju u Katakombama Tvrđave.' },
   { id: 'katakombe_coop', icon: '🤝', name: 'Zajedno do blaga', desc: 'Otvori škrinju katakombi s barem još jednim psom.' },
   { id: 'katakombe_sam', icon: '💪', name: 'Sam kroz tamu', desc: 'Prođi katakombe bez ikoga, samo svojom snagom i pameću.' },
@@ -542,6 +544,17 @@ export const LEVELS = [
   { xp: 2100, name: 'Polojski mudrac' },
   { xp: 2700, name: 'Čuvar Save' },
   { xp: 3400, name: 'Brodska legenda' },
+  // v1.11: više razina za veliko stablo vještina
+  { xp: 4200, name: 'Kapetan čopora' },
+  { xp: 5100, name: 'Majstor njuha' },
+  { xp: 6100, name: 'Savski vuk' },
+  { xp: 7200, name: 'Čuvar Tvrđave' },
+  { xp: 8400, name: 'Gospodar šapa' },
+  { xp: 9800, name: 'Zvijezda Posavine' },
+  { xp: 11400, name: 'Heroj Broda' },
+  { xp: 13200, name: 'Brodski mit' },
+  { xp: 15200, name: 'Vječna legenda' },
+  { xp: 17500, name: 'Pas od zlata' },
 ];
 
 // ==================================================================
@@ -641,6 +654,14 @@ export const ITEMS = {
   hat_kukuruz: { id: 'hat_kukuruz', slot: 'hat', rarity: 'epic', name: 'Kukuruzni šešir', icon: '🌽', desc: 'Njuh +1, Pamet +1. Njuh +10%, XP +5%. Iz srca kukuruznog labirinta.', attrs: { njuh: 1, pamet: 1 }, stats: { sniff: 1.1, xp: 1.05 } },
   collar_trojac: { id: 'collar_trojac', slot: 'collar', rarity: 'epic', name: 'Ogrlica trojca', icon: '🏅', desc: 'Spretnost +1, Izdržljivost +1. Brzina +6%, skok +8%, plivanje +12%. Za srebro u sve tri discipline.', attrs: { spretnost: 1, izdrzljivost: 1 }, stats: { speed: 1.06, jump: 1.08, swim: 1.12 } },
   charm_star: { id: 'charm_star', slot: 'charm', rarity: 'legendary', name: 'Zvijezda Broda', icon: '🌟', desc: 'Sve osobine +1. Sve +8%. Za psa koji je skupio sve četiri zbirke.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, bark: 1.08, xp: 1.08, bones: 1.08, swim: 1.08 }, flags: ['lucky', 'dowsing'] },
+  // izrađeno u radionici (zanat.js, J)
+  collar_pletena: { id: 'collar_pletena', slot: 'collar', crafted: true, name: 'Pletena ogrlica', icon: '🧶', desc: 'Njuh +10%, XP +5%. Isplela ju je tvoja šapa u radionici.', stats: { sniff: 1.1, xp: 1.05 }, price: 140 },
+  boots_cavlici: { id: 'boots_cavlici', slot: 'boots', rarity: 'rare', crafted: true, name: 'Čizmice s čavlićima', icon: '🥾', desc: 'Skok +12%, blato te ne usporava. Izrađene u radionici.', stats: { jump: 1.12 }, flags: ['mud'] },
+  vest_kozni: { id: 'vest_kozni', slot: 'vest', rarity: 'rare', crafted: true, name: 'Kožni prsluk', icon: '🦺', desc: 'Izdržljivost +1. +2 mjesta u torbi, plivanje +10%.', attrs: { izdrzljivost: 1 }, stats: { bag: 2, swim: 1.1 } },
+  hat_vjetar: { id: 'hat_vjetar', slot: 'hat', rarity: 'rare', crafted: true, name: 'Kapa vjetrenjača', icon: '🎩', desc: 'Brzina +6%, skok +6%. Na vrhu se vrti mala elisa.', stats: { speed: 1.06, jump: 1.06 } },
+  glasses_kristal: { id: 'glasses_kristal', slot: 'glasses', rarity: 'epic', crafted: true, name: 'Kristalne naočale', icon: '🥽', desc: 'Pamet +1. Njuh +10%, čitaš rune i skrivene tragove.', attrs: { pamet: 1 }, stats: { sniff: 1.1 }, flags: ['read'] },
+  charm_zvoncic: { id: 'charm_zvoncic', slot: 'charm', rarity: 'epic', crafted: true, name: 'Zvjezdani zvončić', icon: '🔔', desc: 'Šarm +1. Kosti +10%, dvostruka šansa za rijetke nalaze.', attrs: { sarm: 1 }, stats: { bones: 1.1 }, flags: ['lucky'] },
+  collar_majstor: { id: 'collar_majstor', slot: 'collar', rarity: 'legendary', crafted: true, name: 'Ogrlica majstora', icon: '📿', desc: 'Sve osobine +1. XP +10%, brzina +5%. Tri utora za dragulje i rune.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { xp: 1.1, speed: 1.05 } },
 };
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
@@ -681,6 +702,7 @@ export const TREATS = {
   medenjak: { id: 'medenjak', name: 'Medenjak', icon: '🍯', desc: 'Skok +15% (10 min)', duration: 600, stats: { jump: 1.15 } },
   suseno: { id: 'suseno', name: 'Sušeno meso', icon: '🥩', desc: 'Lavež +30% (10 min)', duration: 600, stats: { bark: 1.3 } },
   zvjezdica: { id: 'zvjezdica', name: 'Zvjezdana kuglica', icon: '🌟', desc: 'Sve +10% (5 min)', duration: 300, stats: { speed: 1.1, jump: 1.1, sniff: 1.1, bark: 1.1, xp: 1.1 } },
+  sapica: { id: 'sapica', name: 'Šapica energije', icon: '🐾', desc: 'Sve +15% (10 min). Samo iz radionice.', duration: 600, stats: { speed: 1.15, jump: 1.15, sniff: 1.15, bark: 1.15, xp: 1.15, bones: 1.15 } },
 };
 
 // ------------------------------------------------------------------ SKILLOVI

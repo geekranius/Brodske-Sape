@@ -21,6 +21,8 @@ const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
+const GIFT_KINDS = ['item', 'treat', 'mat', 'gem', 'rune', 'piece'];
+const GIFT_ID_RE = /^[A-Za-z0-9_:]{1,40}$/;
 // Igrač čija je veza pukla (mobitel je otišao u drugu aplikaciju, slab signal) ostaje u svijetu
 // još dvije minute. Ako se u tom roku vrati s istim ključem nastavka, nastavlja kao da nije ni otišao.
 export const AWAY_MS = 120000;
@@ -309,6 +311,25 @@ export class GameHost {
           if (c.closed || !c.player || c.id === client.id || c.player.region !== p.region) continue;
           this.send(c, out);
         }
+        break;
+      }
+      case 'gift': {
+        // poklon drugom igraču (višak opreme, materijal, dragulj…): host samo prenosi,
+        // a pošiljatelj dobije potvrdu ili povrat ako primatelja više nema
+        const p = client.player;
+        if (!p) return;
+        const kind = GIFT_KINDS.includes(msg.kind) ? msg.kind : null;
+        const id = String(msg.id || '');
+        const n = Math.max(1, Math.min(99, Math.floor(Number(msg.n) || 1)));
+        const nonce = String(msg.nonce || '').slice(0, 24);
+        if (!kind || !GIFT_ID_RE.test(id)) return;
+        const target = [...this.clients].find((c) => !c.closed && c.player && c.player.id === msg.to && c.id !== client.id);
+        if (!target || target.player.away) {
+          this.send(client, { t: 'gift_fail', nonce, kind, id, n });
+          return;
+        }
+        this.send(target, { t: 'gift', from: p.id, name: p.name, kind, id, n });
+        this.send(client, { t: 'gift_ok', nonce, to: target.player.id, name: target.player.name, kind, id, n });
         break;
       }
       case 'leave':

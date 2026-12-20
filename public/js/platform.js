@@ -302,6 +302,7 @@ export class Platform {
         <button type="button" data-code="KeyI" title="Torba">🎒</button>
         <button type="button" data-code="KeyC" title="Lik psa">🐕</button>
         <button type="button" data-code="KeyK" title="Vještine">🌟</button>
+        <button type="button" data-code="KeyJ" title="Radionica">🔨</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
         <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>

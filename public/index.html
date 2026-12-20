@@ -13,6 +13,7 @@
 <title>Brodske šape — MMO avantura Slavonskog Broda, Polja i Ramarina</title>
 <link rel="icon" href="favicon.svg" />
 <link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/zanat.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -292,7 +293,8 @@
       <div><b>F</b><span>njuškaj — trag, skriveno blago i izgubljene stvari</span></div>
       <div><b>B</b><span>laj (plaši sjene)</span></div>
       <div><b>I</b><span>torba i oprema</span></div>
-      <div><b>K</b><span>skill stablo</span></div>
+      <div><b>K</b><span>stablo vještina</span></div>
+      <div><b>J</b><span>radionica: višak, materijali, recepti, dragulji i rune</span></div>
       <div><b>C</b><span>lik psa: osobine i statsi</span></div>
       <div><b>Q</b><span>dnevnik: priča, dnevni zadaci, questovi</span></div>
       <div><b>1–5</b><span>emocije: sjedni, lezi, daj šapu, zavijaj, prevrni se</span></div>
@@ -313,6 +315,7 @@
       <div><b>H</b><span>pomoć</span></div>
     </div>
     <div class="helpNote"><b>Glavna priča „Put kući”</b>: Vesna iz azila na Livadi traži izgubljeno štene Mrvicu. Priča te vodi kroz Brod, Poloj i Ranč Ramarin — likovi s plavim <b>!</b> imaju novo poglavlje. Traktorist Đuro kod Tvrđave vozi u <b>Brodsko vinogorje</b>: vinograd, kokošinjac, šuma s tartufima i vidikovac.</div>
+    <div class="helpNote"><b>Radionica (J)</b>: kad nađeš nešto što već imaš, sprema se kao <b>višak</b>. Prodaj ga za kosti, <b>pokloni</b> prijatelju u igri ili ga <b>rastavi</b> na materijale. Od materijala izrađuješ poslastice, novu opremu, <b>dragulje</b> i <b>rune</b>. Dragulje i rune stavljaš u utore na opremi (kao u Diablu), a rune složene u pravom redu daju <b>runsku riječ</b>. Opremu možeš i ojačati (+1 do +5) i začarati. <b>Stablo vještina (K)</b> ima šest grana; svaki pas kreće iz svoje i ima svoju „Dušu psa”.</div>
     <div class="helpNote"><b>Blago u zemlji</b>: humci svježe zemlje skrivaju blago. Pritisni <b>F</b> da ih nanjušiš, pa <b>E</b> da kopaš. Iskopane stvari slažu se u <b>zbirke</b> (torba, I) koje daju privjeske. Svaki dan ljudi negdje izgube 3 stvari — nanjuši ih, odnesi vlasniku (oznaka <b>?</b>) i dobij nagradu. Rupe se pune same nakon nekoliko minuta.</div>
     <div class="helpNote">Trag: klikni quest u kutiji „Tvoj put” (ili pritisni <b>R</b>) da ga pratiš. <b>F</b> tada pokazuje put baš do sljedećeg cilja tog questa, a zlatna zvijezda na minimapi označava cilj.</div>
     <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale, cipelice i privjesak daju trajne moći — boja imena kaže koliko je stvar rijetka (obična, rijetka, epska, legendarna). Poslastice daju privremene moći (5–30 min). Skill bodove dobivaš razinama, treningom i questovima; stablo ima 5 razina.</div>
@@ -326,6 +329,7 @@
     <div class="modalHead">
       <h2>🎒 Torba</h2>
       <div class="bagCap">Zauzeto <b id="bagCapText">0/12</b></div>
+      <button type="button" id="zanatOpenInv" class="ghostBtn zanatOpenInv" title="Višak, materijali, recepti i ukrasi (J)">🔨 Radionica</button>
       <button class="closeBtn" data-close="invModal">✕</button>
     </div>
     <div class="invLayout">
@@ -365,14 +369,27 @@
 </div>
 
 <div id="skillsModal" class="modal hidden">
-  <div class="modalCard wideCard">
+  <div class="modalCard wideCard treeCard">
     <div class="modalHead">
-      <h2>🌟 Skill stablo</h2>
-      <div class="skillPts">Bodovi: <b id="skillPoints">0</b></div>
+      <h2>🌟 Stablo vještina</h2>
+      <div class="skillPts">Slobodni bodovi: <b id="skillPoints">0</b></div>
       <button class="closeBtn" data-close="skillsModal">✕</button>
     </div>
-    <div id="skillTree" class="skillTree"></div>
-    <div class="modalFoot">Bod dobivaš svakom novom razinom i svakim uspješnim treningom. Klikni skill za ulaganje.</div>
+    <div id="skillTree" class="skillTree bigTree"></div>
+    <div id="treeSum" class="treeSum"></div>
+    <div class="modalFoot">Bod dobivaš svakom novom razinom, treningom i nekim questovima. Kreni od svog početka i biraj put: grane se spajaju mostovima, a ključne vještine (šesterokuti) jako pomažu, ali nešto i uzmu.</div>
+  </div>
+</div>
+
+<div id="zanatModal" class="modal hidden">
+  <div class="modalCard wideCard zanatCard">
+    <div class="modalHead">
+      <h2>🔨 Radionica</h2>
+      <div id="zanatLvl" class="zanatLvl"></div>
+      <button class="closeBtn" data-close="zanatModal">✕</button>
+    </div>
+    <div id="zanatTabs" class="zTabs"></div>
+    <div id="zanatBody" class="zanatBody"></div>
   </div>
 </div>
 
