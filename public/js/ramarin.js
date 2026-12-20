@@ -431,6 +431,7 @@ export function createRamarinWorld(scene) {
   const goatShelter = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 3), new THREE.MeshLambertMaterial({ color: 0x8a6b45 }));
   goatShelter.position.set(38, 1.2, -37);
   root.add(goatShelter);
+  addCollider(38, -37, 4.2, 3.2, 0);
   sign('KOZE', 26, -26, 0.5, '#d9b04a');
 
   // ---------------- pista 08/26
@@ -584,7 +585,7 @@ export function createRamarinWorld(scene) {
     colliders,
     golf,
     // vrata tora i točka unutra prema kojoj koze skreću
-    goatGate: torGate && { x: torGate.x, z: torGate.z, inX: torGate.x, inZ: torGate.z - 5 },
+    goatGate: torGate && { x: torGate.x, z: torGate.z, inX: torGate.x, inZ: torGate.z - 5, width: torGate.width },
     roads: [
       { x: -52, z: 55, w: 8, d: 30, kind: 'road' },
       { x: -20, z: 14, w: 45, d: 7, kind: 'road' },

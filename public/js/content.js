@@ -927,6 +927,7 @@ export const SPORTS_FIELD = {
 export const RAMARIN_SPAWN = { x: -52, z: 66, ry: Math.PI };
 
 export const RAMARIN_ZONES = [
+  { id: 'ramarin_tor', name: 'Kozji tor', rect: [26, -42, 44, -26], color: '#c9b98a' },
   { id: 'ramarin_hangar', name: 'Hangar i pista', rect: [30, 44, 92, 84], color: '#8a7a5c' },
   { id: 'ramarin_pista', name: 'Pista 08/26', rect: [35, -12, 292, 48], color: '#6d8a3c' },
   { id: 'ramarin_arena', name: 'Jahačka arena', rect: [-74, -70, -40, -32], color: '#b09a6f' },
@@ -995,16 +996,17 @@ export const RAMARIN_NPCS = [
   },
   {
     id: 'ivo', name: 'Pastir Ivo', role: 'čuvar koza', kind: 'human', emoji: '🐐',
-    x: 32, z: -24, ry: -0.8, region: 'ramarin', quest: 'koze',
+    x: 23, z: -22.5, ry: 0.5, region: 'ramarin', quest: 'koze',
     look: { shirt: 0x5d7a4a, pants: 0x3a3428, skin: 0xc99064, hair: 0x6b5a3f, hat: 0x8a7a5e },
     idle: ['Koze su pametnije od mene. Zato me i slušaju.', 'Ako laješ, bježe. Ako šutiš, kradu ti kapu.'],
     intro: [
-      'Ej, pas! Četiri koze su mi se razbježale po ranču.',
-      'Natjeraj ih u tor — lavež ih plaši, a tor je ograđen. Samo nemoj previše, koze su osjetljive.',
-      'Kad sve četiri budu unutra, dobiješ nešto dobro. Ivo ne zaboravlja.',
+      'Ej, pas! Moje četiri koze, Bela, Sivko, Roga i Maza, pobjegle su iz tora i sad lutaju po sportskim terenima.',
+      'Tor je ovaj bijeli ograđeni prostor odmah iza mene, s drvenom kućicom. Ulaz su otvorena vrata na strani prema terenima. Tamo gori zeleno svjetlo.',
+      'Koze bježe od psa. Zato obiđi kozu, stani IZA nje i hodaj prema njoj: ona će ići ispred tebe, ravno prema toru. Ako zalaješ, jače odskoči.',
+      'Koza koja uđe u tor tamo i ostaje, ne boj se. Kad sve četiri budu unutra, javi mi se. Ivo ne zaboravlja.',
     ],
     thanks: ['Vidiš? Četiri koze, jedan tor, nula štete.', 'Uzmi ovu poslasticu. Koze su ti zahvalne, vjeruj mi.'],
-    busy: ['Koze! Četiri! U toru!'],
+    busy: ['Obiđi kozu pa hodaj prema njoj tako da je guraš prema zelenom svjetlu na ulazu u tor.', 'Koza koja uđe, ostaje unutra. Javi mi kad su sve četiri tu.'],
   },
   {
     id: 'luka_pilot', name: 'Pilot Luka', role: 'pilot na pisti', kind: 'human', emoji: '✈️',
@@ -1060,10 +1062,11 @@ export const RAMARIN_QUESTS = [
   },
   {
     id: 'koze', region: 'ramarin', title: 'Koze u toru', giver: 'ivo',
-    text: 'Četiri koze lutaju rančem. Lavež ih plaši — natjeraj ih u ograđeni tor.',
+    text: 'Ivine četiri koze lutaju po sportskim terenima Ramarina. Natjeraj ih kroz vrata u bijeli kozji tor iza Ive. Na ulazu gori zeleno svjetlo.',
     steps: [
-      { type: 'herd', title: 'Vrati koze u tor', count: 4, pen: [28, -40, 42, -28] },
-      { type: 'talk', title: 'Javi Ivi', npc: 'ivo' },
+      { type: 'herd', title: 'Natjeraj koze u tor', count: 4, pen: [28, -40, 42, -28],
+        how: 'Koze bježe od psa. Obiđi kozu, stani iza nje (koza je između tebe i zelenog svjetla) i hodaj prema njoj. Lavež je jače gurne. Koza koja uđe ostaje unutra.' },
+      { type: 'talk', title: 'Javi se Ivi', npc: 'ivo' },
     ],
     reward: { bones: 240, xp: 200, treat: 'suseno', qty: 2 },
     done: 'Koze su u toru. Ivo tvrdi da su mu zahvalne — koze, naravno, ne potvrđuju.',
