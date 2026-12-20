@@ -246,7 +246,7 @@ export class Platform {
       <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
-      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod (do kraja = trk) · RT: trk</span><span>Desna palica: kamera</span></div>` : ''}
+      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod · RT ili L3: trk</span><span>Desna palica: kamera</span></div>` : ''}
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
       <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
       ${this.hud.settingsHtml()}`;
@@ -317,8 +317,10 @@ export class Platform {
       if (b.dataset.toggle) {
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault();
-          b.classList.toggle('on');
-          if (b.classList.contains('on')) this.game?.keys.add(code);
+          // stanje uzmi iz igre, ne iz gumba: nova igra kreće bez trka pa gumb ne smije ostati „upaljen”
+          const on = !this.game?.keys.has(code);
+          b.classList.toggle('on', on);
+          if (on) this.game?.keys.add(code);
           else this.game?.keys.delete(code);
         });
         return;
@@ -435,13 +437,19 @@ export class Platform {
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     if (this.game) {
       const m = Math.min(1, d / R);
-      this.game.analog = m < 0.15 ? null : { x: dx / R, z: -dy / R, run: m > 0.93 };
+      // trk samo gumbom 🏃 (ili Shift): palica do kraja je i dalje hod, inače se hod i trk ne razlikuju
+      this.game.analog = m < 0.15 ? null : { x: dx / R, z: -dy / R, run: false };
     }
   }
 
   // ------------------------------------------------------------ gamepad
   update(dt) {
     const game = this.game;
+    // gumb 🏃 uvijek pokazuje stvarno stanje trka
+    if (game && this.touchEl) {
+      const rb = this._runBtn || (this._runBtn = this.touchEl.querySelector('.tRun'));
+      if (rb) rb.classList.toggle('on', game.keys.has('ShiftLeft'));
+    }
     if (!game || !navigator.getGamepads) return;
     const pads = navigator.getGamepads();
     let pad = this.pad.index != null ? pads[this.pad.index] : null;
@@ -460,7 +468,7 @@ export class Platform {
     const m = Math.hypot(lx, ly);
     // u prozorima i dijalogu palica ne pomiče psa
     const busy = game.ui.dialogueOpen || game.ui.modalOpen || game.ui.chatOpen;
-    if (!busy && m > 0) game.analog = { x: lx, z: -ly, run: rt || m > 0.95 || this.pad.sprint, pad: true };
+    if (!busy && m > 0) game.analog = { x: lx, z: -ly, run: rt || this.pad.sprint, pad: true };
     else if (game.analog?.pad) game.analog = null;
     if (!busy && (rx || ry)) {
       const s = this.settings.sens;
