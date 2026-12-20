@@ -1098,7 +1098,7 @@ export class Maze {
     const out = [];
     if (g.region === 'ramarin') {
       const d = Math.hypot(g.pos.x - LAB_ENTRANCE.x, g.pos.z - LAB_ENTRANCE.z);
-      if (d < 3) out.push({ d, prompt: 'uđi u kukuruzni labirint', run: () => this.enterFromRamarin() });
+      if (d < 4.5) out.push({ d, prompt: 'uđi u kukuruzni labirint', run: () => this.enterFromRamarin() });
       return out;
     }
     if (!this.inRegion()) return out;
@@ -1127,6 +1127,7 @@ export class Maze {
   }
 
   exitToRamarin() {
+    this.enterCd = this.game.time + 6;
     this.game.travelTo('ramarin', { x: LAB_ENTRANCE.x + 3, z: LAB_ENTRANCE.z + 1, ry: Math.PI / 2, text: 'Izlaziš iz kukuruza natrag na ranč…', icon: '🐴' });
   }
 
@@ -1398,8 +1399,32 @@ export class Maze {
   }
 
   // ---------------------------------------------------------------- petlja
+  // Vrata na ranču: prolazak kroz vrata (hod prema kukuruzu) uvodi u labirint, a kad je pas
+  // blizu, kratka uputa kaže što napraviti. Bez toga se nije znalo kako se ulazi.
+  updateEntrance() {
+    const g = this.game;
+    if (g.region !== 'ramarin' || g.traveling || g.ui.dialogueOpen) return;
+    const dx = g.pos.x - LAB_ENTRANCE.x;
+    const dz = g.pos.z - LAB_ENTRANCE.z;
+    const d = Math.hypot(dx, dz);
+    const open = !!g.progress.quests.labirint;
+    // pas je ušao među stupove vrata (prema kukuruzu, zapadno od vrata)
+    if (dx < -0.4 && Math.abs(dz) < 1.5 && g.pos.y < 1.2 && g.time > (this.enterCd || 0)) {
+      this.enterCd = g.time + 4;
+      this.enterFromRamarin();
+      return;
+    }
+    if (d < 9 && d > 0.5) {
+      const tipka = g.isTouch?.() ? 'E (radnja)' : 'E';
+      this.hint('vrata', open
+        ? { icon: '🌽', title: 'Vrata kukuruznog labirinta', text: `Prođi kroz drvena vrata ili stani ispred njih i pritisni ${tipka}. Kukuruz oko vrata je zid, kroz njega se ne može.`, ms: 7000 }
+        : { icon: '🌽', title: 'Labirint je još zatvoren', text: 'Prvo razgovaraj s Katom (ima oznaku ! pokraj vrata). Ona otvara labirint od razine 6.', ms: 7000 }, 40);
+    }
+  }
+
   update(dt) {
     const g = this.game;
+    this.updateEntrance();
     if (!this.inRegion()) return;
     const t = g.time;
     if (!this.runSawOthers && this.othersInside()) this.runSawOthers = true;
