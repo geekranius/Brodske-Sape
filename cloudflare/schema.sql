@@ -78,6 +78,23 @@ CREATE TABLE IF NOT EXISTS most_kodovi (
   istice INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS most_kodovi_veza ON most_kodovi(veza);
+-- knjiga bodova: aktivnosti iz Paw to Paw provjerene na poslužitelju (faza 3)
+CREATE TABLE IF NOT EXISTS most_knjiga (
+  veza TEXT NOT NULL,               -- most_veze.id
+  id TEXT NOT NULL,                 -- id aktivnosti iz aplikacije (bez duplića)
+  vrsta TEXT NOT NULL,              -- walk | training | skill | niz
+  dan TEXT NOT NULL,                -- dan aktivnosti (UTC, YYYY-MM-DD)
+  at INTEGER NOT NULL,              -- početak aktivnosti
+  kraj INTEGER,
+  km REAL NOT NULL DEFAULT 0,       -- priznati kilometri (samo uz GPS)
+  xp INTEGER NOT NULL DEFAULT 0,
+  kosti INTEGER NOT NULL DEFAULT 0,
+  odbijeno TEXT,                    -- razlog ako aktivnost nije priznata
+  tekst TEXT,
+  kreirano INTEGER NOT NULL,
+  PRIMARY KEY (veza, id)
+);
+CREATE INDEX IF NOT EXISTS most_knjiga_dan ON most_knjiga(veza, dan);
 -- jednostavno ograničenje broja zahtjeva (briše se svaki dan)
 CREATE TABLE IF NOT EXISTS ogranicenja (
   kljuc TEXT NOT NULL,

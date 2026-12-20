@@ -9,8 +9,9 @@
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
+import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.9.2';
+const VERZIJA = '1.10.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -134,7 +135,7 @@ export default {
       if (p === '/zajednica-potvrda') return await zajednicaPotvrda(req, env, url);
       if (p === '/zajednica-odjava') return await zajednicaOdjava(req, env, url);
       if (p === '/api/admin/racun/lozinka' && req.method === 'POST') return await adminLozinka(req, env);
-      if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p === '/api/xp' || p.startsWith('/api/progress/')) return await most(req, env, url);
+      if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p === '/api/xp' || p === '/api/aktivnosti' || p === '/api/knjiga' || p.startsWith('/api/progress/')) return await most(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
 
       return env.ASSETS.fetch(req);
@@ -154,6 +155,8 @@ export default {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM most_kodovi WHERE istice < ?').bind(Date.now()),
       env.DB.prepare('DELETE FROM ogranicenja WHERE kreirano < ?').bind(Date.now() - DAN),
+      // knjiga bodova: zapisi obrisanih veza i stariji od godinu dana
+      env.DB.prepare('DELETE FROM most_knjiga WHERE veza NOT IN (SELECT id FROM most_veze) OR kreirano < ?').bind(Date.now() - 365 * DAN),
       env.DB.prepare('DELETE FROM most_veze WHERE kreirano < ? AND (azurirano IS NULL OR azurirano < ?) AND id NOT IN (SELECT veza FROM most_tokeni) AND id NOT IN (SELECT most_veza FROM racun_psi WHERE most_veza IS NOT NULL)').bind(Date.now() - 30 * DAN, Date.now() - 30 * DAN),
       // prijave na računu koje se pola godine nisu koristile
       env.DB.prepare('DELETE FROM racun_sesije WHERE koristeno < ?').bind(Date.now() - 180 * DAN),
@@ -670,8 +673,6 @@ async function adminPrijedlozi(req, env, url) {
 // Server igre radi u kartici preglednika, pa on ovamo šalje sažetak napretka i preuzima nagrade
 // (/api/most/*). Svaku vezu (svijet + pas) štiti tajna koju zna samo taj svijet.
 const MOST_KOD_TTL = 10 * 60 * 1000;
-const MOST_DNEVNO_KOSTI = 200;
-const MOST_DNEVNO_XP = 250;
 const VEZA_RE = /^[A-Za-z0-9_-]{16,40}$/;
 
 async function ograniceno(env, kljuc, max, prozorMs) {
@@ -772,32 +773,22 @@ async function xpIzAplikacije(env, red, ukupno) {
   try {
     lista = JSON.parse(red.nagrade || '[]');
   } catch {}
-  const danas = new Date().toISOString().slice(0, 10);
-  let kosti = red.dan === danas ? red.dan_kosti || 0 : 0;
-  let xp = red.dan === danas ? red.dan_xp || 0 : 0;
   let r = null;
   if (red.app_xp == null) {
     // prvi uvoz: sav dosadašnji trud iz aplikacije, jednom po vezi
     if (total > 0) {
       r = { id: 'uvoz-' + randomToken(8), kind: 'uvoz', xp: Math.min(total, APP_UVOZ_XP), bones: Math.min(Math.round(total * APP_XP_KOSTI), APP_UVOZ_KOSTI), appXp: total, text: `Uvoz iz Šapa po šapa: ${total} XP iz aplikacije` };
     }
-  } else if (total > red.app_xp) {
-    const d = total - red.app_xp;
-    const dx = Math.max(0, Math.min(d, MOST_DNEVNO_XP - xp));
-    const dk = Math.max(0, Math.min(Math.round(d * APP_XP_KOSTI), MOST_DNEVNO_KOSTI - kosti));
-    if (dx || dk) r = { id: 'xp-' + randomToken(8), kind: 'xp', xp: dx, bones: dk, appXp: d, text: `Novi XP u Šapa po šapa: +${d}` };
-    xp += dx;
-    kosti += dk;
   }
-  // XP u aplikaciji se ne smanjuje (pamti se najveći), pa brisanje i ponovni unos ne donose ništa
+  // Od faze 3 (knjiga bodova) novi XP iz aplikacije više ne donosi nagradu: aplikacija ga sama računa
+  // pa ga može i izmisliti. Nagrade donose samo provjerene aktivnosti (/api/aktivnosti).
+  // Ovdje se pamti samo najveći XP, da jednokratni uvoz pri povezivanju ostane jednokratan.
   const novi = Math.max(total, red.app_xp || 0);
   if (r) {
     r.at = Date.now();
     lista.push(r);
   }
-  await env.DB.prepare('UPDATE most_veze SET app_xp = ?, nagrade = ?, dan = ?, dan_kosti = ?, dan_xp = ? WHERE id = ?')
-    .bind(novi, JSON.stringify(lista.slice(-50)), danas, kosti, xp, red.id)
-    .run();
+  await env.DB.prepare('UPDATE most_veze SET app_xp = ?, nagrade = ? WHERE id = ?').bind(novi, JSON.stringify(lista.slice(-50)), red.id).run();
   return r;
 }
 
@@ -820,6 +811,126 @@ async function pasIzAplikacije(env, red, raw) {
   return true;
 }
 
+// ---- knjiga bodova (faza 3): pravila su u knjiga.js, ovdje je samo baza
+let knjigaSpremna = false;
+async function knjiga(env) {
+  if (knjigaSpremna) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS most_knjiga (veza TEXT NOT NULL, id TEXT NOT NULL, vrsta TEXT NOT NULL, dan TEXT NOT NULL, at INTEGER NOT NULL, kraj INTEGER, km REAL NOT NULL DEFAULT 0, xp INTEGER NOT NULL DEFAULT 0, kosti INTEGER NOT NULL DEFAULT 0, odbijeno TEXT, tekst TEXT, kreirano INTEGER NOT NULL, PRIMARY KEY (veza, id))'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS most_knjiga_dan ON most_knjiga(veza, dan)'),
+  ]);
+  knjigaSpremna = true;
+}
+
+async function upisiAktivnosti(env, v, items) {
+  await knjiga(env);
+  const sada = Date.now();
+  const procitano = items.map((x) => procitajAktivnost(x, sada));
+  const ids = [...new Set(procitano.map((x) => x.a?.id || x.id).filter(Boolean))];
+  const vec = new Set();
+  for (let i = 0; i < ids.length; i += 50) {
+    const dio = ids.slice(i, i + 50);
+    const { results } = await env.DB.prepare(`SELECT id FROM most_knjiga WHERE veza = ? AND id IN (${dio.map(() => '?').join(',')})`).bind(v.id, ...dio).all();
+    results.forEach((r) => vec.add(r.id));
+  }
+  // stanje svakog dana na koji se aktivnosti odnose
+  const dani = [...new Set(procitano.filter((x) => x.ok).map((x) => danOd(x.a.at)))];
+  const stanja = {};
+  for (const d of dani) {
+    const { results } = await env.DB.prepare('SELECT vrsta, at, kraj, km, xp, kosti, odbijeno FROM most_knjiga WHERE veza = ? AND dan = ?').bind(v.id, d).all();
+    stanja[d] = stanjeDana(results);
+  }
+  let lista = [];
+  try {
+    lista = JSON.parse(v.nagrade || '[]');
+  } catch {}
+  const upisi = [];
+  const ins = (id, vrsta, at, kraj, km, xp, kosti, odbijeno, tekst) =>
+    upisi.push(env.DB.prepare('INSERT OR IGNORE INTO most_knjiga (veza, id, vrsta, dan, at, kraj, km, xp, kosti, odbijeno, tekst, kreirano) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(v.id, id, vrsta, danOd(at), at, kraj ?? null, km || 0, xp || 0, kosti || 0, odbijeno || null, tekst || null, sada));
+  const results = [];
+  // redom po vremenu, da preklapanja i stropovi budu isti bez obzira na redoslijed slanja
+  const redom = procitano.map((x, i) => ({ x, i })).sort((a, b) => (a.x.a?.at || 0) - (b.x.a?.at || 0));
+  const ovaj = new Set();
+  for (const { x, i } of redom) {
+    const id = x.a?.id || x.id || null;
+    if (id && (vec.has(id) || ovaj.has(id))) {
+      results[i] = { id: items[i]?.id ?? id, status: 'dup' };
+      continue;
+    }
+    if (!x.ok) {
+      results[i] = { id: items[i]?.id ?? null, status: 'odbijeno', razlog: x.razlog, poruka: RAZLOZI[x.razlog] || x.razlog };
+      // pamti se i odbijeno (bez neispravnih), da aplikacija ne šalje isto ponovno i da postoji trag
+      if (id && x.razlog !== 'neispravno' && x.razlog !== 'nepoznato') {
+        ins(id, String(items[i]?.kind || '?').slice(0, 12), sada, null, 0, 0, 0, x.razlog, null);
+        ovaj.add(id);
+      }
+      continue;
+    }
+    const a = x.a;
+    ovaj.add(a.id);
+    const st = stanja[danOd(a.at)];
+    const r = nagradaAktivnosti(a, st);
+    if (!r.ok) {
+      results[i] = { id: items[i].id, status: 'odbijeno', razlog: r.razlog, poruka: RAZLOZI[r.razlog] || r.razlog };
+      ins(a.id, a.vrsta, a.at, a.kraj, 0, 0, 0, r.razlog, null);
+      continue;
+    }
+    upisiAktivnost(st, a, r);
+    ins(a.id, a.vrsta, a.at, a.kraj, r.km, r.xp, r.kosti, null, r.tekst);
+    let reward = null;
+    if (r.xp || r.kosti) {
+      reward = { id: 'k-' + a.id.slice(0, 60), kind: a.vrsta, xp: r.xp, bones: r.kosti, km: r.km || undefined, text: r.tekst, at: sada };
+      lista.push(reward);
+    }
+    results[i] = { id: items[i].id, status: 'ok', xp: r.xp, bones: r.kosti, km: r.km, ograniceno: r.ograniceno || undefined, reward };
+  }
+  if (upisi.length) await env.DB.batch(upisi);
+  // nizovi dana zaredom (jednokratno po vezi)
+  const nizovi = [];
+  const { results: dd } = await env.DB.prepare("SELECT DISTINCT dan FROM most_knjiga WHERE veza = ? AND odbijeno IS NULL AND vrsta IN ('walk', 'training') AND dan >= ?").bind(v.id, danOd(sada - 40 * DAN)).all();
+  const duljina = nizDana(dd.map((r) => r.dan));
+  const { results: dod } = await env.DB.prepare("SELECT id FROM most_knjiga WHERE veza = ? AND vrsta = 'niz'").bind(v.id).all();
+  const novi = noviNizovi(duljina, dod.map((r) => r.id));
+  if (novi.length) {
+    const st = [];
+    for (const n of novi) {
+      const tekst = `Niz od ${n.dana} dana zaredom`;
+      st.push(env.DB.prepare('INSERT OR IGNORE INTO most_knjiga (veza, id, vrsta, dan, at, km, xp, kosti, tekst, kreirano) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)').bind(v.id, 'niz:' + n.dana, 'niz', danOd(sada), sada, n.xp, n.kosti, tekst, sada));
+      const reward = { id: 'k-niz-' + n.dana, kind: 'niz', xp: n.xp, bones: n.kosti, text: tekst, at: sada };
+      lista.push(reward);
+      nizovi.push(reward);
+    }
+    await env.DB.batch(st);
+  }
+  if (results.some((r) => r?.reward) || nizovi.length) {
+    await env.DB.prepare('UPDATE most_veze SET nagrade = ? WHERE id = ?').bind(JSON.stringify(lista.slice(-50)), v.id).run();
+  }
+  return { results, nizovi, ...(await stanjeKnjige(env, v.id, duljina)) };
+}
+
+async function stanjeKnjige(env, vezaId, duljina) {
+  await knjiga(env);
+  const danas = danOd(Date.now());
+  const uk = await env.DB.prepare('SELECT COALESCE(SUM(xp), 0) AS xp, COALESCE(SUM(kosti), 0) AS kosti, COALESCE(SUM(km), 0) AS km, COUNT(*) AS n FROM most_knjiga WHERE veza = ? AND odbijeno IS NULL').bind(vezaId).first();
+  const { results } = await env.DB.prepare('SELECT vrsta, at, kraj, km, xp, kosti, odbijeno FROM most_knjiga WHERE veza = ? AND dan = ?').bind(vezaId, danas).all();
+  const s = stanjeDana(results);
+  if (duljina == null) {
+    const { results: dd } = await env.DB.prepare("SELECT DISTINCT dan FROM most_knjiga WHERE veza = ? AND odbijeno IS NULL AND vrsta IN ('walk', 'training') AND dan >= ?").bind(vezaId, danOd(Date.now() - 40 * DAN)).all();
+    duljina = nizDana(dd.map((r) => r.dan));
+  }
+  return {
+    ukupno: { xp: uk.xp, bones: uk.kosti, km: Math.round(uk.km * 10) / 10, aktivnosti: uk.n },
+    danas: { xp: s.xp, bones: s.kosti, km: Math.round(s.km * 10) / 10, treninga: s.treninga },
+    strop: { xp: STROP.xp, bones: STROP.kosti, km: STROP.km, treninga: STROP.treninga },
+    niz: duljina,
+  };
+}
+
+async function zadnjiZapisi(env, vezaId) {
+  const { results } = await env.DB.prepare('SELECT id, vrsta, at, km, xp, kosti AS bones, odbijeno, tekst FROM most_knjiga WHERE veza = ? ORDER BY kreirano DESC, at DESC LIMIT 30').bind(vezaId).all();
+  return results.map((r) => ({ ...r, poruka: r.odbijeno ? RAZLOZI[r.odbijeno] || r.odbijeno : undefined }));
+}
+
 // jednokratni kod (6 znamenki, 10 min) koji igrač upiše u aplikaciju
 async function izdajKod(env, vezaId) {
   await env.DB.prepare('DELETE FROM most_kodovi WHERE veza = ? OR istice < ?').bind(vezaId, Date.now()).run();
@@ -840,7 +951,7 @@ async function most(req, env, url) {
   let b = {};
   if (req.method === 'POST') {
     try {
-      b = await readJson(req, p === '/api/most/sync' ? 32768 : 4096);
+      b = await readJson(req, p === '/api/most/sync' || p === '/api/aktivnosti' ? 32768 : 4096);
     } catch {
       return json({ error: 'Neispravan zahtjev.' }, 400);
     }
@@ -948,35 +1059,27 @@ async function most(req, env, url) {
     const reward = await xpIzAplikacije(env, v, b.xp);
     return json({ ok: true, reward });
   }
-  if (p === '/api/reward' && req.method === 'POST') {
+  // aplikacija šalje aktivnosti s dokazom; poslužitelj ih provjeri i upiše u knjigu bodova
+  if ((p === '/api/aktivnosti' || p === '/api/reward') && req.method === 'POST') {
     const v = await vezaTokena(req, env);
     if (!v) return json({ error: 'Nepoznat token.' }, 401);
-    if (await ograniceno(env, 'nagrada:' + v.id, 30, 60 * 1000)) return json({ error: 'Previše zahtjeva.' }, 429);
-    const id = String(b.id || '').slice(0, 80);
-    if (!id) return json({ error: 'Nedostaje id aktivnosti.' }, 400);
-    let vidjeno = [];
-    let lista = [];
-    try {
-      vidjeno = JSON.parse(v.vidjeno || '[]');
-      lista = JSON.parse(v.nagrade || '[]');
-    } catch {}
-    if (vidjeno.includes(id)) return json({ ok: true, duplicate: true });
-    const r = nagradaZa(b);
-    if (!r) return json({ error: 'Aktivnost je prekratka ili nepoznata.' }, 400);
-    const danas = new Date().toISOString().slice(0, 10);
-    let kosti = v.dan === danas ? v.dan_kosti || 0 : 0;
-    let xp = v.dan === danas ? v.dan_xp || 0 : 0;
-    r.bones = Math.max(0, Math.min(r.bones, MOST_DNEVNO_KOSTI - kosti));
-    r.xp = Math.max(0, Math.min(r.xp, MOST_DNEVNO_XP - xp));
-    kosti += r.bones;
-    xp += r.xp;
-    vidjeno.push(id);
-    const reward = { id, ...r, at: Date.now() };
-    lista.push(reward);
-    await env.DB.prepare('UPDATE most_veze SET nagrade = ?, vidjeno = ?, dan = ?, dan_kosti = ?, dan_xp = ? WHERE id = ?')
-      .bind(JSON.stringify(lista.slice(-50)), JSON.stringify(vidjeno.slice(-500)), danas, kosti, xp, v.id)
-      .run();
-    return json({ ok: true, reward, dailyCapReached: kosti >= MOST_DNEVNO_KOSTI });
+    if (await ograniceno(env, 'aktivnosti:' + v.id, 30, 60 * 60 * 1000)) return json({ error: 'Previše zahtjeva.' }, 429);
+    // stari /api/reward (jedna aktivnost bez dokaza) prolazi iste provjere, pa bez vremena i trajanja ne donosi ništa
+    const items = p === '/api/reward' ? [b] : Array.isArray(b.items) ? b.items : [];
+    if (!items.length || items.length > 50) return json({ error: 'Pošalji od 1 do 50 aktivnosti.' }, 400);
+    const out = await upisiAktivnosti(env, v, items);
+    if (p === '/api/reward') {
+      const r = out.results[0];
+      if (r.status === 'dup') return json({ ok: true, duplicate: true });
+      if (r.status !== 'ok') return json({ error: r.poruka }, 400);
+      return json({ ok: true, reward: r.reward });
+    }
+    return json({ ok: true, ...out });
+  }
+  if (p === '/api/knjiga' && req.method === 'GET') {
+    const v = await vezaTokena(req, env);
+    if (!v) return json({ error: 'Nepoznat token.' }, 401);
+    return json({ ok: true, ...(await stanjeKnjige(env, v.id)), zapisi: await zadnjiZapisi(env, v.id) });
   }
   return json({ error: 'Nepoznata API putanja.' }, 404);
 }

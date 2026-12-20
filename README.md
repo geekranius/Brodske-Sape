@@ -113,9 +113,11 @@ Radi na oba načina igranja:
 |---|---|
 | `GET /api/status` | ime igre, verzija, tko je online, treba li lozinka |
 | `POST /api/link` `{code, xp?, pas?}` | zamijeni kod iz igre za `{token, dogId, summary, imported, mojPas}`. `xp` = ukupni XP psa u aplikaciji: prvi put se jednom pretvori u XP i kosti u igri (1 XP = 1 XP + ½ kosti, najviše 3000 XP / 1500 kostiju). `pas` = `{ime, spol:"m"\|"f", pasmina, velicina, look}` (avatar iz aplikacije); za psa `moj` na računu igra od toga napravi „Moj pas” (ako je već napravljen iz fotografija, preuzme samo ime, spol i pasminu) |
-| `POST /api/xp` + token, `{xp}` | novi ukupni XP psa u aplikaciji; razlika od prošlog puta postaje XP i kosti u igri (isti dnevni limit kao šetnje) |
+| `POST /api/xp` + token, `{xp}` | novi ukupni XP psa u aplikaciji. Na Cloudflareu (od v1.10) samo pamti najveći XP i **ne donosi nagradu** (nagrade su u `/api/aktivnosti`); Node server i dalje daje razliku kao nagradu |
+| `POST /api/aktivnosti` + token, `{items:[…]}` (1–50) | **knjiga bodova (Cloudflare):** aktivnosti s dokazom. `{id, kind:"walk", start, end, dur, km, gps, pts}`, `{id, kind:"training", at, dur, reps, skill}`, `{id, kind:"skill", at, skill, title}`. Poslužitelj provjeri vrijeme (najviše 7 dana unatrag), trajanje, brzinu (≤ 10 km/h), preklapanja i dnevne granice (10 km, 5 treninga, 250 XP, 200 kostiju), km priznaje samo uz GPS (`gps:true`, `pts ≥ 10`), a nizove od 3/7/30 dana nagradi jednom. Odgovor: `{results:[{id, status:"ok"\|"dup"\|"odbijeno", razlog, xp, bones, km}], nizovi, ukupno, danas, strop, niz}`. Pravila: `cloudflare/src/knjiga.js` |
+| `GET /api/knjiga` + token | stanje knjige (ukupno, danas, strop, niz) i zadnjih 30 zapisa |
 | `GET /api/progress/:dogId` + `Authorization: Bearer <token>` | sažetak napretka (razina, XP, kosti, questovi, postignuća, skillovi, oprema, regije) |
-| `POST /api/reward` + token, `{id, kind:"walk", km, minutes}` / `{id, kind:"training", skill, reps}` / `{id, kind:"achievement", title}` | nagrada u igri; server sam računa iznos, `id` sprječava dupliće, dnevni limit 200 kostiju / 250 XP |
+| `POST /api/reward` + token, `{id, kind:"walk", km, minutes}` / `{id, kind:"training", skill, reps}` / `{id, kind:"achievement", title}` | nagrada u igri; server sam računa iznos, `id` sprječava dupliće, dnevni limit 200 kostiju / 250 XP. Na Cloudflareu prolazi iste provjere kao `/api/aktivnosti` (bez vremena i trajanja ne donosi ništa) |
 | `DELETE /api/link` + token | prekini vezu |
 
 Tokeni se čuvaju samo kao SHA-256 hash (Node: `data/bridge.json`, preglednik: D1 tablice `most_*`). Napredak bez tokena **nije** javno dostupan. API je isti na obje adrese, pa aplikacija samo mijenja adresu servera.
