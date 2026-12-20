@@ -202,9 +202,11 @@ function lerpAngle(a, b, t) {
 export class Game {
   constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false }) {
     this.scene = scene;
-    // sve što igra doda u scenu (pas, likovi, kosti…) mora otići s njom, inače nakon ponovnog
-    // ulaska u igru stari pas ostane stajati u svijetu kao „duh”
-    this.sceneBase = new Set(scene.children);
+    // sve što igra doda u scenu ili u grupe svjetova (pas, likovi, kosti, poslastice…) mora otići
+    // s njom, inače nakon ponovnog ulaska u igru ostane stara kopija: pas „duh”, dvostruki zec,
+    // poslastice koje se ne mogu pokupiti
+    this.sceneBase = new Set();
+    scene.traverse((o) => this.sceneBase.add(o));
     this.camera = camera;
     this.canvas = canvas;
     this.world = world;
@@ -763,7 +765,11 @@ export class Game {
     this.maze?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
-    for (const obj of [...this.scene.children]) if (!this.sceneBase.has(obj)) this.scene.remove(obj);
+    const own = [];
+    this.scene.traverse((o) => {
+      if (!this.sceneBase.has(o) && o.parent && this.sceneBase.has(o.parent)) own.push(o);
+    });
+    for (const o of own) o.parent?.remove(o);
   }
 
   // ------------------------------------------------------------ mreža
