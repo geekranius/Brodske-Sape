@@ -490,7 +490,7 @@ export class Exploration {
     const l = this.carrying();
     if (!l) return null;
     const owner = NPC_BY_ID[l.owner];
-    const where = l.region !== this.game.region ? ` (${l.region === 'brod' ? 'Brod' : l.region === 'poloj' ? 'Poloj' : l.region === 'ramarin' ? 'Ramarin' : l.region === 'dilj' ? 'Dilj' : 'Vinogorje'})` : '';
+    const where = l.region !== this.game.region ? ` (${l.region === 'brod' ? 'Brod' : l.region === 'poloj' ? 'Poloj' : l.region === 'ramarin' ? 'Ramarin' : l.region === 'dilj' ? 'Dilj' : l.region === 'papuk' ? 'Papuk' : 'Vinogorje'})` : '';
     return { title: `${l.icon} Izgubljeno-nađeno`, step: `Vrati: ${l.name} → ${owner?.name || l.owner}${where}`, progress: 0.5 };
   }
 

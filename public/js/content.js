@@ -5,6 +5,9 @@ import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
 // Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
 export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
+import { PAPUK_NPCS, PAPUK_QUESTS, PAPUK_ACHIEVEMENTS, PAPUK_ITEMS } from './papuk-sadrzaj.js';
+// Papuk (zimska regija, snježni sportovi, Zimske igre): sadržaj je u papuk-sadrzaj.js
+export { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS } from './papuk-sadrzaj.js';
 
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
@@ -524,7 +527,7 @@ export const ACHIEVEMENTS = [
   { id: 'kokosar', icon: '🐔', name: 'Kokošar', desc: 'Vrati svih pet kokoši u kokošinjac.' },
   { id: 'kosara', icon: '🧺', name: 'Košara za azil', desc: 'Odnesi Stipinu košaru Vesni.' },
 ];
-ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -663,7 +666,7 @@ export const ITEMS = {
   charm_zvoncic: { id: 'charm_zvoncic', slot: 'charm', rarity: 'epic', crafted: true, name: 'Zvjezdani zvončić', icon: '🔔', desc: 'Šarm +1. Kosti +10%, dvostruka šansa za rijetke nalaze.', attrs: { sarm: 1 }, stats: { bones: 1.1 }, flags: ['lucky'] },
   collar_majstor: { id: 'collar_majstor', slot: 'collar', rarity: 'legendary', crafted: true, name: 'Ogrlica majstora', icon: '📿', desc: 'Sve osobine +1. XP +10%, brzina +5%. Tri utora za dragulje i rune.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { xp: 1.1, speed: 1.05 } },
 };
-Object.assign(ITEMS, DILJ_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -1288,6 +1291,10 @@ FAST_TRAVEL.push(
   { id: 'dilj_podnozje', region: 'dilj', zone: 'dilj_podnozje', name: 'Podnožje Dilja', icon: '🥾', x: -2, z: 121, ry: Math.PI },
   { id: 'dilj_dom', region: 'dilj', zone: 'dilj_dom', name: 'Planinarski dom', icon: '🏠', x: -6, z: 30, ry: Math.PI },
   { id: 'dilj_jezero', region: 'dilj', zone: 'dilj_jezero', name: 'Ljeskove vode', icon: '🎣', x: 26, z: 18, ry: Math.PI / 2 },
+  { id: 'papuk_dolazak', region: 'papuk', zone: 'papuk_dolazak', name: 'Dolina pod Papukom', icon: '❄️', x: -30, z: 113, ry: Math.PI },
+  { id: 'papuk_zicara', region: 'papuk', zone: 'papuk_zicara', name: 'Donja stanica žičare', icon: '🚡', x: 0, z: 88, ry: Math.PI },
+  { id: 'papuk_gore', region: 'papuk', zone: 'papuk_gore', name: 'Vrh staza (gornja stanica)', icon: '🛷', x: -1, z: -91, ry: 0 },
+  { id: 'papuk_arena', region: 'papuk', zone: 'papuk_arena', name: 'Ledena arena', icon: '🏟️', x: 32, z: 104, ry: -Math.PI / 2 },
 );
 
 export const REGION_INFO = {
@@ -1298,6 +1305,7 @@ export const REGION_INFO = {
   katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', loc: 'Katakombama', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
   labirint: { name: 'Kukuruzni labirint', short: 'Labirint', loc: 'Labirintu', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
 };
+REGION_INFO.papuk = { name: 'Papuk', short: 'Papuk', loc: 'Papuku', icon: '❄️', lockHint: 'Spašavateljica Lana kod planinarskog doma na Dilju vodi na Papuk (razina 6).' };
 REGION_INFO.dilj = { name: 'Dilj gora', short: 'Dilj', loc: 'Dilju', icon: '🥾', lockHint: 'Planinarka Sanja na sjeveru Vinogorja vodi na Dilj.' };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
@@ -1967,6 +1975,8 @@ export const JELAS_SPAWN = { x: 0, z: 17, ry: Math.PI };
 // ulazi u svijetu iznad: ry = kamo gleda kapija; out = gdje se pas pojavi kad izađe
 export const LOZNICA_ENTRANCE = { region: 'brod', x: 80, z: -84, ry: 0, r: 3.6, out: { x: 80, z: -80.4, ry: 0 } };
 export const MARSONIJA_ENTRANCE = { region: 'poloj', x: 12, z: -62, ry: 0, r: 3.6, out: { x: 12, z: -58.4, ry: 0 } };
+export const LEDENA_SPAWN = { x: 0, z: 17, ry: Math.PI };
+export const LEDENA_ENTRANCE = { region: 'papuk', x: -104, z: 80, ry: 0, r: 3.6, out: { x: -104, z: 84, ry: 0 } };
 export const JELAS_ENTRANCE = { region: 'ramarin', x: -30, z: 84, ry: Math.PI, r: 3.6, out: { x: -30, z: 80.4, ry: Math.PI } };
 
 const zoneRows = (prefix, rows, all) => [
@@ -1996,24 +2006,34 @@ export const JELAS_ZONES = zoneRows('jel', [
   ['brojanje', 'Brojanje ptica', -66, -44, '#8aa05a'],
   ['promatracnica', 'Promatračnica', -93, -66, '#9a7a4e'],
 ], ['jelas', 'Ribnjaci Jelas', '#5d7a3c']);
+export const LEDENA_ZONES = zoneRows('led', [
+  ['ulaz', 'Ulaz u špilju', 10, 25, '#bfe3f2'],
+  ['blokovi', 'Ledeni blokovi', -14, 10, '#a9d6ea'],
+  ['svirale', 'Ledene svirale', -40, -14, '#9fc4d8'],
+  ['izvori', 'Topli izvori', -64, -40, '#c9e8f0'],
+  ['slap', 'Smrznuti slap', -97, -64, '#bfe9f7'],
+], ['ledena', 'Ledena špilja', '#9fc4d8']);
 // granice za server (malo šire od svijeta)
 export const TAMNICE_LIMITS = {
   loznica: { minX: -15, maxX: 15, minZ: -101, maxZ: 28 },
   marsonija: { minX: -15, maxX: 15, minZ: -103, maxZ: 28 },
   jelas: { minX: -15, maxX: 15, minZ: -95, maxZ: 28 },
+  ledena: { minX: -15, maxX: 15, minZ: -99, maxZ: 28 },
 };
-export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas'];
-export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao' };
+export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas', 'ledena'];
+export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao', ledena: 'led_usao' };
 
 Object.assign(REGION_INFO, {
   loznica: { name: 'Stara ložionica', short: 'Ložionica', loc: 'Ložionici', icon: '🚂', lockHint: 'Strojovođa Tomo na istoku Broda, iza Vrta, vodi u ložionicu (razina 5).' },
   marsonija: { name: 'Rimska Marsonija', short: 'Marsonija', loc: 'Marsoniji', icon: '🏛️', lockHint: 'Arheolog Marin kod iskopa na sjeveru Poloja (razina 7).' },
   jelas: { name: 'Ribnjaci Jelas', short: 'Jelas', loc: 'Jelasu', icon: '🐦', lockHint: 'Ornitologinja Nada na sjeveru Ramarina vozi na ribnjake (razina 8).' },
+  ledena: { name: 'Ledena špilja', short: 'Ledena špilja', loc: 'Ledenoj špilji', icon: '🧊', lockHint: 'Speleologinja Nina na zapadu doline Papuka vodi u špilju (razina 8).' },
 });
 FAST_TRAVEL.push(
   { id: 'loz_ulaz', region: 'loznica', zone: 'loz_ulaz', name: 'Ulaz u ložionicu', icon: '🚂', x: 0, z: 17, ry: Math.PI },
   { id: 'mar_ulaz', region: 'marsonija', zone: 'mar_ulaz', name: 'Ulaz u Marsoniju', icon: '🏛️', x: 0, z: 17, ry: Math.PI },
   { id: 'jel_ulaz', region: 'jelas', zone: 'jel_ulaz', name: 'Ulaz u rezervat Jelas', icon: '🐦', x: 0, z: 17, ry: Math.PI },
+  { id: 'led_ulaz', region: 'ledena', zone: 'led_ulaz', name: 'Ulaz u Ledenu špilju', icon: '🧊', x: 0, z: 17, ry: Math.PI },
 );
 ACHIEVEMENTS.push(
   { id: 'loznica', icon: '🚂', name: 'Strojovođa', desc: 'Probudi staru lokomotivu u ložionici i otvori škrinju.' },
@@ -2316,8 +2336,8 @@ export const TAMNICE_QUESTS = [
 export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS, ...TAMNICE_NPCS];
 export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS, ...TAMNICE_QUESTS];
 
-ALL_NPCS.push(...DILJ_NPCS);
-ALL_QUESTS.push(...DILJ_QUESTS);
+ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS);
+ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));
@@ -2331,7 +2351,7 @@ export const DIG = {
   seeDist: 10,
   sniffDist: 34,
   sniffShow: 45,
-  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30 },
+  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30, papuk: 18 },
   // poslastice koje se mogu iskopati, po regiji
   treats: {
     brod: ['kolacic', 'buhtla', 'medenjak'],
@@ -2339,6 +2359,7 @@ export const DIG = {
     ramarin: ['suseno', 'medenjak', 'buhtla'],
     vinogorje: ['medenjak', 'zvjezdica', 'kolacic'],
     dilj: ['medenjak', 'suseno', 'sapica'],
+    papuk: ['medenjak', 'kolacic', 'zvjezdica'],
   },
   // rijetki nalazi (oprema i privjesci) po regiji
   rare: {
@@ -2347,6 +2368,7 @@ export const DIG = {
     ramarin: ['hat_straw'],
     vinogorje: ['charm_compass'],
     dilj: ['boots_hiking'],
+    papuk: ['hat_vunena'],
   },
 };
 

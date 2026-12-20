@@ -15,6 +15,7 @@ const TINT = {
   ramarin: 0xfff0c4,
   vinogorje: 0xf4f7d0,
   dilj: 0xe6f2d0,
+  papuk: 0xf4f8ff,
 };
 
 function hash(a, b, s) {

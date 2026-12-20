@@ -6,8 +6,9 @@ import { createTamnicaWorld, addTamnicaEntrance } from './tamnica.js';
 import { LOZNICA } from './loznica.js';
 import { MARSONIJA } from './marsonija.js';
 import { JELAS } from './jelas.js';
+import { LEDENA } from './ledena.js';
 
-export const TAMNICE_SPECS = [LOZNICA, MARSONIJA, JELAS];
+export const TAMNICE_SPECS = [LOZNICA, MARSONIJA, JELAS, LEDENA];
 
 // svjetovi tamnica (skriveni dok pas nije unutra)
 export function createTamniceWorlds(scene) {

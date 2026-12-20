@@ -33,7 +33,7 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
   }
   // ceste
   for (const r of world.roads || []) {
-    ctx.fillStyle = r.kind === 'korzo' ? COLORS.korzo : r.kind === 'runway' ? COLORS.runway : COLORS.road;
+    ctx.fillStyle = r.color ? r.color : r.kind === 'korzo' ? COLORS.korzo : r.kind === 'runway' ? COLORS.runway : COLORS.road;
     // rot = zakret oko osi Y kao u Three.js (npr. pista na Ramarinu)
     const c = Math.cos(r.rot || 0);
     const s = Math.sin(r.rot || 0);
