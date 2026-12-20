@@ -29,6 +29,8 @@ export async function sviSvjetovi() {
   const { createLabirintWorld, addMazeEntrance } = await js('maze.js');
   const { addChallengeProps } = await js('challenges.js');
   const { createTamniceWorlds, addNoveRazine } = await js('razine.js');
+  const { createDiljWorld } = await js('dilj.js');
+  const { addDiljEntrance } = await js('divljina.js');
   const scene = new THREE.Scene();
   // isti redoslijed kao u main.js
   const worlds = {
@@ -39,10 +41,12 @@ export async function sviSvjetovi() {
     katakombe: createKatakombeWorld(scene),
     labirint: createLabirintWorld(scene),
     ...createTamniceWorlds(scene),
+    dilj: createDiljWorld(scene),
   };
   addFortEntrance(worlds.brod);
   addChallengeProps(worlds.brod);
   addMazeEntrance(worlds.ramarin);
   addNoveRazine(worlds);
+  addDiljEntrance(worlds.vinogorje);
   return { THREE, worlds, js };
 }

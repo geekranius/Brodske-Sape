@@ -489,7 +489,7 @@ export function createWorld(scene) {
       for (const u of skyUpdaters) u(dt);
       skyGroup.position.set(camPos.x, 0, camPos.z);
       // središte okvira sjene: malo ispred psa, u smjeru pogleda
-      tmpC.set(focus.x, 0, focus.z);
+      tmpC.set(focus.x, focus.y || 0, focus.z);
       const texel = (SHADOW_HALF * 2) / dir.shadow.mapSize.x;
       const r = tmpC.dot(lightRight);
       const u = tmpC.dot(lightUp);

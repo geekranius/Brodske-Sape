@@ -2,6 +2,9 @@
 // Koordinate: +x = istok, +z = jug (prema Savi), y = gore.
 
 import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
+import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
+// Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
+export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
 
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
@@ -521,6 +524,7 @@ export const ACHIEVEMENTS = [
   { id: 'kokosar', icon: '🐔', name: 'Kokošar', desc: 'Vrati svih pet kokoši u kokošinjac.' },
   { id: 'kosara', icon: '🧺', name: 'Košara za azil', desc: 'Odnesi Stipinu košaru Vesni.' },
 ];
+ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -659,6 +663,7 @@ export const ITEMS = {
   charm_zvoncic: { id: 'charm_zvoncic', slot: 'charm', rarity: 'epic', crafted: true, name: 'Zvjezdani zvončić', icon: '🔔', desc: 'Šarm +1. Kosti +10%, dvostruka šansa za rijetke nalaze.', attrs: { sarm: 1 }, stats: { bones: 1.1 }, flags: ['lucky'] },
   collar_majstor: { id: 'collar_majstor', slot: 'collar', rarity: 'legendary', crafted: true, name: 'Ogrlica majstora', icon: '📿', desc: 'Sve osobine +1. XP +10%, brzina +5%. Tri utora za dragulje i rune.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { xp: 1.1, speed: 1.05 } },
 };
+Object.assign(ITEMS, DILJ_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -1279,6 +1284,11 @@ export const FAST_TRAVEL = [
   { id: 'ramarin_staje', region: 'ramarin', zone: 'ramarin_staje', name: 'Staje i paddock', icon: '🐴', x: -20, z: -32, ry: Math.PI },
   { id: 'ramarin_hangar', region: 'ramarin', zone: 'ramarin_hangar', name: 'Hangar i pista', icon: '🛩️', x: 40, z: 52, ry: Math.PI / 2 },
 ];
+FAST_TRAVEL.push(
+  { id: 'dilj_podnozje', region: 'dilj', zone: 'dilj_podnozje', name: 'Podnožje Dilja', icon: '🥾', x: -2, z: 121, ry: Math.PI },
+  { id: 'dilj_dom', region: 'dilj', zone: 'dilj_dom', name: 'Planinarski dom', icon: '🏠', x: -6, z: 30, ry: Math.PI },
+  { id: 'dilj_jezero', region: 'dilj', zone: 'dilj_jezero', name: 'Ljeskove vode', icon: '🎣', x: 26, z: 18, ry: Math.PI / 2 },
+);
 
 export const REGION_INFO = {
   brod: { name: 'Slavonski Brod', short: 'Brod', loc: 'Brodu', icon: '🏙️', lockHint: '' },
@@ -1288,6 +1298,7 @@ export const REGION_INFO = {
   katakombe: { name: 'Katakombe Tvrđave', short: 'Katakombe', loc: 'Katakombama', icon: '🏺', lockHint: 'Arheologinja Iva u dvorištu Tvrđave vodi dolje (razina 4).' },
   labirint: { name: 'Kukuruzni labirint', short: 'Labirint', loc: 'Labirintu', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
 };
+REGION_INFO.dilj = { name: 'Dilj gora', short: 'Dilj', loc: 'Dilju', icon: '🥾', lockHint: 'Planinarka Sanja na sjeveru Vinogorja vodi na Dilj.' };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
 // Pet poglavlja kroz sve tri regije. Svaki korak može imati vlastitu regiju (step.region),
@@ -2305,6 +2316,8 @@ export const TAMNICE_QUESTS = [
 export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS, ...TAMNICE_NPCS];
 export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS, ...TAMNICE_QUESTS];
 
+ALL_NPCS.push(...DILJ_NPCS);
+ALL_QUESTS.push(...DILJ_QUESTS);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));
@@ -2318,13 +2331,14 @@ export const DIG = {
   seeDist: 10,
   sniffDist: 34,
   sniffShow: 45,
-  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26 },
+  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30 },
   // poslastice koje se mogu iskopati, po regiji
   treats: {
     brod: ['kolacic', 'buhtla', 'medenjak'],
     poloj: ['riblja', 'kolacic', 'suseno'],
     ramarin: ['suseno', 'medenjak', 'buhtla'],
     vinogorje: ['medenjak', 'zvjezdica', 'kolacic'],
+    dilj: ['medenjak', 'suseno', 'sapica'],
   },
   // rijetki nalazi (oprema i privjesci) po regiji
   rare: {
@@ -2332,6 +2346,7 @@ export const DIG = {
     poloj: ['charm_acorn'],
     ramarin: ['hat_straw'],
     vinogorje: ['charm_compass'],
+    dilj: ['boots_hiking'],
   },
 };
 

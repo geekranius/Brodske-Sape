@@ -32,7 +32,10 @@ const COLLECTION_BY_REGION = Object.fromEntries(COLLECTIONS.map((c) => [c.region
 function freeSpot(world, x, z, avoid) {
   if (world.isBlocked(x, z, 0.9, 0) || world.isBlocked(x, z, 0.9, 0.6)) return false;
   for (const [ox, oz] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (world.isWater(x + ox, z + oz)) return false;
-  if (Math.abs(world.groundHeight(x, z)) > 0.5) return false;
+  // brdovit teren (Dilj): rupa ne smije biti na strmini; inače samo na ravnom tlu
+  const gy = world.groundHeight(x, z);
+  if (world.hilly ? Math.abs(world.groundHeight(x + 1, z) - gy) + Math.abs(world.groundHeight(x, z + 1) - gy) > 0.7 : Math.abs(gy) > 0.5) return false;
+  if (world.hilly && (world.isBlocked(x, z, 0.9, gy) || world.isBlocked(x, z, 0.9, gy + 0.6))) return false;
   for (const r of [...(world.roads || []), ...(world.noDig || [])]) if (naCesti(r, x, z, 0.5)) return false;
   for (const a of avoid) if (Math.hypot(a.x - x, a.z - z) < a.r) return false;
   return true;
@@ -487,7 +490,7 @@ export class Exploration {
     const l = this.carrying();
     if (!l) return null;
     const owner = NPC_BY_ID[l.owner];
-    const where = l.region !== this.game.region ? ` (${l.region === 'brod' ? 'Brod' : l.region === 'poloj' ? 'Poloj' : l.region === 'ramarin' ? 'Ramarin' : 'Vinogorje'})` : '';
+    const where = l.region !== this.game.region ? ` (${l.region === 'brod' ? 'Brod' : l.region === 'poloj' ? 'Poloj' : l.region === 'ramarin' ? 'Ramarin' : l.region === 'dilj' ? 'Dilj' : 'Vinogorje'})` : '';
     return { title: `${l.icon} Izgubljeno-nađeno`, step: `Vrati: ${l.name} → ${owner?.name || l.owner}${where}`, progress: 0.5 };
   }
 

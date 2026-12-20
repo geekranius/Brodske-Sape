@@ -53,7 +53,8 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
   // zgrade
   ctx.lineWidth = 0.8;
   for (const c of world.colliders || []) {
-    if (c.h != null && c.h < 2) continue; // ograde, klupe i auti nisu zgrade
+    if (c.h != null && c.h - (c.base || 0) < 2) continue; // ograde, klupe i auti nisu zgrade
+    if (c.kind === 'tree') continue; // stabla (Dilj) se ne crtaju kao zgrade
     if (c.kind === 'corn') continue; // kukuruz (labirint) se ne crta na karti
     ctx.fillStyle = COLORS.building;
     ctx.strokeStyle = COLORS.buildingEdge;

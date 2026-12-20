@@ -8,6 +8,7 @@ const BLOCKED = 255;
 const DOG_R = 0.45;
 const CLEAR = 0.75; // razmak od zidova i stupova vrata (pas ima ~0.42 m + mjesto za skretanje)
 const MAX_EXPANDED = 45000;
+const MAX_EXPANDED_BIG = 90000; // velike regije (Dilj) trebaju više koraka
 
 export class NavGrid {
   constructor(world, cell = 1) {
@@ -49,7 +50,7 @@ export class NavGrid {
 
   // cijena prepreke: ograda i živica se preskaču (skupo), niska klupa se popne, ostalo je zid
   obstacleCost(c) {
-    const h = c.h ?? 6;
+    const h = (c.h ?? 6) - (c.base || 0); // na brdu je visina prepreke iznad tla
     if (c.kind === 'fence' || c.kind === 'hedge') return h <= 1.4 ? 30 : BLOCKED;
     if (c.top && h <= 0.75) return 6;
     return BLOCKED;
@@ -64,6 +65,16 @@ export class NavGrid {
           const x = this.minX + (ix + 0.5) * cell;
           const z = this.minZ + (iz + 0.5) * cell;
           if (water(x, z)) this.cost[this.idx(ix, iz)] = 4;
+        }
+      }
+    }
+    // svijet može reći da su neka mjesta skuplja (Dilj: šuma je skuplja od puteljka)
+    if (world.navCost) {
+      for (let iz = 0; iz < this.h; iz++) {
+        for (let ix = 0; ix < this.w; ix++) {
+          const i = this.idx(ix, iz);
+          if (this.cost[i] !== 1) continue;
+          this.cost[i] = world.navCost(this.minX + (ix + 0.5) * cell, this.minZ + (iz + 0.5) * cell);
         }
       }
     }
@@ -173,7 +184,7 @@ export class NavGrid {
         found = true;
         break;
       }
-      if (++expanded > MAX_EXPANDED) break;
+      if (++expanded > (this.w * this.h > 60000 ? MAX_EXPANDED_BIG : MAX_EXPANDED)) break;
       const cx = cur % W;
       const cz = (cur - cx) / W;
       const cc = cost[cur];
