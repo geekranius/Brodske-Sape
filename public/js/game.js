@@ -27,6 +27,8 @@ import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
 import { Maze } from './maze.js';
+import { Radionica } from './radionica.js';
+import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
 import { stepText, meetsRequire } from './ui.js';
 
@@ -51,8 +53,11 @@ function defaultProgress() {
     pickedBones: [],
     visited: [],
     stats: { barks: 0, sprint: 0, metPlayers: [], treats: 0, trainingRuns: 0, sportWins: 0 },
-    inventory: { equipment: [], treats: {} },
+    inventory: { equipment: [], treats: {}, spare: {}, pieces: {}, mats: {}, gems: {}, runes: {} },
     equipped: {},
+    itemMods: {},
+    tree: { n: [] },
+    zanat: { xp: 0, n: [] },
     bagUpgrades: 0,
     buffs: [],
     skills: {},
@@ -272,6 +277,16 @@ export class Game {
       this.progress.attrPoints = Math.max(0, this.levelInfo.level - 1) * ATTR_RULES.perLevel;
     }
     this.progress.attrs = this.progress.attrs || {};
+    // v1.11: više razina → bodovi za razine iznad stare najviše (10) koje pas već ima
+    if (!progress || !Object.prototype.hasOwnProperty.call(progress, 'levelsSeen')) this.progress.levelsSeen = Math.min(this.levelInfo.level, 10);
+    if (this.levelInfo.level > this.progress.levelsSeen) {
+      const gained = this.levelInfo.level - this.progress.levelsSeen;
+      this.progress.skillPoints = (this.progress.skillPoints || 0) + gained;
+      this.progress.attrPoints = (this.progress.attrPoints || 0) + gained * ATTR_RULES.perLevel;
+      this.progress.levelsSeen = this.levelInfo.level;
+    }
+    // radionica, ukrasi opreme, stablo vještina i stablo zanata (v1.11)
+    this.zanat = new Radionica(this);
 
     for (const [rid, w] of Object.entries(this.worlds)) {
       if (w?.root) w.root.visible = rid === 'brod';
@@ -509,6 +524,9 @@ export class Game {
     on('chat', (m) => this.ui.addChat(m));
     on('sys', (m) => this.ui.addChat({ sys: true, text: m.text }));
     on('emote', (m) => this.onRemoteEmote(m));
+    on('gift', (m) => this.zanat.onGift(m));
+    on('gift_ok', (m) => this.zanat.onGiftOk(m));
+    on('gift_fail', (m) => this.zanat.onGiftFail(m));
     on('rewards', (m) => this.applyRewards(m.list));
     on('link_code', (m) => this.ui.showLinkCode(m));
     on('linked', () => {
@@ -584,7 +602,7 @@ export class Game {
         if (e.code === 'Escape') this.ui.closeAllModals();
         if (e.code === 'KeyQ') this.ui.toggleQuests(this.progress);
         if (e.code === 'KeyI') this.ui.closeAllModals();
-        if (e.code === 'KeyK') this.ui.closeAllModals();
+        if (e.code === 'KeyK' || e.code === 'KeyJ') this.ui.closeAllModals();
         if (e.code === 'KeyC') this.ui.closeAllModals();
         if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
         if (e.code === 'KeyH') this.ui.closeAllModals();
@@ -607,6 +625,9 @@ export class Game {
           break;
         case 'KeyK':
           this.openSkills();
+          break;
+        case 'KeyJ':
+          this.openWorkshop();
           break;
         case 'KeyC':
           this.openCharacter();
@@ -976,26 +997,21 @@ export class Game {
       }
       for (const f of it.flags || []) s.flags.add(f);
     }
-    const sk = this.progress.skills || {};
-    if (sk.nos) mul('sniff', 1 + 0.15 * sk.nos, 'vjestine');
-    if (sk.brzina) mul('speed', 1 + 0.05 * sk.brzina, 'vjestine');
-    if (sk.skok) mul('jump', 1 + 0.07 * sk.skok, 'vjestine');
-    if (sk.glas) mul('bark', 1 + 0.15 * sk.glas, 'vjestine');
-    if (sk.plivac) mul('swim', 1 + 0.2 * sk.plivac, 'vjestine');
-    if (sk.sreca) mul('bones', 1 + 0.1 * sk.sreca, 'vjestine');
-    if (sk.dresura) mul('xp', 1 + 0.1 * sk.dresura, 'vjestine');
-    if (sk.miran) s.flags.add('mud');
-    if (sk.nocni) s.flags.add('night');
-    if (sk.torba) add('bag', 2 * sk.torba, 'vjestine');
-    if (sk.akrobat) s.flags.add('doublejump');
-    if (sk.tragac) {
-      mul('dig', 1 + 0.25 * sk.tragac, 'vjestine');
-      mul('see', 1 + 0.25 * sk.tragac, 'vjestine');
+    // stablo vještina, ukrasi na opremi (dragulji, rune, ojačanje, začaravanje) i stablo zanata
+    s.reveal = 0;
+    s.pack = 0;
+    for (const { src, fx } of this.zanat?.statSources() || []) {
+      for (const [k, v] of Object.entries(fx)) {
+        if (k === 'flags') for (const f of v) s.flags.add(f);
+        else if (k === 'luck' || k === 'bag' || k === 'reveal' || k === 'pack') add(k, v, src);
+        else if (PCT_STATS.includes(k) && typeof v === 'number' && v) mul(k, Math.max(0.2, 1 + v), src);
+      }
     }
-    if (sk.arheolog) add('luck', 0.08 * sk.arheolog, 'vjestine');
-    if (sk.supernjuh) s.flags.add('supersniff');
-    if (sk.jahac) s.flags.add('rider');
-    if (sk.legenda) for (const k of ['speed', 'jump', 'sniff', 'bark', 'xp', 'bones']) mul(k, 1.05, 'vjestine');
+    // čopor: drugi pas u blizini (30 m) daje više XP-a i kostiju
+    if (s.pack > 0 && this.packNearby()) {
+      mul('xp', 1 + s.pack, 'copor');
+      mul('bones', 1 + s.pack, 'copor');
+    }
     if (s.flags.has('fastdig')) mul('dig', 1.25, 'oprema');
     // osobine: bonus za svaki bod iznad osnove pasmine
     for (const a of ATTRS) {
@@ -1025,7 +1041,15 @@ export class Game {
   attrItems(id) {
     let n = 0;
     for (const iid of Object.values(this.progress.equipped || {})) n += ITEMS[iid]?.attrs?.[id] || 0;
-    return n;
+    return n + (this.zanat?.attrBonus(id) || 0);
+  }
+
+  packNearby() {
+    for (const r of this.remotes.values()) {
+      if ((r.region || 'brod') !== this.region || !r.mesh) continue;
+      if (r.mesh.position.distanceTo(this.pos) < 30) return true;
+    }
+    return false;
   }
 
   attrExtra(id) {
@@ -1121,10 +1145,9 @@ export class Game {
     if (!it) return false;
     const inv = this.progress.inventory;
     if (inv.equipment.includes(id)) {
-      this.progress.bones += 60;
-      this.ui.toast({ icon: '🦴', title: 'Već imaš taj predmet', text: '+60 kostiju umjesto toga.' });
+      // duplikat ide u radionicu kao višak: prodaj, pokloni ili rastavi
+      this.zanat.addSpare(id);
       this.updateHud(true);
-      this.saveSoon();
       return false;
     }
     if (!force && this.bagUsed() >= this.bagCapacity()) {
@@ -1185,14 +1208,15 @@ export class Game {
     const inv = this.progress.inventory;
     if (!inv.treats[id]) return;
     const tr = TREATS[id];
-    inv.treats[id] -= 1;
+    const saved = Math.random() < (this.zanat?.craft.treatSave || 0);
+    if (!saved) inv.treats[id] -= 1;
     if (inv.treats[id] <= 0) delete inv.treats[id];
     this.progress.buffs = (this.progress.buffs || []).filter((b) => b.id !== id);
     this.progress.buffs.push({ id, until: Date.now() + tr.duration * 1000 * this.getStats().buff });
     this.progress.stats.treats = (this.progress.stats.treats || 0) + 1;
     this.dailyEvent('treat');
     this.audio.success();
-    this.ui.toast({ icon: tr.icon, title: `${tr.name} pojedena`, text: `${tr.desc}` });
+    this.ui.toast({ icon: tr.icon, title: `${tr.name} pojedena`, text: `${tr.desc}${saved ? ' Kuhar Broda: ova ti je ostala u torbi!' : ''}` });
     this.checkAchievements();
     this.updateHud(true);
     this.saveSoon();
@@ -1221,31 +1245,11 @@ export class Game {
   }
 
   openSkills(force = false) {
-    const data = {
-      points: this.progress.skillPoints || 0,
-      skills: this.progress.skills,
-      onSpend: (id) => this.spendSkill(id),
-    };
-    this.ui.toggleSkills(data, force);
+    this.zanat.openSkillTree(force);
   }
 
-  spendSkill(id) {
-    const sk = SKILLS.find((s) => s.id === id);
-    if (!sk) return;
-    const lvl = this.progress.skills[id] || 0;
-    if (lvl >= sk.max) return;
-    if ((this.progress.skillPoints || 0) <= 0) {
-      this.ui.toast({ icon: '🌟', title: 'Nemaš bodova', text: 'Bodove dobivaš novim razinama i treningom.' });
-      return;
-    }
-    if (sk.req.some((r) => (this.progress.skills[r] || 0) < 1)) return;
-    this.progress.skills[id] = lvl + 1;
-    this.progress.skillPoints -= 1;
-    this.audio.levelUp();
-    this.ui.toast({ icon: sk.icon, title: `${sk.name} — razina ${lvl + 1}`, text: sk.desc });
-    this.updateHud(true);
-    this.saveSoon();
-    this.openSkills(true);
+  openWorkshop(tab) {
+    this.zanat.toggle(tab);
   }
 
   openShop(force = false) {
@@ -1335,6 +1339,7 @@ export class Game {
       const gained = after - before;
       this.progress.skillPoints = (this.progress.skillPoints || 0) + gained;
       this.progress.attrPoints = (this.progress.attrPoints || 0) + gained * ATTR_RULES.perLevel;
+      this.progress.levelsSeen = after;
       this.audio.levelUp();
       this.ui.toast({
         icon: '⭐',
@@ -1382,6 +1387,8 @@ export class Game {
     if ((this.progress.stats.sportWins || 0) > 0) this.unlock('sportas');
     if (this.linked) this.unlock('povezan');
     if ((this.progress.stats.realWalkKm || 0) >= 10) this.unlock('setac');
+    if ((this.progress.stats.crafted || 0) >= 1) this.unlock('majstor');
+    if ((this.progress.stats.gifts || 0) >= 1) this.unlock('darezljiv');
   }
 
   updateHud(force = false) {
@@ -3477,7 +3484,7 @@ export class Game {
     if (obj.kind === 'dig') {
       this.audio.dig();
       this.effects.dust(pos);
-      if (this.progress.skills.kopac) {
+      if (this.getStats().flags.has('kopac')) {
         this.progress.bones = (this.progress.bones || 0) + 1;
         this.ui.toast({ icon: '🦴', title: 'Kopački bonus', text: '+1 kost iz dubine.' });
       }
@@ -4007,7 +4014,7 @@ export class Game {
     if (!this.started || this.ui.dialogueOpen || this.ui.chatOpen) return;
     this.audio.ensure();
     this.audio.ui();
-    const sniffTime = 12 + (this.progress.skills.nos || 0) * 3;
+    const sniffTime = 12 + (this.getStats().reveal || 0);
     this.revealUntil = this.time + sniffTime;
     this.dailyEvent('sniff');
     this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0x7fc5d0, 2, 0.7);

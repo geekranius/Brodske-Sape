@@ -4,7 +4,7 @@ import { drawMinimap, drawFullMap } from './map.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal'];
+const MODALS = ['questModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -682,7 +682,7 @@ export class UI {
       })
       .join('');
     const st = data.stats;
-    const SRC = { pasmina: 'pasmina', oprema: 'oprema', vjestine: 'vještine', osobine: 'osobine', poslastice: 'poslastice' };
+    const SRC = { pasmina: 'pasmina', oprema: 'oprema', vjestine: 'vještine', osobine: 'osobine', poslastice: 'poslastice', stablo: 'stablo', ukrasi: 'ukrasi', zanat: 'zanat', copor: 'čopor' };
     const pctOf = (v) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     const chips = (key, addMode = false, fmt = pctOf) => {
       const src = st.src[key] || {};
@@ -710,7 +710,7 @@ export class UI {
     const statRows = rows
       .map(([icon, name, val, key, addMode, fmt]) => `<div class="statRow"><span class="stIcon">${icon}</span><span class="stName">${name}</span><b class="stVal">${val}</b><div class="stSrc">${chips(key, addMode, fmt)}</div></div>`)
       .join('');
-    const FLAG_NAMES = { doublejump: '🤸 Dvostruki skok', supersniff: '👃 Supernjuh', rider: '🐎 Jahač', mud: '🥾 Blato ne usporava', night: '🌙 Noćni vid', fastdig: '⛏️ Brzo kopanje', lucky: '🍀 Sretna šapa', dowsing: '🧭 Blago na minimapi', reflect: '🦺 Tragovi na minimapi', read: '👓 Čita rune', waterproof: '💧 Vodootporan' };
+    const FLAG_NAMES = { kopac: '⛏️ Kopač', doublejump: '🤸 Dvostruki skok', supersniff: '👃 Supernjuh', rider: '🐎 Jahač', mud: '🥾 Blato ne usporava', night: '🌙 Noćni vid', fastdig: '⛏️ Brzo kopanje', lucky: '🍀 Sretna šapa', dowsing: '🧭 Blago na minimapi', reflect: '🦺 Tragovi na minimapi', read: '👓 Čita rune', waterproof: '💧 Vodootporan' };
     const flags = [...st.flags].map((f) => `<span class="flagChip">${FLAG_NAMES[f] || f}</span>`).join('') || '<span class="flagNone">Još nema posebnih moći. Dobivaš ih vještinama (K) i opremom.</span>';
     this.el.charBody.innerHTML = `
       <div class="charHead">

@@ -299,7 +299,7 @@ export class Exploration {
       if (done) g.effects.burst(pos, 0xffb347, 12, 3);
     }
     if (!done) {
-      const bones = Math.round((8 + Math.random() * 12 + (p.skills.kopac ? 5 : 0)) * st.bones);
+      const bones = Math.round((8 + Math.random() * 12 + (st.flags.has('kopac') ? 5 : 0)) * st.bones);
       p.bones = (p.bones || 0) + bones;
       g.addXp(Math.round(6 * st.xp));
       g.audio.pickup();
@@ -308,6 +308,7 @@ export class Exploration {
     } else {
       g.addXp(Math.round(10 * st.xp));
     }
+    g.zanat.digBonus(region);
     g.updateHud(true);
     g.saveSoon();
     this.updateVisibility(true);
@@ -336,10 +337,8 @@ export class Exploration {
     const missing = col.items.filter((i) => !have.has(i.id));
     const pick = missing.length && Math.random() < 0.8 ? missing[Math.floor(Math.random() * missing.length)] : col.items[Math.floor(Math.random() * col.items.length)];
     if (have.has(pick.id)) {
-      const bones = Math.round(25 * g.getStats().bones);
-      p.bones = (p.bones || 0) + bones;
-      g.ui.toast({ icon: pick.icon, title: `${pick.name} (već imaš)`, text: `Duplikat ide u kasicu: +${bones} 🦴` });
-      g.audio.pickup();
+      // duplikat ide u radionicu: pokloni ga prijatelju kojem fali, prodaj ili rastavi
+      g.zanat.addPiece(col.id, pick.id);
       return true;
     }
     have.add(pick.id);
