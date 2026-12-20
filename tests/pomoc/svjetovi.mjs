@@ -31,6 +31,7 @@ export async function sviSvjetovi() {
   const { createTamniceWorlds, addNoveRazine } = await js('razine.js');
   const { createDiljWorld } = await js('dilj.js');
   const { addDiljEntrance } = await js('divljina.js');
+  const { addIgriceProps } = await js('igrice.js');
   const scene = new THREE.Scene();
   // isti redoslijed kao u main.js
   const worlds = {
@@ -48,5 +49,6 @@ export async function sviSvjetovi() {
   addMazeEntrance(worlds.ramarin);
   addNoveRazine(worlds);
   addDiljEntrance(worlds.vinogorje);
+  addIgriceProps(worlds);
   return { THREE, worlds, js };
 }

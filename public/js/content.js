@@ -4,6 +4,7 @@
 import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
 import { TAJNE_ACHIEVEMENTS } from './tajne-sadrzaj.js';
+import { IGRE_NPCS, IGRE_QUESTS, IGRE_ACHIEVEMENTS } from './igrice-sadrzaj.js';
 // Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
 export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
 
@@ -527,6 +528,7 @@ export const ACHIEVEMENTS = [
 ];
 ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -2320,6 +2322,9 @@ export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ
 
 ALL_NPCS.push(...DILJ_NPCS);
 ALL_QUESTS.push(...DILJ_QUESTS);
+// mini-igre u stilu Nintenda (skrivača, kovanice, utrka, žabe, panjevi)
+ALL_NPCS.push(...IGRE_NPCS);
+ALL_QUESTS.push(...IGRE_QUESTS);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));

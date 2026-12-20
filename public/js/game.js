@@ -33,6 +33,7 @@ import { Tamnice } from './tamnica.js';
 import { TAMNICE_SPECS } from './razine.js';
 import { Divljina } from './divljina.js';
 import { Tajne } from './tajne.js';
+import { Igrice } from './igrice.js';
 import { Radionica } from './radionica.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
@@ -609,6 +610,10 @@ export class Game {
     this.interactionProviders.push(() => this.tajne.interactions());
     this.trackerProviders.push(() => this.tajne.trackerItem());
     this.tajne.onRegion(null, this.region);
+    // mini-igre u stilu Nintenda
+    this.igrice = new Igrice(this);
+    this.interactionProviders.push(() => this.igrice.interactions());
+    this.trackerProviders.push(() => this.igrice.trackerItem());
     // izazovi s medaljama (trk, toranj, Sava)
     if (this.worlds.brod?.challengeProps) {
       this.challenges = new Challenges(this);
@@ -888,6 +893,7 @@ export class Game {
     this.tamnice?.dispose();
     this.divljina?.dispose();
     this.tajne?.dispose();
+    this.igrice?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
@@ -2678,6 +2684,7 @@ export class Game {
     this.tamnice?.onRegion(prevRegion, region);
     this.divljina?.onRegion(prevRegion, region);
     this.tajne?.onRegion(prevRegion, region);
+    this.igrice?.onRegion(prevRegion, region);
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -4279,6 +4286,7 @@ export class Game {
     const found = this.explore ? this.explore.onSniff() : { text: '' };
     this.dungeon?.onSniff();
     this.tamnice?.onSniff();
+    if (this.igrice?.onSniff()) return; // mini-igra u tijeku (skrivača, kovanice, utrka)
     if (this.tajne?.onSniff()) return; // zakopana tajna u blizini
     if (this.divljina?.onSniff()) return; // događaj u blizini (pala zvijezda, duga…)
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
@@ -4806,6 +4814,7 @@ export class Game {
     this.tamnice?.update(dt);
     this.divljina?.update(dt);
     this.tajne?.update(dt);
+    this.igrice?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
@@ -4985,7 +4994,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : [])],
       course: this.minimapCourse(),
     });
   }

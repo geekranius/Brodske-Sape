@@ -875,6 +875,7 @@ export function createNPC(npc) {
   }
   model.position.set(npc.x, npc.y || 0, npc.z);
   model.rotation.y = npc.ry ?? 0;
+  if (npc.scale) model.scale.setScalar(npc.scale); // dijete (mali Ivo)
   return model;
 }
 

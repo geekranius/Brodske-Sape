@@ -6,6 +6,7 @@ import { createRamarinWorld } from './ramarin.js';
 import { createVinogorjeWorld } from './vinogorje.js';
 import { createDiljWorld } from './dilj.js';
 import { addDiljEntrance } from './divljina.js';
+import { addIgriceProps } from './igrice.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
 import { createLabirintWorld, addMazeEntrance } from './maze.js';
 import { addChallengeProps } from './challenges.js';
@@ -66,6 +67,7 @@ addNoveRazine({ brod: world, poloj: polojWorld, ramarin: ramarinWorld });
 const diljWorld = createDiljWorld(scene);
 diljWorld.root.visible = false;
 addDiljEntrance(vinogorjeWorld);
+addIgriceProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld });
 for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.

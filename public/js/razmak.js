@@ -14,6 +14,7 @@ import {
   DILJ_BONES, DILJ_SPAWN,
 } from './content.js';
 import { TAJNE } from './tajne-sadrzaj.js';
+import { IGRE } from './igrice-sadrzaj.js';
 
 // polumjer lika u tlocrtu (koliko mjesta zauzima) i visina oznake !/?/★ iznad njega
 export const NPC_R = { human: 0.45, cat: 0.3, parrot: 0.3, rabbit: 0.3, horse: 1.1, owl: 0.3, dog: 0.4, biker: 0.6 };
@@ -56,6 +57,15 @@ export function staticEntities() {
   for (const [id, e] of Object.entries({ loznica: LOZNICA_ENTRANCE, marsonija: MARSONIJA_ENTRANCE, jelas: JELAS_ENTRANCE })) add(e.region, 'dolazak', `izlaz iz ${id}`, e.out, 0.42);
   // skrivene tajne (glasine): mjesto kopanja ne smije biti pod likom, stablom ili u zidu
   for (const t of TAJNE) add(t.region, 'tajna', t.id, t, 0.6);
+  // mini-igre: startne zastavice, skrivena djeca, kovanice, obruči, lopoči i panjevi
+  for (const [id, g] of Object.entries(IGRE)) {
+    add(g.region, 'igra', `${id}:start`, g.start, id === 'kovanice' ? 1.45 : 0.4);
+    (g.djeca || []).forEach((p, i) => add(g.region, 'lik', `${id}:dijete${i}`, p, 0.35));
+    (g.kovanice || []).forEach((p, i) => add(g.region, 'igra', `${id}:kovanica${i}`, p, 0.4, { soft: true }));
+    (g.obruci || []).forEach((p, i) => add(g.region, 'igra', `${id}:obruc${i}`, p, 1.5, { soft: true }));
+    (g.lopoci || []).forEach((p, i) => add(g.region, 'igra', `${id}:lopoc${i}`, p, 0.9));
+    (g.panjevi || []).forEach((p, i) => add(g.region, 'igra', `${id}:panj${i}`, p, p.r, { soft: true }));
+  }
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`
   for (const q of ALL_QUESTS) {
