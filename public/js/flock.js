@@ -180,6 +180,15 @@ export class Flock {
         const ang = Math.random() * Math.PI * 2;
         a.tx = a.x + Math.cos(ang) * r;
         a.tz = a.z + Math.sin(ang) * r;
+        // daleko odlutala životinja se sama polako vraća prema ograđenom dijelu,
+        // da je dijete ne mora loviti preko cijelog svijeta
+        const leash = this.o.leash || 26;
+        const far = step && !a.pen && gi ? Math.hypot(gi.x - a.x, gi.z - a.z) : 0;
+        if (far > leash) {
+          a.tx = a.x + ((gi.x - a.x) / far) * r * 1.6;
+          a.tz = a.z + ((gi.z - a.z) / far) * r * 1.6;
+          a.wait = Math.min(a.wait, 1.5);
+        }
         if (a.pen) {
           a.tx = THREE.MathUtils.clamp(a.tx, p.x1 + 1.5, p.x2 - 1.5);
           a.tz = THREE.MathUtils.clamp(a.tz, p.z1 + 1.5, p.z2 - 1.5);

@@ -94,7 +94,7 @@ function stepNpcId(q, step) {
   return null;
 }
 
-// Regija u kojoj se odvija korak — priča prelazi iz Broda u Poloj i Ramarin i natrag.
+// Regija u kojoj se odvija korak — priča prelazi iz Broda na Poloj i Ramarin i natrag.
 // smjer svijeta riječima (−z je sjever, +x istok)
 const COMPASS = ['sjeverno', 'sjeveroistočno', 'istočno', 'jugoistočno', 'južno', 'jugozapadno', 'zapadno', 'sjeverozapadno'];
 export function compassWord(dx, dz) {
@@ -1247,7 +1247,7 @@ export class Game {
       return false;
     }
     if (!force && this.bagUsed() >= this.bagCapacity()) {
-      this.ui.toast({ icon: '🎒', title: 'Torba je puna!', text: 'Proširi je kod Cice u Polju ili potroši nešto.' });
+      this.ui.toast({ icon: '🎒', title: 'Torba je puna!', text: 'Proširi je kod Cice na Poloju ili potroši nešto.' });
       return false;
     }
     inv.equipment.push(id);
@@ -1265,7 +1265,7 @@ export class Game {
     const inv = this.progress.inventory;
     const isNew = !inv.treats[id];
     if (isNew && this.bagUsed() >= this.bagCapacity()) {
-      this.ui.toast({ icon: '🎒', title: 'Torba je puna!', text: 'Proširi je kod Cice u Polju ili pojedij nešto.' });
+      this.ui.toast({ icon: '🎒', title: 'Torba je puna!', text: 'Proširi je kod Cice na Poloju ili pojedi nešto.' });
       return false;
     }
     inv.treats[id] = (inv.treats[id] || 0) + qty;
@@ -1720,7 +1720,7 @@ export class Game {
         const st = this.progress.quests[q.id];
         const step = q.steps[st.step];
         if (!step) continue;
-        if ((step.type === 'talk' || step.type === 'riddle' || step.type === 'memory') && stepNpcId(q, step) === npc.id) kind = '?';
+        if ((step.type === 'talk' || step.type === 'riddle' || step.type === 'memory') && (stepNpcId(q, step) === npc.id || (step.type === 'talk' && step.alt?.includes(npc.id)))) kind = '?';
         else if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) kind = '?';
         if (kind) break;
       }
@@ -2089,7 +2089,7 @@ export class Game {
       return;
     }
     // prijevoznik koji ima i quest (Đuro u Vinogorju): kad ima posla za psa, prvo quest
-    if (npc.travel && !entry.markerKind) {
+    if (npc.travel && !entry.markerKind && (!npc.travelFlag || this.progress.flags[npc.travelFlag])) {
       this.openTravelDialogue(npc);
       return;
     }
@@ -2109,7 +2109,8 @@ export class Game {
         this.startMemoryPuzzle(q);
         return;
       }
-      if (step.type === 'talk' && (step.npc || q.giver) === npc.id) {
+      // alt: isti lik stoji i na drugom mjestu (Iva gore u Tvrđavi i dolje na ulazu u katakombe)
+      if (step.type === 'talk' && ((step.npc || q.giver) === npc.id || step.alt?.includes(npc.id))) {
         const last = st.step >= q.steps.length - 1;
         const lines = (Array.isArray(step.lines) ? step.lines : step.lines?.[npc.id])
           || (q.thanks && last ? q.thanks : null)
@@ -2218,7 +2219,7 @@ export class Game {
       questTag: q.story ? `POGLAVLJE ${q.story}` : 'DOSTAVA',
       lines,
       options: [{
-        label: step0?.option || (q.id === 'buhtle' ? 'Predaj buhtle' : q.id === 'rijeci' ? 'Zapamti riječ' : 'Predaj'),
+        label: step0?.option || (q.id === 'buhtle' ? 'Predaj buhtle' : q.id === 'rijeci' ? 'Zapamti riječ' : 'Nastavi'),
         primary: true,
         action: () => {
           self.ui.closeDialogue();
@@ -2229,10 +2230,10 @@ export class Game {
           self.effects.burst(new THREE.Vector3(npc.x, 1.4, npc.z), 0xffce7a, 12, 2);
           const n = st.talked.length;
           if (n >= step.count) {
-            self.ui.toast({ icon: '✅', title: 'Sve dostavljeno!', text: stepText(q, st.step, st) });
+            self.ui.toast({ icon: '✅', title: q.id === 'buhtle' ? 'Sve dostavljeno!' : 'Svi su pitani!', text: stepText(q, st.step, st) });
             self.finishStep(q.id);
           } else {
-            self.ui.toast({ icon: '📦', title: `Dostavljeno (${n}/${step.count})`, text: 'Nastavi dalje.' });
+            self.ui.toast({ icon: q.id === 'buhtle' ? '📦' : '💬', title: `${q.id === 'buhtle' ? 'Dostavljeno' : 'Razgovor'} (${n}/${step.count})`, text: 'Nastavi dalje.' });
             self.updateTracker();
             self.refreshNpcMarkers();
             self.saveSoon();
@@ -2275,8 +2276,15 @@ export class Game {
     const r = step.riddles[idx];
     const npc = NPC_BY_ID[q.giver];
     const self = this;
-    const options = r.options.map((label, i) => ({
-      label,
+    const owl = npc?.kind === 'owl';
+    // točan odgovor nije uvijek prvi: redoslijed se promiješa svaki put
+    const order = r.options.map((_, i) => i);
+    for (let k = order.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [order[k], order[j]] = [order[j], order[k]];
+    }
+    const options = order.map((i) => ({
+      label: r.options[i],
       action: () => {
         self.ui.closeDialogue();
         if (i === r.answer) {
@@ -2284,13 +2292,15 @@ export class Game {
           self.audio.success();
           self.effects.confetti(new THREE.Vector3(self.pos.x, 1.2, self.pos.z));
           if (st.riddleIndex >= step.riddles.length) {
-            self.ui.toast({ icon: '🦉', title: 'Sve zagonetke riješene!', text: 'Sova je zadovoljna. Huuu.' });
+            self.ui.toast(owl
+              ? { icon: '🦉', title: 'Sve zagonetke riješene!', text: 'Sova je zadovoljna. Huuu.' }
+              : { icon: '✅', title: 'Svi odgovori su točni!', text: `${npc?.name || 'Ispitivač'} je zadovoljan.` });
             self.finishStep(q.id);
           } else {
             self.ui.openDialogue({
               npc,
               questTag: `TOČNO ${st.riddleIndex}/${step.riddles.length}`,
-              lines: ['Huuu. Točno. Nisi samo pas — ti misliš.', 'Sljedeća zagonetka.'],
+              lines: owl ? ['Huuu. Točno. Nisi samo pas — ti misliš.', 'Sljedeća zagonetka.'] : ['Točno! Vidi se da pamtiš.', 'Sljedeće pitanje.'],
               options: [{ label: 'Dalje', primary: true, action: () => self.startRiddle(q, st) }],
             });
           }
@@ -2299,7 +2309,7 @@ export class Game {
           self.ui.openDialogue({
             npc,
             questTag: 'POKUŠAJ PONOVNO',
-            lines: ['Huuu. Nije to. Ne boj se, mudrost voli strpljive.', r.hint || 'Razmisli još jednom.'],
+            lines: [owl ? 'Huuu. Nije to. Ne boj se, mudrost voli strpljive.' : 'Hm, nije to. Ništa strašno, probaj opet.', r.hint || 'Razmisli još jednom.'],
             options: [{ label: 'Pokušaj ponovno', primary: true, action: () => self.startRiddle(q, st) }],
           });
         }
@@ -2307,7 +2317,7 @@ export class Game {
     }));
     this.ui.openDialogue({
       npc,
-      questTag: `ZAGONETKA ${idx + 1}/${step.riddles.length}`,
+      questTag: `${owl ? 'ZAGONETKA' : 'PITANJE'} ${idx + 1}/${step.riddles.length}`,
       lines: [r.q],
       options,
     });
@@ -2487,6 +2497,9 @@ export class Game {
     }
     const toPoloj = target === 'poloj';
     const fromRamarin = npc.id === 'dado_ramarin';
+    const toRamarin = target === 'ramarin';
+    // dolazak tamo gdje vozilo stvarno stane: brod uz pristanište, traktor kod Đure, kolona kod Dade
+    const arrive = { kapetan: TRAVEL.poloj, kapetan_poloj: TRAVEL.brod, duro_vino: { x: 62, z: -29, ry: 0 }, dado_ramarin: { x: -22, z: 46, ry: Math.PI } }[npc.id] || null;
     if (npc.id === 'duro' || npc.id === 'duro_vino') {
       const up = target === 'vinogorje';
       this.ui.openDialogue({
@@ -2496,7 +2509,7 @@ export class Game {
           ? ['Ideš gore u Vinogorje? Sjedni na prikolicu, pas!', 'Gore su vinogradi, stara klijet, kokoši i šuma puna tartufa.']
           : ['Natrag u Brod? Traktor je spreman.', 'Pozdravi mi Savu.'],
         options: [
-          { label: up ? 'Vozi me u Vinogorje 🚜' : 'Vrati se u Brod 🚜', primary: true, action: () => { self.ui.closeDialogue(); self.travelTo(target); } },
+          { label: up ? 'Vozi me u Vinogorje 🚜' : 'Vrati se u Brod 🚜', primary: true, action: () => { self.ui.closeDialogue(); self.travelTo(target, arrive); } },
           { label: 'Kasnije', action: () => self.ui.closeDialogue() },
         ],
       });
@@ -2506,12 +2519,14 @@ export class Game {
       npc,
       questTag: 'PUTOVANJE',
       lines: fromRamarin
-        ? ['Cesta do Polja je dobra. Kolona ide za čas.', 'Drži se uz motore i ne zaostaj. Ramarin će te čekati.']
-        : toPoloj
+        ? ['Cesta do Poloja je dobra. Kolona ide za čas.', 'Drži se uz motore i ne zaostaj. Ramarin će te čekati.']
+        : toRamarin
+          ? ['Opet na Ramarin? Kolona uvijek ima mjesta za jednog psa.', 'Sjedni u prikolicu i drži se.']
+          : toPoloj
           ? ['Brod je spreman. Sava je mirna, put je kratak.', 'Poloj je s one strane — blato, vrbe i stara priča. Ukrcaj se!']
           : ['Vesla su na mjestu. Brod čeka.', 'Brod je uvijek lijep kad se vraćaš kući.'],
       options: [
-        { label: fromRamarin ? 'Vrati se u Poloj 🏍️' : toPoloj ? 'Ukrcaj se za Poloj ⛵' : 'Vrati se u Brod ⛵', primary: true, action: () => { self.ui.closeDialogue(); self.travelTo(target); } },
+        { label: fromRamarin ? 'Vrati se na Poloj 🏍️' : toRamarin ? 'Vozi me na Ramarin 🏍️' : toPoloj ? 'Ukrcaj se za Poloj ⛵' : 'Vrati se u Brod ⛵', primary: true, action: () => { self.ui.closeDialogue(); self.travelTo(target, arrive); } },
         { label: 'Kasnije', action: () => self.ui.closeDialogue() },
       ],
     });
@@ -2526,7 +2541,7 @@ export class Game {
     let text;
     if (point?.text) text = point.text;
     else if (point && region === this.region) text = `Trčim do: ${point.name}…`;
-    else if (region === 'poloj') text = this.region === 'ramarin' ? 'Kolona se vraća u Poloj…' : 'Preplovljavamo Savu prema Polju…';
+    else if (region === 'poloj') text = this.region === 'ramarin' ? 'Kolona se vraća na Poloj…' : 'Preplovljavamo Savu prema Poloju…';
     else if (region === 'ramarin') text = 'Motori brunde — put za Ramarin…';
     else if (region === 'vinogorje') text = 'Traktor brunda uzbrdo prema Vinogorju…';
     else if (this.region === 'vinogorje') text = 'Traktor se polako spušta u Brod…';
@@ -2542,7 +2557,7 @@ export class Game {
       }
       if (region === this.region) {
         this.switchRegion(region, { pos, silent: true });
-        if (!point?.text) this.ui.toast({ icon: '🐾', title: point?.name || 'Stigao si', text: 'Brzo putovanje završeno.' });
+        if (!point?.text) this.ui.toast({ icon: '🐾', title: point?.name || '{Stigao|Stigla} si', text: 'Brzo putovanje završeno.' });
       } else {
         this.switchRegion(region, { pos });
       }
@@ -2640,13 +2655,13 @@ export class Game {
       brod: 'Korzo i Trg pobjede čekaju.',
       poloj: 'Pet shop je u selu, sportske igre kod Rudija, blato na istoku.',
       ramarin: 'Konji su u paddocku, koze u toru, pista 08/26 na istoku, pas-golf kod terena.',
-      vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na jugu.',
+      vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na sjeveru.',
       katakombe: 'Pet dvorana bez borbe: ploče, sanduci, izbočina, urne mirisa i kanal. Lakše je u paru!',
       labirint: 'Kukuruz viši od psa. Njuh (F) i vidikovac pokazuju put, a u srcu je zlatni klip.',
     };
     this.ui.toast({
       icon: region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
-      title: `{Dobrodošao|Dobrodošla} u ${names[region] || region}`,
+      title: `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' ? 'na' : 'u'} ${names[region] || region}`,
       text: tips[region] || '',
     });
     this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
@@ -2796,7 +2811,7 @@ export class Game {
       if ((l0 && r1) || (l1 && r0)) {
         this.lastLocalBark = null;
         this.lastRemoteBark = null;
-        this.ui.toast({ icon: '✅', title: 'Zvona su zazvonila!', text: 'Lavež dvojice pasa odjekuje Savom.' });
+        this.ui.toast({ icon: '✅', title: 'Zvona su zazvonila!', text: 'Lavež dvaju pasa odjekuje Savom.' });
         this.finishStep('brodska_noc');
       }
     }
@@ -2831,7 +2846,7 @@ export class Game {
     this.pos.set(h.mesh.position.x, this.world.groundHeight(h.mesh.position.x, h.mesh.position.z), h.mesh.position.z);
     this.dog.scale.setScalar(0.8);
     this.audio.success();
-    this.ui.toast({ icon: '🐎', title: `Jahaš ${h.name}`, text: 'E za sjašiti. Prođi kontrolne točke za jahački quest.' });
+    this.ui.toast({ icon: '🐎', title: `Jašeš ${h.gen || h.name}`, text: 'E za sjahati. Prođi kontrolne točke za jahački quest.' });
     this.updateTracker();
   }
 
@@ -2867,7 +2882,7 @@ export class Game {
     this.dog.position.copy(this.pos);
     if (!silent) {
       this.audio.ui();
-      this.ui.toast({ icon: '🐾', title: `Sjašio/la si s ${h.gen || h.name}`, text: 'Konj te čeka ovdje.' });
+      this.ui.toast({ icon: '🐾', title: `{Sjahao|Sjahala} si s ${h.gen || h.name}`, text: 'Konj te čeka ovdje.' });
     }
     this.updateTracker();
   }
@@ -2991,7 +3006,7 @@ export class Game {
       });
     }
     const lines = [
-      'Odaberi igru. Pobjeda donosi kosti, XP i slavu među psima Polja.',
+      'Odaberi igru. Pobjeda donosi kosti, XP i slavu među psima Poloja.',
       st?.status === 'active' ? 'Olimpijada je u tijeku — odigraj lopticu, utrku i plivanje.' : 'Ako pobijediš u sve tri, čeka te posebna nagrada.',
     ];
     options.push({ label: 'Kasnije', action: () => self.ui.closeDialogue() });
@@ -3000,7 +3015,7 @@ export class Game {
 
   startSport(type) {
     if (this.region !== 'poloj') {
-      this.ui.toast({ icon: '🏟️', title: 'Igre su u Polju', text: 'Vrati se kod Rudija na polojsko igralište.' });
+      this.ui.toast({ icon: '🏟️', title: 'Igre su na Poloju', text: 'Vrati se kod Rudija na polojsko igralište.' });
       return;
     }
     if (this.activity) {
@@ -3170,7 +3185,7 @@ export class Game {
         a.cp++;
         this.audio.pickup();
         if (a.cp >= track.length) {
-          this.finishSport(true, 'Pobijedio/la si kozu! Rudi ne vjeruje svojim očima.');
+          this.finishSport(true, '{Pobijedio|Pobijedila} si kozu! Rudi ne vjeruje svojim očima.');
           return;
         }
         this.ui.toast({ icon: '🚩', title: `Zastavica ${a.cp}/${track.length}`, text: 'Koza zaostaje!' });
@@ -3357,7 +3372,8 @@ export class Game {
         changed = true;
         this.audio.pickup();
         this.effects.burst(new THREE.Vector3(o.x, 1.2, o.z), 0xffce7a, 16, 3);
-        this.ui.toast({ icon: '🐎', title: `Kontrolna točka ${arr.filter(Boolean).length}/${step.count}`, text: 'Nastavi jahati!' });
+        const n = arr.filter(Boolean).length;
+        this.ui.toast({ icon: '🐎', title: `Kontrolna točka ${n}/${step.count}`, text: n >= step.count ? 'Sve točke su prijeđene! Sjaši (E) i javi se Rei.' : 'Nastavi jahati!' });
       }
     });
     if (changed) {
@@ -3461,7 +3477,7 @@ export class Game {
     }
     if (q.id === 'bikerska_kolona') {
       this.progress.flags.ramarinUnlocked = true;
-      this.ui.toast({ icon: '🏍️', title: '{Dobrodošao|Dobrodošla} u Ramarin!', text: 'Konji, koze i pista 08/26 su pred tobom.' });
+      this.ui.toast({ icon: '🏍️', title: '{Dobrodošao|Dobrodošla} na Ramarin!', text: 'Konji, koze i pista 08/26 su pred tobom.' });
       setTimeout(() => this.travelTo('ramarin'), 900);
     }
     this.dailyEvent('quest');
@@ -4023,7 +4039,7 @@ export class Game {
     }
     if (tooWeak && this.time - this.lastTrainingMsg > 8) {
       this.lastTrainingMsg = this.time;
-      this.ui.toast({ icon: '🔊', title: 'Lavež je preslab', text: `Ova sjena traži domet ${weakNeed}. Vježbaj Glas ili nabavi Ogrlicu sa zvečkama.` });
+      this.ui.toast({ icon: '🔊', title: 'Lavež je preslab', text: `Tvoj lavež doseže ${Math.floor(stats.bark)} m, a ova sjena se boji tek laveža od ${weakNeed} m. Nauči vještinu Glas (K) ili nosi Ogrlicu sa zvečkama (škrinja u Vrbovoj šumi).` });
     }
     // lavež gurne obližnje koze/kokoši od psa (malo prema ulazu), one u ogradi ostaju mirne
     this.goatFlock.bark(this.pos.x, this.pos.z, Math.min(12, 6 + radius * 0.4), 4.5);
@@ -4148,10 +4164,10 @@ export class Game {
     if (req.anyFlag?.includes('ship') && !has(req.anyFlag)) {
       const done = Object.values(this.progress.quests).filter((st) => st.status === 'done').length;
       const need = QUEST_BY_ID.brodska_noc?.require?.quests || 9;
-      if (done < need) return `Do Polja vozi brod. Pomozi ljudima i životinjama u Brodu (questovi ${done}/${need}), pa ga kod djeda Luke u parku pozovi s mosta.`;
-      return 'Do Polja vozi brod: djed Luka u parku zna kako ga pozvati (quest „Brod dolazi”, s prijateljem ili Bundašem).';
+      if (done < need) return `Do Poloja vozi brod. Pomozi ljudima i životinjama u Brodu (questovi ${done}/${need}), pa ga kod djeda Luke u parku pozovi s mosta.`;
+      return 'Do Poloja vozi brod: djed Luka u parku zna kako ga pozvati (quest „Brod dolazi”, s prijateljem ili Bundašem).';
     }
-    if (req.anyFlag?.includes('ramarinUnlocked') && !has(req.anyFlag)) return `Do Ramarina: ${REGION_INFO.ramarin?.lockHint || 'otključava se u Polju.'}`;
+    if (req.anyFlag?.includes('ramarinUnlocked') && !has(req.anyFlag)) return `Do Ramarina: ${REGION_INFO.ramarin?.lockHint || 'otključava se na Poloju.'}`;
     if (req.level) return `Treba razina ${req.level}.`;
     return 'Otključava se uskoro. Istražuj i pomaži drugima.';
   }

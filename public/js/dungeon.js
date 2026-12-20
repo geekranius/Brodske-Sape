@@ -923,8 +923,8 @@ export class Dungeon {
       this.revealCount = nj >= need ? 4 : 2;
       this.revealUntil = g.time + 9;
       g.ui.toast(nj >= need
-        ? { icon: '👃', title: 'Nanjušio si cijeli redoslijed!', text: 'Brojevi iznad urni pokazuju kojim redom ih dotaknuti (E).' }
-        : { icon: '👃', title: 'Nanjušio si prve dvije urne', text: `Za cijeli redoslijed treba Njuh ${need} (tvoj: ${nj}). Ostatak piše na kamenu.` });
+        ? { icon: '👃', title: '{Nanjušio|Nanjušila} si cijeli redoslijed!', text: 'Brojevi iznad urni pokazuju kojim redom ih dotaknuti (E).' }
+        : { icon: '👃', title: '{Nanjušio|Nanjušila} si prve dvije urne', text: `Za cijeli redoslijed treba Njuh ${need} (tvoj: ${nj}). Ostatak piše na kamenu.` });
     }
   }
 

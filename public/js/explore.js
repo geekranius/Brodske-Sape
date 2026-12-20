@@ -447,7 +447,7 @@ export class Exploration {
     if (!p.lost.picked.includes(l.id)) p.lost.picked.push(l.id);
     g.audio.pickup();
     const owner = NPC_BY_ID[l.owner];
-    g.ui.toast({ icon: l.icon, title: `Našao/la si: ${l.name}`, text: `Odnesi je vlasniku: ${owner?.name || l.owner}. Vlasnik je označen na karti.`, kind: 'quest' });
+    g.ui.toast({ icon: l.icon, title: `{Našao|Našla} si: ${l.name}`, text: `Odnesi je vlasniku: ${owner?.name || l.owner}. Vlasnik je označen na karti.`, kind: 'quest' });
     this.updateVisibility(true);
     g.updateTracker();
     g.refreshNpcMarkers?.();
