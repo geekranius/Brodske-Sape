@@ -90,8 +90,8 @@ export function mojPasDef(izgled, osnova = {}) {
     sex: iz.spol,
     age: osnova.age || 'tvoj pas',
     emoji: '📸',
-    perk: fem ? 'Tvoja je — napravljena iz tvojih fotografija.' : 'Tvoj je — napravljen iz tvojih fotografija.',
-    bio: `${iz.ime} je ${fem ? 'stigla' : 'stigao'} u Brod ravno s tvojih fotografija. Svaki pas je poseban, pa ${fem ? 'ona' : 'on'} nema posebnu prednost, ali u svemu je ${fem ? 'solidna' : 'solidan'}.`,
+    perk: fem ? 'Tvoja je — tvoja prava psica, sada i u Brodu.' : 'Tvoj je — tvoj pravi pas, sada i u Brodu.',
+    bio: `${iz.ime} je ${fem ? 'stigla' : 'stigao'} u Brod iz stvarnog svijeta (s tvojih fotografija ili iz Šapa po šapa). Svaki pas je poseban, pa ${fem ? 'ona' : 'on'} nema posebnu prednost, ali u svemu je ${fem ? 'solidna' : 'solidan'}.`,
     accent: hex(iz.boje.coat),
     colors: { coat: iz.boje.coat, light: iz.boje.light, dark: iz.boje.dark, ear: iz.boje.ear, eye: iz.boje.eye, nose: iz.boje.nose },
     look: {
@@ -333,4 +333,50 @@ export function izAnalize(ai, paleta, staro = ZADANI_IZGLED) {
   // haski i sedlo imaju svjetliji prijelaz oko tamnog dijela
   iz.boje.edge = iz.uzorak === 'saddle' && iz.lice === 'light' ? rgbBroj(brojRgb(iz.boje.dark).map((v, i) => (v + brojRgb(iz.boje.coat)[i]) / 2)) : null;
   return cistiMojPas(iz);
+}
+
+// ------------------------------------------------------------------ pas iz aplikacije Šapa po šapa
+// Aplikacija ima avatar psa (oblik kao D.lookFor u aplikaciji: build, muzzle 0-1, ears, tail, coat,
+// pattern, c1 dlaka, c2 tamna, c3 svijetla, c4 palež, eye) i pošalje ga uz ime, spol i pasminu
+// kad igrač poveže psa kodom. Ovdje se to pretvara u opis za „Moj pas”.
+const APP_VELICINA = { xs: 0.8, s: 0.88, m: 1, l: 1.1, xl: 1.18 };
+const APP_GRADA = { toy: 0.8, slim: 0.92, long: 0.92, medium: 1, stocky: 1, athletic: 1.04, fluffy: 1.06, giant: 1.18 };
+
+export function izgledIzAplikacije(pas, staro = null) {
+  if (!pas || typeof pas !== 'object') return null;
+  const look = pas.look && typeof pas.look === 'object' ? pas.look : {};
+  const s = (v) => String(v || '').toLowerCase();
+  const pattern = s(look.pattern);
+  const ears = s(look.ears);
+  const tail = s(look.tail);
+  const coat = s(look.coat);
+  const spol = pas.spol === 'f' || pas.spol === 'ženka' ? 'ženka' : 'muško';
+  const osnovno = { ime: pas.ime, spol, pasmina: pas.pasmina };
+  // igrač je psa već napravio iz fotografija: zadrži taj izgled, preuzmi ime, spol i pasminu
+  if (staro) return cistiMojPas({ ...staro, ...osnovno });
+  const c1 = boja(look.c1, ZADANI_IZGLED.boje.coat);
+  const uzorak = pattern.includes('husky') ? 'husky' : pattern.includes('saddle') ? 'saddle' : pattern.includes('mask') ? 'malinois' : pattern.includes('tux') ? 'tuxedo' : pattern.includes('chest') || pattern.includes('pied') ? 'patch' : 'plain';
+  const usi = ears === 'bat' ? 'big' : ears === 'prick' ? 'erect' : ears === 'half' ? 'semi' : ears === 'button' || ears === 'rose' ? 'fold' : ears ? 'floppy' : 'semi';
+  const rep = ['curl', 'sickle', 'plume'].includes(tail) ? 'curl' : ['bob', 'docked'].includes(tail) ? 'short' : ['otter', 'feather'].includes(tail) ? 'bushy' : 'saber';
+  const muzzle = Number(look.muzzle);
+  return cistiMojPas({
+    ...osnovno,
+    boje: {
+      coat: c1,
+      light: boja(look.c3, 0xf1e6d4),
+      dark: boja(look.c2, potamni(c1, 0.55)),
+      ear: boja(look.c2, potamni(c1, 0.25)),
+      eye: boja(look.eye, ZADANI_IZGLED.boje.eye),
+      nose: boja(look.nose, ZADANI_IZGLED.boje.nose),
+      tail: null,
+      edge: null,
+    },
+    uzorak,
+    usi,
+    rep,
+    velicina: APP_VELICINA[pas.velicina] || APP_GRADA[s(look.build)] || 1,
+    dlaka: ['fluffy', 'long', 'curly', 'silky'].includes(coat) ? 1.12 : coat === 'wire' ? 1.05 : 1,
+    njuska: Number.isFinite(muzzle) ? 0.75 + Math.max(0, Math.min(1, muzzle)) * 0.6 : 1,
+    lice: uzorak === 'husky' ? 'light' : '',
+  });
 }
