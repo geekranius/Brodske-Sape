@@ -8,6 +8,7 @@ import {
   FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, EMOTES, MRVICA_DOG, BUNDAS_DOG,
   VINOGORJE_ZONES, VINOGORJE_BONES, VINOGORJE_SPAWN, VINOGORJE_CHICKENS, VINOGORJE_PEN,
   KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
+  LOZNICA_ZONES, LOZNICA_SPAWN, MARSONIJA_ZONES, MARSONIJA_SPAWN, JELAS_ZONES, JELAS_SPAWN, TAMNICE_FLAGS,
   DILJ_ZONES, DILJ_SPAWN, DILJ_BONES,
 } from './content.js';
 import {
@@ -28,6 +29,8 @@ import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
 import { NavGrid, samplePath } from './pathfind.js';
 import { Maze } from './maze.js';
+import { Tamnice } from './tamnica.js';
+import { TAMNICE_SPECS } from './razine.js';
 import { Divljina } from './divljina.js';
 import { Radionica } from './radionica.js';
 import { PCT_STATS } from './fx.js';
@@ -41,10 +44,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'dilj'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, dilj: DILJ_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, dilj: DILJ_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', dilj: 'Dilj gora' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'dilj'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, dilj: DILJ_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, dilj: DILJ_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', dilj: 'Dilj gora' };
 const FAST_TRAVEL_COOLDOWN = 4;
 
 function defaultProgress() {
@@ -590,6 +593,11 @@ export class Game {
       this.trackerProviders.push(() => this.maze.trackerItem());
       if (this.region === 'labirint') this.maze.onEnter();
     }
+    // nove tamnice bez borbe (Stara ložionica, Marsonija, Ribnjaci Jelas)
+    this.tamnice = new Tamnice(this, TAMNICE_SPECS);
+    this.interactionProviders.push(() => this.tamnice.interactions());
+    this.trackerProviders.push(() => this.tamnice.trackerItem());
+    if (this.tamnice.byId[this.region]) this.tamnice.onRegion(null, this.region);
     // divljina (Dilj gora: zagonetke, škrinja, ploče) i povremeni događaji u svijetu
     this.divljina = new Divljina(this);
     this.interactionProviders.push(() => this.divljina.interactions());
@@ -871,6 +879,7 @@ export class Game {
     if (this.pet) this.scene.remove(this.pet.mesh);
     this.dungeon?.dispose();
     this.maze?.dispose();
+    this.tamnice?.dispose();
     this.divljina?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
@@ -2475,6 +2484,7 @@ export class Game {
   }
 
   openTravelDialogue(npc) {
+    if (npc.tamnica && this.tamnice?.travelDialogue(npc)) return;
     if (npc.divljina && this.divljina?.travelDialogue(npc)) return;
     const target = npc.travel || (npc.id === 'kapetan' ? 'poloj' : 'brod');
     const self = this;
@@ -2583,7 +2593,7 @@ export class Game {
     if (!this.worlds[region]) return;
     if (this.region === 'katakombe' && region !== 'katakombe') this.dungeon?.onLeave();
     if (this.region === 'labirint' && region !== 'labirint') this.maze?.onLeave();
-    const prevRegionDiv = this.region;
+    const prevRegion = this.region;
     this.vault = null;
     this.region = region;
     this.world = this.worlds[region];
@@ -2657,7 +2667,8 @@ export class Game {
     }
     if (region === 'katakombe') this.dungeon?.onEnter();
     if (region === 'labirint') this.maze?.onEnter();
-    this.divljina?.onRegion(prevRegionDiv, region);
+    this.tamnice?.onRegion(prevRegion, region);
+    this.divljina?.onRegion(prevRegion, region);
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -2673,11 +2684,14 @@ export class Game {
       vinogorje: 'Klijet je lijevo od puta, kokošinjac iza nje, šuma s tartufima na zapadu, vidikovac na sjeveru.',
       katakombe: 'Pet dvorana bez borbe: ploče, sanduci, izbočina, urne mirisa i kanal. Lakše je u paru!',
       labirint: 'Kukuruz viši od psa. Njuh (F) i vidikovac pokazuju put, a u srcu je zlatni klip.',
+      loznica: 'Vagoneti, okretnica, parni ventili i stara lokomotiva. Bez borbe, samo pamet i šape!',
+      marsonija: 'Mozaik, terme, rimski brojevi i kipovi oko fontane. Rimljani su voljeli zagonetke.',
+      jelas: 'Ustave, kolonija čaplji (tiho!), brojanje ptica i promatračnica.',
       dilj: 'Brda, šume i puteljci s markacijama. Istraži sve: svako novo mjesto krije zanimljivost.',
     };
     this.ui.toast({
-      icon: region === 'dilj' ? '🥾' : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
-      title: `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' || region === 'dilj' ? 'na' : 'u'} ${region === 'dilj' ? 'Dilj goru' : names[region] || region}`,
+      icon: region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      title: this.tamnice?.byId[region] && REGION_INFO[region]?.loc ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].loc}` : `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' || region === 'dilj' ? 'na' : 'u'} ${region === 'dilj' ? 'Dilj goru' : names[region] || region}`,
       text: tips[region] || '',
     });
     this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
@@ -3667,6 +3681,21 @@ export class Game {
     const step = q.steps[obj.stepIndex];
     st.collected = st.collected || {};
     const arr = (st.collected[obj.stepIndex] = st.collected[obj.stepIndex] || []);
+    // korak „pravim redom”: stvari se skupljaju po skupinama (npr. prvo grane, pa grančice, pa trava)
+    if (step.ordered) {
+      const groups = step.orderGroups || step.spots.map((_, i) => [i]);
+      const cur = groups.find((gr) => gr.some((i) => !arr[i])) || [];
+      if (!cur.includes(obj.index)) {
+        st.collected[obj.stepIndex] = [];
+        this.audio.ui();
+        this.effects.ring(new THREE.Vector3(obj.x, this.world.groundHeight(obj.x, obj.z) + 0.1, obj.z), 0xd05a4a, 1.6, 0.5);
+        this.ui.toast({ icon: '💨', title: 'Krivi redoslijed!', text: `Sve se rasulo, kreni ispočetka. ${keyText(step.how || '')}` });
+        this.refreshQuestVisuals();
+        this.updateTracker();
+        this.saveSoon();
+        return;
+      }
+    }
     arr[obj.index] = true;
     const pos = new THREE.Vector3(obj.x, this.world.groundHeight(obj.x, obj.z) + 0.8, obj.z);
     if (obj.kind === 'dig') {
@@ -3703,6 +3732,7 @@ export class Game {
     if (region === 'vinogorje') return !!f.visitedVinogorje;
     if (region === 'katakombe') return !!f.kat_usao;
     if (region === 'labirint') return !!f.lab_usao;
+    if (TAMNICE_FLAGS[region]) return !!f[TAMNICE_FLAGS[region]];
     if (region === 'dilj') return !!f.visitedDilj;
     return false;
   }
@@ -3747,6 +3777,12 @@ export class Game {
     if (!moved && !force) return;
     if (this.region === 'katakombe') {
       this.progress.lastPos = { region: 'katakombe', x: KATAKOMBE_SPAWN.x, y: 0, z: KATAKOMBE_SPAWN.z, ry: KATAKOMBE_SPAWN.ry, yaw: KATAKOMBE_SPAWN.ry + Math.PI, pitch: 0.26 };
+      return;
+    }
+    const tsp = this.tamnice?.spawnFor(this.region);
+    if (tsp) {
+      // tamnica se svaki put rješava ispočetka: povratak uvijek kreće s ulaza
+      this.progress.lastPos = { region: this.region, x: tsp.x, y: 0, z: tsp.z, ry: tsp.ry, yaw: tsp.ry + Math.PI, pitch: 0.26 };
       return;
     }
     if (this.region === 'labirint') {
@@ -4022,6 +4058,7 @@ export class Game {
     this.progress.stats.barks = (this.progress.stats.barks || 0) + 1;
     this.dailyEvent('bark');
     this.maze?.onBark();
+    this.tamnice?.onBark();
     this.divljina?.onBark();
     this.checkAchievements();
 
@@ -4232,6 +4269,7 @@ export class Game {
     // rupe s blagom i izgubljene stvari u krugu
     const found = this.explore ? this.explore.onSniff() : { text: '' };
     this.dungeon?.onSniff();
+    this.tamnice?.onSniff();
     if (this.divljina?.onSniff()) return; // događaj u blizini (pala zvijezda, duga…)
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
@@ -4755,6 +4793,7 @@ export class Game {
     this.updateCoop(dt);
     this.dungeon?.update(dt);
     this.maze?.update(dt);
+    this.tamnice?.update(dt);
     this.divljina?.update(dt);
     this.challenges?.update(dt);
 

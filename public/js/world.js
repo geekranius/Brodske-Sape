@@ -1235,7 +1235,7 @@ export function createWorld(scene) {
     statue.add(tail);
     root.add(statue);
 
-    // mala vodenа mlaznica
+    // mala vodena mlaznica
     const jet = new THREE.Mesh(
       new THREE.ConeGeometry(0.13, 1.0, 8, 1, true),
       new THREE.MeshBasicMaterial({ color: 0xd8f3f7, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })
