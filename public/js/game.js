@@ -41,6 +41,7 @@ import { Zima } from './zima.js';
 import { Radionica } from './radionica.js';
 import { Gradnja } from './gradnja.js';
 import { Igraci } from './igraci.js';
+import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
@@ -888,6 +889,7 @@ export class Game {
       this.net.saveProgress(this.progress);
     };
 
+    this.vrijeme = new BrojacVremena({ stats: () => this.progress?.stats, spremi: () => this.saveSoon(), izvor: window });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
@@ -917,6 +919,7 @@ export class Game {
 
   dispose() {
     this.disposed = true;
+    this.vrijeme.dispose();
     this.ambient?.dispose();
     this.zvuk?.dispose();
     this.ui.onDialogueLine = null;
@@ -4592,6 +4595,7 @@ export class Game {
     if (this.disposed) return;
     this.time += dt;
     this.platform?.update(dt);
+    this.vrijeme.update(!!this.analog && (this.analog.x !== 0 || this.analog.z !== 0));
     const blocked = this.ui.dialogueOpen || this.ui.chatOpen || this.ui.modalOpen || this.traveling;
     const stats = this.getStats();
     this.herdPower = stats.herd;

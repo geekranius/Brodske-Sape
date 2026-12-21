@@ -1,6 +1,7 @@
 // Lobby: prijava, novi račun i postavke računa (prijenos starog napretka, lozinka, odjava, brisanje).
 import { DOGS, DOG_BY_ID } from './content.js';
 import { progressSummary } from './hostcore.js';
+import { trajanjeTekst, vrijemeRacuna } from './vrijeme.js';
 import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
 import { Drive } from './drive.js';
 import { pawAppLink } from './ui.js';
@@ -353,10 +354,13 @@ export class RacunPanel {
   renderModal() {
     const psi = DOGS.map((d) => {
       const s = this.psi[d.id];
-      return `<div>${d.emoji || '🐕'} <b>${esc(d.name)}</b>: ${s?.started ? `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova` : '<span class="tiny">još nije igrano</span>'}</div>`;
+      return `<div>${d.emoji || '🐕'} <b>${esc(d.name)}</b>: ${s?.started ? `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova${s.stats?.igraSec ? `, igrano ${trajanjeTekst(s.stats.igraSec)}` : ''}` : '<span class="tiny">još nije igrano</span>'}</div>`;
     }).join('');
+    const v = vrijemeRacuna(this.psi);
+    const igrano = v.sec ? `<p id="racunVrijeme">⏱️ Vrijeme igranja: <b>${trajanjeTekst(v.sec)}</b>${v.od ? ` <span class="tiny">(broji se od ${new Date(v.od).toLocaleDateString('hr-HR')})</span>` : ''}</p>` : '';
     $('racunBody').innerHTML = `
       <p>Prijavljen/a si kao <b>${esc(this.racun.ime)}</b>. Napredak svakog psa čuva se na računu, pa ga imaš na kojem god serveru igraš.</p>
+      ${igrano}
       <div class="racunDogs">${psi}</div>
       <div class="racunSekcija">
         <h3>📦 Prenesi stari napredak</h3>
