@@ -293,3 +293,30 @@ test('Ledena špilja: blokovi, svirale, topli izvori i slap (sam pas, slab)', ()
   for (const f of ['led_usao', 'led_g1', 'led_g2', 'led_g3', 'led_skrinja']) assert.ok(flags[f], `nema zastavice ${f}`);
   t.dispose();
 });
+
+test('sanjke: kočnica (drži Skok) brzo uspori, šuljanje drži sanjke sporima, jako brz pas ne promaši vratašca', () => {
+  const ravno = () => 0;
+  const nizbrdo = (x, z) => -z * 0.3;
+  // kočnica na ravnom: s 15 m/s do stajanja za manje od 2 s
+  const s = { v: 15, h: 0 };
+  let t = 0;
+  while (s.v > 0 && t < 5) {
+    F.korakSanjki(s, 0, 0, null, 1 / 60, ravno, 1, { koci: true });
+    t += 1 / 60;
+  }
+  assert.ok(t < 2, `kočenje traje ${t.toFixed(2)} s`);
+  // šuljanje nizbrdo: nikad brže od SANJKE.polako
+  const p = { v: 0, h: 0 };
+  let z = 0;
+  for (let i = 0; i < 600; i++) {
+    const r = F.korakSanjki(p, 0, z, { x: 0, z: 1 }, 1 / 60, nizbrdo, 3.4, { polako: true });
+    z += r.vz / 60;
+    assert.ok(p.v <= F.SANJKE.polako + 1e-9, `šuljanje ${p.v.toFixed(2)} m/s`);
+  }
+  // dev lik (brzina 3.4) ide brže od običnog psa, ali ne preko granice i bez promašenih vratašca
+  for (const pista of T.PISTE) assert.equal(vozi(pista, 3.4).miss, 0, `${pista.id}: brz pas promašuje vratašca`);
+  // led: šuljanje ograniči klizanje
+  const l = { vx: 0, vz: 0 };
+  for (let i = 0; i < 600; i++) F.korakLeda(l, { x: 1, z: 0 }, 1 / 60, 3.4, { polako: true });
+  assert.ok(Math.hypot(l.vx, l.vz) <= F.LED_FIZ.polako + 1e-9);
+});

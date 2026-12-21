@@ -14,6 +14,7 @@ import {
   PAPUK_ULAZ_DILJ, PAPUK_POVRATAK_DILJ, PAPUK_SPAWN, ZVJEZDICE,
 } from './papuk-sadrzaj.js';
 import { korakSanjki, korakLeda, odskok, zvjezdice } from './zima-fizika.js';
+import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
 
@@ -527,7 +528,8 @@ export class Zima {
         return { vx, vz: v.vz };
       }
       g.jumpQueued = null;
-      const v = korakSanjki(r.s, g.pos.x, g.pos.z, ulaz, dt, (x, z) => this.gy(x, z), brzina);
+      // kočnica: drži Skok (razmaknica, gumb ⤒, A na gamepadu); šuljanje drži sanjke sporima
+      const v = korakSanjki(r.s, g.pos.x, g.pos.z, ulaz, dt, (x, z) => this.gy(x, z), brzina, { koci: g.keys.has('Space'), polako: !!g.suljanje });
       if (!ulaz && r.s.v > 0.5) g.ry = r.s.h;
       return v;
     }
@@ -539,7 +541,7 @@ export class Zima {
       }
       this.naLeduBio = true;
       if (r && r.phase !== 'go') return { vx: 0, vz: 0 };
-      return korakLeda(this.ledS, ulaz, dt, brzina);
+      return korakLeda(this.ledS, ulaz, dt, brzina, { polako: !!g.suljanje });
     }
     this.naLeduBio = false;
     return null;
@@ -577,7 +579,7 @@ export class Zima {
         r.phase = 'go';
         r.t = 0;
         g.audio?.tone?.(880, 0.25, 'triangle', 0.14);
-        g.ui.toast({ icon: '🏁', title: 'KRENI!', text: d.kind === 'pista' ? 'Usmjeri sanjke kroz vratašca!' : d.kind === 'skok' ? 'Na pragu pritisni Skok!' : d.kind === 'zaprega' ? 'Prati zastavice 1, 2, 3…' : 'Skupi zvjezdice!' });
+        g.ui.toast({ icon: '🏁', title: 'KRENI!', text: d.kind === 'pista' ? keyText('Usmjeri sanjke kroz vratašca! Koči: drži [Skok]. Za sporu vožnju: [Sulj].') : d.kind === 'skok' ? 'Na pragu pritisni Skok!' : d.kind === 'zaprega' ? 'Prati zastavice 1, 2, 3…' : 'Skupi zvjezdice!' });
         if (d.kind === 'pista' || d.kind === 'skok') r.s.v = 2;
       }
       this.drawTimer();
@@ -748,7 +750,7 @@ export class Zima {
     if (medal < 0) {
       g.audio?.error?.();
       const fali = d.more ? `Do bronce fali ${num(d.times[0] - v, 1)} m.` : `Do bronce fali ${num(v - d.times[0], 1)} s.`;
-      const savjet = d.kind === 'pista' ? (r.miss ? 'Promašena vratašca koštaju 3 s: uspori malo prije zavoja.' : 'Kreni odmah i ne koči bez potrebe.') : d.kind === 'skok' ? 'Pritisni Skok točno na pragu i drži ga u zraku.' : d.kind === 'zaprega' ? 'Trči kad imaš snage, a hodaj dok se snaga puni.' : 'Na ledu skreći ranije, led te nosi dalje.';
+      const savjet = d.kind === 'pista' ? (r.miss ? keyText('Promašena vratašca koštaju 3 s: prije zavoja drži [Skok] da zakočiš.') : 'Kreni odmah i ne koči bez potrebe.') : d.kind === 'skok' ? 'Pritisni Skok točno na pragu i drži ga u zraku.' : d.kind === 'zaprega' ? 'Trči kad imaš snage, a hodaj dok se snaga puni.' : 'Na ledu skreći ranije, led te nosi dalje.';
       g.ui.toast({ icon: '⏱️', title: `${d.name}: ${vt}`, text: `${fali} ${savjet}` });
       g.saveSoon();
       return;
