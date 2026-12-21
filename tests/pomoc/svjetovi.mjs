@@ -34,6 +34,7 @@ export async function sviSvjetovi() {
   const { addIgriceProps } = await js('igrice.js');
   const { createPapukWorld } = await js('papuk.js');
   const { addPapukEntrance } = await js('zima.js');
+  const { createDivljinaWorld } = await js('divljina-svijet.js');
   const scene = new THREE.Scene();
   // isti redoslijed kao u main.js
   const worlds = {
@@ -46,6 +47,7 @@ export async function sviSvjetovi() {
     ...createTamniceWorlds(scene),
     dilj: createDiljWorld(scene),
     papuk: createPapukWorld(scene),
+    divljina: createDivljinaWorld(scene),
   };
   addFortEntrance(worlds.brod);
   addChallengeProps(worlds.brod);

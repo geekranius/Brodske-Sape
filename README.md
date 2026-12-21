@@ -163,6 +163,7 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
 | **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
+| **G** | Divljina: izrada i gradnja (u gradnji: **E** postavi, **X** sruši, **R** okreni, **Q**/**Z** kat, **M** materijal, **1–9** dio, **G** gotovo) |
 | **I** | torba (oprema i zbroj statsa) |
 | **C** | **osobine psa**: atributi, bodovi po razini i odakle dolazi svaki bonus |
 | **K** | skill stablo |
@@ -183,7 +184,7 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 
 Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna palica: kamera. **RT** ili klik lijeve palice: trk.
 **A** skok (u razgovoru: odaberi), **B** laj (u izborniku: natrag), **X** radnja E, **Y** njuh, **LB** sljedeći quest koji pratiš, **RB** ljubimica,
-**Back** karta, **Start** postavke, križ: dnevnik, torba, skillovi, osobine.
+**Back** karta, **Start** postavke, križ: dnevnik, torba, skillovi, osobine. **LT** izrada i gradnja u Divljini, **R3** sruši dio u gradnji.
 
 ### Mobitel, tablet, cijeli zaslon i instalacija
 
@@ -301,6 +302,20 @@ Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint
 2. **Gumno:** dvije ploče moraju biti pritisnute istodobno. Dva psa, ili pas i bala sijena koju pas gura (brže sa **Snagom**, a još brže kad gura više pasa).
 3. **Pjevajuća strašila:** pozvoni zvonom, zapamti redoslijed šešira i zalaj (**B**) kod strašila istim redom. S **Pameti 7** iznad šešira pišu brojevi. Psi mogu lajati naizmjence.
 4. **Zlatni klip:** nagrada za sve pse u sobi (+25 % po dodatnom psu), prvi put epski **Kukuruzni šešir**, poslije dnevna nagrada. Prečac vodi natrag do ulaza.
+
+### Divljina (otvoreni svijet s gradnjom, od prve razine)
+**Vodič Tin** na Livadi u Brodu vodi kroz kamena vrata u Divljinu: 400 × 400 m brda, Hrastova šuma, Kameni brijeg, Jezero Zrcalo s otočićem, potok sa starim mlinom i Maglene močvare s ruševnom kulom.
+
+1. **Skupljanje:** grančice, travke, kamenčići, perca i žirevi leže po tlu i obnavljaju se svaka 3 minute (isti za sve). Samo prođi preko njih, **F** ih obasja.
+2. **Šapice i grebanje:** stani uz grm, brezu, hrast, stijenu ili žilu rude i pritisni **E**. Pas grebe dok se izvor ne sruši, a onda izraste natrag. Jači izvori traže jače šapice koje sam izradiš: pruće (razina 1) → kožnate (4) → kremene (7) → željezne kandže (12, nacrt) → kristalne (16, nacrt). Šapice se troše.
+3. **Izrada (G):** daske, uže, slamnati blokovi, cigle, kameni blokovi, staklo, željezne šipke, platno i kolači. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu (javne su na Vatrištu, a možeš ih sagraditi i doma).
+4. **Parcela i gradnja:** 24 parcele od 24 × 24 m. **Kamen doma** na slobodnoj parceli je tvoj. Gradi po mreži od 2 m: pod, zidovi, prozori, vrata, blokovi, stepenice, krov, stupovi, ograde, do 8 katova. Materijali po razini psa: slama (1), drvo (3), kamen (8), cigla (11), željezo (15). Rušenje vraća sav materijal. Lopatom podižeš i spuštaš tlo, a kantom iz jezera puniš rupe vodom.
+5. **Farma:** gredice (mrkva, kukuruz, bundeva, pamuk) rastu po stvarnom vremenu i dvostruko brže uz vodu. Kokošinjac nahranjen kukuruzom daje jaja i perca.
+6. **Noć:** svakih 16 minuta padne 4 minute mraka (isti sat za sve). Sjene dolaze krasti iz sanduka. Laj (**B**), baklje i lanterne, zvono i strašila ih tjeraju. Slamu probiju brzo, drvo sporije, kamen jedva, a ciglu i željezo nikad. Željezna škrinja i skrivena jazbina su sigurne. Ništa se ne ruši.
+7. **Graditelj i stablo Divljine:** grebanje, izrada, gradnja i obrana daju Graditelj XP i bodove za 13 vještina u tri grane (Grebač, Graditelj, Čuvar).
+8. **S prijateljima:** domovi svih pasa u Divljini vide se kod svih, srušeni izvori su srušeni za sve, a lavež bilo kojeg psa tjera sjene. Dom se sprema uz psa i putuje s njim na svaki server.
+
+Questovi: **Šape u divljini** i **Čuvar parcele** kod Tina na Vatrištu, **Moj dom** i **Mala farma** kod Mlinara Stipe uz stari mlin (on prodaje i sjeme, zemlju i nacrte).
 
 ### Izazovi s medaljama (Brod, od razine 3)
 **Trenerica Ana** na livadi (pokraj Tornja spretnosti) mjeri vrijeme u tri discipline. Obični pas ne stigne ni do bronce: treba mu bolja osobina, oprema, vještina ili poslastica. Uđi u svijetleći startni krug i pritisni **E**. Vrijeme kreće čim izađeš iz kruga.

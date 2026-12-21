@@ -4,6 +4,9 @@
 
 export const STEP_UP = 0.32; // koliko visoko pas "zakorači" bez skoka (rubnik, niska stepenica)
 const DEFAULT_H = 6;
+// pas je visok oko 0,9 m: prepreka koja počinje iznad njegove glave (kat, strop, greda) ga ne zaustavlja
+export const DOG_HEAD = 0.9;
+const ispod = (c, footY) => c.under != null && footY + DOG_HEAD <= c.under;
 
 /**
  * Kutija širine w (lokalna os x) i dubine d (lokalna os z), okrenuta kao mesh s rotation.y = rotY.
@@ -81,6 +84,7 @@ export function blockedAt(colliders, x, z, r = 0.42, footY = 0, ignore = null) {
   for (const c of colliders) {
     if (c === ignore) continue;
     if (footY >= topOf(c) - STEP_UP) continue; // iznad je ili je dovoljno niska za zakoračiti
+    if (ispod(c, footY)) continue; // pas prolazi ispod (pod na katu, krov)
     if (hits(c, x, z, r)) return c;
   }
   return null;
@@ -109,6 +113,7 @@ export function depenetrate(colliders, x, z, r = 0.42, footY = 0, ignore = null)
     for (const c of colliders) {
       if (c === ignore) continue;
       if (footY >= topOf(c) - STEP_UP) continue;
+      if (ispod(c, footY)) continue;
       if (!hits(c, x, z, r)) continue;
       if (c.type === 'circle') {
         const dx = x - c.cx;

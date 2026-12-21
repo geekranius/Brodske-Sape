@@ -34,8 +34,10 @@ const PAD_BUTTONS = {
   3: { code: 'KeyF', key: 'f', label: 'Y: njuškaj' },
   4: { code: 'KeyR', key: 'r', label: 'LB: sljedeći quest' },
   5: { code: 'KeyL', key: 'l', label: 'RB: ljubimac' },
+  6: { code: 'KeyG', key: 'g', label: 'LT: izrada i gradnja (Divljina)' },
   8: { code: 'KeyM', key: 'm', label: 'View/Select: karta' },
   9: { code: 'KeyO', key: 'o', label: 'Menu/Start: postavke' },
+  11: { code: 'KeyX', key: 'x', label: 'R3: sruši dio (gradnja)' },
   12: { code: 'KeyQ', key: 'q', label: '▲ dnevnik' },
   13: { code: 'KeyI', key: 'i', label: '▼ torba' },
   14: { code: 'KeyK', key: 'k', label: '◀ vještine' },
@@ -319,6 +321,7 @@ export class Platform {
         <button type="button" data-code="KeyC" title="Lik psa">🐕</button>
         <button type="button" data-code="KeyK" title="Vještine">🌟</button>
         <button type="button" data-code="KeyJ" title="Radionica">🔨</button>
+        <button type="button" data-code="KeyG" title="Divljina: izrada i gradnja" class="tDv">🏗️</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
         <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>

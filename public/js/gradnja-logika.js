@@ -1,0 +1,437 @@
+// Divljina: pravila gradnje, izrade i grebanja kao čiste funkcije (bez Three.js i DOM-a).
+// Koriste ih gradnja.js (igra) i testovi. Stanje psa u Divljini je progress.divljina.
+import {
+  RESURSI, SAPICE, IZVORI, RECEPTI, DIJELOVI, MATERIJALI, MAT_IDS, DIO_IDS, KAT, MAX_KAT,
+  cijenaDijela, VJESTINE, GRADITELJ_XP, graditeljRazina, TORBA_DIVLJINE, GRANICA_DIJELOVA, NACRTI,
+} from './gradnja-podaci.js';
+import { PARCELA } from './divljina-teren.js';
+
+export const SMJER = [
+  [0, -1], // 0 sjever
+  [1, 0], // 1 istok
+  [0, 1], // 2 jug
+  [-1, 0], // 3 zapad
+];
+
+// ---------------------------------------------------------------- stanje
+export function novoStanje() {
+  return {
+    v: 1,
+    res: {},
+    sapice: 'bose',
+    sapiceTr: {}, // preostali udarci po šapicama
+    imaSapice: { bose: true },
+    xp: 0,
+    vj: {},
+    nacrti: {},
+    plot: null,
+    dijelovi: [], // { id, c, l, r, m, e? }
+    teren: {}, // lokalni vrh parcele (0..168) → pomak u koracima od 0,5 m
+    voda: [], // polja s vodom
+    spremista: {}, // ključ dijela → { resurs: n }
+    kanta: false,
+    gotovo: {}, // prvi put: šapice, dom, noć… (za questove i savjete)
+    noc: { zadnja: -1, ukradeno: 0, ocjena: '' },
+  };
+}
+
+/** Popravi i dopuni stanje iz spremljenog napretka (stari saveovi, ručno mijenjani podaci). */
+export function popraviStanje(s) {
+  const d = novoStanje();
+  if (!s || typeof s !== 'object') return d;
+  const out = { ...d, ...s };
+  out.res = cistiResurse(s.res);
+  out.imaSapice = { bose: true, ...(s.imaSapice || {}) };
+  for (const k of Object.keys(out.imaSapice)) if (!SAPICE[k]) delete out.imaSapice[k];
+  if (!SAPICE[out.sapice] || !out.imaSapice[out.sapice]) out.sapice = 'bose';
+  out.sapiceTr = { ...(s.sapiceTr || {}) };
+  out.vj = { ...(s.vj || {}) };
+  out.nacrti = { ...(s.nacrti || {}) };
+  out.gotovo = { ...(s.gotovo || {}) };
+  out.noc = { ...d.noc, ...(s.noc || {}) };
+  out.xp = Math.max(0, Number(s.xp) || 0);
+  out.plot = Number.isInteger(s.plot) ? s.plot : null;
+  out.dijelovi = Array.isArray(s.dijelovi) ? s.dijelovi.filter(valjanDio).slice(0, GRANICA_DIJELOVA) : [];
+  out.teren = {};
+  for (const [k, v] of Object.entries(s.teren || {})) {
+    const i = Number(k);
+    const n = Math.round(Number(v));
+    if (Number.isInteger(i) && i >= 0 && i < VRHOVA && n && n >= TEREN_MIN && n <= TEREN_MAX) out.teren[i] = n;
+  }
+  out.voda = Array.isArray(s.voda) ? [...new Set(s.voda.filter((c) => Number.isInteger(c) && c >= 0 && c < POLJA))] : [];
+  out.spremista = {};
+  for (const [k, v] of Object.entries(s.spremista || {})) out.spremista[k] = cistiResurse(v);
+  out.kanta = !!s.kanta;
+  return out;
+}
+
+function cistiResurse(r) {
+  const out = {};
+  for (const [k, v] of Object.entries(r || {})) {
+    const n = Math.floor(Number(v));
+    if (RESURSI[k] && n > 0) out[k] = Math.min(n, 99999);
+  }
+  return out;
+}
+
+export const STRANA = PARCELA.cells; // 12 polja
+export const POLJA = STRANA * STRANA;
+export const VRHOVA = (STRANA + 1) * (STRANA + 1);
+export const TEREN_MIN = -6; // -3 m
+export const TEREN_MAX = 12; // +6 m
+export const TEREN_KORAK = 0.5;
+
+export function valjanDio(d) {
+  return !!(d && DIJELOVI[d.id] && Number.isInteger(d.c) && d.c >= 0 && d.c < POLJA && Number.isInteger(d.l) && d.l >= 0 && d.l < MAX_KAT
+    && Number.isInteger(d.r) && d.r >= 0 && d.r < 4 && (!DIJELOVI[d.id].mat || MAT_IDS.includes(d.m)));
+}
+
+// ---------------------------------------------------------------- resursi i torba
+export function ukupno(res) {
+  let n = 0;
+  for (const v of Object.values(res || {})) n += v;
+  return n;
+}
+export function kapacitetTorbe(st) {
+  return TORBA_DIVLJINE + vjestina(st, 'velika_torba') * (VJ.velika_torba.po || 0);
+}
+export function ima(res, cijena) {
+  for (const [k, v] of Object.entries(cijena || {})) if ((res[k] || 0) < v) return false;
+  return true;
+}
+export function fali(res, cijena) {
+  const out = [];
+  for (const [k, v] of Object.entries(cijena || {})) if ((res[k] || 0) < v) out.push({ id: k, treba: v, ima: res[k] || 0 });
+  return out;
+}
+export function oduzmi(res, cijena) {
+  for (const [k, v] of Object.entries(cijena || {})) {
+    res[k] = (res[k] || 0) - v;
+    if (res[k] <= 0) delete res[k];
+  }
+}
+/** Dodaj u torbu do kapaciteta; vrati koliko je stvarno stalo. */
+export function dodaj(st, id, n) {
+  const mjesta = Math.max(0, kapacitetTorbe(st) - ukupno(st.res));
+  const k = Math.min(n, mjesta);
+  if (k > 0) st.res[id] = (st.res[id] || 0) + k;
+  return k;
+}
+
+// ---------------------------------------------------------------- vještine Divljine
+export const VJ = Object.fromEntries(VJESTINE.map((v) => [v.id, v]));
+export function vjestina(st, id) {
+  return Math.max(0, Math.min(VJ[id]?.max || 0, st?.vj?.[id] || 0));
+}
+export function razinaGraditelja(st) {
+  return graditeljRazina(st?.xp || 0);
+}
+export function bodoviVjestina(st) {
+  const ukupnoBodova = razinaGraditelja(st) - 1;
+  let potroseno = 0;
+  for (const v of VJESTINE) potroseno += vjestina(st, v.id);
+  return { ukupno: ukupnoBodova, slobodno: Math.max(0, ukupnoBodova - potroseno), potroseno };
+}
+export function mozeUcitiVjestinu(st, id) {
+  const v = VJ[id];
+  if (!v) return 'Nepoznata vještina.';
+  if (vjestina(st, id) >= v.max) return 'Već je najviša razina.';
+  if (bodoviVjestina(st).slobodno < 1) return 'Nemaš slobodnih bodova. Bod dobiješ sa svakom razinom Graditelja.';
+  return null;
+}
+export function xpDoSljedece(st) {
+  const r = razinaGraditelja(st);
+  if (r >= GRADITELJ_XP.length) return null;
+  return { od: GRADITELJ_XP[r - 1], do: GRADITELJ_XP[r], ima: st.xp || 0 };
+}
+
+// ---------------------------------------------------------------- šapice i grebanje
+/** Mogu li ove šapice grebati ovaj izvor? Vrati null ili razlog. */
+export function mozeGrebati(izvorTip, sapiceId) {
+  const iz = IZVORI[izvorTip];
+  const s = SAPICE[sapiceId] || SAPICE.bose;
+  if (!iz) return 'Ovo se ne može grebati.';
+  if (s.razina < iz.razina) return 'slabe';
+  return null;
+}
+/**
+ * Koliko udaraca treba za izvor. Brzina šapica, vještina Brze šape i stat kopanja (dig)
+ * smanjuju broj udaraca, ali uvijek barem 2.
+ */
+export function udaraca(izvorTip, sapiceId, st, digBonus = 0) {
+  const iz = IZVORI[izvorTip];
+  const s = SAPICE[sapiceId] || SAPICE.bose;
+  const brzina = s.brzina * (1 + vjestina(st, 'brze_sape') * VJ.brze_sape.po) * (1 + Math.max(0, digBonus) * 0.5);
+  return Math.max(2, Math.round(iz.udarci / brzina));
+}
+export const UDARAC_S = 0.42; // jedan udarac šapom traje 0,42 s
+
+/** Što izvor daje kad ga pas izgrebe do kraja. rnd() vraća broj 0..1. */
+export function dobitIzvora(izvorTip, sapiceId, st, rnd = Math.random) {
+  const iz = IZVORI[izvorTip];
+  const s = SAPICE[sapiceId] || SAPICE.bose;
+  const mnoz = 1 + vjestina(st, 'pun_zalogaj') * VJ.pun_zalogaj.po + (s.bonus || 0);
+  const sreca = vjestina(st, 'sretna_kandza') * VJ.sretna_kandza.po;
+  const out = {};
+  for (const [id, min, max, sansa = 1] of iz.daje) {
+    if (sansa < 1 && rnd() > sansa + sreca) continue;
+    let n = min + Math.floor(rnd() * (max - min + 1));
+    n = Math.round(n * mnoz);
+    if (n > 0) out[id] = (out[id] || 0) + n;
+  }
+  return out;
+}
+
+/** Potroši udarce šapica; vrati true ako su se upravo raspale. */
+export function trosiSapice(st, udarci) {
+  const s = SAPICE[st.sapice];
+  if (!s || !Number.isFinite(s.trajanje)) return false;
+  const stednja = 1 - vjestina(st, 'cuvar_sapica') * VJ.cuvar_sapica.po;
+  const cur = st.sapiceTr[st.sapice] ?? s.trajanje;
+  const left = cur - udarci * stednja;
+  if (left <= 0) {
+    delete st.sapiceTr[st.sapice];
+    delete st.imaSapice[st.sapice];
+    st.sapice = najboljeSapice(st);
+    return true;
+  }
+  st.sapiceTr[st.sapice] = left;
+  return false;
+}
+export function najboljeSapice(st) {
+  let best = 'bose';
+  for (const id of Object.keys(st.imaSapice || {})) if (SAPICE[id] && SAPICE[id].brzina > SAPICE[best].brzina) best = id;
+  return best;
+}
+/** Najbolje šapice koje mogu grebati izvor (pas ih sam navuče kad počne grebati). */
+export function sapiceZa(st, izvorTip) {
+  let best = null;
+  for (const id of Object.keys(st.imaSapice || {})) {
+    if (mozeGrebati(izvorTip, id)) continue;
+    if (!best || SAPICE[id].brzina > SAPICE[best].brzina) best = id;
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- izrada
+export function receptPoId(id) {
+  return RECEPTI.find((r) => r.id === id) || null;
+}
+/** ctx = { level, stanice: Set (radna mjesta u blizini) }. Vrati { ok, razlog, fali }. */
+export function provjeriRecept(st, r, ctx) {
+  if (!r) return { ok: false, razlog: 'Nepoznat recept.' };
+  if ((ctx.level || 1) < r.level) return { ok: false, razlog: `Treba razina psa ${r.level}.`, zakljucano: true };
+  if (r.nacrt && !st.nacrti?.[r.nacrt]) return { ok: false, razlog: `Treba ${NACRTI[r.nacrt]?.name || 'nacrt'} (Mlinar Stipe).`, zakljucano: true };
+  if (r.st !== 'torba' && !ctx.stanice?.has(r.st)) return { ok: false, razlog: `Priđi radnom mjestu: ${r.st === 'panj' ? 'radni panj' : r.st === 'pec' ? 'glinena peć' : 'kamenorezačka klupa'}.`, stanica: r.st };
+  if (r.sapice && st.imaSapice?.[r.sapice]) {
+    const s = SAPICE[r.sapice];
+    if ((st.sapiceTr[r.sapice] ?? s.trajanje) >= s.trajanje) return { ok: false, razlog: 'Već imaš nove takve šapice.' };
+  }
+  const nema = fali(st.res, r.iz);
+  if (nema.length) return { ok: false, razlog: 'Nemaš dovoljno sirovina.', fali: nema };
+  return { ok: true };
+}
+export function izradi(st, r) {
+  oduzmi(st.res, r.iz);
+  if (r.sapice) {
+    st.imaSapice[r.sapice] = true;
+    st.sapiceTr[r.sapice] = SAPICE[r.sapice].trajanje;
+    if (SAPICE[r.sapice].brzina >= (SAPICE[st.sapice]?.brzina || 0)) st.sapice = r.sapice;
+    return { sapice: r.sapice };
+  }
+  const got = {};
+  for (const [k, v] of Object.entries(r.daje || {})) {
+    st.res[k] = (st.res[k] || 0) + v; // izrada smije prijeći kapacitet (inače bi sirovina nestala)
+    got[k] = v;
+  }
+  return got;
+}
+
+// ---------------------------------------------------------------- gradnja
+// Polje parcele c = cz * 12 + cx. Dio zauzima „mjesta” u katu l:
+//  'p' pod, 'e0'..'e3' rub polja (zid, prozor, vrata, ograda), 'f' cijelo polje (blok, stepenice, predmet).
+export function mjesta(id, r) {
+  const d = DIJELOVI[id];
+  if (!d) return [];
+  if (id === 'pod') return ['p'];
+  if (['zid', 'prozor', 'vrata', 'ograda'].includes(id)) return [`e${r}`];
+  if (id === 'blok') return ['f', 'p', 'e0', 'e1', 'e2', 'e3'];
+  return ['f'];
+}
+export const cxz = (c) => [c % STRANA, Math.floor(c / STRANA)];
+export const poljeOd = (cx, cz) => (cx >= 0 && cx < STRANA && cz >= 0 && cz < STRANA ? cz * STRANA + cx : -1);
+
+/** Isti rub gledan iz susjednog polja (zid istočno od A je zid zapadno od B). */
+export function susjedniRub(c, r) {
+  const [cx, cz] = cxz(c);
+  const [dx, dz] = SMJER[r];
+  const n = poljeOd(cx + dx, cz + dz);
+  return n < 0 ? null : { c: n, r: (r + 2) % 4 };
+}
+
+export function zauzetaMjesta(dijelovi) {
+  const set = new Map();
+  for (const d of dijelovi) {
+    for (const m of mjesta(d.id, d.r)) set.set(`${d.c}:${d.l}:${m}`, d);
+  }
+  return set;
+}
+
+/** Je li mjesto slobodno (i susjedni rub za zidove)? */
+export function slobodno(zauzeto, id, c, l, r) {
+  for (const m of mjesta(id, r)) {
+    if (zauzeto.has(`${c}:${l}:${m}`)) return false;
+    if (m === 'f' || m === 'p') continue;
+    // rubni dio: susjedno polje ne smije imati isti rub ni blok
+    const er = Number(m.slice(1));
+    const s = susjedniRub(c, er);
+    if (s && (zauzeto.has(`${s.c}:${l}:e${s.r}`) || zauzeto.has(`${s.c}:${l}:f`) && zauzeto.get(`${s.c}:${l}:f`).id === 'blok')) return false;
+  }
+  // blok ne ide uz zid susjednog polja koji gleda u njega
+  if (id === 'blok') {
+    for (let er = 0; er < 4; er++) {
+      const s = susjedniRub(c, er);
+      if (s && zauzeto.has(`${s.c}:${l}:e${s.r}`)) return false;
+    }
+  }
+  // predmet na polju (sanduk, baklja…) ne ide preko poda istog kata? Ide: stoji na podu.
+  if (mjesta(id, r).includes('f') && id !== 'blok' && zauzeto.has(`${c}:${l}:f`)) return false;
+  return true;
+}
+
+/** Najniži kat na koji dio može stati u tom polju (automatski kat). */
+export function prviSlobodniKat(dijelovi, id, c, r) {
+  const z = zauzetaMjesta(dijelovi);
+  // ne ispod nečega što već stoji (gradi se odozdo prema gore)
+  let min = 0;
+  for (const d of dijelovi) if (d.c === c && (d.id === 'blok' || d.id === 'stepenice' || d.id === 'krov')) min = Math.max(min, d.l + 1);
+  for (let l = min; l < MAX_KAT; l++) if (slobodno(z, id, c, l, r)) return l;
+  return -1;
+}
+
+/** Cijena dijela s vještinom Laka šapa. */
+export function cijenaZa(st, id, mat) {
+  const c = cijenaDijela(id, mat);
+  if (!c) return null;
+  const k = 1 - vjestina(st, 'laka_sapa') * VJ.laka_sapa.po;
+  if (DIJELOVI[id].teren || DIJELOVI[id].voda || DIJELOVI[id].dom) return c;
+  for (const key of Object.keys(c)) c[key] = Math.max(1, Math.round(c[key] * k));
+  return c;
+}
+
+/**
+ * Može li pas postaviti dio? ctx = { level, nemaParcelu }.
+ * Vrati null (može) ili poruku za dijete što treba napraviti.
+ */
+export function mozePostaviti(st, { id, c, l, r, m }, ctx = {}) {
+  const d = DIJELOVI[id];
+  if (!d) return 'Nepoznat dio.';
+  if (c < 0 || c >= POLJA) return 'Gradi se samo na tvojoj parceli.';
+  if ((ctx.level || 1) < d.level) return `Za to treba razina psa ${d.level}.`;
+  if (d.mat) {
+    const M = MATERIJALI[m];
+    if (!M) return 'Odaberi materijal.';
+    if ((ctx.level || 1) < M.level) return `Za ${M.name} treba razina psa ${M.level}.`;
+  }
+  if (d.teren || d.voda) return null; // teren se provjerava posebno
+  if (l < 0 || l >= MAX_KAT) return `Najviše ${MAX_KAT} katova.`;
+  if (st.dijelovi.length >= GRANICA_DIJELOVA) return `Parcela je puna (${GRANICA_DIJELOVA} dijelova). Sruši nešto prije gradnje.`;
+  if (d.dom && st.dijelovi.some((x) => x.id === 'kamen_doma')) return 'Kamen doma već stoji na tvojoj parceli.';
+  if (d.krevet && st.dijelovi.some((x) => x.id === 'krevet')) return 'Već imaš krevet.';
+  if (d.rupa && (l !== 0 || dubinaPolja(st, c) > -2)) return 'Jazbina ide u rupu: prvo lopatom iskopaj polje barem dvaput.';
+  if (d.zivotinja && st.dijelovi.filter((x) => x.id === id).length >= 4) return 'Najviše 4 kokošinjca.';
+  if (l === 0 && st.voda.includes(c) && id !== 'pod') return 'Tu je voda. Prvo postavi pod (most) ili odaberi drugo polje.';
+  const z = zauzetaMjesta(st.dijelovi);
+  if (!slobodno(z, id, c, l, r)) return 'To mjesto je zauzeto. Odaberi drugi kat (▲▼) ili drugo polje.';
+  const cijena = cijenaZa(st, id, m);
+  if (!ima(st.res, cijena)) return 'nema';
+  return null;
+}
+
+// ---------------------------------------------------------------- teren parcele
+// Lokalni vrhovi parcele: (STRANA+1)² = 169, indeks vz * 13 + vx. Polje c ima vrhove
+// (cx, cz), (cx+1, cz), (cx, cz+1), (cx+1, cz+1).
+export function vrhoviPolja(c) {
+  const [cx, cz] = cxz(c);
+  const W = STRANA + 1;
+  return [cz * W + cx, cz * W + cx + 1, (cz + 1) * W + cx, (cz + 1) * W + cx + 1];
+}
+/** Prosječni pomak tla polja u koracima od 0,5 m. */
+export function dubinaPolja(st, c) {
+  const v = vrhoviPolja(c).map((i) => st.teren[i] || 0);
+  return (v[0] + v[1] + v[2] + v[3]) / 4;
+}
+/** Može li lopata (+1 gore, -1 dolje) na tom polju? Vrati null ili razlog. */
+export function mozeLopatom(st, c, smjer, ctx = {}) {
+  if (c < 0 || c >= POLJA) return 'Kopa se samo na tvojoj parceli.';
+  // na polju i susjednima ne smije biti ništa na prizemlju (dijelilo bi vrhove)
+  const vrhovi = new Set(vrhoviPolja(c));
+  for (const d of st.dijelovi) {
+    if (d.l !== 0) continue;
+    if (vrhoviPolja(d.c).some((v) => vrhovi.has(v))) return 'Uz ovo polje nešto stoji. Kopa se samo uz prazna polja (sruši ili pomakni gradnju).';
+  }
+  if (st.voda.includes(c)) return smjer < 0 ? 'Tu je već voda.' : 'Prvo ukloni vodu (kanta na istom mjestu).';
+  for (const v of vrhovi) {
+    const n = (st.teren[v] || 0) + smjer;
+    if (n < TEREN_MIN) return 'Dublje ne ide: tu je tvrda stijena.';
+    if (n > TEREN_MAX) return 'Više ne ide: brdo bi se odronilo.';
+  }
+  if (smjer > 0 && !ima(st.res, { zemlja: 1 })) return 'Treba ti vreća zemlje. Dobiješ je kad lopatom kopaš rupu, ili kod Mlinara Stipe.';
+  if (ctx.nekoNaPolju) return 'Na tom polju je pas. Pomakni se pa kopaj.';
+  return null;
+}
+export function lopata(st, c, smjer) {
+  for (const v of vrhoviPolja(c)) {
+    const n = (st.teren[v] || 0) + smjer;
+    if (n) st.teren[v] = n;
+    else delete st.teren[v];
+  }
+  if (smjer > 0) oduzmi(st.res, { zemlja: 1 });
+  else st.res.zemlja = (st.res.zemlja || 0) + 1;
+}
+export function mozeVodu(st, c) {
+  if (c < 0 || c >= POLJA) return 'Voda se lije samo na tvojoj parceli.';
+  if (st.voda.includes(c)) return null; // kanta vrati vodu
+  if (!st.kanta) return 'Kanta je prazna. Napuni je na jezeru ili potoku (stani u vodu i pritisni E).';
+  if (Math.max(...vrhoviPolja(c).map((i) => st.teren[i] || 0)) > -2) return 'Voda ne bi ostala ovdje. Prvo lopatom iskopaj rupu (dvaput dolje).';
+  if (st.dijelovi.some((d) => d.c === c && d.l === 0)) return 'Na tom polju nešto stoji.';
+  return null;
+}
+
+// ---------------------------------------------------------------- mreža: sažeto stanje parcele
+// Ide drugima kad pas uđe u Divljinu ili nešto sagradi: [dijelovi, teren, voda, oznaka].
+// Dio: [indeks vrste, polje, kat, smjer, materijal, faza] (faza: rast usjeva, sretne kokoši…)
+export function sazmi(st, faze = {}) {
+  const dio = st.dijelovi.map((d) => [DIO_IDS.indexOf(d.id), d.c, d.l, d.r, d.m ? MAT_IDS.indexOf(d.m) : -1, faze[`${d.c}:${d.l}`] || 0]);
+  const teren = Object.entries(st.teren).map(([k, v]) => [Number(k), v]);
+  return { d: dio, t: teren, w: [...st.voda] };
+}
+export function rasklopi(o) {
+  const out = { dijelovi: [], teren: {}, voda: [], faze: {} };
+  if (!o || typeof o !== 'object') return out;
+  for (const a of Array.isArray(o.d) ? o.d.slice(0, GRANICA_DIJELOVA) : []) {
+    if (!Array.isArray(a)) continue;
+    const id = DIO_IDS[a[0]];
+    const d = { id, c: a[1], l: a[2], r: a[3], m: a[4] >= 0 ? MAT_IDS[a[4]] : undefined };
+    if (!valjanDio(d)) continue;
+    out.dijelovi.push(d);
+    if (a[5]) out.faze[`${d.c}:${d.l}`] = Math.max(0, Math.min(31, Math.floor(Number(a[5]) || 0)));
+  }
+  for (const a of Array.isArray(o.t) ? o.t.slice(0, VRHOVA) : []) {
+    if (!Array.isArray(a)) continue;
+    const i = Math.floor(Number(a[0]));
+    const v = Math.round(Number(a[1]));
+    if (i >= 0 && i < VRHOVA && v >= TEREN_MIN && v <= TEREN_MAX && v) out.teren[i] = v;
+  }
+  for (const c of Array.isArray(o.w) ? o.w.slice(0, POLJA) : []) if (Number.isInteger(c) && c >= 0 && c < POLJA) out.voda.push(c);
+  return out;
+}
+
+// ---------------------------------------------------------------- noćna ocjena
+export function ocjenaNoci(ukradeno, otjerano) {
+  if (ukradeno === 0 && otjerano > 0) return 'zlatna';
+  if (ukradeno <= 5) return 'srebrna';
+  return 'broncana';
+}
+
+export { KAT, DIO_IDS, MAT_IDS };
