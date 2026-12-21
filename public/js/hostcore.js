@@ -92,7 +92,7 @@ export function progressSummary(dogId, row) {
     equipped: d.equipped || {},
     regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao) || (TAMNICE_FLAGS[r] && d.flags?.[TAMNICE_FLAGS[r]]) || (r === 'dilj' && d.flags?.visitedDilj) || (r === 'papuk' && d.flags?.visitedPapuk) || (r === 'divljina' && d.flags?.visitedDivljina)),
     lastRegion: d.lastPos?.region || 'brod',
-    stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
+    stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0, igraSec: Math.round(d.stats?.igraSec || 0), igraOd: d.stats?.igraOd || 0 },
     // medalje izazova: -1 nema, 0 bronca, 1 srebro, 2 zlato
     medals: Object.fromEntries(Object.entries(d.challenges || {}).map(([k, v]) => [k, { medal: v?.medal ?? -1, best: v?.best ?? null }])),
   };
