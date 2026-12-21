@@ -121,3 +121,4 @@ body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inse
 #dvKriz::before{left:10px; top:0; width:2px; height:22px}
 #dvKriz::after{top:10px; left:0; height:2px; width:22px}
 body.gradim:not(.touchMode) #dvKriz{display:block}
+.gOzn{font-size:12px; color:#ffb39e; font-weight:700}

@@ -346,10 +346,10 @@ export function slobodno(zauzeto, id, c, l, r, s = 0) {
 }
 
 /** Najniži kat na koji dio može stati u tom polju (automatski kat). */
-export function prviSlobodniKat(dijelovi, id, c, r) {
+export function prviSlobodniKat(dijelovi, id, c, r, od = 0) {
   const z = zauzetaMjesta(dijelovi);
-  // ne ispod nečega što već stoji (gradi se odozdo prema gore)
-  let min = 0;
+  // ne ispod nečega što već stoji (gradi se odozdo prema gore), i ne ispod kata na koji igrač cilja
+  let min = Math.max(0, od | 0);
   for (const d of dijelovi) if (d.c === c && (d.id === 'blok' || d.id === 'stepenice' || d.id === 'krov')) min = Math.max(min, d.l + 1);
   for (let l = min; l < MAX_KAT; l++) if (slobodno(z, id, c, l, r)) return l;
   return -1;
@@ -359,10 +359,10 @@ export function prviSlobodniKat(dijelovi, id, c, r) {
  * Prva slobodna visina za sitni dio u četvrtini q polja c: vrati { l, s } ili null.
  * Slaže se na vrh onoga što već stoji u toj četvrtini (kao kocke u Minecraftu).
  */
-export function prvoMiniMjesto(dijelovi, id, c, q) {
+export function prvoMiniMjesto(dijelovi, id, c, q, odU = 0) {
   const z = zauzetaMjesta(dijelovi);
   const n = DIJELOVI[id].mini;
-  let min = 0; // u pola metra od dna parcele
+  let min = Math.max(0, odU | 0); // u pola metra od dna parcele
   for (const d of dijelovi) {
     if (d.c !== c) continue;
     if (DIJELOVI[d.id].mini && (d.s & 3) === q) min = Math.max(min, d.l * 4 + (d.s >> 2) + DIJELOVI[d.id].mini);
