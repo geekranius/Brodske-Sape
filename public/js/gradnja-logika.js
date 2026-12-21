@@ -32,6 +32,7 @@ export function novoStanje() {
     kanta: false,
     gotovo: {}, // prvi put: šapice, dom, noć… (za questove i savjete)
     noc: { zadnja: -1, ukradeno: 0, ocjena: '' },
+    traka: popraviTraku(null), // traka s dijelovima (kao u Minecraftu)
   };
 }
 
@@ -293,9 +294,24 @@ export function mjesta(id, r, s = 0) {
   if (!d) return [];
   if (d.mini) return miniMjesta(id, s);
   if (id === 'pod') return ['p'];
-  if (['zid', 'prozor', 'vrata', 'ograda'].includes(id)) return [`e${r}`];
+  if (['zid', 'prozor', 'vrata', 'ograda'].includes(id) || d.rub) return [`e${r}`];
   if (id === 'blok') return ['f', 'p', 'e0', 'e1', 'e2', 'e3'];
   return ['f'];
+}
+// blok, stepenice i krovovi: ispod njih se ne gradi (gradi se odozdo prema gore)
+export const visokDio = (id) => id === 'blok' || !!DIJELOVI[id]?.stube || !!DIJELOVI[id]?.krov;
+
+/** Je li dio zaključan za ovog psa? Vrati razlog (razina, vještina ili nacrt) ili ''. */
+export function zakljucanDio(st, id, level = 1) {
+  const d = DIJELOVI[id];
+  if (!d) return 'Nepoznat dio.';
+  if (level < d.level) return `Otključava se na razini psa ${d.level}.`;
+  if (d.vj && (st?.vj?.[d.vj[0]] || 0) < d.vj[1]) {
+    const v = VJESTINE.find((x) => x.id === d.vj[0]);
+    return `Treba vještina ${v?.icon || ''} ${v?.name || d.vj[0]} (stablo Divljine → Graditelj).`;
+  }
+  if (d.nacrt && !st?.nacrti?.[d.nacrt]) return `Treba ${NACRTI[d.nacrt]?.name || 'nacrt'} (kupi ga kod mlinara Stipe).`;
+  return '';
 }
 export const cxz = (c) => [c % STRANA, Math.floor(c / STRANA)];
 export const poljeOd = (cx, cz) => (cx >= 0 && cx < STRANA && cz >= 0 && cz < STRANA ? cz * STRANA + cx : -1);
@@ -350,7 +366,7 @@ export function prviSlobodniKat(dijelovi, id, c, r, od = 0) {
   const z = zauzetaMjesta(dijelovi);
   // ne ispod nečega što već stoji (gradi se odozdo prema gore), i ne ispod kata na koji igrač cilja
   let min = Math.max(0, od | 0);
-  for (const d of dijelovi) if (d.c === c && (d.id === 'blok' || d.id === 'stepenice' || d.id === 'krov')) min = Math.max(min, d.l + 1);
+  for (const d of dijelovi) if (d.c === c && visokDio(d.id)) min = Math.max(min, d.l + 1);
   for (let l = min; l < MAX_KAT; l++) if (slobodno(z, id, c, l, r)) return l;
   return -1;
 }
@@ -366,7 +382,7 @@ export function prvoMiniMjesto(dijelovi, id, c, q, odU = 0) {
   for (const d of dijelovi) {
     if (d.c !== c) continue;
     if (DIJELOVI[d.id].mini && (d.s & 3) === q) min = Math.max(min, d.l * 4 + (d.s >> 2) + DIJELOVI[d.id].mini);
-    if (d.id === 'blok' || d.id === 'stepenice' || d.id === 'krov' || (mjesta(d.id, d.r).includes('f') && !DIJELOVI[d.id].mini)) min = Math.max(min, (d.l + 1) * 4);
+    if (visokDio(d.id) || (mjesta(d.id, d.r).includes('f') && !DIJELOVI[d.id].mini)) min = Math.max(min, (d.l + 1) * 4);
   }
   for (let u = min; u < MAX_KAT * 4; u++) {
     const l = u >> 2;
@@ -396,7 +412,8 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   const d = DIJELOVI[id];
   if (!d) return 'Nepoznat dio.';
   if (c < 0 || c >= POLJA) return 'Gradi se samo na tvojoj parceli.';
-  if ((ctx.level || 1) < d.level) return `Za to treba razina psa ${d.level}.`;
+  const zak = zakljucanDio(st, id, ctx.level || 1);
+  if (zak) return zak;
   if (d.mat) {
     const M = MATERIJALI[m];
     if (!M) return 'Odaberi materijal.';

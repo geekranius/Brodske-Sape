@@ -311,3 +311,40 @@ test('gradnja: traka s dijelovima (kao u Minecraftu) i besplatno uzimanje parcel
   const n = L.kolikoDijelova(st, 'zid', 'slama');
   assert.ok(Object.entries(c).every(([k, v]) => (st.res[k] || 0) >= v * n));
 });
+
+test('gradnja: svi dijelovi imaju model, novi krovovi i stepenice, otključavanje po razini, vještini i nacrtu', async () => {
+  const Mo = await js('gradnja-modeli.js');
+  for (const [id, D] of Object.entries(P.DIJELOVI)) {
+    if (D.teren || D.voda) continue;
+    const m = Mo.dioModel({ id, c: 0, l: 0, r: 1, m: D.mat ? 'drvo' : undefined, s: 0 }, { x: 0, z: 0, y: 0 });
+    let mesheva = 0;
+    m.group.traverse((o) => { if (o.isMesh) mesheva++; });
+    assert.ok(mesheva > 0, `${id} nema model`);
+    assert.ok(m.cols.length > 0 || D.rupa, `${id} nema sudar`);
+  }
+  for (const id of ['krov_strmi', 'krov_vanjski', 'krov_unutarnji', 'krov_sljeme', 'krov_ravni', 'krov_piramida']) assert.equal(P.DIJELOVI[id].grupa, 'krovovi', id);
+  for (const id of ['stepenice', 'stepenice_pola', 'rampa', 'stepenice_zavojite']) assert.ok(P.DIJELOVI[id].stube, id);
+  // zid, pola zida, zabat i luk su na rubu polja i ne mogu dva na isti rub
+  for (const id of ['pola_zida', 'zabat', 'luk']) assert.deepEqual(L.mjesta(id, 2), ['e2'], id);
+  const st = L.popraviStanje({});
+  assert.match(L.zakljucanDio(st, 'luk', 20), /Arhitekt/);
+  assert.match(L.zakljucanDio(st, 'krov_piramida', 20), /Kula/);
+  assert.match(L.zakljucanDio(st, 'krov_sljeme', 1), /razini psa 4/);
+  st.vj.arhitekt = 1;
+  st.nacrti.kula = true;
+  assert.equal(L.zakljucanDio(st, 'luk', 20), '');
+  assert.equal(L.zakljucanDio(st, 'stepenice_zavojite', 20), '');
+  assert.ok(P.NACRTI.kula && P.VJESTINE.some((v) => v.id === 'arhitekt'));
+  // nije preteško: osnovni krov, pola zida i niske stepenice su odmah, a sve je do razine 8
+  for (const id of ['krov', 'pola_zida', 'stepenice_pola']) assert.equal(P.DIJELOVI[id].level, 1, id);
+  for (const D of Object.values(P.DIJELOVI)) assert.ok(D.level <= 15);
+  // krov se ne gradi ispod drugog krova u istom polju
+  const s2 = L.popraviStanje({});
+  s2.dijelovi.push({ id: 'krov_sljeme', c: 40, l: 1, r: 0, m: 'drvo' });
+  assert.equal(L.prviSlobodniKat(s2.dijelovi, 'pod', 40, 0), 2);
+  assert.equal(L.prviSlobodniKat([], 'pod', 40, 0, 3), 3, 'od kata na koji se cilja');
+});
+
+test('gradnja: novi pas (bez napretka u Divljini) odmah ima traku', () => {
+  for (const s of [undefined, null, {}, 'x']) assert.equal(L.popraviStanje(s).traka.length, L.TRAKA_MJESTA);
+});

@@ -56,6 +56,76 @@ const krovG = () => geo('krov', () => {
   return g;
 });
 
+// oblik krova iz trokuta gornje plohe (x, z u -1..1, y je visina): bočne stranice i dno se dodaju same
+function oblikKrova(key, tris) {
+  return geo(key, () => {
+    const o = 1.08;
+    const v = [];
+    const rubovi = new Map();
+    const k = (a) => `${a[0]},${a[1]},${a[2]}`;
+    for (const t of tris) {
+      for (const a of t) v.push(a[0] * o, a[1], a[2] * o);
+      for (let i = 0; i < 3; i++) {
+        const a = t[i];
+        const b = t[(i + 1) % 3];
+        const kk = [k(a), k(b)].sort().join('|');
+        rubovi.set(kk, rubovi.has(kk) ? null : [a, b]);
+      }
+    }
+    for (const e of rubovi.values()) {
+      if (!e) continue;
+      const [a, b] = e;
+      if (a[1] < 0.001 && b[1] < 0.001) continue;
+      v.push(a[0] * o, 0, a[2] * o, b[0] * o, 0, b[2] * o, b[0] * o, b[1], b[2] * o);
+      v.push(a[0] * o, 0, a[2] * o, b[0] * o, b[1], b[2] * o, a[0] * o, a[1], a[2] * o);
+    }
+    v.push(-o, 0, -o, o, 0, -o, o, 0, o, -o, 0, -o, o, 0, o, -o, 0, o);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+const NW = (h) => [-1, h, -1];
+const NE = (h) => [1, h, -1];
+const SW = (h) => [-1, h, 1];
+const SE = (h) => [1, h, 1];
+// svi krovovi: sjeverni (-z) rub je nizak, osim gdje piše drukčije
+const KROVOVI = {
+  krov_strmi: { h: 2, tris: [[NW(0), NE(0), SE(2)], [NW(0), SE(2), SW(2)]] },
+  krov_vanjski: { h: 1.2, tris: [[NW(0), NE(0), SE(1.2)], [NW(0), SE(1.2), SW(0)]] }, // spušta se na sjever i zapad
+  krov_unutarnji: { h: 1.2, tris: [[NW(1.2), NE(0), SW(0)], [NE(0), SE(1.2), SW(0)]] }, // žlijeb po dijagonali
+  krov_sljeme: { h: 1.2, tris: [[NW(0), NE(0), [1, 1.2, 0]], [NW(0), [1, 1.2, 0], [-1, 1.2, 0]], [[-1, 1.2, 0], [1, 1.2, 0], SE(0)], [[-1, 1.2, 0], SE(0), SW(0)]] },
+  krov_piramida: { h: 1.8, tris: [[NW(0), NE(0), [0, 1.8, 0]], [NE(0), SE(0), [0, 1.8, 0]], [SE(0), SW(0), [0, 1.8, 0]], [SW(0), NW(0), [0, 1.8, 0]]] },
+};
+const bojaKrova = (M) => (M === MATERIJALI.slama ? 0xd9b45a : M === MATERIJALI.drvo ? 0x9c5340 : M === MATERIJALI.kamen ? 0x6f6b64 : M === MATERIJALI.cigla ? 0xb5553b : 0x4a5560);
+// zabat: trokut koji se diže od lijevog do desnog kraja ruba (pod kosim krovom koji gleda u smjeru zida)
+const zabatG = () => geo('zabat', () => {
+  const sh = new THREE.Shape();
+  sh.moveTo(-1, 0);
+  sh.lineTo(1, 0);
+  sh.lineTo(0, 1.2);
+  sh.lineTo(-1, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.25, bevelEnabled: false });
+  g.translate(0, 0, -0.125);
+  return g;
+});
+const lukG = () => geo('luk', () => {
+  const sh = new THREE.Shape();
+  sh.moveTo(-1, 0);
+  sh.lineTo(-0.62, 0);
+  sh.lineTo(-0.62, 1.05);
+  sh.absarc(0, 1.05, 0.62, Math.PI, 0, true);
+  sh.lineTo(0.62, 0);
+  sh.lineTo(1, 0);
+  sh.lineTo(1, 2);
+  sh.lineTo(-1, 2);
+  sh.lineTo(-1, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.25, bevelEnabled: false, curveSegments: 10 });
+  g.translate(0, 0, -0.125);
+  return g;
+});
+
 /**
  * Model i sudari jednog dijela.
  * @param d    { id, r, m } dio
@@ -184,8 +254,100 @@ export function dioModel(d, p, opt = {}) {
     }
     case 'krov': {
       const k = add(g, krovG(), m1, 0, 0, 0);
-      k.material = mat(M === MATERIJALI.slama ? 0xd9b45a : M === MATERIJALI.drvo ? 0x9c5340 : M === MATERIJALI.kamen ? 0x6f6b64 : M === MATERIJALI.cigla ? 0xb5553b : 0x4a5560, { side: THREE.DoubleSide });
+      k.material = mat(bojaKrova(M), { side: THREE.DoubleSide });
       sredina(2, 2, 1.2, { kind: 'krov' });
+      break;
+    }
+    case 'krov_strmi':
+    case 'krov_vanjski':
+    case 'krov_unutarnji':
+    case 'krov_sljeme':
+    case 'krov_piramida': {
+      const K = KROVOVI[d.id];
+      add(g, oblikKrova(d.id, K.tris), mat(bojaKrova(M), { side: THREE.DoubleSide }), 0, 0, 0);
+      if (d.id === 'krov_piramida') add(g, cylG(0.04, 0.04, 0.6, 6), m2, 0, 1.95, 0, 0, false);
+      sredina(2, 2, K.h, { kind: 'krov' });
+      break;
+    }
+    case 'krov_ravni': {
+      add(g, boxG(2.1, 0.2, 2.1), m1, 0, 0.1, 0);
+      for (const [x, z, w, dd] of [[0, -1, 2.1, 0.16], [0, 1, 2.1, 0.16], [-1, 0, 0.16, 2.1], [1, 0, 0.16, 2.1]]) add(g, boxG(w, 0.28, dd), m2, x, 0.34, z, 0, false);
+      sredina(2, 2, 0.2, { top: true, kind: 'pod' }).under = p.y - 0.05;
+      break;
+    }
+    case 'pola_zida': {
+      add(g, boxG(2, 1, 0.25), m1, 0, 0.5, -0.875);
+      add(g, boxG(2.06, 0.12, 0.34), m2, 0, 1.0, -0.875, 0, false);
+      rub(2, 0.25, 1.0, { kind: 'zid', top: true });
+      break;
+    }
+    case 'zabat': {
+      add(g, zabatG(), m1, 0, 0, -0.875);
+      rub(2, 0.25, 1.2, { kind: 'zid' });
+      break;
+    }
+    case 'luk': {
+      add(g, lukG(), m1, 0, 0, -0.875);
+      add(g, boxG(2.02, 0.14, 0.3), m2, 0, 1.93, -0.875, 0, false);
+      for (const s2 of [-0.81, 0.81]) col(boxCollider(p.x + dx * 0.875 + Math.cos(rotY) * s2, p.z + dz * 0.875 - Math.sin(rotY) * s2, 0.38, 0.25, rotY, p.y + 2, { kind: 'zid' }));
+      const nad = col(boxCollider(p.x + dx * 0.875, p.z + dz * 0.875, 1.24, 0.25, rotY, p.y + 2, { kind: 'zid' }));
+      nad.under = p.y + 1.6;
+      break;
+    }
+    case 'stepenice_pola': {
+      // 4 stube po 25 cm i 50 cm duljine: pola kata
+      for (let i = 0; i < 4; i++) {
+        const h = (i + 1) * 0.25;
+        const z = 1 - (i + 0.5) * 0.5;
+        add(g, boxG(1.9, h, 0.5), i % 2 ? m1 : m2, 0, h / 2, z);
+        col(boxCollider(p.x + z * Math.sin(rotY), p.z + z * Math.cos(rotY), 1.9, 0.5, rotY, p.y + h, { top: true, kind: 'stuba' }));
+      }
+      break;
+    }
+    case 'rampa': {
+      // glatka kosina; sudari su 16 tankih stuba po 12,5 cm (pas ih prelazi kao kosinu)
+      const k = add(g, boxG(1.9, 0.12, 2.83), m1, 0, 0.96, 0);
+      k.rotation.x = Math.PI / 4;
+      for (const s2 of [-1, 1]) {
+        const r2 = add(g, boxG(0.08, 0.2, 2.83), m2, s2 * 0.95, 1.08, 0, 0, false);
+        r2.rotation.x = Math.PI / 4;
+      }
+      for (let i = 0; i < 16; i++) {
+        const h = (i + 1) * 0.125;
+        const z = 1 - (i + 0.5) * 0.125;
+        col(boxCollider(p.x + z * Math.sin(rotY), p.z + z * Math.cos(rotY), 1.9, 0.125, rotY, p.y + h, { top: true, kind: 'stuba' }));
+      }
+      break;
+    }
+    case 'stepenice_zavojite': {
+      add(g, cylG(0.12, 0.12, 2.1, 8), m2, 0, 1.05, 0);
+      for (let i = 0; i < 8; i++) {
+        const h = (i + 1) * 0.25;
+        const fi = Math.PI - (i * Math.PI) / 4; // počinje na jugu, penje se u krug
+        const lx = Math.sin(fi) * 0.56;
+        const lz = Math.cos(fi) * 0.56;
+        add(g, boxG(0.55, 0.12, 0.95), i % 2 ? m1 : m2, lx, h - 0.06, lz, fi);
+        const th = rotY + fi;
+        col(boxCollider(p.x + Math.sin(th) * 0.56, p.z + Math.cos(th) * 0.56, 0.55, 0.95, th, p.y + h, { top: true, kind: 'stuba' }));
+      }
+      break;
+    }
+    case 'stol': {
+      add(g, boxG(1.2, 0.08, 0.7), mat(0x9a6a3e), 0, oy + 0.72, 0);
+      for (const [x, z] of [[-0.5, -0.28], [0.5, -0.28], [-0.5, 0.28], [0.5, 0.28]]) add(g, boxG(0.07, 0.7, 0.07), mat(0x6b4a2e), x, oy + 0.35, z, 0, false);
+      for (const z of [-0.62, 0.62]) add(g, boxG(1.1, 0.07, 0.28), mat(0x8a5a32), 0, oy + 0.42, z);
+      sredina(1.2, 0.7, 0.76, { kind: 'stol' });
+      break;
+    }
+    case 'kamin': {
+      add(g, boxG(1.4, 1.0, 0.8), mat(0xa0543a), 0, oy + 0.5, -0.35);
+      add(g, boxG(0.7, 0.55, 0.3), mat(0x1a1410), 0, oy + 0.33, 0.07, 0, false);
+      add(g, boxG(0.6, 1.4, 0.5), mat(0x8a4630), 0, oy + 1.7, -0.5);
+      add(g, boxG(1.6, 0.12, 0.9), mat(0x6f6b64), 0, oy + 1.05, -0.35, 0, false);
+      const f = add(g, coneG(0.2, 0.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa53a, transparent: true, opacity: 0.9 }), 0, oy + 0.3, 0.05, 0, false);
+      out.plamen = f;
+      out.svjetlo = 5;
+      sredina(1.4, 0.8, 1.1, { kind: 'stanica' });
       break;
     }
     case 'kamen_doma': {
