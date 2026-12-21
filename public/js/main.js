@@ -121,6 +121,8 @@ function makeDogPortraits(list = DOGS) {
   return out;
 }
 const audio = new Audio();
+// mobitel i Safari: zvuk krene tek nakon prvog dodira, klika ili tipke
+audio.otkljucajNaDodir();
 let game = null;
 let lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
 let joining = false;

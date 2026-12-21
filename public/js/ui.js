@@ -633,6 +633,7 @@ export class UI {
     d.optionsShown = false;
     this.el.dlgActions.innerHTML = '';
     this.typeText(d.lines[i]);
+    this.onDialogueLine?.(d.npc, d.lines[i]);
     this.el.dlgHint.textContent = d.options.length ? 'E / Space za nastavak' : 'E / Space za nastavak';
   }
 
@@ -723,6 +724,7 @@ export class UI {
     this.el.dialogue.classList.add('hidden');
     this.el.dlgActions.innerHTML = '';
     this.el.dlgText.textContent = '';
+    this.onDialogueClose?.();
     if (d?.onClose) d.onClose();
   }
 
