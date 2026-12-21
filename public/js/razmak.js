@@ -11,7 +11,7 @@ import {
   TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS, RAMARIN_HORSES, RAMARIN_GOATS, VINOGORJE_CHICKENS, TRAINING, SPORTS_FIELD,
   FAST_TRAVEL, SPAWN, POLOJ_SPAWN, RAMARIN_SPAWN, VINOGORJE_SPAWN, KATAKOMBE_SPAWN, LABIRINT_SPAWN, TRAVEL,
   LOZNICA_SPAWN, MARSONIJA_SPAWN, JELAS_SPAWN, LOZNICA_ENTRANCE, MARSONIJA_ENTRANCE, JELAS_ENTRANCE,
-  DILJ_BONES, DILJ_SPAWN,
+  DILJ_BONES, DILJ_SPAWN, PAPUK_BONES, PAPUK_SPAWN, LEDENA_SPAWN, LEDENA_ENTRANCE,
 } from './content.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { IGRE } from './igrice-sadrzaj.js';
@@ -40,7 +40,7 @@ export function staticEntities() {
     out.push(e);
   };
   for (const n of ALL_NPCS) add(n.region || 'brod', 'lik', n.id, n, NPC_R[n.kind] || 0.45, { y: n.y || 0, npc: n });
-  for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES]]) {
+  for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES], ['papuk', PAPUK_BONES]]) {
     list.forEach((p, i) => add(region, 'kost', `${region}:${i}`, p, 0.3));
   }
   for (const c of [...CHESTS, ...RAMARIN_CHESTS]) add(c.region, 'škrinja', c.id, c, 0.55);
@@ -51,10 +51,10 @@ export function staticEntities() {
   TRAINING.hoops.forEach((h, i) => add(TRAINING.region, 'obruč', `trening:${i}`, h, 0.8));
   SPORTS_FIELD.hoops.forEach((h, i) => add('poloj', 'obruč', `arena:${i}`, h, 0.8));
   // mjesta dolaska (početak, brzo putovanje, brod): pas se ne smije pojaviti na liku ili škrinji
-  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, dilj: DILJ_SPAWN };
+  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN };
   for (const [region, sp] of Object.entries(spawns)) add(region, 'dolazak', `početak:${region}`, sp, 0.42);
   // izlaz iz tamnice: pas se pojavi ispred ulaza
-  for (const [id, e] of Object.entries({ loznica: LOZNICA_ENTRANCE, marsonija: MARSONIJA_ENTRANCE, jelas: JELAS_ENTRANCE })) add(e.region, 'dolazak', `izlaz iz ${id}`, e.out, 0.42);
+  for (const [id, e] of Object.entries({ loznica: LOZNICA_ENTRANCE, marsonija: MARSONIJA_ENTRANCE, jelas: JELAS_ENTRANCE, ledena: LEDENA_ENTRANCE })) add(e.region, 'dolazak', `izlaz iz ${id}`, e.out, 0.42);
   // skrivene tajne (glasine): mjesto kopanja ne smije biti pod likom, stablom ili u zidu
   for (const t of TAJNE) add(t.region, 'tajna', t.id, t, 0.6);
   // mini-igre: startne zastavice, skrivena djeca, kovanice, obruči, lopoči i panjevi

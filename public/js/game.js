@@ -10,6 +10,7 @@ import {
   KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
   LOZNICA_ZONES, LOZNICA_SPAWN, MARSONIJA_ZONES, MARSONIJA_SPAWN, JELAS_ZONES, JELAS_SPAWN, TAMNICE_FLAGS,
   DILJ_ZONES, DILJ_SPAWN, DILJ_BONES,
+  PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, LEDENA_ZONES, LEDENA_SPAWN,
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
@@ -35,6 +36,7 @@ import { TAMNICE_SPECS } from './razine.js';
 import { Divljina } from './divljina.js';
 import { Tajne } from './tajne.js';
 import { Igrice } from './igrice.js';
+import { Zima } from './zima.js';
 import { Radionica } from './radionica.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
@@ -47,10 +49,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'dilj'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, dilj: DILJ_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, dilj: DILJ_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', dilj: 'Dilj gora' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', dilj: 'Dilj gora', papuk: 'Papuk' };
 const FAST_TRAVEL_COOLDOWN = 4;
 
 function defaultProgress() {
@@ -387,7 +389,7 @@ export class Game {
 
     // ---- kosti u obje regije
     this.bones = [];
-    for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES]]) {
+    for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES], ['papuk', PAPUK_BONES]]) {
       const w = this.worlds[region] || this.world;
       list.forEach(([x, z], i) => {
         const key = `${region}:${i}`;
@@ -619,6 +621,11 @@ export class Game {
     this.igrice = new Igrice(this);
     this.interactionProviders.push(() => this.igrice.interactions());
     this.trackerProviders.push(() => this.igrice.trackerItem());
+    // Papuk: zimski sportovi, žičara, Ledena arena i Zimske igre
+    this.zima = new Zima(this);
+    this.interactionProviders.push(() => this.zima.interactions());
+    this.trackerProviders.push(() => this.zima.trackerItem());
+    if (this.region === 'papuk') this.zima.onRegion(null, 'papuk');
     // izazovi s medaljama (trk, toranj, Sava)
     if (this.worlds.brod?.challengeProps) {
       this.challenges = new Challenges(this);
@@ -902,6 +909,7 @@ export class Game {
     this.divljina?.dispose();
     this.tajne?.dispose();
     this.igrice?.dispose();
+    this.zima?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
@@ -2203,6 +2211,9 @@ export class Game {
       return;
     }
 
+    // likovi zimskih sportova na Papuku: medalje, vremena i Zimske igre
+    if ((npc.zimaSport || npc.zimaSkok || npc.zimaIgre) && !actives.some((q) => q.giver === npc.id) && this.zima?.sportDialogue(npc)) return;
+
     // trenerica izazova: pregled medalja, vremena i savjeti
     if (npc.challenges && this.challenges) {
       const own = actives.find((q) => q.giver === npc.id);
@@ -2508,6 +2519,7 @@ export class Game {
   openTravelDialogue(npc) {
     if (npc.tamnica && this.tamnice?.travelDialogue(npc)) return;
     if (npc.divljina && this.divljina?.travelDialogue(npc)) return;
+    if (npc.zima && this.zima?.travelDialogue(npc)) return;
     const target = npc.travel || (npc.id === 'kapetan' ? 'poloj' : 'brod');
     const self = this;
     if (npc.id === 'kata' || npc.id === 'kata_lab') {
@@ -2693,6 +2705,7 @@ export class Game {
     this.divljina?.onRegion(prevRegion, region);
     this.tajne?.onRegion(prevRegion, region);
     this.igrice?.onRegion(prevRegion, region);
+    this.zima?.onRegion(prevRegion, region);
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -2712,9 +2725,10 @@ export class Game {
       marsonija: 'Mozaik, terme, rimski brojevi i kipovi oko fontane. Rimljani su voljeli zagonetke.',
       jelas: 'Ustave, kolonija čaplji (tiho!), brojanje ptica i promatračnica.',
       dilj: 'Brda, šume i puteljci s markacijama. Istraži sve: svako novo mjesto krije zanimljivost.',
+      papuk: 'Snijeg, žičara, staze od zelene do crne, skakaonica, Ledena arena i Zimske igre s prijateljima!',
     };
     this.ui.toast({
-      icon: region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      icon: region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
       title: this.tamnice?.byId[region] && REGION_INFO[region]?.loc ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].loc}` : `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' || region === 'dilj' ? 'na' : 'u'} ${region === 'dilj' ? 'Dilj goru' : names[region] || region}`,
       text: tips[region] || '',
     });
@@ -3758,6 +3772,7 @@ export class Game {
     if (region === 'labirint') return !!f.lab_usao;
     if (TAMNICE_FLAGS[region]) return !!f[TAMNICE_FLAGS[region]];
     if (region === 'dilj') return !!f.visitedDilj;
+    if (region === 'papuk') return !!f.visitedPapuk;
     return false;
   }
 
@@ -3831,7 +3846,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen));
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen));
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     });
   }
@@ -4428,7 +4443,7 @@ export class Game {
           const places = pool.filter((z) => z.fact);
           const got = places.filter((z) => this.progress.visited.includes(z.id)).length;
           this.rewardSimple({ bones: 15, xp: 35, icon: '📍', title: `Otkriveno: ${zone.name} (${got}/${places.length})`, text: `Znaš li? ${zone.fact}` });
-          if (got >= places.length) this.unlock('dilj_sve');
+          if (got >= places.length) this.unlock(this.region === 'papuk' ? 'papuk_sve' : 'dilj_sve');
         } else {
           const total = pool.length;
           const got = pool.filter((z) => this.progress.visited.includes(z.id)).length;
@@ -4533,8 +4548,16 @@ export class Game {
     if (this.mounted) speed = (running ? 11.5 : 7.6) * stats.speed * (stats.flags.has('rider') ? 1.15 : 1);
     if (this.swimming) speed = 2.4 * stats.swim;
     if (this.world.isMud && this.world.isMud(this.pos.x, this.pos.z) && !stats.flags.has('mud')) speed *= 0.38;
-    this.vel.x = THREE.MathUtils.lerp(this.vel.x, dx * speed, 1 - Math.exp(-dt * 12));
-    this.vel.z = THREE.MathUtils.lerp(this.vel.z, dz * speed, 1 - Math.exp(-dt * 12));
+    if (this.zima) speed *= this.zima.speedMul(running);
+    // Papuk: sanjke, skakaonica i led preuzimaju vodoravno kretanje
+    const ride = this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats);
+    if (ride) {
+      this.vel.x = ride.vx;
+      this.vel.z = ride.vz;
+    } else {
+      this.vel.x = THREE.MathUtils.lerp(this.vel.x, dx * speed, 1 - Math.exp(-dt * 12));
+      this.vel.z = THREE.MathUtils.lerp(this.vel.z, dz * speed, 1 - Math.exp(-dt * 12));
+    }
     // preskok ograde: let je zadan od odraza do doskoka, pas uvijek prijeđe na drugu stranu
     const vault = this.vault;
     if (vault) {
@@ -4679,9 +4702,10 @@ export class Game {
     this.dog.rotation.y = this.ry;
     const airborne = !this.grounded && !this.swimming;
     if (this.emote && (moving || airborne || this.swimming || this.mounted || this.time > this.emote.until)) this.emote = null;
-    const pose = this.mounted ? 'sit' : this.digging ? 'dig' : this.emote ? this.emote.kind : null;
-    this.anim = this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
-    this.dog.userData.update(dt, { moving: moving && !this.mounted, running: running && !this.mounted, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming });
+    const zPose = this.zima?.ridePose();
+    const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging ? 'dig' : this.emote ? this.emote.kind : null;
+    this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
+    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming });
     this.updatePet(dt);
     this.updateHorses(dt);
     this.goatFlock.update(dt);
@@ -4823,6 +4847,7 @@ export class Game {
     this.divljina?.update(dt);
     this.tajne?.update(dt);
     this.igrice?.update(dt);
+    this.zima?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
@@ -5012,6 +5037,8 @@ export class Game {
   minimapCourse() {
     const ch = this.challenges?.minimapCourse?.();
     if (ch) return ch;
+    const zc = this.zima?.minimapCourse();
+    if (zc) return zc;
     const a = this.activity;
     if (!a || this.region !== 'poloj') return null;
     if (a.type === 'swim') {

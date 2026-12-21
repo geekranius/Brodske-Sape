@@ -5,6 +5,8 @@ import { createPolojWorld } from './poloj.js';
 import { createRamarinWorld } from './ramarin.js';
 import { createVinogorjeWorld } from './vinogorje.js';
 import { createDiljWorld } from './dilj.js';
+import { createPapukWorld } from './papuk.js';
+import { addPapukEntrance } from './zima.js';
 import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
@@ -68,7 +70,11 @@ const diljWorld = createDiljWorld(scene);
 diljWorld.root.visible = false;
 addDiljEntrance(vinogorjeWorld);
 addIgriceProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld });
-for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld]) shareMaterials(w.root);
+const papukWorld = createPapukWorld(scene);
+papukWorld.root.visible = false;
+addPapukEntrance(diljWorld);
+addNoveRazine({ papuk: papukWorld }); // ulaz u Ledenu špilju
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
@@ -333,7 +339,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld },
     ui,
     audio,
     net,
@@ -589,4 +595,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

@@ -190,9 +190,50 @@ function reedTex() {
     }
   }, 1);
 }
+// Ledena špilja (Papuk): plavkasti led na zidovima, utabani snijeg na podu
+function iceTex() {
+  return canvasTex(256, (ctx, s) => {
+    const r = rnd(61);
+    const g = ctx.createLinearGradient(0, 0, 0, s);
+    g.addColorStop(0, '#cfeefa');
+    g.addColorStop(1, '#8fc4dc');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    for (let i = 0; i < 26; i++) {
+      ctx.lineWidth = 1 + r() * 2;
+      ctx.beginPath();
+      let x = r() * s;
+      let y = r() * s;
+      ctx.moveTo(x, y);
+      for (let k = 0; k < 4; k++) {
+        x += (r() - 0.5) * 50;
+        y += r() * 40;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.25)' : 'rgba(60,120,150,0.12)';
+      ctx.fillRect(r() * s, r() * s, 2 + r() * 6, 2 + r() * 6);
+    }
+  });
+}
+function snowFloorTex() {
+  return canvasTex(256, (ctx, s) => {
+    const r = rnd(67);
+    ctx.fillStyle = '#e6eef5';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.8)' : 'rgba(150,175,200,0.25)';
+      ctx.fillRect(r() * s, r() * s, 1 + r() * 3, 1 + r() * 3);
+    }
+  }, 1);
+}
 const THEMES = {
   brick: { wall: brickTex, floor: plankFloorTex, wallH: 7, fog: { color: 0x1d1714, near: 18, far: 60 }, bg: '#2a2420', lintel: 0x3e2a20, torch: true, outdoor: false },
   marble: { wall: () => marbleTex(33), floor: () => marbleTex(37), wallH: 7, fog: { color: 0x2a2620, near: 18, far: 62 }, bg: '#4a4438', lintel: 0xb8ab90, torch: true, outdoor: false },
+  ice: { wall: iceTex, floor: snowFloorTex, wallH: 7, fog: { color: 0xa9cfe2, near: 20, far: 75 }, bg: '#9fc4d8', lintel: 0xbfe3f2, torch: true, outdoor: false },
   reeds: { wall: reedTex, floor: grassTex, wallH: 2.6, fog: { color: 0xcfe0e0, near: 50, far: 170 }, bg: '#5d7a3c', lintel: null, torch: false, outdoor: true },
 };
 
@@ -323,7 +364,7 @@ export function createTamnicaWorld(scene, spec) {
   if (waterMats.length) updaters.push((dt, t) => { for (const m of waterMats) m.opacity = 0.82 + Math.sin(t * 1.4) * 0.04; });
 
   // ulazne stube
-  const stairMat = lam(spec.theme === 'reeds' ? 0x8a6b45 : spec.theme === 'marble' ? 0xbcae92 : 0x6a5a4c);
+  const stairMat = lam(spec.theme === 'reeds' ? 0x8a6b45 : spec.theme === 'marble' ? 0xbcae92 : spec.theme === 'ice' ? 0xbfd8e6 : 0x6a5a4c);
   for (let i = 0; i < 6; i++) box(5, 0.35, 0.7, stairMat, 0, 0.17 + i * 0.35, zMax - 0.45 - i * 0.05, { shadow: false }).userData.razmakIgnore = true;
 
   // baklje (bez pravih svjetala: plamen + sjaj)
@@ -429,7 +470,9 @@ export function createTamnicaWorld(scene, spec) {
 export function addTamnicaEntrance(world, spec) {
   const e = spec.entrance;
   const g = new THREE.Group();
-  g.position.set(e.x, 0, e.z);
+  // na brdovitom terenu (Papuk) ulaz stoji na tlu
+  const y0 = world.hilly && world.groundHeight ? world.groundHeight(e.x, e.z) : 0;
+  g.position.set(e.x, y0, e.z);
   g.rotation.y = e.ry || 0;
   g.name = `${spec.id}Ulaz`;
   const cols = [];
@@ -461,7 +504,7 @@ export function addTamnicaEntrance(world, spec) {
   for (const [lx, lz, w, d, h] of cols) {
     const x = e.x + lx * cos + lz * sin;
     const z = e.z - lx * sin + lz * cos;
-    world.colliders.push(boxCollider(x, z, w, d, e.ry || 0, h));
+    world.colliders.push(y0 ? Object.assign(boxCollider(x, z, w, d, e.ry || 0, y0 + h), { base: y0 }) : boxCollider(x, z, w, d, e.ry || 0, h));
   }
   return g;
 }
@@ -543,6 +586,16 @@ export class Tamnica {
             g.add(s);
           }
           gate.slab = slab;
+        } else if (gt.kind === 'ice') {
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(gate.w, 4.4, 0.9), new THREE.MeshLambertMaterial({ color: 0xbfe9f7, emissive: 0x1d4a5a, transparent: true, opacity: 0.82 }));
+          slab.position.y = 2.2;
+          g.add(slab);
+          for (let i = 0; i < 5; i++) {
+            const ic = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.8, 6), new THREE.MeshLambertMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.9 }));
+            ic.rotation.x = Math.PI;
+            ic.position.set(-gate.w / 2 + 0.5 + (i * (gate.w - 1)) / 4, 4.0, 0.5);
+            g.add(ic);
+          }
         } else if (gt.kind === 'stone') {
           const slab = new THREE.Mesh(new THREE.BoxGeometry(gate.w, 4.4, 0.5), new THREE.MeshLambertMaterial({ map: canvasTex(128, (ctx, s) => {
             ctx.fillStyle = '#cdbf9f';
@@ -777,6 +830,21 @@ export class Tamnica {
       body.position.y = c.h / 2;
       body.castShadow = true;
       g.add(body);
+    } else if (look === 'ice' || look === 'snow') {
+      // blok leda (proziran, plav) ili velika gruda snijega
+      const body = new THREE.Mesh(
+        look === 'ice' ? new THREE.BoxGeometry(c.size, c.h, c.size) : new THREE.BoxGeometry(c.size, c.h, c.size, 2, 2, 2),
+        look === 'ice' ? new THREE.MeshLambertMaterial({ color: 0xbfe9f7, emissive: 0x15394a, transparent: true, opacity: 0.88 }) : lam(0xf6f9fc),
+      );
+      body.position.y = c.h / 2;
+      body.castShadow = true;
+      g.add(body);
+      if (look === 'snow') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(c.size * 0.55, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xffffff));
+        cap.scale.y = 0.35;
+        cap.position.y = c.h;
+        g.add(cap);
+      }
     } else if (look === 'bale') {
       const body = new THREE.Mesh(new THREE.BoxGeometry(c.size, c.h, c.size), lam(0xd9b45a));
       body.position.y = c.h / 2;
@@ -1563,7 +1631,7 @@ export class Tamnica {
         if (gt.kind === 'water') {
           gt.slab.position.y = 0.6 - gt.open * 1.35;
           gt.g.children.forEach((ch, i) => { if (i > 0) ch.visible = gt.open < 0.5; });
-        } else if (gt.kind === 'stone') gt.g.position.y = -gt.open * 4.5;
+        } else if (gt.kind === 'stone' || gt.kind === 'ice') gt.g.position.y = -gt.open * 4.5;
         else gt.g.position.y = gt.open * 4.3;
         if (gt.col) gt.col.h = gt.open > 0.6 ? OFF : 30;
       }

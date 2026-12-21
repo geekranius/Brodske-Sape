@@ -786,6 +786,10 @@ export class ZvukSvijeta {
         T(130, 0.05, 'sine', 0.03);
         if (this.odjek) out.connect(this.odjek);
         break;
+      case 'snijeg': // svjež snijeg: mekano škripanje
+        N(0.1, 0.045, 2400, 'bandpass', 0, 1.2);
+        N(0.05, 0.03, 600, 'lowpass', 0.02);
+        break;
       case 'voda':
         N(0.16, 0.07, 1300, 'bandpass', 0, 1.5);
         T(500 + r() * 200, 0.06, 'sine', 0.03, 0.03, 400);

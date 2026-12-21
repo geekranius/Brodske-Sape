@@ -20,6 +20,8 @@ export const ZVUK_REGIJA = {
   loznica: R({ stroj: 0.55, spilja: 0.35 }, { para: 3, kapljica: 2, zvizdaljka: 0.5, metal: 1.5 }),
   marsonija: R({ spilja: 0.5, vjetar: 0.12 }, { kapljica: 4, kamencic: 1.2 }),
   jelas: R({ vjetar: 0.28, cvrcci: 0.2 }, { zaba: 6, caplja: 2, ptica: 8, patka: 2 }),
+  papuk: R({ vjetar: 0.55 }, { vrana: 1.2, zvono: 0.4, ptica: 2, djetlic: 0.6 }),
+  ledena: R({ spilja: 0.75, vjetar: 0.08 }, { kapljica: 5, kamencic: 0.6 }),
 };
 
 // zone mijenjaju ili dodaju na zvuk regije
@@ -76,7 +78,7 @@ export function jeNoc(sat) {
   return sat >= 21 || sat < 5;
 }
 
-const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija']);
+const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija', 'ledena']);
 export const jePodzemlje = (region) => PODZEMLJE.has(region);
 
 // konačni recept za mjesto: regija + zona + doba dana
@@ -130,7 +132,7 @@ export function prostorno(sx, sz, px, pz, yaw, r) {
 
 // ------------------------------------------------------------------ koraci
 // Podloga pod šapama: o njoj ovisi zvuk koraka (trava, kamen, daske, blato...)
-export const PODLOGE = ['trava', 'kamen', 'staza', 'drvo', 'blato', 'lisce', 'kukuruz', 'spilja', 'voda'];
+export const PODLOGE = ['trava', 'kamen', 'staza', 'drvo', 'blato', 'lisce', 'kukuruz', 'spilja', 'voda', 'snijeg'];
 
 const SUME = new Set(['poloj_suma', 'vino_suma', 'dilj_paprat', 'dilj_bukva', 'dilj_lugarnica']);
 const DASKE = new Set(['poloj_dock', 'dilj_most']);
@@ -147,6 +149,7 @@ export function podloga({ region, zoneId = '', cesta = null, blato = false, voda
   if (region === 'labirint' || zoneId === 'ramarin_kukuruz') return 'kukuruz';
   if (zoneId === 'most') return 'kamen';
   if (SUME.has(zoneId) || region === 'dilj') return 'lisce';
+  if (region === 'papuk') return 'snijeg';
   return 'trava';
 }
 
@@ -247,6 +250,8 @@ export const TEME = {
   dilj: { ime: 'Puteljak na Dilju', root: 57, ljestvica: DORSKI, tempo: 72, mjera: 4, akordi: [0, 0, 6, 0, 3, 3, 6, 0], vodi: 'frula', pratnja: 'harfa', bas: 'bordun', gustoca: 0.5 },
   // Jelas: ptice, voda, zvončići
   jelas: { ime: 'Čaplje na Jelasu', root: 52, ljestvica: DUR, tempo: 80, mjera: 4, akordi: [0, 3, 0, 4, 5, 3, 4, 0], vodi: 'zvoncici', pratnja: 'arpeggio', bas: 'dugi', gustoca: 0.5, pentatonika: true },
+  // Papuk: zimska bajka, zvončići saonica
+  papuk: { ime: 'Snijeg na Papuku', root: 62, ljestvica: DUR, tempo: 88, mjera: 3, akordi: [0, 3, 4, 0, 5, 3, 4, 0], vodi: 'zvoncici', pratnja: 'valcer', bas: 'valcer', gustoca: 0.55, pentatonika: true },
   // podzemlje: tajanstveno, ali ne strašno
   podzemlje: { ime: 'Ispod Tvrđave', root: 50, ljestvica: DORSKI, tempo: 64, mjera: 4, akordi: [0, 0, 6, 6, 3, 3, 4, 0], vodi: 'zvoncici', pratnja: 'pad', bas: 'bordun', gustoca: 0.35 },
   // labirint: zaigrano, na prstima
@@ -258,7 +263,7 @@ export const TEME = {
 };
 
 export const TEMA_REGIJE = {
-  brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas',
+  brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje',
   katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint',
 };
 

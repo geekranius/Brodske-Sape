@@ -269,7 +269,7 @@ test('novi questovi: likovi, nagrade, zastavice i upute postoje', () => {
   }
   for (const s of TAMNICE_SPECS) {
     assert.ok(ITEMS[s.rewards.first.item], `${s.id}: nema predmeta ${s.rewards.first.item}`);
-    for (const a of [s.ach.done, s.ach.coop, s.ach.allId]) assert.ok(ACHIEVEMENTS.some((x) => x.id === a), `nema postignuća ${a}`);
+    for (const a of [s.ach.done, s.ach.coop, s.ach.allId].filter(Boolean)) assert.ok(ACHIEVEMENTS.some((x) => x.id === a), `nema postignuća ${a}`);
     const q = ALL_QUESTS.find((x) => x.id === s.quest);
     const flagSteps = q.steps.filter((x) => x.type === 'flag').map((x) => x.flag);
     const gateFlags = s.gates.map((g) => g.flag).filter(Boolean);
