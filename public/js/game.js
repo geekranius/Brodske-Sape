@@ -682,7 +682,7 @@ export class Game {
       }
 
       // način gradnje u Divljini preuzima svoje tipke (E postavi, X sruši, R okreni…)
-      if (!this.ui.modalOpen && this.gradnja?.build && this.gradnja.onKey(e.code)) {
+      if (!this.ui.modalOpen && this.gradnja?.uDivljini && this.gradnja.onKey(e.code)) {
         e.preventDefault();
         return;
       }
@@ -814,6 +814,12 @@ export class Game {
     };
     this.onMouseDown = (e) => {
       if (e.target !== this.canvas) return;
+      // Divljina kao Minecraft: dok gradiš s uhvaćenim mišem, lijevi klik postavi, desni sruši
+      if (document.pointerLockElement === this.canvas && this.gradnja?.build && !this.ui.modalOpen) {
+        if (e.button === 0) this.gradnja.postavi();
+        else if (e.button === 2) this.gradnja.srusi();
+        return;
+      }
       this.mouseDown = true;
       this.lastMouse = { x: e.clientX, y: e.clientY };
       if (document.pointerLockElement !== this.canvas) {
@@ -879,6 +885,8 @@ export class Game {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
     window.addEventListener('mousedown', this.onMouseDown);
+    this.onContextMenu = (e) => e.target === this.canvas && this.gradnja?.uDivljini && e.preventDefault();
+    window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('wheel', this.onWheel, { passive: true });
     window.addEventListener('beforeunload', this.onBeforeUnload);
@@ -910,6 +918,7 @@ export class Game {
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mousedown', this.onMouseDown);
+    window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('mouseup', this.onMouseUp);
     window.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('beforeunload', this.onBeforeUnload);

@@ -1601,7 +1601,7 @@ const KEY_NAMES = {
   B: ['B', 'gumb 📣 laj'],
   Shift: ['Shift', 'gumb 🏃 trk'],
   Skok: ['razmaknica', 'gumb ⤒ skok'],
-  G: ['G', 'gumb 🛠️ izrada'],
+  G: ['G', '🎒 na traci'],
   Sulj: ['Caps Lock', 'gumb 🐢 šuljaj'],
 };
 export function keyText(text) {

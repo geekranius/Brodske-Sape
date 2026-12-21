@@ -62,7 +62,33 @@ export function popraviStanje(s) {
   out.spremista = {};
   for (const [k, v] of Object.entries(s.spremista || {})) out.spremista[k] = cistiResurse(v);
   out.kanta = !!s.kanta;
+  out.traka = popraviTraku(s.traka);
   return out;
+}
+
+// traka s dijelovima (kao u Minecraftu): 7 mjesta, svako { d: dio, m?: materijal }
+export const TRAKA_MJESTA = 7;
+export const TRAKA_POCETNA = ['zid', 'pod', 'vrata', 'prozor', 'krov', 'baklja', 'sanduk'];
+export function popraviTraku(t) {
+  const out = [];
+  if (Array.isArray(t)) {
+    for (const x of t) {
+      if (out.length >= TRAKA_MJESTA) break;
+      if (!x || !DIJELOVI[x.d] || out.some((y) => y.d === x.d)) continue;
+      out.push(x.m && MATERIJALI[x.m] && DIJELOVI[x.d].mat ? { d: x.d, m: x.m } : { d: x.d });
+    }
+  }
+  for (const d of TRAKA_POCETNA) if (out.length < TRAKA_MJESTA && !out.some((y) => y.d === d)) out.push({ d });
+  return out;
+}
+/** Koliko komada dijela se može napraviti od onoga što je u torbi (null = ne troši ništa). */
+export function kolikoDijelova(st, id, mat) {
+  const D = DIJELOVI[id];
+  if (!D) return 0;
+  const c = D.teren || D.voda ? D.cijena || {} : cijenaZa(st, id, mat) || {};
+  const e = Object.entries(c);
+  if (!e.length) return null;
+  return Math.min(...e.map(([k, v]) => Math.floor((st.res[k] || 0) / v)));
 }
 
 function cistiResurse(r) {

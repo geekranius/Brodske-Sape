@@ -7,34 +7,64 @@
 #dvSat b{color:var(--amber2)}
 #dvSat.hidden{display:none}
 
-/* traka gradnje (dolje u sredini) */
-#gradnjaBar{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 10px); transform:translateX(-50%); z-index:8;
-  width:min(860px, calc(100vw - 20px)); background:rgba(24,20,16,.88); border:1px solid var(--line); border-radius:16px;
-  padding:8px; display:flex; flex-direction:column; gap:6px; box-shadow:var(--shadow); color:var(--cream); font-size:13px}
-#gradnjaBar.hidden{display:none}
-#gradnjaBar button{font:inherit; color:var(--cream); background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:10px; cursor:pointer; padding:4px 8px}
-#gradnjaBar button:hover{background:rgba(255,255,255,.12)}
-#gradnjaBar button.sel{background:rgba(242,165,65,.28); border-color:var(--amber)}
-#gradnjaBar button.lock{opacity:.45}
-.gRow{display:flex; gap:5px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin}
-.gGrupe button{display:flex; gap:4px; align-items:center; white-space:nowrap}
-.gDijelovi button{position:relative; min-width:64px; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 6px}
-.gDijelovi button b{font-size:20px; color:inherit}
-.gDijelovi button span{font-size:11px; white-space:nowrap}
-.gDijelovi button i{position:absolute; top:1px; left:4px; font-style:normal; font-size:10px; opacity:.55}
-.gInfo{flex-wrap:wrap; align-items:center; gap:8px}
+/* dno ekrana u Divljini: gumb za parcelu, red s odabranim dijelom, gumbi gradnje i traka (kao u Minecraftu) */
+#dvDno{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 8px); transform:translateX(-50%); z-index:30;
+  display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none; color:var(--cream); font-size:13px;
+  width:min(720px, calc(100vw - 16px))}
+#dvDno.hidden,#dvDno .hidden{display:none !important}
+#dvDno > *{pointer-events:auto}
+#dvDno button{font:inherit; color:var(--cream); cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+#dvTraka{display:flex; gap:4px; background:rgba(24,20,16,.82); border:1px solid var(--line); border-radius:14px; padding:4px; box-shadow:var(--shadow); max-width:100%}
+#dvTraka button{position:relative; width:var(--dvs,58px); height:var(--dvs,58px); flex:0 0 auto; border-radius:10px; border:2px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0; font-size:24px; line-height:1}
+#dvTraka button small{font-size:9.5px; font-weight:700; margin-top:3px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px}
+#dvTraka button.sel{border-color:#ffd24a; background:rgba(255,210,74,.26); box-shadow:0 0 0 2px rgba(255,210,74,.45), 0 0 14px rgba(255,210,74,.5)}
+#dvTraka button.lock{opacity:.45}
+#dvTraka button i{position:absolute; top:2px; left:4px; font-style:normal; font-size:10px; opacity:.6}
+#dvTraka button b{position:absolute; top:1px; right:3px; font-size:10px; background:rgba(0,0,0,.55); border-radius:6px; padding:0 3px; color:#cfe9b8}
+#dvTraka button b.nula{color:#ff9d84}
+#dvTraka button b.lock{color:var(--cream)}
+#dvTraka .dvMatCrta{position:absolute; left:8px; right:8px; bottom:1px; height:2px; border-radius:2px}
+#dvTraka .dvTMeni{background:rgba(242,165,65,.28); border-color:var(--amber)}
+#dvTraka button:active{transform:scale(.94)}
+
+#dvAkcije{display:flex; gap:6px}
+#dvAkcije button{width:58px; height:52px; border-radius:12px; border:2px solid var(--line); background:rgba(24,20,16,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:20px; line-height:1; padding:0; box-shadow:var(--shadow)}
+#dvAkcije button small{font-size:9.5px; font-weight:700; margin-top:3px}
+#dvAkcije .gGo{width:84px; background:rgba(70,150,70,.9); border-color:#9be38f; font-size:24px}
+#dvAkcije button:active{transform:scale(.94)}
+
+#gradnjaBar{background:rgba(24,20,16,.86); border:1px solid var(--line); border-radius:12px; padding:5px 10px; display:flex; flex-direction:column; gap:3px; box-shadow:var(--shadow); max-width:100%}
+#gradnjaBar button{background:rgba(255,255,255,.08); border:1px solid var(--line); border-radius:8px; padding:2px 8px}
 .gSel{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
-.gKat{opacity:.8}
-.gCijena{display:flex; gap:4px; flex-wrap:wrap}
-.gRazlog{flex-basis:100%; font-size:12px}
-.gRazlog.no{color:#ff9d84}
-.gRazlog.ok{opacity:.75}
-.gGumbi button{display:flex; gap:4px; align-items:center; white-space:nowrap}
-.gGumbi .gGo{background:rgba(122,199,125,.3); border-color:var(--good)}
+.gKat{opacity:.85}
+.gCijena{display:inline-flex; gap:4px; flex-wrap:wrap}
+.gRazlog{font-size:12.5px; font-weight:600}
+.gRazlog.no{color:#ffb29e}
+.gRazlog.ok{color:#bfeab3}
 .gChip{display:inline-flex; gap:3px; align-items:center; border-radius:999px; padding:2px 8px; font-size:12px; background:rgba(255,255,255,.07); border:1px solid var(--line); white-space:nowrap}
 .gChip.ok{border-color:rgba(122,199,125,.6)}
 .gChip.no{border-color:rgba(255,120,90,.6); color:#ffc2b2}
 .gChip small{opacity:.65}
+
+#dvUzmi{border:3px solid #ffe28a; background:linear-gradient(#5cb84a, #3a8a2e); border-radius:16px; padding:10px 22px; font-size:19px; font-weight:800;
+  display:flex; flex-direction:column; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.45); animation:dvPuls 1.4s ease-in-out infinite}
+#dvUzmi small{font-size:11px; font-weight:600; opacity:.9}
+@keyframes dvPuls{50%{transform:scale(1.05)}}
+
+/* na mobitelu: traka iznad palice i gumbi u uspravnom položaju, a u položenom između njih */
+body.touchMode #dvDno{--dvs:min(46px, calc((100vw - 64px) / 9)); width:auto; max-width:calc(100vw - 8px)}
+body.touchMode #dvTraka button{font-size:20px}
+body.touchMode #dvTraka button small{font-size:8.5px}
+@media (orientation:portrait){ body.touchMode #dvDno{bottom:calc(env(safe-area-inset-bottom) + 236px)} }
+@media (orientation:landscape) and (max-height:500px){
+  body.touchMode #dvDno{--dvs:44px; gap:4px}
+  body.touchMode #dvAkcije button{height:44px; width:50px}
+  body.touchMode #dvAkcije .gGo{width:72px}
+  body.touchMode #gradnjaBar{padding:3px 8px; font-size:12px}
+  body.touchMode #dvTraka button small{display:none}
+  body.touchMode #dvUzmi{padding:6px 16px; font-size:16px}
+}
 body.gradim #touchUI .tMenu,body.gradim #helpHint,body.gradim #chatWrap{display:none}
 
 /* prozor Divljine */
@@ -72,27 +102,15 @@ body.gradim #touchUI .tMenu,body.gradim #helpHint,body.gradim #chatWrap{display:
 .dvPomoc p{margin:6px 0; line-height:1.45}
 
 @media (max-width:640px){
-  #gradnjaBar{font-size:12px; padding:6px}
-  .gGumbi button span{display:none}
-  .gDijelovi button{min-width:54px}
   .dvSprRow{grid-template-columns:1fr auto auto; }
   .dvSprRow span:nth-child(2),.dvSprRow span:nth-child(5){display:none}
 }
 
-/* na dodirnom ekranu traka ide gore, da palica i gumbi ostanu slobodni */
-@media (pointer:coarse){
-  #gradnjaBar{bottom:auto; top:calc(env(safe-area-inset-top) + 54px); width:min(640px, calc(100vw - 16px))}
-  #dvSat{top:calc(env(safe-area-inset-top) + 50px)}
-  body.gradim #dvSat{display:none}
-}
-
-/* veliki gumb za izradu i gradnju, samo u Divljini */
-#dvGumb{display:none; position:fixed; z-index:7; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 290px);
-  width:74px; height:74px; border-radius:50%; border:2px solid var(--amber); background:rgba(40,30,18,.88); color:var(--cream);
-  font-size:28px; line-height:1; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.4); padding:0; flex-direction:column; align-items:center; justify-content:center; gap:2px}
-#dvGumb small{font-size:9px; font-weight:700; line-height:1.05; max-width:64px}
-#dvGumb:active{transform:scale(.94)}
-body.uDivljini #dvGumb{display:flex}
-body.uDivljini.gradim #dvGumb{display:none}
-body.touchMode #dvGumb{right:calc(env(safe-area-inset-right) + 10px); bottom:calc(env(safe-area-inset-bottom) + 150px); width:66px; height:66px; font-size:24px}
-@media (orientation:portrait){ body.touchMode #dvGumb{bottom:calc(env(safe-area-inset-bottom) + 172px)} }
+/* u Divljini traka zauzme dno: pomoć se skrije, a natpis radnje i chat se maknu gore */
+body.uDivljini #helpHint{display:none !important}
+body.uDivljini #interactPrompt{bottom:max(24%, calc(env(safe-area-inset-bottom) + 150px))}
+body.uDivljini.gradim #interactPrompt{bottom:max(24%, calc(env(safe-area-inset-bottom) + 260px))}
+body.uDivljini:not(.touchMode) #chatWrap{bottom:96px}
+@media (orientation:portrait){ body.touchMode.uDivljini #interactPrompt{bottom:calc(env(safe-area-inset-bottom) + 330px)} }
+body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 84px) !important}
+@media (orientation:portrait){ body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 312px) !important} }
