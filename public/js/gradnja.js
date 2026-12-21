@@ -452,14 +452,25 @@ export class Gradnja {
         this.postavi();
         return;
       }
-      b.pin = tocka;
+      b.pin = { ...tocka, px: this.g.pos.x, pz: this.g.pos.z };
       b.rot = 0;
       this.g.audio.click?.();
+    };
+    // prekinut dodir (npr. povučena traka obavijesti na mobitelu) ne smije zaključati cilj
+    this.onTapOdustani = () => {
+      this.tap = null;
+      if (this.build) this.build.pin = null;
+    };
+    this.onTapCancel = () => {
+      this.tap = null;
     };
     if (cv) {
       cv.addEventListener('pointerdown', this.onTapDown);
       cv.addEventListener('pointerup', this.onTapUp);
+      cv.addEventListener('pointercancel', this.onTapCancel);
     }
+    document.addEventListener('visibilitychange', this.onTapOdustani);
+    window.addEventListener('blur', this.onTapOdustani);
     this.modal = document.getElementById('gradnjaModal');
     this.body = document.getElementById('gradnjaBody');
     this.modal?.addEventListener('click', (e) => {
@@ -487,6 +498,9 @@ export class Gradnja {
     this.kriz.remove();
     this.g.canvas?.removeEventListener('pointerdown', this.onTapDown);
     this.g.canvas?.removeEventListener('pointerup', this.onTapUp);
+    this.g.canvas?.removeEventListener('pointercancel', this.onTapCancel);
+    document.removeEventListener('visibilitychange', this.onTapOdustani);
+    window.removeEventListener('blur', this.onTapOdustani);
     this.g.ui.closeModal?.('gradnjaModal');
     document.body.classList.remove('uDivljini', 'gradim');
   }
@@ -1201,7 +1215,8 @@ export class Gradnja {
       b.pin = null;
       return this.zraka(0, 0);
     }
-    if (b.pin && Math.hypot(b.pin.x - g.pos.x, b.pin.z - g.pos.z) > 16) b.pin = null;
+    // kad pas krene hodati (više od 2,5 m od mjesta gdje je bio pri dodiru), obris opet prati psa
+    if (b.pin && (Math.hypot(b.pin.x - g.pos.x, b.pin.z - g.pos.z) > 16 || Math.hypot(b.pin.px - g.pos.x, b.pin.pz - g.pos.z) > 2.5)) b.pin = null;
     return b.pin;
   }
   // cilj: odabrana točka ili polje ispred psa na njegovoj parceli
@@ -1220,9 +1235,9 @@ export class Gradnja {
     }
     if (plotId == null) return { razlog: D.dom ? 'Stani na slobodnu parcelu (zeleni rub).' : 'Prvo uzmi parcelu: stani na slobodnu (zeleni rub, natpis SLOBODNA PARCELA) i dodirni 🏡 Uzmi parcelu.' };
     const p = PARCELE[plotId];
-    const cx = Math.floor((tx - p.x0) / CELL);
-    const cz = Math.floor((tz - p.z0) / CELL);
-    const c = poljeOd(cx, cz);
+    let cx = Math.floor((tx - p.x0) / CELL);
+    let cz = Math.floor((tz - p.z0) / CELL);
+    let c = poljeOd(cx, cz);
     if (c < 0) {
       if (this.st.plot == null) return { razlog: 'Stani na slobodnu parcelu i gledaj prema njoj.', plotId };
       const dalj = Math.round(Math.hypot(p.x - g.pos.x, p.z - g.pos.z));
@@ -1245,6 +1260,28 @@ export class Gradnja {
       const lx = (tx - p.x0) / CELL - cx - 0.5;
       const lz = (tz - p.z0) / CELL - cz - 0.5;
       r0 = Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 1 : 3) : lz > 0 ? 2 : 0;
+      // pametno hvatanje: rub dijele dva polja; zid sjedne na onu stranu na kojoj se nastavlja postojeći zid
+      if (!b.rot && mjesta(b.dio, r0)[0]?.startsWith('e')) {
+        const [dx, dz] = SMJER[r0];
+        const c2 = poljeOd(cx + dx, cz + dz);
+        if (c2 >= 0) {
+          const r2 = (r0 + 2) % 4;
+          const red = (x, z, r) => {
+            const [px, pz] = SMJER[(r + 1) % 4];
+            const susjedi = new Set([poljeOd(x + px, z + pz), poljeOd(x - px, z - pz)].filter((k) => k >= 0));
+            let n = 0;
+            for (const d of this.st.dijelovi) if (d.r === r && susjedi.has(d.c) && mjesta(d.id, d.r)[0]?.startsWith('e')) n++;
+            return n;
+          };
+          const zauzetDrugi = this.st.dijelovi.some((d) => d.c === c && d.r === r0 && mjesta(d.id, d.r)[0]?.startsWith('e'));
+          if (red(cx + dx, cz + dz, r2) > red(cx, cz, r0) || (zauzetDrugi && !this.st.dijelovi.some((d) => d.c === c2 && d.r === r2 && mjesta(d.id, d.r)[0]?.startsWith('e')))) {
+            cx += dx;
+            cz += dz;
+            c = c2;
+            r0 = r2;
+          }
+        }
+      }
     }
     const r = (r0 + b.rot) % 4;
     if (D.teren || D.voda) return { plotId, c, r, l: 0, teren: true };
@@ -1309,7 +1346,7 @@ export class Gradnja {
     this.bar.innerHTML = `
       <div class="gSel"><b>${D.icon} ${ESC(D.name)}</b>${D.mat ? ` <button type="button" data-g="mat" class="gMat" title="M ili ponovni dodir na dio">${ESC(MATERIJALI[b.mat].name)} ⟳</button>` : ''}${visina ? ` <span class="gKat">${visina}${b.kat != null ? ' <button type="button" data-g="auto">auto</button>' : ''}</span>` : ''}
         <span class="gCijena">${Object.entries(cijena).map(([k, v]) => chip(k, v)).join('')}${D.voda ? `<span class="gChip ${this.st.kanta ? 'ok' : 'no'}">💧 ${this.st.kanta ? 'puna' : 'prazna'}</span>` : ''}</span></div>
-      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? (b.pin ? '✅ Može! Dodirni obris još jednom ili ✅ za postavi.' : '👆 Dodirni tlo točno gdje želiš graditi.') : '✅ Može! Klik postavi, desni klik sruši.')}</div>`;
+      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? (b.pin ? '✅ Može! 📍 Mjesto stoji dok ne pomakneš psa. Dodirni obris još jednom ili ✅.' : '👆 Dodirni tlo točno gdje želiš graditi.') : '✅ Može! Klik postavi, desni klik sruši.')}</div>`;
   }
   updateGradnja() {
     const b = this.build;
