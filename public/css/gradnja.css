@@ -85,3 +85,14 @@ body.gradim #touchUI .tMenu,body.gradim #helpHint,body.gradim #chatWrap{display:
   #dvSat{top:calc(env(safe-area-inset-top) + 50px)}
   body.gradim #dvSat{display:none}
 }
+
+/* veliki gumb za izradu i gradnju, samo u Divljini */
+#dvGumb{display:none; position:fixed; z-index:7; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 290px);
+  width:74px; height:74px; border-radius:50%; border:2px solid var(--amber); background:rgba(40,30,18,.88); color:var(--cream);
+  font-size:28px; line-height:1; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.4); padding:0; flex-direction:column; align-items:center; justify-content:center; gap:2px}
+#dvGumb small{font-size:9px; font-weight:700; line-height:1.05; max-width:64px}
+#dvGumb:active{transform:scale(.94)}
+body.uDivljini #dvGumb{display:flex}
+body.uDivljini.gradim #dvGumb{display:none}
+body.touchMode #dvGumb{right:calc(env(safe-area-inset-right) + 10px); bottom:calc(env(safe-area-inset-bottom) + 150px); width:66px; height:66px; font-size:24px}
+@media (orientation:portrait){ body.touchMode #dvGumb{bottom:calc(env(safe-area-inset-bottom) + 172px)} }

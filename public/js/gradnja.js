@@ -18,6 +18,7 @@ import {
   PARCELE, PARCELA, MREZA, N, CELL, MJESTA, osnovnaMreza, visinaParcele, parcelaAt, sitnice, SITNICE_SLOT, doba, tama, DAN,
 } from './divljina-teren.js';
 import { dioModel, obrisModel, okvirPolja, mat } from './gradnja-modeli.js';
+import { keyText } from './ui.js';
 
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -130,7 +131,7 @@ export class Gradnja {
         this.st.gotovo.uvod = true;
         setTimeout(() => {
           if (g.disposed) return;
-          g.ui.toast({ icon: '🌲', title: 'Divljina', text: 'Sve što ti treba skupiš sam. Grančice i travke leže po tlu, a Vodič Tin na Vatrištu ima prvi zadatak. G otvara izradu i gradnju.', kind: 'quest', ms: 10000 });
+          g.ui.toast({ icon: '🌲', title: 'Divljina', text: 'Sve što ti treba skupiš sam. Grančice i travke leže po tlu, a Vodič Tin na Vatrištu ima prvi zadatak. [G] otvara izradu i gradnju.', kind: 'quest', ms: 10000 });
         }, 1600);
       }
     }
@@ -176,9 +177,12 @@ export class Gradnja {
   }
 
   savjet() {
+    return keyText(this.savjetTekst());
+  }
+  savjetTekst() {
     const st = this.st;
-    if (!st.imaSapice.pruce && !st.imaSapice.koza) return 'Skupi 6 grančica i 4 travke s tla pa u izradi (G) napravi šapice od pruća.';
-    if (st.plot == null) return 'Nađi slobodnu parcelu (žuti kočići i ploča „slobodna”) i postavi Kamen doma (G → Gradnja → Korisno).';
+    if (!st.imaSapice.pruce && !st.imaSapice.koza) return 'Skupi 6 grančica i 4 travke s tla pa u izradi ([G]) napravi šapice od pruća.';
+    if (st.plot == null) return 'Nađi slobodnu parcelu (žuti kočići i ploča „slobodna”) i postavi Kamen doma ([G] → Gradnja → Korisno).';
     if (!this.imaDio('panj')) return 'Sagradi radni panj na svojoj parceli. Na njemu radiš daske i slamnate blokove.';
     if (!this.imaDio('baklja') && !this.imaDio('lanterna')) return 'Prije mraka postavi baklje. Sjenice ne ulaze u svjetlo.';
     if (!this.imaDio('gredica')) return 'Gredica daje hranu. Uz vodu raste dvostruko brže: iskopaj rupu lopatom i ulij vodu iz kante.';
@@ -392,6 +396,19 @@ export class Gradnja {
       e.preventDefault();
       this.barAkcija(b.dataset.g, b.dataset.v);
     });
+    // veliki gumb za izradu i gradnju (vidi se samo u Divljini, i na mobitelu)
+    this.gumb = document.createElement('button');
+    this.gumb.id = 'dvGumb';
+    this.gumb.type = 'button';
+    this.gumb.innerHTML = '🛠️<small>izrada i gradnja</small>';
+    this.gumb.title = 'Izrada i gradnja (G)';
+    this.gumb.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.tipkaG();
+    });
+    for (const ev of ['touchstart', 'pointerdown']) this.gumb.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+    document.body.appendChild(this.gumb);
     this.modal = document.getElementById('gradnjaModal');
     this.body = document.getElementById('gradnjaBody');
     this.modal?.addEventListener('click', (e) => {
@@ -416,6 +433,7 @@ export class Gradnja {
     for (const [i] of this.srusen) this.w?.izvorVidljiv(i, true);
     this.satEl.remove();
     this.bar.remove();
+    this.gumb.remove();
     this.g.ui.closeModal?.('gradnjaModal');
     document.body.classList.remove('uDivljini', 'gradim');
   }
@@ -489,7 +507,7 @@ export class Gradnja {
     if (!sap) {
       const treba = SAPICE[SAPICE_ZA[iz.razina]];
       g.audio.error?.();
-      g.ui.toast({ icon: '🐾', title: `Za ${iz.name} trebaš jače šapice`, text: `${treba.icon} ${treba.name} (razina psa ${treba.level}). Izradi ih u izradi (G → Izrada → Šapice).` });
+      g.ui.toast({ icon: '🐾', title: `Za ${iz.name} trebaš jače šapice`, text: `${treba.icon} ${treba.name} (razina psa ${treba.level}). Izradi ih u izradi ([G] → Izrada → Šapice).` });
       return;
     }
     if (ukupno(this.st.res) >= kapacitetTorbe(this.st)) {
@@ -589,7 +607,7 @@ export class Gradnja {
     g.addXp(1);
     g.audio.pickup?.();
     g.ui.toast({ icon: pada ? '🌳' : '🐾', title: `${iz.name[0].toUpperCase()}${iz.name.slice(1)}: ${tudje ? 'srušili ste zajedno' : 'gotovo'}`, text: `${popisRes(stalo) || 'ništa'}${palo ? ` · torba je puna (${palo} je ostalo na tlu)` : ''}` });
-    if (raspale) g.ui.toast({ icon: '🧺', title: 'Šapice su se istrošile', text: `Sada nosiš: ${SAPICE[this.st.sapice].name}. Nove izradi u izradi (G).` });
+    if (raspale) g.ui.toast({ icon: '🧺', title: 'Šapice su se istrošile', text: `Sada nosiš: ${SAPICE[this.st.sapice].name}. Nove izradi u izradi ([G]).` });
     if (s.tip === 'breza') this.st.gotovo.breza = true;
     if (pada) g.unlock('dv_drvosjeca');
     this.provjeri();
@@ -691,7 +709,7 @@ export class Gradnja {
   napuniKantu() {
     this.st.kanta = true;
     this.g.audio.splash?.();
-    this.g.ui.toast({ icon: '💧', title: 'Kanta je puna', text: 'U gradnji (G) odaberi Teren → Kanta vode i izlij je u iskopanu rupu na svojoj parceli.' });
+    this.g.ui.toast({ icon: '💧', title: 'Kanta je puna', text: 'U gradnji ([G]) odaberi Teren → Kanta vode i izlij je u iskopanu rupu na svojoj parceli.' });
     this.spremi();
   }
   dodajXp(n) {
@@ -700,7 +718,7 @@ export class Gradnja {
     const poslije = razinaGraditelja(this.st);
     if (poslije > prije) {
       this.g.audio.levelUp?.();
-      this.g.ui.toast({ icon: '🔨', title: `Graditelj razine ${poslije}!`, text: '{Dobio|Dobila} si bod za stablo Divljine (G → Vještine).', kind: 'quest' });
+      this.g.ui.toast({ icon: '🔨', title: `Graditelj razine ${poslije}!`, text: '{Dobio|Dobila} si bod za stablo Divljine ([G] → Vještine).', kind: 'quest' });
     }
   }
 
@@ -1794,7 +1812,7 @@ export class Gradnja {
 
   trackerItem() {
     if (!this.uDivljini) return null;
-    if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || 'E postavi · X sruši · R okreni · Q/Z kat · G gotovo', progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
+    if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || (document.body.classList.contains('touchMode') ? 'Gumbi na traci: ✅ postavi, 🧹 sruši, 🔄 okreni, ▲▼ visina' : 'E postavi · X sruši · R okreni · Q/Z kat · G gotovo'), progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
     if (this.grebe) return { title: `🐾 Grebeš: ${IZVORI[this.grebe.s.tip].name}`, step: `${this.grebe.ukupno - this.grebe.ostalo}/${this.grebe.ukupno} · pomakni se za prekid`, progress: 1 - this.grebe.ostalo / this.grebe.ukupno };
     if (this.noc.aktivna) return { title: '🌙 Noć u Divljini', step: `Sjene: ${this.sjene.size} · otjerano ${this.noc.otjerano} · ukradeno ${this.noc.ukradeno}. Laj (B) na sjene!`, progress: doba().t };
     return { title: `🌲 Divljina · torba ${ukupno(this.st.res)}/${kapacitetTorbe(this.st)}`, step: this.savjet(), progress: Math.min(1, ukupno(this.st.res) / kapacitetTorbe(this.st)) };
@@ -1975,7 +1993,7 @@ export class Gradnja {
       <p><b>Skupljanje:</b> grančice, travke i kamenčići leže po tlu. Samo prođi preko njih. Njuh (F) ih obasja.</p>
       <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe dok se izvor ne sruši. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12).</p>
       <p><b>Izrada:</b> ova kartica Izrada. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu u blizini (ima ih na Vatrištu, a možeš ih sagraditi na svojoj parceli).</p>
-      <p><b>Gradnja:</b> <b>G</b> otvara ovaj izbornik, odaberi dio i gradi ispred psa. U gradnji: <b>E</b> postavi, <b>X</b> sruši (vraća sav materijal), <b>R</b> okreni, <b>Q</b>/<b>Z</b> kat gore/dolje, <b>M</b> materijal, <b>1–9</b> dio, <b>K</b>/<b>C</b> skupina, <b>G</b> gotovo. Na mobitelu su to gumbi na traci.</p>
+      <p><b>Gradnja:</b> <b>G</b> (na mobitelu veliki gumb 🛠️ izrada i gradnja) otvara ovaj izbornik, odaberi dio i gradi ispred psa. U gradnji: <b>E</b> postavi, <b>X</b> sruši (vraća sav materijal), <b>R</b> okreni, <b>Q</b>/<b>Z</b> kat gore/dolje, <b>M</b> materijal, <b>1–9</b> dio, <b>K</b>/<b>C</b> skupina, <b>G</b> gotovo. Na mobitelu su to gumbi na traci.</p>
       <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>
       <p><b>Teren i voda:</b> lopatom spuštaš ili podižeš tlo za pola metra. U jezeru napuni kantu (E) i izlij je u rupu iskopanu dvaput.</p>
       <p><b>Noć:</b> svakih 16 minuta padne 4 minute mraka. Sjene kradu iz sanduka. Laj (<b>B</b>), postavi baklje, zvono i strašila, a vrijedne stvari spremi u željeznu škrinju ili jazbinu.</p>
@@ -2062,7 +2080,7 @@ export class Gradnja {
         this.progress.bones -= n.cijena;
         st.nacrti[v] = true;
         g.audio.success?.();
-        g.ui.toast({ icon: '📜', title: n.name, text: 'Novi recept je u izradi (G → Izrada).', kind: 'quest' });
+        g.ui.toast({ icon: '📜', title: n.name, text: 'Novi recept je u izradi ([G] → Izrada).', kind: 'quest' });
         g.updateHud?.(true);
         this.spremi();
         break;
