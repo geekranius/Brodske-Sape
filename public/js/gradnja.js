@@ -11,7 +11,7 @@ import {
 import {
   popraviStanje, ukupno, kapacitetTorbe, ima, fali, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
   mozeUcitiVjestinu, xpDoSljedece, mozeGrebati, udaraca, UDARAC_S, dobitIzvora, trosiSapice, sapiceZa, provjeriRecept,
-  izradi, mjesta, cxz, poljeOd, prviSlobodniKat, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
+  izradi, mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA,
 } from './gradnja-logika.js';
 import {
@@ -957,12 +957,14 @@ export class Gradnja {
         break;
       case 'KeyQ':
       case 'PageUp':
-        b.kat = Math.min(MAX_KAT - 1, (b.kat ?? b.cilj?.l ?? 0) + 1);
+        if (DIJELOVI[b.dio].mini) b.kat = Math.min(MAX_KAT * 4 - 1, (b.kat ?? this.miniVisina()) + 1);
+        else b.kat = Math.min(MAX_KAT - 1, (b.kat ?? b.cilj?.l ?? 0) + 1);
         break;
       case 'KeyZ':
       case 'KeyI':
       case 'PageDown':
-        b.kat = b.kat == null ? Math.max(0, (b.cilj?.l ?? 0) - 1) : b.kat <= 0 ? null : b.kat - 1;
+        if (DIJELOVI[b.dio].mini) b.kat = b.kat == null ? Math.max(0, this.miniVisina() - 1) : b.kat <= 0 ? null : b.kat - 1;
+        else b.kat = b.kat == null ? Math.max(0, (b.cilj?.l ?? 0) - 1) : b.kat <= 0 ? null : b.kat - 1;
         break;
       case 'KeyC':
         b.dio = this.dijeloviGrupe(GRUPE[(gi + 1) % GRUPE.length].id)[0];
@@ -997,6 +999,20 @@ export class Gradnja {
     this.osvjeziBar(true);
     return true;
   }
+  // četvrtina polja c ispred psa (za rušenje sitnih kocki)
+  miniCetvrtina(plotId, c) {
+    const g = this.g;
+    const p = PARCELE[plotId];
+    const [cx, cz] = cxz(c);
+    const tx = g.pos.x + Math.sin(g.ry) * 1.5;
+    const tz = g.pos.z + Math.cos(g.ry) * 1.5;
+    return (tx - p.x0 - cx * CELL >= CELL / 2 ? 1 : 0) + (tz - p.z0 - cz * CELL >= CELL / 2 ? 2 : 0);
+  }
+  // visina sitnog dijela u pola metra od dna parcele (za ručno ▲▼)
+  miniVisina() {
+    const t = this.build?.cilj;
+    return t && t.l != null ? t.l * 4 + ((t.s || 0) >> 2) : 0;
+  }
   barAkcija(a, v) {
     const map = { postavi: 'KeyE', srusi: 'KeyX', okreni: 'KeyR', gore: 'KeyQ', dolje: 'KeyZ', van: 'KeyG', mat: 'KeyM' };
     if (map[a]) return this.onKey(map[a]);
@@ -1020,8 +1036,9 @@ export class Gradnja {
     const g = this.g;
     const b = this.build;
     const D = DIJELOVI[b.dio];
-    const tx = g.pos.x + Math.sin(g.ry) * 2.2;
-    const tz = g.pos.z + Math.cos(g.ry) * 2.2;
+    const ahead = D.mini ? 1.5 : 2.2; // sitne kocke se slažu bliže psu
+    const tx = g.pos.x + Math.sin(g.ry) * ahead;
+    const tz = g.pos.z + Math.cos(g.ry) * ahead;
     let plotId = this.mojPlot;
     if (D.dom && this.st.plot == null) {
       const p = parcelaAt(tx, tz);
@@ -1047,6 +1064,18 @@ export class Gradnja {
     });
     const r = (r0 + b.rot) % 4;
     if (D.teren || D.voda) return { plotId, c, r, l: 0, teren: true };
+    if (D.mini) {
+      // četvrtina polja u kojoj je točka ispred psa
+      const q = (tx - p.x0 - cx * CELL >= CELL / 2 ? 1 : 0) + (tz - p.z0 - cz * CELL >= CELL / 2 ? 2 : 0);
+      const dijelovi = this.st.plot == null ? [] : this.st.dijelovi;
+      if (b.kat != null) {
+        const u = Math.min(b.kat, MAX_KAT * 4 - D.mini);
+        return { plotId, c, r: 0, l: u >> 2, s: q + 4 * (u & 3), q };
+      }
+      const m = prvoMiniMjesto(dijelovi, b.dio, c, q);
+      if (!m) return { plotId, c, r: 0, l: MAX_KAT - 1, s: q, q, razlog: 'Tu više nema mjesta u visinu.' };
+      return { plotId, c, r: 0, l: m.l, s: m.s, q };
+    }
     let l = b.kat;
     if (l == null) l = prviSlobodniKat(this.st.plot == null ? [] : this.st.dijelovi, b.dio, c, r);
     if (l < 0) return { plotId, c, r, l: MAX_KAT - 1, razlog: 'U tom polju više nema mjesta.' };
@@ -1058,7 +1087,7 @@ export class Gradnja {
     const D = DIJELOVI[b.dio];
     const cijena = D.teren || D.voda ? (D.cijena || {}) : cijenaZa(this.st, b.dio, b.mat);
     const grupa = D.grupa;
-    const key = `${b.dio}|${b.mat}|${b.kat}|${b.razlog}|${JSON.stringify(this.st.res)}|${b.cilj?.l}`;
+    const key = `${b.dio}|${b.mat}|${b.kat}|${b.razlog}|${JSON.stringify(this.st.res)}|${b.cilj?.l}|${b.cilj?.s}`;
     if (!force && key === this.barKey) return;
     this.barKey = key;
     const chip = (id, n) => {
@@ -1072,14 +1101,14 @@ export class Gradnja {
       <div class="gRow gDijelovi">${lista.map((id, i) => `<button type="button" data-g="dio" data-v="${id}" class="${id === b.dio ? 'sel' : ''} ${lockLevel(id) ? 'lock' : ''}" title="${ESC(DIJELOVI[id].opis)}"><b>${DIJELOVI[id].icon}</b><span>${ESC(DIJELOVI[id].name)}</span><i>${i + 1}</i></button>`).join('')}</div>
       <div class="gRow gInfo">
         <div class="gSel"><b>${D.icon} ${ESC(D.name)}</b>${D.mat ? ` · <button type="button" data-g="mat" class="gMat" title="M">${ESC(MATERIJALI[b.mat].name)} ⟳</button>` : ''}
-          <span class="gKat">${D.teren || D.voda ? '' : b.kat == null ? `kat: auto${b.cilj?.l != null ? ` (${b.cilj.l + 1}.)` : ''}` : `kat: ${b.kat + 1}. <button type="button" data-g="auto">auto</button>`}</span></div>
+          <span class="gKat">${D.teren || D.voda ? '' : D.mini ? `visina: ${b.kat == null ? 'auto ' : ''}${String(((b.kat ?? this.miniVisina()) * 0.5).toFixed(1)).replace('.', ',')} m${b.kat != null ? ' <button type="button" data-g="auto">auto</button>' : ''}` : b.kat == null ? `kat: auto${b.cilj?.l != null ? ` (${b.cilj.l + 1}.)` : ''}` : `kat: ${b.kat + 1}. <button type="button" data-g="auto">auto</button>`}</span></div>
         <div class="gCijena">${Object.entries(cijena).map(([k, v]) => chip(k, v)).join('') || '<span class="gChip ok">besplatno</span>'}${D.voda ? `<span class="gChip ${this.st.kanta ? 'ok' : 'no'}">💧 kanta ${this.st.kanta ? 'puna' : 'prazna'}</span>` : ''}</div>
         <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${ESC(b.razlog || D.opis)}</div>
       </div>
       <div class="gRow gGumbi">
         <button type="button" data-g="okreni" title="R">🔄<span>Okreni (R)</span></button>
-        <button type="button" data-g="gore" title="Q">▲<span>Kat gore (Q)</span></button>
-        <button type="button" data-g="dolje" title="Z">▼<span>Kat dolje (Z)</span></button>
+        <button type="button" data-g="gore" title="Q">▲<span>${D.mini ? 'Više' : 'Kat gore'} (Q)</span></button>
+        <button type="button" data-g="dolje" title="Z">▼<span>${D.mini ? 'Niže' : 'Kat dolje'} (Z)</span></button>
         <button type="button" data-g="postavi" class="gGo" title="E">✅<span>Postavi (E)</span></button>
         <button type="button" data-g="srusi" title="X">🧹<span>Sruši (X)</span></button>
         <button type="button" data-g="izbornik" title="J">📋<span>Izbornik</span></button>
@@ -1090,6 +1119,11 @@ export class Gradnja {
     const b = this.build;
     if (!b) return;
     const g = this.g;
+    // kat (cijeli katovi) i visina sitnih kocki (pola metra) se ne miješaju
+    if (!!DIJELOVI[b.dio].mini !== !!b.bioMini) {
+      b.bioMini = !!DIJELOVI[b.dio].mini;
+      b.kat = null;
+    }
     const t = this.cilj();
     b.cilj = t;
     const D = DIJELOVI[b.dio];
@@ -1104,7 +1138,7 @@ export class Gradnja {
         }
         if (!razlog) {
           const st = this.st.plot == null ? { ...this.st, dijelovi: [] } : this.st;
-          const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat }, { level: this.level });
+          const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat, s: t.s || 0 }, { level: this.level });
           if (r === 'nema') {
             const f = fali(this.st.res, cijenaZa(this.st, b.dio, b.mat))[0];
             razlog = f ? `Fali ${f.treba - f.ima} ${RESURSI[f.id]?.name || f.id}: ${RESURSI[f.id]?.g || ''}` : 'Nemaš dovoljno materijala.';
@@ -1115,11 +1149,11 @@ export class Gradnja {
     }
     b.razlog = razlog;
     // obris
-    const kljuc = `${b.dio}|${b.mat}|${t.r}|${D.teren || D.voda ? 't' : ''}`;
+    const kljuc = `${b.dio}|${b.mat}|${t.r}|${D.teren || D.voda ? 't' : ''}|${D.mini ? t.s : ''}`;
     if (kljuc !== b.kljuc) {
       b.obris?.group.removeFromParent();
       b.kljuc = kljuc;
-      b.obris = D.teren || D.voda ? okvirPolja() : obrisModel({ id: b.dio, r: t.r ?? 0, m: b.mat }, { x: 0, z: 0, y: 0 });
+      b.obris = D.teren || D.voda ? okvirPolja() : obrisModel({ id: b.dio, r: t.r ?? 0, m: b.mat, s: t.s || 0 }, { x: 0, z: 0, y: 0 });
       this.w.root.add(b.obris.group);
     }
     if (t.c != null && t.plotId != null) {
@@ -1145,6 +1179,13 @@ export class Gradnja {
     const D = DIJELOVI[this.build?.dio] || {};
     const pas = [this.g.pos, ...[...this.g.remotes.values()].filter((r) => r.region === 'divljina').map((r) => r.mesh.position)];
     for (const p of pas) {
+      if (D.mini) {
+        const lx = s.x + (t.s & 1 ? 0.5 : -0.5);
+        const lz = s.z + (t.s & 2 ? 0.5 : -0.5);
+        const dno = y + (t.s >> 2) * 0.5;
+        if (Math.abs(p.x - lx) < 0.8 && Math.abs(p.z - lz) < 0.8 && p.y + 0.9 > dno && p.y < dno + D.mini * 0.5 - 0.05) return true;
+        continue;
+      }
       if (Math.abs(p.x - s.x) > 1.25 || Math.abs(p.z - s.z) > 1.25) continue;
       if (prizemlje) return true;
       if (p.y + 0.9 < y || p.y > y + KAT - 0.2) continue;
@@ -1200,8 +1241,10 @@ export class Gradnja {
       this.mojPlot = t.plotId;
     }
     oduzmi(this.st.res, cijenaZa(this.st, b.dio, b.mat));
+    if (D.mini && b.kat != null) b.kat = Math.min(MAX_KAT * 4 - D.mini, b.kat + D.mini); // ručna visina ide gore s kockama
     const d = { id: b.dio, c: t.c, l: t.l, r: t.r };
     if (D.mat) d.m = b.mat;
+    if (D.mini) d.s = t.s;
     this.st.dijelovi.push(d);
     if (D.spremiste) this.st.spremista[`${d.c}:${d.l}`] = this.st.spremista[`${d.c}:${d.l}`] || {};
     if (D.dom) {
@@ -1209,7 +1252,7 @@ export class Gradnja {
     }
     g.audio.pickup?.();
     const s = this.poljeSvijet(t.plotId, t.c);
-    g.effects.burst(new THREE.Vector3(s.x, s.y + t.l * KAT + 0.6, s.z), 0xffe08a, 10, 2.2, { up: 2 });
+    g.effects.burst(new THREE.Vector3(s.x, s.y + t.l * KAT + (D.mini ? (t.s >> 2) * 0.5 : 0) + 0.6, s.z), 0xffe08a, 10, 2.2, { up: 2 });
     this.dodajXp(D.mat ? Math.max(1, Math.round((DIJELOVI[b.dio].vel || 1) * (MAT_IDS.indexOf(b.mat) + 1))) : 2);
     if (D.dom) this.posalji();
     // jednokratni dijelovi (kamen doma, krevet): traka prijeđe na sljedeći koristan dio
@@ -1229,6 +1272,13 @@ export class Gradnja {
     if (!u.length) {
       g.ui.toast({ icon: '🧹', title: 'Polje je prazno', text: 'Ispred tebe nema ničega za srušiti.' });
       return;
+    }
+    // sitne kocke: najviša u četvrtini ispred psa
+    const miniQ = this.miniCetvrtina(t.plotId, t.c);
+    const mini = u.filter((d) => DIJELOVI[d.id].mini && (d.s & 3) === miniQ).sort((a, c) => (c.l * 4 + (c.s >> 2)) - (a.l * 4 + (a.s >> 2)))[0];
+    if (mini && !(b && !DIJELOVI[b.dio].mini && u.some((d) => !DIJELOVI[d.id].mini && d.l > mini.l))) {
+      u.length = 0;
+      u.push(mini);
     }
     // najviši kat; na istom katu prvo rub u smjeru pogleda, pa predmet, pa pod
     const kat = b?.kat != null && u.some((d) => d.l === b.kat) ? b.kat : Math.max(...u.map((d) => d.l));
@@ -1259,7 +1309,7 @@ export class Gradnja {
     }
     g.audio.dig?.();
     const s = this.poljeSvijet(t.plotId, t.c);
-    g.effects.burst(new THREE.Vector3(s.x, s.y + d.l * KAT + 0.8, s.z), 0xb08a5a, 14, 3, { up: 2 });
+    g.effects.burst(new THREE.Vector3(s.x, s.y + d.l * KAT + (DIJELOVI[d.id].mini ? (d.s >> 2) * 0.5 : 0.8), s.z), 0xb08a5a, 14, 3, { up: 2 });
     this.promjena();
   }
 
@@ -1926,6 +1976,7 @@ export class Gradnja {
       <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe dok se izvor ne sruši. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12).</p>
       <p><b>Izrada:</b> ova kartica Izrada. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu u blizini (ima ih na Vatrištu, a možeš ih sagraditi na svojoj parceli).</p>
       <p><b>Gradnja:</b> <b>G</b> otvara ovaj izbornik, odaberi dio i gradi ispred psa. U gradnji: <b>E</b> postavi, <b>X</b> sruši (vraća sav materijal), <b>R</b> okreni, <b>Q</b>/<b>Z</b> kat gore/dolje, <b>M</b> materijal, <b>1–9</b> dio, <b>K</b>/<b>C</b> skupina, <b>G</b> gotovo. Na mobitelu su to gumbi na traci.</p>
+      <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>
       <p><b>Teren i voda:</b> lopatom spuštaš ili podižeš tlo za pola metra. U jezeru napuni kantu (E) i izlij je u rupu iskopanu dvaput.</p>
       <p><b>Noć:</b> svakih 16 minuta padne 4 minute mraka. Sjene kradu iz sanduka. Laj (<b>B</b>), postavi baklje, zvono i strašila, a vrijedne stvari spremi u željeznu škrinju ili jazbinu.</p>
       <p><b>Kontroler:</b> LT otvara gradnju, X postavi, R3 sruši, LB okreni, RB sljedeći dio, križić gore/dolje kat, lijevo/desno skupina, View materijal.</p>

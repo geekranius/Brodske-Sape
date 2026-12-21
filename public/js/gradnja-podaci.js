@@ -141,6 +141,9 @@ export const DIJELOVI = {
   krov: { name: 'Krov', icon: '🔺', grupa: 'kuca', mat: true, vel: 1, level: 1, opis: 'kosi krov, najljepši na vrhu kuće' },
   stup: { name: 'Stup', icon: '🏛️', grupa: 'kuca', mat: true, vel: 0.5, level: 1, opis: 'stup u sredini polja' },
   ograda: { name: 'Ograda', icon: '🚧', grupa: 'kuca', mat: true, vel: 0.5, level: 1, opis: 'niska ograda uz prednji rub, pas je može preskočiti' },
+  // sitni dijelovi: četvrtina polja (1 × 1 m), slažu se po pola metra u visinu
+  kocka: { name: 'Kocka', icon: '🧊', grupa: 'kocke', mat: true, mini: 2, vel: 0.25, level: 1, opis: 'mala kocka 1 × 1 × 1 m za fino slaganje: zidići, stepenice, kipovi' },
+  ploca: { name: 'Ploča', icon: '▫️', grupa: 'kocke', mat: true, mini: 1, vel: 0.15, level: 1, opis: 'pola kocke (1 × 1 m, visoka pola metra): stepenica na koju pas skoči' },
   // radna mjesta
   panj: { name: 'Radni panj', icon: '🪚', grupa: 'korisno', level: 1, cijena: { grancica: 8, breza: 4 }, stanica: 'panj', opis: 'izrada dasaka, slamnatih blokova, šapica' },
   pec: { name: 'Glinena peć', icon: '🔥', grupa: 'korisno', level: 5, cijena: { glina: 10, kamencic: 6 }, stanica: 'pec', svjetlo: 4, opis: 'cigle, staklo, šipke, kolači' },
@@ -171,6 +174,7 @@ export const DIJELOVI = {
 export const DIO_IDS = Object.keys(DIJELOVI);
 export const GRUPE = [
   { id: 'kuca', name: 'Kuća', icon: '🏠' },
+  { id: 'kocke', name: 'Kocke', icon: '🧊' },
   { id: 'korisno', name: 'Korisno', icon: '📦' },
   { id: 'obrana', name: 'Obrana', icon: '🔔' },
   { id: 'farma', name: 'Farma', icon: '🌱' },
@@ -261,5 +265,5 @@ export const GRANE = [
 ];
 
 export const TORBA_DIVLJINE = 250; // mjesta u torbi (svaki komad resursa je jedno mjesto)
-export const GRANICA_DIJELOVA = 400; // po parceli
-export const MAX_KAT = 8;
+export const GRANICA_DIJELOVA = 1000; // po parceli (cijeli napredak psa mora stati u 200 kB)
+export const MAX_KAT = 16;

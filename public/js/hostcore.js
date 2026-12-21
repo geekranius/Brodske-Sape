@@ -17,7 +17,7 @@ const LIMITS = {
   ...TAMNICE_LIMITS,
   dilj: { minX: -142, maxX: 142, minZ: -142, maxZ: 140 },
   papuk: { minX: -120, maxX: 120, minZ: -126, maxZ: 132 },
-  divljina: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 },
+  divljina: { minX: -200, maxX: 200, minZ: -200, maxZ: 200, maxY: 100 }, // brda + 16 katova
 };
 // zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
 const OBJ_MAX = 64;
@@ -25,7 +25,7 @@ const OBJ_MAX = 64;
 const OBJ_MAX_REGIJA = { divljina: 420 };
 // Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
 const PARCELA_BROJ = 24;
-const GRADNJA_MAX = 24000;
+const GRADNJA_MAX = 40000;
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
@@ -260,7 +260,7 @@ export class GameHost {
         }
         const L = LIMITS[p.region];
         p.x = Math.max(L.minX, Math.min(L.maxX, x));
-        p.y = Math.max(-2, Math.min(40, y));
+        p.y = Math.max(-2, Math.min(L.maxY || 40, y));
         p.z = Math.max(L.minZ, Math.min(L.maxZ, z));
         p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
         p.anim = ANIMS.includes(msg.anim) ? msg.anim : 'idle';

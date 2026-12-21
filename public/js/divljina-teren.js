@@ -69,21 +69,21 @@ export function distPolyline(pts, x, z) {
 }
 
 // ---------------------------------------------------------------- parcele
-// 24 parcele od 24 × 24 m (12 × 12 polja). Središta su na mreži od 2 m, pa rubovi padaju na vrhove.
-export const PARCELA = { size: 24, cells: 12 };
+// 24 parcele od 32 × 32 m (16 × 16 polja). Središta su na mreži od 2 m, pa rubovi padaju na vrhove.
+export const PARCELA = { size: 32, cells: 16 };
 export const PARCELE = [
   // Livadski dol, oko Vatrišta
-  { x: -48, z: -20, p: 'dol' }, { x: -48, z: 22, p: 'dol' }, { x: 48, z: -20, p: 'dol' }, { x: 52, z: 22, p: 'dol' },
-  { x: -18, z: -54, p: 'dol' }, { x: 18, z: -54, p: 'dol' }, { x: -24, z: 58, p: 'dol' }, { x: -58, z: 62, p: 'dol' },
+  { x: -48, z: -20 }, { x: -48, z: 22 }, { x: 48, z: -20 }, { x: 30, z: 18 },
+  { x: -18, z: -56 }, { x: 18, z: -56 }, { x: -24, z: 58 }, { x: -60, z: 62 },
   // rub Hrastove šume
-  { x: -76, z: -104, p: 'suma' }, { x: -40, z: -100, p: 'suma' }, { x: 18, z: -98, p: 'suma' }, { x: 64, z: -102, p: 'suma' },
+  { x: -76, z: -104 }, { x: -40, z: -100 }, { x: 18, z: -98 }, { x: 64, z: -102 },
   // obala Jezera Zrcalo
-  { x: -84, z: 120, p: 'jezero' }, { x: 112, z: 122, p: 'jezero' }, { x: -40, z: 100, p: 'jezero' }, { x: 72, z: 104, p: 'jezero' },
+  { x: -84, z: 120 }, { x: 112, z: 122 }, { x: -48, z: 98 }, { x: 76, z: 96 },
   // podnožje Kamenog brijega
-  { x: 104, z: -54, p: 'brijeg' }, { x: 108, z: 70, p: 'brijeg' }, { x: 168, z: 60, p: 'brijeg' }, { x: 170, z: -96, p: 'brijeg' },
+  { x: 104, z: -54 }, { x: 112, z: 70 }, { x: 168, z: 60 }, { x: 170, z: -96 },
   // Maglene močvare
-  { x: -112, z: -40, p: 'mocvara' }, { x: -116, z: 26, p: 'mocvara' }, { x: -166, z: 70, p: 'mocvara' }, { x: -160, z: -6, p: 'mocvara' },
-].map((o, i) => ({ id: i, ...o, p: predjelAt(o.x, o.z), x0: o.x - 12, z0: o.z - 12 }));
+  { x: -112, z: -40 }, { x: -116, z: 26 }, { x: -166, z: 70 }, { x: -160, z: -6 },
+].map((o, i) => ({ id: i, ...o, p: predjelAt(o.x, o.z), x0: o.x - PARCELA.size / 2, z0: o.z - PARCELA.size / 2 }));
 
 /** Parcela na (x, z) ili null. */
 export function parcelaAt(x, z) {

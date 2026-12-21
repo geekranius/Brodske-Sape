@@ -74,7 +74,7 @@ function cistiResurse(r) {
   return out;
 }
 
-export const STRANA = PARCELA.cells; // 12 polja
+export const STRANA = PARCELA.cells; // 16 polja
 export const POLJA = STRANA * STRANA;
 export const VRHOVA = (STRANA + 1) * (STRANA + 1);
 export const TEREN_MIN = -6; // -3 m
@@ -83,7 +83,8 @@ export const TEREN_KORAK = 0.5;
 
 export function valjanDio(d) {
   return !!(d && DIJELOVI[d.id] && Number.isInteger(d.c) && d.c >= 0 && d.c < POLJA && Number.isInteger(d.l) && d.l >= 0 && d.l < MAX_KAT
-    && Number.isInteger(d.r) && d.r >= 0 && d.r < 4 && (!DIJELOVI[d.id].mat || MAT_IDS.includes(d.m)));
+    && Number.isInteger(d.r) && d.r >= 0 && d.r < 4 && (!DIJELOVI[d.id].mat || MAT_IDS.includes(d.m))
+    && (!DIJELOVI[d.id].mini || (Number.isInteger(d.s) && d.s >= 0 && d.s < 16 && (d.s >> 2) + DIJELOVI[d.id].mini <= 4)));
 }
 
 // ---------------------------------------------------------------- resursi i torba
@@ -248,11 +249,23 @@ export function izradi(st, r) {
 }
 
 // ---------------------------------------------------------------- gradnja
-// Polje parcele c = cz * 12 + cx. Dio zauzima „mjesta” u katu l:
+// Polje parcele c = cz * STRANA + cx. Dio zauzima „mjesta” u katu l:
 //  'p' pod, 'e0'..'e3' rub polja (zid, prozor, vrata, ograda), 'f' cijelo polje (blok, stepenice, predmet).
-export function mjesta(id, r) {
+// Sitni dijelovi (kocka, ploča): s = q + 4 · v, q = četvrtina polja (0 SZ, 1 SI, 2 JZ, 3 JI),
+// v = visina u katu po pola metra (0..3). Zauzimaju mjesta 'q{q}v{v}'.
+export const MINI_POLA = 0.5;
+export function miniMjesta(id, s) {
+  const n = DIJELOVI[id]?.mini || 0;
+  const q = s & 3;
+  const v = s >> 2;
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(`q${q}v${v + i}`);
+  return out;
+}
+export function mjesta(id, r, s = 0) {
   const d = DIJELOVI[id];
   if (!d) return [];
+  if (d.mini) return miniMjesta(id, s);
   if (id === 'pod') return ['p'];
   if (['zid', 'prozor', 'vrata', 'ograda'].includes(id)) return [`e${r}`];
   if (id === 'blok') return ['f', 'p', 'e0', 'e1', 'e2', 'e3'];
@@ -272,13 +285,20 @@ export function susjedniRub(c, r) {
 export function zauzetaMjesta(dijelovi) {
   const set = new Map();
   for (const d of dijelovi) {
-    for (const m of mjesta(d.id, d.r)) set.set(`${d.c}:${d.l}:${m}`, d);
+    for (const m of mjesta(d.id, d.r, d.s)) set.set(`${d.c}:${d.l}:${m}`, d);
   }
   return set;
 }
 
 /** Je li mjesto slobodno (i susjedni rub za zidove)? */
-export function slobodno(zauzeto, id, c, l, r) {
+export function slobodno(zauzeto, id, c, l, r, s = 0) {
+  if (DIJELOVI[id]?.mini) {
+    if ((s >> 2) + DIJELOVI[id].mini > 4) return false;
+    if (zauzeto.has(`${c}:${l}:f`)) return false; // blok ili predmet zauzima cijelo polje
+    return miniMjesta(id, s).every((m) => !zauzeto.has(`${c}:${l}:${m}`));
+  }
+  // cijelo polje ne ide preko sitnih kocki
+  if (mjesta(id, r).includes('f')) for (let k = 0; k < 16; k++) if (zauzeto.has(`${c}:${l}:q${k & 3}v${k >> 2}`)) return false;
   for (const m of mjesta(id, r)) {
     if (zauzeto.has(`${c}:${l}:${m}`)) return false;
     if (m === 'f' || m === 'p') continue;
@@ -309,6 +329,29 @@ export function prviSlobodniKat(dijelovi, id, c, r) {
   return -1;
 }
 
+/**
+ * Prva slobodna visina za sitni dio u četvrtini q polja c: vrati { l, s } ili null.
+ * Slaže se na vrh onoga što već stoji u toj četvrtini (kao kocke u Minecraftu).
+ */
+export function prvoMiniMjesto(dijelovi, id, c, q) {
+  const z = zauzetaMjesta(dijelovi);
+  const n = DIJELOVI[id].mini;
+  let min = 0; // u pola metra od dna parcele
+  for (const d of dijelovi) {
+    if (d.c !== c) continue;
+    if (DIJELOVI[d.id].mini && (d.s & 3) === q) min = Math.max(min, d.l * 4 + (d.s >> 2) + DIJELOVI[d.id].mini);
+    if (d.id === 'blok' || d.id === 'stepenice' || d.id === 'krov' || (mjesta(d.id, d.r).includes('f') && !DIJELOVI[d.id].mini)) min = Math.max(min, (d.l + 1) * 4);
+  }
+  for (let u = min; u < MAX_KAT * 4; u++) {
+    const l = u >> 2;
+    const v = u & 3;
+    if (v + n > 4) continue;
+    const s = q + 4 * v;
+    if (slobodno(z, id, c, l, 0, s)) return { l, s };
+  }
+  return null;
+}
+
 /** Cijena dijela s vještinom Laka šapa. */
 export function cijenaZa(st, id, mat) {
   const c = cijenaDijela(id, mat);
@@ -323,7 +366,7 @@ export function cijenaZa(st, id, mat) {
  * Može li pas postaviti dio? ctx = { level, nemaParcelu }.
  * Vrati null (može) ili poruku za dijete što treba napraviti.
  */
-export function mozePostaviti(st, { id, c, l, r, m }, ctx = {}) {
+export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   const d = DIJELOVI[id];
   if (!d) return 'Nepoznat dio.';
   if (c < 0 || c >= POLJA) return 'Gradi se samo na tvojoj parceli.';
@@ -342,14 +385,15 @@ export function mozePostaviti(st, { id, c, l, r, m }, ctx = {}) {
   if (d.zivotinja && st.dijelovi.filter((x) => x.id === id).length >= 4) return 'Najviše 4 kokošinjca.';
   if (l === 0 && st.voda.includes(c) && id !== 'pod') return 'Tu je voda. Prvo postavi pod (most) ili odaberi drugo polje.';
   const z = zauzetaMjesta(st.dijelovi);
-  if (!slobodno(z, id, c, l, r)) return 'To mjesto je zauzeto. Odaberi drugi kat (▲▼) ili drugo polje.';
+  if (d.mini && (!Number.isInteger(s) || s < 0 || s > 15 || (s >> 2) + d.mini > 4)) return 'Tu sitni dio ne stane.';
+  if (!slobodno(z, id, c, l, r, s)) return d.mini ? 'To mjesto je zauzeto. Podigni ili spusti visinu (▲▼).' : 'To mjesto je zauzeto. Odaberi drugi kat (▲▼) ili drugo polje.';
   const cijena = cijenaZa(st, id, m);
   if (!ima(st.res, cijena)) return 'nema';
   return null;
 }
 
 // ---------------------------------------------------------------- teren parcele
-// Lokalni vrhovi parcele: (STRANA+1)² = 169, indeks vz * 13 + vx. Polje c ima vrhove
+// Lokalni vrhovi parcele: (STRANA+1)² = 289, indeks vz * (STRANA+1) + vx. Polje c ima vrhove
 // (cx, cz), (cx+1, cz), (cx, cz+1), (cx+1, cz+1).
 export function vrhoviPolja(c) {
   const [cx, cz] = cxz(c);
@@ -402,7 +446,11 @@ export function mozeVodu(st, c) {
 // Ide drugima kad pas uđe u Divljinu ili nešto sagradi: [dijelovi, teren, voda, oznaka].
 // Dio: [indeks vrste, polje, kat, smjer, materijal, faza] (faza: rast usjeva, sretne kokoši…)
 export function sazmi(st, faze = {}) {
-  const dio = st.dijelovi.map((d) => [DIO_IDS.indexOf(d.id), d.c, d.l, d.r, d.m ? MAT_IDS.indexOf(d.m) : -1, faze[`${d.c}:${d.l}`] || 0]);
+  const dio = st.dijelovi.map((d) => {
+    const a = [DIO_IDS.indexOf(d.id), d.c, d.l, d.r, d.m ? MAT_IDS.indexOf(d.m) : -1, faze[`${d.c}:${d.l}`] || 0];
+    if (DIJELOVI[d.id].mini) a.push(d.s);
+    return a;
+  });
   const teren = Object.entries(st.teren).map(([k, v]) => [Number(k), v]);
   return { d: dio, t: teren, w: [...st.voda] };
 }
@@ -413,6 +461,7 @@ export function rasklopi(o) {
     if (!Array.isArray(a)) continue;
     const id = DIO_IDS[a[0]];
     const d = { id, c: a[1], l: a[2], r: a[3], m: a[4] >= 0 ? MAT_IDS[a[4]] : undefined };
+    if (DIJELOVI[id]?.mini) d.s = a[6];
     if (!valjanDio(d)) continue;
     out.dijelovi.push(d);
     if (a[5]) out.faze[`${d.c}:${d.l}`] = Math.max(0, Math.min(31, Math.floor(Number(a[5]) || 0)));

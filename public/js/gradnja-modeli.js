@@ -95,6 +95,24 @@ export function dioModel(d, p, opt = {}) {
       sredina(2, 2, 0.2, { top: true, kind: 'pod' }).under = p.y - 0.05;
       break;
     }
+    case 'kocka':
+    case 'ploca': {
+      // četvrtina polja: q = s & 3 (0 SZ, 1 SI, 2 JZ, 3 JI), visina po pola metra v = s >> 2
+      const q = (d.s || 0) & 3;
+      const v = (d.s || 0) >> 2;
+      const n = d.id === 'kocka' ? 2 : 1;
+      const lx = q & 1 ? 0.5 : -0.5;
+      const lz = q & 2 ? 0.5 : -0.5;
+      const vis = n * 0.5;
+      const dno = v * 0.5;
+      add(g, boxG(1, vis, 1), m1, lx, dno + vis / 2, lz);
+      add(g, boxG(1.02, 0.06, 1.02), m2, lx, dno + vis - 0.03, lz, 0, false);
+      if (opt.prizemlje && v === 0) add(g, boxG(1, 1, 1), m2, lx, -0.5, lz, 0, false);
+      const c = col(boxCollider(p.x + lx, p.z + lz, 1, 1, 0, p.y + dno + vis, { top: true, kind: 'kocka' }));
+      c.base = p.y + dno;
+      c.under = p.y + dno;
+      break;
+    }
     case 'blok': {
       add(g, boxG(2, 2, 2), m1, 0, 1, 0);
       add(g, boxG(2.02, 0.12, 2.02), m2, 0, 1.94, 0, 0, false);

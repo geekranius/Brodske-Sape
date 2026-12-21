@@ -102,21 +102,21 @@ test('gradnja: zidovi po rubovima, katovi, zauzeta mjesta i cijena', () => {
   const st = L.novoStanje();
   st.res = { slamnati: 50, grancica: 50, daska: 50 };
   const ctx = { level: 3 };
-  assert.equal(L.mozePostaviti(st, { id: 'zid', c: 13, l: 0, r: 0, m: 'slama' }, ctx), null);
-  st.dijelovi.push({ id: 'zid', c: 13, l: 0, r: 0, m: 'slama' });
+  assert.equal(L.mozePostaviti(st, { id: 'zid', c: 20, l: 0, r: 0, m: 'slama' }, ctx), null);
+  st.dijelovi.push({ id: 'zid', c: 20, l: 0, r: 0, m: 'slama' });
   // isti rub je zauzet, ali susjedni rub nije
-  assert.match(L.mozePostaviti(st, { id: 'zid', c: 13, l: 0, r: 0, m: 'slama' }, ctx), /zauzeto/);
-  assert.equal(L.mozePostaviti(st, { id: 'zid', c: 13, l: 0, r: 1, m: 'slama' }, ctx), null);
+  assert.match(L.mozePostaviti(st, { id: 'zid', c: 20, l: 0, r: 0, m: 'slama' }, ctx), /zauzeto/);
+  assert.equal(L.mozePostaviti(st, { id: 'zid', c: 20, l: 0, r: 1, m: 'slama' }, ctx), null);
   // južni rub polja iznad je isti kao sjeverni rub ovog polja
-  const iznad = 13 - L.STRANA;
+  const iznad = 20 - L.STRANA;
   assert.match(L.mozePostaviti(st, { id: 'zid', c: iznad, l: 0, r: 2, m: 'slama' }, ctx), /zauzeto/);
   // automatski kat ide gore
-  assert.equal(L.prviSlobodniKat(st.dijelovi, 'zid', 13, 0), 1);
+  assert.equal(L.prviSlobodniKat(st.dijelovi, 'zid', 20, 0), 1);
   // materijal po razini
-  assert.match(L.mozePostaviti(st, { id: 'zid', c: 20, l: 0, r: 0, m: 'kamen' }, ctx), /razina/);
+  assert.match(L.mozePostaviti(st, { id: 'zid', c: 30, l: 0, r: 0, m: 'kamen' }, ctx), /razina/);
   // nema sirovina
   st.res = {};
-  assert.equal(L.mozePostaviti(st, { id: 'zid', c: 20, l: 0, r: 0, m: 'slama' }, ctx), 'nema');
+  assert.equal(L.mozePostaviti(st, { id: 'zid', c: 30, l: 0, r: 0, m: 'slama' }, ctx), 'nema');
   // izvan parcele
   assert.match(L.mozePostaviti(st, { id: 'zid', c: -1, l: 0, r: 0, m: 'slama' }, ctx), /parceli/);
   // jedan kamen doma
@@ -128,6 +128,55 @@ test('gradnja: zidovi po rubovima, katovi, zauzeta mjesta i cijena', () => {
   const c = L.cijenaZa(s3, 'zid', 'drvo');
   const c0 = P.cijenaDijela('zid', 'drvo');
   for (const k of Object.keys(c0)) assert.ok(c[k] >= 1 && c[k] <= c0[k]);
+});
+
+test('sitne kocke: četvrtine polja, slaganje po pola metra, ne idu preko bloka', () => {
+  const st = L.novoStanje();
+  st.res = { slamnati: 99, grancica: 99, daska: 99 };
+  const ctx = { level: 3 };
+  const c = 40;
+  // prva kocka u četvrtini 1 stoji na tlu, sljedeća na njoj
+  let m = L.prvoMiniMjesto(st.dijelovi, 'kocka', c, 1);
+  assert.deepEqual(m, { l: 0, s: 1 });
+  st.dijelovi.push({ id: 'kocka', c, l: 0, r: 0, m: 'slama', s: m.s });
+  m = L.prvoMiniMjesto(st.dijelovi, 'kocka', c, 1);
+  assert.deepEqual(m, { l: 0, s: 1 + 4 * 2 });
+  st.dijelovi.push({ id: 'kocka', c, l: 0, r: 0, m: 'slama', s: m.s });
+  // treća ide na sljedeći kat
+  m = L.prvoMiniMjesto(st.dijelovi, 'kocka', c, 1);
+  assert.deepEqual(m, { l: 1, s: 1 });
+  // ploča od pola metra u drugoj četvrtini
+  assert.equal(L.mozePostaviti(st, { id: 'ploca', c, l: 0, r: 0, m: 'slama', s: 2 }, ctx), null);
+  // ista visina je zauzeta, kocka ne smije viriti iz kata
+  assert.match(L.mozePostaviti(st, { id: 'kocka', c, l: 0, r: 0, m: 'slama', s: 1 + 4 }, ctx), /zauzeto/);
+  assert.match(L.mozePostaviti(st, { id: 'kocka', c, l: 0, r: 0, m: 'slama', s: 3 * 4 }, ctx), /ne stane/);
+  // blok i predmeti ne idu preko sitnih kocki, a kocke ne u blok
+  assert.match(L.mozePostaviti(st, { id: 'blok', c, l: 0, r: 0, m: 'slama' }, ctx), /zauzeto/);
+  st.dijelovi.push({ id: 'blok', c: 41, l: 0, r: 0, m: 'slama' });
+  assert.match(L.mozePostaviti(st, { id: 'kocka', c: 41, l: 0, r: 0, m: 'slama', s: 0 }, ctx), /zauzeto/);
+  assert.deepEqual(L.prvoMiniMjesto(st.dijelovi, 'kocka', 41, 0), { l: 1, s: 0 });
+  // kocka je jeftinija od bloka, a mreža je prenosi s visinom
+  const kb = P.cijenaDijela('blok', 'drvo');
+  const kk = P.cijenaDijela('kocka', 'drvo');
+  for (const k of Object.keys(kk)) assert.ok(kk[k] < kb[k]);
+  const r = L.rasklopi(L.sazmi(st));
+  assert.deepEqual(r.dijelovi.filter((d) => d.id === 'kocka').map((d) => d.s), [1, 9]);
+  // stari save bez s za kocku se odbaci
+  assert.equal(L.valjanDio({ id: 'kocka', c: 1, l: 0, r: 0, m: 'slama' }), false);
+});
+
+test('veće parcele i visoke kuće: 16 × 16 polja, 16 katova, host pušta psa gore', () => {
+  assert.equal(T.PARCELA.size, 32);
+  assert.equal(L.STRANA, 16);
+  assert.equal(P.MAX_KAT, 16);
+  const st = L.novoStanje();
+  for (let l = 0; l < 15; l++) st.dijelovi.push({ id: 'blok', c: 0, l, r: 0, m: 'slama' });
+  assert.equal(L.prviSlobodniKat(st.dijelovi, 'blok', 0, 0), 15);
+  // puna parcela stane u spremanje i mrežu
+  const pun = L.novoStanje();
+  for (let i = 0; i < P.GRANICA_DIJELOVA; i++) pun.dijelovi.push({ id: 'kocka', c: i % 256, l: (i >> 8) % 16, r: 0, m: 'cigla', s: i % 16 > 11 ? 3 : i % 12 });
+  assert.ok(JSON.stringify(L.sazmi(pun)).length < 40000, 'mreža');
+  assert.ok(JSON.stringify(pun).length < 120000, 'spremanje');
 });
 
 test('lopata i voda: rupa, brdo, granice i kanta', () => {
