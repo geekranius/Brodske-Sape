@@ -365,7 +365,7 @@ function star(ctx, x, y, r, color) {
 
 /**
  * Velika karta cijele regije, sjever gore. Vraća funkciju za pretvaranje klika u točku.
- * opts: { world, player, points, target, zones }
+ * opts: { world, player, players, points, target, zones }
  */
 export function drawFullMap(ctx, W, H, opts) {
   const { world, player } = opts;
@@ -396,7 +396,7 @@ export function drawFullMap(ctx, W, H, opts) {
     ctx.font = '800 11px "Segoe UI", sans-serif';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0,0,0,0.65)';
-    ctx.strokeText(z.name, sx, sy);
+    ctx.strokeText(z.visited ? z.name : '???', sx, sy);
     ctx.fillStyle = z.visited ? 'rgba(255,244,220,0.95)' : 'rgba(255,244,220,0.45)';
     ctx.fillText(z.visited ? z.name : '???', sx, sy);
   }
@@ -415,6 +415,18 @@ export function drawFullMap(ctx, W, H, opts) {
     ctx.fillStyle = '#000';
     ctx.fillText(p.unlocked ? p.icon : '🔒', x, y + 1);
     hits.push({ id: p.id, x, y, r: 15 });
+  }
+
+  for (const p of opts.players || []) {
+    const [x, y] = toScreen(p.x, p.z);
+    dot(ctx, x, y, 7, p.color || '#6fc3ff', '#fff');
+    ctx.font = '800 12px "Segoe UI", sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+    ctx.strokeText(p.name, x, y - 15);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(p.name, x, y - 15);
+    hits.unshift({ igrac: p.id, x, y, r: 12 });
   }
 
   if (opts.target) {
