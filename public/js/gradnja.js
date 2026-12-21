@@ -444,15 +444,10 @@ export class Gradnja {
       if (document.pointerLockElement === cv) return; // s uhvaćenim mišem cilja se križićem
       if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 14 || performance.now() - t.t > 450) return; // to je bilo okretanje kamere
       const r = cv.getBoundingClientRect();
-      const tocka = this.zraka(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      if (!tocka) return;
+      const z = this.zrakaEkrana(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      if (!z || !this.pogodak(z)) return;
       const b = this.build;
-      // dodir na isto mjesto još jednom = postavi
-      if (b.pin && b.cilj?.c != null && !b.razlog && Math.hypot(tocka.x - b.pin.x, tocka.z - b.pin.z) < 0.9) {
-        this.postavi();
-        return;
-      }
-      b.pin = { ...tocka, px: this.g.pos.x, pz: this.g.pos.z };
+      b.pin = { z, sx: e.clientX, sy: e.clientY, px: this.g.pos.x, pz: this.g.pos.z };
       b.rot = 0;
       this.g.audio.click?.();
     };
@@ -1019,6 +1014,7 @@ export class Gradnja {
   }
   izlazIzGradnje() {
     this.slot = 0;
+    this.oznaci(null);
     this.trakaKey = '';
     if (!this.build) return;
     this.build.obris?.group.removeFromParent();
@@ -1188,24 +1184,56 @@ export class Gradnja {
     }
     return true;
   }
-  // zraka iz kamere kroz točku ekrana (nx, ny u -1..1) do ravnine kata na kojem se gradi
-  zraka(nx, ny) {
+  // zraka iz kamere kroz točku ekrana (nx, ny u -1..1), u svjetskim koordinatama
+  zrakaEkrana(nx, ny) {
     const g = this.g;
-    const b = this.build;
-    if (!b || !g.camera) return null;
-    const plotId = this.mojPlot ?? parcelaAt(g.pos.x, g.pos.z)?.id;
-    const D = DIJELOVI[b.dio];
-    let y = plotId != null ? visinaParcele(PARCELE[plotId]) : g.pos.y;
-    if (b.kat != null) y += D.mini ? b.kat * 0.5 : b.kat * KAT;
+    if (!g.camera) return null;
     this.rc = this.rc || new THREE.Raycaster();
     this.rc.setFromCamera(new THREE.Vector2(nx, ny), g.camera);
-    const { origin: o, direction: d } = this.rc.ray;
-    if (d.y > -0.02) return null;
-    const t = (y - o.y) / d.y;
-    const x = o.x + d.x * t;
-    const z = o.z + d.z * t;
-    if (Math.hypot(x - g.pos.x, z - g.pos.z) > 16) return null;
-    return { x, z };
+    return { o: this.rc.ray.origin.clone(), d: this.rc.ray.direction.clone() };
+  }
+  // gdje zraka pogodi: prvo dijelove moje parcele (kao u Fortniteu i Valheimu ciljaš postojeći dio),
+  // a inače ravninu tla (ili ručno odabranog kata)
+  pogodak(z) {
+    const g = this.g;
+    const b = this.build;
+    if (!z || !b) return null;
+    const plotId = this.mojPlot ?? parcelaAt(g.pos.x, g.pos.z)?.id;
+    const y0 = plotId != null ? visinaParcele(PARCELE[plotId]) : g.pos.y;
+    const D = DIJELOVI[b.dio];
+    const P = this.mojPlot != null ? this.parcele.get(this.mojPlot) : null;
+    this.rc = this.rc || new THREE.Raycaster();
+    let hit = null;
+    if (P?.ja) {
+      this.rc.ray.origin.copy(z.o);
+      this.rc.ray.direction.copy(z.d);
+      this.rc.far = 40;
+      for (const h of this.rc.intersectObject(P.grupa, true)) {
+        let ob = h.object;
+        while (ob && !ob.userData.dio && ob !== P.grupa) ob = ob.parent;
+        if (ob?.userData.dio) {
+          hit = { h, dio: ob.userData.dio };
+          break;
+        }
+      }
+    }
+    const yk = b.kat != null ? y0 + (D.mini ? b.kat * 0.5 : b.kat * KAT) : y0;
+    const tlo = this.presjek(z, yk);
+    let out;
+    if (hit && (!tlo || hit.h.distance < tlo.t + 0.01)) {
+      const n = hit.h.face ? hit.h.face.normal.clone().transformDirection(hit.h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+      const q = hit.h.point.clone().addScaledVector(n, 0.3);
+      const vis = Math.max(0, q.y - y0);
+      out = { x: q.x, z: q.z, od: Math.min(MAX_KAT - 1, Math.floor(vis / KAT)), odU: Math.min(MAX_KAT * 4 - 1, Math.floor(vis / 0.5)), dio: hit.dio, y0 };
+    } else if (tlo) out = { x: tlo.x, z: tlo.z, y0, ravnina: true };
+    else return null;
+    if (Math.hypot(out.x - g.pos.x, out.z - g.pos.z) > 16) return null;
+    return out;
+  }
+  presjek(z, y) {
+    if (!z || z.d.y > -0.02) return null;
+    const t = (y - z.o.y) / z.d.y;
+    return t > 0 ? { t, x: z.o.x + z.d.x * t, z: z.o.z + z.d.z * t } : null;
   }
   // točka koju je igrač odabrao (dodir) ili na koju pokazuje križić (uhvaćeni miš); inače null = ispred psa
   ciljTocka() {
@@ -1213,19 +1241,36 @@ export class Gradnja {
     const g = this.g;
     if (document.pointerLockElement === g.canvas) {
       b.pin = null;
-      return this.zraka(0, 0);
+      this.zadnjaZraka = this.zrakaEkrana(0, 0);
+    } else {
+      // kad pas krene hodati (više od 2,5 m od mjesta gdje je bio pri dodiru), obris opet prati psa
+      if (b.pin && Math.hypot(b.pin.px - g.pos.x, b.pin.pz - g.pos.z) > 2.5) b.pin = null;
+      this.zadnjaZraka = b.pin?.z || null;
     }
-    // kad pas krene hodati (više od 2,5 m od mjesta gdje je bio pri dodiru), obris opet prati psa
-    if (b.pin && (Math.hypot(b.pin.x - g.pos.x, b.pin.z - g.pos.z) > 16 || Math.hypot(b.pin.px - g.pos.x, b.pin.pz - g.pos.z) > 2.5)) b.pin = null;
-    return b.pin;
+    const t = this.zadnjaZraka ? this.pogodak(this.zadnjaZraka) : null;
+    b.oznacen = t?.dio || null;
+    return t;
   }
   // cilj: odabrana točka ili polje ispred psa na njegovoj parceli
   cilj() {
+    const b = this.build;
+    const tocka = this.ciljTocka();
+    let t = this.ciljOd(tocka);
+    // dodir na tlo, a dio ide na viši kat: točku uzmi na visini tog kata, da obris bude točno ispod prsta
+    if (tocka?.ravnina && b.kat == null && !DIJELOVI[b.dio].mini && t.l > 0 && !t.razlog) {
+      const v = this.presjek(this.zadnjaZraka, tocka.y0 + t.l * KAT);
+      if (v) {
+        const t2 = this.ciljOd({ ...tocka, x: v.x, z: v.z, od: t.l });
+        if (!t2.razlog && t2.c != null) t = t2;
+      }
+    }
+    return t;
+  }
+  ciljOd(tocka) {
     const g = this.g;
     const b = this.build;
     const D = DIJELOVI[b.dio];
     const ahead = D.mini ? 1.5 : 2.2; // sitne kocke se slažu bliže psu
-    const tocka = this.ciljTocka();
     const tx = tocka ? tocka.x : g.pos.x + Math.sin(g.ry) * ahead;
     const tz = tocka ? tocka.z : g.pos.z + Math.cos(g.ry) * ahead;
     let plotId = this.mojPlot;
@@ -1293,12 +1338,12 @@ export class Gradnja {
         const u = Math.min(b.kat, MAX_KAT * 4 - D.mini);
         return { plotId, c, r: 0, l: u >> 2, s: q + 4 * (u & 3), q };
       }
-      const m = prvoMiniMjesto(dijelovi, b.dio, c, q);
+      const m = prvoMiniMjesto(dijelovi, b.dio, c, q, tocka?.odU || 0);
       if (!m) return { plotId, c, r: 0, l: MAX_KAT - 1, s: q, q, razlog: 'Tu više nema mjesta u visinu.' };
       return { plotId, c, r: 0, l: m.l, s: m.s, q };
     }
     let l = b.kat;
-    if (l == null) l = prviSlobodniKat(this.st.plot == null ? [] : this.st.dijelovi, b.dio, c, r);
+    if (l == null) l = prviSlobodniKat(this.st.plot == null ? [] : this.st.dijelovi, b.dio, c, r, tocka?.od || 0);
     if (l < 0) return { plotId, c, r, l: MAX_KAT - 1, razlog: 'U tom polju više nema mjesta.' };
     return { plotId, c, r, l };
   }
@@ -1333,7 +1378,7 @@ export class Gradnja {
     if (!b) return;
     const D = DIJELOVI[b.dio];
     const cijena = D.teren || D.voda ? (D.cijena || {}) : cijenaZa(this.st, b.dio, b.mat);
-    const key = `${b.dio}|${b.mat}|${b.kat}|${b.razlog}|${JSON.stringify(this.st.res)}|${b.cilj?.l}|${b.cilj?.s}|${!!b.pin}`;
+    const key = `${b.dio}|${b.mat}|${b.kat}|${b.razlog}|${JSON.stringify(this.st.res)}|${b.cilj?.l}|${b.cilj?.s}|${!!b.pin}|${b.oznacen ? `${b.oznacen.id}:${b.oznacen.c}:${b.oznacen.l}` : ''}`;
     if (!force && key === this.barKey) return;
     this.barKey = key;
     const chip = (id, n) => {
@@ -1346,7 +1391,7 @@ export class Gradnja {
     this.bar.innerHTML = `
       <div class="gSel"><b>${D.icon} ${ESC(D.name)}</b>${D.mat ? ` <button type="button" data-g="mat" class="gMat" title="M ili ponovni dodir na dio">${ESC(MATERIJALI[b.mat].name)} ⟳</button>` : ''}${visina ? ` <span class="gKat">${visina}${b.kat != null ? ' <button type="button" data-g="auto">auto</button>' : ''}</span>` : ''}
         <span class="gCijena">${Object.entries(cijena).map(([k, v]) => chip(k, v)).join('')}${D.voda ? `<span class="gChip ${this.st.kanta ? 'ok' : 'no'}">💧 ${this.st.kanta ? 'puna' : 'prazna'}</span>` : ''}</span></div>
-      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? (b.pin ? '✅ Može! 📍 Mjesto stoji dok ne pomakneš psa. Dodirni obris još jednom ili ✅.' : '👆 Dodirni tlo točno gdje želiš graditi.') : '✅ Može! Klik postavi, desni klik sruši.')}</div>`;
+      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? (b.pin ? '✅ Može! 📍 Mjesto stoji dok ne pomakneš psa. Pritisni ✅ postavi.' : '👆 Dodirni tlo ili zid točno gdje želiš graditi.') : '✅ Može! Klik postavi, desni klik sruši.')}</div>${b.oznacen ? `<div class="gOzn">🧹 ruši: ${ESC(DIJELOVI[b.oznacen.id].name)} (${b.oznacen.l + 1}. kat, crveni okvir)</div>` : ''}`;
   }
   updateGradnja() {
     const b = this.build;
@@ -1359,6 +1404,7 @@ export class Gradnja {
     }
     const t = this.cilj();
     b.cilj = t;
+    this.oznaci(b.oznacen);
     const D = DIJELOVI[b.dio];
     let razlog = t.razlog || '';
     if (!razlog && t.c != null) {
@@ -1405,6 +1451,26 @@ export class Gradnja {
     } else b.obris.group.visible = false;
     b.obris.set(!razlog);
     this.osvjeziBar();
+  }
+  // crveni okvir oko dijela na koji igrač cilja (njega ruši 🧹)
+  oznaci(d) {
+    const P = this.mojPlot != null ? this.parcele.get(this.mojPlot) : null;
+    const grp = d && P ? P.grupa.children.find((ch) => ch.userData.dio === d) || null : null;
+    if (grp === this.oznGrupa) return;
+    if (this.oznOkvir) {
+      this.oznOkvir.removeFromParent();
+      this.oznOkvir.geometry.dispose();
+      this.oznOkvir.material.dispose();
+    }
+    this.oznOkvir = null;
+    this.oznGrupa = grp;
+    if (grp && this.w) {
+      this.oznOkvir = new THREE.BoxHelper(grp, 0xff5a3a);
+      this.oznOkvir.material.depthTest = false;
+      this.oznOkvir.renderOrder = 10;
+      this.oznOkvir.userData.razmakIgnore = true;
+      this.w.root.add(this.oznOkvir);
+    }
   }
   psaNaPolju(t, prizemlje = false) {
     const s = this.poljeSvijet(t.plotId, t.c);
@@ -1492,8 +1558,14 @@ export class Gradnja {
     this.promjena();
   }
   srusi() {
-    const g = this.g;
     const b = this.build;
+    // kao u Fortniteu: ruši se točno dio na koji ciljaš (crveni okvir)
+    if (b) this.cilj();
+    if (b?.oznacen && this.st.plot != null && this.st.dijelovi.includes(b.oznacen)) {
+      this.srusiDio(b.oznacen);
+      return;
+    }
+    const g = this.g;
     const t = this.cilj();
     if (t.c == null || t.plotId !== this.mojPlot || this.st.plot == null) {
       g.ui.toast({ icon: '🧹', title: 'Ništa za srušiti', text: 'Ruši se samo na tvojoj parceli: okreni se prema polju s dijelom.' });
@@ -1516,7 +1588,11 @@ export class Gradnja {
     const naKatu = u.filter((d) => d.l === kat);
     const red = (d) => (d.r === t.r && mjesta(d.id, d.r)[0].startsWith('e') ? 0 : mjesta(d.id, d.r)[0].startsWith('e') ? 1 : d.id === 'pod' ? 3 : 2);
     naKatu.sort((a, c) => red(a) - red(c));
-    const d = naKatu[0];
+    this.srusiDio(naKatu[0]);
+  }
+  srusiDio(d) {
+    const g = this.g;
+    const t = { plotId: this.mojPlot, c: d.c };
     const D = DIJELOVI[d.id];
     if (D.dom && this.st.dijelovi.length > 1) {
       g.ui.toast({ icon: '🗿', title: 'Kamen doma ostaje', text: 'Kamen doma se miče zadnji: prvo sruši sve ostalo na parceli (tako parcelu vraćaš slobodnom).' });
@@ -2212,7 +2288,7 @@ export class Gradnja {
       <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe dok se izvor ne sruši. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12).</p>
       <p><b>Izrada:</b> ova kartica Izrada. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu u blizini (ima ih na Vatrištu, a možeš ih sagraditi na svojoj parceli).</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
-      <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Dodirni dio (ili tipke <b>2–8</b>), pa <b>dodirni tlo točno gdje želiš graditi</b>: zeleni obris ostane tamo i kad okrećeš psa (na računalu cilja križić u sredini). Zid sjedne na rub polja koji je najbliži dodiru. Dodir na obris još jednom ga postavi. <b>✅</b>, <b>E</b> ili lijevi klik postavi, <b>🧹</b>, <b>X</b> ili desni klik sruši (vraća sav materijal), <b>🔄</b>/<b>R</b> okreni, <b>▲▼</b>/<b>Q</b>/<b>Z</b> više ili niže. Ponovni dodir na isti dio mijenja materijal. <b>🐾</b> (tipka <b>1</b>) vraća običnu šapu za grebanje i razgovor. <b>🎒</b> (tipka <b>9</b> ili <b>G</b>) otvara izradu i sve dijelove: dodirni dio i on ide na traku.</p>
+      <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Dodirni dio (ili tipke <b>2–8</b>), pa <b>dodirni tlo točno gdje želiš graditi</b>: zeleni obris ostane tamo i kad okrećeš psa (na računalu cilja križić u sredini). Dodirni vrh zida i krov ili pod sjedne na njega. Zid sjedne na rub polja koji je najbliži dodiru. Dio koji dodirneš dobije crveni okvir: njega ruši 🧹. <b>✅</b>, <b>E</b> ili lijevi klik postavi, <b>🧹</b>, <b>X</b> ili desni klik sruši (vraća sav materijal), <b>🔄</b>/<b>R</b> okreni, <b>▲▼</b>/<b>Q</b>/<b>Z</b> više ili niže. Ponovni dodir na isti dio mijenja materijal. <b>🐾</b> (tipka <b>1</b>) vraća običnu šapu za grebanje i razgovor. <b>🎒</b> (tipka <b>9</b> ili <b>G</b>) otvara izradu i sve dijelove: dodirni dio i on ide na traku.</p>
       <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>
       <p><b>Teren i voda:</b> lopatom spuštaš ili podižeš tlo za pola metra. U jezeru napuni kantu (E) i izlij je u rupu iskopanu dvaput.</p>
       <p><b>Noć:</b> svakih 16 minuta padne 4 minute mraka. Sjene kradu iz sanduka. Laj (<b>B</b>), postavi baklje, zvono i strašila, a vrijedne stvari spremi u željeznu škrinju ili jazbinu.</p>
