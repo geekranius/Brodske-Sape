@@ -122,3 +122,7 @@ body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inse
 #dvKriz::after{top:10px; left:0; height:2px; width:22px}
 body.gradim:not(.touchMode) #dvKriz{display:block}
 .gOzn{font-size:12px; color:#ffb39e; font-weight:700}
+#dvAkcije.rusim .gRus{background:rgba(200,60,40,.92); border-color:#ffb09a; box-shadow:0 0 14px rgba(255,90,60,.6)}
+#dvAkcije.rusim .gGo{opacity:.4}
+body.touchMode #dvAkcije button{width:52px}
+body.touchMode #dvAkcije .gGo{width:72px}
