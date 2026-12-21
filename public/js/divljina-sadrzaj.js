@@ -84,7 +84,7 @@ export const DV_NPCS = [
       'A kad imaš kukuruz, sagradi kokošinjac. Kokoši nesu jaja, a od jaja i mrkve peče se šapin kolač!',
     ],
     thanks: ['Takav dom bi i moj djed volio! Evo ti kosti za trud.'],
-    busy: ['Kamen doma, radni panj, zidovi i vrata. Gradnju otvaraš tipkom G.'],
+    busy: ['Kamen doma, radni panj, zidovi i vrata. Gradnju otvaraš tipkom G ili gumbom 🛠️ izrada.'],
   },
 ];
 
@@ -97,7 +97,7 @@ export const DV_QUESTS = [
       { type: 'flag', title: 'Skupi 6 grančica i 4 travke', flag: 'dv_sitnice', region: 'divljina', x: 6, z: 22,
         how: 'Grančice i travke leže po tlu oko Vatrišta (male smeđe i zelene hrpice). Priđi i pritisni [E]. Njuh [F] ih obasja.' },
       { type: 'flag', title: 'Izradi šapice od pruća', flag: 'dv_sapice', region: 'divljina', x: -3, z: 7,
-        how: 'Otvori izradu tipkom [G] (ili 🔨 Divljina), kartica Šapice, i odaberi „Šapice od pruća”.' },
+        how: 'Otvori izradu ([G]), kartica Šapice, i odaberi „Šapice od pruća”.' },
       { type: 'flag', title: 'Izgrebi brezu do kraja', flag: 'dv_breza', region: 'divljina', x: 22, z: 30,
         how: 'Breze su bijela stabla sa svijetlozelenim krošnjama u Livadskom dolu. Stani uz brezu i pritisni [E]: pas grebe dok se stablo ne sruši.' },
       { type: 'talk', title: 'Javi se Mlinaru Stipi', npc: 'dv_stipe',
