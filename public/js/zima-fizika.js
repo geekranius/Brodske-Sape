@@ -12,7 +12,9 @@ export const SANJKE = {
   maks: 17, // najveća brzina običnog psa (m/s), raste s brzinom psa
   okret: 2.9, // rad/s pri maloj brzini
   gura: 3.2, // na ravnom pas se odgurne šapama
-  koci: 7,
+  koci: 11, // kočnica (drži Skok ili palicu unatrag)
+  brzinaMax: 1.6, // jako brz pas (oprema, stablo, dev lik) ne smije sanjkama postati neupravljiv
+  polako: 6, // šuljanje: sanjke ne idu brže od ovoga (m/s)
 };
 
 function kut(a) {
@@ -21,10 +23,12 @@ function kut(a) {
   return a;
 }
 
-/** Jedan korak vožnje sanjkama. s = { v, h } (brzina i smjer, h = atan2(dx, dz)). Vraća { vx, vz }. */
-export function korakSanjki(s, x, z, ulaz, dt, tlo, brzina = 1) {
+/** Jedan korak vožnje sanjkama. s = { v, h } (brzina i smjer, h = atan2(dx, dz)). Vraća { vx, vz }.
+ *  opt.koci = kočnica (drži Skok), opt.polako = šuljanje (sanjke ne idu brže od SANJKE.polako). */
+export function korakSanjki(s, x, z, ulaz, dt, tlo, brzina = 1, opt = {}) {
   const C = SANJKE;
-  let koci = false;
+  brzina = Math.min(brzina, C.brzinaMax);
+  let koci = !!opt.koci;
   if (ulaz) {
     const zeljeni = Math.atan2(ulaz.x, ulaz.z);
     const d = kut(zeljeni - s.h);
@@ -41,15 +45,17 @@ export function korakSanjki(s, x, z, ulaz, dt, tlo, brzina = 1) {
   const nagib = (tlo(x - fx * 0.9, z - fz * 0.9) - tlo(x + fx * 0.9, z + fz * 0.9)) / 1.8; // > 0 nizbrdo
   let a = C.g * nagib * brzina - C.trenje - C.otpor * s.v * s.v;
   if (ulaz && !koci && s.v < 4.5 * brzina) a += C.gura * brzina;
-  if (koci) a -= C.koci;
-  s.v = Math.max(0, Math.min(C.maks * brzina, s.v + a * dt));
+  if (koci || (opt.polako && s.v > C.polako)) a -= C.koci;
+  const maks = opt.polako ? Math.max(C.polako, Math.min(C.maks * brzina, s.v)) : C.maks * brzina;
+  s.v = Math.max(0, Math.min(maks, s.v + a * dt));
   return { vx: fx * s.v, vz: fz * s.v };
 }
 
-export const LED_FIZ = { ubrzanje: 9, trenje: 0.55, maks: 10.5 };
-/** Klizanje: s = { vx, vz }. ulaz = smjer palice (ili null). */
-export function korakLeda(s, ulaz, dt, brzina = 1) {
+export const LED_FIZ = { ubrzanje: 9, trenje: 0.55, maks: 10.5, brzinaMax: 1.6, polako: 3.5 };
+/** Klizanje: s = { vx, vz }. ulaz = smjer palice (ili null). opt.polako = šuljanje (sporo i precizno). */
+export function korakLeda(s, ulaz, dt, brzina = 1, opt = {}) {
   const C = LED_FIZ;
+  brzina = Math.min(brzina, C.brzinaMax);
   if (ulaz) {
     s.vx += ulaz.x * C.ubrzanje * brzina * dt;
     s.vz += ulaz.z * C.ubrzanje * brzina * dt;
@@ -58,7 +64,7 @@ export function korakLeda(s, ulaz, dt, brzina = 1) {
   s.vx *= k;
   s.vz *= k;
   const v = Math.hypot(s.vx, s.vz);
-  const max = C.maks * brzina;
+  const max = opt.polako ? C.polako : C.maks * brzina;
   if (v > max) {
     s.vx *= max / v;
     s.vz *= max / v;

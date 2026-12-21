@@ -179,7 +179,7 @@ export const PAPUK_NPCS = [
     id: 'papuk_kreso', name: 'Učitelj Krešo', role: 'sanjkanje i skijaške staze', kind: 'human', emoji: '🛷',
     x: 4, z: 82, ry: -0.3, region: 'papuk', quest: 'papuk_zelena', quest2: 'papuk_staze', zimaSport: true,
     look: look(0x2f7fc1, 0x232b36, 0xe0b28a, 0x6b3f22, 0xd0302a, 0xf2f2f2),
-    idle: ['Na sanjkama upravljaš smjerom, a brzinu ti daje brijeg.', 'Ako ideš prebrzo u zavoj, promašiš vratašca. Malo uspori pa skreni!', 'Bolji pas, brže sanjke: Spretnost (C), oprema i vještine pomažu.'],
+    idle: ['Na sanjkama upravljaš smjerom, a brzinu ti daje brijeg.', 'Ako ideš prebrzo u zavoj, promašiš vratašca. Drži Skok da zakočiš, pa skreni!', 'Bolji pas, brže sanjke: Spretnost (C), oprema i vještine pomažu.'],
     intro: [
       'Hej! Ja sam Krešo, učitelj sanjkanja. Ovdje psi ne skijaju, ovdje se sanjka. I to brzo!',
       'Gore su četiri staze: zelena, plava, crvena i crna. Svaka je teža od prethodne.',
@@ -382,11 +382,11 @@ export const PAPUK_QUESTS = [
     lockedLines: ['Plava staza traži razinu 7. Vježbaj na zelenoj dok ne narasteš!'],
     steps: [
       { type: 'flag', title: 'Medalja na Plavoj stazi', flag: zs('plava'), region: 'papuk', x: -20, z: -93,
-        how: 'Plavi start je gore, desno od zelenog. Uža vratašca: uspori malo prije zavoja.' },
+        how: 'Plavi start je gore, desno od zelenog. Uža vratašca: prije zavoja drži [Skok] da zakočiš.' },
       { type: 'flag', title: 'Medalja na Crvenoj stazi (razina 9)', flag: zs('crvena'), region: 'papuk', x: 10, z: -93,
         how: 'Crveni start je desno od žičare. Treba razina 9. Bolji pas (Spretnost, oprema) brže vozi.' },
       { type: 'flag', title: 'Medalja na Crnoj stazi (razina 11)', flag: zs('crna'), region: 'papuk', x: 42, z: -93,
-        how: 'Crni start je skroz desno gore. Treba razina 11. Najuža vratašca: koči (stani ili okreni) pa skreni.' },
+        how: 'Crni start je skroz desno gore. Treba razina 11. Najuža vratašca: drži [Skok] da zakočiš, pa skreni.' },
     ],
     reward: { bones: 600, xp: 700, item: 'boots_dereze', skillPoint: 1 },
     done: 'Sve četiri boje! Krešo kaže da takvog psa nije vidio cijelu zimu.',

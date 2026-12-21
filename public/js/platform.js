@@ -258,7 +258,7 @@ export class Platform {
       <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
-      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod · RT ili L3: trk</span><span>Desna palica: kamera</span></div>` : ''}
+      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera</span></div>` : ''}
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
       <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
       ${this.hud.settingsHtml()}`;
@@ -314,6 +314,7 @@ export class Platform {
         <button type="button" class="tBtn tSniff" data-code="KeyF">👃<small>njuh</small></button>
         <button type="button" class="tBtn tBark" data-code="KeyB">📣<small>laj</small></button>
         <button type="button" class="tBtn tRun" data-code="ShiftLeft" data-toggle="1">🏃<small>trk</small></button>
+        <button type="button" class="tBtn tSulj" data-code="CapsLock">🐢<small>šuljaj</small></button>
       </div>
       <div class="tMenu">
         <button type="button" data-code="KeyQ" title="Dnevnik">📜</button>
@@ -469,6 +470,8 @@ export class Platform {
     if (game && this.touchEl) {
       const rb = this._runBtn || (this._runBtn = this.touchEl.querySelector('.tRun'));
       if (rb) rb.classList.toggle('on', game.keys.has('ShiftLeft'));
+      const sb = this._suljBtn || (this._suljBtn = this.touchEl.querySelector('.tSulj'));
+      if (sb) sb.classList.toggle('on', !!game.suljanje);
     }
     if (!game || !navigator.getGamepads) return;
     const pads = navigator.getGamepads();
@@ -495,8 +498,14 @@ export class Platform {
       game.yaw -= rx * dt * 2.8 * s;
       game.pitch = Math.min(0.95, Math.max(-0.06, game.pitch + ry * dt * 1.9 * s * (this.settings.invertY ? -1 : 1)));
     }
-    // L3 uključi/isključi trk
-    if (b(10) && !this.pad.prev[10]) this.pad.sprint = !this.pad.sprint;
+    // L3 mijenja hod → trk → šuljanje → hod
+    if (b(10) && !this.pad.prev[10]) {
+      if (game.suljanje) game.toggleSuljanje(false);
+      else if (this.pad.sprint) {
+        this.pad.sprint = false;
+        game.toggleSuljanje(true);
+      } else this.pad.sprint = true;
+    }
     // gumbi -> iste tipke kao na tipkovnici
     for (const [i, map] of Object.entries(PAD_BUTTONS)) {
       const now = b(Number(i));

@@ -56,6 +56,7 @@ const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogo
 const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES };
 const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina' };
 const FAST_TRAVEL_COOLDOWN = 4;
+const SULJANJE_BRZINA = 1.6; // m/s
 
 function defaultProgress() {
   return {
@@ -338,6 +339,7 @@ export class Game {
     this.pitch = 0.26;
     this.dist = 7.4;
     this.keys = new Set();
+    this.suljanje = false; // vrlo spori hod za precizno kretanje (labirinti, tamnice, zagonetke)
     this.mouseDown = false;
     this.lastMouse = null;
     this.sniff = null;
@@ -751,6 +753,9 @@ export class Game {
           break;
         case 'KeyP':
           this.openPawLink();
+          break;
+        case 'CapsLock':
+          if (!e.repeat) this.toggleSuljanje();
           break;
         case 'Digit1':
         case 'Digit2':
@@ -3585,6 +3590,25 @@ export class Game {
     this.saveSoon();
   }
 
+  // ------------------------------------------------------------ šuljanje (vrlo spori hod)
+  toggleSuljanje(on = !this.suljanje) {
+    if (on === this.suljanje) return;
+    this.suljanje = on;
+    this.suljanjeOd = this.time;
+    if (on) {
+      // šuljanje isključi trk (gumb 🏃 na mobitelu i trk na gamepadu)
+      this.keys.delete('ShiftLeft');
+      this.keys.delete('ShiftRight');
+      if (this.platform?.pad) this.platform.pad.sprint = false;
+    }
+    this.ui.toast({
+      icon: '🐢',
+      title: on ? 'Šuljanje' : 'Normalan hod',
+      text: on ? `Pas hoda vrlo polako, za uske prolaze i precizne skokove. ${keyText('[Sulj]')} ili trk vraća normalan hod.` : 'Pas opet hoda normalno.',
+      ms: 3200,
+    });
+  }
+
   // ------------------------------------------------------------ emocije psa
   doEmote(id) {
     if (!this.started || this.ui.dialogueOpen || this.ui.chatOpen || this.traveling || this.mounted || this.swimming) return;
@@ -4561,7 +4585,10 @@ export class Game {
         iz = this.analog.z;
       }
     }
-    const running = !blocked && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || !!this.analog?.run) && (ix !== 0 || iz !== 0);
+    const runKey = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || !!this.analog?.run;
+    // trk isključi šuljanje (zadnje što je igrač pritisnuo vrijedi)
+    if (runKey && this.suljanje && this.suljanjeOd < this.time - 0.25) this.toggleSuljanje(false);
+    const running = !blocked && runKey && !this.suljanje && (ix !== 0 || iz !== 0);
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
     const rx = Math.cos(this.yaw);
@@ -4581,6 +4608,8 @@ export class Game {
     if (this.world.isMud && this.world.isMud(this.pos.x, this.pos.z) && !stats.flags.has('mud')) speed *= 0.38;
     if (this.zima) speed *= this.zima.speedMul(running);
     if (this.gradnja) speed *= this.gradnja.brzinaMul();
+    // šuljanje: uvijek vrlo sporo, koliko god je pas brz (oprema, stablo, dev lik)
+    if (this.suljanje) speed = Math.min(speed, this.mounted ? SULJANJE_BRZINA * 2 : SULJANJE_BRZINA);
     // Papuk: sanjke, skakaonica i led preuzimaju vodoravno kretanje
     const ride = this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats);
     if (ride) {

@@ -1602,10 +1602,11 @@ const KEY_NAMES = {
   Shift: ['Shift', 'gumb 🏃 trk'],
   Skok: ['razmaknica', 'gumb ⤒ skok'],
   G: ['G', 'gumb 🛠️ izrada'],
+  Sulj: ['Caps Lock', 'gumb 🐢 šuljaj'],
 };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
-  return String(text || '').replace(/\[(E|F|B|G|Shift|Skok)\]/g, (_, k) => KEY_NAMES[k][touch ? 1 : 0]);
+  return String(text || '').replace(/\[(E|F|B|G|Shift|Skok|Sulj)\]/g, (_, k) => KEY_NAMES[k][touch ? 1 : 0]);
 }
 
 function npcName(id) {
