@@ -5,7 +5,7 @@ import { TAJNE } from './tajne-sadrzaj.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -391,12 +391,16 @@ export class UI {
   }
 
   setOnline(players, selfId) {
+    // server šalje stanje 15 puta u sekundi: crtaj samo kad se popis stvarno promijeni
+    const sig = JSON.stringify([players, selfId]);
+    if (sig === this._onlineSig) return;
+    this._onlineSig = sig;
     this.el.onlineList.innerHTML = '';
     for (const p of players) {
       const row = document.createElement('div');
       row.className = 'onlineRow';
       const dog = DOG_BY_ID[p.dogId];
-      row.innerHTML = `<span class="onlineDot"></span><span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.dogName || (dog ? dog.name : p.dogId))}${p.id === selfId ? ' · ti' : ''}</small>`;
+      row.innerHTML = `<span class="onlineDot"></span><span>${escapeHtml(p.name)}</span><small>${escapeHtml(p.dogName || (dog ? dog.name : p.dogId))}${p.id === selfId ? ' · ti' : ''}${p.gdje ? ` · ${escapeHtml(p.gdje)}` : ''}</small>`;
       this.el.onlineList.appendChild(row);
     }
     if (players.length === 0) {
@@ -1450,7 +1454,6 @@ export class UI {
     const data = this.mapData;
     if (!data) return;
     this.mapView = viewRegion;
-    const world = data.worlds[viewRegion];
     const info = data.regions.find((r) => r.id === viewRegion);
     this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
     // kartice regija
@@ -1467,26 +1470,8 @@ export class UI {
         this.renderMap(b.dataset.region);
       })
     );
-    // karta
-    const canvas = this.el.mapCanvas;
-    const ctx = canvas.getContext('2d');
-    const visited = new Set(data.visited || []);
-    const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
+    this.drawMapCanvas();
     const points = data.points.filter((p) => p.region === viewRegion);
-    const target = data.target && data.target.region === viewRegion ? data.target : null;
-    this.mapHits = world
-      ? drawFullMap(ctx, canvas.width, canvas.height, { world, zones, points, target, player: viewRegion === data.region ? data.player : null })
-      : [];
-    if (!canvas._bound) {
-      canvas._bound = true;
-      canvas.addEventListener('click', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-        const hit = (this.mapHits || []).find((h) => Math.hypot(h.x - x, h.y - y) <= h.r);
-        if (hit) this.mapData?.onTravel(hit.id);
-      });
-    }
     // popis točaka
     this.el.mapPoints.innerHTML = points.length
       ? points
@@ -1497,6 +1482,39 @@ export class UI {
           .join('')
       : '<div class="muted">Ovdje nema točaka za putovanje.</div>';
     this.el.mapPoints.querySelectorAll('[data-travel]').forEach((b) => b.addEventListener('click', () => this.mapData?.onTravel(b.dataset.travel)));
+  }
+
+  drawMapCanvas() {
+    const data = this.mapData;
+    const viewRegion = this.mapView;
+    const world = data.worlds[viewRegion];
+    const canvas = this.el.mapCanvas;
+    const ctx = canvas.getContext('2d');
+    const visited = new Set(data.visited || []);
+    const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
+    const points = data.points.filter((p) => p.region === viewRegion);
+    const target = data.target && data.target.region === viewRegion ? data.target : null;
+    this.mapHits = world
+      ? drawFullMap(ctx, canvas.width, canvas.height, { world, zones, points, target, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) })
+      : [];
+    if (!canvas._bound) {
+      canvas._bound = true;
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        const hit = (this.mapHits || []).find((h) => Math.hypot(h.x - x, h.y - y) <= h.r);
+        if (hit?.igrac) this.mapData?.onPlayer?.(hit.igrac);
+        else if (hit) this.mapData?.onTravel(hit.id);
+      });
+    }
+  }
+
+  // drugi igrači se kreću i dok je karta otvorena
+  osvjeziIgraceNaKarti(players) {
+    if (!this.mapData || this.el.mapModal.classList.contains('hidden')) return;
+    this.mapData.players = players;
+    this.drawMapCanvas();
   }
 
   // ------------------------------------------------------------ Šapa po šapa

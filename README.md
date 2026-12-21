@@ -175,6 +175,7 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **Tab** | postignuća |
 | **H** | pomoć |
 | **M** | velika karta |
+| **Y** | igrači na serveru: gdje su i teleport do njih (u krajeve koji su i tebi otključani) |
 | **U** | zvuk uključi / isključi |
 | **O** | postavke: grafika, cijeli zaslon, dodirne kontrole, osjetljivost, gamepad, instalacija, **sučelje (HUD)** |
 | **V** | sakrij ili vrati cijelo sučelje (na mobitelu 👁 gore desno) |

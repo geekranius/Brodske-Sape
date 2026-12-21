@@ -39,8 +39,8 @@
       <div class="coin" title="Torba"><span>🎒</span><b id="bagCount">0/12</b></div>
     </div>
 
-    <div id="onlinePanel">
-      <div class="panelTitle">U Brodu</div>
+    <div id="onlinePanel" title="Svi igrači i teleport (Y)">
+      <div class="panelTitle">👥 Na serveru · Y</div>
       <div id="onlineList"></div>
     </div>
   </div>
@@ -321,6 +321,7 @@
       <div><b>🐞</b><span>bug ili ideja: O → „Pošalji” (ide na GitHub)</span></div>
       <div><b>🎮</b><span>kontroler: palice, A skok, X radnja, Y njuh, B laj</span></div>
       <div><b>Enter</b><span>chat s igračima</span></div>
+      <div><b>Y</b><span>igrači na serveru: gdje su i teleport do njih</span></div>
       <div><b>Esc</b><span>oslobodi miš</span></div>
       <div><b>H</b><span>pomoć</span></div>
     </div>
@@ -434,6 +435,14 @@
   </div>
 </div>
 
+<div id="igraciModal" class="modal hidden">
+  <div class="modalCard igraciCard">
+    <div class="modalHead"><h2>👥 Igrači na serveru</h2><button class="closeBtn" data-close="igraciModal">✕</button></div>
+    <div id="igraciBody" class="igraciBody"></div>
+    <div class="muted igSam">Teleport radi u svaki kraj koji je i tebi otključan. U tamnice i labirint stižeš na ulaz.</div>
+  </div>
+</div>
+
 <div id="mapModal" class="modal hidden">
   <div class="modalCard mapCard">
     <div class="modalHead"><h2 id="mapTitle">🗺️ Karta</h2><button class="closeBtn" data-close="mapModal">✕</button></div>
@@ -446,8 +455,10 @@
         <div class="mapLegend">
           <div><span class="lg star">★</span> cilj questa koji pratiš</div>
           <div><span class="lg me">▲</span> ti</div>
+          <div><span class="lg">●</span> drugi igrač (klikni za teleport)</div>
           <div class="muted">Mjesta se otključavaju kad ih posjetiš.</div>
         </div>
+        <button type="button" id="mapIgraci" class="dlgBtn small">👥 Igrači na serveru</button>
         <button type="button" id="mapToggleNorth" class="dlgBtn small">Minimapa</button>
       </div>
     </div>

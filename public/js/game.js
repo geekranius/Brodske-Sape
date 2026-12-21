@@ -40,6 +40,7 @@ import { Igrice } from './igrice.js';
 import { Zima } from './zima.js';
 import { Radionica } from './radionica.js';
 import { Gradnja } from './gradnja.js';
+import { Igraci } from './igraci.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
@@ -642,6 +643,9 @@ export class Game {
       this.trackerProviders.push(() => this.challenges.trackerItem());
     }
 
+    // popis igrača na serveru i teleport do njih
+    this.igraci = new Igraci(this);
+
     this.lastStateSend = 0;
     this.lastHud = 0;
     this.lastMap = 0;
@@ -708,6 +712,7 @@ export class Game {
         if (e.code === 'KeyC') this.ui.closeAllModals();
         if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
         if (e.code === 'KeyH') this.ui.closeAllModals();
+        if (e.key?.toLowerCase() === 'y') this.ui.closeAllModals();
         return;
       }
 
@@ -793,6 +798,8 @@ export class Game {
           if (!e.repeat) this.jumpQueued = this.time;
           break;
         default:
+          // po slovu, ne po mjestu: na hrvatskoj tipkovnici su Y i Z zamijenjeni
+          if (e.key?.toLowerCase() === 'y') this.igraci?.toggle();
           break;
       }
       this.keys.add(e.code);
@@ -945,6 +952,7 @@ export class Game {
     this.igrice?.dispose();
     this.zima?.dispose();
     this.gradnja?.dispose();
+    this.igraci?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
@@ -972,6 +980,8 @@ export class Game {
         updateDogEquipment(r.mesh, parseEq(r.eq));
       }
       r.target = { x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim };
+      r.lv = p.lv || 0;
+      r.away = !!p.away;
       r.mesh.visible = r.region === this.region;
       // ljubimac drugog igrača
       if (p.pet === 'mrvica' && !r.pet) {
@@ -1052,6 +1062,8 @@ export class Game {
       target: { x: p.x, y: gy, z: p.z, ry: p.ry || 0, anim: p.anim || 'idle' },
       ry: p.ry || 0,
       eq: p.eq || '',
+      lv: p.lv || 0,
+      away: !!p.away,
     };
     if (r.eq) updateDogEquipment(dog, parseEq(r.eq));
     this.remotes.set(p.id, r);
@@ -1068,13 +1080,14 @@ export class Game {
   }
 
   updateOnline() {
-    const list = [{ id: this.selfId, name: this.playerName, dogId: this.dogId }];
+    const gdje = (region) => REGION_INFO[region]?.short || '';
+    const list = [{ id: this.selfId, name: this.playerName, dogId: this.dogId, gdje: gdje(this.region) }];
     for (const p of this.serverPlayers) {
       if (p.id === this.selfId) continue;
-      if (!list.find((x) => x.id === p.id)) list.push({ id: p.id, name: p.name, dogId: p.dogId, dogName: this.mojiPsi.get(p.id)?.ime });
+      if (!list.find((x) => x.id === p.id)) list.push({ id: p.id, name: p.name, dogId: p.dogId, dogName: this.mojiPsi.get(p.id)?.ime, gdje: gdje(p.region || 'brod') });
     }
     for (const r of this.remotes.values()) {
-      if (!list.find((x) => x.id === r.id)) list.push({ id: r.id, name: r.name, dogId: r.dogId, dogName: this.mojiPsi.get(r.id)?.ime });
+      if (!list.find((x) => x.id === r.id)) list.push({ id: r.id, name: r.name, dogId: r.dogId, dogName: this.mojiPsi.get(r.id)?.ime, gdje: gdje(r.region) });
     }
     this.ui.setOnline(list, this.selfId);
   }
@@ -2648,7 +2661,8 @@ export class Game {
     setTimeout(() => {
       if (this.disposed) return;
       let pos = null;
-      if (point) {
+      if (point?.naDolasku) pos = point.naDolasku();
+      else if (point) {
         const spot = this.findFreeSpot(this.worlds[region], point.x, point.z, 0.5);
         if (spot) pos = { x: spot.x, z: spot.z, ry: point.ry };
       }
@@ -2676,7 +2690,8 @@ export class Game {
     }
     this.applyFog();
     const sp = opts.pos || SPAWNS[region] || SPAWN;
-    this.pos.set(sp.x, this.world.groundHeight(sp.x, sp.z), sp.z);
+    // y ima samo teleport do igrača (kat kuće, krov, most); inače pas stoji na tlu
+    this.pos.set(sp.x, Math.max(this.world.groundHeight(sp.x, sp.z), opts.pos?.y ?? -Infinity), sp.z);
     this.vel.set(0, 0, 0);
     this.vy = 0;
     this.ry = sp.ry ?? Math.PI;
@@ -2747,7 +2762,7 @@ export class Game {
     this.igrice?.onRegion(prevRegion, region);
     this.zima?.onRegion(prevRegion, region);
     this.gradnja?.onRegion(prevRegion, region);
-    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
+    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level);
     this.spawnedAt = this.time;
     this.rememberPosition(true);
     if (opts.silent) {
@@ -3951,7 +3966,9 @@ export class Game {
       regions: REGIONS.map((r) => ({ id: r, ...REGION_INFO[r], unlocked: this.regionUnlocked(r) })),
       target: this.selectedTarget(),
       visited: this.progress.visited,
+      players: this.igraci?.zaKartu() || [],
       onTravel: (id) => this.fastTravel(id),
+      onPlayer: (id) => this.igraci?.teleport(id),
     }, force);
   }
 
@@ -4826,7 +4843,7 @@ export class Game {
     // ---- mreža
     if (this.time - this.lastStateSend > 0.07) {
       this.lastStateSend = this.time;
-      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '');
+      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level);
     }
 
     // ---- remote igrači
@@ -4919,6 +4936,7 @@ export class Game {
     this.igrice?.update(dt);
     this.zima?.update(dt);
     this.gradnja?.update(dt);
+    this.igraci?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
