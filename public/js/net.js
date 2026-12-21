@@ -2,6 +2,8 @@
 //  • WebSocket do Node servera (LAN / vlastiti server)
 //  • lokalna veza do servera u ovoj kartici (host u pregledniku)
 //  • WebRTC kanal do prijateljevog preglednika (spajanje kodom sobe)
+import { devAktivan, devSpremi } from './developer.js';
+
 export class Net {
   constructor() {
     this.link = null;
@@ -153,6 +155,8 @@ export class Net {
   }
 
   saveProgress(data) {
+    // developerski lik nikad ne ide na račun ni na server
+    if (devAktivan()) return devSpremi(data);
     if (this.viaRacun) this.racun.save(data);
     else this.send({ t: 'progress', data });
   }
