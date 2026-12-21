@@ -1040,7 +1040,7 @@ export class Radionica {
     const pts = craftPoints(this.p.zanat.xp, this.p.zanat.n);
     const lines = fxLines(this.craft);
     side.innerHTML = `<div class="panelTitle">Zanat razina ${z.level}</div>
-      <div class="zNote">XP zanata: ${this.p.zanat.xp}${z.next ? ` / ${z.next}` : ''} · slobodnih bodova: <b>${pts}</b></div>
+      <div class="zNote">XP zanata: ${this.p.zanat.xp}${z.next ? ` / ${z.next}` : ''} · slobodnih bodova: <b>${Math.max(0, pts)}</b></div>
       <div class="treeSumList">${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</div>
       <button type="button" class="ghostBtn zCraftReset" ${this.p.zanat.n.length ? '' : 'disabled'}>↺ Novo stablo zanata ${this.p.flags.craftRespecUsed ? '(100 🦴)' : '(prvi put besplatno)'}</button>`;
     side.querySelector('.zCraftReset')?.addEventListener('click', () => this.craftReset());

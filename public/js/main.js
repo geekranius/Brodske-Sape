@@ -30,6 +30,8 @@ import { Platform } from './platform.js';
 import { Report } from './report.js';
 import { Racun } from './racun.js';
 import { RacunPanel } from './racunpanel.js';
+import { devAktivan, devUlaz } from './developer.js';
+import { postaviDevPanel } from './devpanel.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -151,6 +153,19 @@ document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);
 
 const net = new Net();
+postaviDevPanel();
+
+// oznaka „DEV” na vrhu ekrana dok se igra developerskim likom
+function devZnak(on) {
+  let el = document.getElementById('devZnak');
+  if (!on) return el?.remove();
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'devZnak';
+    el.textContent = '🛠️ DEV';
+    (document.getElementById('dogBadge') || document.body).appendChild(el);
+  }
+}
 // korisnički račun igrača: postavlja se u boot() kad se zna adresa Workera
 let racun = null;
 let racunPanel = null;
@@ -327,7 +342,10 @@ net.on('joined', (m) => {
   const viaRacun = !!(m.racuni && racun?.game && racun.game.dogId === m.you.dogId);
   if (!viaRacun && racun?.game) racun.endGame();
   let progress = viaRacun ? racun.game.data : m.progress;
-  if (viaRacun && m.stari?.data) {
+  // developerski lik: sve na maksimumu, napredak samo na ovom uređaju (ne na računu ni serveru)
+  const dev = devAktivan();
+  if (dev) progress = devUlaz(m.you.dogId);
+  if (viaRacun && !dev && m.stari?.data) {
     // stari napredak ovog psa s ovog svijeta (prije računa): prenesi ga na račun
     const dog = DOG_BY_ID[m.you.dogId]?.name || 'psa';
     const ok = !progress || window.confirm(`Na ovom svijetu postoji stari napredak psa ${dog} (igrač ${m.stari.name}). Prenijeti ga na tvoj račun? Napredak tog psa koji sada imaš na računu bit će zamijenjen.`);
@@ -352,10 +370,13 @@ net.on('joined', (m) => {
     spawnPoint: { x: m.you.x, y: m.you.y, z: m.you.z, ry: m.you.ry },
     selfId: m.you.id,
     players: m.players,
-    rewards: viaRacun ? racun.bridge.pending : m.rewards || [],
-    linked: viaRacun ? racun.bridge.linked : !!m.linked,
+    rewards: dev ? [] : viaRacun ? racun.bridge.pending : m.rewards || [],
+    linked: dev ? false : viaRacun ? racun.bridge.linked : !!m.linked,
   });
-  if (viaRacun) {
+  devZnak(dev);
+  if (dev) {
+    ui.toast({ icon: '🛠️', title: 'Developerski lik', text: 'Sve je otključano i na maksimumu. Napredak se ne sprema na račun, samo na ovaj uređaj.', ms: 7000 });
+  } else if (viaRacun) {
     // odmah spremi (npr. preneseni stari napredak) i pokreni vezu sa Šapa po šapa
     if (progress) racun.save(game.progress);
     racun.startBridge();
@@ -466,6 +487,7 @@ window.addEventListener('pagehide', (e) => {
 function goToLobby(m) {
   game?.dispose();
   game = null;
+  devZnak(false);
   joinSeq++;
   racun?.endGame();
   racunPanel?.refresh();
