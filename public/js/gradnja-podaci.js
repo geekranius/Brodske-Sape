@@ -137,10 +137,25 @@ export const DIJELOVI = {
   prozor: { name: 'Zid s prozorom', icon: '🪟', grupa: 'kuca', mat: true, vel: 1, level: 2, opis: 'zid s prozorom (od cigle sa staklom)' },
   vrata: { name: 'Vrata', icon: '🚪', grupa: 'kuca', mat: true, vel: 1, level: 1, opis: 'zid s otvorom kroz koji pas prolazi' },
   blok: { name: 'Blok', icon: '🟫', grupa: 'kuca', mat: true, vel: 2, level: 1, opis: 'puna kocka 2 × 2 × 2 m, kao u Minecraftu' },
-  stepenice: { name: 'Stepenice', icon: '🪜', grupa: 'kuca', mat: true, vel: 2, level: 2, opis: 'penju se jedan kat u smjeru u kojem gledaš' },
-  krov: { name: 'Krov', icon: '🔺', grupa: 'kuca', mat: true, vel: 1, level: 1, opis: 'kosi krov, najljepši na vrhu kuće' },
+  stepenice: { name: 'Stepenice', icon: '🪜', grupa: 'stepenice', stube: true, mat: true, vel: 2, level: 2, opis: 'penju se jedan kat u smjeru u kojem gledaš' },
+  krov: { name: 'Kosi krov', icon: '🔺', grupa: 'krovovi', krov: true, mat: true, vel: 1, level: 1, opis: 'kosi krov: niski rub ide prema rubu polja koji dodirneš' },
   stup: { name: 'Stup', icon: '🏛️', grupa: 'kuca', mat: true, vel: 0.5, level: 1, opis: 'stup u sredini polja' },
   ograda: { name: 'Ograda', icon: '🚧', grupa: 'kuca', mat: true, vel: 0.5, level: 1, opis: 'niska ograda uz prednji rub, pas je može preskočiti' },
+  // zidovi po uzoru na Fortnite i Valheim
+  pola_zida: { name: 'Pola zida', icon: '▬', grupa: 'kuca', rub: true, mat: true, vel: 0.5, level: 1, opis: 'zid visok 1 m: ograda terase, šank, niska pregrada' },
+  zabat: { name: 'Zabat', icon: '📐', grupa: 'kuca', rub: true, mat: true, vel: 0.6, level: 3, opis: 'trokutasti zid koji zatvara kraj sljemena (dvostrešnog krova)' },
+  luk: { name: 'Luk', icon: '🌉', grupa: 'kuca', rub: true, mat: true, vel: 1, level: 4, vj: ['arhitekt', 1], opis: 'zid s velikim zaobljenim prolazom, bez vrata' },
+  // krovovi: kutovi se okreću prema četvrtini polja koju dodirneš
+  krov_strmi: { name: 'Strmi krov', icon: '⛰️', grupa: 'krovovi', krov: true, mat: true, vel: 1.2, level: 2, opis: 'kosi krov visok cijeli kat, za visoke kuće i tornjeve' },
+  krov_vanjski: { name: 'Vanjski kut krova', icon: '◤', grupa: 'krovovi', krov: true, kut: true, mat: true, vel: 1, level: 3, opis: 'kut na kojem se sastaju dva kosa krova (spušta se na dva ruba)' },
+  krov_unutarnji: { name: 'Unutarnji kut krova', icon: '◢', grupa: 'krovovi', krov: true, kut: true, mat: true, vel: 1, level: 3, opis: 'žlijeb za kuću u obliku slova L' },
+  krov_sljeme: { name: 'Sljeme', icon: '🏠', grupa: 'krovovi', krov: true, mat: true, vel: 1.2, level: 4, opis: 'dvostrešni krov sa sljemenom u sredini polja' },
+  krov_ravni: { name: 'Ravni krov', icon: '🟩', grupa: 'krovovi', krov: true, mat: true, vel: 1, level: 3, top: true, opis: 'terasa s rubom; na nju se može stati' },
+  krov_piramida: { name: 'Krov kule', icon: '🔼', grupa: 'krovovi', krov: true, mat: true, vel: 1.4, level: 5, nacrt: 'kula', opis: 'šiljasti krov na četiri vode, za kule' },
+  // stepenice
+  stepenice_pola: { name: 'Niske stepenice', icon: '🪜', grupa: 'stepenice', stube: true, mat: true, vel: 1, level: 1, opis: 'četiri stube do pola kata (1 m), npr. na terasu' },
+  rampa: { name: 'Rampa', icon: '📈', grupa: 'stepenice', stube: true, mat: true, vel: 2, level: 2, opis: 'glatka kosina za jedan kat, kao u Fortniteu' },
+  stepenice_zavojite: { name: 'Zavojite stepenice', icon: '🌀', grupa: 'stepenice', stube: true, mat: true, vel: 2.5, level: 5, nacrt: 'kula', opis: 'stube oko stupa: jedan kat u jednom polju, za kule' },
   // sitni dijelovi: četvrtina polja (1 × 1 m), slažu se po pola metra u visinu
   kocka: { name: 'Kocka', icon: '🧊', grupa: 'kocke', mat: true, mini: 2, vel: 0.25, level: 1, opis: 'mala kocka 1 × 1 × 1 m za fino slaganje: zidići, stepenice, kipovi' },
   ploca: { name: 'Ploča', icon: '▫️', grupa: 'kocke', mat: true, mini: 1, vel: 0.15, level: 1, opis: 'pola kocke (1 × 1 m, visoka pola metra): stepenica na koju pas skoči' },
@@ -166,6 +181,8 @@ export const DIJELOVI = {
   kucica: { name: 'Kućica za psa', icon: '🏠', grupa: 'ukrasi', level: 1, cijena: { daska: 6, slama: 2 }, opis: 'mala kućica, ista kao tvoja prva' },
   cvijece: { name: 'Cvijeće u tegli', icon: '🌷', grupa: 'ukrasi', level: 1, cijena: { glina: 1, travka: 2 }, opis: 'ukras' },
   zastava: { name: 'Zastava', icon: '🚩', grupa: 'ukrasi', level: 6, cijena: { platno: 1, grancica: 2 }, opis: 'zastava tvoje parcele' },
+  stol: { name: 'Stol', icon: '🪑', grupa: 'ukrasi', level: 2, cijena: { daska: 3 }, opis: 'drveni stol s dvije klupice' },
+  kamin: { name: 'Kamin', icon: '🧱', grupa: 'ukrasi', level: 8, cijena: { cigla: 6, kamen: 4 }, svjetlo: 5, opis: 'topli kamin: krug svjetla od 5 m, sjene ga se boje' },
   // teren i voda
   lopata_gore: { name: 'Lopata: podigni', icon: '⛰️', grupa: 'teren', level: 1, teren: 1, cijena: { zemlja: 1 }, opis: 'podigne tlo za 0,5 m (troši vreću zemlje)' },
   lopata_dolje: { name: 'Lopata: iskopaj', icon: '🕳️', grupa: 'teren', level: 1, teren: -1, opis: 'spusti tlo za 0,5 m i daje vreću zemlje' },
@@ -173,7 +190,9 @@ export const DIJELOVI = {
 };
 export const DIO_IDS = Object.keys(DIJELOVI);
 export const GRUPE = [
-  { id: 'kuca', name: 'Kuća', icon: '🏠' },
+  { id: 'kuca', name: 'Zidovi i podovi', icon: '🧱' },
+  { id: 'krovovi', name: 'Krovovi', icon: '🔺' },
+  { id: 'stepenice', name: 'Stepenice', icon: '🪜' },
   { id: 'kocke', name: 'Kocke', icon: '🧊' },
   { id: 'korisno', name: 'Korisno', icon: '📦' },
   { id: 'obrana', name: 'Obrana', icon: '🔔' },
@@ -215,6 +234,7 @@ export const STIPE_TRGOVINA = [
 export const NACRTI = {
   kandze: { name: 'Nacrt: Željezne kandže', icon: '📜', cijena: 400, level: 11 },
   kristal: { name: 'Nacrt: Kristalne šapice', icon: '📜', cijena: 900, level: 15 },
+  kula: { name: 'Nacrt: Kula (krov kule i zavojite stepenice)', icon: '📜', cijena: 150, level: 5, gradnja: true },
 };
 
 // ---------------------------------------------------------------- sjene
@@ -252,6 +272,7 @@ export const VJESTINE = [
   { id: 'laka_sapa', grana: 'graditelj', name: 'Laka šapa', icon: '🪶', max: 3, po: 0.1, opis: 'gradnja troši 10 % manje materijala po razini' },
   { id: 'dobar_majstor', grana: 'graditelj', name: 'Dobar majstor', icon: '🔨', max: 3, po: 0.2, opis: '20 % šanse po razini za komad više pri izradi materijala' },
   { id: 'zeleni_palac', grana: 'graditelj', name: 'Zeleni palac', icon: '🌱', max: 5, po: 0.1, opis: 'usjevi rastu 10 % brže po razini' },
+  { id: 'arhitekt', grana: 'graditelj', name: 'Arhitekt', icon: '📐', max: 1, po: 1, opis: 'otključava luk (zid s prolazom)' },
   { id: 'velika_torba', grana: 'graditelj', name: 'Velika torba', icon: '🎒', max: 4, po: 50, opis: '+50 mjesta u torbi Divljine po razini' },
   { id: 'snazan_lavez', grana: 'cuvar', name: 'Snažan lavež', icon: '📣', max: 4, po: 1, opis: 'lavež tjera sjene 1 m dalje po razini' },
   { id: 'nocne_oci', grana: 'cuvar', name: 'Noćne oči', icon: '🌙', max: 2, po: 20, opis: 'sjene se vide na karti 20 m dalje po razini' },

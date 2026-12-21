@@ -12,7 +12,7 @@ import {
   popraviStanje, ukupno, kapacitetTorbe, ima, fali, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
   mozeUcitiVjestinu, xpDoSljedece, mozeGrebati, udaraca, UDARAC_S, dobitIzvora, trosiSapice, sapiceZa, provjeriRecept,
   izradi, mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
-  sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, kolikoDijelova,
+  sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, kolikoDijelova, zakljucanDio,
 } from './gradnja-logika.js';
 import {
   PARCELE, PARCELA, MREZA, N, CELL, MJESTA, osnovnaMreza, visinaParcele, parcelaAt, sitnice, SITNICE_SLOT, doba, tama, DAN,
@@ -808,7 +808,7 @@ export class Gradnja {
     f('dv_kokosi', n('kokosinjac') > 0);
     if (st.dijelovi.length >= 50) g.unlock('dv_graditelj');
     if (st.plot != null && n('kamen_doma')) g.unlock('dv_dom');
-    if (st.dijelovi.some((d) => d.id === 'pod' && d.l >= 1) && n('stepenice')) g.unlock('dv_kat');
+    if (st.dijelovi.some((d) => d.id === 'pod' && d.l >= 1) && st.dijelovi.some((d) => DIJELOVI[d.id]?.stube)) g.unlock('dv_kat');
   }
 
   // ------------------------------------------------------------ farma
@@ -988,8 +988,9 @@ export class Gradnja {
       return;
     }
     const D = DIJELOVI[dio] ? dio : 'zid';
-    if (this.level < DIJELOVI[D].level) {
-      g.ui.toast({ icon: '🔒', title: DIJELOVI[D].name, text: `Otključava se na razini ${DIJELOVI[D].level}.` });
+    const zak = zakljucanDio(this.st, D, this.level);
+    if (zak) {
+      g.ui.toast({ icon: '🔒', title: DIJELOVI[D].name, text: zak });
       return;
     }
     // dio ide na traku: ako ga nema, sjedne na odabrano mjesto (ili zadnje)
@@ -1305,6 +1306,14 @@ export class Gradnja {
       const lx = (tx - p.x0) / CELL - cx - 0.5;
       const lz = (tz - p.z0) / CELL - cz - 0.5;
       r0 = Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 1 : 3) : lz > 0 ? 2 : 0;
+      // kut krova gleda u četvrtinu polja koju si dodirnuo (SZ 0, SI 1, JI 2, JZ 3)
+      if (D.kut) r0 = lz < 0 ? (lx < 0 ? 0 : 1) : lx < 0 ? 3 : 2;
+      // stepenice se penju od psa prema mjestu koje si dodirnuo
+      if (D.stube) {
+        const vx = tx - g.pos.x;
+        const vz = tz - g.pos.z;
+        r0 = Math.abs(vx) > Math.abs(vz) ? (vx > 0 ? 1 : 3) : vz > 0 ? 2 : 0;
+      }
       // pametno hvatanje: rub dijele dva polja; zid sjedne na onu stranu na kojoj se nastavlja postojeći zid
       if (!b.rot && mjesta(b.dio, r0)[0]?.startsWith('e')) {
         const [dx, dz] = SMJER[r0];
@@ -1360,10 +1369,10 @@ export class Gradnja {
     st.traka.forEach((t, k) => {
       const D = DIJELOVI[t.d];
       const i = k + 1;
-      const lock = this.level < D.level;
+      const lock = !!zakljucanDio(st, t.d, this.level);
       const m = D.mat ? (this.slot === i && this.build ? this.build.mat : t.m && this.level >= MATERIJALI[t.m].level ? t.m : this.najboljiMat()) : null;
       const n = lock ? null : kolikoDijelova(st, t.d, m);
-      const broj = lock ? `<b class="lock">🔒${D.level}</b>` : n == null ? '' : `<b class="${n > 0 ? '' : 'nula'}">${n > 99 ? '99+' : n}</b>`;
+      const broj = lock ? `<b class="lock">🔒${this.level < D.level ? D.level : ''}</b>` : n == null ? '' : `<b class="${n > 0 ? '' : 'nula'}">${n > 99 ? '99+' : n}</b>`;
       const crta = m ? `<span class="dvMatCrta" style="background:#${MATERIJALI[m].boja.toString(16).padStart(6, '0')}"></span>` : '';
       const kratko = D.name.replace('Zid s prozorom', 'Prozor').replace('Kamenorezačka klupa', 'Klupa').replace('Lopata: ', '').replace('Krevet od slame', 'Krevet').replace('Cvijeće u tegli', 'Cvijeće').replace('Željezna škrinja', 'Škrinja').replace('Kućica za psa', 'Kućica').replace('Zvono s užetom', 'Zvono');
       html += mjesto(i, D.icon, kratko, broj + crta, lock ? 'lock' : '');
@@ -2215,10 +2224,11 @@ export class Gradnja {
       for (const id of this.dijeloviGrupe(gr.id)) {
         const D = DIJELOVI[id];
         const c = D.teren || D.voda ? (D.cijena || {}) : cijenaZa(this.st, id, mt);
-        const lock = this.level < D.level;
-        out += `<div class="dvCard ${lock ? 'lock' : ''}"><b>${D.icon} ${ESC(D.name)}</b><small>${ESC(D.opis)}</small>
+        const zak = zakljucanDio(this.st, id, this.level);
+        const lock = !!zak;
+        out += `<div class="dvCard ${lock ? 'lock' : ''}"><b>${D.icon} ${ESC(D.name)}</b><small>${ESC(D.opis)}</small>${zak ? `<em>🔒 ${ESC(zak)}</em>` : ''}
           <div class="dvChips">${Object.entries(c).map(([k, v]) => this.chip(k, v)).join('') || '<span class="gChip ok">besplatno</span>'}</div>
-          <div class="dvBtns"><button type="button" data-a="gradi" data-v="${id}" data-w="${D.mat ? mt : ''}" ${lock ? 'disabled' : ''}>${lock ? `🔒 razina ${D.level}` : this.st.traka.some((x) => x.d === id) ? '✋ Uzmi (već na traci)' : '✋ Stavi na traku'}</button></div></div>`;
+          <div class="dvBtns"><button type="button" data-a="gradi" data-v="${id}" data-w="${D.mat ? mt : ''}" ${lock ? 'disabled' : ''}>${lock ? '🔒 zaključano' : this.st.traka.some((x) => x.d === id) ? '✋ Uzmi (već na traci)' : '✋ Stavi na traku'}</button></div></div>`;
       }
       out += '</div>';
     }
@@ -2289,6 +2299,8 @@ export class Gradnja {
       <p><b>Izrada:</b> ova kartica Izrada. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu u blizini (ima ih na Vatrištu, a možeš ih sagraditi na svojoj parceli).</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
       <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Dodirni dio (ili tipke <b>2–8</b>), pa <b>dodirni tlo točno gdje želiš graditi</b>: zeleni obris ostane tamo i kad okrećeš psa (na računalu cilja križić u sredini). Dodirni vrh zida i krov ili pod sjedne na njega. Zid sjedne na rub polja koji je najbliži dodiru. Dio koji dodirneš dobije crveni okvir: njega ruši 🧹. <b>✅</b>, <b>E</b> ili lijevi klik postavi, <b>🧹</b>, <b>X</b> ili desni klik sruši (vraća sav materijal), <b>🔄</b>/<b>R</b> okreni, <b>▲▼</b>/<b>Q</b>/<b>Z</b> više ili niže. Ponovni dodir na isti dio mijenja materijal. <b>🐾</b> (tipka <b>1</b>) vraća običnu šapu za grebanje i razgovor. <b>🎒</b> (tipka <b>9</b> ili <b>G</b>) otvara izradu i sve dijelove: dodirni dio i on ide na traku.</p>
+      <p><b>Krovovi i stepenice:</b> kosi i strmi krov, vanjski i unutarnji kut (okreće se prema četvrtini polja koju dodirneš), sljeme, ravni krov (terasa) i krov kule. Stepenice: obične, niske (pola kata), rampa i zavojite. Stepenice se penju od psa prema mjestu koje dodirneš. Zidovi: pola zida, zabat i luk.</p>
+      <p><b>Otključavanje:</b> novi dijelovi dolaze s razinom psa, vještinom 📐 Arhitekt (stablo Divljine → Graditelj) i nacrtom Kula kod mlinara Stipe. U 🎒 → Gradnja piše što kojem dijelu treba.</p>
       <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>
       <p><b>Teren i voda:</b> lopatom spuštaš ili podižeš tlo za pola metra. U jezeru napuni kantu (E) i izlij je u rupu iskopanu dvaput.</p>
       <p><b>Noć:</b> svakih 16 minuta padne 4 minute mraka. Sjene kradu iz sanduka. Laj (<b>B</b>), postavi baklje, zvono i strašila, a vrijedne stvari spremi u željeznu škrinju ili jazbinu.</p>
@@ -2375,7 +2387,7 @@ export class Gradnja {
         this.progress.bones -= n.cijena;
         st.nacrti[v] = true;
         g.audio.success?.();
-        g.ui.toast({ icon: '📜', title: n.name, text: 'Novi recept je u izradi (🎒 na traci → Izrada).', kind: 'quest' });
+        g.ui.toast({ icon: '📜', title: n.name, text: n.gradnja ? 'Novi dijelovi su u gradnji (🎒 na traci → Gradnja).' : 'Novi recept je u izradi (🎒 na traci → Izrada).', kind: 'quest' });
         g.updateHud?.(true);
         this.spremi();
         break;
