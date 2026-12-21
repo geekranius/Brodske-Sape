@@ -4,7 +4,7 @@ import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } 
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
-export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk'];
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
 const LIMITS = {
@@ -17,9 +17,16 @@ const LIMITS = {
   ...TAMNICE_LIMITS,
   dilj: { minX: -142, maxX: 142, minZ: -142, maxZ: 140 },
   papuk: { minX: -120, maxX: 120, minZ: -126, maxZ: 132 },
+  divljina: { minX: -200, maxX: 200, minZ: -200, maxZ: 200, maxY: 100 }, // brda + 16 katova
 };
 // zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
 const OBJ_MAX = 64;
+// u Divljini su zajednički objekti i srušena stabla, izgrebene stijene i grmlje (sve raste natrag)
+const OBJ_MAX_REGIJA = { divljina: 420 };
+// Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
+const PARCELA_BROJ = 24;
+const GRADNJA_MAX = 40000;
+const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
 const PETS = ['mrvica'];
@@ -83,7 +90,7 @@ export function progressSummary(dogId, row) {
     achievements: d.achievements || [],
     skills: d.skills || {},
     equipped: d.equipped || {},
-    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao) || (TAMNICE_FLAGS[r] && d.flags?.[TAMNICE_FLAGS[r]]) || (r === 'dilj' && d.flags?.visitedDilj) || (r === 'papuk' && d.flags?.visitedPapuk)),
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao) || (TAMNICE_FLAGS[r] && d.flags?.[TAMNICE_FLAGS[r]]) || (r === 'dilj' && d.flags?.visitedDilj) || (r === 'papuk' && d.flags?.visitedPapuk) || (r === 'divljina' && d.flags?.visitedDivljina)),
     lastRegion: d.lastPos?.region || 'brod',
     stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0 },
     // medalje izazova: -1 nema, 0 bronca, 1 srebro, 2 zlato
@@ -253,7 +260,7 @@ export class GameHost {
         }
         const L = LIMITS[p.region];
         p.x = Math.max(L.minX, Math.min(L.maxX, x));
-        p.y = Math.max(-2, Math.min(40, y));
+        p.y = Math.max(-2, Math.min(L.maxY || 40, y));
         p.z = Math.max(L.minZ, Math.min(L.maxZ, z));
         p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
         p.anim = ANIMS.includes(msg.anim) ? msg.anim : 'idle';
@@ -306,12 +313,27 @@ export class GameHost {
         if (!objs) this.objs.set(p.region, (objs = new Map()));
         if (s === null) objs.delete(msg.id);
         else {
-          if (!objs.has(msg.id) && objs.size >= OBJ_MAX) return;
+          if (!objs.has(msg.id) && objs.size >= (OBJ_MAX_REGIJA[p.region] || OBJ_MAX)) return;
           objs.set(msg.id, s);
         }
         const out = { t: 'obj', region: p.region, id: msg.id, s, from: p.id };
         for (const c of this.clients) {
           if (c.closed || !c.player || c.id === client.id || c.player.region !== p.region) continue;
+          this.send(c, out);
+        }
+        break;
+      }
+      case 'gradnja':
+        this.onGradnja(client, msg);
+        break;
+      case 'sjene': {
+        // sjene u Divljini računa vlasnik parcele; host ih samo prosljeđuje psima u Divljini
+        const p = client.player;
+        if (!p || p.region !== 'divljina' || !Array.isArray(msg.l)) return;
+        if (JSON.stringify(msg.l).length > SJENE_MAX) return;
+        const out = { t: 'sjene', from: p.id, l: msg.l };
+        for (const c of this.clients) {
+          if (c.closed || !c.player || c.id === client.id || c.player.region !== 'divljina') continue;
           this.send(c, out);
         }
         break;
@@ -341,6 +363,47 @@ export class GameHost {
       default:
         this.opts.onExtra?.(client, msg);
         break;
+    }
+  }
+
+  // ------------------------------------------------------------ Divljina: parcele i gradnja
+  // Gradnja se sprema u napretku psa (putuje s njim). Host samo pazi da dva psa nemaju istu
+  // parcelu: ako je željena zauzeta, dobije prvu slobodnu iz popisa koji je klijent poslao (alt).
+  onGradnja(client, msg) {
+    const p = client.player;
+    if (!p) return;
+    if (msg.g == null) {
+      if (p.gradnja) {
+        p.gradnja = null;
+        this.broadcast({ t: 'gradnja', id: p.id, plot: null }, client.id);
+      }
+      return;
+    }
+    if (typeof msg.g !== 'object' || Array.isArray(msg.g) || JSON.stringify(msg.g).length > GRADNJA_MAX) return;
+    const valid = (n) => Number.isInteger(n) && n >= 0 && n < PARCELA_BROJ;
+    const taken = new Set();
+    for (const o of this.players.values()) if (o !== p && o.gradnja) taken.add(o.gradnja.plot);
+    let plot = null;
+    const wish = [msg.plot, ...(Array.isArray(msg.alt) ? msg.alt.slice(0, PARCELA_BROJ) : [])].filter(valid);
+    for (const n of wish) {
+      if (!taken.has(n)) {
+        plot = n;
+        break;
+      }
+    }
+    if (plot == null) {
+      this.send(client, { t: 'gradnja_ok', plot: null });
+      return;
+    }
+    p.gradnja = { plot, g: msg.g };
+    this.send(client, { t: 'gradnja_ok', plot });
+    this.broadcast({ t: 'gradnja', id: p.id, name: p.name, dogId: p.dogId, plot, g: msg.g }, client.id);
+  }
+
+  sendGradnje(client) {
+    for (const o of this.players.values()) {
+      if (!o.gradnja || o.id === client.player?.id) continue;
+      this.send(client, { t: 'gradnja', id: o.id, name: o.name, dogId: o.dogId, plot: o.gradnja.plot, g: o.gradnja.g });
     }
   }
 
@@ -438,6 +501,7 @@ export class GameHost {
       linked: false,
       ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
     });
+    this.sendGradnje(client);
     this.broadcast({ t: 'peer_join', player: this.publicPlayer(p, true) }, client.id);
     this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${p.moj?.ime || DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
     this.broadcastLobby();
@@ -467,6 +531,7 @@ export class GameHost {
     });
     const objs = this.objs.get(p.region);
     if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
+    this.sendGradnje(client);
     this.log(`[igra] vratio/la se: ${p.name} [${p.dogId}] nakon ${Math.round((now - (p.awayFrom || now)) / 1000)} s`);
   }
 

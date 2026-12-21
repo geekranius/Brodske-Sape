@@ -10,6 +10,9 @@ export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './di
 import { PAPUK_NPCS, PAPUK_QUESTS, PAPUK_ACHIEVEMENTS, PAPUK_ITEMS } from './papuk-sadrzaj.js';
 // Papuk (zimska regija, snježni sportovi, Zimske igre): sadržaj je u papuk-sadrzaj.js
 export { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS } from './papuk-sadrzaj.js';
+import { DV_NPCS, DV_QUESTS, DV_ACHIEVEMENTS, DV_FAST_TRAVEL, DV_REGION_INFO } from './divljina-sadrzaj.js';
+// Divljina (otvoreni svijet s gradnjom, grebanjem i izradom): sadržaj je u divljina-sadrzaj.js
+export { DV_ZONES, DV_SPAWN, DV_NPCS, DV_QUESTS } from './divljina-sadrzaj.js';
 
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
@@ -529,7 +532,7 @@ export const ACHIEVEMENTS = [
   { id: 'kokosar', icon: '🐔', name: 'Kokošar', desc: 'Vrati svih pet kokoši u kokošinjac.' },
   { id: 'kosara', icon: '🧺', name: 'Košara za azil', desc: 'Odnesi Stipinu košaru Vesni.' },
 ];
-ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 
@@ -1299,6 +1302,7 @@ FAST_TRAVEL.push(
   { id: 'papuk_zicara', region: 'papuk', zone: 'papuk_zicara', name: 'Donja stanica žičare', icon: '🚡', x: 0, z: 88, ry: Math.PI },
   { id: 'papuk_gore', region: 'papuk', zone: 'papuk_gore', name: 'Vrh staza (gornja stanica)', icon: '🛷', x: -1, z: -91, ry: 0 },
   { id: 'papuk_arena', region: 'papuk', zone: 'papuk_arena', name: 'Ledena arena', icon: '🏟️', x: 32, z: 104, ry: -Math.PI / 2 },
+  ...DV_FAST_TRAVEL,
 );
 
 export const REGION_INFO = {
@@ -1310,6 +1314,7 @@ export const REGION_INFO = {
   labirint: { name: 'Kukuruzni labirint', short: 'Labirint', loc: 'Labirintu', icon: '🌽', lockHint: 'Ratarica Kata na zapadu Ramarina vodi u labirint (razina 6).' },
 };
 REGION_INFO.papuk = { name: 'Papuk', short: 'Papuk', loc: 'Papuku', icon: '❄️', lockHint: 'Spašavateljica Lana kod planinarskog doma na Dilju vodi na Papuk (razina 6).' };
+REGION_INFO.divljina = DV_REGION_INFO;
 REGION_INFO.dilj = { name: 'Dilj gora', short: 'Dilj', loc: 'Dilju', icon: '🥾', lockHint: 'Planinarka Sanja na sjeveru Vinogorja vodi na Dilj.' };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
@@ -2340,8 +2345,8 @@ export const TAMNICE_QUESTS = [
 export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS, ...TAMNICE_NPCS];
 export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS, ...TAMNICE_QUESTS];
 
-ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS);
-ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS);
+ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS, ...DV_NPCS);
+ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS);
 // mini-igre u stilu Nintenda (skrivača, kovanice, utrka, žabe, panjevi)
 ALL_NPCS.push(...IGRE_NPCS);
 ALL_QUESTS.push(...IGRE_QUESTS);

@@ -11,7 +11,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.16.0';
+const VERZIJA = '1.17.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -378,7 +378,7 @@ async function zajednica(req, env, url) {
       return json({ error: 'Neispravan zahtjev.' }, 400);
     }
     const n = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
-    const regije = (Array.isArray(b.regions) ? b.regions : []).filter((r) => ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk'].includes(r)).join(',');
+    const regije = (Array.isArray(b.regions) ? b.regions : []).filter((r) => ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk', 'divljina'].includes(r)).join(',');
     await env.DB.prepare(
       'UPDATE igraci SET razina = ?, razina_ime = ?, xp = ?, kosti = ?, questovi = ?, questovi_ukupno = ?, postignuca = ?, regije = ?, stvarni_km = ?, napredak_u = ? WHERE id = ?'
     )

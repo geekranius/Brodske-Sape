@@ -11,7 +11,7 @@ import {
   TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS, RAMARIN_HORSES, RAMARIN_GOATS, VINOGORJE_CHICKENS, TRAINING, SPORTS_FIELD,
   FAST_TRAVEL, SPAWN, POLOJ_SPAWN, RAMARIN_SPAWN, VINOGORJE_SPAWN, KATAKOMBE_SPAWN, LABIRINT_SPAWN, TRAVEL,
   LOZNICA_SPAWN, MARSONIJA_SPAWN, JELAS_SPAWN, LOZNICA_ENTRANCE, MARSONIJA_ENTRANCE, JELAS_ENTRANCE,
-  DILJ_BONES, DILJ_SPAWN, PAPUK_BONES, PAPUK_SPAWN, LEDENA_SPAWN, LEDENA_ENTRANCE,
+  DILJ_BONES, DILJ_SPAWN, PAPUK_BONES, PAPUK_SPAWN, LEDENA_SPAWN, LEDENA_ENTRANCE, DV_SPAWN,
 } from './content.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { IGRE } from './igrice-sadrzaj.js';
@@ -51,7 +51,7 @@ export function staticEntities() {
   TRAINING.hoops.forEach((h, i) => add(TRAINING.region, 'obruč', `trening:${i}`, h, 0.8));
   SPORTS_FIELD.hoops.forEach((h, i) => add('poloj', 'obruč', `arena:${i}`, h, 0.8));
   // mjesta dolaska (početak, brzo putovanje, brod): pas se ne smije pojaviti na liku ili škrinji
-  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN };
+  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN };
   for (const [region, sp] of Object.entries(spawns)) add(region, 'dolazak', `početak:${region}`, sp, 0.42);
   // izlaz iz tamnice: pas se pojavi ispred ulaza
   for (const [id, e] of Object.entries({ loznica: LOZNICA_ENTRANCE, marsonija: MARSONIJA_ENTRANCE, jelas: JELAS_ENTRANCE, ledena: LEDENA_ENTRANCE })) add(e.region, 'dolazak', `izlaz iz ${id}`, e.out, 0.42);

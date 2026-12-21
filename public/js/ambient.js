@@ -16,6 +16,7 @@ const TINT = {
   vinogorje: 0xf4f7d0,
   dilj: 0xe6f2d0,
   papuk: 0xf4f8ff,
+  divljina: 0xe8f5d4,
 };
 
 function hash(a, b, s) {
