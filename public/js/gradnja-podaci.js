@@ -161,7 +161,7 @@ export const DIJELOVI = {
   gredica: { name: 'Gredica', icon: '🌱', grupa: 'farma', level: 1, cijena: { daska: 2, zemlja: 2 }, gredica: true, opis: 'posadi sjeme (E); uz vodu raste dvostruko brže' },
   kokosinjac: { name: 'Kokošinjac', icon: '🐔', grupa: 'farma', level: 1, cijena: { daska: 8, slama: 6 }, zivotinja: 'kokos', opis: 'dvije kokoši; nahrani ih kukuruzom pa nesu jaja' },
   // dom i ukrasi
-  kamen_doma: { name: 'Kamen doma', icon: '🗿', grupa: 'korisno', level: 1, cijena: { kamencic: 5, grancica: 3 }, dom: true, opis: 'uzima parcelu za tebe (jedan po psu)' },
+  kamen_doma: { name: 'Kamen doma', icon: '🗿', grupa: 'korisno', level: 1, cijena: {}, dom: true, opis: 'uzima parcelu za tebe (jedan po psu)' },
   krevet: { name: 'Krevet od slame', icon: '🛏️', grupa: 'korisno', level: 1, cijena: { slama: 8, grancica: 4 }, krevet: true, opis: 'tu se budiš kad dođeš u Divljinu' },
   kucica: { name: 'Kućica za psa', icon: '🏠', grupa: 'ukrasi', level: 1, cijena: { daska: 6, slama: 2 }, opis: 'mala kućica, ista kao tvoja prva' },
   cvijece: { name: 'Cvijeće u tegli', icon: '🌷', grupa: 'ukrasi', level: 1, cijena: { glina: 1, travka: 2 }, opis: 'ukras' },

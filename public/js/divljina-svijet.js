@@ -530,15 +530,45 @@ export function createDivljinaWorld(scene) {
     root.add(ploca);
     cyl(0.05, 0.05, 1.2, lam(0x6b4a2e), tx, y0 + 0.6, tz + 0.02, 6);
     addCircle(tx, tz, 0.15, 1.2, { base: y0 });
-    parcelaPloce.push({ p, mesh: ploca, vlasnik: null });
+    // svijetli rub po tlu (zelen = slobodna, zlatan = tvoja, plav = tuđa) i natpis koji lebdi iznad sredine
+    const rub = new THREE.Group();
+    rub.userData.razmakIgnore = true;
+    const rubMat = new THREE.MeshBasicMaterial({ color: 0x7dff6a, transparent: true, opacity: 0.85 });
+    const S = PARCELA.size;
+    for (const [w, d, ox, oz] of [[S, 0.22, S / 2, 0], [S, 0.22, S / 2, S], [0.22, S, 0, S / 2], [0.22, S, S, S / 2]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), rubMat);
+      m.position.set(p.x0 + ox, y0 + 0.04, p.z0 + oz);
+      m.userData.razmakIgnore = true;
+      rub.add(m);
+    }
+    root.add(rub);
+    const natpis = new THREE.Sprite(natpisMat(p.id, null, false));
+    natpis.scale.set(7, 1.75, 1);
+    natpis.position.set(p.x, y0 + 5.5, p.z);
+    natpis.userData.razmakIgnore = true;
+    root.add(natpis);
+    parcelaPloce.push({ p, mesh: ploca, vlasnik: null, ja: false, rubMat, natpis });
   }
-  function oznaciParcelu(id, ime) {
+  function natpisMat(id, ime, ja) {
+    const tekst = ja ? ['🏡 TVOJ DOM', `parcela ${id + 1}`] : ime ? [`🏠 ${ime}`, `parcela ${id + 1}`] : ['🏡 SLOBODNA PARCELA', 'stani unutra i uzmi je'];
+    const m = textBoard(tekst, { w: 4, h: 1, bg: ja ? '#8a6414' : ime ? '#2a4a7a' : '#2f6a22', size: 70 });
+    const sm = new THREE.SpriteMaterial({ map: m.map, transparent: true, opacity: 0.92, depthWrite: false });
+    m.dispose();
+    return sm;
+  }
+  function oznaciParcelu(id, ime, ja = false) {
     const pp = parcelaPloce[id];
-    if (!pp || pp.vlasnik === (ime || null)) return;
+    if (!pp || (pp.vlasnik === (ime || null) && pp.ja === !!ja)) return;
     pp.vlasnik = ime || null;
+    pp.ja = !!ja;
     pp.mesh.material.map?.dispose();
     pp.mesh.material.dispose();
     pp.mesh.material = textBoard([`PARCELA ${id + 1}`, ime ? ime : 'slobodna'], { w: 1.6, h: 0.7, bg: ime ? '#7a4a1e' : '#4a6a2a' });
+    pp.rubMat.color.setHex(ja ? 0xffc83a : ime ? 0x5aa0ff : 0x7dff6a);
+    pp.natpis.material.map?.dispose();
+    pp.natpis.material.dispose();
+    pp.natpis.material = natpisMat(id, ime, ja);
+    pp.natpis.visible = !ime; // natpis lebdi samo nad slobodnim parcelama (u kućama bi smetao)
   }
 
   // ---------------------------------------------------------------- ukrasi: cvijeće po dolu, trska uz jezero, krijesnice u močvari

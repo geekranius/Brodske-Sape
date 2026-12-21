@@ -163,7 +163,8 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
 | **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
-| **G** | Divljina: izrada i gradnja (u gradnji: **E** postavi, **X** sruši, **R** okreni, **Q**/**Z** kat, **M** materijal, **1–9** dio, **G** gotovo) |
+| **1–9** | Divljina: traka kao u Minecraftu (**1** šapa, **2–8** dijelovi, **9** izrada). Dok gradiš: klik ili **E** postavi, desni klik ili **X** sruši, **R** okreni, **Q**/**Z** visina, **M** materijal |
+| **G** | Divljina: izrada i svi dijelovi za traku |
 | **I** | torba (oprema i zbroj statsa) |
 | **C** | **osobine psa**: atributi, bodovi po razini i odakle dolazi svaki bonus |
 | **K** | skill stablo |
@@ -309,7 +310,7 @@ Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint
 1. **Skupljanje:** grančice, travke, kamenčići, perca i žirevi leže po tlu i obnavljaju se svaka 3 minute (isti za sve). Samo prođi preko njih, **F** ih obasja.
 2. **Šapice i grebanje:** stani uz grm, brezu, hrast, stijenu ili žilu rude i pritisni **E**. Pas grebe dok se izvor ne sruši, a onda izraste natrag. Jači izvori traže jače šapice koje sam izradiš: pruće (razina 1) → kožnate (4) → kremene (7) → željezne kandže (12, nacrt) → kristalne (16, nacrt). Šapice se troše.
 3. **Izrada (G):** daske, uže, slamnati blokovi, cigle, kameni blokovi, staklo, željezne šipke, platno i kolači. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu (javne su na Vatrištu, a možeš ih sagraditi i doma).
-4. **Parcela i gradnja:** 24 parcele od 32 × 32 m. **Kamen doma** na slobodnoj parceli je tvoj. Gradi po mreži od 2 m: pod, zidovi, prozori, vrata, blokovi, stepenice, krov, stupovi, ograde, do 16 katova (32 m) i do 1000 dijelova. Za fino slaganje su **kocke** (1 × 1 × 1 m) i **ploče** (pola kocke): stavljaju se u četvrtinu polja i slažu po pola metra u visinu, kao u Minecraftu. Materijali po razini psa: slama (1), drvo (3), kamen (8), cigla (11), željezo (15). Rušenje vraća sav materijal. Lopatom podižeš i spuštaš tlo, a kantom iz jezera puniš rupe vodom.
+4. **Parcela i gradnja:** 24 parcele od 32 × 32 m. Slobodne imaju zeleni rub i natpis; stani unutra i dodirni **🏡 Uzmi parcelu** (tvoja ima zlatni rub). Dolje je uvijek traka s dijelovima: dodir na dio i gradiš ispred psa (✅), 🐾 vraća običnu šapu. Gradi po mreži od 2 m: pod, zidovi, prozori, vrata, blokovi, stepenice, krov, stupovi, ograde, do 16 katova (32 m) i do 1000 dijelova. Za fino slaganje su **kocke** (1 × 1 × 1 m) i **ploče** (pola kocke): stavljaju se u četvrtinu polja i slažu po pola metra u visinu, kao u Minecraftu. Materijali po razini psa: slama (1), drvo (3), kamen (8), cigla (11), željezo (15). Rušenje vraća sav materijal. Lopatom podižeš i spuštaš tlo, a kantom iz jezera puniš rupe vodom.
 5. **Farma:** gredice (mrkva, kukuruz, bundeva, pamuk) rastu po stvarnom vremenu i dvostruko brže uz vodu. Kokošinjac nahranjen kukuruzom daje jaja i perca.
 6. **Noć:** svakih 16 minuta padne 4 minute mraka (isti sat za sve). Sjene dolaze krasti iz sanduka. Laj (**B**), baklje i lanterne, zvono i strašila ih tjeraju. Slamu probiju brzo, drvo sporije, kamen jedva, a ciglu i željezo nikad. Željezna škrinja i skrivena jazbina su sigurne. Ništa se ne ruši.
 7. **Graditelj i stablo Divljine:** grebanje, izrada, gradnja i obrana daju Graditelj XP i bodove za 13 vještina u tri grane (Grebač, Graditelj, Čuvar).

@@ -296,3 +296,18 @@ test('questovi Divljine: likovi postoje, svaki korak kaže što i kamo, postignu
   const sve = JSON.stringify([qs, S.DV_NPCS, S.DV_ZONES, P.RESURSI, P.DIJELOVI, P.VJESTINE]);
   assert.ok(!/[\u0400-\u04FF]/.test(sve), 'ćirilica u tekstu');
 });
+
+test('gradnja: traka s dijelovima (kao u Minecraftu) i besplatno uzimanje parcele', () => {
+  const t = L.popraviTraku([{ d: 'kocka', m: 'drvo' }, { d: 'kocka' }, { d: 'nema' }, null, { d: 'baklja', m: 'drvo' }]);
+  assert.equal(t.length, L.TRAKA_MJESTA);
+  assert.deepEqual(t[0], { d: 'kocka', m: 'drvo' });
+  assert.deepEqual(t[1], { d: 'baklja' }, 'baklja nema materijal');
+  assert.equal(new Set(t.map((x) => x.d)).size, t.length, 'nema duplih');
+  for (const d of L.TRAKA_POCETNA) assert.ok(P.DIJELOVI[d], d);
+  const st = L.popraviStanje({ res: { slamnati: 5 } });
+  assert.equal(st.traka.length, L.TRAKA_MJESTA);
+  assert.equal(L.kolikoDijelova(st, 'kamen_doma'), null, 'kamen doma je besplatan');
+  const c = L.cijenaZa(st, 'zid', 'slama');
+  const n = L.kolikoDijelova(st, 'zid', 'slama');
+  assert.ok(Object.entries(c).every(([k, v]) => (st.res[k] || 0) >= v * n));
+});
