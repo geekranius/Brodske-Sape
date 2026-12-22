@@ -53,12 +53,12 @@
 @keyframes dvPuls{50%{transform:scale(1.05)}}
 
 /* na mobitelu: traka iznad palice i gumbi u uspravnom položaju, a u položenom između njih */
-body.touchMode #dvDno{--dvs:min(46px, calc((100vw - 64px) / 9)); width:auto; max-width:calc(100vw - 8px)}
+body.touchMode #dvDno{--dvs:min(46px, calc((100vw - 58px) / 10)); width:auto; max-width:calc(100vw - 8px)}
 body.touchMode #dvTraka button{font-size:20px}
 body.touchMode #dvTraka button small{font-size:8.5px}
 @media (orientation:portrait){ body.touchMode #dvDno{bottom:calc(env(safe-area-inset-bottom) + 236px)} }
 @media (orientation:landscape) and (max-height:500px){
-  body.touchMode #dvDno{--dvs:44px; gap:4px}
+  body.touchMode #dvDno{--dvs:min(44px, calc((100vw - 300px) / 10)); gap:4px}
   body.touchMode #dvAkcije button{height:44px; width:50px}
   body.touchMode #dvAkcije .gGo{width:72px}
   body.touchMode #gradnjaBar{padding:3px 8px; font-size:12px}
@@ -200,4 +200,36 @@ body.napad #dvDobit{top:calc(env(safe-area-inset-top) + 188px)}
   body.touchMode.imaMoci.uDivljini:not(.gradim):not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 356px) !important}
   body.touchMode.imaMoci:not(.gradim) #dvZamah{bottom:calc(env(safe-area-inset-bottom) + 416px)}
   body.touchMode.imaMoci:not(.gradim) #dvDobit{bottom:calc(env(safe-area-inset-bottom) + 506px)}
+}
+
+/* šapice i hrana na traci; mali izbornik iznad trake (držanje, desni klik ili ponovni dodir na 🐾) */
+#dvDno,#dvDno button{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+#dvTraka button.drzim{border-color:#fff; background:rgba(255,255,255,.22)}
+#dvTraka .dvSapa{border-color:rgba(155,227,143,.6)}
+#dvTraka .dvSapa em{position:absolute; right:3px; bottom:15px; font-style:normal; font-size:14px; line-height:1; text-shadow:0 0 4px #000}
+#dvTraka button b.dvAuto{background:none; padding:0}
+#dvTraka .dvHrana{border-color:rgba(255,190,120,.5)}
+#dvTraka .dvHrana.prazno{opacity:.6}
+#dvMeni{background:rgba(15,29,49,.94); border:1px solid var(--line); border-radius:14px; padding:8px; box-shadow:var(--shadow); max-width:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:6px}
+#dvMeni .dmNaslov{font-weight:700; font-size:14px; display:flex; gap:10px; align-items:center; justify-content:center}
+#dvMeni .dmNaslov .dmUredi{width:auto; min-height:32px; flex:0 0 auto; padding:2px 10px; font-size:13px; justify-content:center}
+#dvMeni .dmNap{font-size:13px; text-align:center; opacity:.85}
+#dvMeni .dmRed{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; max-height:min(46vh, 330px); overflow-y:auto}
+#dvMeni button{position:relative; width:104px; min-height:78px; border-radius:12px; border:2px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); padding:6px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center}
+#dvMeni button span{font-size:24px; line-height:1}
+#dvMeni button b{font-size:12px; line-height:1.15}
+#dvMeni button small{font-size:11px; line-height:1.2; opacity:.8; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+#dvMeni button.sel{border-color:#ffd24a; background:rgba(255,210,74,.24)}
+#dvMeni button.slabo{opacity:.5}
+#dvMeni button u{display:block; width:70%; height:4px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; text-decoration:none}
+#dvMeni button u s{display:block; height:100%; background:#7ac77d}
+#dvMeni button em{position:absolute; top:3px; right:5px; font-style:normal; font-size:11px; font-weight:800; background:rgba(0,0,0,.55); border-radius:7px; padding:0 5px; color:#cfe9b8}
+#dvMeni button i{position:absolute; top:3px; left:6px; font-style:normal; font-size:11px; opacity:.65}
+body.dvMeniOtv #interactPrompt,body.dvMeniOtv #dvZamah,body.dvMeniOtv #dvBrzo,body.dvMeniOtv #dvUzmi{visibility:hidden}
+@media (orientation:portrait){ body.touchMode #dvMeni .dmRed button{width:calc((100vw - 56px) / 4); min-height:66px} body.touchMode #dvMeni button small{-webkit-line-clamp:2} body.touchMode #dvTraka button{padding-bottom:4px} body.touchMode #dvTraka button small{margin-top:1px} }
+@media (orientation:landscape) and (max-height:500px){
+  body.touchMode #dvMeni{padding:5px; gap:4px; max-width:min(470px, calc(100vw - 300px))}
+  body.touchMode #dvMeni .dmRed{flex-wrap:nowrap; justify-content:flex-start; overflow:auto hidden; max-height:none}
+  body.touchMode #dvMeni .dmRed button{flex:0 0 86px; min-height:64px; padding:4px 2px}
+  body.touchMode #dvTraka .dvSapa em{bottom:3px}
 }
