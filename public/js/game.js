@@ -67,6 +67,7 @@ import { Pokreti } from './pokretiui.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
 import { cuvar } from './sigurno.js';
 import { spojiCovjeka, oslobodi } from './spoji.js';
+import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { prijedlozi } from './vodic.js';
 import { Oprema } from './oprema.js';
@@ -233,7 +234,7 @@ class Follower {
     const surf = swim ? (world.waterSurfaceAt ? world.waterSurfaceAt(m.x, m.z) : -0.5) : 0;
     m.y += ((swim ? surf - 0.5 * size : ground) - m.y) * Math.min(1, dt * (swim ? 5 : 12));
     this.mesh.rotation.y = this.ry;
-    this.mesh.userData.update(dt, { moving: this.moving, running: this.running && !swim, swimming: swim, pose: this.moving ? null : pose, wag: 1.4 });
+    this.mesh.userData.update(dt, { moving: this.moving, running: this.running && !swim, swimming: swim, pose: this.moving ? null : pose, wag: 1.4, zivo: true });
   }
 }
 
@@ -394,6 +395,7 @@ export class Game {
     this.dog.position.copy(this.pos);
     this.dog.rotation.y = this.ry;
     scene.add(this.dog);
+    this.trenuci = new Trenuci(this); // izgled moći, nagrada, koraka i doskoka
 
     // ---- ostali igrači
     this.remotes = new Map();
@@ -1138,6 +1140,7 @@ export class Game {
     this.pokreti?.dispose();
     this.pohod?.dispose();
     this.moci?.dispose();
+    this.trenuci?.dispose();
     this.put?.dispose();
     this.ukrasi?.dispose();
     this.challenges?.dispose();
@@ -1232,8 +1235,8 @@ export class Game {
     if (m.kind === 'bark') {
       this.lastRemoteBark = { time: this.time, x: r.mesh.position.x, z: r.mesh.position.z };
       const d = r.mesh.position.distanceTo(this.pos);
-      this.effects.ring(r.mesh.position, 0xffce7a, 1.1, 0.5);
-      if (d < 30) this.audio.bark(Math.max(0.05, 0.3 - d / 130));
+      this.trenuci.laj(r.mesh);
+      if (d < 30) this.audio.bark(Math.max(0.05, 0.3 - d / 130), (r.mesh.userData.size || 1) * r.mesh.scale.x);
       this.gradnja?.onBark(r.mesh.position.x, r.mesh.position.z, BASE_BARK, false);
     }
   }
@@ -1263,6 +1266,7 @@ export class Game {
       away: !!p.away,
     };
     if (r.eq || r.uk) obuciPsa(dog, parseEq(r.eq), nosiIzTeksta(r.uk));
+    this.trenuci.poveziPsa(dog);
     this.remotes.set(p.id, r);
     return r;
   }
@@ -2622,7 +2626,7 @@ export class Game {
     if (c.mesh) {
       if (c.mesh.userData.lid) c.mesh.userData.lid.rotation.x = -1.1;
       if (c.mesh.userData.glow) c.mesh.userData.glow.visible = false;
-      this.effects.burst(new THREE.Vector3(c.x, 0.9, c.z), 0xffce7a, 24, 3);
+      this.trenuci.skrinja(c.mesh.position.clone());
     }
     this.audio.success();
     this.checkAchievements();
@@ -3029,6 +3033,7 @@ export class Game {
     this.cuda?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
     this.krajevi?.onRegion(prevRegion, region);
+    this.trenuci.naKraj();
     this.koraci?.onRegion();
     this.pohod?.onRegion(prevRegion, region);
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0, this.ukrasi?.tekst || '');
@@ -3860,7 +3865,7 @@ export class Game {
       text: `${q.done} (+${bones} 🦴, +${xp} XP${q.reward.skillPoint ? `, +${q.reward.skillPoint} skill bod` : ''})`,
       kind: 'quest',
     });
-    this.effects.confetti(new THREE.Vector3(this.pos.x, 1.2, this.pos.z));
+    this.trenuci.quest();
     if (q.id === 'zvonce') this.unlock('prijatelj_macaka');
     this.krajevi?.onQuest(q);
     if (q.story) {
@@ -4474,12 +4479,12 @@ export class Game {
     if (this.time - this.barkTimer < 0.35) return;
     this.barkTimer = this.time;
     this.audio.ensure();
-    this.audio.bark();
+    this.audio.bark(0.35, this.dogSize());
     this.net.emote('bark');
     const stats = this.getStats();
     const radius = stats.bark * (this.moci?.barkMul || 1);
     this.lastLocalBark = { time: this.time, x: this.pos.x, z: this.pos.z };
-    this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0xffce7a, 1.4, 0.55);
+    this.trenuci.laj(this.dog);
     this.progress.stats.barks = (this.progress.stats.barks || 0) + 1;
     this.dailyEvent('bark');
     this.maze?.onBark();
@@ -4748,7 +4753,7 @@ export class Game {
     const sniffTime = 12 + (this.getStats().reveal || 0);
     this.revealUntil = this.time + sniffTime;
     this.dailyEvent('sniff');
-    this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0x7fc5d0, 2, 0.7);
+    this.trenuci.njuh();
     this.refreshQuestVisuals();
     // rupe s blagom i izgubljene stvari u krugu
     const found = this.explore ? this.explore.onSniff() : { text: '' };
@@ -4922,7 +4927,7 @@ export class Game {
       if (d < PICKUP_BONE && Math.abs(this.pos.y - this.world.groundHeight(b.x, b.z)) < 2.5) {
         b.taken = true;
         if (b.mesh) {
-          this.effects.burst(new THREE.Vector3(b.x, 0.6, b.z), 0xffce7a, 16, 3);
+          this.trenuci.pokupi(b.mesh.position.clone());
           this.scene.remove(b.mesh);
           b.mesh = null;
         }
@@ -4949,7 +4954,7 @@ export class Game {
         if (!this.progress.pickedTreats.includes(t.key)) this.progress.pickedTreats.push(t.key);
         this.dailyEvent('loot');
         if (t.mesh) {
-          this.effects.burst(new THREE.Vector3(t.x, 0.6, t.z), 0xffb347, 14, 3);
+          this.trenuci.pokupi(t.mesh.position.clone(), 'zvijezda', 0xffb347);
           this.scene.remove(t.mesh);
           t.mesh = null;
         }
@@ -5142,6 +5147,7 @@ export class Game {
         this.grounded = false;
         this.lastGrounded = -1;
         this.jumpQueued = null;
+        this.trenuci.skok();
         this.audio.ui();
       }
       // kraći skok ako se tipka pusti rano (bolja kontrola)
@@ -5149,7 +5155,7 @@ export class Game {
       this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       if (this.pos.y <= gh) {
-        if (!this.grounded && this.vy < -7) this.effects.dust(new THREE.Vector3(this.pos.x, gh + 0.05, this.pos.z));
+        if (!this.grounded && this.vy < -5) this.trenuci.doskok(-this.vy, gh);
         this.pos.y = gh;
         this.vy = 0;
         this.grounded = true;
@@ -5201,7 +5207,7 @@ export class Game {
     const zPose = this.cuda?.poza || this.zima?.ridePose();
     const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging ? 'dig' : this.emote ? this.emote.kind : null;
     this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
-    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming });
+    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
     this.updatePet(dt);
     this.updateHorses(dt);
     this.goatFlock.update(dt);
@@ -5212,8 +5218,8 @@ export class Game {
     this.updateConvoy(dt);
     if (this.mounted) this.updateRideQuest();
 
-    // ---- prašina pri trčanju
-    if (running && this.grounded) {
+    // ---- prašina konja; psu je diže svaka šapa zasebno (trenuci.js)
+    if (running && this.grounded && this.mounted) {
       this.dustTimer -= dt;
       if (this.dustTimer <= 0) {
         this.dustTimer = 0.28;
@@ -5292,6 +5298,8 @@ export class Game {
         airborne: tr.anim === 'jump',
         speed: spd > 0.4 ? 5 : 0,
         pose: riding ? 'sit' : tr.anim === 'dig' || POKRET_BY_ID[tr.anim] ? tr.anim : null,
+        zivo: !riding,
+        gledaj: r.mesh.position.distanceToSquared(this.pos) < 30 ? this.dog.position : null,
       });
       if (r.pet) r.pet.update(dt, r.mesh.position, this.world, r.ry, POKRET_BY_ID[tr.anim] ? tr.anim : 'sit');
     }
@@ -5369,6 +5377,7 @@ export class Game {
     cuvar.korak('pokreti', () => this.pokreti?.update(dt));
     cuvar.korak('pohod', () => this.pohod?.update(dt));
     cuvar.korak('moci', () => this.moci?.update(dt));
+    cuvar.korak('trenuci', () => this.trenuci.update(dt));
     cuvar.korak('put', () => this.put?.update(dt));
     cuvar.korak('ukrasi', () => this.ukrasi?.update(dt));
     cuvar.korak('challenges', () => this.challenges?.update(dt));
@@ -5600,6 +5609,7 @@ export class Game {
       this.camera.position.lerp(new THREE.Vector3(fx, fy, fz), 1 - Math.exp(-dt * 12));
     }
     this.camera.lookAt(lx, ly, lz);
+    this.trenuci.kamera(dt);
   }
 
   drawMinimap() {
