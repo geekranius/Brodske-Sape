@@ -15,7 +15,7 @@ const ZONE = {
   brod: C.ZONES, poloj: C.POLOJ_ZONES, ramarin: C.RAMARIN_ZONES, vinogorje: C.VINOGORJE_ZONES,
   katakombe: C.KATAKOMBE_ZONES, labirint: C.LABIRINT_ZONES, loznica: C.LOZNICA_ZONES,
   marsonija: C.MARSONIJA_ZONES, jelas: C.JELAS_ZONES, dilj: DILJ_ZONES,
-  papuk: C.PAPUK_ZONES, ledena: C.LEDENA_ZONES,
+  papuk: C.PAPUK_ZONES, ledena: C.LEDENA_ZONES, predvorje: C.PREDVORJE_ZONES, pohod: C.POHOD_ZONES,
 };
 
 test('svaka regija ima svoj zvuk i svoju glazbu', () => {

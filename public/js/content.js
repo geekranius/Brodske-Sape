@@ -7,6 +7,9 @@ import { TAJNE_ACHIEVEMENTS } from './tajne-sadrzaj.js';
 import { IGRE_NPCS, IGRE_QUESTS, IGRE_ACHIEVEMENTS } from './igrice-sadrzaj.js';
 // Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
 export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
+import { POHOD_NPCS, POHOD_QUESTS, POHOD_ACHIEVEMENTS, POHOD_ITEMS, POHOD_REGION_INFO, POHOD_FAST_TRAVEL } from './pohod-sadrzaj.js';
+// Pohodi čopora (predvorje, nasumične tamnice i co-op svjetovi): sadržaj je u pohod-sadrzaj.js
+export { PREDVORJE_ZONES, PREDVORJE_SPAWN, POHOD_ZONES, POHOD_SPAWN, POHOD_ULAZ } from './pohod-sadrzaj.js';
 import { PAPUK_NPCS, PAPUK_QUESTS, PAPUK_ACHIEVEMENTS, PAPUK_ITEMS } from './papuk-sadrzaj.js';
 // Papuk (zimska regija, snježni sportovi, Zimske igre): sadržaj je u papuk-sadrzaj.js
 export { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS } from './papuk-sadrzaj.js';
@@ -534,6 +537,7 @@ export const ACHIEVEMENTS = [
 ];
 ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 
 export const BONES = [
@@ -673,7 +677,7 @@ export const ITEMS = {
   charm_zvoncic: { id: 'charm_zvoncic', slot: 'charm', rarity: 'epic', crafted: true, name: 'Zvjezdani zvončić', icon: '🔔', desc: 'Šarm +1. Kosti +10%, dvostruka šansa za rijetke nalaze.', attrs: { sarm: 1 }, stats: { bones: 1.1 }, flags: ['lucky'] },
   collar_majstor: { id: 'collar_majstor', slot: 'collar', rarity: 'legendary', crafted: true, name: 'Ogrlica majstora', icon: '📿', desc: 'Sve osobine +1. XP +10%, brzina +5%. Tri utora za dragulje i rune.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { xp: 1.1, speed: 1.05 } },
 };
-Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, POHOD_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -1303,6 +1307,7 @@ FAST_TRAVEL.push(
   { id: 'papuk_gore', region: 'papuk', zone: 'papuk_gore', name: 'Vrh staza (gornja stanica)', icon: '🛷', x: -1, z: -91, ry: 0 },
   { id: 'papuk_arena', region: 'papuk', zone: 'papuk_arena', name: 'Ledena arena', icon: '🏟️', x: 32, z: 104, ry: -Math.PI / 2 },
   ...DV_FAST_TRAVEL,
+  ...POHOD_FAST_TRAVEL,
 );
 
 export const REGION_INFO = {
@@ -1315,6 +1320,7 @@ export const REGION_INFO = {
 };
 REGION_INFO.papuk = { name: 'Papuk', short: 'Papuk', loc: 'Papuku', icon: '❄️', lockHint: 'Spašavateljica Lana kod planinarskog doma na Dilju vodi na Papuk (razina 6).' };
 REGION_INFO.divljina = DV_REGION_INFO;
+Object.assign(REGION_INFO, POHOD_REGION_INFO);
 REGION_INFO.dilj = { name: 'Dilj gora', short: 'Dilj', loc: 'Dilju', icon: '🥾', lockHint: 'Planinarka Sanja na sjeveru Vinogorja vodi na Dilj.' };
 
 // ------------------------------------------------------------------ GLAVNA PRIČA: „Put kući”
@@ -2349,7 +2355,9 @@ ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS, ...DV_NPCS);
 ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS);
 // mini-igre u stilu Nintenda (skrivača, kovanice, utrka, žabe, panjevi)
 ALL_NPCS.push(...IGRE_NPCS);
+ALL_NPCS.push(...POHOD_NPCS);
 ALL_QUESTS.push(...IGRE_QUESTS);
+ALL_QUESTS.push(...POHOD_QUESTS);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));

@@ -325,6 +325,7 @@ export class Platform {
         <button type="button" data-code="KeyG" title="Divljina: izrada i gradnja" class="tDv">🏗️</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
         <button type="button" data-code="KeyY" title="Igrači na serveru">👥</button>
+        <button type="button" data-code="KeyX" title="Pohodi čopora: ekipa">🐾</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
         <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>
         <button type="button" data-code="KeyO" title="Postavke">⚙️</button>

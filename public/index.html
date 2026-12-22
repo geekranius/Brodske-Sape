@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/style.css" />
 <link rel="stylesheet" href="css/zanat.css" />
 <link rel="stylesheet" href="css/gradnja.css" />
+<link rel="stylesheet" href="css/pohod.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -322,6 +323,7 @@
       <div><b>🎮</b><span>kontroler: palice, A skok, X radnja, Y njuh, B laj</span></div>
       <div><b>Enter</b><span>chat s igračima</span></div>
       <div><b>Y</b><span>igrači na serveru: gdje su i teleport do njih</span></div>
+      <div><b>X</b><span>pohodi čopora: napravi ekipu ili se pridruži (portal je kod Bure u Brodu)</span></div>
       <div><b>Esc</b><span>oslobodi miš</span></div>
       <div><b>H</b><span>pomoć</span></div>
     </div>
@@ -440,6 +442,13 @@
     <div class="modalHead"><h2>👥 Igrači na serveru</h2><button class="closeBtn" data-close="igraciModal">✕</button></div>
     <div id="igraciBody" class="igraciBody"></div>
     <div class="muted igSam">Teleport radi u svaki kraj koji je i tebi otključan. U tamnice i labirint stižeš na ulaz.</div>
+  </div>
+</div>
+
+<div id="pohodModal" class="modal hidden">
+  <div class="modalCard pohodCard">
+    <div class="modalHead"><h2>🐾 Pohodi čopora</h2><button class="closeBtn" data-close="pohodModal">✕</button></div>
+    <div id="pohodBody" class="pohodBody"></div>
   </div>
 </div>
 

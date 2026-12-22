@@ -16,6 +16,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * Vraća { stanje: 'moze' | 'ulaz' | 'tu' | 'zakljucano', hint }.
  */
 export function teleportStanje(ja, on, otkljucano) {
+  // u tuđi pohod se ne skače s popisa: ekipa se bira u prozoru pohoda (X)
+  if (on.region === 'pohod' || on.region === 'pohod_drugi') return { stanje: 'zakljucano', hint: REGION_INFO.pohod.lockHint };
   if (!otkljucano(on.region)) return { stanje: 'zakljucano', hint: REGION_INFO[on.region]?.lockHint || 'Ovaj kraj još nisi {otključao|otključala}.' };
   const isti = ja.region === on.region;
   if (S_ULAZA.includes(on.region)) return isti ? { stanje: 'tu', hint: '' } : { stanje: 'ulaz', hint: 'Stižeš na ulaz.' };
