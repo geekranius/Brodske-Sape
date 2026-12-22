@@ -18,6 +18,7 @@ import { PAPUK_ZONES } from './papuk-sadrzaj.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
 import { TRZNICE_IDS, UGLED, KOLICA } from './trznice-sadrzaj.js';
 import { TREE_NODES, DOG_HOME, startNode } from './stablo.js';
+import { MOCI, MAJSTORSTVA, popraviPut } from './napredak-podaci.js';
 import { MATERIALS, GEMS, GEM_TIERS, RUNES, CRAFT_TREE, ZANAT_LEVELS, UPG_RULES, gemKey } from './zanat.js';
 import { RES_IDS, SAPICE, SAPICE_IDS, VJESTINE, GRADITELJ_XP, NACRTI } from './gradnja-podaci.js';
 import { popraviStanje, kapacitetTorbe } from './gradnja-logika.js';
@@ -222,6 +223,12 @@ export function maksimalniNapredak(dogId, stari = null) {
   p.levelsSeen = LEVELS.length;
   // tržnice: najviši ugled svugdje i najveća kolica
   p.trznica = { ...(p.trznica || {}), kolica: KOLICA.cijene.length, ugled: Object.fromEntries(TRZNICE_IDS.map((r) => [r, UGLED[UGLED.length - 1].od])) };
+  // sve moći na najvišem rangu, sve nagrade preuzete (moći na traci ostaju kako ih je lik složio)
+  const put = (p.put = popraviPut(p.put));
+  put.moci = Object.fromEntries(MOCI.map((m) => [m.id, 3]));
+  put.traka = put.traka.map((id, i) => id || MOCI.map((m) => m.id).filter((x) => !put.traka.includes(x))[i]);
+  put.uzeto = LEVELS.map((_, i) => i + 1).slice(1);
+  put.maj = Object.fromEntries(MAJSTORSTVA.map((m) => [m.id, m.p.length]));
   p.bones = Math.max(p.bones || 0, 999999);
   p.skillPoints = 0;
   p.skills = {};

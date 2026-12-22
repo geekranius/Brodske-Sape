@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/zanat.css" />
 <link rel="stylesheet" href="css/gradnja.css" />
 <link rel="stylesheet" href="css/trznice.css" />
+<link rel="stylesheet" href="css/napredak.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -78,6 +79,8 @@
     <span><b>F</b> njuškaj</span>
     <span><b>B</b> laj</span>
     <span><b>I</b> torba</span>
+    <span><b>1–5</b> moći</span>
+    <span><b>X</b> napredak</span>
     <span><b>K</b> skillovi</span>
     <span><b>C</b> lik psa</span>
     <span><b>M</b> karta</span>
@@ -308,7 +311,9 @@
       <div><b>J</b><span>radionica: višak, materijali, recepti, dragulji i rune</span></div>
       <div><b>C</b><span>lik psa: osobine i statsi</span></div>
       <div><b>Q</b><span>dnevnik: priča, dnevni zadaci, questovi</span></div>
-      <div><b>1–5</b><span>emocije: sjedni, lezi, daj šapu, zavijaj, prevrni se</span></div>
+      <div><b>1–5</b><span>moći psa; 5 je velika moć (u Divljini Num 1–5)</span></div>
+      <div><b>X</b><span>napredak: nagrade za razine, moći, majstorstva i slava</span></div>
+      <div><b>6–0</b><span>emocije: sjedni, lezi, daj šapu, zavijaj, prevrni se</span></div>
       <div><b>L</b><span>pozovi ili pošalji na odmor ljubimca</span></div>
       <div><b>Tab</b><span>postignuća</span></div>
       <div><b>T</b><span>karta i brzo putovanje</span></div>
@@ -330,7 +335,7 @@
     <div class="helpNote"><b>Radionica (J)</b>: kad nađeš nešto što već imaš, sprema se kao <b>višak</b>. Prodaj ga za kosti, <b>pokloni</b> prijatelju u igri ili ga <b>rastavi</b> na materijale. Od materijala izrađuješ poslastice, novu opremu, <b>dragulje</b> i <b>rune</b>. Dragulje i rune stavljaš u utore na opremi (kao u Diablu), a rune složene u pravom redu daju <b>runsku riječ</b>. Opremu možeš i ojačati (+1 do +5) i začarati. <b>Stablo vještina (K)</b> ima šest grana; svaki pas kreće iz svoje i ima svoju „Dušu psa”.</div>
     <div class="helpNote"><b>Blago u zemlji</b>: humci svježe zemlje skrivaju blago. Pritisni <b>F</b> da ih nanjušiš, pa <b>E</b> da kopaš. Iskopane stvari slažu se u <b>zbirke</b> (torba, I) koje daju privjeske. Svaki dan ljudi negdje izgube 3 stvari — nanjuši ih, odnesi vlasniku (oznaka <b>?</b>) i dobij nagradu. Rupe se pune same nakon nekoliko minuta.</div>
     <div class="helpNote">Trag: klikni quest u kutiji „Tvoj put” (ili pritisni <b>R</b>) da ga pratiš. <b>F</b> tada pokazuje put baš do sljedećeg cilja tog questa, a zlatna zvijezda na minimapi označava cilj.</div>
-    <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale, cipelice i privjesak daju trajne moći — boja imena kaže koliko je stvar rijetka (obična, rijetka, epska, legendarna). Poslastice daju privremene moći (5–30 min). Skill bodove dobivaš razinama, treningom i questovima; stablo ima 5 razina.</div>
+    <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale, cipelice i privjesak daju trajne moći — boja imena kaže koliko je stvar rijetka (obična, rijetka, epska, legendarna). Poslastice daju privremene moći (5–30 min). Bodove vještina dobivaš razinama (do 50.), treningom i questovima.</div>
     <div class="helpNote">Ograde: niske ograde i živice preskačeš skokom, a u svaki tor, vrt i kokošinjac vode vrata. Na Ranču Ramarin igraj <b>pas-golf</b> — gurni lopticu njuškom u rupu.</div>
   </div>
 </div>
@@ -376,7 +381,7 @@
       <button class="closeBtn" data-close="charModal">✕</button>
     </div>
     <div id="charBody" class="charBody"></div>
-    <div class="modalFoot">Svaka nova razina daje 2 boda osobina. Osobine povećavaju statse i otključavaju teže izazove: teške sanduke, visoke skokove, duga plivanja i pametne odgovore.</div>
+    <div class="modalFoot">Svaka nova razina daje 2 boda osobina, a od 21. razine 1 bod. Osobine povećavaju statse i otključavaju teže izazove: teške sanduke, visoke skokove, duga plivanja i pametne odgovore.</div>
   </div>
 </div>
 
@@ -390,6 +395,13 @@
     <div id="skillTree" class="skillTree bigTree"></div>
     <div id="treeSum" class="treeSum"></div>
     <div class="modalFoot">Bod dobivaš svakom novom razinom, treningom i nekim questovima. Kreni od svog početka i biraj put: grane se spajaju mostovima, a ključne vještine (šesterokuti) jako pomažu, ali nešto i uzmu.</div>
+  </div>
+</div>
+
+<div id="putModal" class="modal hidden">
+  <div class="modalCard wideCard putCard">
+    <div class="modalHead"><h2>⚡ Napredak</h2><button class="closeBtn" data-close="putModal">✕</button></div>
+    <div id="putBody"></div>
   </div>
 </div>
 

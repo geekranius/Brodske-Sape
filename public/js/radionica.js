@@ -618,7 +618,7 @@ export class Radionica {
     const colors = Object.fromEntries(BRANCHES.map((b) => [b.id, b.color]));
     const labels = BRANCHES.map((b, i) => {
       const a = ((-90 + i * 60) * Math.PI) / 180;
-      return { x: Math.round(Math.cos(a) * 625), y: Math.round(Math.sin(a) * 625) + 8, text: `${b.icon} ${b.name}`, color: b.color };
+      return { x: Math.round(Math.cos(a) * 735), y: Math.round(Math.sin(a) * 735) + 8, text: `${b.icon} ${b.name}`, color: b.color };
     });
     this.treeView = new TreeView(box, {
       tree: TREE,

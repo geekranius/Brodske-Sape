@@ -157,7 +157,7 @@ export class GameHost {
 
   // full: i opis „Mog psa” (šalje se kod ulaska, ne u svakom stanju igre)
   publicPlayer(p, full = false) {
-    const o = { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '', lv: p.lv || 0 };
+    const o = { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '', lv: p.lv || 0, sl: p.sl || 0 };
     if (p.away) o.away = 1; // veza je pukla, čeka se povratak
     if (full && p.moj) o.moj = p.moj;
     return o;
@@ -268,6 +268,7 @@ export class GameHost {
         if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
         p.pet = PETS.includes(msg.pet) ? msg.pet : '';
         if (Number.isInteger(msg.lv)) p.lv = Math.max(0, Math.min(999, msg.lv));
+        if (Number.isInteger(msg.sl)) p.sl = Math.max(0, Math.min(99999, msg.sl));
         break;
       }
       case 'chat': {
@@ -283,6 +284,20 @@ export class GameHost {
         if (!p) return;
         const kind = EMOTES.includes(msg.kind) ? msg.kind : 'bark';
         this.broadcast({ t: 'emote', id: p.id, name: p.name, kind }, client.id);
+        break;
+      }
+      case 'moc': {
+        // moć psa: samo psima u istoj regiji, najviše jednom u pola sekunde
+        const p = client.player;
+        const k = String(msg.k || '');
+        if (!p || !/^[a-z_]{2,16}$/.test(k) || now - (client.mocU || 0) < 500) return;
+        client.mocU = now;
+        const broj = (v, naj) => Math.max(0, Math.min(naj, Math.round(Number(v) || 0)));
+        const out = { t: 'moc', id: p.id, name: p.name, k, m: broj(msg.m, 150), sec: broj(msg.sec, 120), r: broj(msg.r, 3) };
+        for (const c of this.clients) {
+          if (c.closed || !c.player || c.id === client.id || c.player.region !== p.region) continue;
+          this.send(c, out);
+        }
         break;
       }
       case 'stari_preuzet': {
