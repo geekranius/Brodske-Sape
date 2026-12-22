@@ -57,6 +57,7 @@ import { Razmjena } from './razmjena.js';
 import { devAktivan } from './developer.js';
 import { Pohod } from './pohod.js';
 import { Moci } from './moci.js';
+import { Energija, najvisaEnergija } from './energija.js';
 import { Napredak } from './napredak.js';
 import { Ukrasi } from './ukrasi.js';
 import { obuciPsa } from './ukrasi-modeli.js';
@@ -723,6 +724,7 @@ export class Game {
 
     // moći (1–5) i napredak: staza nagrada, majstorstva, slava (X)
     this.moci = new Moci(this);
+    this.izdrzljivost = new Energija(this);
     this.put = new Napredak(this);
     this.ukrasi = new Ukrasi(this);
     this.oprema.pozdrav();
@@ -1158,6 +1160,7 @@ export class Game {
     this.pokreti?.dispose();
     this.pohod?.dispose();
     this.moci?.dispose();
+    this.izdrzljivost?.dispose();
     this.trenuci?.dispose();
     this.put?.dispose();
     this.ukrasi?.dispose();
@@ -1393,6 +1396,7 @@ export class Game {
       shop: 1,
       herd: 1,
       buff: 1,
+      energija: 1,
       flags: new Set(),
       src: {},
     };
@@ -1454,6 +1458,7 @@ export class Game {
         if (s[k] != null) mul(k, v, 'poslastice');
       }
     }
+    s.energijaMax = najvisaEnergija(this.attrTotal('izdrzljivost', equipped), s.energija);
     return s;
   }
 
@@ -1813,6 +1818,7 @@ export class Game {
       this.progress.attrPoints = (this.progress.attrPoints || 0) + bodoviOsobina(before, after);
       this.progress.levelsSeen = after;
       this.audio.levelUp();
+      this.izdrzljivost?.napuni(); // nova razina: pas je opet svjež
       this.moci?.crtajTraku();
     }
     if (after > before) this.oprema?.naRazinu(before, after);
@@ -5090,7 +5096,9 @@ export class Game {
     const runKey = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || !!this.analog?.run;
     // trk isključi šuljanje (zadnje što je igrač pritisnuo vrijedi)
     if (runKey && this.suljanje && this.suljanjeOd < this.time - 0.25) this.toggleSuljanje(false);
-    const running = !blocked && runKey && !this.suljanje && (ix !== 0 || iz !== 0);
+    // umoran pas ne trči dok se ne odmori (konj se ne umara)
+    const en = this.izdrzljivost;
+    const running = !blocked && runKey && !this.suljanje && (ix !== 0 || iz !== 0) && (this.mounted || en.smijeTrcati);
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
     const rx = Math.cos(this.yaw);
@@ -5104,11 +5112,11 @@ export class Game {
       dz /= len;
     }
     this.moveDir = moving ? { x: dx, z: dz } : null;
-    let speed = (running ? 8.4 : 4.3) * stats.speed;
+    let speed = (running ? 8.4 * en.trkMul : 4.3) * stats.speed;
     // palica: malo nagnuta = polako, do ruba = puni hod (trk je i dalje samo na gumb)
     const hodMul = poPalici && !running ? hodPoPalici(this.analog.x, this.analog.z) : 1;
     if (this.mounted) speed = (running ? 11.5 : 7.6) * stats.speed * (stats.flags.has('rider') ? 1.15 : 1);
-    if (this.swimming) speed = 2.4 * stats.swim;
+    if (this.swimming) speed = 2.4 * stats.swim * en.plivanjeMul;
     if (this.world.isMud && this.world.isMud(this.pos.x, this.pos.z) && !stats.flags.has('mud')) speed *= 0.38;
     if (this.zima) speed *= this.zima.speedMul(running);
     if (this.gradnja) speed *= this.gradnja.brzinaMul();
@@ -5216,7 +5224,8 @@ export class Game {
       const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
       // dvostruki skok (vještina Akrobat): drugi odraz u zraku
       if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump')) {
-        this.vy = Math.max(this.vy, 6.0 * (stats.jump || 1));
+        this.vy = Math.max(this.vy, 6.0 * (stats.jump || 1) * en.skokMul);
+        en.trosi('skok');
         this.doubleJumped = true;
         this.jumpQueued = null;
         this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0xffffff, 1.2, 0.35);
@@ -5224,11 +5233,11 @@ export class Game {
       }
       if (this.grounded) this.doubleJumped = false;
       if (wantJump && canJump && this.vy <= 0.01) {
-        let vy = 6.6 * (stats.jump || 1);
+        let vy = 6.6 * (stats.jump || 1) * (this.mounted ? 1 : en.skokMul);
         // ograda, živica ili niski zid ispred: skok je uvijek dovoljno visok i dug da se prijeđe
         const fdx = moving ? dx : Math.sin(this.ry);
         const fdz = moving ? dz : Math.cos(this.ry);
-        const v = w.vaultTarget ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
+        const v = w.vaultTarget && (this.mounted || en.smijeTrcati) ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
         if (v) {
           const rise = (v.c.h ?? 1) - this.pos.y + 0.22;
           vy = Math.max(vy, Math.sqrt(2 * 19 * Math.max(0.3, rise)));
@@ -5239,6 +5248,7 @@ export class Game {
           if (this.progress.stats.vaults >= 10) this.unlock('preskakac');
         }
         this.vy = vy;
+        if (!this.mounted) en.trosi('skok');
         this.grounded = false;
         this.lastGrounded = -1;
         this.jumpQueued = null;
@@ -5274,6 +5284,7 @@ export class Game {
     }
 
     if (vozi) this.cuda.vodi(dt, ix, iz, dx, dz);
+    en.update(dt, { trci: running, giba: moving, stats });
 
     // pokvaren položaj (NaN) ostao bi zauvijek i u spremljenom napretku: vrati zadnji dobar
     if (Number.isFinite(this.pos.x + this.pos.y + this.pos.z + this.vel.x + this.vel.z + this.vy)) {

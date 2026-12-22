@@ -723,7 +723,7 @@ export class Gradnja {
     if (D.stanica) return { prompt: `radi · ${D.name}`, run: () => this.otvori('izrada') };
     if (D.spremiste) return { prompt: `otvori · ${D.name.toLowerCase()}`, run: () => this.otvoriSpremiste(d) };
     if (D.dom) return { prompt: 'Kamen doma · izbornik', run: () => this.otvori('torba') };
-    if (D.krevet) return { prompt: 'odmori se · krevet', run: () => { this.st.gotovo.krevet = { c: d.c }; this.g.ui.toast({ icon: '🛏️', title: 'Krevet', text: 'Kad dođeš u Divljinu, budit ćeš se ovdje.' }); this.spremi(); } };
+    if (D.krevet) return { prompt: 'odmori se · krevet', run: () => { this.st.gotovo.krevet = { c: d.c }; this.g.izdrzljivost?.napuni(); this.g.ui.toast({ icon: '🛏️', title: 'Krevet', text: 'Pas se odmorio i pun je energije. Kad dođeš u Divljinu, budit ćeš se ovdje.' }); this.spremi(); } };
     if (D.gredica) return this.radnjaGredice(d);
     if (D.zivotinja) return this.radnjaKokosi(d);
     return null;

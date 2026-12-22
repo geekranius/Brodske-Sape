@@ -279,6 +279,7 @@ export class Exploration {
     p.digs = p.digs || {};
     p.digs[spot.id] = Date.now();
     p.stats.digs = (p.stats.digs || 0) + 1;
+    g.izdrzljivost?.trosi('rupa');
     if (p.stats.digs >= 25) g.unlock('kopac');
     g.dailyEvent('dig');
     const st = g.getStats();

@@ -989,6 +989,7 @@ export class UI {
     const rows = [
       ['🏃', 'Brzina', `${Math.round(st.speed * 100)}%`, 'speed'],
       ['🦘', 'Skok', `${Math.round(st.jump * 100)}%`, 'jump'],
+      ['⚡', 'Energija', `${st.energijaMax}`, 'energija'],
       ['👃', 'Njuh', `${Math.round(st.sniff * 100)}%`, 'sniff'],
       ['📣', 'Lavež', `${st.bark.toFixed(1)} m`, 'bark'],
       ['🏊', 'Plivanje', `${Math.round(st.swim * 100)}%`, 'swim'],

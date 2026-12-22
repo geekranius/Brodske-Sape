@@ -416,7 +416,7 @@ export class Trenuci {
       this.zanima = this.stoZanima();
       if (this.zanima && !prije) this.cudiDo = this.g.time + 2.5;
     }
-    return { zivo: !this.g.mounted, gledaj: this.zanima, izraz: this.g.time < (this.cudiDo || 0) ? 'cudi' : undefined };
+    return { zivo: !this.g.mounted, umoran: !!this.g.izdrzljivost?.umoran, gledaj: this.zanima, izraz: this.g.time < (this.cudiDo || 0) ? 'cudi' : undefined };
   }
 
   usputno(mesh, dt, ledeno) {
