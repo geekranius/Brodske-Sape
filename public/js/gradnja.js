@@ -405,6 +405,7 @@ export class Gradnja {
     this.trakaEl = this.dno.querySelector('#dvTraka');
     this.uzmiBtn = this.dno.querySelector('#dvUzmi');
     this.akc.innerHTML = `
+      <button type="button" data-g="odozgo" class="gOdozgo" title="V: pogled odozgo">🔭<small>odozgo</small></button>
       <button type="button" data-g="gore" title="Q: više">▲<small>više</small></button>
       <button type="button" data-g="dolje" title="Z: niže">▼<small>niže</small></button>
       <button type="button" data-g="okreni" title="R: okreni">🔄<small>okreni</small></button>
@@ -439,41 +440,84 @@ export class Gradnja {
       const r = cv.getBoundingClientRect();
       return this.zrakaEkrana(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     };
+    // obris je blizu prsta (pa ga prst vuče umjesto da okreće kameru)
+    const blizuObrisa = (p) => {
+      const b = this.build;
+      const t = b?.cilj;
+      if (!p || !t || t.c == null || t.plotId == null || !b.obris?.group.visible) return false;
+      const s = this.poljeSvijet(t.plotId, t.c);
+      return Math.hypot(p.x - s.x, p.z - s.z) < 2.2;
+    };
     this.onTapDown = (e) => {
       if (e.target !== cv || !this.build) return;
+      // drugi prst (zumiranje ili okretanje s dva prsta) prekida vučenje i dodir
+      if (this.tap && this.tap.id !== e.pointerId) {
+        clearTimeout(this.tap.timer);
+        this.tap.gotov = true;
+        this.vuce = null;
+        return;
+      }
       clearTimeout(this.tap?.timer);
       const t = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+      const b = this.build;
       if (document.pointerLockElement !== cv) {
+        const z = zrakaIz(t.x, t.y);
+        const p = z && this.pogodak(z);
+        // vuci obris: u pogledu odozgo svaki prst, inače prst koji krene s obrisa
+        if (!b.rusenje && p && (this.odozgo || blizuObrisa(p))) {
+          t.vuci = true;
+          this.vuce = e.pointerId;
+          if (this.odozgo) {
+            b.pin = { z, sx: t.x, sy: t.y, px: this.g.pos.x, pz: this.g.pos.z };
+            b.skrij = false;
+          }
+        }
         t.timer = setTimeout(() => {
           if (this.tap !== t || !this.build) return;
-          t.gotov = true;
-          const p = this.pogodak(zrakaIz(t.x, t.y));
-          if (p?.dio && this.st.dijelovi.includes(p.dio)) {
+          const p2 = this.pogodak(zrakaIz(t.x, t.y));
+          if (p2?.dio && this.st.dijelovi.includes(p2.dio)) {
+            t.gotov = true;
+            this.vuce = null;
             navigator.vibrate?.(35);
-            this.srusiDio(p.dio);
+            this.srusiDio(p2.dio);
           }
-        }, 480);
+        }, 520);
       }
       this.tap = t;
     };
     this.onTapMove = (e) => {
       const t = this.tap;
-      if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 14) {
+      if (!t || t.id !== e.pointerId || t.gotov) return;
+      const pomak = Math.hypot(e.clientX - t.x, e.clientY - t.y);
+      if (pomak > 10) {
         clearTimeout(t.timer);
         t.pomak = true;
+      }
+      if (t.vuci && t.pomak && this.build) {
+        // obris klizi za prstom i hvata se za polja
+        const z = zrakaIz(e.clientX, e.clientY);
+        if (z) this.build.pin = { z, sx: e.clientX, sy: e.clientY, px: this.g.pos.x, pz: this.g.pos.z };
+        this.build.skrij = false;
       }
     };
     this.onTapUp = (e) => {
       const t = this.tap;
       this.tap = null;
       if (t) clearTimeout(t.timer);
-      if (!t || t.gotov || t.pomak || t.id !== e.pointerId || !this.build || e.target !== cv) return;
+      if (t?.id === e.pointerId) this.vuce = null;
+      if (!t || t.gotov || t.id !== e.pointerId || !this.build) return;
       if (document.pointerLockElement === cv) return; // s uhvaćenim mišem cilja se križićem
-      if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 14 || performance.now() - t.t > 450) return; // to je bilo okretanje kamere
+      const b = this.build;
+      // pušten obris koji si vukao: dio se sagradi tamo
+      if (t.vuci && t.pomak) {
+        this.postavi();
+        return;
+      }
+      if (t.pomak || e.target !== cv) return; // to je bilo okretanje kamere
+      if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 14 || performance.now() - t.t > 450) return;
       const z = zrakaIz(e.clientX, e.clientY);
       const p = z && this.pogodak(z);
       if (!p) return;
-      const b = this.build;
       if (b.rusenje) {
         if (p.dio && this.st.dijelovi.includes(p.dio)) this.srusiDio(p.dio);
         else this.g.ui.toast({ icon: '🧹', title: 'Tu nema dijela', text: 'Dodirni dio koji želiš srušiti.' });
@@ -485,11 +529,13 @@ export class Gradnja {
     // prekinut dodir (npr. povučena traka obavijesti na mobitelu) ne smije zaključati cilj
     this.onTapOdustani = () => {
       this.tap = null;
+      this.vuce = null;
       if (this.build) this.build.pin = null;
     };
     this.onTapCancel = () => {
       clearTimeout(this.tap?.timer);
       this.tap = null;
+      this.vuce = null;
     };
     if (cv) {
       cv.addEventListener('pointerdown', this.onTapDown);
@@ -1039,7 +1085,7 @@ export class Gradnja {
     this.slot = i + 1;
     const mt = DIJELOVI[D].mat ? (traka[i].m && this.level >= MATERIJALI[traka[i].m].level ? traka[i].m : this.najboljiMat()) : this.najboljiMat();
     const stari = this.build;
-    this.build = { dio: D, mat: mt, rot: stari?.rot || 0, kat: null, cilj: null, razlog: '', obris: stari?.obris || null, kljuc: stari?.kljuc || '', pin: stari?.pin || null };
+    this.build = { dio: D, mat: mt, rot: stari && stari.dio === D ? stari.rot : 0, kat: null, cilj: null, razlog: '', obris: stari?.obris || null, kljuc: stari?.kljuc || '', pin: stari?.pin || null };
     this.prekiniGrebanje();
     if (uTraku || !stari) g.ui.closeAllModals();
     this.bar.classList.remove('hidden');
@@ -1050,6 +1096,7 @@ export class Gradnja {
   }
   izlazIzGradnje() {
     this.slot = 0;
+    this.postaviOdozgo(false);
     this.oznaci(null);
     this.trakaKey = '';
     if (!this.build) return;
@@ -1159,6 +1206,7 @@ export class Gradnja {
         return true;
       case 'KeyR':
         b.rot = (b.rot + 1) % 4;
+        b.skrij = false;
         break;
       case 'KeyL':
       case 'KeyC':
@@ -1173,18 +1221,23 @@ export class Gradnja {
       case 'PageUp':
         if (DIJELOVI[b.dio].mini) b.kat = Math.min(MAX_KAT * 4 - 1, (b.kat ?? this.miniVisina()) + 1);
         else b.kat = Math.min(MAX_KAT - 1, (b.kat ?? b.cilj?.l ?? 0) + 1);
+        b.skrij = false;
         break;
       case 'KeyZ':
       case 'KeyI':
       case 'PageDown':
         if (DIJELOVI[b.dio].mini) b.kat = b.kat == null ? Math.max(0, this.miniVisina() - 1) : b.kat <= 0 ? null : b.kat - 1;
         else b.kat = b.kat == null ? Math.max(0, (b.cilj?.l ?? 0) - 1) : b.kat <= 0 ? null : b.kat - 1;
+        b.skrij = false;
         break;
       case 'KeyM':
         this.sljedeciMat();
         return true;
       case 'KeyU':
         this.vratiZadnje();
+        return true;
+      case 'KeyV':
+        this.postaviOdozgo(!this.odozgo);
         return true;
       case 'Escape':
         this.izlazIzGradnje();
@@ -1225,11 +1278,44 @@ export class Gradnja {
       this.akc.classList.toggle('rusim', this.build.rusenje);
       this.osvjeziBar(true);
     }
+    if (a === 'odozgo' && this.build) {
+      this.postaviOdozgo(!this.odozgo);
+      return true;
+    }
     if (a === 'auto' && this.build) {
       this.build.kat = null;
       this.osvjeziBar(true);
     }
     return true;
+  }
+  // 🔭 pogled odozgo: kamera se odmakne i digne iznad parcele, a prst vuče obris (kao u igrama gradnje na mobitelu)
+  postaviOdozgo(da) {
+    const g = this.g;
+    if (!!da === !!this.odozgo) return;
+    this.odozgo = !!da;
+    this.akc?.classList.toggle('odozgo', this.odozgo);
+    if (this.odozgo) {
+      this.prijeOdozgo = { dist: g.dist, pitch: g.pitch };
+      g.dist = 24;
+      g.pitchCilj = 1.18;
+      if (this.build) {
+        this.build.pin = null;
+        this.build.skrij = true;
+      }
+      g.ui.toast({ icon: '🔭', title: 'Pogled odozgo', text: 'Dodirni ili povuci prstom gdje želiš graditi, pusti i dio je tu. Dva prsta: zumiraj i okreći. 🔭 opet za povratak.' });
+    } else {
+      const p = this.prijeOdozgo || { dist: 7.4, pitch: 0.26 };
+      g.dist = Math.min(p.dist, 13);
+      g.pitchCilj = Math.min(p.pitch, 0.95);
+    }
+    this.osvjeziBar(true);
+  }
+  // granice kamere: u gradnji se može jako odmaknuti i gledati skoro ravno dolje
+  maxDist() {
+    return this.build ? 36 : 13;
+  }
+  maxPitch() {
+    return this.build ? 1.42 : 0.95;
   }
   // zraka iz kamere kroz točku ekrana (nx, ny u -1..1), u svjetskim koordinatama
   zrakaEkrana(nx, ny) {
@@ -1350,11 +1436,15 @@ export class Gradnja {
         r0 = i;
       }
     });
+    let rubni = false;
     if (tocka) {
       // zid ide na rub polja najbliži dodiru
       const lx = (tx - p.x0) / CELL - cx - 0.5;
       const lz = (tz - p.z0) / CELL - cz - 0.5;
       r0 = Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 1 : 3) : lz > 0 ? 2 : 0;
+      // 🔄 za zid: zid se okrene oko kuta najbližeg prstu (na drugi najbliži rub), ne skače na suprotnu stranu polja
+      rubni = !!mjesta(b.dio, r0)[0]?.startsWith('e');
+      if (rubni && b.rot % 2) r0 = Math.abs(lx) > Math.abs(lz) ? (lz > 0 ? 2 : 0) : lx > 0 ? 1 : 3;
       // kut krova gleda u četvrtinu polja koju si dodirnuo (SZ 0, SI 1, JI 2, JZ 3)
       if (D.kut) r0 = lz < 0 ? (lx < 0 ? 0 : 1) : lx < 0 ? 3 : 2;
       // stepenice se penju od psa prema mjestu koje si dodirnuo
@@ -1364,7 +1454,7 @@ export class Gradnja {
         r0 = Math.abs(vx) > Math.abs(vz) ? (vx > 0 ? 1 : 3) : vz > 0 ? 2 : 0;
       }
       // pametno hvatanje: rub dijele dva polja; zid sjedne na onu stranu na kojoj se nastavlja postojeći zid
-      if (!b.rot && mjesta(b.dio, r0)[0]?.startsWith('e')) {
+      if (rubni) {
         const [dx, dz] = SMJER[r0];
         const c2 = poljeOd(cx + dx, cz + dz);
         if (c2 >= 0) {
@@ -1386,7 +1476,7 @@ export class Gradnja {
         }
       }
     }
-    const r = (r0 + b.rot) % 4;
+    const r = rubni ? r0 : (r0 + b.rot) % 4;
     if (D.teren || D.voda) return { plotId, c, r, l: 0, teren: true };
     if (D.mini) {
       // četvrtina polja u kojoj je točka ispred psa
@@ -1453,7 +1543,7 @@ export class Gradnja {
     this.bar.innerHTML = `
       <div class="gSel"><b>${D.icon} ${ESC(D.name)}</b>${D.mat ? ` <button type="button" data-g="mat" class="gMat" title="M ili ponovni dodir na dio">${ESC(MATERIJALI[b.mat].name)} ⟳</button>` : ''}${visina ? ` <span class="gKat">${visina}${b.kat != null ? ' <button type="button" data-g="auto">auto</button>' : ''}</span>` : ''}
         <span class="gCijena">${Object.entries(cijena).map(([k, v]) => chip(k, v)).join('')}${D.voda ? `<span class="gChip ${this.st.kanta ? 'ok' : 'no'}">💧 ${this.st.kanta ? 'puna' : 'prazna'}</span>` : ''}</span></div>
-      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? '👆 Dodir gradi tamo gdje dodirneš · drži prst na dijelu da ga srušiš · ↩️ vraća zadnje' : '✅ Može! Klik postavi, desni klik sruši.')}</div>${b.oznacen ? `<div class="gOzn">🧹 ruši: ${ESC(DIJELOVI[b.oznacen.id].name)} (${b.oznacen.l + 1}. kat, crveni okvir)</div>` : ''}`;
+      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? (this.odozgo ? '🔭 Povuci prstom gdje želiš i pusti · dva prsta zumiraju i okreću' : '👆 Dodir gradi · povuci zeleni obris prstom · drži prst na dijelu = sruši · 🔭 pogled odozgo') : '✅ Može! Klik postavi, desni klik sruši.')}</div>${b.oznacen ? `<div class="gOzn">🧹 ruši: ${ESC(DIJELOVI[b.oznacen.id].name)} (${b.oznacen.l + 1}. kat, crveni okvir)</div>` : ''}`;
   }
   updateGradnja() {
     const b = this.build;
@@ -1512,7 +1602,8 @@ export class Gradnja {
       b.obris.group.visible = true;
     } else b.obris.group.visible = false;
     b.obris.set(!razlog);
-    if (b.rusenje) {
+    const touch = document.body.classList.contains('touchMode');
+    if (b.rusenje || (touch && b.skrij && !this.vuce) || (this.odozgo && !b.pin)) {
       b.obris.group.visible = false;
       b.razlog = '';
     }
@@ -1612,6 +1703,7 @@ export class Gradnja {
     if (D.mini) d.s = t.s;
     this.st.dijelovi.push(d);
     this.povijest = [...(this.povijest || []).slice(-29), d];
+    b.skrij = true; // na mobitelu obris nestane dok opet ne dodirneš (ne visi iznad novog dijela)
     if (D.spremiste) this.st.spremista[`${d.c}:${d.l}`] = this.st.spremista[`${d.c}:${d.l}`] || {};
     if (D.dom) {
       g.ui.toast({ icon: '🏡', title: `Parcela ${t.plotId + 1} je tvoja!`, text: 'Sad gradi: radni panj, zidovi, vrata. Dom putuje s tobom na svaki server.', kind: 'quest' });
@@ -2369,6 +2461,7 @@ export class Gradnja {
       <p><b>Izrada:</b> ova kartica Izrada. Neki recepti trebaju radni panj, glinenu peć ili kamenorezačku klupu u blizini (ima ih na Vatrištu, a možeš ih sagraditi na svojoj parceli).</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
       <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Odaberi dio (ili tipke <b>2–8</b>) i <b>dodirni mjesto: dio se odmah sagradi tamo</b>. Dodirni vrh zida i krov ili kat sjedne na njega; kad si gore u kući, dodir u prazno gradi na tvom katu. <b>Drži prst na dijelu</b> i on se sruši (dobiješ materijal natrag). <b>↩️</b> vraća zadnje sagrađeno, a <b>🧹</b> pali rušenje u kojem svaki dodir ruši. Zeleni obris pokazuje gdje bi dio stao ispred psa, a <b>✅</b> ga tamo postavi. Na računalu: križić cilja, lijevi klik gradi, desni ruši, <b>U</b> vraća. <b>🔄</b>/<b>R</b> okreće, <b>▲▼</b>/<b>Q</b>/<b>Z</b> ručno mijenja kat, ponovni dodir na dio na traci mijenja materijal, <b>🐾</b> vraća šapu. <b>🎒</b> otvara izradu i sve dijelove.</p>
+      <p><b>🔭 Pogled odozgo</b> (ili <b>V</b>): kamera se digne iznad parcele. Dodirni ili povuci prstom gdje želiš graditi i pusti, dio je tu. Dva prsta zumiraju i okreću pogled. I bez toga zeleni obris možeš uhvatiti prstom i odvući. <b>🔄</b> zid okreće oko kuta najbližeg prstu.</p>
       <p><b>Krovovi i stepenice:</b> kosi i strmi krov, vanjski i unutarnji kut (okreće se prema četvrtini polja koju dodirneš), sljeme, ravni krov (terasa) i krov kule. Stepenice: obične, niske (pola kata), rampa i zavojite. Stepenice se penju od psa prema mjestu koje dodirneš. Zidovi: pola zida, zabat i luk.</p>
       <p><b>Otključavanje:</b> novi dijelovi dolaze s razinom psa, vještinom 📐 Arhitekt (stablo Divljine → Graditelj) i nacrtom Kula kod mlinara Stipe. U 🎒 → Gradnja piše što kojem dijelu treba.</p>
       <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>

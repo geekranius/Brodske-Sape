@@ -813,10 +813,10 @@ export class Game {
         const sens = this.platform?.settings.sens || 1;
         const inv = this.platform?.settings.invertY ? -1 : 1;
         this.yaw -= e.movementX * 0.0026 * sens;
-        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022 * sens * inv, -0.06, 0.95);
+        this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022 * sens * inv, -0.06, this.maxPitch());
       } else if (this.mouseDown && this.lastMouse) {
         this.yaw -= (e.clientX - this.lastMouse.x) * 0.005;
-        this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.lastMouse.y) * 0.004, -0.06, 0.95);
+        this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - this.lastMouse.y) * 0.004, -0.06, this.maxPitch());
         this.lastMouse = { x: e.clientX, y: e.clientY };
       }
     };
@@ -840,7 +840,7 @@ export class Game {
     };
     this.onWheel = (e) => {
       if (e.target !== this.canvas) return;
-      this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * 0.006, 4.2, 13);
+      this.dist = THREE.MathUtils.clamp(this.dist + e.deltaY * (this.dist > 13 ? 0.02 : 0.006), 4.2, this.maxDist());
     };
     this.onPointerLockChange = () => {
       const locked = document.pointerLockElement === this.canvas;
@@ -5046,7 +5046,23 @@ export class Game {
     }
   }
 
+  // granice kamere (u gradnji u Divljini smije dalje i strmije)
+  maxDist() {
+    return this.gradnja?.uDivljini ? this.gradnja.maxDist() : 13;
+  }
+  maxPitch() {
+    return this.gradnja?.uDivljini ? this.gradnja.maxPitch() : 0.95;
+  }
   updateCamera(dt) {
+    // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
+    if (this.pitchCilj != null) {
+      this.pitch = THREE.MathUtils.lerp(this.pitch, this.pitchCilj, 1 - Math.exp(-dt * 5));
+      if (Math.abs(this.pitch - this.pitchCilj) < 0.005) this.pitchCilj = null;
+    }
+    const mp = this.maxPitch();
+    if (this.pitch > mp && this.pitchCilj == null) this.pitch = THREE.MathUtils.lerp(this.pitch, mp, 1 - Math.exp(-dt * 5));
+    const md = this.maxDist();
+    if (this.dist > md) this.dist = THREE.MathUtils.lerp(this.dist, md, 1 - Math.exp(-dt * 5));
     const ride = this.mounted ? 1.35 : 0;
     const py = this.swimming ? (this.swimSurf ?? this.pos.y) + 0.05 : this.pos.y;
     const targetY = py + 1.15 + ride;

@@ -126,3 +126,12 @@ body.gradim:not(.touchMode) #dvKriz{display:block}
 #dvAkcije.rusim .gGo{opacity:.4}
 body.touchMode #dvAkcije button{width:52px}
 body.touchMode #dvAkcije .gGo{width:72px}
+#dvAkcije.odozgo .gOdozgo{background:rgba(60,130,220,.92); border-color:#a8d4ff; box-shadow:0 0 14px rgba(90,160,255,.6)}
+@media (max-width: 520px){
+  body.touchMode #dvAkcije{gap:4px}
+  body.touchMode #dvAkcije button{width:44px}
+  body.touchMode #dvAkcije .gGo{width:56px}
+  body.touchMode #dvAkcije button small{font-size:8.5px}
+}
+/* u gradnji je palica samo dolje lijevo, da ostatak ekrana služi za biranje mjesta */
+body.gradim .tStickZone{width:min(30vw,210px); height:min(42vh,210px)}
