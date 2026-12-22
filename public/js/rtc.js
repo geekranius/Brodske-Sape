@@ -45,7 +45,14 @@ async function iceServers(base) {
 function dcLink(dc, pc) {
   const link = {
     send: (obj) => {
-      if (dc.readyState === 'open') dc.send(JSON.stringify(obj));
+      // puna ili zatvorena veza baca grešku; položaj se ionako šalje ponovno za tren
+      if (dc.readyState !== 'open') return;
+      if (obj?.t === 'state' && dc.bufferedAmount > 262144) return;
+      try {
+        dc.send(JSON.stringify(obj));
+      } catch {
+        /* veza se zatvara */
+      }
     },
     close: () => {
       try {
