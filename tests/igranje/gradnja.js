@@ -256,4 +256,22 @@
     }
     bot.nalaz('igra', `užina: ${(G.time - od).toFixed(0)} s`, { info: true });
   };
+
+  // Munjini kameni psi: od najbližeg do najbližeg, daleke krajeve preko karte
+  P.dv_kipova_12 = async (q, s, gotov) => {
+    const { KIPOVI } = await import('/js/divljina-krajevi.js');
+    await uDiv();
+    const bio = new Set();
+    while (!gotov()) {
+      const p = g().pos;
+      const k = KIPOVI.filter((x) => !bio.has(x.id)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+      if (!k) return;
+      bio.add(k.id);
+      if (Math.hypot(k.x - p.x, k.z - p.z) > 150) await bot.kraj('divljina', k);
+      const r = await bot.idi(k, { r: 2.4, max: 200 });
+      if (!r.ok) { bot.nalaz('nedostupno', `kameni pas ${k.id}: ostalo ${r.d?.toFixed(1)} m`, r); continue; }
+      await bot.e(/kamen|pas|dotakni/i);
+      await bot.tik(5);
+    }
+  };
 })();
