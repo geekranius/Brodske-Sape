@@ -29,6 +29,7 @@ export class Dogadanja {
     this.sl = null;
     this.odmorDo = 0;
     this.R = null; // moj dio posla u događanju koje traje
+    this.prosli = null; // što sam već pokupio, ako pas ode pa se vrati dok događanje još traje
     this.grupa = null; // stvari koje postoje samo dok traje
     this.skr = null;
     this.teret = null;
@@ -80,6 +81,10 @@ export class Dogadanja {
   /** Radi li pas upravo na događanju: tada ga umor ne smije zaustaviti (energija.js). */
   get radi() {
     return !!this.R && this.naIgralistu(30);
+  }
+  /** Pas je na igralištu i čeka početak ili pomaže: za to vrijeme nitko ne dira njega ni njegovu parcelu. */
+  get pomaze() {
+    return !!this.e && this.e.faza !== 'kraj' && (this.radi || this.naIgralistu(10));
   }
   naIgralistu(vise = 4) {
     const a = this.A;
@@ -153,6 +158,8 @@ export class Dogadanja {
 
   pocetak(e, D, uzivo) {
     this.R = { id: e.id, seme: sjemeOd(e.id), uzeto: new Set(), nosi: 0, red: 0, krug: 0, val: 0, ciklus: -1, runda: -1, ocijenjeno: -1, zadnji: 0 };
+    // server pamti što je pas već iskopao i pokupio, pa i igra mora nastaviti od istog mjesta
+    if (this.prosli?.id === e.id) Object.assign(this.R, this.prosli);
     this.stvori(e.v);
     if (uzivo && this.naIgralistu()) {
       this.ton(523, 0.12, 'square', 0.08);
@@ -223,6 +230,7 @@ export class Dogadanja {
   pocisti(zadrziE = false) {
     this.grupa?.removeFromParent();
     this.grupa = null;
+    if (this.R) this.prosli = { id: this.R.id, uzeto: this.R.uzeto, val: this.R.val, krug: this.R.krug };
     this.R = null;
     this.kopa = null;
     this.ispusti();

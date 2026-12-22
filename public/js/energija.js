@@ -40,6 +40,12 @@ export const HRANA = {
   'r:bobice': 0.1, 'r:mrkva': 0.2, 'r:klip': 0.25, 'r:jaje': 0.3, 'r:bundeva': 0.35, 'r:kolac': 0.8,
 };
 
+/** „ · ⚡ +40 % energije” za opis poslastice u torbi i trgovinama. */
+export function energijaPoslastice(id) {
+  const d = HRANA[`t:${id}`];
+  return d ? ` · ⚡ ${d >= 1 ? 'puna energija' : `+${Math.round(d * 100)} % energije`}` : '';
+}
+
 const stegni = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Najveća energija: 10 po bodu Izdržljivosti do 20, poslije 4 (oprema i stablo mogu preko 20). */

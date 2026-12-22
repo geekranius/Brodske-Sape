@@ -258,7 +258,7 @@ export class Gradnja {
   }
   savjetTekst() {
     const st = this.st;
-    if (!st.imaSapice.pruce && !st.imaSapice.koza) return 'Skupi 6 grančica i 4 travke s tla pa u izradi (🎒 dolje na traci) napravi šapice od pruća.';
+    if (!Object.keys(st.imaSapice).some((id) => id !== 'bose')) return 'Skupi 6 grančica i 4 travke s tla pa u izradi (🎒 dolje na traci) napravi šapice od pruća.';
     if (st.plot == null) return 'Nađi slobodnu parcelu (zeleni rub i natpis SLOBODNA PARCELA), stani unutra i dodirni 🏡 Uzmi parcelu.';
     if (!this.imaDio('zid')) return 'Na traci dolje dodirni 🧱 Zid i gradi ga ispred psa (✅ ili E). 🐾 na traci vraća običnu šapu.';
     if (!this.imaDio('panj')) return 'Sagradi radni panj na svojoj parceli. Na njemu radiš daske i slamnate blokove.';
@@ -801,7 +801,9 @@ export class Gradnja {
     if (!gr) return;
     const g = this.g;
     const moving = MOVE_KEYS.some((k) => g.keys.has(k)) || (g.analog && Math.hypot(g.analog.x, g.analog.z) > 0.3);
-    if (moving || g.region !== 'divljina') {
+    // skok kartom ili na događanje odvede psa daleko od stabla koje je grebao
+    const daleko = Math.hypot(gr.s.x - g.pos.x, gr.s.z - g.pos.z) > 8;
+    if (moving || daleko || g.traveling || g.region !== 'divljina') {
       this.prekiniGrebanje();
       return;
     }
@@ -1963,7 +1965,8 @@ export class Gradnja {
     }
     if (D.faza !== 'noc' && this.noc.aktivna) this.krajNoci(true);
     if (this.noc.aktivna) {
-      this.noc.spawnT -= dt;
+      const mir = this.mirNaParceli();
+      if (!mir) this.noc.spawnT -= dt;
       if (this.noc.spawnT <= 0 && this.noc.red.length) {
         this.noc.spawnT = 9 + Math.random() * 5;
         this.stvoriSjenu(this.noc.red.shift());
@@ -1995,6 +1998,17 @@ export class Gradnja {
         this.slaoSjene = l.length > 0;
       }
     }
+  }
+  /** Dok pas pomaže na zajedničkom događanju, nitko ne dira njegovu parcelu: ne može biti na dva mjesta. */
+  mirNaParceli() {
+    if (!this.g.dogadanja?.pomaze) return false;
+    // sjene koje su već krenule okrenu se, a ono što su odnijele prije toga ostaje njima
+    for (const s of this.sjene.values()) if (!s.nosi) s.stanje = 'bjezi';
+    if (this.noc.aktivna && !this.noc.receno) {
+      this.noc.receno = true;
+      this.g.ui.toast({ icon: '🏡', title: 'Parcela je na sigurnom', text: 'Dok pomažeš na događanju, sjene čekaju. Kad se vratiš, noć ide dalje.' });
+    }
+    return true;
   }
   sjenaMesh(tip) {
     const T = SJENE[tip] || SJENE.sjenica;

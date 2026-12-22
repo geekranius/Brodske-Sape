@@ -3,6 +3,7 @@ import { fxLines } from './fx.js';
 import { POSEBNE, KOMPLETI } from './oprema-podaci.js';
 import { snagaPredmeta, razinaPredmeta } from './oprema-logika.js';
 import { tipke } from './tipke.js';
+import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
@@ -292,6 +293,15 @@ export class UI {
   // ------------------------------------------------------------ lobby
   // taken = [{ dogId, name }] tko je trenutno u igri. S računima isti pas može igrati više igrača
   // (svaki ima svoj napredak), pa je to samo informacija. dogProgress = sažeci s računa.
+  /** Unaprijed odabranog psa već netko vodi: ponudi prvog slobodnog, da gumb za ulazak ne ostane siv. */
+  slobodanPas(zauzeti) {
+    if (this.accountMode || !this.selectedDog || this.selectedDog === 'moj') return;
+    const z = new Set(zauzeti.map((t) => t.dogId));
+    if (!z.has(this.selectedDog)) return;
+    const slobodan = DOGS.find((d) => d.id !== 'moj' && !z.has(d.id));
+    if (slobodan) this.selectedDog = slobodan.id;
+  }
+
   renderDogs(taken) {
     this.taken = new Map();
     for (const t of taken) this.taken.set(t.dogId, [...(this.taken.get(t.dogId) || []), t.name]);
@@ -908,7 +918,7 @@ export class UI {
       btn.type = 'button';
       btn.className = 'invItem treat';
       btn.innerHTML = `<span class="iiQty">×${qty}</span><span class="iiIcon">${treat.icon}</span>
-        <div class="iiName">${treat.name}</div><div class="iiDesc">${treat.desc}</div>
+        <div class="iiName">${treat.name}</div><div class="iiDesc">${treat.desc}${energijaPoslastice(tid)}</div>
         <div class="iiTag">poslastica · pojedi</div>`;
       btn.addEventListener('click', () => data.onAction('consume', tid));
       this.el.invGrid.appendChild(btn);
@@ -1123,7 +1133,7 @@ export class UI {
         if (!tr) return '';
         return `<div class="shopItem">
           <div class="siIcon">${tr.icon}</div>
-          <div class="siBody"><div class="siName">${tr.name} ×${t.qty}</div><div class="siDesc">${tr.desc}</div></div>
+          <div class="siBody"><div class="siName">${tr.name} ×${t.qty}</div><div class="siDesc">${tr.desc}${energijaPoslastice(t.id)}</div></div>
           <button class="buyBtn" data-treat="${t.id}" ${data.bones < (data.priceOf ? data.priceOf(t.price) : t.price) ? 'disabled' : ''}>${data.priceOf ? data.priceOf(t.price) : t.price} 🦴</button>
         </div>`;
       })

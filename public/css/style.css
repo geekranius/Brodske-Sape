@@ -841,7 +841,7 @@ body.hudEdit #touchUI{display:none}
 /* mobitel: manje i prozračnije po zadanom */
 body.touchMode #questTracker{padding:8px 10px; top:62px}
 body.touchMode .trackTitle{font-size:12px}
-body.touchMode #trackerBody{font-size:11px; max-height:34vh; overflow:auto}
+body.touchMode #trackerBody{font-size:11px; max-height:34vh; overflow:hidden auto}
 body.touchMode #dogBadge{min-width:0}
 body.touchMode #dogBadgeBreed{display:none}
 #touchUI .tBtns{zoom:max(.85, var(--hud-scale,1))}

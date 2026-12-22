@@ -281,6 +281,7 @@ function refreshLobby() {
   document.getElementById('nameWrap').classList.toggle('hidden', acc);
   document.getElementById('racunBox').classList.toggle('hidden', !acc);
   if (acc && racun) ui.el.playerName.value = racun.ime;
+  if (!joining && !game) ui.slobodanPas(takenList());
   ui.renderDogs(takenList());
   const n = (lobbyInfo.players || []).length;
   ui.setServerState('ok', n === 0 ? 'server · nitko online' : `server · ${n} online`);
