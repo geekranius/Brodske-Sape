@@ -138,11 +138,6 @@ body:not(.uDivljini) .tMenu .tDv{display:none}
   body.touchMode #minimapWrap{top:calc(env(safe-area-inset-top) + 58px)}
 }
 
-/* karta: na mobitelu krajevi su jedan red koji se povlači, otključani prvi */
-@media (max-width:700px){
-  .mapRegions{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px 12px; padding:0 16px}
-  .regionTab{flex:none; min-height:42px} .regionTab:not(.locked){order:-1} .regionTab.sel:not(.locked){order:-2}
-}
 
 /* Uzak mobitel: slika sugovornika stoji uz ime, a tekst ide preko cijele širine. */
 @media (max-width:560px){
