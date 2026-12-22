@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { boxCollider, circleCollider } from './physics.js';
 import { MATERIJALI, KAT } from './gradnja-podaci.js';
 import { SMJER } from './gradnja-logika.js';
+import { ukrasDoma, ZID_MOJ, ZID_SUSJED } from './ukrasi-dom.js';
 
 const geoCache = new Map();
 function geo(key, make) {
@@ -503,9 +504,16 @@ export function dioModel(d, p, opt = {}) {
       krug(0.1, 2.6, { kind: 'zastava' });
       break;
     }
-    default:
+    default: {
+      const u = ukrasDoma(d.id, g, oy, opt);
+      if (u) {
+        if (u.krug) krug(u.krug, u.h, { kind: 'ukras' });
+        else if (u.box) sredina(u.box[0], u.box[1], u.h, { kind: 'ukras' });
+        break;
+      }
       add(g, boxG(1, 1, 1), m1, 0, oy + 0.5, 0);
       sredina(1, 1, 1);
+    }
   }
   return out;
 }
@@ -523,8 +531,13 @@ export function obrisModel(d, p) {
     }
   });
   m.group.userData.razmakIgnore = true;
+  const visi = m.group.userData.visi;
   return {
     group: m.group,
+    // ukras na zidu: zid susjednog polja je 25 cm dalje
+    zid(susjed) {
+      if (visi) visi.position.z = susjed ? ZID_SUSJED : ZID_MOJ;
+    },
     set(ok) {
       m.group.traverse((o) => {
         if (o.isMesh) o.material = ok ? okMat : noMat;

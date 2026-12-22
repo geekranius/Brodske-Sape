@@ -35,6 +35,7 @@ import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID, DOGS, ACHIEVEMENTS, post
 import { MojPasPanel, lokalniMojPas } from './mojpaspanel.js';
 import { createDog } from './models.js';
 import { stvoriPortrete } from './portret.js';
+import { postaviStudio } from './ukrasi-studio.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
 import { spojiNaSobu } from './rtc.js';
@@ -181,6 +182,7 @@ const ui = new UI({
 postaviMojPas(lokalniMojPas());
 ui.portraits = makeDogPortraits();
 ui.portretLika = stvoriPortrete(renderer);
+postaviStudio(renderer);
 document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);
 
