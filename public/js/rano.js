@@ -21,6 +21,39 @@
   window.addEventListener('unhandledrejection', function (e) {
     zabiljezi((e.reason && e.reason.message) || e.reason, e.reason);
   });
+  // Stil koji se nije učitao (kratki prekid mreže, objava u tijeku) traži se ponovno. Bez njega dijelovi
+  // sučelja padnu gore lijevo i ne mogu se dodirnuti. Provjerava se kad je stranica gotova.
+  function ponoviStil(l, put) {
+    var n = l.cloneNode();
+    n.href = l.href.split('?')[0] + '?ponovo=' + put;
+    n.__ponovo = true;
+    n.onload = function () { l.remove(); };
+    n.onerror = function () {
+      n.remove();
+      if (put < 6) setTimeout(function () { ponoviStil(l, put + 1); }, 1500 * put);
+    };
+    l.parentNode.insertBefore(n, l.nextSibling);
+  }
+  // neuspjeli stil je ovisno o pregledniku i grešci null, prazan ili nečitljiv
+  function prazan(l) {
+    try {
+      return !l.sheet || !l.sheet.cssRules.length;
+    } catch (e) {
+      return true; // prekinuta veza: pravila se ne daju pročitati, a svi su stilovi naši
+    }
+  }
+  function provjeriStilove() {
+    [].slice.call(document.querySelectorAll('link[rel="stylesheet"]')).forEach(function (l) {
+      if (l.__ponovo || !prazan(l)) return;
+      l.__ponovo = true;
+      ponoviStil(l, 1);
+    });
+  }
+  if (location.protocol !== 'file:') {
+    // „load” prozora dolazi tek kad je svaki stil učitan ili je propao
+    if (document.readyState === 'complete') provjeriStilove();
+    else window.addEventListener('load', provjeriStilove);
+  }
   setTimeout(function () {
     if (ucitava()) ponudi('Učitavanje traje neobično dugo.');
   }, 45000);

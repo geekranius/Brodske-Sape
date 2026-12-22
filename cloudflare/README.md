@@ -150,7 +150,7 @@ Node server (`server.mjs`) provjerava prijave preko `RACUN_URL` (zadano javna ad
 Ukrasi iz `PODRSKA_IDS` (`public/js/ukrasi-podaci.js`) su samo izgled. Dok tajne ispod nisu postavljene, igrači ne vide karticu „Podrži igru” i ništa se ne može platiti.
 
 - Postojeća baza prije objave treba migracije: `npx wrangler d1 execute brodske-sape --remote --file=migracije/2026-12-22-podrska.sql`, pa isto s `migracije/2026-12-22-podrska-cijena.sql` (v1.35, pokreće se samo jednom).
-1. Na Ko-fiju poveži PayPal ili Stripe, valutu postavi na EUR i u trgovini napravi četiri digitalne stavke, po jednu za svaku cijenu: „Ukras za Brodske šape” za 2 €, 3 €, 5 € i 8 €. Uključi pitanje ili poruku kupca. U opis napiši da se ukras bira u igri i da se kod iz igre upisuje u poruku.
+1. Na Ko-fiju poveži PayPal ili Stripe, valutu postavi na EUR i u trgovini napravi četiri digitalne stavke, po jednu za svaku cijenu: „Ukras za Brodske šape” za 2 €, 3 €, 5 € i 8 €. „Pay what you want” ostavi isključeno. U opis napiši da se ukras bira u igri i da se kod iz igre upisuje u polje „Your display name” (na plaćanju nema polja za poruku).
 2. Iz adrese svake stavke (`https://ko-fi.com/s/KOD`) uzmi `KOD` i složi JSON: `{"2":"KOD1","3":"KOD2","5":"KOD3","8":"KOD4"}`. Nude se samo ukrasi s cijenom koja je na popisu.
 3. Ko-fi → More → API: Webhook URL je `https://brodske-sape.paw-to-paw.com/api/podrska/kofi`, a „Verification Token” je `KOFI_TOKEN`.
 4. `npx wrangler secret put KOFI_PROBA` (vrijednost `1`), pa `KOFI_STAVKE` i `KOFI_TOKEN`. Kupnju tada vidi samo developerski lik. Isključuje se brisanjem `KOFI_STAVKE`; kupljeni ukrasi ostaju igračima.
