@@ -13,7 +13,7 @@ import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '.
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.23.0';
+const VERZIJA = '1.28.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;

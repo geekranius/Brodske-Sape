@@ -3,6 +3,7 @@
 // Pravilo: do prijatelja se može samo u kraj koji je i tebi otključan (Game.regionUnlocked, isto
 // kao brzo putovanje). U tamnicama i labirintu stiže se na ulaz, jer se zagonetke tamo rješavaju
 // od početka i ne smiju se preskočiti.
+import { ligaZa } from './napredak-podaci.js';
 import { DOG_BY_ID, REGION_INFO, FAST_TRAVEL, TAMNICE_IDS } from './content.js';
 
 export const S_ULAZA = ['katakombe', 'labirint', ...TAMNICE_IDS];
@@ -115,14 +116,15 @@ export class Igraci {
   // svi igrači, ja prvi; položaj je zadnji koji je poslao server
   popis() {
     const g = this.g;
-    const red = (id, name, dogId, dogName, lv, region, pos, away) => ({
+    const red = (id, name, dogId, dogName, lv, region, pos, away, sl = 0) => ({
+      sl,
       id, name, dogId, lv, region, away, x: pos.x, y: pos.y, z: pos.z, ry: pos.ry,
       dogName: dogName || DOG_BY_ID[dogId]?.name || dogId,
       zona: this.zona(region, pos.x, pos.z),
       ja: id === g.selfId,
     });
-    const ja = red(g.selfId, g.playerName, g.dogId, g.mojiPsi?.get(g.selfId)?.ime, g.levelInfo.level, g.region, { x: g.pos.x, y: g.pos.y, z: g.pos.z, ry: g.ry }, false);
-    const ostali = [...g.remotes.values()].map((r) => red(r.id, r.name, r.dogId, g.mojiPsi?.get(r.id)?.ime, r.lv || 0, r.region, r.target, !!r.away));
+    const ja = red(g.selfId, g.playerName, g.dogId, g.mojiPsi?.get(g.selfId)?.ime, g.levelInfo.level, g.region, { x: g.pos.x, y: g.pos.y, z: g.pos.z, ry: g.ry }, false, g.put?.slava || 0);
+    const ostali = [...g.remotes.values()].map((r) => red(r.id, r.name, r.dogId, g.mojiPsi?.get(r.id)?.ime, r.lv || 0, r.region, r.target, !!r.away, r.sl || 0));
     ostali.sort((a, b) => a.name.localeCompare(b.name, 'hr'));
     return [ja, ...ostali];
   }
@@ -158,7 +160,7 @@ export class Igraci {
     if (!this.body) return;
     const list = this.popis().map((p) => ({ p, s: p.ja ? null : this.stanje(p) }));
     // gumbi se ponovno crtaju samo kad se nešto bitno promijeni, da klik ne „pobjegne”
-    const sig = JSON.stringify(list.map(({ p, s }) => [p.id, p.name, p.dogName, p.lv, p.region, p.away, s?.stanje]));
+    const sig = JSON.stringify(list.map(({ p, s }) => [p.id, p.name, p.dogName, p.lv, p.sl, p.region, p.away, s?.stanje]));
     if (sig !== this.sig) {
       this.sig = sig;
       const rod = (t) => this.g.ui.rod(t);
@@ -174,7 +176,7 @@ export class Igraci {
           const hint = s?.stanje === 'zakljucano' ? `<div class="igHint">${esc(rod(s.hint))}</div>` : '';
           return `<div class="igRed${p.ja ? ' ja' : ''}">
             <span class="igBoja" style="background:${esc(DOG_BY_ID[p.dogId]?.accent || '#6fc3ff')}"></span>
-            <div class="igTko"><b>${esc(p.name)}</b> <small>${esc(p.dogName)}${p.lv ? ` · razina ${p.lv}` : ''}${p.away ? ' · 💤 nakratko odsutan' : ''}</small>
+            <div class="igTko"><b>${esc(p.name)}</b> <small>${esc(p.dogName)}${p.lv ? ` · razina ${p.lv}` : ''}${p.sl ? ` · ${ligaZa(p.sl).icon} ${p.sl} slave` : ''}${p.away ? ' · 💤 nakratko odsutan' : ''}</small>
               <div class="igGdje" data-gdje="${esc(p.id)}"></div>${hint}</div>
             ${gumb}</div>`;
         })
