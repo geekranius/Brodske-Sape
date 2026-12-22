@@ -81,6 +81,9 @@ const POSES = {
   lie: { rx: 0, y: -0.31, legs: { fl: -1.45, fr: -1.45, bl: -1.3, br: -1.3 }, head: 0.12 },
   roll: { rx: 0, y: -0.2, legs: { fl: -1.1, fr: -1.1, bl: -1.0, br: -1.0 }, head: 0.1, roll: true },
   // kopanje: njuška dolje, prednje šape naizmjence grebu zemlju
+  // poklon = poziv na igru (prednji dio dolje), jede = njuška u zdjeli
+  poklon: { rx: 0.42, y: -0.02, legs: { fl: -1.15, fr: -1.15, bl: -0.35, br: -0.35 }, head: -0.45 },
+  jede: { rx: 0.14, y: -0.02, legs: { fl: -0.2, fr: -0.2, bl: -0.12, br: -0.12 }, head: 0.75 },
   dig: { rx: 0.3, y: -0.04, legs: { fl: -0.35, fr: -0.35, bl: 0.18, br: 0.18 }, head: 0.55, dig: true },
 };
 export const DOG_POSES = Object.keys(POSES);

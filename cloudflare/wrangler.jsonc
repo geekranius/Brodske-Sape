@@ -27,7 +27,8 @@
     }
   ],
   // Svaki dan u 3:17 UTC briše nepotvrđene prijave starije od 7 dana.
-  "triggers": { "crons": ["17 3 * * *"] },
+  // Svakih 20 minuta: popis pasa s javnih stranica skloništa i izgled novih pasa (src/izvori.js).
+  "triggers": { "crons": ["17 3 * * *", "*/20 * * * *"] },
   "vars": {
     // Javna adresa igre (za linkove u mailovima).
     "JAVNI_URL": "https://brodske-sape.paw-to-paw.com",
@@ -39,6 +40,7 @@
   // Tajne (ne pišu se ovdje, nego "npx wrangler secret put IME"):
   //   TAJNA              dugi nasumični niz za potpise linkova (obavezno za zajednicu)
   //   ADMIN_KLJUC        ključ za preuzimanje popisa igrača (CSV)
+  //   ADMIN_MAIL         (opcionalno) kamo stiže obavijest o novoj prijavi skloništa
   //   APPS_SCRIPT_URL    adresa Google Apps Script web aplikacije koja šalje mailove
   //   APPS_SCRIPT_KLJUC  zajednički ključ s Apps Scriptom
   //   RESEND_API_KEY     (opcionalno) umjesto Apps Scripta

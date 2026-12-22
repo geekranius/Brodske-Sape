@@ -1,0 +1,63 @@
+/* Dolina skloništa: kartica psa, popisi, info točka */
+.sklonistaCard{width:min(660px,96vw)}
+#sklonistaBody{font-size:14px; line-height:1.5}
+#sklonistaBody h3{margin:14px 0 4px; font-size:15px}
+#sklonistaBody a:not(.dlgBtn){color:var(--amber2)}
+#sklonistaBody a.dlgBtn{text-decoration:none; display:inline-block}
+#sklonistaBody button:disabled{cursor:not-allowed}
+.skPas{display:flex; gap:16px; align-items:flex-start}
+.skFoto{width:52px; height:52px; border-radius:12px; object-fit:cover; flex:0 0 auto; display:grid; place-items:center; font-size:26px}
+.skFoto.veliko{width:170px; height:170px; border-radius:18px; font-size:74px}
+.skPodaci{flex:1; min-width:0}
+.skIme b{font-size:21px}
+.skIme small,.skStatus{opacity:.8}
+.skSrca{margin:6px 0; letter-spacing:1px}
+.skSrca small{opacity:.65; letter-spacing:0; margin-left:4px}
+.skZn{display:flex; flex-wrap:wrap; gap:5px}
+.skZn span{font-size:12px; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid var(--line)}
+.skOpis{margin:12px 0; white-space:pre-line; overflow-wrap:anywhere}
+.skTiho{font-size:12.5px; opacity:.8; margin:8px 0}
+.skBrige{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
+.skBriga{display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; border-radius:14px; cursor:pointer; border:1px solid var(--line); background:rgba(255,255,255,.07); color:var(--cream); font:inherit}
+.skBriga i{font-style:normal; font-size:26px; line-height:1.2}
+.skBriga b{font-size:13px}
+.skBriga small{font-size:11px; opacity:.75}
+.skBriga:hover:not(:disabled){background:rgba(255,206,122,.18)}
+.skBriga.voli{border-color:rgba(255,176,46,.7)}
+.skBriga:disabled{opacity:.45}
+.skDno{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px}
+.skDno .skOzn{flex:1 1 200px}
+.skOzn{font-size:12px; opacity:.9}
+.skOzn.ok{color:#a5e08a}
+.skOzn.izm,.skOzn.staro{color:var(--amber2)}
+.skLista{display:flex; flex-direction:column; gap:7px}
+.skRed{display:flex; align-items:center; gap:12px; text-align:left; padding:8px 10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--cream); font:inherit; cursor:pointer}
+.skRed:hover{background:rgba(255,206,122,.12)}
+.skRed span{flex:1; min-width:0}
+.skRed small{opacity:.75}
+.skRed em{font-style:normal; font-size:12px}
+.skDon{display:flex; align-items:center; gap:12px; justify-content:space-between; padding:10px 12px; margin-top:8px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.05)}
+.skDon>span{white-space:nowrap}
+.skDon small{opacity:.8}
+.skTabs{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px}
+.skKontakt{margin:4px 0 8px; padding-left:4px; list-style:none}
+.skKontakt li{margin:4px 0; overflow-wrap:anywhere}
+.skKod{display:flex; gap:8px}
+.skKod input{flex:1; min-width:0; padding:10px 12px; border-radius:11px; background:rgba(0,0,0,.28); border:1px solid var(--line); color:var(--cream); font:700 18px/1.2 ui-monospace,monospace; letter-spacing:3px; text-transform:uppercase}
+@media (max-width:560px){
+  .skFoto.veliko{width:104px; height:104px; font-size:48px}
+  .skPas{gap:12px}
+  .skBrige{grid-template-columns:repeat(3,1fr)}
+  .skDon{flex-wrap:wrap}
+}
+
+/* kartica uz psa kojem si prišao */
+#skInfo{position:fixed; left:16px; top:44%; z-index:20; width:270px; display:grid; grid-template-columns:auto 1fr; gap:8px 12px; padding:10px 12px; border-radius:16px; background:rgba(24,20,16,.86); border:1px solid var(--line); color:var(--cream); font-size:12.5px; line-height:1.4; zoom:var(--hud-scale,1)}
+#skInfo b{font-size:16px}
+#skInfo .skFoto{width:66px; height:66px}
+#skInfo .dlgBtn{grid-column:1/-1; pointer-events:auto}
+body.touchMode #skInfo{left:calc(env(safe-area-inset-left) + 12px); top:158px; width:200px; grid-template-columns:auto 1fr auto; font-size:10.5px; line-height:1.3; padding:6px 8px; gap:4px 8px; align-items:center}
+body.touchMode #skInfo b{font-size:13px}
+body.touchMode #skInfo .skFoto{width:44px; height:44px; font-size:22px}
+body.touchMode #skInfo .dlgBtn{grid-column:auto; padding:8px; font-size:15px}
+body.touchMode #skInfo .dlgBtn span{display:none}

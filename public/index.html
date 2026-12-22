@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/zanat.css" />
 <link rel="stylesheet" href="css/gradnja.css" />
 <link rel="stylesheet" href="css/napredak.css" />
+<link rel="stylesheet" href="css/sklonista.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -444,6 +445,14 @@
     <p class="muted" id="memoryHint">Gledaj redoslijed, pa ga ponovi.</p>
     <div id="memoryGrid" class="memoryGrid"></div>
     <div id="memoryStatus" class="memoryStatus"></div>
+  </div>
+</div>
+
+<div id="skInfo" class="hidden"></div>
+<div id="sklonistaModal" class="modal hidden">
+  <div class="modalCard sklonistaCard">
+    <div class="modalHead"><h2 id="sklonistaNaslov">🏠 Skloništa</h2><button class="closeBtn" data-close="sklonistaModal">✕</button></div>
+    <div id="sklonistaBody"></div>
   </div>
 </div>
 

@@ -17,6 +17,7 @@ const TINT = {
   dilj: 0xe6f2d0,
   papuk: 0xf4f8ff,
   divljina: 0xe8f5d4,
+  sklonista: 0xeef7d6,
 };
 
 function hash(a, b, s) {

@@ -74,6 +74,8 @@ export function cistiMojPas(raw) {
     dlaka: Math.round(clamp(raw.dlaka, 0.9, 1.15, 1) * 100) / 100,
     njuska: Math.round(clamp(raw.njuska, 0.75, 1.35, 1) * 100) / 100,
     lice: raw.lice === 'light' ? 'light' : '',
+    // udomljen iz stvarnog skloništa (upisan kod udomljenja): srce uz ime iznad psa
+    ...(raw.udomljen ? { udomljen: 1 } : {}),
   };
 }
 
@@ -380,4 +382,52 @@ export function izgledIzAplikacije(pas, staro = null) {
     njuska: Number.isFinite(muzzle) ? 0.75 + Math.max(0, Math.min(1, muzzle)) * 0.6 : 1,
     lice: uzorak === 'husky' ? 'light' : '',
   });
+}
+
+// ------------------------------------------------------------------ psi iz skloništa
+// Worker nema piksele fotografije (samo model), pa se boje biraju s popisa stvarnih boja dlake.
+const DLAKA = {
+  black: 0x201e20, 'dark grey': 0x4a4a4e, grey: 0x8a8c90, 'silver': 0xb9b6b0, white: 0xf4f0e8, cream: 0xead7b4,
+  yellow: 0xdcb97c, golden: 0xc98f47, 'light brown': 0xb08254, tan: 0xb5844e, red: 0xa85a2a, brown: 0x6b4428, 'dark brown': 0x3f2a1e,
+};
+export const upitSklonista = (pasmina) => `The photo shows a dog from an animal shelter${pasmina ? ` (breed in Croatian: ${pasmina})` : ''}. Describe ONLY the dog's look. Reply with ONLY this JSON, no other text:
+{"pas":true|false,"pasmina":"breed guess in Croatian, max 3 words, lowercase","velicina":"mali|srednji|veliki","dlaka":"kratka|srednja|duga|kovrcava","usi":"stoje (both pointy, fully upright)|napola (upright, only tip bent)|preklopljene (small, folded forward)|klempave (hanging down beside the head)","rep":"ravan|zavijen|pahuljast|kratak","njuska":"kratka|srednja|duga","boje":{"tijelo":"X","njuska":"X","celo":"X","prsa":"X","sape":"X","ledja":"X","usi":"X"},"oci":"brown|dark|amber|blue"}
+Every X must be one of: ${Object.keys(DLAKA).join(', ')}. "tijelo" is the color that covers most of the body, "njuska" is the muzzle, "celo" the forehead, "prsa" the chest, "sape" the paws, "ledja" the back. For ears choose only the first word. Floppy ears hanging down are "klempave".`;
+
+/** Odgovor na upitSklonista → izgled. pasmina = što piše sklonište (važnije od pogađanja). */
+export function izgledSklonista(ai, pasmina, staro) {
+  const iz = cistiMojPas({ ...ZADANI_IZGLED, ...staro });
+  if (!ai || !iz) return iz;
+  const rijec = (v) => String(v || '').trim().split(/[\s(]/)[0];
+  for (const k of ['usi', 'rep']) if (MAP[k][rijec(ai[k])]) iz[k] = MAP[k][rijec(ai[k])];
+  for (const k of ['velicina', 'dlaka', 'njuska']) if (MAP[k][ai[k]]) iz[k] = MAP[k][ai[k]];
+  const rasa = `${pasmina || ai.pasmina || ''}`.toLowerCase();
+  if (/bernard|labrador|gonič|retriver|kokeršpanijel|cane corso|jazav/.test(rasa) && iz.usi !== 'fold') iz.usi = 'floppy';
+  if (/bernard|cane corso|šarplan|azijsk|kavkask|tornjak/.test(rasa)) iz.velicina = 1.18;
+  const b = ai.boje || {};
+  const c = (k, d) => DLAKA[b[k]] ?? d;
+  const sv = (n) => lum(brojRgb(n));
+  const tijelo = c('tijelo', iz.boje.coat);
+  const bijelo = ['white', 'cream', 'silver'];
+  const prsa = c('prsa', tijelo);
+  const sape = c('sape', prsa);
+  const ledja = c('ledja', tijelo);
+  const njuska = c('njuska', tijelo);
+  const svijetla = [prsa, sape, njuska].sort((x, y) => sv(y) - sv(x))[0];
+  const tamna = [ledja, njuska, c('celo', tijelo), c('usi', tijelo)].sort((x, y) => sv(x) - sv(y))[0];
+  iz.boje.coat = tijelo;
+  iz.boje.light = sv(svijetla) > sv(tijelo) + 12 ? svijetla : posvijetli(tijelo, 0.12);
+  iz.boje.dark = sv(tamna) < sv(tijelo) - 12 ? tamna : potamni(tijelo, 0.3);
+  iz.boje.ear = c('usi', tijelo);
+  iz.boje.tail = null;
+  iz.boje.edge = null;
+  iz.lice = sv(njuska) > sv(c('celo', tijelo)) + 25 ? 'light' : '';
+  if (sv(ledja) < sv(tijelo) - 30) iz.uzorak = 'saddle';
+  else if (bijelo.includes(b.prsa) && bijelo.includes(b.sape) && !bijelo.includes(b.tijelo)) iz.uzorak = iz.lice && /hask|husk|malamut/.test(rasa) ? 'husky' : 'tuxedo';
+  else if (sv(prsa) > sv(tijelo) + 40 || sv(sape) > sv(tijelo) + 40) iz.uzorak = sv(njuska) < sv(tijelo) + 10 ? 'patch' : 'tuxedo';
+  else if (sv(njuska) < sv(tijelo) - 35) iz.uzorak = 'malinois';
+  else iz.uzorak = 'plain';
+  iz.boje.eye = { blue: 0x6ec6ff, amber: 0xa8742a, dark: 0x3c2a1e }[ai.oci] ?? 0x5a3a22;
+  if (iz.usi === 'erect' && iz.velicina >= 1.1 && /njema|belgij/.test(rasa)) iz.usi = 'big';
+  return cistiMojPas(iz);
 }
