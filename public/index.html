@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#1b1712" />
+<meta name="theme-color" content="#0f1d31" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <title>Brodske šape — MMO avantura Slavonskog Broda, Poloja i Ramarina</title>
 <link rel="icon" href="favicon.svg" />
+<link rel="preload" href="fonts/titan-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="css/slova.css" />
 <link rel="stylesheet" href="css/style.css" />
 <link rel="stylesheet" href="css/zanat.css" />
 <link rel="stylesheet" href="css/razmjena.css" />
@@ -25,6 +27,8 @@
 <link rel="stylesheet" href="css/pokreti.css" />
 <link rel="stylesheet" href="css/upravljanje.css" />
 <link rel="stylesheet" href="css/zabava.css" />
+<link rel="stylesheet" href="css/pocetna.css" />
+<link rel="stylesheet" href="css/izbornik.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -102,35 +106,25 @@
 </div>
 
 <!-- ======================= LOBBY ======================= -->
+<!-- iza sučelja je pravi svijet: psi na Trgu (pocetna.js) -->
 <div id="lobby">
-  <div class="lobbyGlow"></div>
   <div class="lobbyInner">
-    <div class="hero">
-      <div class="pawBig">🐾</div>
-      <h1>BRODSKE <span>ŠAPE</span></h1>
-      <p class="tagline">Otvoreni svijet Slavonskog Broda, Poloja, Ranča Ramarin i Brodskog vinogorja. Ti si pas. Istraži Korzo, Tvrđavu, Savu, polojske igre, konje, pistu 08/26 i vinograde.</p>
+    <header class="lobbyLogo">
+      <h1 class="logo"><span class="logoMali">Brodske</span><span class="logoVeliki">Šape</span></h1>
+      <p class="tagline">Ti si pas. Cijeli Brod je tvoj.</p>
+    </header>
 
-      <div class="heroFacts">
-        <div><b id="statQuests">30</b><span>questova</span></div>
-        <div><b id="statAch">28</b><span>postignuća</span></div>
-        <div><b>4</b><span>svijeta</span></div>
-        <div><b>∞</b><span>njuškanja</span></div>
-      </div>
+    <div id="pozornica" class="pozornica" aria-hidden="true"></div>
 
-      <div class="howTo">
-        <div class="howTitle">Kako se igra</div>
-        <div class="howRow"><b>1.</b> Prijavi se svojim računom i odaberi psa. Isti pas može igrati više igrača, svatko sa svojim napretkom.</div>
-        <div class="howRow"><b>2.</b> Novi igrači kreću s Trga pobjede; povratnici nastavljaju točno gdje su stali.</div>
-        <div class="howRow"><b>3.</b> Priđi liku, pritisni <b>E</b>, prihvati quest i istraži grad.</div>
-        <div class="howRow"><b>4.</b> Pokreni svoj server i pošalji prijateljima kod sobe (ili link iz lokalne mreže) — igrate zajedno.</div>
-      </div>
-    </div>
+    <section class="odabirPsa" aria-label="Odaberi psa">
+      <div id="pasOpis" class="pasOpis hidden" aria-live="polite"></div>
+      <div id="dogGrid" class="dogGrid"></div>
+    </section>
 
     <div class="lobbyCard">
       <div class="cardHead">
         <div>
           <h2>Tko si ti?</h2>
-          <p class="muted">Prijavi se svojim računom i odaberi psa. Napredak se sprema na tvoj račun, na kojem god serveru igraš.</p>
         </div>
         <div id="serverBadge" class="serverBadge">povezivanje…</div>
       </div>
@@ -170,18 +164,22 @@
         </div>
         <div id="paneHost" class="playPane">
           <div id="hostSetup">
-            <label class="nameLabel" for="worldSelect">Svijet (sprema se na ovom računalu)</label>
-            <div class="playRow">
-              <select id="worldSelect"></select>
-              <button id="worldNew" class="miniBtn" type="button" title="Novi svijet">➕</button>
-            </div>
-            <div class="playRow">
-              <button id="hostStart" class="miniBtn main" type="button">▶ Pokreni server</button>
-              <button id="worldExport" class="miniBtn" type="button" title="Spremi svijet u datoteku">💾 Izvezi</button>
-              <button id="worldImport" class="miniBtn" type="button" title="Učitaj svijet iz datoteke">📂 Uvezi</button>
-              <button id="worldDrive" class="miniBtn hidden" type="button" title="Google Drive">☁️ Drive</button>
-              <input id="worldFile" type="file" accept=".json,application/json" class="hidden" />
-            </div>
+            <p class="playOpis">Igra se pokreće na ovom računalu, a prijatelji ulaze kodom sobe.</p>
+            <details class="playVise">
+              <summary>Svijet i spremanje</summary>
+              <label class="nameLabel" for="worldSelect">Svijet (sprema se na ovom računalu)</label>
+              <div class="playRow">
+                <select id="worldSelect"></select>
+                <button id="worldNew" class="miniBtn" type="button" title="Novi svijet">➕</button>
+              </div>
+              <div class="playRow">
+                <button id="hostStart" class="miniBtn" type="button">▶ Samo pokreni server</button>
+                <button id="worldExport" class="miniBtn" type="button" title="Spremi svijet u datoteku">💾 Izvezi</button>
+                <button id="worldImport" class="miniBtn" type="button" title="Učitaj svijet iz datoteke">📂 Uvezi</button>
+                <button id="worldDrive" class="miniBtn hidden" type="button" title="Google Drive">☁️ Drive</button>
+                <input id="worldFile" type="file" accept=".json,application/json" class="hidden" />
+              </div>
+            </details>
           </div>
           <div id="hostRunning" class="hostRunning hidden">
             <div>Server radi · kod sobe <b id="roomCode" class="roomCode">------</b></div>
@@ -216,15 +214,15 @@
         <input id="serverPassword" type="password" maxlength="64" placeholder="pitaj onoga tko hosta igru" autocomplete="off" />
       </div>
 
-      <div id="dogGrid" class="dogGrid"></div>
-
-      <div id="lobbyError" class="lobbyError"></div>
-
-      <button id="joinBtn" class="joinBtn" disabled>Uđi u Brod 🐾</button>
+      <div class="ulaz">
+        <div id="lobbyError" class="lobbyError"></div>
+        <button id="joinBtn" class="joinBtn" disabled>Uđi u Brod</button>
+      </div>
 
       <div class="lobbyFoot">
         <div id="lanInfo">Server traži mrežu…</div>
         <div class="tiny">Svaki pas ima svoj napredak na tvom računu. Kad se vratiš, nastavljaš gdje si stao/la.</div>
+        <button id="kakoOpen" class="linkBtn" type="button">Kako se igra?</button>
         <button id="zajednicaOpen" class="linkBtn hidden" type="button">📬 Zajednica Brodskih šapa: novosti, nagrade i bonovi</button>
       </div>
     </div>
@@ -249,6 +247,18 @@
 </div>
 
 <!-- ======================= MODALI ======================= -->
+<div id="kakoModal" class="modal lobbyModal hidden">
+  <div class="modalCard narrow">
+    <div class="modalHead"><h2>Kako se igra</h2><button class="closeBtn" data-close="kakoModal">✕</button></div>
+    <ol class="kakoKoraci">
+      <li>Prijavi se svojim računom i odaberi psa. Isti pas može igrati više igrača, svatko sa svojim napretkom.</li>
+      <li>Novi igrači kreću s Trga pobjede. Tko se vraća, nastavlja točno gdje je stao.</li>
+      <li>Priđi liku, pritisni <b>E</b> (na mobitelu ✋), prihvati quest i istraži grad.</li>
+      <li>Kad uđeš, prijateljima pošalji kod sobe ili link iz lokalne mreže. Igrate zajedno.</li>
+    </ol>
+    <p class="muted">U igri te čeka <b id="statQuests">148</b> questova i <b id="statAch">127</b> postignuća.</p>
+  </div>
+</div>
 <div id="driveModal" class="modal lobbyModal hidden">
   <div class="modalCard narrow">
     <div class="modalHead"><h2>☁️ Google Drive</h2><button class="closeBtn" data-close="driveModal">✕</button></div>
@@ -554,8 +564,10 @@
 </div>
 
 <!-- ======================= LOADING ======================= -->
+<div id="prijelaz" aria-hidden="true"></div>
 <div id="loading" class="loading">
-  <div class="loaderPaw">🐾</div>
+  <div class="logo" aria-hidden="true"><span class="logoMali">Brodske</span><span class="logoVeliki">Šape</span></div>
+  <div class="tragSapa" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="loaderText">Njuškam po Brodu…</div>
 </div>
 

@@ -9,6 +9,7 @@ import { tipke, RADNJE } from './tipke.js';
 import { PadProzor } from './padprozor.js';
 import { krivulja } from './kretanje.js';
 import { KVALITETE, nazivGrafike, predloziKvalitetu } from './uredaj.js';
+import { Izbornik } from './izbornik.js';
 
 const LS_KEY = 'bs_settings';
 const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
@@ -298,19 +299,16 @@ export class Platform {
   }
 
   buildHudButtons() {
+    this.izbornik = new Izbornik({ ui: this.ui, tap, platform: this });
     const cur = document.getElementById('currency');
     if (!cur) return;
     const wrap = document.createElement('div');
     wrap.className = 'hudBtns';
-    wrap.innerHTML = `<button type="button" class="hudBtn" data-hudoff title="Sakrij sučelje (V)">👁</button>
-      <button type="button" class="hudBtn" data-fs title="Cijeli zaslon">⛶</button>
-      <button type="button" class="hudBtn" data-bug title="Prijavi grešku ili pošalji ideju (F2)">🐞</button>
+    wrap.innerHTML = `<button type="button" class="hudBtn" data-bug title="Prijavi grešku ili pošalji ideju (F2)">🐞</button>
       <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>`;
     cur.appendChild(wrap);
-    wrap.querySelector('[data-fs]').addEventListener('click', () => this.toggleFullscreen());
     wrap.querySelector('[data-bug]').addEventListener('click', () => this.report?.open());
     wrap.querySelector('[data-settings]').addEventListener('click', () => this.openSettings());
-    wrap.querySelector('[data-hudoff]').addEventListener('click', () => this.hud.toggleAll());
   }
 
   // ------------------------------------------------------------ postavke
@@ -496,20 +494,13 @@ export class Platform {
         <button type="button" class="tBtn tSulj" data-code="CapsLock">🐢<small>šuljaj</small></button>
       </div>
       <div class="tMenu">
-        <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
-        <button type="button" data-code="KeyQ" title="Dnevnik">📜</button>
-        <button type="button" data-code="KeyI" title="Torba">🎒</button>
-        <button type="button" data-code="Comma" title="Ukrasi za psa i dom">🎨</button>
-        <button type="button" data-code="KeyC" title="Lik psa">🐕</button>
-        <button type="button" data-code="KeyK" title="Vještine">🌟</button>
-        <button type="button" data-code="KeyX" title="Napredak, nagrade i moći">⚡</button>
-        <button type="button" data-code="KeyJ" title="Radionica">🔨</button>
         <button type="button" data-code="KeyG" title="Divljina: izrada i gradnja" class="tDv">🏗️</button>
+        <button type="button" data-code="KeyI" title="Torba">🎒</button>
+        <button type="button" data-code="KeyQ" title="Questovi">📜</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
-        <button type="button" data-code="KeyY" title="Igrači na serveru">👥</button>
-        <button type="button" data-code="KeyZ" class="tPohod" title="Pohodi čopora: ekipa">🐾</button>
-        <button type="button" data-code="Enter" title="Chat">💬</button>
-        <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>
+        <button type="button" data-code="Enter" title="Chat" class="tChat">💬</button>
+        <button type="button" data-izbornik title="Izbornik">☰</button>
+        <button type="button" data-code="KeyV" title="Vrati sučelje" class="tVrati">👁</button>
       </div>`;
     document.body.appendChild(el);
     this.touchEl = el;
@@ -527,6 +518,10 @@ export class Platform {
 
     // gumbi
     el.querySelectorAll('.tBtn, .tMenu button').forEach((b) => {
+      if ('izbornik' in b.dataset) {
+        b.addEventListener('click', () => this.izbornik.otvori());
+        return;
+      }
       if ('pokreti' in b.dataset) {
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault();

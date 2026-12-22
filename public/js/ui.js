@@ -12,7 +12,7 @@ import { uzPoruku } from './greske.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal', 'izbornikModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -307,14 +307,14 @@ export class UI {
       if (names.length && !shared && !moj) card.classList.add('taken');
       if (this.selectedDog === dog.id) card.classList.add('sel');
       const prog = shared ? this.dogProgress?.[dog.id] : null;
+      card.setAttribute('aria-pressed', String(this.selectedDog === dog.id));
+      card.title = names.length && !shared && !moj ? `U igri: ${names.join(', ')}` : dog.breed;
+      const slika = this.portraits?.[dog.id];
       card.innerHTML = `
-        <div class="dogAvatar${this.portraits?.[dog.id] ? ' portrait' : ''}" style="background:linear-gradient(150deg, ${dog.accent}55, #2a2118)">${this.portraits?.[dog.id] ? `<img src="${this.portraits[dog.id]}" alt="${dog.name}">` : dog.emoji}</div>
-        <div class="dogName">${escapeHtml(dog.name)} <small>${moj && !dog.izgled ? 'tvoj pas' : `${dog.sex} · ${dog.age}`}</small></div>
-        <div class="dogBreed">${escapeHtml(dog.breed)}</div>
-        <div class="dogPerk">${dog.perk}</div>
-        ${prog?.started ? `<div class="dogProg">Tvoj napredak: razina ${prog.level} · ${prog.questsDone}/${prog.questsTotal} questova</div>` : ''}
-        ${names.length && !moj ? (shared ? `<div class="dogPlaying">u igri: ${takenBy}</div>` : `<div class="takenTag">${takenBy}</div>`) : ''}
-        ${moj ? `<span class="miniBtn dogEdit" data-uredi>${dog.izgled ? '✏️ Uredi psa' : '📸 Napravi iz fotografija'}</span>` : ''}
+        <span class="dogAvatar" style="--pas:${dog.accent}">${slika ? `<img src="${slika}" alt="">` : dog.emoji}${prog?.started ? `<b class="dogRaz" title="Tvoja razina">${prog.level}</b>` : ''}</span>
+        <span class="dogName">${escapeHtml(dog.name)}</span>
+        ${names.length && !moj && !shared ? `<span class="takenTag">${takenBy}</span>` : ''}
+        ${moj ? `<span class="dogEdit" data-uredi title="${dog.izgled ? 'Uredi psa' : 'Napravi psa iz fotografija'}">${dog.izgled ? '✏️' : '📸'}</span>` : ''}
       `;
       card.addEventListener('click', (e) => {
         // „Moj pas”: prvi put (ili gumb Uredi) otvara izradu psa iz fotografija
@@ -322,24 +322,33 @@ export class UI {
           this.hooks.onMojPas?.();
           return;
         }
-        if (!shared && !moj && this.taken.has(dog.id)) {
-          this.showError(`${names.join(', ')} već igra s psom ${dog.name}.`);
-          return;
-        }
-        this.selectedDog = dog.id;
-        this.showError('');
-        this.renderDogs(taken);
-        this.refreshJoinState();
-        this.hooks.onDogSelect?.(dog.id);
+        this.odaberiPsa(dog.id);
       });
       this.el.dogGrid.appendChild(card);
     }
     this.refreshJoinState();
+    this.hooks.onDogs?.(this.selectedDog, (this.taken.get(this.selectedDog) || []).join(', '));
+  }
+
+  // klik na sličicu ili na psa u svijetu iza izbornika
+  odaberiPsa(id) {
+    const names = this.taken.get(id) || [];
+    if (!this.accountMode && id !== 'moj' && names.length) {
+      this.showError(`${names.join(', ')} već igra s psom ${DOG_BY_ID[id].name}.`);
+      return;
+    }
+    this.selectedDog = id;
+    this.showError('');
+    const fokus = document.activeElement?.closest?.('.dogCard')?.dataset.dog;
+    this.renderDogs([...this.taken].flatMap(([dogId, imena]) => imena.map((name) => ({ dogId, name }))));
+    if (fokus) this.el.dogGrid.querySelector(`[data-dog="${fokus}"]`)?.focus();
+    this.hooks.onDogSelect?.(id);
   }
 
   refreshJoinState() {
     const name = this.el.playerName.value.trim();
-    const ok = name.length > 0 && this.selectedDog && (this.accountMode || this.selectedDog === 'moj' || !this.taken.has(this.selectedDog));
+    // bez prijave gumb radi: odvede igrača na prijavu
+    const ok = (this.accountMode || name.length > 0) && this.selectedDog && (this.accountMode || this.selectedDog === 'moj' || !this.taken.has(this.selectedDog));
     this.el.joinBtn.disabled = !ok;
   }
 
@@ -386,7 +395,12 @@ export class UI {
   // ------------------------------------------------------------ HUD
   setHud(data) {
     const dog = DOG_BY_ID[data.dogId] || DOGS[0];
-    this.el.dogBadgeIcon.textContent = dog.emoji;
+    // isti portret kao na početnom ekranu (postavlja se samo kad se pas promijeni)
+    if (this._znacka !== (this.portraits?.[dog.id] || dog.emoji)) {
+      this._znacka = this.portraits?.[dog.id] || dog.emoji;
+      this.el.dogBadgeIcon.innerHTML = this.portraits?.[dog.id] ? `<img src="${this._znacka}" alt="">` : dog.emoji;
+    }
+    this.el.dogBadgeIcon.parentElement.dataset.raz = data.level;
     this.el.dogBadgeName.textContent = `${data.name} · ${dog.name}`;
     this.el.dogBadgeBreed.textContent = `${dog.breed} · ${dog.age}`;
     this.el.levelPill.innerHTML = `Razina ${data.level}${data.zvijezde ? ` ⭐${data.zvijezde}` : ''} · ${escapeHtml(data.levelName)}${data.attrPoints ? ` <span class="ptsDot" title="Slobodni bodovi osobina (C)">+${data.attrPoints}</span>` : ''}${data.ceka ? ` <span class="ptsDot dar" title="Nagrade te čekaju (X)">🎁${data.ceka}</span>` : ''}`;

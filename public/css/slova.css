@@ -1,0 +1,5 @@
+/* Slova igre (OFL, fonts/OFL.txt): Titan One za naslove, Nunito za sve ostalo */
+@font-face{font-family:"Titan One"; font-weight:400; font-display:swap; src:url(../fonts/titan-latin.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:"Titan One"; font-weight:400; font-display:swap; src:url(../fonts/titan-ext.woff2) format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC}
+@font-face{font-family:"Nunito"; font-weight:200 1000; font-display:swap; src:url(../fonts/nunito-latin.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:"Nunito"; font-weight:200 1000; font-display:swap; src:url(../fonts/nunito-ext.woff2) format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC}

@@ -1,7 +1,7 @@
 /* Divljina: sat dana i noći, traka načina gradnje i prozor izrade/gradnje */
 
 #dvSat{position:fixed; top:calc(env(safe-area-inset-top) + 62px); left:50%; transform:translateX(-50%); z-index:6;
-  background:rgba(24,20,16,.72); border:1px solid var(--line); border-radius:999px; padding:5px 14px; font-size:13px;
+  background:rgba(15,29,49,.72); border:1px solid var(--line); border-radius:999px; padding:5px 14px; font-size:13px;
   color:var(--cream); pointer-events:none; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.3)}
 #dvSat.noc{background:rgba(20,22,52,.85); border-color:rgba(150,160,255,.35)}
 #dvSat b{color:var(--amber2)}
@@ -14,7 +14,7 @@
 #dvDno.hidden,#dvDno .hidden{display:none !important}
 #dvDno > *{pointer-events:auto}
 #dvDno button{font:inherit; color:var(--cream); cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
-#dvTraka{display:flex; gap:4px; background:rgba(24,20,16,.82); border:1px solid var(--line); border-radius:14px; padding:4px; box-shadow:var(--shadow); max-width:100%}
+#dvTraka{display:flex; gap:4px; background:rgba(15,29,49,.82); border:1px solid var(--line); border-radius:14px; padding:4px; box-shadow:var(--shadow); max-width:100%}
 #dvTraka button{position:relative; width:var(--dvs,58px); height:var(--dvs,58px); flex:0 0 auto; border-radius:10px; border:2px solid rgba(255,255,255,.14);
   background:rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0; font-size:24px; line-height:1}
 #dvTraka button small{font-size:9.5px; font-weight:700; margin-top:3px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px}
@@ -29,12 +29,12 @@
 #dvTraka button:active{transform:scale(.94)}
 
 #dvAkcije{display:flex; gap:6px}
-#dvAkcije button{width:58px; height:52px; border-radius:12px; border:2px solid var(--line); background:rgba(24,20,16,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:20px; line-height:1; padding:0; box-shadow:var(--shadow)}
+#dvAkcije button{width:58px; height:52px; border-radius:12px; border:2px solid var(--line); background:rgba(15,29,49,.86); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:20px; line-height:1; padding:0; box-shadow:var(--shadow)}
 #dvAkcije button small{font-size:9.5px; font-weight:700; margin-top:3px}
 #dvAkcije .gGo{width:84px; background:rgba(70,150,70,.9); border-color:#9be38f; font-size:24px}
 #dvAkcije button:active{transform:scale(.94)}
 
-#gradnjaBar{background:rgba(24,20,16,.86); border:1px solid var(--line); border-radius:12px; padding:5px 10px; display:flex; flex-direction:column; gap:3px; box-shadow:var(--shadow); max-width:100%}
+#gradnjaBar{background:rgba(15,29,49,.86); border:1px solid var(--line); border-radius:12px; padding:5px 10px; display:flex; flex-direction:column; gap:3px; box-shadow:var(--shadow); max-width:100%}
 #gradnjaBar button{background:rgba(255,255,255,.08); border:1px solid var(--line); border-radius:8px; padding:2px 8px}
 .gSel{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
 .gKat{opacity:.85}
@@ -142,13 +142,13 @@ body.gradim .tStickZone{width:min(30vw,210px); height:min(42vh,210px)}
 #dvBrzo small{font-size:11px; font-weight:600; opacity:.9}
 #dvDobit{position:fixed; top:calc(env(safe-area-inset-top) + 100px); left:50%; transform:translateX(-50%); z-index:6; pointer-events:none;
   display:flex; flex-wrap:wrap; justify-content:center; gap:6px; max-width:min(560px, 60vw)}
-#dvDobit span{background:rgba(24,20,16,.78); border:1px solid rgba(255,210,74,.5); border-radius:999px; padding:4px 12px; font-size:15px; font-weight:600; color:var(--cream); white-space:nowrap}
+#dvDobit span{background:rgba(15,29,49,.78); border:1px solid rgba(255,210,74,.5); border-radius:999px; padding:4px 12px; font-size:15px; font-weight:600; color:var(--cream); white-space:nowrap}
 #dvDobit b{color:#ffe28a}
 #dvDobit small{opacity:.65; margin-left:3px}
 #dvDobit .skok{animation:dvSkok .28s ease-out}
 @keyframes dvSkok{0%{transform:scale(.8)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
 #dvZamah{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 210px); transform:translateX(-50%); z-index:31; width:min(300px, 64vw);
-  font:inherit; color:var(--cream); background:rgba(24,20,16,.85); border:2px solid var(--line); border-radius:16px; padding:8px 14px; cursor:pointer;
+  font:inherit; color:var(--cream); background:rgba(15,29,49,.85); border:2px solid var(--line); border-radius:16px; padding:8px 14px; cursor:pointer;
   display:flex; flex-direction:column; align-items:stretch; gap:5px; text-align:center; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
 #dvZamah.hidden{display:none}
 #dvZamah b{font-size:15px}

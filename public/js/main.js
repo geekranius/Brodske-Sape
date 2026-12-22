@@ -39,6 +39,7 @@ import { Game } from './game.js';
 import { QUESTS, NPCS, ALL_QUESTS, ALL_NPCS, DOG_BY_ID, DOGS, ACHIEVEMENTS, postaviMojPas } from './content.js';
 import { MojPasPanel, lokalniMojPas } from './mojpaspanel.js';
 import { createDog } from './models.js';
+import { Pocetna, opisPsa, otvoriSvijet } from './pocetna.js';
 import { stvoriPortrete } from './portret.js';
 import { postaviStudio } from './ukrasi-studio.js';
 import { CONFIG } from './config.js';
@@ -132,8 +133,8 @@ const ultra = new Ultra({ renderer, scene, skyRig: world.skyRig, gradovi: [world
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
-  const W = 288;
-  const H = 150;
+  const W = 192;
+  const H = 192;
   const out = {};
   try {
     const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
@@ -155,12 +156,12 @@ function makeDogPortraits(list = DOGS) {
     const prevAlpha = renderer.getClearAlpha();
     for (const d of list) {
       const dog = createDog(d.id);
-      dog.rotation.y = 1.0;
+      dog.rotation.y = 0.5;
       for (let i = 0; i < 10; i++) dog.userData.update(0.05, {});
       sc.add(dog);
       const s = d.look?.size || 1;
-      cam.position.set(0.3 * s, 1.0 * s, 2.9 * s);
-      cam.lookAt(0, 0.62 * s, 0);
+      cam.position.set(0, 1.06 * s, 2.35 * s);
+      cam.lookAt(0.23 * s, 0.93 * s, 0.2 * s);
       renderer.setRenderTarget(rt);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
@@ -192,7 +193,16 @@ let playPanel = null;
 
 const ui = new UI({
   onJoin: () => tryJoin(),
-  onDogSelect: () => ui.showError(''),
+  onDogSelect: () => {
+    audio.ui();
+    natpisUlaza();
+  },
+  onDogs: (id, imena) => {
+    pocetna.slozi();
+    pocetna.odaberi(id);
+    opisPsa(document.getElementById('pasOpis'), DOG_BY_ID[id], { napredak: ui.accountMode ? ui.dogProgress?.[id] : null, uIgri: id === 'moj' ? '' : imena });
+    natpisUlaza();
+  },
   onMojPas: () => mojPanel.open(),
 });
 // „Moj pas” iz ovog preglednika (s računa stiže u boot())
@@ -204,6 +214,9 @@ document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);
 
 const net = new Net();
+const pocetna = new Pocetna({ scene, camera, world, onOdabir: (id) => ui.odaberiPsa(id) });
+pocetna.upali();
+document.getElementById('kakoOpen').addEventListener('click', () => document.getElementById('kakoModal').classList.remove('hidden'));
 postaviDevPanel();
 
 // oznaka „DEV” na vrhu ekrana dok se igra developerskim likom
@@ -271,24 +284,48 @@ function refreshLobby() {
   else if (lobbyInfo.mode === 'browser') {
     ui.el.lanInfo.innerHTML = `Svijet: <b></b>`;
     ui.el.lanInfo.querySelector('b').textContent = lobbyInfo.serverName || '';
-  } else ui.el.lanInfo.textContent = 'Pokreni svoj server ili upiši kod sobe koji ti je poslao prijatelj.';
+  } else ui.el.lanInfo.textContent = 'Igraj na svom serveru ili upiši kod sobe koji ti je poslao prijatelj.';
+}
+
+// tko već ima napredak s tim psom, nastavlja; ostali tek ulaze
+function natpisUlaza() {
+  pocetna.ulazi = false;
+  if (!joining) ui.el.joinBtn.textContent = ui.dogProgress?.[ui.selectedDog]?.started && ui.accountMode ? 'Nastavi igru' : 'Uđi u Brod';
 }
 
 function resetJoinBtn() {
   joining = false;
-  ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+  natpisUlaza();
   ui.refreshJoinState();
+}
+
+// „Uđi u Brod” je dovoljan jedan klik: ako server još ne radi, ovdje se pokrene ili se spoji na upisani kod
+async function osigurajServer() {
+  if (net.connected) return true;
+  if (!playPanel) return false;
+  const stigao = new Promise((resolve) => {
+    const gotovo = () => {
+      clearTimeout(rok);
+      net.off('lobby', gotovo);
+      resolve();
+    };
+    const rok = setTimeout(gotovo, 8000);
+    net.on('lobby', gotovo);
+  });
+  await playPanel.osiguraj();
+  if (net.connected) await stigao;
+  return net.connected;
 }
 
 async function tryJoin() {
   if (joining) return;
-  if (!net.connected) {
-    ui.showError(mode === 'node' ? 'Veza sa serverom nije aktivna. Osvježi stranicu ili pokreni start.bat.' : 'Prvo pokreni svoj server ili se spoji kodom sobe.');
+  if (!net.connected && !playPanel) {
+    ui.showError(mode === 'node' ? 'Veza sa serverom nije aktivna. Osvježi stranicu ili pokreni start.bat.' : 'Igra se još učitava. Probaj opet za koju sekundu.');
     return;
   }
   const acc = ui.accountMode;
   if (acc && !racun?.signedIn) {
-    ui.showError('Prvo se prijavi ili napravi račun (gore).');
+    ui.showError('Prijavi se ili napravi račun, pa krećemo.');
     document.getElementById('racunIme')?.focus();
     return;
   }
@@ -307,6 +344,19 @@ async function tryJoin() {
     return;
   }
   const moj = dogId === 'moj' ? DOG_BY_ID.moj.izgled : null;
+  if (!net.connected) {
+    joining = true;
+    ui.el.joinBtn.disabled = true;
+    ui.el.joinBtn.textContent = 'Pokrećem igru…';
+    ui.showError('');
+    audio.init(); // zvuk se smije uključiti samo dok traje klik
+    const ima = await osigurajServer();
+    resetJoinBtn();
+    if (!ima) {
+      ui.showError('Server se nije pokrenuo ili spojio. Poruka je iznad, u kutiji servera.');
+      return;
+    }
+  }
   if (!acc && takenList().some((t) => t.dogId === dogId)) {
     ui.showError('Taj pas je već zauzet. Odaberi drugog.');
     return;
@@ -314,6 +364,7 @@ async function tryJoin() {
   joining = true;
   ui.el.joinBtn.disabled = true;
   ui.el.joinBtn.textContent = 'Ulazim u Brod…';
+  pocetna.ulazi = true;
   ui.showError('');
   audio.init();
   try {
@@ -351,7 +402,7 @@ net.on('lobby', (m) => {
     // ako je odabrani pas u međuvremenu zauzet
     if (takenList().some((t) => t.dogId === ui.selectedDog)) {
       joining = false;
-      ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+      natpisUlaza();
       ui.showError('Pas je u međuvremenu zauzet. Odaberi drugog.');
     }
   }
@@ -368,7 +419,7 @@ net.on('join_error', (m) => {
   // prijava je istekla: pokaži obrazac za prijavu
   if (m.racun) racunPanel?.refresh();
   joining = false;
-  ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+  natpisUlaza();
   ui.showError(m.reason || 'Ne mogu ući u igru.', m.reason && /lozink|zauzet|već igra|pun/i.test(m.reason) ? null : new Error(m.reason || 'join_error'));
   ui.refreshJoinState();
   audio.error();
@@ -390,7 +441,7 @@ net.on('joined', (m) => {
     return;
   }
   joining = false;
-  ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+  natpisUlaza();
   if (game) game.dispose();
   // s računom: napredak i Šapa po šapa dolaze s računa, ne sa servera
   const viaRacun = !!(m.racuni && racun?.game && racun.game.dogId === m.you.dogId);
@@ -409,6 +460,8 @@ net.on('joined', (m) => {
       net.send({ t: 'stari_preuzet' });
     }
   }
+  otvoriSvijet();
+  pocetna.ugasi();
   try {
   game = new Game({
     scene,
@@ -432,6 +485,7 @@ net.on('joined', (m) => {
   } catch (err) {
     // bez ovoga bi gumb samo ostao „Uđi u Brod” i ništa se ne bi dogodilo
     game = null;
+    pocetna.upali();
     net.leave();
     racun?.endGame();
     ui.showError('Igra se nije uspjela pokrenuti. Osvježi stranicu i probaj ponovno.', err);
@@ -548,6 +602,16 @@ window.addEventListener('pagehide', (e) => {
   if (!e.persisted && game && net.connected) net.leave();
 });
 
+// igra je mogla stati u bilo kojem kraju: iza početnog ekrana opet je Trg
+function svijetBroda() {
+  for (const w of [polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld]) w.root.visible = false;
+  world.root.visible = true;
+  scene.fog = new THREE.Fog(world.fog.color, world.fog.near, world.fog.far);
+  world.skyRig.zadanaTama = null;
+  world.skyRig.setMood('day');
+  world.skyRig.setHorizon(world.fog.color);
+}
+
 function goToLobby(m) {
   game?.dispose();
   game = null;
@@ -557,6 +621,8 @@ function goToLobby(m) {
   racunPanel?.refresh();
   platform.detach();
   joining = false;
+  svijetBroda();
+  pocetna.upali();
   ui.showLobby();
   ui.setServerState('bad', 'veza prekinuta');
   ui.showError(
@@ -566,7 +632,7 @@ function goToLobby(m) {
       : 'Veza sa serverom je prekinuta. Provjeri je li server još pokrenut, pa osvježi stranicu.')
   );
   leaveReason = '';
-  ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
+  natpisUlaza();
   lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
   refreshLobby();
   if (mode !== 'node') ui.setServerState('bad', 'veza prekinuta');
@@ -619,10 +685,11 @@ async function boot() {
     const savedName = localStorage.getItem('bs_name');
     if (savedName) ui.el.playerName.value = savedName;
     const wanted = qs.get('pas') || localStorage.getItem('bs_dog');
-    if (wanted && DOG_BY_ID[wanted]) ui.selectedDog = wanted;
+    if (wanted && DOG_BY_ID[wanted] && (wanted !== 'moj' || DOG_BY_ID.moj.izgled)) ui.selectedDog = wanted;
   } catch {
     /* ignore */
   }
+  ui.selectedDog ||= 'roxy'; // netko uvijek stoji naprijed, izbor je na jedan klik
   ui.renderDogs([]);
   ui.setServerState('', 'povezivanje…');
   requestAnimationFrame(animate);
@@ -675,7 +742,7 @@ async function boot() {
     }
     return;
   }
-  ui.el.lanInfo.textContent = 'Pokreni svoj server ili upiši kod sobe koji ti je poslao prijatelj.';
+  ui.el.lanInfo.textContent = 'Igraj na svom serveru ili upiši kod sobe koji ti je poslao prijatelj.';
   playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, racunBase, googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
   await playPanel.init();
 }
@@ -715,13 +782,8 @@ function animate(now) {
     cuvar.korak('igra', () => game.update(dt, t));
   } else {
     platform.update(dt);
-    // lelujava kamera iza lobbyja
-    const a = t * 0.045 + 0.6;
-    const r = 66 + Math.sin(t * 0.08) * 8;
-    camera.position.set(Math.cos(a) * r, 30 + Math.sin(t * 0.12) * 6, Math.sin(a) * r + 12);
-    camera.lookAt(0, 5, 12);
     world.update(dt, t);
-    world.skyRig.update(dt, camera.position, { x: 0, y: 0, z: 12 });
+    pocetna.update(dt);
   }
   cuvar.korak('crtanje', crtaj);
   platform.mjeriBrzinu(now);
@@ -734,4 +796,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { crtaj, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { crtaj, pocetna, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
