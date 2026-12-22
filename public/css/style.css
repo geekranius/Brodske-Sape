@@ -1046,7 +1046,7 @@ body.touchMode .qdBtns .qFollow{padding:10px 12px; font-size:13px}
 
 /* ---------- razgovor: portret lika i čist zaslon ---------- */
 .dlgPortrait.lik{background-size:cover; background-position:center; width:112px; height:112px}
-body.razgovor #chatWrap, body.razgovor #helpHint, body.razgovor #interactPrompt, body.razgovor #camHint{visibility:hidden}
+body.razgovor #mociBar, body.razgovor #chatWrap, body.razgovor #helpHint, body.razgovor #interactPrompt, body.razgovor #camHint{visibility:hidden}
 body.razgovor.chatOpen #chatWrap{visibility:visible}
 body.touchMode.razgovor #touchUI, body.touchMode.razgovor #toasts{visibility:hidden}
 body.touchMode .dlgHint{font-size:12px; color:rgba(255,206,122,.75)}
