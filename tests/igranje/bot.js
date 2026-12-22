@@ -301,6 +301,7 @@
     const t0 = G.time;
     const st = () => G.progress.quests[id];
     if (st()?.status === 'done') return { id, ok: true, vec: true };
+    if (!st() && bot.ulaz && (await bot.ulaz(q))) { /* quest počne ulaskom, bez razgovora */ }
     if (!st()) {
       if (!(await bot.lik(q.giver, q))) return { id, ok: false, gdje: 'davatelj' };
       if (!st()) {

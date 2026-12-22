@@ -1794,7 +1794,7 @@ export const KATAKOMBE_NPCS = [
     look: { shirt: 0xb8864a, pants: 0x4a4436, skin: 0xe0b28a, hair: 0x7a4a2a, hat: 0xd9c08a },
     idle: [
       'Dvorana ploča: obje ploče moraju biti pritisnute. Sam? Gurni sanduk na jednu.',
-      'Težak sanduk gura pas sa Snagom 8, ili dva psa zajedno.',
+      'Težak sanduk ide polako. Pas sa Snagom 8 ili dva psa zajedno guraju ga brže.',
       'Urne: njuškaj (F) da vidiš redoslijed. Natpis na kamenu čita pas s Pameti 7.',
       'Kanal: struja je jaka. Spusti most pločom ili plivaj ako imaš Izdržljivost 8.',
       'Zapelo ti je nešto? Kamen povratka u svakoj dvorani vraća sanduke na mjesto.',
@@ -1810,7 +1810,7 @@ export const KATAKOMBE_QUESTS = [
     steps: [
       { type: 'flag', title: 'Siđi u katakombe', how: 'Stube su iza arheologinje Ive kod Tvrđave. Stani kraj njih i pritisni [E].', flag: 'kat_usao', region: 'brod', x: -91.5, z: -49 },
       { type: 'flag', title: 'Otvori vrata Dvorane ploča', how: 'Na podu su dvije ploče i obje moraju biti pritisnute. Stani na jednu, a na drugu gurni drveni sanduk (ili neka stane prijatelj).', flag: 'kat_d1', region: 'katakombe', x: 0, z: -3 },
-      { type: 'flag', title: 'Popni se na izbočinu', how: 'Izbočina je previsoka za običan skok. Dogurajte veliki sanduk do zida (treba Snaga 8 ili dva psa), pa skoči ([Skok]) na sanduk i gore.', flag: 'kat_izbocina', region: 'katakombe', x: 0, z: -24 },
+      { type: 'flag', title: 'Popni se na izbočinu', how: 'Izbočina je previsoka za običan skok. Doguraj veliki sanduk do zida (Snaga 8 ili dva psa guraju brže), pa skoči ([Skok]) na sanduk i gore.', flag: 'kat_izbocina', region: 'katakombe', x: 0, z: -24 },
       { type: 'flag', title: 'Dotakni urne pravim redom', how: 'U dvorani pritisni [F]: iznad urni se pojave brojevi. Dotakni urne tim redom ([E]). Pomaže i natpis na kamenu.', flag: 'kat_d3', region: 'katakombe', x: 0, z: -42 },
       { type: 'flag', title: 'Prijeđi podzemni kanal', how: 'Most se spusti dok nešto stoji na ploči. Gurni mali sanduk na ploču i pređi most. Na drugoj strani povuci polugu ([E]) da most ostane dolje.', flag: 'kat_kanal', region: 'katakombe', x: 0, z: -65 },
       { type: 'flag', title: 'Otvori škrinju Tvrđave', how: 'Škrinja je u zadnjoj dvorani. Priđi joj i pritisni [E].', flag: 'kat_skrinja', region: 'katakombe', x: 0, z: -88 },
@@ -2075,10 +2075,10 @@ export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas', 'ledena', ...DVT_ID
 export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao', ledena: 'led_usao', ...DVT_FLAGS };
 
 Object.assign(REGION_INFO, {
-  loznica: { name: 'Stara ložionica', short: 'Ložionica', loc: 'Ložionici', icon: '🚂', lockHint: 'Strojovođa Tomo na istoku Broda, iza Vrta, vodi u ložionicu (razina 5).' },
-  marsonija: { name: 'Rimska Marsonija', short: 'Marsonija', loc: 'Marsoniji', icon: '🏛️', lockHint: 'Arheolog Marin kod iskopa na sjeveru Poloja (razina 7).' },
-  jelas: { name: 'Ribnjaci Jelas', short: 'Jelas', loc: 'Jelasu', icon: '🐦', lockHint: 'Ornitologinja Nada na sjeveru Ramarina vozi na ribnjake (razina 8).' },
-  ledena: { name: 'Ledena špilja', short: 'Ledena špilja', loc: 'Ledenoj špilji', icon: '🧊', lockHint: 'Speleologinja Nina na zapadu doline Papuka vodi u špilju (razina 8).' },
+  loznica: { name: 'Stara ložionica', short: 'Ložionica', loc: 'Ložionici', kamo: 'Staru ložionicu', icon: '🚂', lockHint: 'Strojovođa Tomo na istoku Broda, iza Vrta, vodi u ložionicu (razina 5).' },
+  marsonija: { name: 'Rimska Marsonija', short: 'Marsonija', loc: 'Marsoniji', kamo: 'Rimsku Marsoniju', icon: '🏛️', lockHint: 'Arheolog Marin kod iskopa na sjeveru Poloja (razina 7).' },
+  jelas: { name: 'Ribnjaci Jelas', short: 'Jelas', loc: 'Jelasu', kamo: 'Ribnjake Jelas', icon: '🐦', lockHint: 'Ornitologinja Nada na sjeveru Ramarina vozi na ribnjake (razina 8).' },
+  ledena: { name: 'Ledena špilja', short: 'Ledena špilja', loc: 'Ledenoj špilji', kamo: 'Ledenu špilju', icon: '🧊', lockHint: 'Speleologinja Nina na zapadu doline Papuka vodi u špilju (razina 8).' },
 });
 FAST_TRAVEL.push(
   { id: 'loz_ulaz', region: 'loznica', zone: 'loz_ulaz', name: 'Ulaz u ložionicu', icon: '🚂', x: 0, z: 17, ry: Math.PI },

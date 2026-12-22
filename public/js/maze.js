@@ -607,6 +607,8 @@ export function createLabirintWorld(scene) {
     bounds,
     fog: { color: 0xe6d6a8, near: 60, far: 190 },
     noExplore: true,
+    // natrag do Kate ne kroz kukuruz, nego prečacem (strelica vodi do njega)
+    routeVia: (from, t) => (from.z < MAZE_ZB && t.z > MAZE.z0 ? { x: SHORTCUT.x, z: SHORTCUT.z, label: 'prečac do ulaza · [E]' } : null),
     noNav: true, // njuška u labirintu ne smije otkriti put (vidi Maze.onSniff)
     waterY: -5,
     swimYAt: () => -5,
@@ -1236,6 +1238,12 @@ export class Maze {
     // sobe ispod labirinta: savjet za mehanizam
     if (!this.st.g1) g.ui.toast({ icon: '👃', title: 'Gumno', text: 'Dvije drvene ploče. Treba ih pritisnuti obje odjednom: dva psa ili pas i bala sijena.' });
     else if (!this.st.g2) g.ui.toast({ icon: '👃', title: 'Strašila', text: this.attr('pamet') >= LABIRINT_RULES.pametHint ? 'Pozvoni, pa zalaj (B) kod strašila redom kojim su zasvijetlila. Brojevi ti pomažu.' : 'Pozvoni, zapamti redoslijed boja i zalaj (B) kod strašila istim redom.' });
+    else if (this.st.ch) {
+      const dx = SHORTCUT.x - g.pos.x;
+      const dz = SHORTCUT.z - g.pos.z;
+      this.showPuffs([0.25, 0.5, 0.75, 1].map((k) => [g.pos.x + dx * k, g.pos.z + dz * k]), 10);
+      g.ui.toast({ icon: '👃', title: 'Prečac', text: 'Iskrice vode do prečaca u desnom kutu, iza klipa. Pritisni [E] i odmah si kod Kate.' });
+    }
     else g.ui.toast({ icon: '👃', title: 'Zlatni klip', text: 'Miris kukuruza i meda. Klip je na postolju ispred vjetrenjače.' });
     return true;
   }
