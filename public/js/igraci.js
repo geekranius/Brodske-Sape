@@ -91,7 +91,7 @@ export class Igraci {
   pozdravi() {
     const drugi = this.popis().filter((p) => !p.ja);
     if (!drugi.length) return;
-    const tko = drugi.slice(0, 4).map((p) => `${p.name} (${REGION_INFO[p.region]?.short || p.region})`).join(', ');
+    const tko = drugi.slice(0, 4).map((p) => `${p.name} (${REGION_INFO[p.region === 'pohod_drugi' ? 'pohod' : p.region]?.short || p.region})`).join(', ');
     this.g.ui.toast({
       icon: '👥',
       title: `Na serveru: ${tko}${drugi.length > 4 ? ` i još ${drugi.length - 4}` : ''}`,
