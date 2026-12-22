@@ -133,6 +133,16 @@ const BRIDGE_FX = [
   { bones: 0.03, dig: 0.06 },
 ];
 
+// vrh svake grane: čvor koji jača moći (redoslijed kao BRANCHES)
+const MOC_VRH = [
+  { n: 'Potres šape', fx: { pow: 0.12, attrs: { snaga: 2 } } },
+  { n: 'Nezaustavljiv', fx: { cdr: 0.08, speed: 0.04 } },
+  { n: 'Beskrajni dah', fx: { pow: 0.12, buff: 0.15 } },
+  { n: 'Nos za čaroliju', fx: { cdr: 0.08, luck: 0.04 } },
+  { n: 'Bistra glava', fx: { cdr: 0.1, xp: 0.04 } },
+  { n: 'Srce čopora', fx: { pow: 0.12, pack: 0.05 } },
+];
+
 // Domovi pasa: grana u kojoj pas počinje i njegova „Duša psa”
 export const DOG_HOME = {
   roxy: { branch: 'spretnost', soul: { n: 'Vjetar s Korza', fx: { speed: 0.08, jump: 0.04 } } },
@@ -178,6 +188,14 @@ function build() {
         prev = nid;
       });
     }
+    // vanjski prsten (v1.23): čvorovi moći iza istaknutih vještina, spojeni preko vrha grane
+    add({ id: id('M1'), kind: 'small', name: `${b.name}: snaga moći`, branch: b.id, fx: { pow: 0.05 }, ...polar(590, ang - 19) });
+    add({ id: id('M2'), kind: 'small', name: `${b.name}: brzina moći`, branch: b.id, fx: { cdr: 0.03 }, ...polar(590, ang + 19) });
+    add({ id: id('MV'), kind: 'moc', name: MOC_VRH[bi].n, icon: '⚡', branch: b.id, fx: MOC_VRH[bi].fx, ...polar(655, ang) });
+    link(id('L4'), id('M1'));
+    link(id('R4'), id('M2'));
+    link(id('M1'), id('MV'));
+    link(id('M2'), id('MV'));
     // Duša psa: uz početak grane, samo za pse kojima je to dom
     for (const [dogId, h] of Object.entries(DOG_HOME)) {
       if (h.branch !== b.id) continue;

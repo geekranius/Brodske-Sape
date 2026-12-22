@@ -1,0 +1,132 @@
+/* ---------- v1.23: moći, staza nagrada, majstorstva ---------- */
+/* traka moći */
+#mociBar{position:absolute; left:50%; bottom:64px; transform:translateX(-50%); display:flex; gap:7px; opacity:var(--hud-op,1); zoom:var(--hud-scale,1)}
+#mociBar.hidden, body.hudOff #mociBar, body.gradim #mociBar{display:none}
+.mocBtn{--p:0deg; position:relative; width:50px; height:50px; border-radius:14px; border:2px solid rgba(255,206,122,.5); background:linear-gradient(160deg,rgba(58,47,36,.95),rgba(20,16,12,.95));
+  color:var(--cream); padding:0; cursor:pointer; pointer-events:auto; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.4); touch-action:none; -webkit-tap-highlight-color:transparent}
+.mocBtn:hover{border-color:var(--amber2)}
+.mocBtn.velika{border-color:#cf8bff; margin-left:5px; box-shadow:0 0 12px rgba(207,139,255,.35)}
+.mocIkona{font-size:24px; line-height:46px}
+.mocSjena{position:absolute; inset:0; background:conic-gradient(rgba(8,7,6,.78) var(--p),transparent 0)}
+.mocSek{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:900; text-shadow:0 1px 4px #000}
+.mocTipka{position:absolute; right:3px; bottom:1px; font-size:9.5px; font-weight:900; color:rgba(255,232,198,.85); text-shadow:0 1px 3px #000}
+.mocBtn.prazno{border-style:dashed; opacity:.7}
+.mocBtn.prazno .mocIkona{font-size:18px}
+.mocBtn.zaklj{opacity:.4}
+.mocBtn.ne:not(.prazno) .mocIkona{filter:grayscale(1); opacity:.45}
+.mocBtn.radi{border-color:#8dff9a; box-shadow:0 0 14px rgba(141,255,154,.7)}
+.mocBtn.spremno{animation:mocSpremno .5s ease-out}
+.mocBtn.tresi{animation:mocTresi .25s linear}
+@keyframes mocSpremno{40%{transform:scale(1.14); border-color:#fff}}
+@keyframes mocTresi{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+body.uDivljini #mociBar{bottom:124px}
+body.touchMode .mocTipka{display:none}
+body.touchMode #mociBar{left:auto; right:calc(env(safe-area-inset-right) + 252px); bottom:calc(env(safe-area-inset-bottom) + 16px); transform:none; flex-direction:column-reverse; gap:5px; zoom:max(.85,var(--hud-scale,1)); z-index:26}
+body.touchMode .mocBtn{width:44px; height:44px; border-radius:50%}
+body.touchMode .mocIkona{font-size:20px; line-height:40px}
+body.touchMode .mocBtn.velika{margin:0 0 3px}
+body.touchMode .mocBtn.zaklj{display:none}
+
+/* natpis za XP i čestitka */
+#xpPop{position:absolute; left:50%; bottom:calc(24% + 58px); transform:translateX(-50%); text-align:center}
+#xpPop > div{animation:xpGore 1.7s ease-out forwards; text-shadow:0 2px 8px #000}
+#xpPop b{color:#8fe3ff; font-size:19px; font-weight:900}
+#xpPop small{display:block; font-size:11px; color:var(--amber2); font-weight:800}
+@keyframes xpGore{0%{opacity:0; transform:translateY(14px) scale(.8)}15%{opacity:1; transform:none}70%{opacity:1}100%{opacity:0; transform:translateY(-34px)}}
+body.hudOff #xpPop{display:none}
+#lvlBanner{position:absolute; left:50%; top:21%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; text-align:center; width:min(560px,92vw); animation:lvlIn .55s cubic-bezier(.2,1.5,.4,1)}
+#lvlBanner.hidden{display:none}
+#lvlBanner > small{letter-spacing:5px; font-weight:900; font-size:13px; color:var(--amber2); text-shadow:0 2px 8px #000}
+#lvlBanner > b{font-size:84px; line-height:.95; font-weight:900; color:#fff3d6; text-shadow:0 0 26px rgba(255,206,74,.9),0 4px 0 #a5641b}
+#lvlBanner > span{font-size:20px; font-weight:900; color:var(--cream); text-shadow:0 2px 8px #000}
+.lvlSjaj{position:absolute; left:50%; top:46px; width:300px; height:300px; margin:-150px; z-index:-1; border-radius:50%; background:radial-gradient(rgba(255,206,74,.5),transparent 65%)}
+.lvlDar{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:10px}
+.lvlDar i{font-style:normal; font-size:12px; font-weight:800; padding:5px 11px; border-radius:999px; background:rgba(18,15,12,.88); border:1px solid var(--line)}
+.lvlDar i.veliko{border-color:var(--amber2); color:var(--amber2)}
+@keyframes lvlIn{0%{opacity:0; transform:translateX(-50%) scale(.4)}100%{opacity:1; transform:translateX(-50%) scale(1)}}
+@media (max-height:520px){ #lvlBanner{top:52px} #lvlBanner > b{font-size:52px} #lvlBanner > span{font-size:15px} .lvlSjaj{width:200px; height:200px; margin:-100px} }
+
+/* prozor */
+#levelPill{cursor:pointer; pointer-events:auto}
+.ptsDot.dar{background:#8dff9a}
+.putCard{width:min(1100px,97vw); height:min(92vh,800px); display:flex; flex-direction:column; overflow:hidden}
+#putBody{display:flex; flex-direction:column; min-height:0; flex:1}
+.putGlava{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px}
+.putKrug{flex:none; width:66px; height:66px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(#1b1510 57%,transparent 58%),conic-gradient(var(--amber2) var(--p),rgba(255,255,255,.12) 0)}
+.putKrug b{font-size:25px; font-weight:900}
+.putOpis{display:flex; flex-direction:column; gap:2px; font-size:12px; color:rgba(247,239,226,.7)}
+.putOpis h3{margin:0; font-size:18px; color:var(--cream)}
+.putOdmor{color:#9fd0ff}
+.putLiga{display:flex; gap:9px; align-items:center; margin-left:auto; border:1px solid var(--line); border-radius:14px; padding:8px 13px; background:rgba(255,206,122,.07)}
+.putLiga i{font-style:normal; font-size:27px}
+.putLiga b{display:block; font-size:14px; color:var(--amber2)}
+.putLiga span{font-size:11.5px; color:rgba(247,239,226,.65)}
+#putBody .zTab em{font-style:normal; background:#8dff9a; color:#12310f; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:900; margin-left:3px}
+.putSadrzaj{overflow:auto; min-height:0; flex:1; overscroll-behavior:contain; padding-right:4px}
+#putBody .tvAlloc:disabled{opacity:.35; cursor:not-allowed}
+.staza{display:flex; gap:9px; overflow-x:auto; padding:6px 2px 14px; position:relative}
+.stKart{flex:0 0 158px; display:flex; flex-direction:column; gap:5px; border:1px solid var(--line); border-radius:15px; padding:11px; background:rgba(255,255,255,.03); font-size:12px; min-height:236px}
+.stKart.velika{flex-basis:182px; background:linear-gradient(180deg,rgba(255,206,122,.13),rgba(255,255,255,.03))}
+.stKart.ceka{border-color:#8dff9a; box-shadow:0 0 14px rgba(141,255,154,.25)}
+.stKart.sada{border-color:var(--amber2)}
+.stKart.uzeto{opacity:.55}
+.stBroj{font-size:25px; font-weight:900; line-height:1; color:var(--amber2)}
+.stIme{font-weight:800; min-height:2.5em}
+.stKart ul{list-style:none; margin:0; padding:0; line-height:1.55}
+.stOtk{border-top:1px solid var(--line); padding-top:5px; color:#ffe2a8; font-weight:700}
+.stStanje{margin-top:auto; font-size:11.5px; color:rgba(247,239,226,.55)}
+.stKart .tvAlloc{margin-top:auto}
+.putBodovi{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+.mocVrh{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; margin-bottom:9px}
+.mocVrh b{color:var(--amber2)}
+.mocMreza{display:grid; grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); gap:10px; margin-top:10px}
+.mocKart{--c:#cf8bff; border:1px solid var(--line); border-left:4px solid var(--c); border-radius:14px; padding:11px 12px; background:rgba(255,255,255,.03); display:flex; flex-direction:column; gap:6px; font-size:12px}
+.mocKart.ima{background:rgba(255,206,122,.07)}
+.mocKart.zaklj{opacity:.6}
+.mocGore,.majGore{display:flex; align-items:center; gap:10px}
+.mocGore i,.majGore i{font-style:normal; font-size:27px}
+.mocGore b,.majGore b{display:block; font-size:14.5px}
+.mocGore small,.majGore small{color:rgba(247,239,226,.6); font-size:11px}
+.mocPip{margin-left:auto; display:flex; gap:4px}
+.mocPip u{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.14)}
+.mocPip u.on{background:var(--c); box-shadow:0 0 6px var(--c)}
+.mocKart p{margin:0; line-height:1.4; color:rgba(247,239,226,.85)}
+.mocBroj{display:flex; flex-wrap:wrap; gap:4px}
+.mocBroj span{border:1px solid var(--line); border-radius:999px; padding:2px 8px; font-size:11px}
+.mocDalje{font-size:11px; color:#9fe0a2}
+.mocDno{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto}
+.mocDno em{font-style:normal; color:rgba(247,239,226,.6)}
+.mocMj{display:flex; gap:4px}
+.mocMj button{width:32px; height:32px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--cream); font-weight:900; cursor:pointer; padding:0}
+.mocMj button.on{background:var(--amber); color:#241505}
+.mocMj button:disabled{opacity:.35; cursor:not-allowed}
+.slavaRed{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; font-size:12px}
+.slavaRed span{border:1px solid var(--line); border-radius:10px; padding:6px 11px}
+.slavaRed .uk{border-color:var(--amber2); color:var(--amber2)}
+.majMreza{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:9px}
+.majKart{border:1px solid var(--line); border-left:4px solid var(--c); border-radius:13px; padding:10px 12px; background:rgba(255,255,255,.03)}
+.majKart.ceka{border-color:#8dff9a}
+.majKart.zaklj{opacity:.55}
+.majGore .tvAlloc{margin-left:auto}
+.majKart .zBar{width:100%; margin:8px 0 5px}
+.majKart > small{font-size:11px; color:rgba(247,239,226,.65)}
+@media (max-width:700px),(max-height:520px){
+  .putCard{height:94vh} .putGlava{gap:8px; margin-bottom:7px} .putKrug{width:46px; height:46px} .putKrug b{font-size:18px}
+  .putLiga{margin-left:0; padding:5px 9px} .putLiga i{font-size:20px} #putBody .zTabs{margin-bottom:7px; flex-wrap:nowrap; overflow-x:auto; flex:none} #putBody .zTab{padding:7px 10px; font-size:12px; white-space:nowrap}
+}
+@media (orientation:portrait){
+  body.touchMode #mociBar{right:calc(env(safe-area-inset-right) + 14px); bottom:calc(env(safe-area-inset-bottom) + 262px)}
+  body.touchMode.uDivljini #mociBar{bottom:calc(env(safe-area-inset-bottom) + 348px)}
+  /* uspravno: izbornik je red koji se povlači prstom, a razina i kosti stoje ispod njega */
+  body.touchMode #touchUI .tMenu{left:calc(env(safe-area-inset-left) + 8px); overflow-x:auto; scrollbar-width:none; touch-action:pan-x}
+  body.touchMode #touchUI .tMenu::-webkit-scrollbar{display:none}
+  body.touchMode #touchUI .tMenu button{flex:none; touch-action:pan-x}
+  body.touchMode #topbar{top:calc(env(safe-area-inset-top) + 52px); left:8px; right:166px}
+  body.touchMode #currency{display:none}
+  body.touchMode #toasts{top:calc(env(safe-area-inset-top) + 300px)}
+  body.touchMode #questTracker{top:calc(env(safe-area-inset-top) + 158px)}
+  body.touchMode #dogBadge{flex-wrap:wrap; max-width:100%}
+}
+@media (orientation:landscape) and (max-height:500px){
+  body.touchMode.uDivljini #mociBar{bottom:calc(env(safe-area-inset-bottom) + 70px)}
+}
