@@ -144,6 +144,11 @@ test('podrška: kod u poruci otključa ukras na računu, ponovljena poruka ništ
   assert.equal(s.mailovi.length, 0);
   assert.equal((await s.zovi('/api/admin/podrska', { admin: 'admin' })).uplate.length, 1);
   assert.equal((await s.zovi('/api/racun/podrska', { racun: 'A', tijelo: { ukras: 'g_kruna' } })).status, 409);
+  // na plaćanju u trgovini nema polja za poruku: kod stiže u imenu kupca
+  const m = await s.zovi('/api/racun/podrska', { racun: 'B', tijelo: { ukras: 'l_zmaj' } });
+  await s.kofi({ kofi_transaction_id: 't5', message: null, from_name: m.kod });
+  assert.deepEqual(await s.ukrasi('B'), ['l_zmaj']);
+  assert.equal(s.mailovi.length, 0);
 });
 
 test('podrška: bez koda stiže bon na mail i vrijedi jednom', opt, async () => {
