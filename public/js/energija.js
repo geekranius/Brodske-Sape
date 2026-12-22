@@ -185,7 +185,7 @@ export class Energija {
     const g = this.g;
     return {
       max: this.max,
-      mjereno: !!(g.moci?.natjecanje() || g.koraci?.nosi),
+      mjereno: !!(g.moci?.natjecanje() || g.koraci?.nosi || g.dogadanja?.radi),
       lagano: !!(g.moci?.zagonetke() || g.pohod?.L || g.gradnja?.nap?.susret),
     };
   }

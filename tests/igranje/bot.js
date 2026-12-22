@@ -38,7 +38,7 @@
     const od = G.time;
     let put = null; let putAt = -9; let zadnji = { x: G.pos.x, z: G.pos.z, t: G.time }; let zapeo = 0; let bezPuta = 0;
     const reg = G.region;
-    let sX = 0; let sOd = 0;
+    let sX = 0; let sOd = 0; let odmor = false;
     while (G.time - od < max) {
       if (dok?.()) { stani(); return { ok: true, s: G.time - od }; }
       if (G.region !== reg) { stani(); return { ok: true, s: G.time - od, regija: true }; }
@@ -62,7 +62,11 @@
       if (G.time < sOd) kut += sX;
       G.yaw = kut;
       G.keys.add('KeyW');
-      if (trk && d > 1.2) G.keys.add('ShiftLeft'); else G.keys.delete('ShiftLeft');
+      // umoran pas hoda dok se malo ne odmori (kao igrač koji gleda ⚡)
+      const en = G.izdrzljivost;
+      if (en?.umoran && !odmor) { odmor = true; bot.umor = (bot.umor || 0) + 1; }
+      if (odmor && en.dio > 0.5) odmor = false;
+      if (trk && !odmor && d > 1.2) G.keys.add('ShiftLeft'); else G.keys.delete('ShiftLeft');
       await tik(1);
       if (G.time - zadnji.t > 0.7) {
         const pom = Math.hypot(G.pos.x - zadnji.x, G.pos.z - zadnji.z);
@@ -310,6 +314,7 @@
       }
     }
     const koraci = [];
+    bot.umor = 0;
     while (st().status === 'active') {
       const i = st().step;
       bot.korak = i;
@@ -323,6 +328,6 @@
     await tik(30);
     if (B.ui.dialogueOpen) await bot.razgovor();
     bot.quest = null; bot.korak = null;
-    return { id, ok: true, s: Math.round(G.time - t0), lvl: G.levelInfo.level, kosti: G.progress.bones, koraci };
+    return { id, ok: true, s: Math.round(G.time - t0), lvl: G.levelInfo.level, kosti: G.progress.bones, umor: bot.umor, koraci };
   };
 })();

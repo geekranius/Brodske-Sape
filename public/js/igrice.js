@@ -112,6 +112,8 @@ export function addIgriceProps(worlds) {
   }
 }
 
+export const KRIVI_LOPOC = 0.6; // s, toliko pas smije prelaziti preko krivog lopoča (hodom treba 0,45 s)
+
 export class Igrice {
   constructor(game) {
     this.game = game;
@@ -407,15 +409,12 @@ export class Igrice {
     });
     if (on !== r.onPad) {
       r.onPad = on;
+      r.padT = 0;
+      r.krivi = on >= 0 && on !== r.seq[r.input.length];
       if (on < 0) return;
+      // lopoči su u redu, pa se do daljeg trči preko bližeg: krivi broji tek kad pas na njemu ostane
+      if (r.krivi) return;
       this.krek(on);
-      const want = r.seq[r.input.length];
-      if (on !== want) {
-        g.audio.error?.();
-        g.ui.toast({ icon: '🐸', title: 'Kre? Krivi lopoč!', text: 'Ništa strašno. Žabe će otpjevati još jednom.' });
-        this.pokaziPjesmu();
-        return;
-      }
       r.input.push(on);
       if (r.input.length >= r.seq.length) {
         r.round += 1;
@@ -424,6 +423,14 @@ export class Igrice {
           g.audio.pickup?.();
           this.novaRunda();
         }
+      }
+    } else if (r.krivi) {
+      r.padT += dt;
+      if (r.padT > KRIVI_LOPOC) {
+        this.krek(on);
+        g.audio.error?.();
+        g.ui.toast({ icon: '🐸', title: 'Kre? Krivi lopoč!', text: 'Ništa strašno. Žabe će otpjevati još jednom.' });
+        this.pokaziPjesmu();
       }
     }
   }

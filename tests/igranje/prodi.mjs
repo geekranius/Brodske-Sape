@@ -41,7 +41,7 @@ try {
   }
   // slike moraju postojati prije bota
   if (process.env.SLIKE) mkdirSync(process.env.SLIKE, { recursive: true });
-  for (const f of ['bot.js', 'posebno.js', 'tamnice.js']) if (existsSync(join(ovdje, f))) await p.addScriptTag({ path: join(ovdje, f) });
+  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js']) if (existsSync(join(ovdje, f))) await p.addScriptTag({ path: join(ovdje, f) });
   if (process.env.PRESKOCI) await p.evaluate(() => { window.__preskoci = true; });
   if (process.env.SLIKE) {
     let n = 0;

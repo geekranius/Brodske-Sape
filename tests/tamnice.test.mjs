@@ -118,7 +118,7 @@ test('Stara ložionica: vagonet, okretnica, ventili, lokomotiva i škrinja (sam 
   assert.ok(t.gateOpen('g4'), 'vrata spremišta se nisu otvorila');
   // 5) škrinja
   stand(0, -90);
-  t.openChest(true, true, 'test');
+  t.openChest();
   assert.ok(t.st.ch);
   for (const f of ['loz_usao', 'loz_g1', 'loz_g2', 'loz_g3', 'loz_g4', 'loz_skrinja']) assert.ok(flags[f], `nema zastavice ${f}`);
   assert.ok(game.progress.tamnice.loznica.firstDone);
@@ -159,7 +159,7 @@ test('Marsonija: mozaik, klizni blokovi, rimski brojevi, kipovi i riznica', () =
   stand(0, -66);
   assert.ok(t.gateOpen('g4'), 'kipovi nisu otvorili riznicu');
   stand(0, -92);
-  t.openChest(true, true, 'test');
+  t.openChest();
   for (const f of ['mar_usao', 'mar_g1', 'mar_g2', 'mar_g3', 'mar_g4', 'mar_skrinja']) assert.ok(flags[f], `nema zastavice ${f}`);
   t.dispose();
 });
@@ -213,7 +213,7 @@ test('Ribnjaci Jelas: ustave, tiha kolonija, brojanje i promatračnica', () => {
   const stube = [0, t.crates.bala.h, t.crates.visoki.h, W.groundHeight(0, -85)];
   for (let i = 1; i < stube.length; i++) assert.ok(stube[i] - stube[i - 1] <= 1.0, `stuba ${i} je previsoka`);
   game.pos.set(0, W.groundHeight(0, -85), -84.5);
-  t.openChest(true, true, 'test');
+  t.openChest();
   assert.ok(flags.jel_skrinja);
   t.dispose();
 });

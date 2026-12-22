@@ -2,7 +2,7 @@
 // Mjesto 0 su šapice (dodir: šapa, držanje: izbor šapica), 1–7 dijelovi ili hrana
 // (držanje: što ide na to mjesto), 'hrana' jede odabrano jelo (držanje: izbor), 'meni' otvara izradu.
 import { SAPICE, IZVORI, DIJELOVI } from './gradnja-podaci.js';
-import { dostupneSapice, mozeGrebati, udioSapica } from './gradnja-logika.js';
+import { dostupneSapice, izdrzeJos, mozeGrebati, udioSapica } from './gradnja-logika.js';
 import { jelo, koliko, ostatak, popisJela } from './hrana.js';
 import { keyText } from './ui.js';
 
@@ -179,10 +179,10 @@ export class BrzaTraka {
       return {
         naslov: blizu ? `🐾 Čime grebeš? Blizu je: ${ime}` : '🐾 Odaberi šapice za grebanje',
         stavke: [
-          { v: 'auto', ikona: '✨', ime: 'Pas bira', opis: 'uzme najbrže koje mogu', sel: st.sapNacin === 'auto' },
+          { v: 'auto', ikona: '✨', ime: 'Pas bira', opis: 'čuva skuplje šapice', sel: st.sapNacin === 'auto' },
           ...dostupneSapice(st).map((id) => {
             const slabe = blizu && mozeGrebati(blizu, id);
-            return { v: `s:${id}`, ikona: SAPICE[id].icon, ime: KRATKE[id] || SAPICE[id].name, opis: slabe ? `preslabe: ${ime}` : SAPICE[id].opis, crta: udioSapica(st, id), slabo: !!slabe, sel: st.sapNacin === 'rucno' && st.sapice === id };
+            return { v: `s:${id}`, ikona: SAPICE[id].icon, ime: KRATKE[id] || SAPICE[id].name, opis: slabe ? `preslabe: ${ime}` : blizu && id !== 'bose' ? `izdrže još ${izdrzeJos(st, id, blizu)}× ${ime}` : SAPICE[id].opis, crta: udioSapica(st, id), slabo: !!slabe, sel: st.sapNacin === 'rucno' && st.sapice === id };
           }),
         ],
       };

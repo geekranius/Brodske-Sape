@@ -8,7 +8,7 @@
 // krajeva iz divljina-krajevi.js. Ništa se ne računa unaprijed za cijeli svijet: visine se pune
 // kad ih netko prvi put zatraži, a stabla i ukrasi po komadima od 64 m (komad(kx, kz)).
 import {
-  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, CISTO,
+  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, IGRALISTA, CISTO,
 } from './divljina-krajevi.js';
 import { prugaUdaljenost, tloUzPrugu } from './vlak-pruga.js';
 import { mostUdaljenost } from './mostovi.js';
@@ -306,6 +306,7 @@ const NOVI_KRUGOVI = [
   ...SKRINJE,
   ...CUDA,
   ...METE,
+  ...IGRALISTA,
 ];
 const ODSJECCI = PUTEVI.flatMap((p) => p.slice(1).map((b, i) => [p[i][0], p[i][1], b[0], b[1]]));
 const blizuCache = new Map();
