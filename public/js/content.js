@@ -17,6 +17,9 @@ export { DV_ZONES, DV_SPAWN, DV_NPCS, DV_QUESTS } from './divljina-sadrzaj.js';
 import { SK_NPCS, SK_QUESTS, SK_ACHIEVEMENTS, SK_ITEMS, SK_FAST_TRAVEL, SK_REGION_INFO } from './sklonista-sadrzaj.js';
 // Dolina skloništa (stvarna skloništa i njihovi psi): sadržaj je u sklonista-sadrzaj.js
 export { SK_ZONES, SK_SPAWN, SK_NPCS, SK_QUESTS } from './sklonista-sadrzaj.js';
+// Tržnice u sedam krajeva (trznice-sadrzaj.js) i dodatni koraci starijih questova (questovi-dodatak.js)
+import { TRZ_NPCS, TRZ_QUESTS, TRZ_ACHIEVEMENTS, TRZ_ITEMS, TRZ_FAST_TRAVEL } from './trznice-sadrzaj.js';
+import { razradiQuestove } from './questovi-dodatak.js';
 
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
@@ -539,6 +542,7 @@ export const ACHIEVEMENTS = [
 ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENTS, ...SK_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...TRZ_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -686,7 +690,7 @@ Object.assign(ITEMS, {
   hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
   collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
 });
-Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -1317,6 +1321,7 @@ FAST_TRAVEL.push(
   { id: 'papuk_arena', region: 'papuk', zone: 'papuk_arena', name: 'Ledena arena', icon: '🏟️', x: 32, z: 104, ry: -Math.PI / 2 },
   ...DV_FAST_TRAVEL,
   ...SK_FAST_TRAVEL,
+  ...TRZ_FAST_TRAVEL,
 );
 
 export const REGION_INFO = {
@@ -2365,7 +2370,11 @@ ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS, ...SK_QUESTS);
 // mini-igre u stilu Nintenda (skrivača, kovanice, utrka, žabe, panjevi)
 ALL_NPCS.push(...IGRE_NPCS);
 ALL_QUESTS.push(...IGRE_QUESTS);
+// tržnice: trgovci i njihovi questovi
+ALL_NPCS.push(...TRZ_NPCS);
+ALL_QUESTS.push(...TRZ_QUESTS);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
+razradiQuestove(QUEST_BY_ID);
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
 export const DOG_BY_ID = Object.fromEntries(DOGS.map((d) => [d.id, d]));
 export const ZONE_BY_ID = Object.fromEntries([...ZONES, ...POLOJ_ZONES, ...RAMARIN_ZONES].map((z) => [z.id, z]));

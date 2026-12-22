@@ -12,6 +12,7 @@ import { createSklonistaWorld, addSklonistaEntrance } from './sklonista-svijet.j
 import { addPapukEntrance } from './zima.js';
 import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
+import { addTrznice } from './trznice.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
 import { createLabirintWorld, addMazeEntrance } from './maze.js';
 import { addChallengeProps } from './challenges.js';
@@ -85,6 +86,7 @@ const sklonistaWorld = createSklonistaWorld(scene);
 sklonistaWorld.root.visible = false;
 addSklonistaEntrance(world);
 sklonistaWorld.spoji();
+addTrznice({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld });
 for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.

@@ -195,7 +195,13 @@ export function drawMinimap(ctx, W, H, opts) {
   // rupe s blagom (smeđe) i izgubljene stvari (zlatne) koje je pas nanjušio
   for (const d of opts.digs || []) {
     const [x, y] = toScreen(d.x, d.z);
-    if (d.kind === 'lost') dot(ctx, x, y, 3.4, '#ffd36b', '#5a3a10');
+    if (d.kind === 'trznica') {
+      ctx.font = '13px "Segoe UI Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#000';
+      ctx.fillText('🧺', x, y);
+    } else if (d.kind === 'lost') dot(ctx, x, y, 3.4, '#ffd36b', '#5a3a10');
     else dot(ctx, x, y, 2.6, '#b07a45', 'rgba(40,24,10,0.9)');
   }
   for (const c of opts.chests || []) {
