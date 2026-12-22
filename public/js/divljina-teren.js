@@ -669,36 +669,83 @@ export function komadIzvora(i) {
 }
 
 // ---------------------------------------------------------------- sitnice (grančice, travke, kamenčići…)
-// Svakih SITNICE_SLOT sekundi u svakom predjelu se pojavi nova hrpa sitnica. Isto za sve (sat),
-// a svaki pas skuplja svoje (kao kosti).
+// Svijet je podijeljen na komade od 32 m. Svakih SITNICE_SLOT sekundi u svakom komadu se pojavi
+// nova hrpa sitnica. Isto za sve igrače (sat), a svaki pas skuplja svoje (kao kosti). Računaju se
+// samo komadi oko psa, pa gustoća i brzina ostaju iste koliko god svijet bio velik.
 export const SITNICE_SLOT = 180;
-export const SITNICE_PO_SLOTU = 70;
-const SITNICE_PO_PREDJELU = {
-  dol: ['grancica', 'travka', 'travka', 'kamencic', 'perce'],
+export const SITNICE_SLOTOVA = 3; // toliko zadnjih slotova leži na tlu (9 minuta)
+export const SITNICE_KOMAD = 32;
+export const SITNICE_PO_KOMADU = 2; // po slotu
+export const HRPA_SANSA = 0.1; // velika hrpa daje više komada odjednom
+export const HRPA_N = 4;
+export const SITNICE_PO_PREDJELU = {
+  dol: ['grancica', 'grancica', 'travka', 'travka', 'kamencic', 'perce'],
   suma: ['grancica', 'grancica', 'zir', 'travka'],
   brijeg: ['kamencic', 'kamencic', 'grancica'],
   jezero: ['skoljka', 'kamencic', 'travka', 'grancica'],
   mocvara: ['grancica', 'travka', 'perce'],
+  // krajevi velike Divljine (predjel kojeg nema na popisu dobije sitnice Livadskog dola)
+  snijeg: ['grancica', 'grancica', 'kamencic'],
+  prasuma: ['grancica', 'grancica', 'travka', 'perce'],
+  kristal: ['kamencic', 'kamencic', 'grancica'],
+  kanjon: ['kamencic', 'kamencic', 'grancica'],
+  dine: ['kamencic', 'skoljka', 'grancica'],
+  more: ['skoljka', 'skoljka', 'grancica', 'kamencic'],
+  cvijet: ['travka', 'travka', 'perce', 'grancica'],
+  gljive: ['grancica', 'grancica', 'zir', 'travka'],
 };
-export function sitnice(slot) {
-  const r = rng(slot * 7919 + 17);
+const komadOd = (x, z) => [Math.floor(x / SITNICE_KOMAD), Math.floor(z / SITNICE_KOMAD)];
+const izvoriUzKomad = (kx, kz) => izvoriOko((kx + 0.5) * SITNICE_KOMAD, (kz + 0.5) * SITNICE_KOMAD, SITNICE_KOMAD);
+
+/** Sitnice jednog komada u jednom slotu: { key, id, n, x, z }. */
+export function sitniceKomada(slot, kx, kz) {
+  const r = rng((slot * 7919 + 17) ^ Math.imul(kx + 4096, 73856093) ^ Math.imul(kz + 4096, 19349663));
   const out = [];
-  let tries = 0;
-  while (out.length < SITNICE_PO_SLOTU && tries < 3000) {
-    tries++;
-    const x = -170 + r() * 340;
-    const z = -170 + r() * 340;
-    if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.2) continue;
+  const blizu = izvoriUzKomad(kx, kz);
+  const stabla = blizu.filter((s) => IMA_GRANE.has(s.tip) && komadOd(s.x, s.z).join() === `${kx},${kz}`);
+  for (let tries = 0; out.length < SITNICE_PO_KOMADU && tries < 24; tries++) {
+    let x = (kx + r()) * SITNICE_KOMAD;
+    let z = (kz + r()) * SITNICE_KOMAD;
+    const izbor = r();
+    const uzStablo = r() < 0.7;
+    const kut = r() * Math.PI * 2;
+    const hrpa = r() < HRPA_SANSA;
+    let list = SITNICE_PO_PREDJELU[predjelAt(x, z)] || SITNICE_PO_PREDJELU.dol;
+    let id = list[Math.floor(izbor * list.length)];
+    // grančice padaju sa stabala, pa ih najviše leži oko debla
+    if (id === 'grancica' && stabla.length && uzStablo) {
+      const s = stabla[Math.floor(r() * stabla.length)];
+      const d = s.rad + 2 + r() * 1.6;
+      x = s.x + Math.cos(kut) * d;
+      z = s.z + Math.sin(kut) * d;
+      list = SITNICE_PO_PREDJELU[predjelAt(x, z)] || list;
+      if (!list.includes(id)) id = list[0];
+    }
+    if (x < DV_BOUNDS.minX + 20 || x > DV_BOUNDS.maxX - 20 || z < DV_BOUNDS.minZ + 20 || z > DV_BOUNDS.maxZ - 20) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) >= STARI_RUB && !slobodnoTlo(x, z, 0)) continue;
+    if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.2 || visinaTla(x, z) < 0.15) continue;
     if (parcelaAt(x, z)) continue;
-    const pr = predjelAt(x, z);
-    const list = SITNICE_PO_PREDJELU[pr] || SITNICE_PO_PREDJELU.dol;
-    const id = list[Math.floor(r() * list.length)];
-    let ok = true;
-    for (const s of izvori()) if (Math.abs(s.x - x) < 2.4 && Math.abs(s.z - z) < 2.4) ok = false;
-    if (!ok) continue;
-    out.push({ key: `${slot}:${out.length}`, id, x, z });
+    if (SLOBODNO_OD.some((m) => Math.hypot(x - m.x, z - m.z) < m.r * 0.6)) continue;
+    if (blizu.some((s) => Math.hypot(s.x - x, s.z - z) < s.rad + 1.4)) continue;
+    if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 1.6)) continue;
+    out.push({ key: `${slot}:${kx},${kz}:${out.length}`, id, n: hrpa ? HRPA_N : 1, x, z });
   }
   return out;
+}
+const IMA_GRANE = new Set(['breza', 'hrast']);
+
+/** Komadi svijeta kojih se dotiče krug oko (x, z). */
+export function komadiOko(x, z, r) {
+  const [ax, az] = komadOd(Math.max(DV_BOUNDS.minX, x - r), Math.max(DV_BOUNDS.minZ, z - r));
+  const [bx, bz] = komadOd(Math.min(DV_BOUNDS.maxX, x + r), Math.min(DV_BOUNDS.maxZ, z + r));
+  const out = [];
+  for (let kx = ax; kx <= bx; kx++) for (let kz = az; kz <= bz; kz++) out.push([kx, kz]);
+  return out;
+}
+
+/** Sve sitnice jednog slota na cijelom svijetu (za testove i kartu). */
+export function sitnice(slot) {
+  return komadiOko(0, 0, 1e6).flatMap(([kx, kz]) => sitniceKomada(slot, kx, kz));
 }
 
 // ---------------------------------------------------------------- dan i noć (isti sat za sve)
