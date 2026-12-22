@@ -191,6 +191,8 @@ export function createPolojWorld(scene) {
   });
 
   // ---------------- kuće
+  // popis za prava pročelja na visokoj i ultra grafici (procelja.js)
+  const kuce = (root.userData.kuce = []);
   function cabin(x, z, w, d, h, rotY = 0, wall = 0x8a6b48, roof = 0x6b3f2c) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -206,11 +208,14 @@ export function createPolojWorld(scene) {
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2, 0.12), new THREE.MeshLambertMaterial({ color: 0x3a2a1c }));
     door.position.set(0, 1, d / 2 + 0.03);
     g.add(door);
+    const skrij = [door];
     for (const dx of [-w * 0.3, w * 0.3]) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(1, 0.9, 0.08), new THREE.MeshLambertMaterial({ color: 0x455f5c, emissive: 0x2a1a08, emissiveIntensity: 0.2 }));
       win.position.set(dx, h * 0.62, d / 2 + 0.03);
       g.add(win);
+      skrij.push(win);
     }
+    kuce.push({ x, z, w, d, h, rotY, cols: Math.floor(w / 3.2), door: true, roofH: Math.min(2.6, d * 0.3), krov: roof, prep: 1, stil: 'drvo', skrij });
     root.add(g);
     addCollider(x, z, w, d, rotY);
     return g;
@@ -313,6 +318,7 @@ export function createPolojWorld(scene) {
       droop.position.set(Math.cos(a) * 0.9 * scale, (3.4 + (i % 2) * 0.5) * scale, Math.sin(a) * 0.9 * scale);
       droop.rotation.z = Math.cos(a) * 0.35;
       droop.rotation.x = Math.sin(a) * 0.35;
+      droop.name = 'vrba';
       droop.castShadow = true;
       g.add(droop);
     }

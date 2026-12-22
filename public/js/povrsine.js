@@ -3,8 +3,9 @@
 // igra ostaje mala i nema tuđih licenci.
 //
 // Radi za sve svjetove: svaki MeshLambertMaterial dobije razred površine (razvrstaj), a dijelovi
-// shadera ispod vrijede samo uz BasicShadowMap. Tu vrstu sjena koristi jedino ultra, pa niža
-// grafika nema nikakav dodatni trošak, a promjena razine u postavkama radi bez osvježavanja.
+// shadera ispod vrijede samo uz BasicShadowMap (ultra) i PCFShadowMap (visoka, bez odraza okoline).
+// Srednja i niska koriste PCFSoftShadowMap i nemaju nikakav dodatni trošak, a promjena razine u
+// postavkama radi bez osvježavanja.
 import * as THREE from 'three';
 import { SUM_GLSL } from './sum.js';
 
@@ -201,9 +202,9 @@ export const POV = {
   odsjaj: { value: 1 },
 };
 
-export function nacrtajTeksture(renderer) {
-  if (POV.a.value) return;
-  const S = 1024;
+export function nacrtajTeksture(renderer, S = 1024) {
+  if (POV.a.rt?.width === S) return;
+  oslobodiTeksture();
   const kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const sc = new THREE.Scene();
   const g = new THREE.BufferGeometry();
@@ -295,7 +296,7 @@ vec4 povOdraz( vec3 p, vec3 r, float hrap ) {
 }`;
 
 const PARS = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 precision highp sampler2DArray;
 uniform sampler2DArray tPovA; uniform sampler2DArray tPovB;
 uniform vec4 uPov; // sloj, koliko ostaje stare teksture, jačina reljefa, sjaj
@@ -315,7 +316,7 @@ void povUzmi( vec3 p, vec3 T, vec3 B, float w, float m, inout vec4 sa, inout vec
 #endif`;
 
 const BOJA = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 povNagib = vec3( 0.0 ); povVoda = 0.0; povR = 0.92 - uPov.w * 0.62; povS = 1.0;
 povDx = dFdx( vPovP ); povDy = dFdy( vPovP );
 if ( uPov.x > - 0.5 ) {
@@ -367,7 +368,7 @@ if ( uPov.x > - 0.5 ) {
 #endif`;
 
 const NORMALA = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 {
 	// nagib teksture prenesi u prostor pogleda preko promjene položaja od točke do točke
 	vec3 sx = dFdx( - vViewPosition ); vec3 sy = dFdy( - vViewPosition );
@@ -378,7 +379,7 @@ const NORMALA = `
 #endif`;
 
 const SJAJ = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 {
 	vec3 V = geometryViewDir; float nv = max( dot( normal, V ), 0.0 );
 	vec3 R = reflect( - V, normal );
@@ -387,10 +388,12 @@ const SJAJ = `
 	float F = f0 + ( max( 1.0 - povR, f0 ) - f0 ) * pow( 1.0 - nv, 5.0 );
 	F *= mix( 0.35 + 0.65 * uPov.w, 1.0, povVoda );
 	vec3 okolis = povNebo( normalize( mix( Rw, vec3( 0.0, 1.0, 0.0 ), povR * povR * 0.5 ) ) );
+#ifdef SHADOWMAP_TYPE_BASIC
 	if ( povR < 0.42 && F > 0.012 ) {
 		vec4 o = povOdraz( - vViewPosition, R, povR );
 		okolis = mix( okolis, o.rgb, o.a * ( 1.0 - smoothstep( 0.12, 0.42, povR ) ) ); // na hrapavom bi se vidjela zrnca
 	}
+#endif
 	reflectedLight.indirectSpecular += okolis * F * povS;
 	reflectedLight.indirectDiffuse *= povS;
 }
@@ -431,9 +434,9 @@ export function dopuniShadere() {
   C.shadowmap_pars_fragment = zamijeni(C.shadowmap_pars_fragment, '#else\n\n\t\t\tshadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );'.replace('\n\n', C.shadowmap_pars_fragment.includes('#else\n\n') ? '\n\n' : '\n'), `#else\n${SJENA}`);
   // sjaj sunca i lampi na površini (samo ultra), uz pravo sjenčanje umjesto omotanog
   C.lights_lambert_pars_fragment = zamijeni(
-    `#ifdef SHADOWMAP_TYPE_BASIC\nfloat povR = 0.8; float povS = 1.0;\n#endif\n${C.lights_lambert_pars_fragment}`,
+    `#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )\nfloat povR = 0.8; float povS = 1.0;\n#endif\n${C.lights_lambert_pars_fragment}`,
     'vec3 irradiance = dotNL * directLight.color;',
-    `#ifdef SHADOWMAP_TYPE_BASIC
+    `#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 	float nl = saturate( dot( geometryNormal, directLight.direction ) );
 	dotNL = mix( dotNL, nl, 0.7 );
 	{
@@ -447,11 +450,11 @@ export function dopuniShadere() {
 	vec3 irradiance = dotNL * directLight.color;`,
   );
   const L = THREE.ShaderLib.lambert;
-  L.vertexShader = zamijeni(L.vertexShader, 'void main() {', `#ifdef SHADOWMAP_TYPE_BASIC
+  L.vertexShader = zamijeni(L.vertexShader, 'void main() {', `#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 varying vec3 vPovP; varying vec3 vPovN; varying vec3 vPovW;
 #endif
 void main() {
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 	mat4 povM = modelMatrix;
 	#ifdef USE_INSTANCING
 		povM = modelMatrix * instanceMatrix;
@@ -470,7 +473,7 @@ void main() {
   f = zamijeni(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${NORMALA}`);
   f = zamijeni(f, '#include <aomap_fragment>', `${SJAJ}\n#include <aomap_fragment>`);
   f = zamijeni(f, '+ totalEmissiveRadiance;', `+ totalEmissiveRadiance;
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 	outgoingLight += reflectedLight.directSpecular + reflectedLight.indirectSpecular;
 #endif`);
   L.fragmentShader = f;

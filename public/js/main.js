@@ -128,7 +128,7 @@ const daljina = new Daljina();
 let zadnjaSlika = performance.now();
 let rednaSlika = false;
 const slika = Slika.podrzano(renderer) ? new Slika(renderer) : null;
-const ultra = new Ultra({ renderer, scene, skyRig: world.skyRig, gradovi: [world] });
+const ultra = new Ultra({ renderer, scene, skyRig: world.skyRig });
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
@@ -198,7 +198,7 @@ const ui = new UI({
 // „Moj pas” iz ovog preglednika (s računa stiže u boot())
 postaviMojPas(lokalniMojPas());
 ui.portraits = makeDogPortraits();
-ui.portretLika = stvoriPortrete(renderer, () => ultra.radi);
+ui.portretLika = stvoriPortrete(renderer, () => ultra.razina > 0);
 postaviStudio(renderer);
 document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);

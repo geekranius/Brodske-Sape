@@ -2,8 +2,8 @@
 export const KVALITETE = [
   ['low', 'Niska', 'Bez sjena i trave. Za stare mobitele i laptope, najmanje troši bateriju.'],
   ['medium', 'Srednja', 'Sjene i rjeđa trava. Za većinu mobitela i tableta.'],
-  ['high', 'Visoka', 'Mekane sjene, sjaj i gusta trava. Za laptope i jače tablete.'],
-  ['ultra', 'Ultra', 'Pravo krzno, prirodniji ljudi, kamen i crijep s reljefom, odrazi u lokvama i sunčeve zrake. Za računala s jačom grafičkom karticom.'],
+  ['high', 'Visoka', 'Reljef kamena i drva, prirodniji ljudi, mekane sjene i gusta trava. Za laptope i jače tablete.'],
+  ['ultra', 'Ultra', 'Sve s Visoke, još i pravo krzno i kosa, odrazi u lokvama, svjetlo lampi i sunčeve zrake. Za računala s jačom grafičkom karticom.'],
 ];
 
 /** Naziv grafičke kartice kako ga preglednik otkriva ('' ako ga skriva). */

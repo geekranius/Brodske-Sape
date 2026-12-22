@@ -483,7 +483,10 @@ export function createPapukWorld(scene) {
   }
 
   // ---------------- skijaški dom (velika drvena kuća sa snijegom na krovu)
+  // popis za prava pročelja na visokoj i ultra grafici (procelja.js)
+  const kuce = (root.userData.kuce = []);
   function kuca(x, z, w, d, h, ry, natpis, boja = 0x8a5a32) {
+    const skrij = [];
     const base = gy(x, z);
     const g = new THREE.Group();
     g.position.set(x, base, z);
@@ -496,10 +499,13 @@ export function createPapukWorld(scene) {
       const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.0), new THREE.MeshLambertMaterial({ color: 0xffe9a0, emissive: 0x7a5a10 }));
       win.position.set(wx, h * 0.6, d / 2 + 0.03);
       g.add(win);
+      skrij.push(win);
     }
     const door = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.0), lam(0x4a2e18));
     door.position.set(0, 1.0, d / 2 + 0.04);
     g.add(door);
+    skrij.push(door);
+    kuce.push({ x, z, y: base, w, d, h, rotY: ry, cols: Math.floor(w / 2.9), door: true, roofH: 2.4, krov: 0x6b3a22, prep: 1.1, stil: 'drvo', snijeg: true, skrij });
     const roof = gableRoof(w + 1, d + 1.2, 2.4, lam(0x6b3a22));
     roof.position.y = h;
     g.add(roof);

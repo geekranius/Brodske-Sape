@@ -158,7 +158,7 @@ export class Platform {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     // sloj slike (blještanje, meke sjene u kutovima) samo na visokoj grafici
     this.slojSlike = (g === 'high' || g === 'ultra') && !!this.slika;
-    this.ultra?.postavi(g === 'ultra' && this.slojSlike);
+    this.ultra?.postavi(this.slojSlike ? (g === 'ultra' ? 2 : 1) : 0);
     if (this.slika) {
       this.slika.ultra = !!this.ultra?.radi;
       this.slika.ao = !(this.settings.gfxAuto && B.bezAo);
