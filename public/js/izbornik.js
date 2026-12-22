@@ -59,8 +59,9 @@ export class Izbornik {
     this.traka();
   }
 
+  // izravno, ne preko tipke: u gradnji i u vlakiću ista tipka znači nešto drugo
   pokreni(kod) {
-    this.tap(kod, slovo(kod));
+    if (!this.platform.game?.otvori(kod)) this.tap(kod, slovo(kod));
   }
 
   zatvori() {

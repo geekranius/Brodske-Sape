@@ -3,12 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ZVUK_REGIJA, zvukMjesta, IZVORI, prostorno, podloga, PODLOGE, slogovi, glasLika, tekstZaCitanje,
+  ZVUK_REGIJA, zvukMjesta, IZVORI, prostorno, podloga, PODLOGE, tekstZaCitanje,
   TEME, TEMA_REGIJE, odaberiTemu, temaPo, fraza, stupanjUMidi, jeNoc,
 } from '../public/js/zvuk-podaci.js';
 
 import { MELODIJE } from '../public/js/melodije.js';
 import { SR, SAPE, HOD, lavez, zavijanje, sapa, visinaGlasa } from '../public/js/zvuk-sinteza.js';
+import fs from 'node:fs';
+import { rijecSapski, naSapski, glasGovora, jeZenski, izgovorPlan, izgovori } from '../public/js/govor.js';
+import { SNIMKE, glasPsa, izrezi } from '../public/js/snimke.js';
 import { KRAJEVI } from '../public/js/divljina-krajevi.js';
 
 const js = (f) => import(new URL(`../public/js/${f}`, import.meta.url).href);
@@ -87,17 +90,45 @@ test('koraci: podloga ovisi o mjestu', () => {
   for (const r of REGIJE) assert.ok(PODLOGE.includes(podloga({ region: r })));
 });
 
-test('mrmljanje prati samoglasnike teksta i preskače oznake tipki', () => {
-  const s = slogovi('Pritisni [E], dušo!');
-  assert.deepEqual(s.map((x) => x.v), ['i', 'i', 'i', 'u', 'o']);
-  assert.ok(s[3].stanka, 'zarez daje stanku');
-  assert.deepEqual(slogovi('prst').map((x) => x.v), ['r'], 'slogotvorno r');
-  assert.ok(slogovi('a '.repeat(50)).length <= 14);
-  const baka = glasLika({ id: 'ruza', role: 'baka', kind: 'human' });
-  const macka = glasLika({ id: 'mica', kind: 'cat' });
-  assert.ok(macka.f0 > baka.f0);
-  assert.deepEqual(glasLika({ id: 'x', kind: 'human' }), glasLika({ id: 'x', kind: 'human' }), 'isti lik = isti glas');
+test('šapski: ista riječ uvijek isto zvuči, duljina i znakovi prate tekst', () => {
+  assert.deepEqual(rijecSapski('Mrvica'), rijecSapski('mrvica'));
+  assert.notDeepEqual(rijecSapski('Mrvica'), rijecSapski('Balto'));
+  assert.equal(rijecSapski('kokoši').length, 3);
+  assert.equal(rijecSapski('prst').length, 1, 'slogotvorno r');
+  const t = naSapski('Pritisni [E], dušo! Dobro?');
+  assert.deepEqual(t.map((w) => w.kraj), ['', '!', '?'].map((x, i) => (i === 0 ? t[0].kraj : x)));
+  assert.equal(t.length, 3, 'oznaka tipke se ne izgovara');
+  assert.ok(naSapski('riječ '.repeat(200)).length < 30, 'dug tekst ne traje beskonačno');
+  assert.deepEqual(naSapski('… 🐾'), []);
   assert.equal(tekstZaCitanje('Pritisni [E] 🐾 <b>sad</b>'), 'Pritisni E sad');
+});
+
+test('glasovi: isti lik svugdje isti, djeca i žene viši, div najdublji', () => {
+  const N = Object.fromEntries(C.ALL_NPCS.map((n) => [n.id, n]));
+  const f = (id) => glasGovora(N[id]).f0;
+  assert.deepEqual(glasGovora(N.dv_tin), glasGovora(N.dv_tin_brod), 'Tin ima dva glasa');
+  for (const [id, zena] of [['ruza', true], ['vesna', true], ['luka', false], ['luka_pilot', false], ['dilj_joza', false], ['zb_jura', false], ['dv_borna', false], ['trener', false]]) assert.equal(jeZenski(N[id]), zena, id);
+  assert.ok(f('petar') > f('ruza') && f('ruza') > f('stjepan') && f('stjepan') > f('st_regoc'));
+  const glasovi = new Set(C.ALL_NPCS.map((n) => Math.round(glasGovora(n).f0 * 100)));
+  const imena = new Set(C.ALL_NPCS.map((n) => n.name));
+  assert.ok(glasovi.size > imena.size * 0.95, 'previše jednakih glasova');
+});
+
+test('izgovor: svi likovi, čist zvuk bez šavova, mekan i dovoljno kratak', () => {
+  for (const n of [null, ...C.ALL_NPCS]) {
+    const g = glasGovora(n);
+    let prev = 0;
+    let uk = 0;
+    for (const d of izgovori(izgovorPlan(naSapski('Dobar dan, psiću! Možeš li mi pomoći?'), g, 3), g, 3)) {
+      assert.ok(d.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.8), n?.id);
+      assert.ok(Math.abs(d[0] - prev) < 0.1, `${n?.id}: klik između riječi`);
+      prev = d.at(-1);
+      uk += d.length;
+      assert.ok(iznad(d, 5000) < 0.06, `${n?.id}: preoštro`);
+    }
+    assert.ok(Math.abs(prev) < 0.01, 'kraj nije tih');
+    assert.ok(uk / SR > 1.2 && uk / SR < 6, `${n?.id}: ${uk / SR} s`);
+  }
 });
 
 test('glazba: svaka fraza je u tonalitetu, u rasponu i završava na tonici', () => {
@@ -253,4 +284,31 @@ test('nota i šum kreću od tišine (inače prvi uzorak klikne, prijava #69)', a
     assert.equal(g.gain.value, 0, 'prije prve note pojačivač mora biti na nuli');
     assert.ok(g.gain.prvi < 0.001);
   }
+});
+
+test('snimke: karta je uredna, svaki pas ima glas, izvori su popisani', () => {
+  let kraj = 0;
+  for (const [ime, l] of Object.entries(SNIMKE)) {
+    for (const [poc, traj] of l) {
+      assert.ok(poc >= kraj + 0.09, `${ime}: isječci preblizu`);
+      kraj = poc + traj;
+    }
+  }
+  for (const v of [0.3, 0.55, 0.75, 0.95, 1.05, 1.3, 2]) {
+    const g = glasPsa(v);
+    assert.ok(SNIMKE[g.ime], `veličina ${v}`);
+    assert.ok(g.brzina >= 0.85 && g.brzina <= 1.18);
+  }
+  for (const ime of Object.keys(SNIMKE)) if (ime.startsWith('sapa_')) assert.ok(PODLOGE.includes(ime.slice(5)));
+  assert.ok(fs.statSync(new URL('../public/zvuk/pas.mp3', import.meta.url)).size < 300000);
+  assert.match(fs.readFileSync(new URL('../public/zvuk/IZVORI.md', import.meta.url), 'utf8'), /CC0/);
+});
+
+test('izrezi: nađe pravi početak i kad MP3 kasni', () => {
+  const sr = 32000;
+  const d = new Float32Array(sr);
+  for (let i = 0; i < 0.2 * sr; i++) d[Math.floor(0.14 * sr) + i] = 0.5 * Math.sin(i / 5); // zakazano na 0.1, stiglo 40 ms kasnije
+  const x = izrezi(d, sr, [0.1, 0.2]);
+  assert.ok(x.findIndex((v) => Math.abs(v) > 0.2) < 0.006 * sr, 'tišina na početku');
+  assert.ok(x.length >= 0.2 * sr);
 });

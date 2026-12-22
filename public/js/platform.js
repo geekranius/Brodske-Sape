@@ -310,10 +310,15 @@ export class Platform {
     const wrap = document.createElement('div');
     wrap.className = 'hudBtns';
     wrap.innerHTML = `<button type="button" class="hudBtn" data-bug title="Prijavi grešku ili pošalji ideju (F2)">🐞</button>
-      <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>`;
+      <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>
+      <button type="button" class="hudBtn hudSve" title="Izbornik">☰</button>`;
     cur.appendChild(wrap);
     wrap.querySelector('[data-bug]').addEventListener('click', () => this.report?.open());
     wrap.querySelector('[data-settings]').addEventListener('click', () => this.openSettings());
+    wrap.querySelector('.hudSve').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.izbornik.otvori();
+    });
   }
 
   // ------------------------------------------------------------ postavke
@@ -343,7 +348,7 @@ export class Platform {
       <div class="setRow"><div><b>🔊 Zvuk</b><small>Tipka U uključuje i isključuje zvuk.</small></div>${seg('mute', muted ? 1 : 0, [[0, 'Uključen'], [1, 'Isključen']])}</div>
       <div class="setRow"><div><b>🎵 Glazba</b><small>Svaka regija ima svoju melodiju; u izazovima svira kolo.</small></div>${seg('glazba', au?.razina.glazba ?? 2, RAZINA_OPC)}</div>
       <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>
-      <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Mrmljanje kao u Nintendo igrama ili pravo čitanje naglas na hrvatskom.' : 'Mrmljanje kao u Nintendo igrama. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Mrmljanje'], ['citaj', 'Čitaj naglas']])}</div>
+      <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Izmišljeni jezik koji likovi potiho mrmljaju ili pravo čitanje naglas na hrvatskom.' : 'Izmišljeni jezik koji likovi potiho mrmljaju. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Izmišljeni jezik'], ['citaj', 'Čitaj naglas']])}</div>
       <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
       <div class="setRow setGfx"><div><b>🌿 Kvaliteta slike</b><small>${KVALITETE.find((k) => k[0] === s.gfx)?.[2] || ''}<br>${this.savjetGrafike()}</small></div>${seg('gfx', s.gfx, KVALITETE.map(([k, ime]) => [k, k === this.predlog ? `${ime} ⭐` : ime]))}</div>
       <div class="setRow"><div><b>🔍 Oštrina slike</b><small>Manja oštrina ubrzava igru, a izgled ostaje isti. Pomaže na velikim i 4K zaslonima.</small></div>${seg('ostrina', s.ostrina, [[0.65, 'Manja'], [0.82, 'Srednja'], [1, 'Puna']])}</div>
@@ -563,8 +568,11 @@ export class Platform {
         b.addEventListener('pointerleave', up);
         return;
       }
-      // izbornik se uspravno povlači prstom, pa se njegov gumb javlja tek na podignut prst (povlačenje ne otvara prozor)
-      b.addEventListener(b.closest('.tMenu') ? 'click' : 'pointerdown', (e) => {
+      if (b.closest('.tMenu')) {
+        b.addEventListener('click', () => this.izbornik.pokreni(code));
+        return;
+      }
+      b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         b.classList.add('down');
         tap(code, key);

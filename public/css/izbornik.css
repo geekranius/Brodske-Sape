@@ -2,8 +2,8 @@
 .panelTitle{font-size:12.5px; letter-spacing:.02em; text-transform:none; color:var(--amber2); font-weight:900}
 
 /* prozori */
-.modal{background:rgba(6,13,25,.6); animation:zastor .16s ease-out}
-.modalCard{position:relative; border:0; border-radius:22px; padding:30px 24px 22px; background:var(--more); box-shadow:0 24px 70px rgba(4,9,18,.65); animation:prozorDolazi .24s cubic-bezier(.2,.9,.3,1); scrollbar-color:rgba(190,215,255,.3) transparent}
+.modal{background:rgba(6,13,25,.6); animation:zastor .1s ease-out}
+.modalCard{position:relative; border:0; border-radius:22px; padding:30px 24px 22px; background:var(--more); box-shadow:0 24px 70px rgba(4,9,18,.65); animation:prozorDolazi .15s cubic-bezier(.2,.9,.3,1); scrollbar-color:rgba(190,215,255,.3) transparent}
 .modalHead{position:sticky; top:-30px; z-index:6; margin:-30px -24px 6px; padding:26px 24px 12px; gap:10px; background:linear-gradient(#0f1d31 82%,rgba(15,29,49,0))}
 .modalHead::before{content:""; position:absolute; left:0; right:0; top:0; height:12px; background:var(--traka) 0 0/auto 100%}
 .modalHead h2{font:400 25px/1.15 var(--naslov); text-wrap:balance}
@@ -105,7 +105,7 @@ body.touchMode .izbKut kbd{display:none}
 .tMenu button.tVrati{display:none}
 body.hudOff .tMenu button{display:none}
 body.hudOff .tMenu button.tVrati{display:block}
-#touchUI .tMenu button{touch-action:manipulation}
+#touchUI .tMenu button{touch-action:none}
 .tBtn{border-color:rgba(255,255,255,.4); background:rgba(15,29,49,.62)}
 .tStick{background:rgba(15,29,49,.35); border-color:rgba(255,255,255,.45)}
 body.touchMode #topbar{right:270px}
@@ -146,3 +146,15 @@ body:not(.uDivljini) .tMenu .tDv{display:none}
   #dialogue .dlgTop{min-height:66px}
   #dialogue .dlgText{clear:both}
 }
+
+/* odziv: gumb se pod prstom vidi odmah, a dugi popisi slažu samo ono što je na zaslonu */
+.pritisnut{filter:brightness(1.35)}
+.tMenu button.pritisnut,.izbKut.pritisnut,.dockBtn.pritisnut{transform:scale(.93)}
+.questItem{content-visibility:auto; contain-intrinsic-size:auto 120px}
+.achItem{content-visibility:auto; contain-intrinsic-size:auto 66px}
+/* zamućivanje slike iza prozora mobitelu je najskuplji dio otvaranja */
+body.touchMode .modal,body.touchMode #touchUI button{backdrop-filter:none}
+body.touchMode .modal{background:rgba(6,13,25,.78)}
+/* u Divljini donje trake nema, pa je ☰ gore */
+.hudSve{display:none}
+body.uDivljini:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
