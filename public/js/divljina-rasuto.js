@@ -3,7 +3,8 @@
 // koliko god svijet bio velik. Popis primjeraka puni se iznova kad se kamera pomakne ili okrene,
 // samo s onim što se vidi. Izbliza se crta pun oblik, izdaleka jednostavniji.
 import * as THREE from 'three';
-import { krosnjaGeo, jelaGeo, lisnati } from './priroda.js';
+import { povrsina } from './povrsine.js';
+import { krosnjaGeo, jelaGeo, debloGeo, lisnati } from './priroda.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 const kugla = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
@@ -36,8 +37,9 @@ function busen(n, h, vrh, sir, r) {
 // oblici: { g: geometrija, d: jednostavnija za daljinu (null = u daljini se ne crta), m: materijal,
 //           y, s: [sx, sy, sz], p: [x, z] pomak, r: [rx, ry, rz], boje: boja po primjerku }
 function oblici() {
-  const deblo = lam(0x6b4a2e);
-  const bijelo = lam(0xd9d4c8);
+  const kora = (c) => povrsina(lam(c), 'kora');
+  const deblo = kora(0x6b4a2e);
+  const bijelo = kora(0xd9d4c8);
   const lisceHrast = lisnati(0x3f7a33, true);
   const lisceBreza = lisnati(0x8cc14f, true);
   const lisceGrm = lisnati(0x4f8f3a, true);
@@ -65,11 +67,11 @@ function oblici() {
       { g: kugla(0.2, 1), d: null, m: lam(0xfafafa), y: 0.85, p: [-0.35, -0.2] },
     ] },
     breza: { doseg: 300, dijelovi: [
-      { g: valjak(0.13, 0.2, 4.4), d: valjak(0.15, 0.2, 4.4, 4), m: bijelo, y: 2.2 },
+      { g: debloGeo(0.13, 0.2, 4.4, 2), d: valjak(0.15, 0.2, 4.4, 4), m: bijelo, y: 2.2 },
       { g: krosnja(1.6, 3), d: krosnjaD(1.6, 3), m: lisceBreza, y: 4.8, s: [1, 1.35, 1] },
     ] },
     hrast: { doseg: 300, dijelovi: [
-      { g: valjak(0.32, 0.48, 3.6, 8), d: valjak(0.35, 0.48, 3.6, 4), m: deblo, y: 1.8 },
+      { g: debloGeo(0.32, 0.48, 3.6, 1), d: valjak(0.35, 0.48, 3.6, 4), m: deblo, y: 1.8 },
       { g: krosnja(2.75, 1), d: krosnjaD(2.75, 1), m: lisceHrast, y: 5.2, s: [1.15, 0.9, 1.15] },
       { g: krosnja(1.7, 2), d: null, m: lisnati(0x4d8a3c, true), y: 6.6, s: [1, 0.9, 1], p: [0.8, -0.5] },
     ] },
@@ -119,13 +121,13 @@ function oblici() {
     ] },
     kamen_c: { doseg: 200, dijelovi: [{ g: new THREE.DodecahedronGeometry(1.1, 0), m: crveni, y: 0.4, s: [1.15, 0.8, 1] }] },
     jela: { doseg: 300, dijelovi: [
-      { g: valjak(0.22, 0.34, 2.2, 7), d: null, m: deblo, y: 1.1 },
+      { g: debloGeo(0.22, 0.34, 2.2, 3, 0), d: null, m: deblo, y: 1.1 },
       { g: jela(2.1, 3.2, 0, 16), d: jela(2.1, 3.2, 0, 8), m: jelaM, y: 3.1 },
       { g: jela(1.6, 2.9, 1, 14), d: jela(1.6, 2.9, 1, 7), m: jelaM, y: 5.0 },
       { g: jela(1.05, 2.5, 2, 12), d: jela(1.05, 2.5, 2, 6), m: snijeg, y: 6.8 },
     ] },
     div: { doseg: 300, dijelovi: [
-      { g: valjak(0.85, 1.7, 13, 10), d: valjak(0.9, 1.6, 13, 6), m: lam(0x5a4430), y: 6.4 },
+      { g: debloGeo(0.85, 1.7, 13, 2, 6), d: valjak(0.9, 1.6, 13, 6), m: kora(0x5a4430), y: 6.4 },
       { g: krosnja(5.6, 1), d: krosnjaD(5.6, 1), m: lisnati(0x2f6a34, true), y: 14.5, s: [1.1, 0.7, 1.1] },
       { g: krosnja(3.6, 3), d: krosnjaD(3.6, 3), m: lisnati(0x3c7a38, true), y: 11, s: [1, 0.6, 1], p: [3.2, 1.4] },
     ] },

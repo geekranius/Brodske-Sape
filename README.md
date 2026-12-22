@@ -196,7 +196,8 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 - Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: torba, questovi, karta, chat i **☰**, u kojem je sve ostalo, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
 - **⛶** na početnom ekranu ili u ☰ prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
 - **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
-- **Kvaliteta slike** (niska, srednja, visoka, ultra) u postavkama, sa ⭐ prijedlogom za taj uređaj: niska gasi sjene i travu za slabije uređaje, ultra je za računala s jačom grafičkom karticom (krzno, ljudi s pravim licem, kosom i odjećom, reljef kamena i crijepa, odrazi, sunčeve zrake). **Oštrina slike** ubrzava igru na velikim zaslonima.
+- **Kvaliteta slike** (niska, srednja, visoka, ultra) u postavkama, sa ⭐ prijedlogom za taj uređaj: niska gasi sjene i travu za slabije uređaje, visoka ima reljef, prava pročelja i prirodnije ljude, ultra je za računala s jačom grafičkom karticom (krzno, ljudi s pravim licem, kosom i odjećom, reljef kamena i crijepa, odrazi, sunčeve zrake). **Oštrina slike** ubrzava igru na velikim zaslonima.
+- **Vrijeme**: povremeni kratki pljusak i duga nakon njega (`public/js/oborine.js`), po zidnom satu pa ga svi igrači vide isto. Ne pada na Papuku ni u podzemlju. Postavka „uvijek dan” gasi i kišu.
 - **Automatska brzina**: ako igra zapinje, grafika se sama malo smanji (može se isključiti).
 - **Doba dana**: dan, zalazak i noć izmjenjuju se svakih 16 minuta, a noću svijetle prozori i lampe. Tko želi, može birati „Uvijek dan”.
 
