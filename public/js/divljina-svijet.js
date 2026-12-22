@@ -15,7 +15,7 @@ import {
   VISINE, visinaVrha, visinaTla, osnovaVrha, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele,
   putUdaljenost, komad, komadNa, komadIzvora,
 } from './divljina-teren.js';
-import { KRAJEVI, JEZERO2, OAZA, TABORI, ZNAMENITOSTI } from './divljina-krajevi.js';
+import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI } from './divljina-krajevi.js';
 import { Rasuto } from './divljina-rasuto.js';
 import { spojiNepomicno } from './spoji.js';
 import { dodajMjesta } from './divljina-mjesta.js';
@@ -73,8 +73,7 @@ export function createDivljinaWorld(scene) {
   };
   const tmp = new THREE.Color();
   const tmp2 = new THREE.Color();
-  function staraBoja(x, z, y, out) {
-    const pr = predjelAt(x, z);
+  function staraBoja(x, z, y, out, pr = predjelAt(x, z)) {
     if (y < 0.55 && (uJezeru(x, z) || ((x - MJESTA.jezero.x) / (MJESTA.jezero.rx + 8)) ** 2 + ((z - MJESTA.jezero.z) / (MJESTA.jezero.rz + 8)) ** 2 < 1)) return out.copy(C.pijesak);
     if (z > -30 && z < 120 && x > 10 && x < 104 && distPolyline(POTOK, x, z) < 3.2) return out.copy(C.blato);
     if (pr === 'brijeg') return out.copy(y > 12 ? C.stijena : C.brijeg).lerp(C.dol, Math.max(0, 0.5 - y / 20));
@@ -104,9 +103,8 @@ export function createDivljinaWorld(scene) {
   const NOVE = KRAJEVI.map((k) => NOVE_BOJE[k.id]);
   const dio = new THREE.Color();
   /** Boja tla na (x, z), visina y, strmina str. Vraća zajednički objekt boje. */
-  function bojaTla(x, z, y, str = 0) {
-    const k = novost(x, z);
-    if (k < 1) staraBoja(x, z, y, tmp);
+  function bojaTla(x, z, y, str = 0, stara = staraBoja, k = novost(x, z)) {
+    if (k < 1) stara(x, z, y, tmp);
     if (k > 0) {
       const w = udjeli(x, z);
       let r = 0;
@@ -574,8 +572,33 @@ export function createDivljinaWorld(scene) {
   }
 
   // ---------------------------------------------------------------- karta svijeta (crta se po malo)
-  const KARTA_N = 400;
+  const KARTA_N = 800;
   let karta = null;
+  // predjeli stare doline imaju ravne granice, što se odozgo vidi kao pravokutnici.
+  // Na karti su zato granice valovite i meke; tlo u svijetu ostaje kakvo je.
+  const uzorak = new THREE.Color();
+  const DOLINA = 180;
+  function rubDoline(x, z) {
+    const d = (x ** 4 + z ** 4) ** 0.25 + 70 * (sum2(x * 0.017 + 3, z * 0.017) - 0.5);
+    const t = Math.max(0, Math.min(1, (d - 165) / 60));
+    return t * t * (3 - 2 * t);
+  }
+  function bojaZaKartu(x, z, y, out) {
+    const vx = x + 56 * (sum2(x * 0.021 + 5, z * 0.021) - 0.5);
+    const vz = z + 56 * (sum2(x * 0.021, z * 0.021 + 9) - 0.5);
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (const [dx, dz] of [[-9, -5], [9, -5], [0, 10]]) {
+      const px = Math.max(-DOLINA, Math.min(DOLINA, vx + dx));
+      const pz = Math.max(-DOLINA, Math.min(DOLINA, vz + dz));
+      staraBoja(x, z, y, uzorak, predjelAt(px, pz));
+      r += uzorak.r / 3;
+      g += uzorak.g / 3;
+      b += uzorak.b / 3;
+    }
+    return out.setRGB(r, g, b);
+  }
   function nacrtajKartu() {
     if (karta?.red >= KARTA_N) return;
     if (!karta) {
@@ -586,7 +609,7 @@ export function createDivljinaWorld(scene) {
       karta.ctx.fillRect(0, 0, KARTA_N, KARTA_N);
       world.map.slika = cv;
     }
-    const n = 2; // redaka po slici, da se na mobitelu ne osjeti
+    const n = 1; // redaka po slici, da se na mobitelu ne osjeti
     const img = karta.ctx.createImageData(KARTA_N, n);
     const kor = MREZA.seg / KARTA_N;
     for (let j = 0; j < n; j++) for (let i = 0; i < KARTA_N; i++) {
@@ -597,9 +620,11 @@ export function createDivljinaWorld(scene) {
       const y = visinaVrha(ix, iz);
       const k = (j * KARTA_N + i) * 4;
       const voda = isWater(x, z);
-      const c = voda ? tmp.setHex(0x3f93b8) : bojaTla(x, z, y);
+      const c = voda ? tmp.setHex(0x3f93b8) : bojaTla(x, z, y, 0, bojaZaKartu, rubDoline(x, z));
       // sjenčanje brda sa sjeverozapada
       const s = voda ? 1 : Math.max(0.6, Math.min(1.25, 1 + (y - vrh(ix - 2, iz - 2)) * 0.07));
+      // sitna zrnatost tla na karti bi bila samo prugasta mreža
+      if (!voda) c.multiplyScalar(1 / (0.93 + 0.07 * Math.sin(x * 1.7 + z * 2.3)));
       const h = c.getHex(THREE.SRGBColorSpace);
       img.data[k] = Math.min(255, (h >> 16) * s);
       img.data[k + 1] = Math.min(255, ((h >> 8) & 255) * s);
@@ -608,6 +633,13 @@ export function createDivljinaWorld(scene) {
     }
     karta.ctx.putImageData(img, 0, karta.red);
     karta.red += n;
+  }
+
+  /** Otvorena karta crta teren do kraja (po ms milisekundi). Vraća true dok još ima posla. */
+  function docrtaj(ms = 10) {
+    const t0 = performance.now();
+    while (!(karta?.red >= KARTA_N) && performance.now() - t0 < ms) nacrtajKartu();
+    return !(karta.red >= KARTA_N);
   }
 
   // ---------------------------------------------------------------- Vatrište tragača (sredina)
@@ -1003,6 +1035,7 @@ export function createDivljinaWorld(scene) {
     isWater,
     waterSurfaceAt,
     zoneAt,
+    predjelAt, // kraj svijeta za glazbu, zvukove i podlogu pod šapama
     zones: DV_ZONES,
     update(dt, t) {
       for (const fn of updaters) fn(dt, t);
@@ -1022,7 +1055,7 @@ export function createDivljinaWorld(scene) {
     spawn: DV_SPAWN,
     bounds,
     fog: { color: 0xcfe0d8, near: 120, far: 640 },
-    map: { bg: '#7fa858', rub: { minX: -HALF, minZ: -HALF, maxX: HALF, maxZ: HALF } },
+    map: { bg: '#7fa858', rub: { minX: -HALF, minZ: -HALF, maxX: HALF, maxZ: HALF }, putevi: PUTEVI, docrtaj },
     name: 'Divljina',
     noc: 0,
     // mjesta gdje je pas siguran (napadači tamo ne dolaze)

@@ -134,6 +134,7 @@ export class Pocetna {
     this.ulazi = false;
     const rig = this.world.skyRig;
     rig.sat = JUTRO_MS;
+    rig.oblaci = 0.15; // na početnom ekranu je uvijek vedro
     rig.osvjezi(true);
     this.camera.near = 0.1;
     this.mjeriZa = 0;
@@ -146,6 +147,7 @@ export class Pocetna {
     this.scene.remove(this.grupa);
     const rig = this.world.skyRig;
     rig.sat = null;
+    rig.oblaci = 0.5;
     rig.osvjezi(true);
     this.camera.clearViewOffset();
     this.camera.fov = KUT_IGRE;

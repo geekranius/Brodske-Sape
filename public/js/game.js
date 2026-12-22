@@ -1247,7 +1247,7 @@ export class Game {
       this.lastRemoteBark = { time: this.time, x: r.mesh.position.x, z: r.mesh.position.z };
       const d = r.mesh.position.distanceTo(this.pos);
       this.trenuci.laj(r.mesh);
-      if (d < 30) this.audio.bark(Math.max(0.05, 0.3 - d / 130));
+      if (d < 30) this.audio.bark(Math.max(0.05, 0.3 - d / 130), (r.mesh.userData.size || 1) * r.mesh.scale.x);
       this.gradnja?.onBark(r.mesh.position.x, r.mesh.position.z, BASE_BARK, false);
     }
   }
@@ -4523,7 +4523,7 @@ export class Game {
     if (this.time - this.barkTimer < 0.35) return;
     this.barkTimer = this.time;
     this.audio.ensure();
-    this.audio.bark();
+    this.audio.bark(0.35, this.dogSize());
     this.net.emote('bark');
     const stats = this.getStats();
     const radius = stats.bark * (this.moci?.barkMul || 1);
