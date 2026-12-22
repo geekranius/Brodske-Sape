@@ -25,6 +25,8 @@ import {
 } from './izrada.js';
 import { Sakupljanje } from './sakupljanje.js';
 import { keyText } from './ui.js';
+import { Napadaci } from './napadaci.js';
+import { modelNapadaca, MODELI_IDS } from './napadaci-modeli.js';
 
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -72,6 +74,7 @@ export class Gradnja {
         this.svjetlaPool.push(l);
       }
     }
+    this.nap = new Napadaci(this); // otimači i gosti (napadaci.js)
     const on = (type, fn) => {
       game.net.on?.(type, fn);
       game.netHandlers?.push([type, fn]);
@@ -178,6 +181,7 @@ export class Gradnja {
 
   // ------------------------------------------------------------ regija
   onRegion(prev, region) {
+    this.nap.onRegion(prev, region);
     if (prev === 'divljina' && region !== 'divljina') {
       this.prekiniGrebanje();
       this.izlazIzGradnje();
@@ -630,6 +634,7 @@ export class Gradnja {
     });
   }
   dispose() {
+    this.nap.dispose();
     this.prekiniGrebanje();
     this.izlazIzGradnje();
     this.vratiNebo();
@@ -659,7 +664,7 @@ export class Gradnja {
     const g = this.g;
     if (!this.uDivljini || this.build || g.mounted) return [];
     if (this.grebe) return [{ d: -1, prompt: '🐾 jači zamah', run: () => this.zamahni() }];
-    const out = [];
+    const out = this.nap.interactions();
     const px = g.pos.x;
     const pz = g.pos.z;
     if (this.uzmiId != null) {
@@ -1916,13 +1921,22 @@ export class Gradnja {
     for (const s of this.tudje.values()) {
       s.mesh.position.x += (s.tx - s.mesh.position.x) * Math.min(1, dt * 6);
       s.mesh.position.z += (s.tz - s.mesh.position.z) * Math.min(1, dt * 6);
+      if (s.tip) {
+        // otimač ili gost prijatelja
+        const hoda = Math.hypot(s.tx - s.mesh.position.x, s.tz - s.mesh.position.z) > 0.12;
+        if (hoda) s.mesh.rotation.y = Math.atan2(s.tx - s.mesh.position.x, s.tz - s.mesh.position.z);
+        s.mesh.position.y = this.w.groundHeight(s.mesh.position.x, s.mesh.position.z) + s.y;
+        s.mesh.userData.update?.(dt, g.time, { hoda, stanje: hoda ? 'prilazi' : '', k: 0 });
+        continue;
+      }
       s.mesh.position.y = this.w.groundHeight(s.mesh.position.x, s.mesh.position.z) + 0.6 + Math.sin(g.time * 3 + s.k) * 0.1;
     }
     this.timers.sjeneNet -= dt;
     if (this.timers.sjeneNet <= 0) {
       this.timers.sjeneNet = 0.25;
-      if (this.sjene.size || this.slaoSjene) {
-        const l = [...this.sjene.values()].map((s) => [s.id, Math.round(s.x * 10) / 10, Math.round(s.z * 10) / 10, s.nosi ? 1 : 0]);
+      const nap = this.nap.mreza();
+      if (this.sjene.size || nap.length || this.slaoSjene) {
+        const l = [...this.sjene.values()].map((s) => [s.id, Math.round(s.x * 10) / 10, Math.round(s.z * 10) / 10, s.nosi ? 1 : 0]).concat(nap);
         g.net.send?.({ t: 'sjene', l });
         this.slaoSjene = l.length > 0;
       }
@@ -2116,24 +2130,26 @@ export class Gradnja {
     const P = this.parcele.get(this.mojPlot);
     if (!P) return;
     const g = this.g;
+    const svi = [...this.sjene.values(), ...this.nap.gosti];
     for (const z of P.zvona) {
       z.k = Math.max(0, z.k - dt * 1.5);
       if (z.mesh) z.mesh.rotation.z = Math.sin(g.time * 18) * 0.5 * z.k;
       if (g.time - z.t < 12) continue;
-      const blizu = [...this.sjene.values()].some((s) => Math.hypot(s.x - z.x, s.z - z.z) < 2.6);
+      const blizu = svi.some((s) => Math.hypot(s.x - z.x, s.z - z.z) < 2.6);
       if (!blizu) continue;
       z.t = g.time;
       z.k = 1;
       g.audio.tone?.(880, 0.8, 'sine', 0.2);
       g.audio.tone?.(1320, 0.6, 'sine', 0.12, 0.05);
-      for (const s of this.sjene.values()) if (Math.hypot(s.x - z.x, s.z - z.z) < z.r) s.plasi = 5;
+      for (const s of svi) if (Math.hypot(s.x - z.x, s.z - z.z) < z.r) s.plasi = 5;
       g.effects.ring(new THREE.Vector3(z.x, this.w.groundHeight(z.x, z.z) + 0.2, z.z), 0xffe08a, z.r, 0.8);
     }
   }
   // lavež: moj (bark) ili prijateljev (emote)
   onBark(x, z, radius, moj = true) {
-    if (!this.uDivljini || !this.sjene.size) return;
+    if (!this.uDivljini) return;
     const r = radius + (moj ? vjestina(this.st, 'snazan_lavez') * VJ.snazan_lavez.po : 0);
+    this.nap.onBark(x, z, r, moj);
     for (const s of [...this.sjene.values()]) {
       if (Math.hypot(s.x - x, s.z - z) > r) continue;
       this.otjeraj(s, moj);
@@ -2201,13 +2217,15 @@ export class Gradnja {
       const z = Number(a[2]);
       if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
       if (!s) {
-        s = { from: m.from, mesh: this.sjenaMesh('sjenica'), tx: x, tz: z, k: Math.random() * 6 };
+        const tip = MODELI_IDS.includes(a[4]) ? a[4] : null;
+        s = { from: m.from, tip, y: 0, mesh: tip ? modelNapadaca(tip) : this.sjenaMesh('sjenica'), tx: x, tz: z, k: Math.random() * 6 };
         s.mesh.position.set(x, this.w.groundHeight(x, z) + 0.6, z);
         this.w.root.add(s.mesh);
         this.tudje.set(key, s);
       }
       s.tx = x;
       s.tz = z;
+      s.y = Math.max(0, Math.min(10, Number(a[5]) || 0));
       s.mesh.userData.plijen.visible = !!a[3];
     }
     for (const [key, s] of [...this.tudje]) {
@@ -2259,6 +2277,8 @@ export class Gradnja {
       this.osvjeziBrzo();
     }
     this.updateNoc(dt);
+    this.nap.update(dt);
+    if (this.nap.gosti.length && !this.noc.aktivna) this.updateZvona(dt);
     // brze noge: noću malo brže (game.js množi brzinu s ovim)
   }
   brzinaMul() {
@@ -2325,7 +2345,7 @@ export class Gradnja {
     const tab = this.zadnjiTab;
     const bod = bodoviVjestina(st);
     const xp = xpDoSljedece(st);
-    const tabs = [['izrada', '🛠️ Izrada'], ['gradnja', '🏗️ Gradnja'], ['torba', '🎒 Torba'], ['vjestine', `🌟 Vještine${bod.slobodno ? ` (${bod.slobodno})` : ''}`], ['pomoc', '❓ Pomoć']];
+    const tabs = [['izrada', '🛠️ Izrada'], ['gradnja', '🏗️ Gradnja'], ['torba', '🎒 Torba'], ['vjestine', `🌟 Vještine${bod.slobodno ? ` (${bod.slobodno})` : ''}`], ['lopovi', '🦊 Lopovi'], ['pomoc', '❓ Pomoć']];
     if (this.spremisteKey) tabs.splice(1, 0, ['spremiste', `${DIJELOVI[this.spremisteDio.id].icon} ${DIJELOVI[this.spremisteDio.id].name}`]);
     if (tab === 'stipe') tabs.unshift(['stipe', '🌾 Mlinar Stipe']);
     const head = `
@@ -2343,6 +2363,7 @@ export class Gradnja {
     else if (tab === 'vjestine') html = this.htmlVjestine();
     else if (tab === 'spremiste') html = this.htmlSpremiste();
     else if (tab === 'stipe') html = this.htmlStipe();
+    else if (tab === 'lopovi') html = this.nap.html();
     else html = this.g.ui.rod ? this.g.ui.rod(this.htmlPomoc()) : this.htmlPomoc();
     this.body.innerHTML = head + `<div class="dvBody">${html}</div>`;
   }
@@ -2525,6 +2546,7 @@ export class Gradnja {
       <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>
       <p><b>Teren i voda:</b> lopatom spuštaš ili podižeš tlo za pola metra. U jezeru napuni kantu (E) i izlij je u rupu iskopanu dvaput.</p>
       <p><b>Noć:</b> svakih 16 minuta padne 4 minute mraka. Sjene kradu iz sanduka. Laj (<b>B</b>), postavi baklje, zvono i strašila, a vrijedne stvari spremi u željeznu škrinju ili jazbinu.</p>
+      <p><b>Lopovi:</b> izvan Vatrišta i parcela psa mogu presresti lisac, svraka, vepar i drugi. Na vrhu ekrana piše kako se od koga brani. Uvijek pomaže bijeg trkom do parcele ili Vatrišta. Ukradeno te čeka u skrovištu, a sve o njima je u kartici 🦊 Lopovi.</p>
       <p><b>Kontroler:</b> LT otvara izradu i dijelove, X postavi, R3 sruši, RB sljedeći dio na traci, križić lijevo/desno mijenja dio, gore/dolje visinu.</p>
     </div>`;
   }
