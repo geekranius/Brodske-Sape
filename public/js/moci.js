@@ -556,15 +556,22 @@ export class Moci {
       el.appendChild(b);
       return { b, ikona: b.children[0], sjena: b.children[1], sek: b.children[2], tipka: b.children[3], sig: '' };
     });
-    document.getElementById('hud').appendChild(el);
     this.bar = el;
+    this.smjesti();
     this.crtajTraku();
+  }
+
+  // na dodir traka pripada gumbima za kretanje: u #touchUI stoji iznad zone palice, pa joj ona ne krade dodire
+  smjesti() {
+    const dom = (document.body.classList.contains('touchMode') && document.getElementById('touchUI')) || document.getElementById('hud');
+    if (this.bar.parentNode !== dom) dom.appendChild(this.bar);
   }
 
   crtajTraku() {
     const div = this.g.region === 'divljina';
     const imaIsta = this.razina >= MJESTA[0];
     this.bar.classList.toggle('hidden', !imaIsta);
+    document.body.classList.toggle('imaMoci', imaIsta);
     this.gumbi.forEach((x, i) => {
       const m = this.mjesto(i);
       const zaklj = i === 4 ? !m : i >= mjesta(this.razina);
@@ -580,6 +587,7 @@ export class Moci {
   }
 
   osvjeziTraku() {
+    this.smjesti();
     if (this.barRegion !== this.g.region) return this.crtajTraku();
     this.gumbi.forEach((x, i) => {
       const m = this.mjesto(i);
@@ -613,6 +621,7 @@ export class Moci {
     this.makniStupove();
     this.makniSidro();
     this.bar.remove();
+    document.body.classList.remove('imaMoci');
   }
 }
 
