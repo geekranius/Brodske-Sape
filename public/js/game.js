@@ -70,6 +70,7 @@ import { cuvar } from './sigurno.js';
 import { spojiCovjeka, oslobodi } from './spoji.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
+import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
 import { prijedlozi } from './vodic.js';
 import { Oprema } from './oprema.js';
 import { OSNOVE, jeNaden, izgledOpreme, citajIzgled } from './oprema-podaci.js';
@@ -3074,7 +3075,7 @@ export class Game {
     };
     this.ui.toast({
       icon: region === 'gajna' ? '🌾' : region === 'stribor' ? '📖' : region === 'sklonista' ? '🏠' : region === 'predvorje' ? '🌀' : region === 'divljina' ? '🌲' : region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
-      title: this.tamnice?.byId[region] && REGION_INFO[region]?.loc ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].loc}` : `{Dobrodošao|Dobrodošla} ${['poloj', 'ramarin', 'dilj', 'gajna'].includes(region) ? 'na' : 'u'} ${region === 'gajna' ? 'Gajnu' : region === 'stribor' ? 'Šumu Striborovu' : region === 'dilj' ? 'Dilj goru' : region === 'sklonista' ? 'Dolinu skloništa' : names[region] || region}`,
+      title: REGION_INFO[region]?.kamo ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].kamo}` : `{Dobrodošao|Dobrodošla} ${['poloj', 'ramarin', 'dilj', 'gajna'].includes(region) ? 'na' : 'u'} ${region === 'gajna' ? 'Gajnu' : region === 'stribor' ? 'Šumu Striborovu' : region === 'dilj' ? 'Dilj goru' : region === 'divljina' ? 'Divljinu' : region === 'sklonista' ? 'Dolinu skloništa' : names[region] || region}`,
       text: tips[region] || (DVT_ZONES[region] ? 'Tri dvorane sa zagonetkama i škrinja na kraju. Zapneš li, njuškaj ([F]).' : ''),
     });
     this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
@@ -4396,6 +4397,10 @@ export class Game {
         break;
       case 'flag':
         t = step.x != null ? { x: step.x, z: step.z, label: step.title, flag: step.flag } : null;
+        if (step.cilj === 'tamnica') {
+          const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
+          if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
+        }
         break;
       case 'coopPlates':
         t = near(step.plates.map((p) => ({ x: p.x, z: p.z, label: 'daska' })));

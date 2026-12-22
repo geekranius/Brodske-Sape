@@ -1479,7 +1479,7 @@ export class Tamnica {
         if (!strong && !helper) {
           // nikad ne zapne: slabiji pas gura sporije
           speed = 0.75;
-          this.hint('heavy', { icon: '💪', title: 'Težak teret', text: `Ide polako. Snaga ${this.rules.heavySnaga} (tvoja: ${this.attr('snaga')}) ili još jedan pas s iste strane guraju brže.` }, 12);
+          this.hint('heavy', { icon: '💪', title: 'Težak teret', text: `Ide polako. Snaga ${this.rules.heavySnaga} (tvoja: ${this.attr('snaga')}) ili još jedan pas s iste strane guraju brže.` }, 40);
         }
       }
       const step = speed * dt * sgn;
