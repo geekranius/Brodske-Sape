@@ -163,6 +163,7 @@ export class GameHost {
   // full: i opis „Mog psa” (šalje se kod ulaska, ne u svakom stanju igre)
   publicPlayer(p, full = false) {
     const o = { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '', lv: p.lv || 0, sl: p.sl || 0 };
+    if (p.uk) o.uk = p.uk; // ukrasi na psu (samo izgled)
     if (p.region === 'pohod' && p.inst) o.inst = p.inst; // svaka ekipa ima svoj primjerak tamnice
     if (p.away) o.away = 1; // veza je pukla, čeka se povratak
     if (full && p.moj) o.moj = p.moj;
@@ -274,6 +275,7 @@ export class GameHost {
         p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
         p.anim = ANIMS.includes(msg.anim) ? msg.anim : 'idle';
         if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
+        if (typeof msg.uk === 'string') p.uk = /^[a-z_,]{0,120}$/.test(msg.uk) ? msg.uk : '';
         p.pet = PETS.includes(msg.pet) ? msg.pet : '';
         if (Number.isInteger(msg.lv)) p.lv = Math.max(0, Math.min(999, msg.lv));
         if (Number.isInteger(msg.sl)) p.sl = Math.max(0, Math.min(99999, msg.sl));

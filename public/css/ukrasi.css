@@ -1,0 +1,63 @@
+/* ---------- Ukrasi: probna soba, kartice, „Podrži igru” ---------- */
+.ukrasiCard{width:min(1080px,97vw); height:min(92vh,780px); display:flex; flex-direction:column; overflow:hidden}
+#ukrasiBody{display:flex; flex-direction:column; min-height:0; flex:1}
+.ukTabs{display:flex; align-items:center; flex:none; gap:8px; margin-bottom:12px; flex-wrap:wrap}
+.ukKosti{margin-left:auto; font-weight:900; color:var(--amber2)}
+.ukPas{display:grid; grid-template-columns:minmax(220px,340px) 1fr; gap:16px; min-height:0; flex:1}
+.ukSoba{display:flex; flex-direction:column; align-items:center; gap:8px; border:1px solid var(--line); border-radius:18px; padding:12px; background:radial-gradient(circle at 50% 42%,rgba(255,206,122,.2),rgba(255,255,255,.02) 70%); align-self:start}
+.ukSoba canvas{width:100%; max-width:320px; aspect-ratio:1}
+.ukSoba small{color:rgba(247,239,226,.65); font-size:12px; text-align:center}
+.ukDesno{display:flex; flex-direction:column; min-height:0; min-width:0}
+.ukUtori{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; flex:none}
+.ukUtori button{border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:700; cursor:pointer}
+.ukUtori button.on{border-color:var(--amber); background:rgba(242,165,65,.16); color:var(--amber2)}
+.ukSadrzaj{overflow:auto; min-height:0; flex:1; overscroll-behavior:contain; padding-right:4px}
+.ukGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:10px; align-content:start}
+.ukSadrzaj h3{margin:16px 0 8px; font-size:15px}
+.ukKart{position:relative; display:flex; flex-direction:column; gap:4px; border:1px solid var(--line); border-radius:15px; padding:10px; background:rgba(255,255,255,.03)}
+.ukKart canvas{width:100%; aspect-ratio:1.15; object-fit:contain; border-radius:11px; background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.12),rgba(255,255,255,.03))}
+.ukKart b{font-size:14px}
+.ukKart small{font-size:11.5px; color:rgba(247,239,226,.65); line-height:1.35; flex:1}
+.ukKart.ima{border-color:rgba(141,255,154,.35)}
+.ukKart.nosi{border-color:#8dff9a; box-shadow:0 0 12px rgba(141,255,154,.22)}
+.ukKart.proba{border-color:var(--amber2)}
+.ukOzn{position:absolute; top:15px; right:15px; font-style:normal; font-size:11px; font-weight:900; padding:3px 8px; border-radius:999px; background:rgba(18,15,12,.8); color:#aef5b6}
+.ukGumbi{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; align-items:center}
+.ukGumbi .dlgBtn,.ukGumbi .ghostBtn{flex:1; min-height:36px; text-align:center; justify-content:center; white-space:nowrap}
+.ukGumbi .ghostBtn{padding:6px 9px}
+.ukGumbi .dlgBtn:disabled,.ukKorak .dlgBtn:disabled{opacity:.45; cursor:not-allowed}
+.ukZaklj{font-size:12px; font-weight:700; color:rgba(247,239,226,.72)}
+.ukZaklj.ok{color:#aef5b6}
+.ukUvod{margin:0 0 4px; font-size:13px; color:rgba(247,239,226,.8)}
+.ukInfo{border:1px solid rgba(255,206,122,.35); border-radius:14px; padding:12px 15px; background:rgba(255,206,122,.07); font-size:13.5px; line-height:1.45; margin-bottom:12px}
+.ukInfo ul{margin:8px 0 0; padding-left:20px}
+.ukNap{font-size:12.5px; color:rgba(247,239,226,.72); line-height:1.45}
+.ukBon{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:16px 0 10px; font-size:13px}
+.ukBon input,.ukRacun input{background:rgba(0,0,0,.3); border:1px solid var(--line); border-radius:10px; color:var(--cream); padding:9px 11px; font:inherit; font-size:16px; width:180px}
+.ukRacun input{width:84px; margin-left:6px}
+.ukKorak{display:flex; flex-direction:column; align-items:flex-start; gap:12px; font-size:14px}
+.ukKorak p{margin:0; max-width:60ch}
+.ukKorakGlava{display:flex; gap:14px; align-items:center}
+.ukKorakGlava canvas{width:120px; height:120px; border-radius:14px; background:rgba(255,255,255,.06)}
+.ukKorakGlava b{display:block; font-size:19px}
+.ukKorakGlava span{display:block; font-size:19px; font-weight:900; color:var(--amber2)}
+.ukKorakGlava small{color:rgba(247,239,226,.65)}
+.ukKvacica{display:flex; gap:9px; align-items:center; cursor:pointer}
+.ukKvacica input{width:20px; height:20px}
+.ukGreska{color:#ff9f8f}
+.ukVeliko{font-size:20px; font-weight:900}
+.ukUpute{margin:0; padding-left:22px; display:flex; flex-direction:column; gap:12px; max-width:62ch}
+.ukUpute code{font-size:18px; font-weight:900; padding:4px 10px; border-radius:8px; background:rgba(0,0,0,.35); color:var(--amber2); user-select:all}
+.ukUpute a.dlgBtn{display:inline-block; text-decoration:none}
+@media (max-width:760px),(max-height:520px){
+  .ukrasiCard{height:94vh}
+  .ukPas{grid-template-columns:minmax(120px,30%) 1fr; gap:10px}
+  .ukSoba{padding:6px}
+  .ukGrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+}
+@media (max-width:560px) and (orientation:portrait){
+  .ukPas{grid-template-columns:1fr; grid-template-rows:auto 1fr}
+  .ukSoba{flex-direction:row; flex-wrap:wrap; justify-content:center; align-self:stretch}
+  .ukSoba canvas{width:min(46vw,190px)}
+  .ukSoba small{flex:1; min-width:110px}
+}

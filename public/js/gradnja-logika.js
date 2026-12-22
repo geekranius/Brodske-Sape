@@ -5,6 +5,7 @@ import {
   cijenaDijela, VJESTINE, GRADITELJ_XP, graditeljRazina, TORBA_DIVLJINE, GRANICA_DIJELOVA, NACRTI,
 } from './gradnja-podaci.js';
 import { PARCELA } from './divljina-teren.js';
+import { kakoDo } from './ukrasi-podaci.js';
 
 export const SMJER = [
   [0, -1], // 0 sjever
@@ -277,7 +278,8 @@ export function izradi(st, r) {
 
 // ---------------------------------------------------------------- gradnja
 // Polje parcele c = cz * STRANA + cx. Dio zauzima „mjesta” u katu l:
-//  'p' pod, 'e0'..'e3' rub polja (zid, prozor, vrata, ograda), 'f' cijelo polje (blok, stepenice, predmet).
+//  'p' pod, 'e0'..'e3' rub polja (zid, prozor, vrata, ograda), 'f' cijelo polje (blok, stepenice, predmet),
+//  't' tepih na podu, 'w0'..'w3' ukras na zidu uz taj rub.
 // Sitni dijelovi (kocka, ploča): s = q + 4 · v, q = četvrtina polja (0 SZ, 1 SI, 2 JZ, 3 JI),
 // v = visina u katu po pola metra (0..3). Zauzimaju mjesta 'q{q}v{v}'.
 export const MINI_POLA = 0.5;
@@ -295,16 +297,19 @@ export function mjesta(id, r, s = 0) {
   if (d.mini) return miniMjesta(id, s);
   if (id === 'pod') return ['p'];
   if (['zid', 'prozor', 'vrata', 'ograda'].includes(id) || d.rub) return [`e${r}`];
-  if (id === 'blok') return ['f', 'p', 'e0', 'e1', 'e2', 'e3'];
+  if (id === 'blok') return ['f', 'p', 'e0', 'e1', 'e2', 'e3', 't', 'w0', 'w1', 'w2', 'w3'];
+  if (d.zidni) return [`w${r}`]; // slika na zidu
+  if (d.tepih) return ['t']; // na tepih ide namještaj
   return ['f'];
 }
 // blok, stepenice i krovovi: ispod njih se ne gradi (gradi se odozdo prema gore)
 export const visokDio = (id) => id === 'blok' || !!DIJELOVI[id]?.stube || !!DIJELOVI[id]?.krov;
 
-/** Je li dio zaključan za ovog psa? Vrati razlog (razina, vještina ili nacrt) ili ''. */
-export function zakljucanDio(st, id, level = 1) {
+/** Je li dio zaključan za ovog psa? Vrati razlog (razina, vještina, nacrt ili ukras koji nema) ili ''. */
+export function zakljucanDio(st, id, level = 1, ima = null) {
   const d = DIJELOVI[id];
   if (!d) return 'Nepoznat dio.';
+  if (d.ukras) return ima?.(id) ? '' : `${kakoDo(id)} Otvori 🎨 Ukrasi.`;
   if (level < d.level) return `Otključava se na razini psa ${d.level}.`;
   if (d.vj && (st?.vj?.[d.vj[0]] || 0) < d.vj[1]) {
     const v = VJESTINE.find((x) => x.id === d.vj[0]);
@@ -343,7 +348,7 @@ export function slobodno(zauzeto, id, c, l, r, s = 0) {
   if (mjesta(id, r).includes('f')) for (let k = 0; k < 16; k++) if (zauzeto.has(`${c}:${l}:q${k & 3}v${k >> 2}`)) return false;
   for (const m of mjesta(id, r)) {
     if (zauzeto.has(`${c}:${l}:${m}`)) return false;
-    if (m === 'f' || m === 'p') continue;
+    if (!m.startsWith('e')) continue;
     // rubni dio: susjedno polje ne smije imati isti rub ni blok
     const er = Number(m.slice(1));
     const s = susjedniRub(c, er);
@@ -360,6 +365,33 @@ export function slobodno(zauzeto, id, c, l, r, s = 0) {
   if (mjesta(id, r).includes('f') && id !== 'blok' && zauzeto.has(`${c}:${l}:f`)) return false;
   return true;
 }
+
+/**
+ * Zid na kojem visi ukras uz rub r polja c: 'moj' (zid je u istom polju), 'susjed' (zid ili blok
+ * susjednog polja) ili null (nema punog zida).
+ */
+export function zidIza(dijelovi, c, l, r) {
+  const s = susjedniRub(c, r);
+  let out = null;
+  for (const d of dijelovi) {
+    if (d.l !== l) continue;
+    if (d.c === c && d.r === r && d.id === 'zid') return 'moj';
+    if (s && d.c === s.c && (d.id === 'blok' || (d.id === 'zid' && d.r === s.r))) out = 'susjed';
+  }
+  return out;
+}
+/** Rub polja c na kojem je dodirnuti zid ili blok (ili -1). */
+export function rubZida(d, c) {
+  if (!d || (d.id !== 'zid' && d.id !== 'blok')) return -1;
+  if (d.c === c) return d.id === 'zid' ? d.r : -1;
+  for (let r = 0; r < 4; r++) {
+    const s = susjedniRub(c, r);
+    if (s && s.c === d.c && (d.id === 'blok' || d.r === s.r)) return r;
+  }
+  return -1;
+}
+/** Ukrasi koji su ostali bez zida (nakon rušenja). */
+export const bezZida = (dijelovi) => dijelovi.filter((d) => DIJELOVI[d.id]?.zidni && !zidIza(dijelovi, d.c, d.l, d.r));
 
 /** Najniži kat na koji dio može stati u tom polju (automatski kat). */
 export function prviSlobodniKat(dijelovi, id, c, r, od = 0) {
@@ -412,7 +444,7 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   const d = DIJELOVI[id];
   if (!d) return 'Nepoznat dio.';
   if (c < 0 || c >= POLJA) return 'Gradi se samo na tvojoj parceli.';
-  const zak = zakljucanDio(st, id, ctx.level || 1);
+  const zak = zakljucanDio(st, id, ctx.level || 1, ctx.imaUkras);
   if (zak) return zak;
   if (d.mat) {
     const M = MATERIJALI[m];
@@ -427,6 +459,7 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   if (d.rupa && (l !== 0 || dubinaPolja(st, c) > -2)) return 'Jazbina ide u rupu: prvo lopatom iskopaj polje barem dvaput.';
   if (d.zivotinja && st.dijelovi.filter((x) => x.id === id).length >= 4) return 'Najviše 4 kokošinjca.';
   if (l === 0 && st.voda.includes(c) && id !== 'pod') return 'Tu je voda. Prvo postavi pod (most) ili odaberi drugo polje.';
+  if (d.zidni && !zidIza(st.dijelovi, c, l, r)) return 'Ovo visi na zidu: dodirni puni zid (ne prozor ni vrata).';
   const z = zauzetaMjesta(st.dijelovi);
   if (d.mini && (!Number.isInteger(s) || s < 0 || s > 15 || (s >> 2) + d.mini > 4)) return 'Tu sitni dio ne stane.';
   if (!slobodno(z, id, c, l, r, s)) return d.mini ? 'To mjesto je zauzeto. Podigni ili spusti visinu (▲▼).' : 'To mjesto je zauzeto. Odaberi drugi kat (▲▼) ili drugo polje.';

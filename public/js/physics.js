@@ -80,9 +80,12 @@ function topOf(c) {
 }
 
 /** Prepreka na (x, z) za psa čija su stopala na visini footY, ili null. */
+/** Kao `ignore`: prođi kroz ukrase doma (sjene ih ne vide, pa ukras ne štiti dom). */
+export const BEZ_UKRASA = Symbol('bez ukrasa');
+
 export function blockedAt(colliders, x, z, r = 0.42, footY = 0, ignore = null) {
   for (const c of colliders) {
-    if (c === ignore) continue;
+    if (c === ignore || (c.ukras && ignore === BEZ_UKRASA)) continue;
     if (footY >= topOf(c) - STEP_UP) continue; // iznad je ili je dovoljno niska za zakoračiti
     if (ispod(c, footY)) continue; // pas prolazi ispod (pod na katu, krov)
     if (hits(c, x, z, r)) return c;

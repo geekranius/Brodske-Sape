@@ -8,14 +8,16 @@
 //  • /api/prijedlozi  bug, ideja ili prijedlog iz igre → D1 + GitHub issue (tajna GITHUB_TOKEN)
 //  • /api/greske      greške koje je igra dobila kod igrača → D1; popis za autora: /greske.html
 //  • /api/sklonista/*  stvarna skloništa i njihovi psi u Dolini skloništa (sklonista.js)
+//  • /api/podrska*    „Podrži igru”: ukrasi kupljeni na Ko-fiju, isključeno bez KOFI_TOKEN (podrska.js)
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
+import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.29.0';
+const VERZIJA = '1.30.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -85,7 +87,7 @@ async function readJson(req, limit = 8192) {
   return txt ? JSON.parse(txt) : {};
 }
 
-// alati koje dijele moduli (sklonista.js); funkcije su niže u datoteci
+// alati koje dijele moduli (sklonista.js, podrska.js); funkcije su niže u datoteci
 const POMOC = { json, html, esc, hmac, sameStr, randomToken, baseUrl, readJson, ograniceno, ipKljuc, racunIzTokena, posaljiMail, mailOkvir, DOG_IDS };
 
 // ---------------------------------------------------------------- Worker
@@ -138,6 +140,7 @@ export default {
       if (p === '/api/admin/greske') return await adminGreske(req, env);
       if (p === '/api/admin/prijedlozi.json') return await adminPrijedlozi(req, env, url);
       if (p.startsWith('/api/sklonista') || p === '/api/admin/sklonista' || p === '/api/admin/partneri') return await sklonista(req, env, url, ctx, POMOC);
+      if (p.startsWith('/api/podrska') || p.startsWith('/api/racun/podrska') || p === '/api/admin/podrska') return await podrska(req, env, url, POMOC);
       if (p.startsWith('/api/racun')) return await racun(req, env, url, ctx);
       if (p === '/nova-lozinka') return await novaLozinkaStranica(req, env, url);
       if (p === '/makni-mail') return await makniMail(req, env, url);
@@ -175,6 +178,7 @@ export default {
       env.DB.prepare('DELETE FROM racun_sesije WHERE koristeno < ?').bind(Date.now() - 180 * DAN),
     ]).catch((e) => console.error('most', e));
     await cistiZapise(env).catch((e) => console.error('sklonista', e));
+    await cistiPodrsku(env).catch((e) => console.error('podrska', e));
   },
 };
 
@@ -1691,6 +1695,7 @@ async function racun(req, env, url, ctx) {
     st.push(env.DB.prepare('DELETE FROM racuni WHERE id = ?').bind(ja.id));
     await env.DB.batch(st);
     await ostaviBezRacuna(env, ja.id).catch((e) => console.error('sklonista', e));
+    await podrskaBezRacuna(env, ja.id).catch((e) => console.error('podrska', e));
     return json({ ok: true });
   }
 

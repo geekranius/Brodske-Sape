@@ -17,7 +17,7 @@ import {
 import {
   createDog, createNPC, makeMarker, createBone,
   createSpotMarker, createBeacon, createShadow, makeNameTag,
-  updateDogEquipment, createChest, createTreat, createHoop,
+  createChest, createTreat, createHoop,
   createGoat, createBiker, createDuck, createHorse, createPawTrail, createRaceFlag, createChicken, createBirdFlock,
 } from './models.js';
 import { Effects } from './effects.js';
@@ -48,6 +48,9 @@ import { Igraci } from './igraci.js';
 import { Pohod } from './pohod.js';
 import { Moci } from './moci.js';
 import { Napredak } from './napredak.js';
+import { Ukrasi } from './ukrasi.js';
+import { obuciPsa } from './ukrasi-modeli.js';
+import { nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
 import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
@@ -368,7 +371,7 @@ export class Game {
 
     this.dog = createDog(dogId, { name: (dogId === MOJ_ID && DOG_BY_ID.moj.izgled?.udomljen ? '❤️ ' : '') + playerName, accent: DOG_BY_ID[dogId].accent });
     if (this.dog.userData.tag) this.dog.userData.tag.visible = false;
-    updateDogEquipment(this.dog, this.progress.equipped);
+    this.obuci();
     this.dog.position.copy(this.pos);
     this.dog.rotation.y = this.ry;
     scene.add(this.dog);
@@ -673,6 +676,7 @@ export class Game {
     // moći (1–5) i napredak: staza nagrada, majstorstva, slava (X)
     this.moci = new Moci(this);
     this.put = new Napredak(this);
+    this.ukrasi = new Ukrasi(this);
     on('moc', (m) => this.moci.naMoc(m));
 
     // popis igrača na serveru i teleport do njih
@@ -746,7 +750,7 @@ export class Game {
         if (e.code === 'KeyK' || e.code === 'KeyJ') this.ui.closeAllModals();
         if (e.code === 'KeyC' || e.code === 'KeyX') this.ui.closeAllModals();
         if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
-        if (e.code === 'KeyH') this.ui.closeAllModals();
+        if (e.code === 'KeyH' || e.code === 'Comma') this.ui.closeAllModals();
         if (e.key?.toLowerCase() === 'y' || e.key?.toLowerCase() === 'z') this.ui.closeAllModals();
         return;
       }
@@ -818,6 +822,9 @@ export class Game {
           break;
         case 'KeyX':
           this.put?.toggle();
+          break;
+        case 'Comma':
+          this.ukrasi?.otvori();
           break;
         case 'KeyL':
           this.togglePet();
@@ -1011,6 +1018,7 @@ export class Game {
     this.pohod?.dispose();
     this.moci?.dispose();
     this.put?.dispose();
+    this.ukrasi?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
@@ -1033,9 +1041,10 @@ export class Game {
         r.mesh.position.set(p.x, p.y, p.z);
         r.mesh.visible = reg === this.region;
       }
-      if ((p.eq || '') !== r.eq) {
+      if ((p.eq || '') !== r.eq || (p.uk || '') !== r.uk) {
         r.eq = p.eq || '';
-        updateDogEquipment(r.mesh, parseEq(r.eq));
+        r.uk = p.uk || '';
+        obuciPsa(r.mesh, parseEq(r.eq), nosiIzTeksta(r.uk));
       }
       r.target = { x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim };
       r.lv = p.lv || 0;
@@ -1127,11 +1136,12 @@ export class Game {
       target: { x: p.x, y: gy, z: p.z, ry: p.ry || 0, anim: p.anim || 'idle' },
       ry: p.ry || 0,
       eq: p.eq || '',
+      uk: p.uk || '',
       lv: p.lv || 0,
       sl: p.sl || 0,
       away: !!p.away,
     };
-    if (r.eq) updateDogEquipment(dog, parseEq(r.eq));
+    if (r.eq || r.uk) obuciPsa(dog, parseEq(r.eq), nosiIzTeksta(r.uk));
     this.remotes.set(p.id, r);
     return r;
   }
@@ -1446,12 +1456,17 @@ export class Game {
     return true;
   }
 
+  // oprema i ukrasi na vlastitom psu (ukras je samo izgled)
+  obuci() {
+    obuciPsa(this.dog, this.progress.equipped, this.ukrasi ? this.ukrasi.nosi : popraviUkrase(this.progress.ukrasi).nosi);
+  }
+
   equipItem(id) {
     const it = ITEMS[id];
     if (!it) return;
     if (!this.progress.inventory.equipment.includes(id)) return;
     this.progress.equipped[it.slot] = id;
-    updateDogEquipment(this.dog, this.progress.equipped);
+    this.obuci();
     this.audio.success();
     this.ui.toast({ icon: it.icon, title: `Nosiš: ${it.name}`, text: it.desc });
     this.checkAchievements();
@@ -1464,7 +1479,7 @@ export class Game {
   unequipSlot(slot) {
     if (!this.progress.equipped[slot]) return;
     delete this.progress.equipped[slot];
-    updateDogEquipment(this.dog, this.progress.equipped);
+    this.obuci();
     this.audio.ui();
     this.updateHud(true);
     this.saveSoon();
@@ -1564,7 +1579,7 @@ export class Game {
       }
       if (equip) {
         this.progress.equipped[it0.slot] = id;
-        updateDogEquipment(this.dog, this.progress.equipped);
+        this.obuci();
         this.ui.toast({ icon: it0.icon, title: `Nosiš: ${it0.name}`, text: it0.desc });
         this.checkAchievements();
       }
@@ -2861,7 +2876,7 @@ export class Game {
     this.sklonista?.onRegion(prevRegion, region);
     this.koraci?.onRegion();
     this.pohod?.onRegion(prevRegion, region);
-    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0);
+    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0, this.ukrasi?.tekst || '');
     this.spawnedAt = this.time;
     this.rememberPosition(true);
     if (opts.silent) {
@@ -4978,7 +4993,7 @@ export class Game {
     // ---- mreža
     if (this.time - this.lastStateSend > 0.07) {
       this.lastStateSend = this.time;
-      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0);
+      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0, this.ukrasi?.tekst || '');
     }
 
     // ---- remote igrači
@@ -5088,6 +5103,7 @@ export class Game {
     this.pohod?.update(dt);
     this.moci?.update(dt);
     this.put?.update(dt);
+    this.ukrasi?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica

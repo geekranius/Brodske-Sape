@@ -43,6 +43,7 @@
   //   ADMIN_MAIL         (opcionalno) kamo stiže obavijest o novoj prijavi skloništa
   //   APPS_SCRIPT_URL    adresa Google Apps Script web aplikacije koja šalje mailove
   //   APPS_SCRIPT_KLJUC  zajednički ključ s Apps Scriptom
+  //   KOFI_TOKEN, KOFI_STAVKE  (opcionalno) uključuju „Podrži igru”; vidi README, 10. korak
   //   RESEND_API_KEY     (opcionalno) umjesto Apps Scripta
   //   TURN_KEY_ID, TURN_KEY_API_TOKEN  (opcionalno) Cloudflare TURN za stroge mreže
 }

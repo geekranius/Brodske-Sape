@@ -127,8 +127,8 @@ export class Net {
     this.send({ t: 'join', name, dogId, password, ulaznica, ...(moj ? { moj } : {}), ...(nastavak ? { nastavak } : {}) });
   }
 
-  state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '', lv = 0, sl = 0) {
-    this.send({ t: 'state', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, ry: Math.round(ry * 1000) / 1000, anim, region, eq, pet, lv, sl });
+  state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '', lv = 0, sl = 0, uk = '') {
+    this.send({ t: 'state', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, ry: Math.round(ry * 1000) / 1000, anim, region, eq, pet, lv, sl, uk });
   }
 
   linkCode() {

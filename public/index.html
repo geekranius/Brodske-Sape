@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/pohod.css" />
 <link rel="stylesheet" href="css/napredak.css" />
 <link rel="stylesheet" href="css/sklonista.css" />
+<link rel="stylesheet" href="css/ukrasi.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -311,6 +312,7 @@
       <div><b>I</b><span>torba i oprema</span></div>
       <div><b>K</b><span>stablo vještina</span></div>
       <div><b>J</b><span>radionica: višak, materijali, recepti, dragulji i rune</span></div>
+      <div><b>,</b><span>ukrasi: kape, krila i tragovi za psa te slike i namještaj za dom</span></div>
       <div><b>C</b><span>lik psa: osobine i statsi</span></div>
       <div><b>Q</b><span>dnevnik: priča, dnevni zadaci, questovi</span></div>
       <div><b>1–5</b><span>moći psa; 5 je velika moć (u Divljini Num 1–5)</span></div>
@@ -349,7 +351,8 @@
     <div class="modalHead">
       <h2>🎒 Torba</h2>
       <div class="bagCap">Zauzeto <b id="bagCapText">0/12</b></div>
-      <button type="button" id="zanatOpenInv" class="ghostBtn zanatOpenInv" title="Višak, materijali, recepti i ukrasi (J)">🔨 Radionica</button>
+      <button type="button" id="zanatOpenInv" class="ghostBtn zanatOpenInv" title="Višak, materijali, recepti, dragulji i rune (J)">🔨 Radionica</button>
+      <button type="button" id="ukrasiOpenInv" class="ghostBtn" title="Izgled psa i uređenje doma (,)">🎨 Ukrasi</button>
       <button class="closeBtn" data-close="invModal">✕</button>
     </div>
     <div class="invLayout">
@@ -467,6 +470,13 @@
   <div class="modalCard sklonistaCard">
     <div class="modalHead"><h2 id="sklonistaNaslov">🏠 Skloništa</h2><button class="closeBtn" data-close="sklonistaModal">✕</button></div>
     <div id="sklonistaBody"></div>
+  </div>
+</div>
+
+<div id="ukrasiModal" class="modal hidden">
+  <div class="modalCard wideCard ukrasiCard">
+    <div class="modalHead"><h2>🎨 Ukrasi</h2><button class="closeBtn" data-close="ukrasiModal">✕</button></div>
+    <div id="ukrasiBody"></div>
   </div>
 </div>
 
