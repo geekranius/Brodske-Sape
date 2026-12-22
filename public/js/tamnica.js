@@ -460,6 +460,7 @@ export function createTamnicaWorld(scene, spec) {
     fog: spec.fog || theme.fog,
     mood: theme.outdoor ? 'day' : 'cave',
     noAmbient: !theme.outdoor,
+    svjetlo: spec.svjetlo || theme.svjetlo || null,
     noExplore: true,
     noNav: true,
     waterY: -5,
@@ -801,7 +802,7 @@ export class Tamnica {
     // svjetlo uz psa (samo u zatvorenim tamnicama)
     const tema = temaZa(S);
     if (!tema.outdoor) {
-      this.lamp = new THREE.PointLight(tema.lamp ?? 0xffc27a, tema.lampI ?? 9, tema.lampR ?? 13, 1.2);
+      this.lamp = new THREE.PointLight(S.lampa ?? tema.lamp ?? 0xffc27a, tema.lampI ?? 9, tema.lampR ?? 13, 1.2);
       this.lamp.castShadow = false;
       root.add(this.lamp);
     }

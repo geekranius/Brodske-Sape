@@ -334,6 +334,23 @@ Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena sl
 
 Questovi: **Šape u divljini** i **Čuvar parcele** kod Tina na Vatrištu, **Moj dom** i **Mala farma** kod Mlinara Stipe uz stari mlin (on prodaje i sjeme, zemlju i nacrte).
 
+#### Deset tamnica u Divljini (bez borbe)
+
+Ulazi su raspoređeni po krajevima Divljine, a na kartu ih ucrtava Istraživač Vid uz Vatrište. Svaka ima tri dvorane i škrinju, može se proći sam ili u društvu, a dio rasporeda mijenja se svaki dan. Pogreška samo vrati psa na početak dvorane.
+
+- **Krijesnička špilja**: krijesnice i lampioni, put u mraku, zvijezde po veličini
+- **Medvjeđi brlog**: tiho dok medvjed hrče, kotrljajući balvani, špiljski crteži
+- **Korijenje starog hrasta**: ježeva šetnica, pjesma šupljih panjeva, stepenice od sanduka
+- **Dvorana zrcala**: zrake svjetla i zrcala, dvije zrake odjednom, dugine ploče
+- **Zaboravljeni rudnik**: vagoneti, jureća kolica, rudarske svjetiljke
+- **Potopljeni hram**: kameni blokovi, plima i oseka, četiri kipa
+- **Vjetrena kula**: naleti vjetra, vjetrokazi i strane svijeta, pera u zraku
+- **Vilinske gljive**: mekana močvara, vilinsko kolo, iskre i ježevi
+- **Ledenica**: klizni blokovi, dva bloka odjednom, zraka kroz led
+- **Srce Divljine**: otvara se svjetlom iz pet škrinja, a na kraju čeka usamljeni Mrak kojem treba svjetlo
+
+Nova tamnica je opis u `tamnice-divljine.js` složen od mehanika iz `tamnica-mehanike.js`, uz podatke u `tamnice-divljine-podaci.js`.
+
 ### Dolina skloništa (stvarni psi koji traže dom)
 Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u njemu žive psi koji su stvarno u tom skloništu.
 

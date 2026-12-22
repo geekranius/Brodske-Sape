@@ -350,7 +350,7 @@ const naCilju = (m, blokovi, ciljevi) => ciljevi.every((c) => blokovi.some((b) =
 export const lZraka = zrake({ id: 'lz', zona: { ...SOBA_C, z1: -63 }, boja: 0x9fe8ff, izvori: [{ x: 10, z: -46, dx: -1, dz: 0 }], mete: [{ x: 7, z: -60 }],
   zrcala: [{ id: 'c1', x: -3, z: -46 }, { id: 'c2', x: -3, z: -54 }, { id: 'c3', x: 3, z: -54 }, { id: 'c4', x: 3, z: -60 }, { id: 'c5', x: -8, z: -54 }] });
 const LEDENICA = tamnica('dt_ledenica', {
-  tema: 'ice', vrstaVrata: 'ice', moto: 'led ne staje dok ne udari', natpisi: ['blok na zvijezdu', 'jedan zaustavlja drugoga', 'zraka topi led'],
+  tema: 'ice', svjetlo: { sunce: 0xe4f2ff, nebo: 0xb8dcf4, tlo: 0x4a6a84 }, lampa: 0xbfe8ff, vrstaVrata: 'ice', moto: 'led ne staje dok ne udari', natpisi: ['blok na zvijezdu', 'jedan zaustavlja drugoga', 'zraka topi led'],
   vrata: [{ cond: (m) => naCilju(m, ['L1'], LED_CILJ.A), title: 'Blok je na zvijezdi!' }, { cond: (m) => naCilju(m, ['L2', 'L3'], LED_CILJ.B), title: 'Oba bloka na zvijezdama!' }],
   plates: [...LED_CILJ.A.map((c, i) => ({ id: `la${i}`, ...c, icon: '⭐', color: 0xffe27a })), ...LED_CILJ.B.map((c, i) => ({ id: `lb${i}`, ...c, icon: '⭐', color: 0xffe27a }))],
   crates: [{ id: 'L1', ...pA([2, 4]) }, { id: 'L2', ...pB([4, 7]) }, { id: 'L3', ...pB([6, 1]) }].map((c) => ({ ...c, size: 1.8, h: 1.2, look: 'ice' })),

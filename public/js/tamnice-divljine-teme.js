@@ -47,22 +47,25 @@ function tekstura(vrsta, boja, fuga, seed) {
   });
 }
 
-const tema = ({ zid, pod, fuga, magla, blizu = 16, daleko = 58, bg, lintel, plamen, lampa, lampI = 10, lampR = 15, seed, vrstaZida = 'kamen', vrstaPoda = 'zemlja' }) => ({
+// svjetlo pećine je inače narančasto, a ovo ostavlja plave, ljubičaste i zelene boje čistima
+const HLADNO = { sunce: 0xf4ecff, nebo: 0xd8dcf0, tlo: 0x4a4a62 };
+const tema = ({ zid, pod, fuga, magla, blizu = 16, daleko = 58, bg, lintel, plamen, lampa, lampI = 10, lampR = 15, seed, vrstaZida = 'kamen', vrstaPoda = 'zemlja', svjetlo = null }) => ({
+  svjetlo,
   wall: () => tekstura(vrstaZida, zid, fuga, seed),
   floor: () => tekstura(vrstaPoda, pod, fuga, seed + 1),
   wallH: 7, fog: { color: magla, near: blizu, far: daleko }, bg, lintel, stairs: lintel, torch: true, outdoor: false, flame: plamen, lamp: lampa, lampI, lampR,
 });
 
 export const TEME_DV = {
-  krijesnice: tema({ zid: 0x36456e, pod: 0x2c3a52, fuga: 0x1a2440, magla: 0x111a30, blizu: 10, daleko: 46, bg: '#1a2440', lintel: 0x2a3658, plamen: 0xaef07a, lampa: 0xbfd8ff, seed: 101 }),
+  krijesnice: tema({ svjetlo: HLADNO, zid: 0x36456e, pod: 0x2c3a52, fuga: 0x1a2440, magla: 0x111a30, blizu: 10, daleko: 46, bg: '#1a2440', lintel: 0x2a3658, plamen: 0xaef07a, lampa: 0xbfd8ff, seed: 101 }),
   medvjed: tema({ zid: 0x8a684a, pod: 0x6e5238, fuga: 0x3c2a1c, magla: 0x2a1e14, bg: '#4a3524', lintel: 0x5a3f28, plamen: 0xffb347, lampa: 0xffcf96, seed: 111, vrstaZida: 'zemlja' }),
   hrast: tema({ zid: 0x6e5a36, pod: 0x5a6a34, fuga: 0x33301a, magla: 0x232414, bg: '#3c3c20', lintel: 0x6a4a2a, plamen: 0xd8f07a, lampa: 0xf4ffb0, seed: 121, vrstaZida: 'zemlja' }),
-  zrcala: tema({ zid: 0x7a6cb8, pod: 0x5c5290, fuga: 0x352c60, magla: 0x241d44, bg: '#3a3168', lintel: 0x8f82c8, plamen: 0xc9a8ff, lampa: 0xe0d4ff, seed: 131, vrstaPoda: 'kamen' }),
+  zrcala: tema({ svjetlo: HLADNO, zid: 0x7a6cb8, pod: 0x5c5290, fuga: 0x352c60, magla: 0x241d44, bg: '#3a3168', lintel: 0x8f82c8, plamen: 0xc9a8ff, lampa: 0xe0d4ff, seed: 131, vrstaPoda: 'kamen' }),
   rudnik: tema({ zid: 0xa0603e, pod: 0x7a4a32, fuga: 0x46281a, magla: 0x2c1810, bg: '#4e2c1c', lintel: 0x6b4a2a, plamen: 0xffc04a, lampa: 0xffd9a0, seed: 141 }),
-  hram: tema({ zid: 0x5fa0a0, pod: 0x7fb0a4, fuga: 0x2c5a5e, magla: 0x163a40, bg: '#1f4a50', lintel: 0xcdbf8f, plamen: 0x7fe8e0, lampa: 0xd0fff8, seed: 151, vrstaPoda: 'kamen' }),
+  hram: tema({ svjetlo: HLADNO, zid: 0x5fa0a0, pod: 0x7fb0a4, fuga: 0x2c5a5e, magla: 0x163a40, bg: '#1f4a50', lintel: 0xcdbf8f, plamen: 0x7fe8e0, lampa: 0xd0fff8, seed: 151, vrstaPoda: 'kamen' }),
   kula: tema({ zid: 0xc8bc98, pod: 0xb0a582, fuga: 0x847a5c, magla: 0x9a9880, blizu: 22, daleko: 80, bg: '#8a8468', lintel: 0x9a8a62, plamen: 0xffe08a, lampa: 0xfff4d0, seed: 161, vrstaZida: 'cigla', vrstaPoda: 'kamen' }),
-  vilinske: tema({ zid: 0x6e4a80, pod: 0x54406a, fuga: 0x33224a, magla: 0x22142f, bg: '#3a2450', lintel: 0x7a5090, plamen: 0xff9ae0, lampa: 0xffd0f4, seed: 171, vrstaZida: 'zemlja' }),
-  srce: tema({ zid: 0x5a3f88, pod: 0x4a3470, fuga: 0x241640, magla: 0x180f2c, bg: '#2e1c4e', lintel: 0xd9b45a, plamen: 0xffd23f, lampa: 0xf0d8ff, seed: 181, vrstaPoda: 'kamen' }),
+  vilinske: tema({ svjetlo: HLADNO, zid: 0x6e4a80, pod: 0x54406a, fuga: 0x33224a, magla: 0x22142f, bg: '#3a2450', lintel: 0x7a5090, plamen: 0xff9ae0, lampa: 0xffd0f4, seed: 171, vrstaZida: 'zemlja' }),
+  srce: tema({ svjetlo: HLADNO, zid: 0x5a3f88, pod: 0x4a3470, fuga: 0x241640, magla: 0x180f2c, bg: '#2e1c4e', lintel: 0xd9b45a, plamen: 0xffd23f, lampa: 0xf0d8ff, seed: 181, vrstaPoda: 'kamen' }),
 };
 
 // ------------------------------------------------------------------ ukrasi u dvoranama

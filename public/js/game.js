@@ -1175,7 +1175,7 @@ export class Game {
     // nebo je zajedničko svim regijama; horizont poprimi boju magle regije
     if (this.skyRig) {
       this.skyRig.zadanaTama = null;
-      this.skyRig.setMood(cave ? 'cave' : 'day');
+      this.skyRig.setMood(cave ? 'cave' : 'day', this.world.svjetlo);
       this.skyRig.setHorizon(f.color);
     }
   }
