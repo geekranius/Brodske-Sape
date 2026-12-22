@@ -87,9 +87,12 @@ export function createDivljinaWorld(scene) {
     return out.copy(C.dol).lerp(C.dol2, 0.5 + 0.5 * Math.sin(x * 0.09) * Math.cos(z * 0.07));
   }
   // str = strmina (0 ravno, 1 okomito)
+  const JETI_KRUG = IGRALISTA.find((a) => a.v === 'snijeg');
   const NOVE_BOJE = {
     snijeg(x, z, y, str, o) {
-      const s = Math.min(1, Math.max(0, (y - 9 + 5 * sum2(x * 0.05, z * 0.05)) / 5));
+      // Jetijeva čistina je niže od granice snijega, ali kod jetija uvijek sniježi
+      const jeti = (JETI_KRUG.r + 9 - Math.hypot(x - JETI_KRUG.x, z - JETI_KRUG.z)) / 9;
+      const s = Math.min(1, Math.max(0, (y - 9 + 5 * sum2(x * 0.05, z * 0.05)) / 5, jeti));
       return o.copy(C.planina).lerp(C.snijeg, s).lerp(C.litica, Math.min(1, Math.max(0, (str - 0.34) * 5)));
     },
     prasuma: (x, z, y, str, o) => o.copy(C.prasuma).lerp(C.prasuma2, sum2(x * 0.06, z * 0.06)),
