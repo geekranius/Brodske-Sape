@@ -310,10 +310,15 @@ export class Platform {
     const wrap = document.createElement('div');
     wrap.className = 'hudBtns';
     wrap.innerHTML = `<button type="button" class="hudBtn" data-bug title="Prijavi grešku ili pošalji ideju (F2)">🐞</button>
-      <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>`;
+      <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>
+      <button type="button" class="hudBtn hudSve" title="Izbornik">☰</button>`;
     cur.appendChild(wrap);
     wrap.querySelector('[data-bug]').addEventListener('click', () => this.report?.open());
     wrap.querySelector('[data-settings]').addEventListener('click', () => this.openSettings());
+    wrap.querySelector('.hudSve').addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.izbornik.otvori();
+    });
   }
 
   // ------------------------------------------------------------ postavke
@@ -563,8 +568,11 @@ export class Platform {
         b.addEventListener('pointerleave', up);
         return;
       }
-      // izbornik se uspravno povlači prstom, pa se njegov gumb javlja tek na podignut prst (povlačenje ne otvara prozor)
-      b.addEventListener(b.closest('.tMenu') ? 'click' : 'pointerdown', (e) => {
+      if (b.closest('.tMenu')) {
+        b.addEventListener('click', () => this.izbornik.pokreni(code));
+        return;
+      }
+      b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         b.classList.add('down');
         tap(code, key);
