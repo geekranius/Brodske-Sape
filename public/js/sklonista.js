@@ -12,7 +12,7 @@ import { RESURSI } from './gradnja-podaci.js';
 import { kapacitetTorbe, ukupno } from './gradnja-logika.js';
 import { devAktivan } from './developer.js';
 import {
-  OGLEDNO, STATUSI, NARAVI, VELICINE, SLAZE, BRIGA, OMILJENO, PAKETI, PARTNERI_VRSTE, KOD_RE, SVJEZE_DANA,
+  OGLEDNO, STATUSI, NARAVI, VELICINE, SLAZE, BRIGA, OMILJENO, PAKETI, PARTNERI_VRSTE, bonovi, KOD_RE, SVJEZE_DANA,
   cistiKod, danas, dobPsa, naravPsa, popraviStanje, raspored, srca, svjeze, uDvoristu, upisiBrigu, zaPrikaz,
 } from './sklonista-podaci.js';
 import { PARCELE, PSI_MJESTA, PLOCA, POMOC, SK_INFO, SK_POVRATAK_BROD, krugSetnje, naParceli, parcelaAt, smjer } from './sklonista-sadrzaj.js';
@@ -21,7 +21,6 @@ const PSI_CRTAJ = { mob: 14, pc: 26 }; // najviše 3D pasa odjednom
 const BLIZU = 66; // m od dvorišta: psi se tek tada crtaju
 const DOHVAT = 2.7;
 const INFO_M = 5; // od koje udaljenosti se vidi kartica s podacima psa
-const DAR_DANA = 30;
 const OSVJEZI_MS = 3 * 60 * 1000;
 const LOPTA_BROJ = 4;
 const HRABRI_S = 4;
@@ -862,6 +861,7 @@ export class Sklonista {
       ${p.srca ? `<p class="skTiho">💛 Igrači su ga do sada pazili ${p.srca} puta.</p>` : ''}
       <div class="skDno">${this.oznaka(s)}
         <button type="button" class="dlgBtn" data-sk="skloniste" data-id="${esc(s.id)}">Svi psi</button>
+        ${bonovi(s).length ? `<button type="button" class="dlgBtn" data-sk="pomoc" data-id="${esc(s.id)}">🎟️ Pokloni bon</button>` : ''}
         <button type="button" class="dlgBtn primary" data-sk="udomi" data-id="${esc(id)}">❤️ Želim ga udomiti</button></div>`);
   }
 
@@ -910,6 +910,7 @@ export class Sklonista {
   otvoriPomoc(id) {
     const s = this.lista.find((x) => x.id === id);
     if (!s) return;
+    const bon = bonovi(s);
     const don = (s.donacije || []).map((d, i) => `<div class="skDon"><div><b>${esc(d.naziv)}</b><br><small>${esc(d.opis)}</small></div><button type="button" class="dlgBtn small" data-sk="donacija" data-id="${esc(s.id)}" data-v="${i}">Otvori trgovinu</button></div>`).join('');
     this.prikazi(`🎁 Pomozi: ${s.ime}`, s.ogledno
       ? '<p class="skOpis">Ovo je ogledno sklonište. Kod stvarnih skloništa ovdje su trgovine koje su sama odabrala: tamo možeš s roditeljima kupiti hranu ili opremu koja ide ravno psima.</p>'
@@ -917,35 +918,57 @@ export class Sklonista {
         ${s.donirajUrl ? `<div class="skDon"><div><b>💝 Stranica za donacije</b><br><small>${esc(new URL(s.donirajUrl).hostname)}</small></div><button type="button" class="dlgBtn small primary" data-sk="donacija" data-id="${esc(s.id)}" data-v="stranica">Doniraj</button></div>` : ''}
         ${s.iban ? `<div class="skDon"><div><b>🏦 Uplata na račun</b><br><small>${esc(s.primatelj || s.ime)}<br>IBAN: <code>${esc(s.iban)}</code><br>Opis: Donacija za pse</small></div><button type="button" class="dlgBtn small" data-sk="kopiraj" data-v="${esc(s.iban)}">Kopiraj IBAN</button></div>` : ''}
         ${don || (s.iban || s.donirajUrl ? '' : '<p class="skTiho">Sklonište još nije upisalo kako donirati. Pitaj ih što im treba:</p>')}
+        ${bon.length ? `<h3>🎟️ Pokloni bon</h3>${bon.map((d) => `<div class="skDon"><div><b>Poklon bon: ${esc(d.naziv)}</b><br><small>Sklonište njime samo odabere hranu i opremu za pse.</small></div><button type="button" class="dlgBtn small primary" data-sk="bon" data-id="${esc(s.id)}" data-v="${d.i}">Pokloni bon</button></div>`).join('')}` : '<p class="skTiho">🎟️ Sklonište još nije javilo prima li poklon bonove.</p>'}
         ${this.darHtml(s)}
         <h3>Kontakt</h3>${this.kontakt(s)}
         <p class="skTiho">Za donaciju ti sklonište može dati <b>kod zahvale</b>. Upiši ga na info točki.</p>`);
   }
 
-  // paket za donaciju bez koda: na riječ odrasle osobe, jednom u 30 dana po skloništu
+  // poklon bon: roditelj ga kupi u trgovini i kod pošalje skloništu. Kod i novac ne prolaze kroz igru, a nagrade nema.
+  otvoriBon(id, i) {
+    const s = this.lista.find((x) => x.id === id);
+    const d = bonovi(s).find((x) => x.i === Number(i));
+    if (!d) return;
+    const mail = s.bonMail || s.mail;
+    this.prikazi(`🎟️ Pokloni bon: ${s.ime}`, `
+      <p class="skOpis">Bon se plaća <b>pravim novcem</b>, zato ovo radi <b>roditelj ili druga odrasla osoba</b>.</p>
+      <ol class="skOpis">
+        <li>Odrasla osoba kupi poklon bon na stranici <b>${esc(new URL(d.url).hostname)}</b>.</li>
+        <li>Kod bona pošalje mailom ravno skloništu: <b>${esc(mail)}</b></li>
+      </ol>
+      <p class="skTiho">Kod bona nikad ne upisuj u igru i ne šalji ga drugim igračima. Za bon u igri ne dobivaš ništa: to je čist dar psima.</p>
+      <div class="skDno"><button type="button" class="dlgBtn" data-sk="pomoc" data-id="${esc(id)}">Natrag</button><button type="button" class="dlgBtn" data-sk="kopiraj" data-v="${esc(mail)}">Kopiraj mail</button>
+      <a class="dlgBtn primary" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Roditelj je uz mene, otvori</a></div>`);
+  }
+
+  // zahvala na riječ odrasle osobe: značka, bez ikakve prednosti u igri
   darHtml(s) {
-    const jos = Math.ceil(((this.st.darovi[s.id] || 0) + DAR_DANA * 86400000 - Date.now()) / 86400000);
-    if (jos > 0) return `<p class="skTiho">💝 Hvala na donaciji! Novi paket možeš uzeti za ${jos} ${hrN(jos, 'dan', 'dana', 'dana')}.</p>`;
-    const p = PAKETI.rijec;
-    return `<div class="skDon dar"><div><b>🎁 Donirali ste?</b><br><small>${p.ime}: ${p.bones} 🦴, ${p.xp} XP, poslastice i materijal za gradnju</small></div><button type="button" class="dlgBtn small primary" data-sk="dar" data-id="${esc(s.id)}">Uzmi paket</button></div>`;
+    if (this.st.darovi[s.id]) return '<p class="skTiho">💝 Hvala što pomažete psima!</p>';
+    return `<div class="skDon dar"><div><b>💝 Pomogli ste?</b><br><small>Psi vam zahvaljuju značkom „Dobro srce”. Donacija ne daje prednost u igri.</small></div><button type="button" class="dlgBtn small" data-sk="dar" data-id="${esc(s.id)}">Pomogli smo</button></div>`;
   }
   otvoriDar(id) {
     const s = this.lista.find((x) => x.id === id);
     if (!s || s.ogledno) return;
-    this.prikazi('🎁 Hvala vam!', `<p class="skOpis">Vjerujemo ti na riječ, a psi iz skloništa <b>${esc(s.ime)}</b> računaju na nju.</p>
-      <label class="check"><input type="checkbox" id="skDarOk"> <span>Odrasla osoba potvrđuje da smo stvarno donirali ovom skloništu.</span></label>
-      <div class="skDno"><button type="button" class="dlgBtn" data-sk="pomoc" data-id="${esc(id)}">Natrag</button><button type="button" class="dlgBtn primary" data-sk="uzmidar" data-id="${esc(id)}">Uzmi paket</button></div>`);
+    this.prikazi('💝 Hvala vam!', `<p class="skOpis">Psi iz skloništa <b>${esc(s.ime)}</b> računaju na ljude poput vas.</p>
+      <label class="check"><input type="checkbox" id="skDarOk"> <span>Odrasla osoba potvrđuje da smo stvarno pomogli ovom skloništu.</span></label>
+      <div class="skDno"><button type="button" class="dlgBtn" data-sk="pomoc" data-id="${esc(id)}">Natrag</button><button type="button" class="dlgBtn primary" data-sk="uzmidar" data-id="${esc(id)}">Potvrdi</button></div>`);
   }
   uzmiDar(id) {
     const g = this.g;
     const s = this.lista.find((x) => x.id === id);
     if (!s || !document.getElementById('skDarOk')?.checked) return g.ui.toast({ icon: '👪', title: 'Treba potvrda', text: 'Zamoli odraslu osobu da označi potvrdu.' });
-    if (Date.now() - (this.st.darovi[id] || 0) < DAR_DANA * 86400000) return undefined;
     this.st.darovi[id] = Date.now();
-    this.st.zahvale += 1;
-    this.paket(PAKETI.rijec);
+    this.zahvali(s.ime);
     this.zatvori();
     return undefined;
+  }
+  zahvali(ime) {
+    const g = this.g;
+    this.st.zahvale += 1;
+    g.unlock(PAKETI.donacija.ach);
+    g.effects.fireworks(new THREE.Vector3(g.pos.x, 1.5, g.pos.z));
+    g.saveSoon();
+    g.ui.toast({ icon: '💝', title: 'Hvala od srca', text: `${ime} i svi psi mašu vam repom!`, kind: 'quest', ms: 9000 });
   }
   paket(pk) {
     const g = this.g;
@@ -953,11 +976,6 @@ export class Sklonista {
     g.addXp(pk.xp);
     if (pk.item) g.addEquipment(pk.item, { force: true });
     if (pk.ach) g.unlock(pk.ach);
-    if (pk.res) {
-      this.nagradaRes(pk.res);
-      g.addTreat('buhtla', 1);
-      g.addTreat('zvjezdica', 1);
-    }
     g.effects.fireworks(new THREE.Vector3(g.pos.x, 1.5, g.pos.z));
     g.audio.achievement();
     g.updateHud(true);
@@ -1010,10 +1028,11 @@ export class Sklonista {
     else if (sto === 'skloniste') this.otvoriSkloniste(d.id);
     else if (sto === 'pomoc') this.otvoriPomoc(d.id);
     else if (sto === 'udomi') this.otvoriUdomi(d.id);
+    else if (sto === 'bon') this.otvoriBon(d.id, d.v);
     else if (sto === 'donacija') this.otvoriDonaciju(d.id, d.v);
     else if (sto === 'dar') this.otvoriDar(d.id);
     else if (sto === 'uzmidar') this.uzmiDar(d.id);
-    else if (sto === 'kopiraj') navigator.clipboard?.writeText(d.v).then(() => g.ui.toast({ icon: '📋', title: 'IBAN je kopiran', text: d.v })).catch(() => {});
+    else if (sto === 'kopiraj') navigator.clipboard?.writeText(d.v).then(() => g.ui.toast({ icon: '📋', title: 'Kopirano', text: d.v })).catch(() => {});
     else if (sto === 'info') this.otvoriInfo(d.v);
     else if (sto === 'kod') this.provjeriKod();
     else if (sto === 'iskoristi') this.iskoristiKod(d.v);
@@ -1079,15 +1098,14 @@ export class Sklonista {
       const r = await g.net.racun.api('/api/sklonista/kod', { kod, dogId: g.dogId, zamijeni });
       if (g.disposed || this.st.kodovi.includes(kod)) return;
       this.st.kodovi.push(kod);
-      const pk = PAKETI[r.vrsta];
-      this.paket(pk);
       if (r.vrsta === 'udomljen') {
+        this.paket(PAKETI.udomljen);
         this.st.udomljeni.push({ ime: r.pas.ime, skloniste: r.skloniste, dan: dan(), kod });
         if (r.izgled) {
           if (g.dogId === 'moj') g.progress.mojPas = r.izgled;
           g.net.emit('mojpas_nov', r.izgled);
         }
-      } else this.st.zahvale += 1;
+      } else this.zahvali(r.skloniste);
       this.zatvori();
       if (r.izgled) g.ui.toast({ icon: '❤️', title: `${r.pas.ime} je sada „Moj pas”`, text: 'Odaberi ga kad sljedeći put ulaziš u igru.', kind: 'quest', ms: 12000 });
     } catch (e) {

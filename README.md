@@ -392,7 +392,8 @@ Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u nj
 2. **Život u dvorištu:** psi se love, skaču, njuškaju i drijemaju zajedno, a njegovatelji ih hrane, četkaju, bacaju loptu i vode u šetnju.
 3. **Briga:** priđi psu za karticu (ime, sklonište, pasmina, dob) i pritisni **E**: nahrani, natoči vodu, ohrabri, loptica, šetnja. Svaka briga vrijedi jednom dnevno i daje XP, kosti i materijal za Divljinu.
 4. **Udomljavanje:** ❤️ vodi na stranicu tog psa i kontakt skloništa. Kod udomljenja pretvara psa u „Moj pas”, uz paket i značku.
-5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Tko donira dobije paket.
+5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Donacija je čist dar: tko pomogne dobije zahvalu i značku, bez kostiju, XP-a ili opreme.
+   **Poklon bon:** ako sklonište potvrdi da ga prima, odrasla osoba kupi bon u trgovini i kod pošalje ravno skloništu. Kod ne prolazi kroz igru, a trgovine i mail potvrđuje samo sklonište.
 6. **Nova skloništa:** prijava je na `/skloniste.html`. Nakon odobrenja sklonište svojim linkom upisuje pse, fotografije i kodove. Autor igre odobrava na `/sklonista-admin.html`.
 
 ### Tržnice (sedam krajeva)

@@ -25,6 +25,17 @@ test('unos se čisti: linkovi samo https, IBAN s kontrolnim brojem, ime psa', ()
   assert.equal(P.cistiSliku('data:image/svg+xml;base64,PHN2'), null);
 });
 
+test('donacija ne daje prednost u igri', () => {
+  assert.deepEqual(Object.keys(P.PAKETI.donacija).sort(), ['ach', 'ime']);
+});
+
+test('poklon bon samo za trgovine koje je sklonište potvrdilo i kad ima mail', () => {
+  const s = (x) => P.cistiSkloniste({ ime: 'Azil', mjesto: 'Grad', donacije: [{ naziv: 'A', url: 'a.hr' }, { naziv: 'B', url: 'b.hr/bon', bon: true }], ...x });
+  assert.deepEqual(P.bonovi(s({ bonMail: 'bon@azil.hr' })).map((b) => [b.naziv, b.i]), [['B', 1]]);
+  assert.equal(P.bonovi(s({})).length, 0, 'bez maila nema kamo poslati kod');
+  for (const z of Object.values(IZVORI)) assert.equal(P.bonovi(P.cistiSkloniste(z.skloniste)).length, 0, 'ne tvrdimo da azil prima bonove');
+});
+
 test('svi psi stanu u dvorišta i svako veliko sklonište dobije više njih', () => {
   const l = [laznoSkloniste('a', 12), laznoSkloniste('b', 74), laznoSkloniste('c', 0)];
   const r = P.raspored(P.zaPrikaz(l));
