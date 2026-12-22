@@ -68,8 +68,10 @@ function dcLink(dc, pc) {
     },
     onmessage: null,
     onclose: null,
+    tisina: () => Date.now() - lastSeen, // koliko se druga strana ne javlja
   };
   let closed = false;
+  let zadnjiOtkucaj = Date.now();
   let lastSeen = Date.now();
   let otherAway = false; // druga strana je javila da je u pozadini (mobitel u drugoj aplikaciji)
   // Kad druga strana naglo zatvori karticu, WebRTC to javi tek nakon pola minute.
@@ -86,7 +88,11 @@ function dcLink(dc, pc) {
     }
   };
   const beat = setInterval(() => {
-    if (typeof document !== 'undefined' && document.hidden) return;
+    const spavao = Date.now() - zadnjiOtkucaj > 6000; // uspavano računalo ili zamrznuta kartica
+    zadnjiOtkucaj = Date.now();
+    if (spavao) lastSeen = Date.now();
+    // skrivena kartica se i dalje javlja (domaćin u drugoj kartici), ali tuđu tišinu tada ne broji
+    if (typeof document !== 'undefined' && document.hidden) return raw('ping');
     if (Date.now() - lastSeen > (otherAway ? AWAY_QUIET_MS : QUIET_MS)) return fin();
     raw('ping');
   }, 2000);
@@ -152,7 +158,10 @@ export class RoomHost {
   async start() {
     this.ice = await iceServers(this.base);
     this.iceAt = Date.now();
+    if (this.stopped) return;
     this.open();
+    this.naMrezu = () => this.provjeriSobu();
+    window.addEventListener('online', this.naMrezu);
   }
 
   open() {
@@ -161,10 +170,12 @@ export class RoomHost {
     this.ws = ws;
     ws.onopen = () => {
       this.retry = 0;
+      this.cuo = Date.now();
       clearInterval(this.ping);
-      this.ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 30000);
+      this.ping = setInterval(() => this.provjeriSobu(ws), 30000);
     };
     ws.onmessage = (ev) => {
+      this.cuo = Date.now();
       let m;
       try {
         m = JSON.parse(ev.data);
@@ -190,8 +201,26 @@ export class RoomHost {
       if (this.stopped) return;
       this.onStatus('ponovno');
       const wait = Math.min(30000, 1000 * 2 ** this.retry++);
-      setTimeout(() => this.open(), wait);
+      clearTimeout(this.opet);
+      this.opet = setTimeout(() => this.open(), wait);
     };
+  }
+
+  // Nakon promjene mreže ili buđenja računala veza sa sobom zna ostati „otvorena” a mrtva, pa se nitko
+  // novi ne može spojiti. Soba na ping odmah odgovara: bez odgovora se otvara nova veza.
+  provjeriSobu(ws = this.ws, cekaj = 8000) {
+    if (this.stopped || !ws || ws !== this.ws || ws.readyState !== 1) return;
+    const poslano = Date.now();
+    ws.send('{"t":"ping"}');
+    clearTimeout(this.odgovor);
+    this.odgovor = setTimeout(() => {
+      if (this.stopped || ws !== this.ws || this.cuo >= poslano) return;
+      ws.onclose = ws.onmessage = null;
+      ws.close();
+      clearInterval(this.ping);
+      this.onStatus('ponovno');
+      this.open();
+    }, cekaj);
   }
 
   sendSig(to, data) {
@@ -264,6 +293,9 @@ export class RoomHost {
   stop() {
     this.stopped = true;
     clearInterval(this.ping);
+    clearTimeout(this.opet);
+    clearTimeout(this.odgovor);
+    if (this.naMrezu) window.removeEventListener('online', this.naMrezu);
     try {
       this.ws?.close();
     } catch {

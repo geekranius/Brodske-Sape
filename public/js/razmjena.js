@@ -28,7 +28,7 @@ export class Razmjena {
     this.kart = document.getElementById('razmjenaKartica');
     game.progress.razmjene = Array.isArray(game.progress.razmjene) ? game.progress.razmjene : [];
     this.naPoruku = (m) => this.poruka(m);
-    this.naUlaz = () => this.povratak();
+    this.naUlaz = (m) => this.povratak(m);
     game.net.on('razmjena', this.naPoruku);
     game.net.on('joined', this.naUlaz);
     this.naKlik = (e) => {
@@ -38,10 +38,13 @@ export class Razmjena {
     this.body?.addEventListener('click', this.naKlik);
     this.kart?.addEventListener('click', this.naKlik);
     this.pocetak = setTimeout(() => this.pitajIshode(), 1500);
+    // predaja u kojoj je pukla veza: pitaj dok server ne javi kako je završila
+    this.pitanje = setInterval(() => this.pitajIshode(), 10000);
   }
 
   dispose() {
     clearTimeout(this.pocetak);
+    clearInterval(this.pitanje);
     clearTimeout(this.cekaServer);
     this.g.net.off('razmjena', this.naPoruku);
     this.g.net.off('joined', this.naUlaz);
@@ -354,10 +357,10 @@ export class Razmjena {
     if (m.ishod === 'nepoznato') this.obavijest(`Razmjena s ${zapis.ime} nije dovršena. Tvoje stvari su opet u torbi.`);
   }
 
-  povratak() {
+  povratak(m) {
     // nakon pukle veze server više ne drži otvorenu ponudu
     this.poziv = this.zovem = null;
-    if (this.r?.faza === 'ponuda') this.zatvori();
+    if (this.r && (this.r.faza === 'ponuda' || !m?.resumed)) this.zatvori();
     this.pitajIshode();
   }
 

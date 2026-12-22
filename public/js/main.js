@@ -568,11 +568,17 @@ function finishResume(m) {
   clearTimeout(resume?.timer);
   resume = null;
   resumeEl.classList.add('hidden');
-  game.selfId = m.you.id;
-  // napredak koji je nastao dok veze nije bilo
-  game.net.saveProgress(game.progress);
+  game.povratakVeze(m);
   ui.toast({ icon: '📶', title: 'Opet si u igri', text: m.resumed ? 'Veza je vraćena, sve je kako si {ostavio|ostavila}.' : 'Veza je vraćena.' });
 }
+
+// Domaćin na mobitelu ode u drugu aplikaciju: njegov server tada stoji. Reci zašto se psi ne miču.
+setInterval(() => {
+  if (resume || !game) return;
+  const ceka = net.kind === 'rtc' && net.connected && (net.link?.tisina?.() || 0) > 4000;
+  if (ceka) resumeEl.innerHTML = '⏸️ <b>Domaćin se ne javlja.</b> <span>Možda je u drugoj aplikaciji. Igra ga čeka.</span>';
+  resumeEl.classList.toggle('hidden', !ceka);
+}, 1000);
 
 function endResume(reason = '') {
   clearTimeout(resume?.timer);

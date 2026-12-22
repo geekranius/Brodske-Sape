@@ -1199,6 +1199,19 @@ export class Game {
     this.updateOnline();
   }
 
+  // Veza je vraćena bez izlaska iz igre: uskladi se s onim što se na serveru u međuvremenu promijenilo.
+  povratakVeze(m) {
+    this.selfId = m.you.id;
+    const tu = new Set(m.players.map((p) => p.id));
+    for (const id of [...this.remotes.keys()]) if (!tu.has(id)) this.removeRemote(id);
+    for (const p of m.players) if (!this.remotes.has(p.id)) this.addRemote(p);
+    this.gradnja?.povratak(m);
+    this.serverPlayers = m.players;
+    this.updateOnline();
+    // napredak koji je nastao dok veze nije bilo
+    this.net.saveProgress(this.progress);
+  }
+
   // svaka ekipa ima svoj primjerak pohoda: pas iz tuđeg pohoda se ovdje ne vidi
   regijaIgraca(p) {
     if (p.region === 'pohod' && p.inst !== this.pohod?.inst) return 'pohod_drugi';

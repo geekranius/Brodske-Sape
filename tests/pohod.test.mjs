@@ -117,7 +117,7 @@ test('lanac svjetla traži dovoljno blizu svakog u nizu', () => {
 // ------------------------------------------------------------------ predvorje i ekipe
 async function server(n) {
   const host = new GameHost({ store: {}, onSave() {} });
-  clearInterval(host.tickTimer);
+  host.staniOtkucaj();
   const psi = ['roxy', 'balto', 'moj', 'moj', 'moj', 'moj', 'moj'];
   const ig = [];
   for (let i = 0; i < n; i++) {

@@ -435,6 +435,12 @@ export class Radionica {
   }
 
   onGift(m) {
+    if (m.gid) {
+      this.g.net.send({ t: 'gift_imam', gid: m.gid });
+      this.primljeniDarovi ??= new Set();
+      if (this.primljeniDarovi.has(m.gid)) return; // server ga je nakon pukle veze poslao još jednom
+      this.primljeniDarovi.add(m.gid);
+    }
     const s = cistiStavku({ k: m.kind, id: m.id, n: m.n ?? 1, m: m.m });
     if (!s || s.k === 'kosti' || s.k === 'res') return; // to ide samo razmjenom
     const text = `${this.imeStavke(s)} ×${s.n}${this.primi(s)}`;
