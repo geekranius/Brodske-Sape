@@ -537,7 +537,7 @@ export const ACHIEVEMENTS = [
   { id: 'sportas', icon: '🏟️', name: 'Sportaš', desc: 'Pobijedi u polojskoj igri.' },
   { id: 'kozar', icon: '🐐', name: 'Kozar', desc: 'Vrati sve koze u tor.' },
   { id: 'heroj_azila', icon: '🧡', name: 'Heroj azila', desc: 'Dovrši glavnu priču „Put kući”.' },
-  { id: 'glumac', icon: '🎭', name: 'Glumac', desc: 'Iskoristi pet različitih emocija psa (tipke 6–0).' },
+  { id: 'glumac', icon: '🎭', name: 'Glumac', desc: 'Izvedi pet različitih pokreta psa (drži B, tipke 6–0 ili 🎭).' },
   { id: 'vrijedan', icon: '📅', name: 'Vrijedne šape', desc: 'Dovrši 10 dnevnih zadataka.' },
   { id: 'golfer', icon: '⛳', name: 'Pas-golfer', desc: 'Odigraj pas-golf na Ramarinu u paru ili bolje.' },
   { id: 'preskakac', icon: '🦘', name: 'Preskakač', desc: 'Preskoči 10 ograda ili živica.' },
@@ -1277,7 +1277,7 @@ export const DAILY_TASKS = [
   { id: 'quest', icon: '📜', title: 'Dovrši jedan quest ili poglavlje', type: 'quest', goal: 1, reward: { bones: 90, xp: 80 } },
   { id: 'njuh', icon: '👃', title: 'Njuškaj 5 puta (F)', type: 'sniff', goal: 5, reward: { bones: 40, xp: 40 } },
   { id: 'poslastica', icon: '🍪', title: 'Pojedi 2 poslastice', type: 'treat', goal: 2, reward: { bones: 50, xp: 40 } },
-  { id: 'emocije', icon: '🎭', title: 'Pokaži 3 emocije (tipke 6–0)', type: 'emote', goal: 3, reward: { bones: 35, xp: 35 } },
+  { id: 'emocije', icon: '🎭', title: 'Izvedi 3 pokreta (drži B, 6–0 ili 🎭)', type: 'emote', goal: 3, reward: { bones: 35, xp: 35 } },
   { id: 'igra', icon: '🏅', title: 'Završi trening ili pobijedi u igri', type: 'sport', goal: 1, reward: { bones: 80, xp: 70 } },
   { id: 'prijatelj', icon: '🐕‍🦺', title: 'Igraj 5 minuta uz prijatelja', type: 'together', goal: 300, reward: { bones: 80, xp: 70 } },
   { id: 'plijen', icon: '🧰', title: 'Otvori škrinju ili nađi poslasticu', type: 'loot', goal: 1, reward: { bones: 45, xp: 40 } },
@@ -1287,15 +1287,6 @@ export const DAILY_TASKS = [
   { id: 'izgubljeno', icon: '💝', title: 'Vrati vlasniku izgubljenu stvar', type: 'lost', goal: 1, reward: { bones: 70, xp: 60 } },
 ];
 export const DAILY = { count: 3, streakBonus: 0.1, maxStreakBonus: 0.5 };
-
-// Emocije psa: tipke 6–0. Vide ih i drugi igrači.
-export const EMOTES = [
-  { id: 'sit', key: '6', icon: '🐕', name: 'Sjedni' },
-  { id: 'lie', key: '7', icon: '💤', name: 'Lezi' },
-  { id: 'paw', key: '8', icon: '🐾', name: 'Daj šapu' },
-  { id: 'howl', key: '9', icon: '🌙', name: 'Zavijaj' },
-  { id: 'roll', key: '0', icon: '🌀', name: 'Prevrni se' },
-];
 
 export const TRAVEL = {
   brod: { x: 86, z: 80, ry: Math.PI, region: 'poloj' },

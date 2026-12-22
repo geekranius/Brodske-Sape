@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/napredak.css" />
 <link rel="stylesheet" href="css/sklonista.css" />
 <link rel="stylesheet" href="css/ukrasi.css" />
+<link rel="stylesheet" href="css/pokreti.css" />
 <link rel="stylesheet" href="css/upravljanje.css" />
 <link rel="stylesheet" href="css/zabava.css" />
 </head>
@@ -82,7 +83,7 @@
     <span><b>Space</b> skok</span>
     <span><b>E</b> interakcija</span>
     <span><b>F</b> njuškaj</span>
-    <span><b>B</b> laj</span>
+    <span><b>B</b> laj (drži: pokreti)</span>
     <span><b>I</b> torba</span>
     <span><b>1–5</b> moći</span>
     <span><b>X</b> napredak</span>
@@ -319,7 +320,8 @@
       <div><b>Q</b><span>dnevnik: priča, dnevni zadaci, questovi</span></div>
       <div><b>1–5</b><span>moći psa; 5 je velika moć (u Divljini Num 1–5)</span></div>
       <div><b>X</b><span>napredak: nagrade za razine, moći, majstorstva i slava</span></div>
-      <div><b>6–0</b><span>emocije: sjedni, lezi, daj šapu, zavijaj, prevrni se</span></div>
+      <div><b>Drži B</b><span>kotačić pokreta: pozdravi, salto, ples, stani na dvije noge… Mišem odaberi pa pusti B</span></div>
+      <div><b>6–0</b><span>prvih pet pokreta s kotačića (možeš ih promijeniti: drži B pa E)</span></div>
       <div><b>L</b><span>pozovi ili pošalji na odmor ljubimca</span></div>
       <div><b>Tab</b><span>postignuća</span></div>
       <div><b>T</b><span>karta i brzo putovanje</span></div>
@@ -371,6 +373,13 @@
     </div>
     <div id="collections" class="collections"></div>
     <div class="modalFoot">Oprema daje trajne moći. Poslastice traju 5–30 minuta i možeš ih spremiti za kasnije.</div>
+  </div>
+</div>
+
+<div id="pokretiModal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>🎭 Pokreti psa</h2><button class="closeBtn" data-close="pokretiModal">✕</button></div>
+    <div id="pokretiBody"></div>
   </div>
 </div>
 

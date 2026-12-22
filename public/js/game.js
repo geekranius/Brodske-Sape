@@ -5,7 +5,7 @@ import {
   BONES, POLOJ_BONES, RAMARIN_BONES, LEVELS, SPAWN, POLOJ_SPAWN, RAMARIN_SPAWN,
   ITEMS, EQUIP_SLOTS, TREATS, SKILLS, BAG, TRAINING, SHOP, ATTRS, ATTR_BY_ID, ATTR_RULES, CHESTS, RAMARIN_CHESTS, TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS,
   RAMARIN_HORSES, RAMARIN_GOATS, RAMARIN_GOAT_PEN, SPORTS, SPORTS_FIELD, TRAVEL,
-  FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, EMOTES, MRVICA_DOG, BUNDAS_DOG,
+  FAST_TRAVEL, REGION_INFO, DAILY_TASKS, DAILY, MRVICA_DOG, BUNDAS_DOG,
   VINOGORJE_ZONES, VINOGORJE_BONES, VINOGORJE_SPAWN, VINOGORJE_CHICKENS, VINOGORJE_PEN,
   KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
   LOZNICA_ZONES, LOZNICA_SPAWN, MARSONIJA_ZONES, MARSONIJA_SPAWN, JELAS_ZONES, JELAS_SPAWN, TAMNICE_FLAGS,
@@ -58,6 +58,8 @@ import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJE
 import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
+import { POKRET_BY_ID, TIPKE_POKRETA } from './pokreti.js';
+import { Pokreti } from './pokretiui.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
 import { cuvar } from './sigurno.js';
 import { oslobodi } from './spoji.js';
@@ -150,7 +152,6 @@ export function stepRegion(q, step) {
 }
 
 const DAILY_BY_ID = Object.fromEntries(DAILY_TASKS.map((d) => [d.id, d]));
-const EMOTE_IDS = EMOTES.map((e) => e.id);
 
 function localDay(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -696,6 +697,7 @@ export class Game {
 
     // popis igrača na serveru i teleport do njih
     this.igraci = new Igraci(this);
+    this.pokreti = new Pokreti(this);
     // Pohodi čopora: ekipe u predvorju, nasumične tamnice i co-op svjetovi
     this.pohod = new Pohod(this);
     this.interactionProviders.push(() => this.pohod.interactions());
@@ -748,6 +750,11 @@ export class Game {
         return;
       }
 
+      if (this.pokreti?.otvoren && this.pokreti.onKey(e.code)) {
+        e.preventDefault();
+        return;
+      }
+
       // način gradnje u Divljini preuzima svoje tipke (E postavi, X sruši, R okreni…)
       if (!this.ui.modalOpen && this.gradnja?.uDivljini && this.gradnja.onKey(e.code)) {
         e.preventDefault();
@@ -788,7 +795,11 @@ export class Game {
           this.doSniff();
           break;
         case 'KeyB':
-          this.bark();
+          // kratko: lavež · držano: kotačić pokreta
+          if (!this.keys.has('KeyB')) {
+            this.bark();
+            this.pokreti?.pritisni();
+          }
           break;
         case 'KeyG':
           this.gradnja?.tipkaG();
@@ -842,7 +853,7 @@ export class Game {
         case 'Digit8':
         case 'Digit9':
         case 'Digit0':
-          this.doEmote(EMOTES[(Number(e.code.slice(5)) + 4) % 10].id);
+          this.doEmote(this.pokreti.lista[TIPKE_POKRETA.indexOf(e.code.slice(5))]);
           break;
         case 'KeyX':
           this.put?.toggle();
@@ -887,7 +898,10 @@ export class Game {
       this.keys.add(e.code);
     };
 
-    this.onKeyUp = (e) => this.keys.delete(e.code);
+    this.onKeyUp = (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'KeyB') this.pokreti?.pusti();
+    };
     // Alt+Tab, druga aplikacija ili prozor preglednika: keyup tada ne stigne, pa bi pas trčao sam
     this.onBlur = () => this.pustiSve();
     this.onVidljivost = () => {
@@ -1000,6 +1014,7 @@ export class Game {
 
   // pusti sve tipke, kao da ih je igrač digao (šalje keyup, da to vide i drugi dijelovi igre)
   pustiSve() {
+    this.pokreti?.prekini(); // otvoren kotačić se zatvori, a pas ne izvede nedovršen odabir
     for (const code of [...this.keys]) {
       // gumb 🏃 na mobitelu je prekidač, ne držana tipka
       if (code === 'ShiftLeft' && this.platform?.touch.active) continue;
@@ -1093,6 +1108,7 @@ export class Game {
     this.krajevi?.dispose();
     this.trznice?.dispose();
     this.igraci?.dispose();
+    this.pokreti?.dispose();
     this.pohod?.dispose();
     this.moci?.dispose();
     this.put?.dispose();
@@ -3839,24 +3855,24 @@ export class Game {
     });
   }
 
-  // ------------------------------------------------------------ emocije psa
+  // ------------------------------------------------------------ pokreti psa (popis je u pokreti.js)
   doEmote(id) {
     if (!this.started || this.ui.dialogueOpen || this.ui.chatOpen || this.traveling || this.mounted || this.swimming) return;
-    const em = EMOTES.find((e) => e.id === id);
-    if (!em) return;
+    const em = POKRET_BY_ID[id];
+    if (!em || this.zima?.ridePose()) return;
     if (this.emote && this.emote.kind === id) {
       this.emote = null; // ista tipka opet = ustani
       return;
     }
-    this.emote = { kind: id, since: this.time, until: id === 'roll' ? this.time + 2.6 : id === 'howl' || id === 'paw' ? this.time + 4 : Infinity };
+    this.emote = { kind: id, since: this.time, until: em.traje ? this.time + em.traje : Infinity };
     this.audio.ensure();
     if (id === 'howl') this.audio.howl();
-    else this.audio.ui();
+    else if (!em.zvuk && !em.ritam) this.audio.ui();
     this.net.emote(id === 'howl' ? 'howl' : 'wag');
     const used = (this.progress.stats.emotes = this.progress.stats.emotes || []);
     if (!used.includes(id)) {
       used.push(id);
-      this.ui.toast({ icon: em.icon, title: `${em.name} (${em.key})`, text: 'Kreni bilo kamo i pas ustaje. Vide te i drugi igrači.' });
+      this.ui.toast({ icon: em.icon, title: em.name, text: `${em.traje ? '' : 'Kreni bilo kamo i pas prestaje. '}Vide te i drugi igrači.` });
     }
     if (used.length >= 5) this.unlock('glumac');
     this.dailyEvent('emote');
@@ -3896,7 +3912,7 @@ export class Game {
       const z = this.pos.z - Math.cos(this.ry) * 1.6;
       this.pet.place(x, z, this.world.groundHeight(x, z));
     }
-    if (dt > 0) this.pet.update(dt, this.pos, this.world, this.ry, this.emote ? this.emote.kind === 'lie' ? 'lie' : 'sit' : 'sit');
+    if (dt > 0) this.pet.update(dt, this.pos, this.world, this.ry, this.emote?.kind || 'sit');
   }
 
   // ------------------------------------------------------------ dnevni zadaci
@@ -5145,12 +5161,9 @@ export class Game {
         running: tr.anim === 'run',
         airborne: tr.anim === 'jump',
         speed: spd > 0.4 ? 5 : 0,
-        pose: riding ? 'sit' : tr.anim === 'dig' || EMOTE_IDS.includes(tr.anim) ? tr.anim : null,
+        pose: riding ? 'sit' : tr.anim === 'dig' || POKRET_BY_ID[tr.anim] ? tr.anim : null,
       });
-      if (r.pet) r.pet.update(dt, r.mesh.position, this.world, r.ry, EMOTE_IDS.includes(tr.anim) ? 'sit' : 'sit');
-      if (r.mesh.userData.tag) {
-        r.mesh.userData.tag.position.y = 1.5;
-      }
+      if (r.pet) r.pet.update(dt, r.mesh.position, this.world, r.ry, POKRET_BY_ID[tr.anim] ? tr.anim : 'sit');
     }
 
     // ---- NPC animacije i markeri
@@ -5219,6 +5232,7 @@ export class Game {
     cuvar.korak('koraci', () => this.koraci?.update(dt));
     cuvar.korak('trznice', () => this.trznice?.update());
     cuvar.korak('igraci', () => this.igraci?.update(dt));
+    cuvar.korak('pokreti', () => this.pokreti?.update(dt));
     cuvar.korak('pohod', () => this.pohod?.update(dt));
     cuvar.korak('moci', () => this.moci?.update(dt));
     cuvar.korak('put', () => this.put?.update(dt));
