@@ -1,6 +1,7 @@
 // Oprema s razinama i rijetkostima: zapis predmeta, pravila, plijen, provjera za slanje.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 import { ITEMS, RARITY, LEVELS, ALL_QUESTS } from '../public/js/content.js';
 import {
   RIJETKOSTI, RIJ_REDOM, OSNOVE, UTORI, DODACI, POSEBNE, KOMPLETI, IZVORI, JAMSTVO, ID_DULJINA,
@@ -227,4 +228,21 @@ test('čišćenje ne dira opremu na psu, zaključano, ukrašeno ni katalog', () 
   p.itemMods = { [x[2]]: { u: 1 } };
   assert.deepEqual(zaCiscenje(p, 'common'), [x[3]]);
   assert.equal(socketCount(x[0], {}), 0);
+});
+
+test('primljeni isti kataloški predmet: ojačanje i ukrasi se ne gube', async () => {
+  register('./pomoc/three-hook.mjs', import.meta.url);
+  const { Oprema } = await import('../public/js/oprema.js');
+  const p = pas(20);
+  p.inventory = { equipment: ['hat_cap'], spare: {}, gems: {}, mats: {} };
+  const put = [];
+  const o = Object.create(Oprema.prototype);
+  o.g = { progress: p, saveSoon() {}, zanat: { put: (k, id, n) => put.push([k, id, n]) } };
+  o.primi({ id: 'hat_cap', m: { u: 2, s: ['g:rubin_1'] } });
+  assert.deepEqual(p.itemMods.hat_cap, { u: 2, s: ['g:rubin_1'] });
+  assert.equal(p.inventory.spare.hat_cap, 1);
+  assert.equal(put.length, 0);
+  o.primi({ id: 'hat_cap', m: { u: 1, s: ['r:M'] } });
+  assert.equal(p.itemMods.hat_cap.u, 2);
+  assert.deepEqual(put, [['rune', 'M', 1], ['mat', 'metal', 1]]);
 });

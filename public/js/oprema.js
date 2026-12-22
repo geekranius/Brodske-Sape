@@ -11,7 +11,7 @@ import {
   popraviOpremu, jeZasluzen, uvjeti, smijeNositi, snagaPredmeta, razinaPredmeta, cistiPredmet, noviBroj, jeVezan,
   baciPlijen, najboljePoUtoru, SPREMNIK, zaCiscenje, cijenaPrekivanja, cijenaRazine, cijenaSpajanja, cijenaKovanja,
 } from './oprema-logika.js';
-import { salvageYield, itemValue, displayName } from './zanat.js';
+import { upgradeCost, salvageYield, itemValue, displayName } from './zanat.js';
 import { fxLines, STAT_NAMES, ATTR_NAMES } from './fx.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -129,9 +129,15 @@ export class Oprema {
     let id = c.id;
     while (jeNaden(id) && (inv.equipment.includes(id) || inv.spare[id])) id = noviBroj(id);
     if (inv.equipment.includes(id)) {
-      // isti kataloški predmet već postoji: ide u višak, a dragulji i rune iz njega u spremište
+      // isti kataloški predmet već postoji: drugi ide u višak (bez ukrasa). Jače ojačani ukrasi ostaju
+      // na opremi, a iz slabijih se vraćaju dragulji, rune i materijal ojačanja.
       inv.spare[id] = (inv.spare[id] || 0) + 1;
-      for (const v of c.m.s || []) if (v) this.g.zanat.put(v[0] === 'g' ? 'gem' : 'rune', v.slice(2), 1);
+      const moji = this.p.itemMods[id] || {};
+      const bolji = (c.m.u || 0) > (moji.u || 0) || !Object.values(moji).some((v) => (Array.isArray(v) ? v.some(Boolean) : v));
+      const slabiji = bolji ? moji : c.m;
+      if (bolji && Object.keys(c.m).length) this.p.itemMods[id] = c.m;
+      for (const v of slabiji.s || []) if (v) this.g.zanat.put(v[0] === 'g' ? 'gem' : 'rune', v.slice(2), 1);
+      for (let u = 0; u < (slabiji.u || 0); u++) for (const [m, n] of Object.entries(upgradeCost(u).mats)) this.g.zanat.put('mat', m, n);
     } else {
       inv.equipment.push(id);
       if (Object.keys(c.m).length) this.p.itemMods[id] = c.m;
