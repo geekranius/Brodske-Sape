@@ -99,6 +99,7 @@ export class Zabava {
   smeta() {
     const g = this.game;
     if (g.mounted) return 'Prvo sjaši s konja.';
+    if (g.vlak?.sjedim) return 'Prvo siđi s vlakića.';
     if (g.challenges?.run || g.igrice?.run || g.activity || g.golf?.active || g.convoy || g.training || g.zima?.run) return 'Prvo završi igru koju već igraš.';
     return '';
   }

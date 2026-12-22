@@ -376,9 +376,9 @@ export const TRZ_QUESTS = [
     ],
     steps: [
       { type: 'bark', title: 'Otjeraj tri sjene', count: 3, how: 'Sjene su tamni likovi s ljubičastim sjajem oko Vatrišta. Priđi im i zalaj ([B]).',
-        targets: [{ x: 18, z: -6 }, { x: 4, z: -14 }, { x: -22, z: 14 }] },
+        targets: [{ x: 18, z: -6 }, { x: 4, z: -14 }, { x: -11, z: 17 }] },
       { type: 'spots', title: 'Skupi razbacani teret', count: 4, how: 'Ćupovi leže u travi sjeverno od Vatrišta. Idi do žutih krugova i pritisni [E].',
-        spots: [{ x: -6, z: -26, label: 'glineni ćup' }, { x: -18, z: -18, label: 'svežanj perja' }, { x: 14, z: -22, label: 'glineni ćup' }, { x: 26, z: -12, label: 'vreća gline' }] },
+        spots: [{ x: 5, z: -26, label: 'glineni ćup' }, { x: -18, z: -18, label: 'svežanj perja' }, { x: 14, z: -22, label: 'glineni ćup' }, { x: 26, z: -12, label: 'vreća gline' }] },
       { type: 'izbor', title: 'Odlučite kuda karavana ide dalje', npc: 'trz_iskra',
         how: 'Razgovaraj s Iskrom ([E]) i odaberi put.',
         lines: ['Sve je na broju! Ali sjene će se vratiti. Kamo da krenemo kad svane?'],

@@ -3,6 +3,7 @@
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
 import { Ekipe } from './pohod-ekipe.js';
 import { RazmjenaHost } from './razmjena-host.js';
+import { VlakHost } from './vlak-host.js';
 import { cistiStavku } from './razmjena-podaci.js';
 import { otkucaj } from './otkucaj.js';
 import { POKRET_IDS } from './pokreti.js';
@@ -130,6 +131,7 @@ export class GameHost {
     this.log = opts.log || (() => {});
     this.ekipe = new Ekipe(this); // predvorje, ekipe i pohodi (co-op tamnice)
     this.razmjena = new RazmjenaHost(this); // razmjena stvari između dva igrača
+    this.vlak = new VlakHost(this); // vlakići Divljine
     this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
   }
 
@@ -227,6 +229,7 @@ export class GameHost {
   dropPlayer(key, p, quiet = false) {
     if (this.players.get(key) !== p) return;
     this.ekipe.izadi(p.id);
+    this.vlak.sidji(p.id);
     this.players.delete(key);
     this.razmjena.otisao(p.id, p.name);
     this.forgetEmptyRegion(p.region);
@@ -386,6 +389,9 @@ export class GameHost {
         }
         break;
       }
+      case 'vlak':
+        this.vlak.receive(client, msg);
+        break;
       case 'razmjena':
         this.razmjena.receive(client, msg);
         break;
@@ -634,6 +640,7 @@ export class GameHost {
     this.dropAway();
     this.ekipe.tik();
     this.razmjena.tik();
+    this.vlak.tik();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }

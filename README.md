@@ -353,6 +353,21 @@ U svakom kraju stoji jedna velika igračka. **Zabavljač Fićo** na Vatrištu da
 
 Drugi igrači vide tko jaše, leti i koji je napitak popio. Prvo isprobavanje nosi veću nagradu, a ponavljanja manju. Pet je postignuća.
 
+#### Vlakići i mostovi
+
+Šest vlakića vozi po pruzi kroz svih osam krajeva (17 postaja). Priđi lokomotivi i pritisni **E** za upravljač, ili vagonu za mjesto putnika (četiri po vlakiću). Ako na postaji nema vlakića, pozvoni zvonom.
+
+| Tipka u vlakiću | Radnja |
+|---|---|
+| **W** / **S** | brže / sporije, pa natrag |
+| **A** / **D** ili **1–3** | smjer na skretnici (piše kamo koji vodi) |
+| **Space** | truba |
+| **C** | pogled: iza, iz lokomotive, sa strane, iz zraka |
+| **R** | vozi sam do odabrane postaje |
+| **X** / **E** | stani / siđi |
+
+Vlakići se ne mogu sudariti: server (`vlak-host.js`) zaustavi onaj koji bi drugome zapriječio put. Mreža pruge je u `vlak-trasa.js`, a pravila vožnje u `vlak-logika.js` (čiste funkcije, `tests/vlak.test.mjs`). Priča kreće kod **strojovođe Franje** uz Vatrište. Preko potoka i jezera vodi jedanaest mostova za pse (`mostovi.js`). Novi predmet u Divljini ne smije stajati na pruzi: provjeri ga s `prugaUdaljenost(x, z)`.
+
 #### Deset tamnica u Divljini (bez borbe)
 
 Ulazi su raspoređeni po krajevima Divljine, a na kartu ih ucrtava Istraživač Vid uz Vatrište. Svaka ima tri dvorane i škrinju, može se proći sam ili u društvu, a dio rasporeda mijenja se svaki dan. Pogreška samo vrati psa na početak dvorane.

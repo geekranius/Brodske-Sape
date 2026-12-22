@@ -10,6 +10,8 @@
 import {
   SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, CISTO,
 } from './divljina-krajevi.js';
+import { prugaUdaljenost, tloUzPrugu } from './vlak-pruga.js';
+import { mostUdaljenost } from './mostovi.js';
 
 export const DV_BOUNDS = { minX: -796, maxX: 796, minZ: -796, maxZ: 796 };
 export const CELL = 2; // mreža gradnje i terena
@@ -380,7 +382,7 @@ function ravnaj(x, z, h) {
       }
     }
   }
-  return h;
+  return tloUzPrugu(x, z, h); // usjeci i nasipi vlakića
 }
 
 const parcelH = new Map();
@@ -576,6 +578,8 @@ export const UKRASI = {
 const IZVOR_R = { hrast: 1.0, stijena: 1.1, ruda: 1.1, breza: 0.6 };
 export const IZVOR_BAZA = 1000; // indeks izvora u novim krajevima = 1000 + komad × 32 + redni broj
 
+/** Koliko metara od sredine pruge ne raste ništa (da vlakić ne prolazi kroz grane). */
+export const PRUGA_SLOBODNO = 3;
 /** Je li mjesto slobodno za nešto polumjera rad (nije na parceli, stazi, taboru, ulazu ni u vodi). */
 export function slobodnoTlo(x, z, rad = 1) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 756) return false;
@@ -584,6 +588,7 @@ export function slobodnoTlo(x, z, rad = 1) {
   for (const c of krugovi) if (Math.hypot(x - c.x, z - c.z) < c.r + 2 + rad) return false;
   for (const c of CISTO) if (Math.hypot(x - c.x, z - c.z) < c.r + rad) return false;
   if (putUdaljenost(x, z) < 2 + rad) return false;
+  if (prugaUdaljenost(x, z) < PRUGA_SLOBODNO + rad || mostUdaljenost(x, z) < 2.4 + rad) return false;
   if (Math.max(Math.abs(x), Math.abs(z)) < STARI_RUB) {
     for (const m of SLOBODNO_OD) if (Math.hypot(x - m.x, z - m.z) < m.r + rad) return false;
     if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.6 + rad) return false;
@@ -727,7 +732,7 @@ export function sitniceKomada(slot, kx, kz) {
     if (x < DV_BOUNDS.minX + 20 || x > DV_BOUNDS.maxX - 20 || z < DV_BOUNDS.minZ + 20 || z > DV_BOUNDS.maxZ - 20) continue;
     if (Math.max(Math.abs(x), Math.abs(z)) >= STARI_RUB && !slobodnoTlo(x, z, 0)) continue;
     if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.2 || visinaTla(x, z) < 0.15) continue;
-    if (parcelaAt(x, z)) continue;
+    if (parcelaAt(x, z) || prugaUdaljenost(x, z) < 1.8) continue;
     if (SLOBODNO_OD.some((m) => Math.hypot(x - m.x, z - m.z) < m.r * 0.6)) continue;
     if (blizu.some((s) => Math.hypot(s.x - x, s.z - z) < s.rad + 1.4)) continue;
     if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 1.6)) continue;
