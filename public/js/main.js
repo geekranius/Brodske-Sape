@@ -29,6 +29,7 @@ import { spojiPoMaterijalu } from './spoji.js';
 import { ukljuciIzgled, javiKameru } from './izgled.js';
 import { uljepsajPrirodu } from './priroda.js';
 import { postaviRendererTla } from './tlo.js';
+import { stedljiveMatrice, preskociSkriveno } from './matrice.js';
 import { Slika } from './slika.js';
 import { Daljina } from './dalje.js';
 import { Ultra } from './ultra.js';
@@ -69,7 +70,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 ukljuciIzgled(renderer);
 postaviRendererTla(renderer);
 
+stedljiveMatrice();
 const scene = new THREE.Scene();
+preskociSkriveno(scene);
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 700);
 camera.position.set(60, 34, 80);
 
@@ -778,6 +781,7 @@ function animate(now) {
   const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
   last = now;
   const t = now / 1000;
+  const pocetak = performance.now();
   if (game) {
     cuvar.korak('igra', () => game.update(dt, t));
   } else {
@@ -786,7 +790,7 @@ function animate(now) {
     pocetna.update(dt);
   }
   cuvar.korak('crtanje', crtaj);
-  platform.mjeriBrzinu(now);
+  platform.mjeriBrzinu(now, performance.now() - pocetak);
   if (firstFrame) {
     firstFrame = false;
     setTimeout(() => ui.hideLoading(), 250);

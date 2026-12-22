@@ -387,6 +387,17 @@ async function handleApi(req, res, url) {
 }
 
 // ---------------------------------------------------------------- http
+// Otisak kaže pregledniku je li se datoteka promijenila, pa istu ne skida ponovno (vidi public/sw.js).
+const otisakDatoteke = (stat) => `${stat.size.toString(36)}-${Math.round(stat.mtimeMs).toString(36)}`;
+async function popisOtisaka(dir = PUBLIC_DIR, out = {}) {
+  for (const e of await fsp.readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) await popisOtisaka(p, out);
+    else out['/' + path.relative(PUBLIC_DIR, p).split(path.sep).join('/')] = otisakDatoteke(await fsp.stat(p));
+  }
+  return out;
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -397,6 +408,7 @@ const server = http.createServer(async (req, res) => {
 
     let pathname = decodeURIComponent(url.pathname);
     if (pathname === '/') pathname = '/index.html';
+    if (pathname === '/popis.json') return json(req, res, 200, await popisOtisaka());
     const filePath = path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^([/\\])+/, ''));
     if (!filePath.startsWith(PUBLIC_DIR)) {
       res.writeHead(403).end('Forbidden');
@@ -408,11 +420,13 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, {
-      'content-type': MIME[ext] || 'application/octet-stream',
-      'content-length': stat.size,
-      'cache-control': ext === '.html' ? 'no-cache' : 'no-cache',
-    });
+    const otisak = otisakDatoteke(stat);
+    const zaglavlja = { 'cache-control': 'no-cache', etag: `"${otisak}"`, 'x-otisak': otisak };
+    if ((req.headers['if-none-match'] || '').includes(zaglavlja.etag)) {
+      res.writeHead(304, zaglavlja).end();
+      return;
+    }
+    res.writeHead(200, { ...zaglavlja, 'content-type': MIME[ext] || 'application/octet-stream', 'content-length': stat.size });
     fs.createReadStream(filePath).pipe(res);
   } catch (err) {
     res.writeHead(500).end('Server error');

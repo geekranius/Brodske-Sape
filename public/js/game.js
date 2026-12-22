@@ -68,6 +68,7 @@ import { Pokreti } from './pokretiui.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
 import { cuvar } from './sigurno.js';
 import { spojiCovjeka, oslobodi } from './spoji.js';
+import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { prijedlozi } from './vodic.js';
@@ -2933,6 +2934,7 @@ export class Game {
     else if (region === 'vinogorje') text = 'Traktor brunda uzbrdo prema Vinogorju…';
     else if (this.region === 'vinogorje') text = 'Traktor se polako spušta u Brod…';
     else text = 'Vraćamo se u Brod…';
+    if (region !== this.region) this.platform?.pripremiKraj(this.worlds[region]);
     const tractor = region === 'vinogorje' || this.region === 'vinogorje';
     this.ui.showTravel(text, point?.icon ? point.icon : tractor && !point ? '🚜' : region === 'ramarin' ? '🏍️' : region === 'poloj' && this.region !== 'ramarin' ? '⛴️' : point && region === this.region ? '🐾' : '⛴️');
     setTimeout(() => {
@@ -2950,7 +2952,8 @@ export class Game {
         this.switchRegion(region, { pos });
       }
       this.traveling = false;
-      this.ui.hideTravel();
+      // prva slika novog kraja zna trajati pola sekunde: zastor se makne tek kad je nacrtana
+      requestAnimationFrame(() => requestAnimationFrame(() => !this.traveling && this.ui.hideTravel()));
     }, 1100);
   }
 
@@ -2965,6 +2968,8 @@ export class Game {
     for (const [rid, w] of Object.entries(this.worlds)) {
       if (w?.root) w.root.visible = rid === region;
     }
+    this.world.root?.updateMatrixWorld(); // skriveni krajevi se inače ne preračunavaju (matrice.js)
+    if (prevRegion !== region) oslobodiKraj(this.scene, this.worlds[prevRegion]?.root);
     this.applyFog();
     const sp = opts.pos || SPAWNS[region] || SPAWN;
     // y ima samo teleport do igrača (kat kuće, krov, most); inače pas stoji na tlu
