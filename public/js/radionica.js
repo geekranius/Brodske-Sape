@@ -14,6 +14,7 @@ import { fxLines, fxAttrs, sumFx, PCT_STATS } from './fx.js';
 import { TreeView } from './stablopanel.js';
 import { cistiStavku, neMozeSeDati } from './razmjena-podaci.js';
 import { opremaFx, smijeNositi } from './oprema-logika.js';
+import { itemBonusLines } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KIND_NAMES = { item: 'oprema', treat: 'poslastica', piece: 'dio zbirke', mat: 'materijal', gem: 'dragulj', rune: 'runa' };
@@ -848,7 +849,7 @@ export class Radionica {
   opisStvari(kind, id) {
     const craft = this.craft;
     let desc = '';
-    if (kind === 'item') desc = ITEMS[id].desc;
+    if (kind === 'item') desc = ITEMS[id].naden ? itemBonusLines(ITEMS[id]).join(', ') : ITEMS[id].desc;
     else if (kind === 'treat') desc = TREATS[id].desc;
     else if (kind === 'mat') desc = MATERIALS[id].desc;
     else if (kind === 'gem') {

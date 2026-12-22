@@ -101,7 +101,7 @@ export function diffEquip(cmp) {
 }
 
 // Bonusi samog predmeta, u retcima (za kartice jedna pokraj druge)
-function itemBonusLines(it) {
+export function itemBonusLines(it) {
   if (!it) return [];
   const out = [];
   for (const [k, v] of Object.entries(it.attrs || {})) out.push(`${CMP_ATTR_NAMES[k] || k} +${v}`);
