@@ -1,0 +1,30 @@
+/* Upravljanje: veličina i strana dodirnih gumba, odabir kontrolerom, tipke, slika koja se vraća */
+body.touchMode .tBtns{transform:scale(var(--tb,1)); transform-origin:bottom right}
+@media (max-height:520px){ body.touchMode .tBtns{transform:scale(calc(var(--tb,1) * .86))} }
+body.touchMode #mociBar{right:calc(env(safe-area-inset-right) + 252px * var(--tb,1))}
+@media (orientation:portrait){ body.touchMode:not(.uDivljini) #mociBar{right:calc(env(safe-area-inset-right) + 14px); bottom:calc(env(safe-area-inset-bottom) + 262px * var(--tb,1))} body.touchMode.uDivljini #mociBar{right:calc(env(safe-area-inset-right) + 14px)} }
+
+/* ljevoruki: palica desno, gumbi zrcaljeni lijevo */
+body.ljevoruk .tStickZone{left:auto; right:0}
+body.ljevoruk .tBtns{right:auto; left:18px; transform:scale(calc(var(--tb,1) * -1), var(--tb,1)); transform-origin:bottom center}
+body.ljevoruk .tBtns > *{transform:scaleX(-1)}
+body.touchMode.ljevoruk #mociBar{right:auto; left:calc(env(safe-area-inset-left) + 252px * var(--tb,1))}
+@media (orientation:portrait){ body.touchMode.ljevoruk #mociBar{left:calc(env(safe-area-inset-left) + 14px)} }
+@media (max-height:520px){ body.ljevoruk .tBtns{transform:scale(calc(var(--tb,1) * -.86), calc(var(--tb,1) * .86))} }
+body.gradim.ljevoruk .tStickZone{left:auto; right:0}
+
+/* natpis radnje se na mobitelu može dodirnuti, a gumb E zasvijetli kad ima što napraviti */
+body.touchMode #interactPrompt{pointer-events:auto; touch-action:none}
+body.touchMode.imaRadnju .tAct{border-color:var(--amber); box-shadow:0 0 0 3px rgba(242,165,65,.35)}
+
+.padFokus{outline:3px solid var(--amber) !important; outline-offset:2px; border-radius:8px}
+
+.tipkeMreza{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:6px; margin:4px 0 10px}
+.tipkeMreza button{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); font-size:12px; cursor:pointer}
+.tipkeMreza button b{background:rgba(255,255,255,.1); border-radius:6px; padding:2px 8px}
+.tipkeMreza button.novo b{background:rgba(242,165,65,.45)}
+.tipkeMreza button.ceka{border-color:var(--amber)}
+.tipkeInfo{font-size:12px; color:var(--amber); min-height:16px}
+
+#slikaStala{position:fixed; inset:0; z-index:90; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; background:rgba(18,15,12,.88); color:var(--cream); font-size:17px; text-align:center; padding:20px}
+#slikaStala.hidden{display:none}

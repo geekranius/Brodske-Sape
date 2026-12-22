@@ -5,6 +5,9 @@
 import { postaviSlanje, saljeSe } from './greske.js';
 import { HudSettings } from './hud.js';
 import { Ukrasi } from './ukrasi.js';
+import { tipke, RADNJE } from './tipke.js';
+import { PadProzor } from './padprozor.js';
+import { krivulja } from './kretanje.js';
 
 const LS_KEY = 'bs_settings';
 const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
@@ -54,8 +57,9 @@ export class Platform {
     this.brzina = { faktor: 1, n: 0, od: 0, lose: 0, bezAo: false };
     this.ui = ui;
     this.game = null;
-    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, gfxAuto: true, doba: 'mijenja', ...this.load() };
+    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, prati: 'auto', gumbi: 1, ruka: 'desna', vibra: true, gfxAuto: true, doba: 'mijenja', ...this.load() };
     this.installEvt = null;
+    this.padProzor = new PadProzor();
     this.pad = { index: null, prev: [], sprint: false, toast: false };
     this.touch = { stick: null, look: null, active: false };
 
@@ -125,8 +129,9 @@ export class Platform {
 
   // ------------------------------------------------------------ grafika
   applyGfx() {
-    const g = this.settings.gfx;
     const B = this.brzina;
+    // B.stedi: ni manja oštrina nije pomogla, pa se ugase i sjene i trava
+    const g = this.settings.gfxAuto && B.stedi ? 'low' : this.settings.gfx;
     const dpr = window.devicePixelRatio || 1;
     const pr = (g === 'high' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85) * (this.settings.gfxAuto ? B.faktor : 1);
     this.renderer.setPixelRatio(pr);
@@ -184,6 +189,7 @@ export class Platform {
     B.lose = 0;
     if (this.slojSlike && !B.bezAo) B.bezAo = true;
     else if (B.faktor > 0.6) B.faktor = Math.max(0.6, B.faktor * 0.85);
+    else if (!B.stedi && fps < 30 && this.settings.gfx !== 'low') B.stedi = true;
     else return;
     this.applyGfx();
   }
@@ -308,15 +314,22 @@ export class Platform {
       <div class="setRow"><div><b>⚡ Automatska brzina</b><small>Ako igra zapinje, grafika se sama malo smanji.</small></div>${seg('gfxAuto', s.gfxAuto ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
       <div class="setRow"><div><b>🌗 Doba dana</b><small>Dan, zalazak i noć se izmjenjuju ili je uvijek dan. U Divljini noć uvijek dolazi.</small></div>${seg('doba', s.doba, [['mijenja', 'Mijenja se'], ['dan', 'Uvijek dan']])}</div>
       <div class="setRow"><div><b>👆 Dodirne kontrole</b><small>Palica i gumbi na ekranu za mobitel i tablet.</small></div>${seg('touch', s.touch, [['auto', 'Auto'], ['on', 'Uvijek'], ['off', 'Nikad']])}</div>
+      ${this.touchEnabled() ? `<div class="setRow"><div><b>🔘 Veličina gumba</b><small>Skok, radnja, njuh, laj i trk na ekranu.</small></div>${seg('gumbi', s.gumbi, [[0.85, 'Mali'], [1, 'Srednji'], [1.2, 'Veliki']])}</div>
+      <div class="setRow"><div><b>✋ Palica za hodanje</b><small>Za ljevoruke: palica desno, a gumbi lijevo.</small></div>${seg('ruka', s.ruka, [['desna', 'Lijevo'], ['lijeva', 'Desno']])}</div>
+      <div class="setRow"><div><b>📳 Vibracija</b><small>Kratko zavibrira kad dodirneš gumb.</small></div>${seg('vibra', s.vibra ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>` : ''}
+      <div class="setRow"><div><b>🐕 Kamera prati psa</b><small>Dok hodaš palicom, kamera sama dođe iza psa.</small></div>${seg('prati', s.prati, [['auto', 'Da'], ['ne', 'Ne']])}</div>
       <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
-      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>RB: ljubimac · drži RB + A/B/X/Y: moći 1–4, RB + LB: velika moć</span><span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera</span></div>` : ''}
+      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>RB: ljubimac · drži RB + A/B/X/Y: moći 1–4, RB + LB: velika moć</span><span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera · uz RB: zum</span><span>U prozorima: križić bira, A potvrdi, B zatvori</span></div>` : ''}
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
       <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet. Tipka F2 radi bilo gdje.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
       <div class="setRow"><div><b>📡 Greške šalji autoru</b><small>Kad nešto pukne, igra sama javi što je puklo, bez imena i osobnih podataka.</small></div>${seg('greske', saljeSe() ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
       ${this.game?.ukrasi?.ponuda?.ukljuceno ? `<div class="setRow"><div><b>💛 Kartica „Podrži igru”</b><small>U prozoru Ukrasi. Za odrasle koji žele pomoći platiti održavanje igre.</small></div>${seg('podrska', Ukrasi.sakriveno ? 0 : 1, [[1, 'Prikaži'], [0, 'Sakrij']])}</div>` : ''}
+      ${this.game ? '<div class="setRow"><div><b>🆘 Pas je zapeo?</b><small>Vrati psa na ulaz u ovaj kraj. Ništa ne gubiš.</small></div><button type="button" class="ghostBtn" data-act="izvuci">Izvuci psa</button></div>' : ''}
+      ${this.touchEnabled() ? '' : this.tipkeHtml()}
       ${this.hud.settingsHtml()}`;
+    this.bindTipke(body);
     this.hud.bindSettings(body, () => this.renderSettings(true));
     body.querySelectorAll('[data-set]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -339,19 +352,63 @@ export class Platform {
           Ukrasi.sakrij(raw === '0');
           this.renderSettings(true);
           return;
-        } else if (name === 'sens') this.settings.sens = Number(raw);
+        } else if (name === 'sens' || name === 'gumbi') this.settings[name] = Number(raw);
+        else if (name === 'vibra') this.settings.vibra = raw === '1';
         else if (name === 'invertY') this.settings.invertY = raw === '1';
         else if (name === 'gfxAuto') this.settings.gfxAuto = raw === '1';
+        else if (name === 'gfx') {
+          // igrač je sam birao: automatika kreće ispočetka
+          Object.assign(this.brzina, { faktor: 1, bezAo: false, stedi: false, lose: 0 });
+          this.settings.gfx = raw;
+        }
         else this.settings[name] = raw;
         this.save();
         if (name === 'gfx' || name === 'gfxAuto' || name === 'doba') this.applyGfx();
-        if (name === 'touch') this.applyTouchVisibility();
+        if (name === 'touch' || name === 'gumbi' || name === 'ruka') this.applyTouchVisibility();
         this.renderSettings(true);
       }),
     );
     body.querySelector('[data-act="fs"]')?.addEventListener('click', () => this.toggleFullscreen());
     body.querySelector('[data-act="install"]')?.addEventListener('click', () => this.install());
+    body.querySelector('[data-act="izvuci"]')?.addEventListener('click', () => {
+      const g = this.game;
+      if (!g) return;
+      const zasto = g.izvuci();
+      if (!zasto) this.ui.closeModal('settingsModal');
+      g.ui.toast({ icon: '🆘', title: zasto ? 'Sada ne može' : 'Pas je izvučen', text: zasto || 'Opet je na ulazu u ovaj kraj.' });
+    });
     body.querySelector('[data-act="report"]')?.addEventListener('click', () => this.report?.open());
+  }
+
+  // ------------------------------------------------------------ tipke na tipkovnici
+  tipkeHtml() {
+    const ima = Object.keys(tipke.veze).length;
+    return `<div class="setGroup">⌨️ Tipke <small>· klikni radnju pa pritisni novu tipku (Esc odustaje)</small></div>
+      <div class="tipkeInfo" id="tipkeInfo"></div>
+      <div class="tipkeMreza">${RADNJE.map(([k, ime]) => `<button type="button" data-tipka="${k}" class="${tipke.veze[k] ? 'novo' : ''}"><span>${ime}</span><b>${escapeHtml(tipke.naziv(k))}</b></button>`).join('')}</div>
+      ${ima ? '<button type="button" class="ghostBtn" data-tipke-vrati>↺ Vrati zadane tipke</button>' : ''}`;
+  }
+
+  bindTipke(body) {
+    tipke.odustani();
+    const info = (t) => {
+      const el = document.getElementById('tipkeInfo');
+      if (el) el.textContent = t;
+    };
+    body.querySelectorAll('[data-tipka]').forEach((b) =>
+      b.addEventListener('click', () => {
+        body.querySelector('.tipkeMreza .ceka')?.classList.remove('ceka');
+        b.classList.add('ceka');
+        b.blur();
+        b.querySelector('b').textContent = '…';
+        info('Pritisni tipku koju želiš.');
+        tipke.postavi(b.dataset.tipka, (poruka) => (poruka ? info(poruka) : this.renderSettings(true)));
+      }),
+    );
+    body.querySelector('[data-tipke-vrati]')?.addEventListener('click', () => {
+      tipke.vrati();
+      this.renderSettings(true);
+    });
   }
 
   // ------------------------------------------------------------ dodirne kontrole
@@ -364,6 +421,30 @@ export class Platform {
     this.touch.active = on;
     document.body.classList.toggle('touchMode', this.touchEnabled());
     this.touchEl?.classList.toggle('hidden', !on);
+    if (!on) this.pustiPalicu();
+    document.body.classList.toggle('ljevoruk', this.settings.ruka === 'lijeva');
+    document.documentElement.style.setProperty('--tb', String(this.settings.gumbi || 1));
+  }
+
+  // kamera sama ide za psom: „auto” znači samo dok se hoda palicom (dodir ili kontroler)
+  kameraPrati() {
+    return this.settings.prati !== 'ne';
+  }
+
+  // palac je otišao s ekrana, a preglednik to nije javio (razgovor, druga aplikacija)
+  pustiPalicu() {
+    const t = this.touch;
+    if (!t) return;
+    t.stick = null;
+    t.look = null;
+    t.pinch?.clear();
+    t.pinchD = null;
+    t.pinchA = null;
+    const st = this.touchEl?.querySelector('.tStick');
+    st?.classList.remove('on');
+    const k = st?.querySelector('.tKnob');
+    if (k) k.style.transform = 'translate(0px, 0px)';
+    if (this.game) this.game.analog = null;
   }
 
   buildTouchUI() {
@@ -381,6 +462,7 @@ export class Platform {
         <button type="button" class="tBtn tSulj" data-code="CapsLock">🐢<small>šuljaj</small></button>
       </div>
       <div class="tMenu">
+        <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
         <button type="button" data-code="KeyQ" title="Dnevnik">📜</button>
         <button type="button" data-code="KeyI" title="Torba">🎒</button>
         <button type="button" data-code="Comma" title="Ukrasi za psa i dom">🎨</button>
@@ -394,10 +476,20 @@ export class Platform {
         <button type="button" data-code="KeyZ" class="tPohod" title="Pohodi čopora: ekipa">🐾</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
         <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>
-        <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
       </div>`;
     document.body.appendChild(el);
     this.touchEl = el;
+
+    // kratka vibracija pod prstom (gdje je uređaj ima)
+    el.addEventListener('pointerdown', (e) => {
+      if (this.settings.vibra && e.target.closest('.tBtn')) navigator.vibrate?.(12);
+    });
+    // i sam natpis radnje („razgovor · Vesna”) može se dodirnuti
+    document.getElementById('interactPrompt')?.addEventListener('pointerdown', (e) => {
+      if (!this.touch.active) return;
+      e.preventDefault();
+      tap('KeyE', 'e');
+    });
 
     // gumbi
     el.querySelectorAll('.tBtn, .tMenu button').forEach((b) => {
@@ -453,7 +545,7 @@ export class Platform {
       stick.style.left = `${cx - R}px`;
       stick.style.top = `${cy - R}px`;
       stick.classList.add('on');
-      this.touch.stick = { id: e.pointerId, cx: rect.left + cx, cy: rect.top + cy };
+      this.touch.stick = { id: e.pointerId, cx: rect.left + cx, cy: rect.top + cy, rect, el: stick };
       this.moveStick(e, knob, R);
     });
     zone.addEventListener('pointermove', (e) => {
@@ -468,6 +560,7 @@ export class Platform {
     };
     zone.addEventListener('pointerup', endStick);
     zone.addEventListener('pointercancel', endStick);
+    zone.addEventListener('lostpointercapture', endStick);
 
     // kamera: povuci prstom bilo gdje po sceni
     const canvas = document.getElementById('scene');
@@ -520,6 +613,7 @@ export class Platform {
       l.x = e.clientX;
       l.y = e.clientY;
       const s = this.settings.sens;
+      this.game.gledaoAt = this.game.time;
       this.game.yaw -= dx * 0.0062 * s;
       this.game.pitch = Math.min(this.game.maxPitch?.() ?? 0.95, Math.max(-0.06, this.game.pitch + dy * 0.0048 * s * (this.settings.invertY ? -1 : 1)));
     });
@@ -539,7 +633,19 @@ export class Platform {
     const st = this.touch.stick;
     let dx = e.clientX - st.cx;
     let dy = e.clientY - st.cy;
-    const d = Math.hypot(dx, dy);
+    let d = Math.hypot(dx, dy);
+    // palac je otišao daleko: palica klizi za njim, pa se smjer promijeni odmah, bez vraćanja prsta
+    const visak = d - R * 1.3;
+    if (visak > 0) {
+      const r = st.rect;
+      st.cx = Math.min(Math.max(st.cx + (dx / d) * visak, r.left + R + 8), r.right - R - 8);
+      st.cy = Math.min(Math.max(st.cy + (dy / d) * visak, r.top + R + 8), r.bottom - R - 8);
+      st.el.style.left = `${st.cx - r.left - R}px`;
+      st.el.style.top = `${st.cy - r.top - R}px`;
+      dx = e.clientX - st.cx;
+      dy = e.clientY - st.cy;
+      d = Math.hypot(dx, dy);
+    }
     if (d > R) {
       dx = (dx / d) * R;
       dy = (dy / d) * R;
@@ -562,7 +668,7 @@ export class Platform {
       const sb = this._suljBtn || (this._suljBtn = this.touchEl.querySelector('.tSulj'));
       if (sb) sb.classList.toggle('on', !!game.suljanje);
     }
-    if (!game || !navigator.getGamepads) return;
+    if (!navigator.getGamepads) return;
     const pads = navigator.getGamepads();
     let pad = this.pad.index != null ? pads[this.pad.index] : null;
     if (!pad) {
@@ -578,14 +684,37 @@ export class Platform {
     const b = (i) => !!pad.buttons[i]?.pressed;
     const rt = (pad.buttons[7]?.value || 0) > 0.4;
     const m = Math.hypot(lx, ly);
+    const prozor = game?.ui.dialogueOpen || game?.ui.chatOpen ? null : this.padProzor.korijen();
+    if (prozor) {
+      if (game?.analog?.pad) game.analog = null;
+      this.padProzor.update(prozor, { gumb: b, prije: (i) => !!this.pad.prev[i], lx, ly, ry, dt });
+      if (b(1) && !this.pad.prev[1]) press('Escape', 'Escape');
+      if (b(9) && !this.pad.prev[9] && game) press('KeyO', 'o');
+      // gumb pritisnut prije otvaranja prozora ne smije ostati „držan”
+      for (const [i, map] of Object.entries(PAD_BUTTONS)) if (!b(Number(i)) && this.pad.prev[i]) release(map.code, map.key);
+      this.pad.prev = pad.buttons.map((x) => x.pressed);
+      return;
+    }
+    this.padProzor.zatvori();
+    if (!game) {
+      this.pad.prev = pad.buttons.map((x) => x.pressed);
+      return;
+    }
     // u prozorima i dijalogu palica ne pomiče psa
     const busy = game.ui.dialogueOpen || game.ui.modalOpen || game.ui.chatOpen;
     if (!busy && m > 0) game.analog = { x: lx, z: -ly, run: rt || this.pad.sprint, pad: true };
     else if (game.analog?.pad) game.analog = null;
     if (!busy && (rx || ry)) {
       const s = this.settings.sens;
-      game.yaw -= rx * dt * 2.8 * s;
-      game.pitch = Math.min(game.maxPitch?.() ?? 0.95, Math.max(-0.06, game.pitch + ry * dt * 1.9 * s * (this.settings.invertY ? -1 : 1)));
+      // RB + desna palica gore-dolje: zum
+      if (b(5) && Math.abs(ry) > Math.abs(rx)) {
+        this.pad.combo = true;
+        game.dist = Math.min(game.maxDist?.() ?? 13, Math.max(4.2, game.dist + ry * dt * 9));
+      } else {
+      game.gledaoAt = game.time;
+      game.yaw -= krivulja(rx) * dt * 3.2 * s;
+      game.pitch = Math.min(game.maxPitch?.() ?? 0.95, Math.max(-0.06, game.pitch + krivulja(ry) * dt * 2.1 * s * (this.settings.invertY ? -1 : 1)));
+      }
     }
     // L3 mijenja hod → trk → šuljanje → hod
     if (b(10) && !this.pad.prev[10]) {

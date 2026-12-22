@@ -1,4 +1,4 @@
--- „Podrži igru” (v1.30): ukrasi kupljeni u Ko-fi trgovini. Samo nove tablice, bez podataka o kupcu.
+-- „Podrži igru” (v1.32): ukrasi kupljeni u Ko-fi trgovini. Samo nove tablice, bez podataka o kupcu.
 CREATE TABLE IF NOT EXISTS podrska_narudzbe (
   kod TEXT PRIMARY KEY,             -- SAPA-XXXXXX, kupac ga upiše u poruku na Ko-fiju
   racun TEXT NOT NULL,

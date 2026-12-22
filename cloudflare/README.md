@@ -145,7 +145,7 @@ Node server (`server.mjs`) provjerava prijave preko `RACUN_URL` (zadano javna ad
 - `ADMIN_MAIL` (po želji): kamo stiže obavijest o novoj prijavi skloništa.
 - Prije dodavanja novog izvora provjeri `robots.txt` i pitaj sklonište za dopuštenje. Facebook ne dopušta automatsko čitanje.
 
-## 10. „Podrži igru” preko Ko-fija (v1.30, zadano isključeno)
+## 10. „Podrži igru” preko Ko-fija (v1.32, zadano isključeno)
 
 Ukrasi iz `PODRSKA_IDS` (`public/js/ukrasi-podaci.js`) su samo izgled. Dok tajne ispod nisu postavljene, igrači ne vide karticu „Podrži igru” i ništa se ne može platiti.
 
