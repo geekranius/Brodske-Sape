@@ -229,13 +229,13 @@ test('mreža i spremanje: sažeta gradnja se vrati ista, a loši podaci se odbac
 
 test('svijet: parcele su na suhom, odvojene, ne stoje na mjestima ni izvorima', () => {
   const P2 = T.PARCELE;
-  assert.equal(P2.length, 24);
+  assert.equal(P2.length, 48);
   const half = T.PARCELA.size / 2;
   for (const p of P2) {
     for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) {
       const x = p.x + dx * half;
       const z = p.z + dz * half;
-      assert.ok(Math.abs(x) < 196 && Math.abs(z) < 196, `parcela ${p.id} izlazi iz svijeta`);
+      assert.ok(Math.abs(x) < 790 && Math.abs(z) < 790, `parcela ${p.id} izlazi iz svijeta`);
       assert.ok(!W.isWater(x, z), `parcela ${p.id} je u vodi (${x}, ${z})`);
     }
     for (const q of P2) if (q !== p) assert.ok(Math.abs(p.x - q.x) >= T.PARCELA.size + 2 || Math.abs(p.z - q.z) >= T.PARCELA.size + 2, `parcele ${p.id} i ${q.id} se dodiruju`);
@@ -244,7 +244,8 @@ test('svijet: parcele su na suhom, odvojene, ne stoje na mjestima ni izvorima', 
       assert.ok(Math.abs(m.x - p.x) > half + 4 || Math.abs(m.z - p.z) > half + 4, `parcela ${p.id} je na mjestu ${ime}`);
     }
   }
-  for (const s of T.izvori()) {
+  for (const s of W.izvori) {
+    if (!s) continue;
     assert.equal(T.parcelaAt(s.x, s.z), null, `izvor ${s.i} (${s.tip}) je na parceli`);
     assert.ok(!W.isWater(s.x, s.z), `izvor ${s.i} (${s.tip}) je u vodi`);
   }

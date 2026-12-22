@@ -67,7 +67,7 @@ export const ZNAMENITOSTI = [
 // ry = kamo gleda otvor ulaza. Prva dva su u staroj Divljini ili tik uz nju.
 export const ULAZI = [
   { id: 'krijesnice', kraj: 'suma', x: -44, z: -160, r: 10, ry: 0 },
-  { id: 'medvjed', kraj: 'suma', x: 130, z: -214, r: 10, ry: 0 },
+  { id: 'medvjed', kraj: 'snijeg', x: 130, z: -214, r: 10, ry: 0 },
   { id: 'hrast', kraj: 'prasuma', x: -650, z: -430, r: 10, ry: Math.PI / 2 },
   { id: 'zrcala', kraj: 'kristal', x: 670, z: -440, r: 10, ry: -Math.PI / 2 },
   { id: 'rudnik', kraj: 'kanjon', x: 500, z: 80, r: 10, ry: -Math.PI / 2 },
@@ -109,4 +109,52 @@ export const PUTEVI = [
   [[340, 358], [420, 440], [540, 530], [650, 606]],
   [[-348, 340], [-430, 380], [-500, 420], [-530, 434]],
   [[-348, 10], [-430, -20], [-500, -60], [-558, -84]],
+];
+
+// Kameni psi: stari čuvari, po tri u svakom kraju. Dalje od puteva, pa ih treba potražiti.
+export const KIPOVI = [
+  { id: 'kip_snijeg_1', kraj: 'snijeg', x: 61, z: -614, r: 2.5 },
+  { id: 'kip_snijeg_2', kraj: 'snijeg', x: -114, z: -448, r: 2.5 },
+  { id: 'kip_snijeg_3', kraj: 'snijeg', x: 55, z: -434, r: 2.5 },
+  { id: 'kip_prasuma_1', kraj: 'prasuma', x: -442, z: -540, r: 2.5 },
+  { id: 'kip_prasuma_2', kraj: 'prasuma', x: -712, z: -721, r: 2.5 },
+  { id: 'kip_prasuma_3', kraj: 'prasuma', x: -559, z: -316, r: 2.5 },
+  { id: 'kip_kristal_1', kraj: 'kristal', x: 709, z: -331, r: 2.5 },
+  { id: 'kip_kristal_2', kraj: 'kristal', x: 592, z: -664, r: 2.5 },
+  { id: 'kip_kristal_3', kraj: 'kristal', x: 701, z: -628, r: 2.5 },
+  { id: 'kip_kanjon_1', kraj: 'kanjon', x: 436, z: 25, r: 2.5 },
+  { id: 'kip_kanjon_2', kraj: 'kanjon', x: 646, z: -80, r: 2.5 },
+  { id: 'kip_kanjon_3', kraj: 'kanjon', x: 620, z: 95, r: 2.5 },
+  { id: 'kip_dine_1', kraj: 'dine', x: 331, z: 626, r: 2.5 },
+  { id: 'kip_dine_2', kraj: 'dine', x: 519, z: 628, r: 2.5 },
+  { id: 'kip_dine_3', kraj: 'dine', x: 566, z: 331, r: 2.5 },
+  { id: 'kip_more_1', kraj: 'more', x: 214, z: 371, r: 2.5 },
+  { id: 'kip_more_2', kraj: 'more', x: -198, z: 401, r: 2.5 },
+  { id: 'kip_more_3', kraj: 'more', x: -76, z: 353, r: 2.5 },
+  { id: 'kip_cvijet_1', kraj: 'cvijet', x: -443, z: 537, r: 2.5 },
+  { id: 'kip_cvijet_2', kraj: 'cvijet', x: -357, z: 435, r: 2.5 },
+  { id: 'kip_cvijet_3', kraj: 'cvijet', x: -663, z: 442, r: 2.5 },
+  { id: 'kip_gljive_1', kraj: 'gljive', x: -422, z: -83, r: 2.5 },
+  { id: 'kip_gljive_2', kraj: 'gljive', x: -512, z: -7, r: 2.5 },
+  { id: 'kip_gljive_3', kraj: 'gljive', x: -632, z: -222, r: 2.5 },
+];
+
+// Škrinje tragača: po dvije u svakom kraju, svaki pas ih otvori jednom.
+export const SKRINJE = [
+  { id: 'skr_snijeg_1', kraj: 'snijeg', x: 194, z: -453, r: 2.5 },
+  { id: 'skr_snijeg_2', kraj: 'snijeg', x: -220, z: -540, r: 2.5 },
+  { id: 'skr_prasuma_1', kraj: 'prasuma', x: -457, z: -686, r: 2.5 },
+  { id: 'skr_prasuma_2', kraj: 'prasuma', x: -397, z: -302, r: 2.5 },
+  { id: 'skr_kristal_1', kraj: 'kristal', x: 629, z: -381, r: 2.5 },
+  { id: 'skr_kristal_2', kraj: 'kristal', x: 544, z: -369, r: 2.5 },
+  { id: 'skr_kanjon_1', kraj: 'kanjon', x: 703, z: 5, r: 2.5 },
+  { id: 'skr_kanjon_2', kraj: 'kanjon', x: 407, z: -112, r: 2.5 },
+  { id: 'skr_dine_1', kraj: 'dine', x: 697, z: 691, r: 2.5 },
+  { id: 'skr_dine_2', kraj: 'dine', x: 679, z: 332, r: 2.5 },
+  { id: 'skr_more_1', kraj: 'more', x: 228, z: 631, r: 2.5 },
+  { id: 'skr_more_2', kraj: 'more', x: 195, z: 480, r: 2.5 },
+  { id: 'skr_cvijet_1', kraj: 'cvijet', x: -665, z: 698, r: 2.5 },
+  { id: 'skr_cvijet_2', kraj: 'cvijet', x: -337, z: 574, r: 2.5 },
+  { id: 'skr_gljive_1', kraj: 'gljive', x: -554, z: 96, r: 2.5 },
+  { id: 'skr_gljive_2', kraj: 'gljive', x: -413, z: -206, r: 2.5 },
 ];

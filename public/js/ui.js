@@ -1396,16 +1396,16 @@ export class UI {
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
-    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'sklonista', 'predvorje']) {
+    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje']) {
       const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
       const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
       html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;
       html += list.map(card).join('');
       html += '</div>';
     }
-    // otkrića: mjesta sa zanimljivostima (Dilj gora, Papuk)
+    // otkrića: mjesta sa zanimljivostima (Dilj gora, Papuk, Divljina)
     const seen = new Set(progress.visited || []);
-    for (const [zones, title, hint] of [[DILJ_ZONES, 'Otkrića na Dilju', 'Istraži puteljke Dilj gore.'], [PAPUK_ZONES, 'Otkrića na Papuku', 'Istraži staze i vrhove Papuka.']]) {
+    for (const [zones, title, hint] of [[DILJ_ZONES, 'Otkrića na Dilju', 'Istraži puteljke Dilj gore.'], [PAPUK_ZONES, 'Otkrića na Papuku', 'Istraži staze i vrhove Papuka.'], [REGION_ZONES.divljina, 'Otkrića u Divljini', 'Istraži krajeve velike Divljine.']]) {
       const places = zones.filter((z) => z.fact);
       if (!places.length) continue;
       const found = places.filter((z) => seen.has(z.id)).length;

@@ -145,7 +145,7 @@ export const DVT_REGION_INFO = Object.fromEntries(DVT.map((t) => [t.id, { name: 
 
 // mjesta ulaza na karti Divljine: otkriće, zanimljivost i brzo putovanje
 export const DVT_ULAZ_ZONE = DVT.map((t) => ({
-  id: `${t.p}_mjesto`, name: `Ulaz: ${t.name}`, color: t.boja, fact: t.cinjenica,
+  id: `${t.p}_mjesto`, ulaz: true, name: `Ulaz: ${t.name}`, color: t.boja, fact: t.cinjenica,
   rect: [t.entrance.x - 9, t.entrance.z - 9, t.entrance.x + 9, t.entrance.z + 9],
 }));
 export const DVT_FAST_TRAVEL = [
@@ -176,7 +176,7 @@ const VID_LOOK = { shirt: 0x8a5a2a, pants: 0x3a3f4a, skin: 0xd9a97e, hair: 0x3a2
 export const DVT_NPCS = [
   {
     id: 'dv_vid', name: 'Istraživač Vid', role: 'crta kartu podzemlja', kind: 'human', emoji: '🔦',
-    x: 8.5, z: 8.5, ry: Math.PI + 0.7, region: 'divljina', quest: 'dt_karta', look: VID_LOOK,
+    x: -8.5, z: 7, ry: Math.PI - 0.9, region: 'divljina', quest: 'dt_karta', look: VID_LOOK,
     idle: ['Divljina je šuplja kao sir! Deset ulaza sam našao, a unutra sam zapeo već na prvom.', 'U tamnicama nema čudovišta, samo zagonetke. Tko pogriješi, krene ispočetka i nikom ništa.', 'Škrinje se svaki dan ponovno napune, a zagonetke se malo promijene.'],
     intro: [
       'Hej, njuško! Ja sam Vid. Crtam kartu podzemlja Divljine i treba mi netko s dobrim šapama.',

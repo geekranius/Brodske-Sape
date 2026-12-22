@@ -466,3 +466,25 @@ test('svaka tamnica je upisana svugdje gdje treba', () => {
   }
   assert.equal(new Set(ALL_QUESTS.map((q) => q.id)).size, ALL_QUESTS.length, 'dva questa imaju isti id');
 });
+
+test('svih deset ulaza stoji na velikoj karti: s mjesta dolaska se hodom dođe pred vrata', () => {
+  const W = worlds.divljina;
+  for (const s of D.DVT_SPECS) {
+    const e = s.entrance;
+    const f = FAST_TRAVEL.find((q) => q.region === 'divljina' && Math.hypot(q.x - e.x, q.z - e.z) < 12);
+    assert.ok(f, `${s.id}: nema točke putovanja`);
+    assert.match(W.zoneAt(f.x, f.z).id, /_mjesto$/, `${s.id}: otkriće ulaza`);
+    assert.ok(!W.isWater(f.x, f.z), `${s.id}: dolazak je u vodi`);
+    // ravno prema ulazu dok se ne pojavi [E] (3,6 m)
+    const L = Math.hypot(e.x - f.x, e.z - f.z);
+    for (let d = 0; d <= L - 3.2; d += 0.2) {
+      const x = f.x + ((e.x - f.x) / L) * d;
+      const z = f.z + ((e.z - f.z) / L) * d;
+      assert.ok(!W.isBlocked(x, z, 0.42, W.groundHeight(x, z)), `${s.id}: prepreka na putu do vrata`);
+    }
+    // ulaz stoji na tlu, ne lebdi i nije zakopan
+    const y = W.groundHeight(e.x, e.z);
+    for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) assert.ok(Math.abs(W.groundHeight(e.x + dx, e.z + dz) - y) < 0.6, `${s.id}: tlo uz ulaz nije ravno`);
+    assert.ok(W.colliders.some((c) => Math.hypot((c.minX + c.maxX) / 2 - e.x, (c.minZ + c.maxZ) / 2 - e.z) < 6), `${s.id}: ulaz nije sagrađen`);
+  }
+});

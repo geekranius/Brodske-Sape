@@ -65,5 +65,6 @@ export async function sviSvjetovi() {
   addSklonistaEntrance(worlds.brod);
   addTrznice(worlds);
   addPohodPortal(worlds.brod);
+  worlds.divljina.izgradiSve(); // inače se tabori i znamenitosti grade tek kad pas dođe blizu
   return { THREE, worlds, js };
 }

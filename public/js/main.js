@@ -664,6 +664,7 @@ async function boot() {
 function crtaj() {
   javiKameru(renderer, camera, game ? game.kameraCilj() : null);
   const sad = performance.now();
+  game?.world?.prijeCrtanja?.(camera, platform.settings.gfx, scene);
   daljina.setKvaliteta(platform.settings.gfx);
   daljina.update((sad - zadnjaSlika) / 1000, game?.world?.root, camera);
   zadnjaSlika = sad;
