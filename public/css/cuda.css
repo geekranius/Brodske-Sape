@@ -27,3 +27,7 @@
   #cudaHud{top:calc(206px / var(--hud-scale,1)); left:auto; right:8px; transform:none; max-width:calc((100vw - 176px) / var(--hud-scale,1)); box-sizing:border-box}
   #cudaHud b{white-space:normal; text-align:center}
 }
+/* sat Divljine stoji na istom mjestu, pa se makne dok se igra */
+body.cudoHud #dvSat{display:none}
+/* u vožnji se ne gradi: traka gradnje ne smije skrivati top, tanjur ni Dinka */
+body.cudoVozi #dvDno{display:none}

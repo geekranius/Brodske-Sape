@@ -13,7 +13,7 @@ import {
   CUDO, CUDA_IDS, METE, VATRISTE_CUDA, popraviCuda, tipkaNa, TIPKE, frekvencija, PJESME, KLOBUCI, ZVJEZDICE, ODSKOK, TOP, hitac, korakLeta, doskok, metaNa,
   TOBOGAN, stazaTobogana, PATKICE, DINKO, dinkoNa, TANJUR, KRISTALI, NAPITCI, NAPITAK, NAPITAK_S, STOLICI, GRUDE, GRUDA, korakGrude, kakoCudo, dolazak,
 } from './cuda-podaci.js';
-import { napraviTanjur } from './cuda-modeli.js';
+import { napraviTanjur, vidiVozilo } from './cuda-modeli.js';
 import { keyText } from './ui.js';
 import { udioZaDanas, napomenaUdjela } from './nagrade.js';
 
@@ -173,6 +173,7 @@ export class Cuda {
     this.skini();
     for (const t of this.tude.values()) t.removeFromParent();
     this.hud.remove();
+    document.body.classList.remove('cudoHud');
     this.modal?.removeEventListener('click', this.onKlik);
   }
 
@@ -188,6 +189,7 @@ export class Cuda {
   get kamera() {
     if (this.v?.m === 'dino') return 1.6;
     if (this.v?.m === 'tanjur') return 2.2;
+    if (this.v?.m === 'top') return 1.2;
     return Math.max(0, (this.skala - 1) * 1.5);
   }
   get poza() {
@@ -213,6 +215,8 @@ export class Cuda {
     const v = this.v;
     if (!v) return;
     this.v = null;
+    vidiVozilo(false);
+    document.body.classList.remove('cudoVozi');
     this.g.dog.rotation.x = 0;
     this.g.vy = 0;
     if (v.m === 'tanjur') this.vratiTanjur();
@@ -242,7 +246,7 @@ export class Cuda {
     const dodaj = (d, prompt, run) => d != null && out.push({ d, prompt, run });
     dodaj(blizu(VATRISTE_CUDA.ploca.x, VATRISTE_CUDA.ploca.z, 2.8), 'pogledaj ploču čuda', () => this.otvoriPlocu());
     dodaj(blizu(VATRISTE_CUDA.vatromet.x, VATRISTE_CUDA.vatromet.z, 2.8), 'pali vatromet!', () => this.paliVatromet());
-    if (this.natrag && g.time < this.natrag) out.push({ d: 3.2, prompt: 'natrag u top', run: () => this.udjiTop() });
+    if (this.natrag && g.time < this.natrag && Math.hypot(g.pos.x - CUDO.top.x, g.pos.z - CUDO.top.z) < 160) out.push({ d: 9, prompt: 'natrag u top', run: () => this.udjiTop() });
     const c = CUDA_IDS.find((id) => Math.hypot(g.pos.x - CUDO[id].x, g.pos.z - CUDO[id].z) < CUDO[id].r + 4);
     if (!c) return out;
     const { x, z } = this.kod(c);
@@ -276,6 +280,8 @@ export class Cuda {
     g.vault = null;
     g.swimming = false;
     g.grounded = true;
+    vidiVozilo(true);
+    document.body.classList.add('cudoVozi');
     this.javi();
   }
 
@@ -396,7 +402,7 @@ export class Cuda {
     this.g.yaw = dinkoNa(Date.now()).ry + Math.PI;
     this.ton(330, 0.2, 'triangle', 0.14);
     this.ton(440, 0.25, 'triangle', 0.14, 0.12);
-    this.toast('🦕', 'Drži se!', 'Dinko te nosi oko jezerca. [Skok]: Dinko se propne i zariče. [E]: siđi.');
+    this.toast('🦕', 'Drži se!', 'Dinko te nosi oko jezerca. Skok ([Skok]): Dinko se propne i zariče. [E]: siđi.');
   }
   /** Sjedalo na Dinku u svijetu; svaki pas sjedi malo iza prethodnog. */
   sjedalo(red = 0) {
@@ -548,7 +554,7 @@ export class Cuda {
     this.kreni('top', { faza: 'cilja', smjer: Math.atan2(m.x - c.x, m.z - c.z) + 0.5, snaga: 27 });
     this.g.yaw = this.v.smjer + Math.PI;
     this.ton(200, 0.3, 'triangle', 0.14, 0, 200);
-    this.toast('🎪', 'U topu si!', 'Lijevo i desno okreće top, naprijed i natrag mijenja snagu. Namjesti krug na jastuk i pritisni [Skok]!', 7000);
+    this.toast('🎪', 'U topu si!', 'Lijevo i desno okreće top, naprijed i natrag mijenja snagu. Namjesti krug na jastuk i pritisni skok ([Skok])!', 7000);
   }
   usta(v) {
     const c = CUDO.top;
@@ -570,7 +576,7 @@ export class Cuda {
         }
       }
       const p = this.usta(v);
-      g.pos.set(p.x, p.y, p.z);
+      g.pos.set(p.x, p.y + 0.7, p.z); // pas viri iz cijevi
       g.ry = v.smjer;
       this.prsten(v, p);
       if (u.skok) this.pali();
@@ -669,7 +675,7 @@ export class Cuda {
       k.children[1].visible = true;
     });
     for (const [f, d] of [[300, 0], [450, 0.15], [600, 0.3], [900, 0.45]]) this.ton(f, 0.2, 'sine', 0.12, d, 80);
-    this.toast('🛸', 'Polijećemo!', `Voziš kao i inače, a držiš [Skok] za uspon. Kad si nisko nad kristalom, zraka ga pokupi. Ima ih ${KRISTALI.length}.`, 8000);
+    this.toast('🛸', 'Polijećemo!', `Voziš kao i inače, a dok držiš skok ([Skok]), dižeš se. Kad si nisko nad kristalom, zraka ga pokupi. Ima ih ${KRISTALI.length}.`, 8000);
   }
   vozi_tanjur(v, dt, u) {
     const g = this.g;
@@ -1040,9 +1046,9 @@ export class Cuda {
   hudPodaci() {
     const v = this.v;
     const traka = (k) => ({ traka: Math.max(0, Math.min(1, k)) });
-    if (v?.m === 'top') return v.faza === 'cilja' ? { b: '🎪 Snaga', ...traka((v.snaga - TOP.min) / (TOP.max - TOP.min)), m: v.naMeti ? 'Na jastuku si! [Skok]: PALI!' : '◀ ▶ okreni, ▲ ▼ snaga', ok: v.naMeti } : { b: 'Juhuuu!', m: `${Math.round(v.let.y - this.w.groundHeight(v.let.x, v.let.z))} m iznad tla` };
+    if (v?.m === 'top') return v.faza === 'cilja' ? { b: '🎪 Snaga', ...traka((v.snaga - TOP.min) / (TOP.max - TOP.min)), m: v.naMeti ? 'Na jastuku si! Pali: [Skok]' : '◀ ▶ okreni, ▲ ▼ snaga', ok: v.naMeti } : { b: 'Juhuuu!', m: `${Math.round(v.let.y - this.w.groundHeight(v.let.x, v.let.z))} m iznad tla` };
     if (v?.m === 'tobogan') return { b: `🦆 ${v.patke.size}/${PATKICE.length}`, m: v.faza === 'gore' ? 'Mjehur te diže na vrh…' : '◀ ▶ skreći po patkice' };
-    if (v?.m === 'tanjur') return { b: `💎 ${v.uzeto.size}/${KRISTALI.length} · ${Math.ceil(TANJUR.vrijeme - v.t)} s`, m: 'drži [Skok]: gore, pusti: dolje' };
+    if (v?.m === 'tanjur') return { b: `💎 ${v.uzeto.size}/${KRISTALI.length} · ${Math.ceil(TANJUR.vrijeme - v.t)} s`, m: 'gore: drži [Skok]' };
     if (v?.m === 'dino') return { b: '🦕 Dinko', m: '[Skok]: Dinko se propne' };
     if (this.pjesma) return { b: `🎹 ${this.pjesma.i}/${this.pjesma.note.length}`, ...traka(this.pjesma.i / this.pjesma.note.length), m: this.pjesma.ime };
     const uz = (id) => Math.hypot(this.kod(id).x, this.kod(id).z) < CUDO[id].r + 3;
@@ -1050,7 +1056,7 @@ export class Cuda {
       const G = this.gruda;
       return { b: `⛄ Gruda ${G.red + 1}/3`, ...traka((G.s.r - GRUDA.pocetak) / (GRUDE[G.red].r - GRUDA.pocetak)), m: G.spremna ? 'Doguraj je u zeleni krug!' : 'Guraj je da naraste', ok: G.spremna };
     }
-    if (this.zvj.size && !this.zvjOpet && uz('gljive')) return { b: `⭐ ${this.zvj.size}/${ZVJEZDICE.length}`, m: 'drži [Skok] za viši odskok' };
+    if (this.zvj.size && !this.zvjOpet && uz('gljive')) return { b: `⭐ ${this.zvj.size}/${ZVJEZDICE.length}`, m: 'viši odskok: drži [Skok]' };
     if (this.napitak) {
       const s = Math.max(0, Math.ceil((this.napitak.do - Date.now()) / 1000));
       const n = NAPITAK[this.napitak.id];
@@ -1064,5 +1070,6 @@ export class Cuda {
     this.hudTxt = txt;
     this.hud.innerHTML = txt;
     this.hud.classList.toggle('hidden', !txt);
+    document.body.classList.toggle('cudoHud', !!txt); // sat Divljine se dotle makne
   }
 }

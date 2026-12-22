@@ -111,7 +111,7 @@ body.uDivljini #helpHint{display:none !important}
 body.uDivljini #interactPrompt{bottom:max(24%, calc(env(safe-area-inset-bottom) + 150px))}
 body.uDivljini.gradim #interactPrompt{bottom:max(24%, calc(env(safe-area-inset-bottom) + 260px))}
 body.uDivljini:not(.touchMode) #chatWrap{bottom:96px}
-@media (orientation:portrait){ body.touchMode.uDivljini #interactPrompt{bottom:calc(env(safe-area-inset-bottom) + 330px)} }
+@media (orientation:portrait){ body.touchMode.uDivljini #interactPrompt{bottom:calc((env(safe-area-inset-bottom) + 330px) / var(--hud-scale,1))} }
 body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 84px) !important}
 @media (orientation:portrait){ body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 312px) !important} }
 
@@ -196,7 +196,7 @@ body.napad #dvDobit{top:calc(env(safe-area-inset-top) + 188px)}
 /* uspravno: red moći stoji odmah iznad gumba za kretanje, pa se sve iznad njega pomakne za njegovu visinu */
 @media (orientation:portrait){
   body.touchMode.imaMoci.uDivljini:not(.gradim) #dvDno{bottom:calc(env(safe-area-inset-bottom) + 280px)}
-  body.touchMode.imaMoci.uDivljini:not(.gradim) #interactPrompt{bottom:calc(env(safe-area-inset-bottom) + 374px)}
+  body.touchMode.imaMoci.uDivljini:not(.gradim) #interactPrompt{bottom:calc((env(safe-area-inset-bottom) + 374px) / var(--hud-scale,1))}
   body.touchMode.imaMoci.uDivljini:not(.gradim):not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 356px) !important}
   body.touchMode.imaMoci:not(.gradim) #dvZamah{bottom:calc(env(safe-area-inset-bottom) + 416px)}
   body.touchMode.imaMoci:not(.gradim) #dvDobit{bottom:calc(env(safe-area-inset-bottom) + 506px)}

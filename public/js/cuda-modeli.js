@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { alat } from './divljina-mjesta.js';
 import { circleCollider } from './physics.js';
+import { KAMERA } from './izgled.js';
 import {
   CUDO, METE, VATRISTE_CUDA, TIPKE, BOJE_TIPKI, KLAVIR, KLOBUCI, ZVJEZDICE, TOBOGAN, stazaTobogana, PATKICE, KRISTALI, NAPITAK, STOLICI, GRUDA,
 } from './cuda-podaci.js';
@@ -22,6 +23,24 @@ const giba = (o) => {
   o.userData.giba = true;
   return o;
 };
+
+// Ono što je između kamere i psa točkasto se razrijedi (izgled.js). Dinka, top, žlijeb i tanjur
+// igrač baš tada želi vidjeti, pa se dok vozi ne razrjeđuju.
+const NISTA = new THREE.Vector4(0, 1, 1, 0);
+const KAMERA_VOZILA = { value: KAMERA.value };
+export const vidiVozilo = (vozi) => (KAMERA_VOZILA.value = vozi ? NISTA : KAMERA.value);
+function vozilo(o) {
+  o.traverse((m) => {
+    if (!m.isMesh || m.material.userData.vozilo) return;
+    const prije = m.material.onBeforeCompile;
+    m.material.userData.vozilo = true;
+    m.material.onBeforeCompile = function (sh, r) {
+      prije.call(this, sh, r);
+      sh.uniforms.uKamera = KAMERA_VOZILA;
+    };
+  });
+  return o;
+}
 
 function zvijezdaGeo(r = 0.5, debljina = 0.18) {
   const s = new THREE.Shape();
@@ -256,7 +275,7 @@ const CRTAJ = {
     for (let i = 0; i < 10; i++) A.valjak(0.13, 0.13, 1.7, 0xa07a45, Math.cos(i * 0.63) * 1.3 - 0.5, 0.22 + (i % 2) * 0.14, Math.sin(i * 0.63) * 1.3 + 10, 6, [Math.PI / 2, 0, i * 0.63]);
     for (const [x, z, b] of [[-0.9, 9.8, 0xffe0a8], [-0.1, 9.6, 0xbfe8ff], [-0.5, 10.5, 0xffc8dc]]) A.kugla(0.42, b, x, 0.55, z, [1, 1.35, 1]);
     A.krug(-0.5, 10, 1.6, 0.6);
-    R.dinko = napraviDinosaura();
+    R.dinko = vozilo(napraviDinosaura());
     R.dina = napraviDinosaura(0xff9ab0, 0xfff0d8, 0xe0607a);
     R.dina.scale.setScalar(0.24);
     R.dina.position.set(-3, 0, 11);
@@ -308,7 +327,7 @@ const CRTAJ = {
     zlijeb.castShadow = true;
     zlijeb.receiveShadow = true;
     zlijeb.userData.razmakIgnore = true;
-    A.g.add(zlijeb);
+    A.g.add(vozilo(zlijeb));
     // stupovi ispod staze
     for (let i = 14; i < st.length - 20; i += 19) {
       const [x, y, z] = st[i];
@@ -368,9 +387,9 @@ const CRTAJ = {
     C.rotation.x = Math.PI / 2;
     dio(cijev, new THREE.SphereGeometry(0.74, 16, 10), 0x3a5ad0, 0, 0, -0.8);
     for (const [z, r, b] of [[2.28, 0.95, 0xffd23f], [1.2, 0.87, 0xff5a5a], [0, 0.79, 0xffd23f]]) dio(cijev, new THREE.TorusGeometry(r, 0.12, 8, 22), b, 0, 0, z);
-    for (let i = 0; i < 5; i++) dio(cijev, zvijezdaGeo(0.2, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.cos(i * 1.257) * 0.85, Math.sin(i * 1.257) * 0.85, 0.62, false).lookAt(new THREE.Vector3(Math.cos(i * 1.257) * 5, Math.sin(i * 1.257) * 5, 0.62));
+    for (let i = 0; i < 5; i++) dio(cijev, zvijezdaGeo(0.2, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.cos(i * 1.257) * 0.85, Math.sin(i * 1.257) * 0.85, 0.62, false).quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.cos(i * 1.257), Math.sin(i * 1.257), 0));
     cijev.rotation.x = -0.87;
-    R.top = top;
+    R.top = vozilo(top);
     R.cijev = cijev;
     // cirkuski šator uz rub i zastavice
     A.valjak(2.6, 2.6, 2.2, 0xfff6e6, -7.4, 1.1, -6.6, 12);
@@ -389,7 +408,7 @@ const CRTAJ = {
       const s = giba(dio(A.g, new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: DUGA[i % 6] }), Math.cos(a) * 4.2, 0.36, Math.sin(a) * 4.2, false));
       A.mice(s, (o, dt, t) => o.scale.setScalar(0.7 + 0.6 * Math.max(0, Math.sin(t * 4 - i * 0.52))));
     }
-    R.tanjur = napraviTanjur();
+    R.tanjur = vozilo(napraviTanjur());
     R.tanjur.position.set(0, 1.9, 0);
     A.g.add(R.tanjur);
     R.zuki = napraviZukija();
@@ -439,7 +458,7 @@ const CRTAJ = {
         o.position.y = 0.98 + Math.sin(t * 2 + s.x) * 0.06;
       });
       const ry = Math.atan2(s.x, s.z);
-      A.ploca([`${n.icon} ${n.ime.replace(/[ -]napitak/i, '')}`], s.x * 1.17, 0.5, s.z * 1.17, ry, 1.3, 0.42, '#5a3b1e');
+      A.ploca([`${n.icon} ${n.ime.replace(/[ -]napitak/i, '')}`], s.x * 1.145, 0.5, s.z * 1.145, ry, 1.3, 0.42, '#5a3b1e');
     }
     // vesele svijeće gljive oko čistine
     for (let i = 0; i < 9; i++) {
