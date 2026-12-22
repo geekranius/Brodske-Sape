@@ -2,6 +2,8 @@
 // Mijenja dijelove Three.js shadera prije prvog crtanja, pa vrijedi za sve
 // svjetove i sve materijale, i za one koji se tek dodaju.
 import * as THREE from 'three';
+import { dodajPovrsinu, dopuniShadere } from './povrsine.js';
+export { SUM_GLSL } from './sum.js';
 
 // Isti „film” za izravno crtanje (mobitel) i za sloj slike (slika.js):
 // boje ostaju žive, svijetli dijelovi se meko stisnu, sjene ne propadnu u crno.
@@ -27,9 +29,10 @@ vec3 brodFilm(vec3 c) {
 export const KAMERA = { value: new THREE.Vector4(0, 1, 1, 0.7) };
 export const ZASLON = { value: new THREE.Vector2(1, 1) };
 // materijali s vlastitim onBeforeCompile zovu ovo da i njih kamera može razrijediti
-export function dodajKameru(sh) {
+export function dodajKameru(sh, materijal = null) {
   sh.uniforms.uKamera = KAMERA;
   sh.uniforms.uZaslon = ZASLON;
+  dodajPovrsinu(sh, materijal);
 }
 const vel = new THREE.Vector2();
 export function javiKameru(renderer, camera, pas) {
@@ -63,7 +66,7 @@ export function ukljuciIzgled(renderer) {
 	uniform vec4 uKamera; // udaljenost psa, tan(fov/2) * omjer, tan(fov/2), najmanja udaljenost
 	uniform vec2 uZaslon;
 #endif`;
-    THREE.Material.prototype.onBeforeCompile = function (sh) { dodajKameru(sh); };
+    THREE.Material.prototype.onBeforeCompile = function (sh) { dodajKameru(sh, this); };
     C.fog_fragment = `#ifdef USE_FOG
 	if ( uKamera.x > 0.0 && vFogDepth < uKamera.x ) {
 		vec2 kp = ( gl_FragCoord.xy / uZaslon * 2.0 - 1.0 ) * uKamera.yz * vFogDepth;
@@ -87,15 +90,8 @@ export function ukljuciIzgled(renderer) {
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, bojaMagle, fogFactor );
 #endif`;
+    dopuniShadere();
   }
   renderer.toneMapping = THREE.CustomToneMapping;
   renderer.toneMappingExposure = 1;
 }
-
-// Šum u prostoru svijeta: razbija ponavljanje tekstura na velikim površinama.
-export const SUM_GLSL = `
-float bsHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float bsSum(vec2 p) {
-  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(bsHash(i), bsHash(i + vec2(1.0, 0.0)), f.x), mix(bsHash(i + vec2(0.0, 1.0)), bsHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}`;

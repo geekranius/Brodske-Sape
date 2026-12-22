@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { KATAKOMBE_ZONES, KATAKOMBE_SPAWN, DUNGEON_RULES, ITEMS } from './content.js';
+import { rastSRazinom } from './nagrade.js';
 
 export const KAT_F = 2.2; // visina gornje razine (izbočina i dvorane iza nje)
 const WATER_Y = KAT_F - 0.35;
@@ -155,8 +156,10 @@ export function createKatakombeWorld(scene) {
   const colliders = [];
   const updaters = [];
   const wallTex = wallTexture();
+  wallTex.userData.razred = 'beton'; // ultra: fuge su već naslikane
   const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
   const floorTex = floorTexture();
+  floorTex.userData.razred = 'beton';
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   const WALL_H = 8;
 
@@ -968,9 +971,10 @@ export class Dungeon {
     if (!p.dungeon.firstDone || p.dungeon.lastDay !== day) {
       const first = !p.dungeon.firstDone;
       const r = first ? DUNGEON_RULES.firstReward : DUNGEON_RULES.dailyReward;
+      const rast = first ? 1 : rastSRazinom(g.levelInfo.level); // ponovljena tamnica prati razinu psa
       const stats = g.getStats();
-      const bones = Math.round(r.bones * mult * stats.bones);
-      const xp = Math.round(r.xp * mult * stats.xp);
+      const bones = Math.round(r.bones * mult * rast * stats.bones);
+      const xp = Math.round(r.xp * mult * rast * stats.xp);
       p.bones = (p.bones || 0) + bones;
       g.addXp(xp);
       let itemText = '';

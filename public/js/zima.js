@@ -17,6 +17,7 @@ import { korakSanjki, korakLeda, odskok, zvjezdice } from './zima-fizika.js';
 import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
+import { udioZaDanas, napomenaUdjela } from './nagrade.js';
 
 const PAD_R = 2.2;
 const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
@@ -935,8 +936,9 @@ export class Zima {
     const st = g.getStats();
     let rw = IGRE.sudjelovanje;
     if (medalja >= 0) rw = IGRE.nagrade[medalja];
-    const bones = Math.round(rw.bones * st.bones);
-    const xp = Math.round(rw.xp * st.xp);
+    const udio = udioZaDanas(g.progress, `zi_${K.e}`);
+    const bones = Math.round(rw.bones * st.bones * udio);
+    const xp = Math.round(rw.xp * st.xp * udio);
     g.progress.bones = (g.progress.bones || 0) + bones;
     g.addXp(xp);
     const podij = por.slice(0, 3).map((s, i) => `${['🥇', '🥈', '🥉'][i]} ${s.name}`).join('  ');
@@ -952,9 +954,9 @@ export class Zima {
       if (Object.keys(ig.medalje).length >= 3) g.unlock('igre_trojac');
       g.audio?.success?.();
       g.effects?.confetti?.(new THREE.Vector3(g.pos.x, g.pos.y + 1.6, g.pos.z));
-      g.ui.toast({ icon: '🏅', title: `Zimske igre: ${M}!`, text: `${d.name}${sam ? '' : ` · ${mjesto + 1}. mjesto od ${lista.length}`} · +${bones} 🦴 · +${xp} XP${podij && !sam ? ` · ${podij}` : ''}`, kind: 'quest' });
+      g.ui.toast({ icon: '🏅', title: `Zimske igre: ${M}!`, text: `${d.name}${sam ? '' : ` · ${mjesto + 1}. mjesto od ${lista.length}`} · +${bones} 🦴 · +${xp} XP${podij && !sam ? ` · ${podij}` : ''}${napomenaUdjela(udio)}`, kind: 'quest' });
     } else {
-      g.ui.toast({ icon: '🏟️', title: `Zimske igre: ${d.name}`, text: `${mjesto >= 0 ? `${mjesto + 1}. mjesto. ` : 'Nisi {stigao|stigla} do cilja. '}Hvala na sudjelovanju! +${bones} 🦴 · +${xp} XP${podij ? ` · ${podij}` : ''}` });
+      g.ui.toast({ icon: '🏟️', title: `Zimske igre: ${d.name}`, text: `${mjesto >= 0 ? `${mjesto + 1}. mjesto. ` : 'Nisi {stigao|stigla} do cilja. '}Hvala na sudjelovanju! +${bones} 🦴 · +${xp} XP${podij ? ` · ${podij}` : ''}${napomenaUdjela(udio)}` });
     }
     if (podij) g.ui.addChat({ sys: true, text: `🏟️ Zimske igre · ${d.name}: ${podij}` });
     g.updateHud?.(true);

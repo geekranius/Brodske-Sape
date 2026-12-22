@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { DAN, doba } from './divljina-teren.js';
 import { SUM_GLSL } from './izgled.js';
 import { WATER_SKY } from './water.js';
+import { POV } from './povrsine.js';
 
 const B = (h) => new THREE.Color(h);
 // ključne točke dana: k = udio dnevnog dijela kruga (0 = zora, 1 = početak sumraka)
@@ -40,6 +41,10 @@ export function stvoriNebo(scene) {
     uVrijeme: { value: 0 },
     uOblaci: { value: 0.5 },
   };
+  // odrazi na mokrom tlu i staklu (ultra) uzimaju iste boje neba
+  POV.vrh.value = uni.topColor.value;
+  POV.sred.value = uni.midColor.value;
+  POV.dno.value = uni.bottomColor.value;
   const nebo = new THREE.Mesh(
     new THREE.SphereGeometry(420, 32, 20),
     new THREE.ShaderMaterial({
@@ -167,6 +172,8 @@ export function stvoriNebo(scene) {
     tama: 0,
     // Divljina sama zadaje tamu (setTama); null = po satu i NOC_VANI
     zadanaTama: null,
+    // ultra: jače sunce i tamnija sjena (1 = kao na nižoj grafici)
+    kontrast: { sunce: 1, nebo: 1 },
     scena: scene,
     setHorizon(c) {
       maglaDan.set(c);
@@ -181,6 +188,7 @@ export function stvoriNebo(scene) {
     setMood(mood, svjetlo = null) {
       this.mood = mood || 'day';
       const spilja = this.mood === 'cave';
+      POV.odsjaj.value = spilja ? 0.12 : 1;
       grupa.visible = !spilja;
       if (spilja) {
         smjer.set(0.53, 0.72, 0.45).normalize();
@@ -238,7 +246,9 @@ export function stvoriNebo(scene) {
       hemi.intensity = THREE.MathUtils.lerp(K.hemi, 0.85, tama);
       hemi.color.copy(HEMI).lerp(NOC.hemi, mrak);
       hemi.groundColor.copy(HEMI_TLO).lerp(NOC.hemiTlo, mrak);
-      amb.intensity = 0.25 * (1 - tama * 0.6);
+      amb.intensity = 0.25 * (1 - tama * 0.6) * this.kontrast.nebo;
+      sunce.intensity *= THREE.MathUtils.lerp(this.kontrast.sunce, 1, Math.min(1, tama / NOC_VANI));
+      hemi.intensity *= this.kontrast.nebo;
       if (scene.fog) scene.fog.color.copy(dno);
       if (scene.background?.isColor) scene.background.copy(dno);
       for (const f of this.slusaci) f(Math.min(1, tama / NOC_VANI));

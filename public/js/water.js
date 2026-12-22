@@ -3,6 +3,7 @@
 // redaka u shaderu, pa radi i na mobitelu. Sve vode dijele isto vrijeme.
 import * as THREE from 'three';
 import { dodajKameru } from './izgled.js';
+import { ODRAZ_GLSL } from './povrsine.js';
 
 export const WATER_TIME = { value: 0 };
 // boja neba za odsjaj: nebo.js je mijenja s dobom dana
@@ -66,6 +67,9 @@ uniform float uScale;
 uniform float uFoam;
 uniform int uShoreKind;
 uniform vec4 uShoreA;
+#ifdef SHADOWMAP_TYPE_BASIC
+${ODRAZ_GLSL}
+#endif
 float wH(vec2 p) {
   float t = uTime;
   return sin(p.x * 0.42 + t * 1.15 + sin(p.y * 0.23 + t * 0.3) * 1.6) * 0.5
@@ -120,7 +124,16 @@ diffuseColor.a = mix(diffuseColor.a, 1.0, clamp(foamAmt, 0.0, 1.0) * 0.6);`,
   vec3 vd = normalize(cameraPosition - vWPos);
   vec3 nW2 = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
   float fr = pow(1.0 - clamp(dot(vd, nW2), 0.0, 1.0), 4.0);
+#ifdef SHADOWMAP_TYPE_BASIC
+  // ultra: voda zrcali ono što je na slici, a gdje toga nema, nebo
+  vec3 R = reflect(-normalize(vViewPosition), normal);
+  vec3 zrc = povNebo(normalize((vec4(R, 0.0) * viewMatrix).xyz));
+  vec4 od = povOdraz(-vViewPosition, R, 0.12);
+  zrc = mix(zrc, od.rgb, od.a);
+  outgoingLight = mix(outgoingLight * 0.8, zrc, clamp(0.05 + fr * 0.9, 0.0, 0.92) * (1.0 - clamp(foamAmt, 0.0, 1.0)));
+#else
   outgoingLight = mix(outgoingLight, uSky, fr * 0.62);
+#endif
 }
 #include <opaque_fragment>`,
       );

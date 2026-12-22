@@ -19,6 +19,7 @@ function dogradnja(world, ime) {
 
 function vila(G, x, z, ry, { w, d, h, zid, vijenac, krov, natpis }) {
   const g = G.skupina(x, z, ry);
+  g.userData.nepomicno = true;
   G.dio(g, B(w, h, d), zid, 0, h / 2, 0);
   G.dio(g, B(w + 0.2, 0.7, d + 0.2), lam(0xa8a294), 0, 0.35, 0);
   for (const y of [h * 0.52, h - 0.12]) G.dio(g, B(w + 0.35, 0.24, d + 0.35), vijenac, 0, y, 0);

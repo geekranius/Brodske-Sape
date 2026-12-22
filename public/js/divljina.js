@@ -414,7 +414,7 @@ export class Divljina {
     this.ev = ev;
     this.buildVisual(ev, world);
     // događaj koji samo što nije gotov ne najavljuje se: pas ga ne bi stigao riješiti
-    if (!this.isDone(ev) && this.lastKeys[e.region] !== e.key && e.end - Date.now() > 40000) {
+    if (!g.novak && !this.isDone(ev) && this.lastKeys[e.region] !== e.key && e.end - Date.now() > 40000) {
       this.lastKeys[e.region] = e.key;
       g.audio.tone?.(988, 0.12, 'sine', 0.1);
       g.ui.toast({ icon: def.icon, title: `Događaj: ${def.name}`, text: `${def.text} ${keyText(def.how)} Još ${fmtTime(e.end - Date.now())}.`, ms: 9000, kind: 'quest' });
@@ -827,7 +827,8 @@ export class Divljina {
   onSniff() {
     const g = this.game;
     const ev = this.ev;
-    if (!ev || this.isDone(ev)) return false;
+    // novi igrač i onaj koga vodi „Vodi me” trebaju trag do svog lika, ne do događaja
+    if (!ev || this.isDone(ev) || g.novak || g.putokaz) return false;
     const d = Math.hypot(g.pos.x - ev.spot.x, g.pos.z - ev.spot.z);
     if (ev.kind === 'zvijezda') {
       if (d < 30) {
@@ -852,7 +853,7 @@ export class Divljina {
 
   trackerItem() {
     const ev = this.ev;
-    if (!ev || this.isDone(ev)) return null;
+    if (!ev || this.isDone(ev) || this.game.novak) return null;
     const g = this.game;
     const target = ev.kind === 'zvijezda' && !ev.revealed ? ev.area : ev.spot;
     const d = Math.round(Math.hypot(g.pos.x - target.x, g.pos.z - target.z));

@@ -17,6 +17,7 @@ export function shareMaterials(roots) {
     m.fog ? 1 : 0,
     m.wireframe ? 1 : 0,
     m.depthWrite ? 1 : 0,
+    m.userData?.razred || '', // površina za ultra grafiku
     m.polygonOffset ? `${m.polygonOffsetFactor}/${m.polygonOffsetUnits}` : '',
   ].join('|');
   const swap = (m) => {

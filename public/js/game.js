@@ -65,7 +65,9 @@ import { POKRET_BY_ID, TIPKE_POKRETA } from './pokreti.js';
 import { Pokreti } from './pokretiui.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
 import { cuvar } from './sigurno.js';
-import { oslobodi } from './spoji.js';
+import { spojiCovjeka, oslobodi } from './spoji.js';
+import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
+import { prijedlozi } from './vodic.js';
 import { Oprema } from './oprema.js';
 import { OSNOVE, jeNaden, izgledOpreme, citajIzgled } from './oprema-podaci.js';
 import { hodPoPalici, pratiKamera } from './kretanje.js';
@@ -564,6 +566,8 @@ export class Game {
     this.bindEvents();
     this.ui.onTrackerSelect = (id) => this.selectQuest(id);
     this.ui.onQuestDetail = (id) => this.openQuestDetail(id);
+    this.ui.onPrijedlozi = () => this.prijedlozi();
+    this.ui.onVodi = (id) => this.vodiMe(id);
     this.ui.onTrackerSort = () => this.updateTracker();
     this.ui.onQuestDetailAction = (id, act) => {
       if (act === 'follow') {
@@ -1107,6 +1111,7 @@ export class Game {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.rememberPosition(true);
     this.net.saveProgress(this.progress);
+    for (const e of this.npcs) oslobodi(e.mesh); // spojeni likovi imaju vlastitu geometriju
     if (this.sniffArrow) this.scene.remove(this.sniffArrow);
     if (this.sniffTrail) this.scene.remove(this.sniffTrail);
     if (this.pet) this.scene.remove(this.pet.mesh);
@@ -2161,7 +2166,14 @@ export class Game {
       const gReg = sn.region;
       const where = gReg !== this.region ? { far: REGION_INFO[gReg]?.short || gReg } : sn.giver ? this.whereTo(sn.giver.x, sn.giver.z) : {};
       if (gReg === this.region && sn.giver) this._trkPts.set('_story', { x: sn.giver.x, z: sn.giver.z });
-      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.giver?.name || ''} ima novo poglavlje: „${sn.quest.title}”`, progress: 0, selected: !questItems.some((qi) => qi.selected), story: true, ...where });
+      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.quest.story === 1 ? `Nađi: ${sn.giver?.name || ''}. Treba tvoj njuh` : `${sn.giver?.name || ''} ima novo poglavlje`}: „${sn.quest.title}”`, how: gReg === this.region ? keyText('Slijedi strelicu ili pritisni [F] za trag, a kod lika pritisni [E].') : '', progress: 0, selected: !questItems.some((qi) => qi.selected), story: true, ...where });
+    }
+    // „Što sada?”: odabrani prijedlog, ili sam predloži kad pas nema nijedan zadatak
+    const vod = this.vodicCilj();
+    if (vod) {
+      const here = vod.kraj === this.region;
+      if (here) this._trkPts.set('_vodic', { x: vod.npc.x, z: vod.npc.z });
+      questItems.push({ id: null, vodic: true, title: `💡 Što sada: ${vod.q.title}`, step: `${vod.npc.name} ima zadatak za tebe`, tid: '_vodic', how: here ? keyText('Slijedi strelicu ili pritisni [F] za trag, a kod lika pritisni [E].') : REGION_INFO[vod.kraj]?.lockHint || '', progress: 0, selected: !questItems.some((qi) => qi.selected), ...(here ? this.whereTo(vod.npc.x, vod.npc.z) : { far: REGION_INFO[vod.kraj]?.short || vod.kraj }) });
     }
     // kao u velikim RPG-ovima: najbliži quest gore, questovi u drugim krajevima na dnu
     const sortMode = this.ui.trackerSort?.() || 'dist';
@@ -3673,8 +3685,9 @@ export class Game {
     this.progress.sportCooldowns[a.type] = Date.now() + (win ? 30000 : 12000);
     if (win) {
       const stats = this.getStats();
-      const bones = Math.round(s.reward.bones * stats.bones);
-      const xp = Math.round(s.reward.xp * stats.xp);
+      const udio = udioZaDanas(this.progress, `sport_${a.type}`);
+      const bones = Math.round(s.reward.bones * stats.bones * udio);
+      const xp = Math.round(s.reward.xp * stats.xp * udio);
       this.progress.bones = (this.progress.bones || 0) + bones;
       this.addXp(xp);
       this.progress.sports[a.type] = (this.progress.sports[a.type] || 0) + 1;
@@ -3686,7 +3699,7 @@ export class Game {
       }
       this.audio.achievement();
       this.effects.confetti(new THREE.Vector3(this.pos.x, 1.2, this.pos.z));
-      this.ui.toast({ icon: s.icon, title: `${s.name}: pobjeda!`, text: `${text} (+${bones} 🦴, +${xp} XP)`, kind: 'quest' });
+      this.ui.toast({ icon: s.icon, title: `${s.name}: pobjeda!`, text: `${text} (+${bones} 🦴, +${xp} XP)${napomenaUdjela(udio)}`, kind: 'quest' });
       this.oprema.nagradi('igra');
       this.checkSportsQuest(a.type);
     } else {
@@ -3974,8 +3987,9 @@ export class Game {
         t.done = true;
         d.total = (d.total || 0) + 1;
         const bonus = 1 + Math.min(DAILY.maxStreakBonus, (d.streak || 0) * DAILY.streakBonus);
-        const bones = Math.round(def.reward.bones * bonus);
-        const xp = Math.round(def.reward.xp * bonus);
+        const rast = rastSRazinom(this.levelInfo.level);
+        const bones = Math.round(def.reward.bones * bonus * rast);
+        const xp = Math.round(def.reward.xp * bonus * rast);
         this.progress.bones = (this.progress.bones || 0) + bones;
         this.addXp(xp);
         this.audio.success();
@@ -4615,6 +4629,61 @@ export class Game {
     return { quest };
   }
 
+  // ------------------------------------------------------------ „Što sada?” (vodic.js)
+  // prije prvog dovršenog questa događaji u svijetu se ne najavljuju: prvo jedan jasan zadatak
+  get novak() {
+    return !Object.values(this.progress.quests).some((q) => q.status === 'done');
+  }
+
+  prijedlozi() {
+    return prijedlozi(ALL_QUESTS, this.progress, {
+      razina: this.levelInfo.level, region: this.region, pos: this.pos, sam: !this.remotes.size,
+      npc: (id) => NPC_BY_ID[id],
+      smije: (q) => meetsRequire(q, this.progress) && this.regionUnlocked(NPC_BY_ID[q.giver]?.region || 'brod') && (!NPC_BY_ID[q.giver] || this.npcVisible(NPC_BY_ID[q.giver])),
+    });
+  }
+
+  // kamo vodič sada vodi: ono što je igrač odabrao, inače prvi prijedlog kad nema nijednog zadatka
+  vodicCilj() {
+    const st = this.progress.quests;
+    if (this.putokaz && st[this.putokaz]) this.putokaz = null;
+    if (!this.putokaz && (this.activity || this.activeQuests().length || this.storyNextGiver())) return null;
+    // vlastiti prijedlog ostaje isti dok ga pas ne uzme ili ne promijeni kraj (da strelica ne skače)
+    if (!this.putokaz && (!this.vodicAuto || st[this.vodicAuto.id] || this.vodicAuto.region !== this.region)) {
+      const p = this.prijedlozi()[0];
+      this.vodicAuto = p ? { id: p.q.id, region: this.region } : null;
+    }
+    const id = this.putokaz || this.vodicAuto?.id;
+    const q = QUEST_BY_ID[id];
+    const npc = q && NPC_BY_ID[q.giver];
+    return npc ? { q, npc, kraj: npc.region || 'brod' } : null;
+  }
+
+  // gumb „Vodi me” u popisu questova
+  vodiMe(id) {
+    this.putokaz = id;
+    this.ui.closeModal('questModal');
+    this.updateTracker();
+    this.njusiVodica();
+  }
+
+  njusiVodica(extra = '') {
+    const v = this.vodicCilj();
+    if (!v) return false;
+    if (v.kraj !== this.region) {
+      this.sniff = null;
+      this.ui.toast({ icon: '🧭', title: `${v.npc.name} je u ${REGION_INFO[v.kraj]?.loc || v.kraj}`, text: `Otvori kartu (${this.isTouch() ? '🗺️' : 'T'}) i otputuj tamo. ${REGION_INFO[v.kraj]?.lockHint || ''}`, ms: 9000 });
+      return true;
+    }
+    const d = Math.hypot(v.npc.x - this.pos.x, v.npc.z - this.pos.z);
+    if (d <= 4) return false;
+    this.sniff = { x: v.npc.x, z: v.npc.z, fx: v.npc.x, fz: v.npc.z, until: this.time + 12 + (this.getStats().reveal || 0), label: v.npc.name, quest: v.q.title };
+    this.sniffRouteAt = 0;
+    this.audio.tone(880, 0.1, 'sine', 0.1);
+    this.ui.toast({ icon: '🐽', title: `Trag: ${v.npc.name}`, text: `${v.q.title} · ${Math.round(d)} m${extra}` });
+    return true;
+  }
+
   // Jasno reci što treba da se otvori sljedeće poglavlje (umjesto „kasnije”).
   storyBlockHint(quest) {
     const req = quest.require || {};
@@ -4684,6 +4753,8 @@ export class Game {
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
 
+    // 0) igrač je u popisu questova odabrao „Vodi me”
+    if (this.putokaz && !found.lost && this.njusiVodica(extra)) return;
     // 1) odabrani quest ima prednost, ali samo ako je u ovoj regiji. Ako je drugdje, njuška
     //    vodi do questa koji se može riješiti ovdje, pa tek onda kaže kamo otputovati.
     const tKey = this.isTouch() ? '🗺️' : 'T';
@@ -4749,7 +4820,8 @@ export class Game {
       }
     }
 
-    // 3) bez questa: najbliža korisna stvar
+    // 3) bez questa: lik kojeg predlaže vodič, inače najbliža korisna stvar
+    if (!found.lost && this.njusiVodica(extra)) return;
     const targets = [];
     for (const b of this.bones) {
       if (!b.taken && b.region === this.region) targets.push({ x: b.x, z: b.z, label: 'kost' });
@@ -5211,8 +5283,10 @@ export class Game {
     }
 
     // ---- NPC animacije i markeri
+    let spoji = 1; // jedan lik po slici: četiri puta manje crtanja, a bez zastoja pri ulasku u kraj
     for (const entry of this.npcs) {
       if (!entry.mesh.visible) continue;
+      if (spoji && spojiCovjeka(entry.mesh)) spoji--;
       // lik pogleda psa koji mu priđe
       if (entry.mesh.userData.gledaj !== undefined) {
         const gx = this.pos.x - entry.mesh.position.x;

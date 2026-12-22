@@ -266,6 +266,11 @@ export class UI {
         this.onQuestDetail?.(det.dataset.detail);
         return;
       }
+      const vodi = e.target.closest('[data-vodi]');
+      if (vodi) {
+        this.onVodi?.(vodi.dataset.vodi);
+        return;
+      }
       const btn = e.target.closest('[data-follow]');
       if (btn) this.onQuestSelect?.(btn.dataset.follow);
     });
@@ -1409,6 +1414,14 @@ export class UI {
     };
 
     let html = `<div class="qSummary">Dovršeno <b>${doneCount}</b> / ${ALL_QUESTS.length} questova</div>`;
+    // „Što sada?”: najviše tri jasna koraka na vrhu dugog popisa
+    const pr = this.onPrijedlozi?.() || [];
+    if (pr.length) {
+      html += '<div class="qSection stoSada"><div class="qSectionHead">💡 Što sada?</div><div class="dailyList">';
+      html += pr.map(({ q, npc, kraj, novost }) => `<div class="dailyItem"><div class="dailyIcon">${novost?.icon || REGION_INFO[kraj]?.icon || '🐾'}</div><div class="dailyBody"><div class="dailyTitle">${novost ? `Novo: ${escapeHtml(novost.name)}` : escapeHtml(q.title)}</div>
+        <div class="dailyFoot">${novost ? `${escapeHtml(novost.opis)} ` : ''}${escapeHtml(npc.name)} · ${escapeHtml(REGION_INFO[kraj]?.short || kraj)} · ${q.reward.xp} XP</div></div><button type="button" class="qFollow" data-vodi="${q.id}">🧭 Vodi me</button></div>`).join('');
+      html += '</div></div>';
+    }
     // glavna priča
     const story = ALL_QUESTS.filter((q) => q.story).sort((a, b) => a.story - b.story);
     const storyDone = story.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
