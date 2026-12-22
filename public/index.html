@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="css/zabava.css" />
 <link rel="stylesheet" href="css/pocetna.css" />
 <link rel="stylesheet" href="css/izbornik.css" />
+<link rel="stylesheet" href="css/karta.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -534,14 +535,22 @@
     <div class="modalHead"><h2 id="mapTitle">🗺️ Karta</h2><button class="closeBtn" data-close="mapModal">✕</button></div>
     <div id="mapRegions" class="mapRegions"></div>
     <div class="mapLayout">
-      <canvas id="mapCanvas" width="640" height="460"></canvas>
+      <div class="mapOkvir">
+        <canvas id="mapCanvas" aria-label="Karta kraja"></canvas>
+        <div class="mapZum">
+          <button type="button" data-zum="1.6" title="Približi" aria-label="Približi kartu">+</button>
+          <button type="button" data-zum="0.625" title="Udalji" aria-label="Udalji kartu">−</button>
+          <button type="button" data-zum="ja" title="Gdje sam?" aria-label="Pokaži mene">📍</button>
+        </div>
+      </div>
       <div class="mapSide">
         <div class="panelTitle">Brzo putovanje</div>
         <div id="mapPoints" class="mapPoints"></div>
         <div class="mapLegend">
           <div><span class="lg star">★</span> cilj questa koji pratiš</div>
           <div><span class="lg me">▲</span> ti</div>
-          <div><span class="lg">●</span> drugi igrač (klikni za teleport)</div>
+          <div><span class="lg">●</span> drugi igrač (dodirni za teleport)</div>
+          <div><span class="lg broj">3</span> više mjesta zajedno (dodirni za bliže)</div>
           <div class="muted">Mjesta se otključavaju kad ih posjetiš.</div>
         </div>
         <button type="button" id="mapIgraci" class="dlgBtn small">👥 Igrači na serveru</button>
