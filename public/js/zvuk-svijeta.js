@@ -2,13 +2,14 @@
 // glasovi životinja i likova, koraci po podlozi i glazba po trenutku.
 // Sve je sintetizirano Web Audio API-jem; recepti su u zvuk-podaci.js.
 import {
-  zvukMjesta, IZVORI, prostorno, podloga, cestaNa, slogovi, glasLika, FORMANTI,
-  tekstZaCitanje, jeNoc, odaberiTemu, jePodzemlje,
+  zvukMjesta, IZVORI, prostorno, podloga, cestaNa,   tekstZaCitanje, jeNoc, odaberiTemu, jePodzemlje,
 } from './zvuk-podaci.js';
 import { Glazba } from './glazba.js';
-import { HOD } from './zvuk-sinteza.js';
+import { HOD, SR } from './zvuk-sinteza.js';
+import { naSapski, glasGovora, izgovorPlan, izgovori } from './govor.js';
 
 const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa'];
+const GLASNOCA_GOVORA = 0.5; // potiho, ispod teksta
 const MAX_JEDNOKRATNIH = 7; // istovremeno, da se ništa ne nagomila
 
 export class ZvukSvijeta {
@@ -830,68 +831,72 @@ export class ZvukSvijeta {
   }
 
   // ---------------------------------------------------------------- govor likova
-  // Nintendo-style mrmljanje: slogovi iz stvarnog teksta s bojom hrvatskih samoglasnika.
+  // Šapski, izmišljeni jezik (govor.js): potiho mrmljanje koje prati tekst na ekranu.
   // Ako igrač u postavkama odabere „Čitaj naglas” i uređaj ima hrvatski glas, lik
   // stvarno izgovori rečenicu (speechSynthesis, bez interneta i bez plaćanja).
-  govori(npc, text) {
+  govori(npc, text, { jacina = 1 } = {}) {
     const a = this.a;
+    this.usuti();
     if (!a.ctx || a.muted || a.razina.svijet === 0) return;
     if (a.govor === 'citaj' && this.citaj(npc, text)) return;
-    const glas = glasLika(npc);
-    const syl = slogovi(text, 12);
-    if (!syl.length) return;
+    const rijeci = naSapski(text);
+    if (!rijeci.length) return;
     const c = a.ctx;
-    const out = a.out('svijet', 0, 1);
-    setTimeout(() => out.disconnect(), 4000);
-    // životinje prvo kažu nešto svoje
+    const glas = glasGovora(npc);
+    // životinje prvo kažu nešto svoje, pa nastave na šapskom
     const ZIV = { cat: 'macka', parrot: 'papiga', owl: 'sova', horse: 'konj', dog: 'lavez' };
-    if (ZIV[glas.vrsta]) this.zvuk(ZIV[glas.vrsta], 0, 0.8);
-    let t = c.currentTime + (ZIV[glas.vrsta] ? 0.25 : 0.02);
-    const pitanje = /\?\s*$/.test(text);
-    const usklik = /!\s*$/.test(text);
-    const korak = 0.085 / glas.brzina;
-    syl.forEach((s, i) => {
-      if (s.stanka) t += 0.09;
-      const kraj = i === syl.length - 1;
-      let f = glas.f0 * (1 + (Math.random() - 0.5) * 0.12);
-      if (kraj && pitanje) f *= 1.25;
-      if (kraj && !pitanje) f *= 0.9;
-      if (usklik && i === 0) f *= 1.12;
-      this.slog(s.v, f, t, korak * 0.9, out, glas.vrsta);
-      t += korak;
-    });
+    const ziv = ZIV[npc?.kind];
+    if (ziv) this.zvuk(ziv, 0, 0.7);
+    const sjeme = Math.floor(Math.random() * 1e6);
+    const slijed = izgovori(izgovorPlan(rijeci, glas, sjeme), glas, sjeme);
+    const out = a.out('svijet', 0, GLASNOCA_GOVORA * jacina);
+    const g = { out, izvori: [], gotovo: false };
+    this.govornik = g;
+    let t = c.currentTime + (ziv ? 0.4 : 0.06);
+    // riječ po riječ: svaka se izračuna tek kad zatreba, pa slika ne zapne ni na mobitelu
+    const dalje = () => {
+      if (g.gotovo) return;
+      const { value, done } = slijed.next();
+      if (done) {
+        setTimeout(() => out.disconnect(), Math.max(0, t - c.currentTime) * 1000 + 300);
+        return;
+      }
+      const b = c.createBuffer(1, value.length, SR);
+      b.getChannelData(0).set(value);
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.connect(out);
+      // zapne li igra na trenutak, govor se nastavi malo kasnije umjesto da se riječi preklope
+      t = Math.max(t, c.currentTime + 0.02);
+      src.start(t);
+      t += value.length / SR;
+      g.izvori.push(src);
+      setTimeout(dalje, Math.max(0, (t - c.currentTime - 0.6) * 1000));
+    };
+    dalje();
   }
 
-  slog(v, f0, t, dur, out, vrsta) {
-    const c = this.ctx;
-    const [f1, f2] = FORMANTI[v] || FORMANTI.a;
-    const o = c.createOscillator();
-    o.type = vrsta === 'human' || vrsta === 'biker' ? 'sawtooth' : 'triangle';
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.linearRampToValueAtTime(f0 * 0.94, t + dur);
-    const g = c.createGain();
-    g.gain.value = 0;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.12, t + 0.012);
-    g.gain.setValueAtTime(0.1, t + dur * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    // dva formanta = boja samoglasnika
-    for (const [ff, q, vol] of [[f1, 5, 1], [f2, 7, 0.6]]) {
-      const b = c.createBiquadFilter();
-      b.type = 'bandpass';
-      b.frequency.value = ff * (vrsta === 'human' || vrsta === 'biker' ? 1 : 1.25);
-      b.Q.value = q;
-      const bg = c.createGain();
-      bg.gain.value = vol * 2.2;
-      o.connect(b).connect(bg).connect(g);
+  // sljedeća rečenica ili kraj razgovora: lik utihne usred riječi, ali meko
+  usuti() {
+    const g = this.govornik;
+    if (!g) return;
+    this.govornik = null;
+    g.gotovo = true;
+    const now = this.ctx.currentTime;
+    g.out.gain.setTargetAtTime(0, now, 0.03);
+    for (const s of g.izvori) {
+      try {
+        s.stop(now + 0.2);
+      } catch {
+        /* već gotov */
+      }
     }
-    // malo izravnog tona da se čuje i na malim zvučnicima mobitela
-    const dg = c.createGain();
-    dg.gain.value = 0.12;
-    o.connect(dg).connect(g);
-    g.connect(out);
-    o.start(t);
-    o.stop(t + dur + 0.02);
+    setTimeout(() => g.out.disconnect(), 400);
+  }
+
+  // quest prihvaćen: lik se kratko i veselo zahvali
+  zahvali(npc) {
+    if (npc && this.a.govor !== 'citaj') this.govori(npc, 'Hvala ti, sretno!', { jacina: 1.1 });
   }
 
   hrGlas() {
@@ -906,7 +911,7 @@ export class ZvukSvijeta {
     const u = new SpeechSynthesisUtterance(tekstZaCitanje(text));
     u.voice = v;
     u.lang = v.lang;
-    const gl = glasLika(npc);
+    const gl = glasGovora(npc);
     u.pitch = Math.max(0.6, Math.min(1.8, gl.f0 / 210));
     u.rate = 1;
     u.volume = Math.min(1, 0.4 + this.a.razina.svijet * 0.2);
@@ -916,6 +921,7 @@ export class ZvukSvijeta {
   }
 
   utisajGovor() {
+    this.usuti();
     if (typeof speechSynthesis !== 'undefined' && this.a.govor === 'citaj') speechSynthesis.cancel();
   }
 
