@@ -146,3 +146,9 @@ test('izvor: novi psi dođu, udomljeni nestanu, kvar stranice ne briše pse', { 
     globalThis.fetch = f;
   }
 });
+
+test('obje postavke objave imaju isti raspored (cron)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const cron = (f) => readFileSync(new URL('../cloudflare/' + f, import.meta.url), 'utf8').match(/"crons": (\[.*?\])/)[1];
+  assert.equal(cron('wrangler.ugradeno.jsonc'), cron('wrangler.jsonc'));
+});
