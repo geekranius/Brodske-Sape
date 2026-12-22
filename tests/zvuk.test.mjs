@@ -7,6 +7,10 @@ import {
   TEME, TEMA_REGIJE, odaberiTemu, temaPo, fraza, stupanjUMidi, jeNoc,
 } from '../public/js/zvuk-podaci.js';
 
+import { MELODIJE } from '../public/js/melodije.js';
+import { SR, SAPE, HOD, lavez, zavijanje, sapa, visinaGlasa } from '../public/js/zvuk-sinteza.js';
+import { KRAJEVI } from '../public/js/divljina-krajevi.js';
+
 const js = (f) => import(new URL(`../public/js/${f}`, import.meta.url).href);
 const C = await js('content.js');
 const { DILJ_ZONES } = await js('dilj-sadrzaj.js');
@@ -131,4 +135,122 @@ test('noćna inačica ima istu melodiju, samo sporije', () => {
   assert.equal(odaberiTemu({ region: 'katakombe', noc: true }), 'podzemlje');
   assert.equal(odaberiTemu({ region: 'dilj', akcija: true }), 'akcija');
   assert.equal(stupanjUMidi(TEME.brod, 7), TEME.brod.root + 12);
+});
+
+test('Divljina: svaki kraj i stara dolina imaju svoju pjesmu', () => {
+  const ids = [...KRAJEVI.map((k) => k.id), 'dol'].map((kraj) => odaberiTemu({ region: 'divljina', kraj }));
+  assert.equal(new Set(ids).size, KRAJEVI.length + 1, 'dva kraja dijele glazbu');
+  for (const kraj of ['suma', 'brijeg', 'mocvara', 'jezero']) assert.equal(odaberiTemu({ region: 'divljina', kraj }), 'divljina');
+  assert.equal(odaberiTemu({ region: 'divljina', kraj: 'dine', noc: true }), 'dv_dine@noc');
+  assert.equal(odaberiTemu({ region: 'divljina', kraj: 'dine', akcija: true }), 'akcija');
+  // kraj ne smije procuriti u druge regije
+  assert.equal(odaberiTemu({ region: 'brod', kraj: 'dine' }), 'brod');
+});
+
+test('svi otvoreni svjetovi imaju različitu melodiju', () => {
+  const vani = [...new Set(REGIJE)].filter((r) => !r.startsWith('dt_') && TEMA_REGIJE[r] !== 'podzemlje');
+  const teme = [...vani.map((r) => TEMA_REGIJE[r]), ...KRAJEVI.map((k) => `dv_${k.id}`)];
+  assert.equal(new Set(teme).size, teme.length, 'dvije regije dijele temu');
+  const otisak = (id) => fraza(id, 0).note.filter((n) => n.ins === temaPo(id).vodi).slice(0, 10).map((n, i, l) => `${n.m - l[0].m}:${n.d}`).join(' ');
+  assert.equal(new Set(teme.map(otisak)).size, teme.length, 'dvije teme počinju isto');
+});
+
+test('napisane melodije: svaki takt ima točno onoliko doba kolika je mjera', () => {
+  for (const [id, m] of Object.entries(MELODIJE)) {
+    const t = TEME[id];
+    assert.ok(t, `melodija ${id} nema temu`);
+    assert.equal(m.a.length, t.akordi.length, id);
+    assert.equal(m.b.length, m.akordiB.length, id);
+    for (const [dio, takti] of [['a', m.a], ['b', m.b]]) {
+      takti.forEach((takt, i) => assert.equal(takt.reduce((z, [, d]) => z + d, 0), t.mjera, `${id} ${dio}${i + 1}`));
+    }
+  }
+});
+
+test('ambijent i podloga kraja vrijede i na mjestima bez svog zapisa', () => {
+  assert.deepEqual(zvukMjesta('divljina', 'dv_tab_snijeg', false, 'snijeg'), zvukMjesta('divljina', 'dv_snijeg'));
+  assert.equal(podloga({ region: 'divljina', zoneId: 'dv_tab_snijeg', kraj: 'snijeg' }), 'snijeg');
+  assert.equal(podloga({ region: 'divljina', zoneId: 'dv_dine', kraj: 'dine' }), 'pijesak');
+  for (const p of PODLOGE) assert.ok(SAPE[p], `podloga ${p} nema zvuk šape`);
+});
+
+const rms = (d, a = 0, b = d.length) => Math.sqrt(d.slice(a, b).reduce((z, v) => z + v * v, 0) / (b - a));
+// udio energije iznad f Hz (jednostavan visokopropusni filtar)
+function iznad(d, f) {
+  const k = Math.exp((-2 * Math.PI * f) / SR);
+  let lo = 0;
+  let e = 0;
+  let u = 0;
+  for (const v of d) {
+    lo += (1 - k) * (v - lo);
+    e += (v - lo) ** 2;
+    u += v * v;
+  }
+  return e / u;
+}
+
+test('lavež: kratak, glasan u sredini, mali pas laje više od velikog', () => {
+  for (const vel of [0.5, 1, 1.4]) {
+    for (let n = 0; n < 6; n++) {
+      const d = lavez(vel, n);
+      assert.ok(d.every(Number.isFinite), 'nije broj');
+      assert.ok(Math.max(...d) <= 0.91 && Math.min(...d) >= -0.91);
+      assert.ok(Math.abs(d[0]) < 0.01 && Math.abs(d.at(-1)) < 0.01, 'pucketa na rubu');
+      assert.ok(Math.abs(d.reduce((z, v) => z + v, 0) / d.length) < 0.01, 'istosmjerni pomak');
+      const s = d.length / SR;
+      assert.ok(s > 0.25 && s < 0.65, `trajanje ${s}`);
+      assert.ok(rms(d, 0, SR * 0.15) > rms(d, Math.floor(SR * 0.25)) * 4, 'lavež se ne ugasi');
+    }
+  }
+  assert.ok(visinaGlasa(0.5) > visinaGlasa(1) && visinaGlasa(1) > visinaGlasa(1.4));
+  assert.notDeepEqual(lavez(1, 0), lavez(1, 1), 'svaki lavež malo drugačiji');
+  assert.ok(zavijanje(1, 0).length > SR * 1.5);
+});
+
+test('šape: tihe visine, mekano na travi, svaki korak malo drugačiji', () => {
+  for (const p of PODLOGE) {
+    for (let n = 0; n < 7; n++) {
+      const d = sapa(p, n);
+      assert.ok(d.every(Number.isFinite));
+      assert.ok(iznad(d, 4000) < 0.12, `${p}: previše oštrih visina (${iznad(d, 4000).toFixed(2)})`);
+      assert.ok(Math.abs(d[0]) < 0.02 && Math.abs(d.at(-1)) < 0.02);
+    }
+    assert.notDeepEqual(sapa(p, 0), sapa(p, 1));
+  }
+  for (const h of Object.values(HOD)) assert.ok(h.every(([kad]) => kad >= 0 && kad < 1));
+});
+
+test('nota i šum kreću od tišine (inače prvi uzorak klikne, prijava #69)', async () => {
+  const { Audio } = await js('audio.js');
+  const pojacivaci = [];
+  const cvor = (x = {}) => ({ connect: (d) => d, disconnect() {}, start() {}, stop() {}, ...x });
+  const param = (value) => ({
+    value,
+    prvi: null,
+    setValueAtTime(v) { this.prvi ??= v; },
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+    setTargetAtTime() {},
+  });
+  const a = new Audio();
+  a.muted = false;
+  a.ctx = {
+    currentTime: 1,
+    sampleRate: 22050,
+    createGain() {
+      const g = cvor({ gain: param(1) });
+      pojacivaci.push(g);
+      return g;
+    },
+    createBufferSource: () => cvor({ playbackRate: param(1) }),
+    createBiquadFilter: () => cvor({ frequency: param(350), Q: param(1) }),
+    createBuffer: (_, len) => ({ getChannelData: () => new Float32Array(len) }),
+  };
+  a.pluck(60, 1.00001, 0.2, cvor());
+  a.noise(0.1, 0.2, 900, 'bandpass', 0, cvor());
+  assert.equal(pojacivaci.length, 2);
+  for (const g of pojacivaci) {
+    assert.equal(g.gain.value, 0, 'prije prve note pojačivač mora biti na nuli');
+    assert.ok(g.gain.prvi < 0.001);
+  }
 });

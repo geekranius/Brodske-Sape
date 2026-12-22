@@ -10,6 +10,7 @@ const ctx2d = new Proxy({}, {
     if (k === 'measureText') return () => ({ width: 10 });
     if (k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern') return () => ({ addColorStop() {} });
     if (k === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
+    if (k === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
     return () => {};
   },
   set(t, k, v) { t[k] = v; return true; },
