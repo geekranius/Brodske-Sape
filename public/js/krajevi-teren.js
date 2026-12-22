@@ -159,7 +159,7 @@ function stVisina(x, z) {
   for (const [bx, bz, bh, bs] of ST_BRDA) h += bh * Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / (2 * bs * bs));
   h += 0.35 * Math.sin(x * 0.08 + 1.1) * Math.cos(z * 0.07) + 0.2 * Math.sin(x * 0.15 - z * 0.12);
   const rub = Math.max(Math.abs(x) - 98, Math.abs(z) - 94, 0);
-  h += rub * rub * 0.03;
+  h += 9 * glatko(0, 34, rub); // blag brežuljkast rub, da se iznad šume vidi nebo
   const dr = distPolyline(ST_RIJEKA, x, z);
   if (dr < 8) h += (-1.5 - h) * (1 - glatko(2.4, 8, dr));
   const du = Math.hypot(x - ST.uvala.x, z - ST.uvala.z);
