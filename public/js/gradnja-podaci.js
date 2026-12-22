@@ -266,7 +266,7 @@ export function graditeljRazina(xp = 0) {
 export const VJESTINE = [
   { id: 'brze_sape', grana: 'grebac', name: 'Brze šape', icon: '⚡', max: 5, po: 0.08, opis: '+8 % brzine grebanja po razini' },
   { id: 'pun_zalogaj', grana: 'grebac', name: 'Pun zalogaj', icon: '🧺', max: 5, po: 0.1, opis: '+10 % resursa iz izvora po razini' },
-  { id: 'ostar_nos', grana: 'grebac', name: 'Oštar nos', icon: '👃', max: 1, po: 10, opis: 'sitnice svijetle s 25 m umjesto 15 m' },
+  { id: 'ostar_nos', grana: 'grebac', name: 'Oštar nos', icon: '👃', max: 1, po: 1.5, opis: 'sitnice dolete psu s 1,5 m veće daljine, a njuh ih jače obasja' },
   { id: 'cuvar_sapica', grana: 'grebac', name: 'Čuvar šapica', icon: '🛡️', max: 3, po: 0.15, opis: 'šapice se troše 15 % sporije po razini' },
   { id: 'sretna_kandza', grana: 'grebac', name: 'Sretna kandža', icon: '🍀', max: 5, po: 0.04, opis: '+4 % šanse za rijetke resurse po razini' },
   { id: 'laka_sapa', grana: 'graditelj', name: 'Laka šapa', icon: '🪶', max: 3, po: 0.1, opis: 'gradnja troši 10 % manje materijala po razini' },

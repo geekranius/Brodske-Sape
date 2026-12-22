@@ -194,11 +194,11 @@ export function udaraca(izvorTip, sapiceId, st, digBonus = 0) {
 }
 export const UDARAC_S = 0.42; // jedan udarac šapom traje 0,42 s
 
-/** Što izvor daje kad ga pas izgrebe do kraja. rnd() vraća broj 0..1. */
-export function dobitIzvora(izvorTip, sapiceId, st, rnd = Math.random) {
+/** Što izvor daje kad ga pas izgrebe do kraja. rnd() vraća broj 0..1, dodatno = bonus dobrih zamaha. */
+export function dobitIzvora(izvorTip, sapiceId, st, rnd = Math.random, dodatno = 0) {
   const iz = IZVORI[izvorTip];
   const s = SAPICE[sapiceId] || SAPICE.bose;
-  const mnoz = 1 + vjestina(st, 'pun_zalogaj') * VJ.pun_zalogaj.po + (s.bonus || 0);
+  const mnoz = 1 + vjestina(st, 'pun_zalogaj') * VJ.pun_zalogaj.po + (s.bonus || 0) + dodatno;
   const sreca = vjestina(st, 'sretna_kandza') * VJ.sretna_kandza.po;
   const out = {};
   for (const [id, min, max, sansa = 1] of iz.daje) {

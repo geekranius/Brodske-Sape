@@ -465,7 +465,7 @@ export class UI {
     for (const el of this.el.trackerBody.querySelectorAll('.trkDist[data-di]')) {
       const it = items[+el.dataset.di];
       if (!it || it.far) continue;
-      const w = fresh?.get(it.id || '_story') || it;
+      const w = fresh?.get(it.tid || it.id || '_story') || it;
       if (w.dist == null) continue;
       const b = el.querySelector('b');
       const txt = w.dist < 6 ? 'tu si' : `${w.dist} m`;
