@@ -1,5 +1,7 @@
 // Ulazna točka: renderer, lobby, spajanje i glavna petlja.
 import { ukljuciSlanje } from './greske.js'; // prvi: hvata greške svih ostalih
+import './tipke.js'; // prije svih koji slušaju tipkovnicu
+import { cuvar } from './sigurno.js';
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPolojWorld } from './poloj.js';
@@ -386,6 +388,7 @@ net.on('joined', (m) => {
       net.send({ t: 'stari_preuzet' });
     }
   }
+  try {
   game = new Game({
     scene,
     camera,
@@ -405,6 +408,14 @@ net.on('joined', (m) => {
     cloudBase: mode === 'cloud' ? '' : CONFIG.cloudUrl || CONFIG.racunUrl || '',
     linked: dev ? false : viaRacun ? racun.bridge.linked : !!m.linked,
   });
+  } catch (err) {
+    // bez ovoga bi gumb samo ostao „Uđi u Brod” i ništa se ne bi dogodilo
+    game = null;
+    net.leave();
+    racun?.endGame();
+    ui.showError('Igra se nije uspjela pokrenuti. Osvježi stranicu i probaj ponovno.', err);
+    return;
+  }
   devZnak(dev);
   if (dev) {
     ui.toast({ icon: '🛠️', title: 'Developerski lik', text: 'Sve je otključano i na maksimumu. Napredak se ne sprema na račun, samo na ovaj uređaj.', ms: 7000 });
@@ -554,6 +565,31 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// ---------------------------------------------------------------- izgubljena slika
+// Mobitel zna oduzeti grafiku igri u pozadini. Three.js je sam vrati; ako ne uspije, ponudi osvježavanje.
+const slikaStala = document.createElement('div');
+slikaStala.id = 'slikaStala';
+slikaStala.className = 'hidden';
+slikaStala.innerHTML = '<b>🐾 Vraćam sliku…</b><button type="button" class="dlgBtn primary hidden">Osvježi igru</button>';
+document.body.appendChild(slikaStala);
+slikaStala.querySelector('button').addEventListener('click', () => location.reload());
+let slikaTimer = null;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  game?.spremiOdmah();
+  slikaStala.classList.remove('hidden');
+  clearTimeout(slikaTimer);
+  slikaTimer = setTimeout(() => slikaStala.querySelector('button').classList.remove('hidden'), 6000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  clearTimeout(slikaTimer);
+  slikaStala.classList.add('hidden');
+  slikaStala.querySelector('button').classList.add('hidden');
+  slika?.oslobodi?.();
+  platform.applyGfx();
+  world.skyRig?.osvjezi?.(true);
+});
+
 // ---------------------------------------------------------------- pokretanje
 async function boot() {
   // zapamti ime i psa s prošlog puta (ili ?pas=roxy iz Šapa po šapa)
@@ -644,12 +680,15 @@ function animate(now) {
     requestAnimationFrame(animate);
     return;
   }
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // sljedeća slika se naruči odmah: greška ispod tada ne može zamrznuti igru
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
   last = now;
   const t = now / 1000;
   if (game) {
-    game.update(dt, t);
+    cuvar.korak('igra', () => game.update(dt, t));
   } else {
+    platform.update(dt);
     // lelujava kamera iza lobbyja
     const a = t * 0.045 + 0.6;
     const r = 66 + Math.sin(t * 0.08) * 8;
@@ -658,13 +697,12 @@ function animate(now) {
     world.update(dt, t);
     world.skyRig.update(dt, camera.position, { x: 0, y: 0, z: 12 });
   }
-  crtaj();
+  cuvar.korak('crtanje', crtaj);
   platform.mjeriBrzinu(now);
   if (firstFrame) {
     firstFrame = false;
     setTimeout(() => ui.hideLoading(), 250);
   }
-  requestAnimationFrame(animate);
 }
 
 boot();
