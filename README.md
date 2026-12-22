@@ -393,7 +393,9 @@ Brodske-Sape/
 
 ## Kako predložiti izmjenu
 
-Najlakše **iz igre**: tipka **O** → **🐞 Bug ili ideja** (ili gumb u lobbyju). Odabereš vrstu (bug, ideja, izmjena, svijet/level, drugo), napišeš naslov i opis, a igra sama doda verziju, kraj, poziciju i uređaj. Prijava postaje *Issue* na GitHubu s oznakom `iz-igre`, bez GitHub računa. Mail adrese i brojevi telefona automatski se skrivaju jer su prijave javne.
+Najlakše **iz igre**, na bilo kojem ekranu: tipka **F2** ili gumb **🐞** (u lobbyju, u gornjoj traci, uz kartu na mobitelu, u svakom prozoru i razgovoru). Odabereš vrstu (bug, ideja, izmjena, svijet/level, drugo), napišeš naslov i opis, a igra sama doda verziju, kraj, poziciju i uređaj. Prijava postaje *Issue* na GitHubu s oznakom `iz-igre`, bez GitHub računa. Mail adrese i brojevi telefona automatski se skrivaju jer su prijave javne.
+
+**Greške se zapisuju same.** Kad nešto pukne, igra javi grešku serveru (`/api/greske`, tablica `greske`), bez imena i osobnih podataka. Uz poruku o kvaru stoji **🐞 Prijavi grešku**: naslov, opis i tehnički podaci već su upisani, igrač samo pritisne *Pošalji*. Ista greška ne otvara novi issue dok je stari otvoren, nego se doda kao komentar. Slanje se gasi u Postavkama. Popis za autora: `/greske.html` (traži `ADMIN_KLJUC`). Tko igru drži na svom Node serveru, vidi iste greške u konzoli i u `data/greske.log`.
 
 Isto možeš i izravno na GitHubu: otvori *Issue* po predlošku (bug, ideja, izmjena, svijet/level) ili pošalji *Pull Request*.
 

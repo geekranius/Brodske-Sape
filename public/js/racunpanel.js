@@ -1,4 +1,5 @@
 // Lobby: prijava, novi račun i postavke računa (prijenos starog napretka, lozinka, odjava, brisanje).
+import { uzPoruku } from './greske.js';
 import { DOGS, DOG_BY_ID } from './content.js';
 import { progressSummary } from './hostcore.js';
 import { trajanjeTekst, vrijemeRacuna } from './vrijeme.js';
@@ -106,10 +107,11 @@ export class RacunPanel {
     if (this.racun.signedIn) this.refresh();
   }
 
-  msg(text, bad = false) {
+  msg(text, bad = false, err = null) {
     const el = $('racunMsg');
     el.textContent = text || '';
     el.classList.toggle('bad', !!bad);
+    if (err) uzPoruku(el, 'Račun', err);
   }
 
   setMode(m) {
@@ -151,7 +153,7 @@ export class RacunPanel {
       this.render();
       if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
     } catch (err) {
-      if (this.racun.signedIn) this.msg(err.message, true);
+      if (this.racun.signedIn) this.msg(err.message, true, err);
     }
   }
 
@@ -179,7 +181,7 @@ export class RacunPanel {
       await this.refresh();
       if (novi) this.showWelcome(zajednica, email);
     } catch (err) {
-      this.msg(err.message, true);
+      this.msg(err.message, true, err);
     } finally {
       this.busy = false;
       $('racunGo').disabled = false;
@@ -193,7 +195,7 @@ export class RacunPanel {
       const r = await this.racun.forgotPassword(upis.trim());
       this.msg(r.poruka || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
     } catch (err) {
-      this.msg(err.message, true);
+      this.msg(err.message, true, err);
     }
   }
 
@@ -332,15 +334,16 @@ export class RacunPanel {
       this.renderModal();
       this.modalMsg(da ? '✓ Poslali smo mail za potvrdu. Pogledaj i neželjenu poštu.' : 'Izašao/la si iz Zajednice. Račun i napredak ostaju.');
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
   // ------------------------------------------------------------ postavke računa
-  modalMsg(text, bad = false) {
+  modalMsg(text, bad = false, err = null) {
     const el = $('racunModalMsg');
     el.textContent = text || '';
     el.classList.toggle('bad', !!bad);
+    if (err) uzPoruku(el, 'Račun', err);
   }
 
   async openModal() {
@@ -457,7 +460,7 @@ export class RacunPanel {
       if (!worlds.length) return this.modalMsg('U ovom pregledniku nema spremljenih svjetova.');
       this.showImportChoices(worlds.map((w) => ({ label: `svijet „${w.name}”`, progress: w.progress, world: w })));
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
@@ -467,7 +470,7 @@ export class RacunPanel {
       const parsed = parseWorldFile(await file.text());
       this.showImportChoices([{ label: `datoteka ${file.name}`, progress: parsed.progress }]);
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     } finally {
       $('racunUvozFile').value = '';
     }
@@ -492,7 +495,7 @@ export class RacunPanel {
       await this.refresh();
       this.renderModal();
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
@@ -502,7 +505,7 @@ export class RacunPanel {
       this.tjedno = da;
       this.modalMsg(da ? '✓ Tjedni pregled je uključen.' : '✓ Tjedni pregled je isključen.');
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
@@ -536,7 +539,7 @@ export class RacunPanel {
       }
       return true;
     } catch (err) {
-      if (fromClick) this.modalMsg(err.message, true);
+      if (fromClick) this.modalMsg(err.message, true, err);
       return false;
     }
   }
@@ -574,13 +577,13 @@ export class RacunPanel {
               const parsed = parseWorldFile(await this.drive.download(f.id));
               this.showImportChoices([{ label: `Drive: ${f.name}`, progress: parsed.progress }]);
             } catch (err) {
-              this.modalMsg(err.message, true);
+              this.modalMsg(err.message, true, err);
             }
           })
       );
       this.modalMsg('Odaberi kopiju, pa psa kojeg želiš vratiti na račun.');
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
   async fileSave() {
@@ -594,7 +597,7 @@ export class RacunPanel {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
@@ -605,7 +608,7 @@ export class RacunPanel {
       this.renderModal();
       this.modalMsg('✓ Mail je spremljen. Poslali smo poruku na tu adresu.');
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
@@ -616,7 +619,7 @@ export class RacunPanel {
       $('racunStara').value = '';
       $('racunNova').value = '';
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 
@@ -634,7 +637,7 @@ export class RacunPanel {
       $('racunModal').classList.add('hidden');
       this.msg('Račun je obrisan.');
     } catch (err) {
-      this.modalMsg(err.message, true);
+      this.modalMsg(err.message, true, err);
     }
   }
 }
