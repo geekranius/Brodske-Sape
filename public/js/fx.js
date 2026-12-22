@@ -2,11 +2,11 @@
 // fx = { speed: 0.05, ..., luck: 0.02, bag: 1, reveal: 3, attrs: { snaga: 1 }, flags: ['mud'], ...zanat ključevi }
 //  - postotni statsi množe (1 + v): speed, jump, sniff, swim, bark, xp, bones, dig, see, herd, buff
 //  - shop: negativno = jeftinije (množi 1 + v)
-//  - zbrajaju se: luck, bag, reveal, pack
+//  - zbrajaju se: luck, bag, reveal, pack, pow (jače moći), cdr (kraće čekanje na moći)
 //  - zanat ključevi (craftDouble, gemPower …) vrijede samo u radionici
 
 export const PCT_STATS = ['speed', 'jump', 'sniff', 'swim', 'bark', 'xp', 'bones', 'dig', 'see', 'herd', 'buff', 'shop'];
-export const ADD_STATS = ['luck', 'bag', 'reveal', 'pack'];
+export const ADD_STATS = ['luck', 'bag', 'reveal', 'pack', 'pow', 'cdr'];
 
 export const STAT_NAMES = {
   speed: '🏃 brzina',
@@ -25,6 +25,8 @@ export const STAT_NAMES = {
   bag: '🎒 mjesta u torbi',
   reveal: '🌙 njuškanje traje',
   pack: '🐾 čopor (drugi pas do 30 m): XP i kosti',
+  pow: '💫 moći traju dulje i dosežu dalje',
+  cdr: '⏱️ kraće čekanje na moći',
 };
 
 export const ATTR_NAMES = { snaga: '💪 Snaga', spretnost: '🤸 Spretnost', izdrzljivost: '🫁 Izdržljivost', njuh: '👃 Njuh', pamet: '🧠 Pamet', sarm: '💖 Šarm' };
@@ -90,8 +92,10 @@ export function fxLines(fx = {}) {
       out.push(`${STAT_NAMES.bag} +${v}`);
     } else if (k === 'reveal') {
       out.push(`${STAT_NAMES.reveal} +${v} s`);
-    } else if (k === 'pack') {
-      out.push(`${STAT_NAMES.pack} ${pct(v)}`);
+    } else if (k === 'pack' || k === 'pow') {
+      out.push(`${STAT_NAMES[k]} ${pct(v)}`);
+    } else if (k === 'cdr') {
+      out.push(`${STAT_NAMES.cdr} −${Math.round(v * 100)}%`);
     } else if (k === 'unlock') {
       out.push(`${CRAFT_NAMES.unlock}: ${v}`);
     } else if (['fuseTwo', 'freeRemove', 'gemsBoth', 'digMat', 'salvageRune', 'giftXp'].includes(k)) {

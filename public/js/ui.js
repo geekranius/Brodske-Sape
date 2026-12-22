@@ -5,7 +5,7 @@ import { TAJNE } from './tajne-sadrzaj.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -368,7 +368,7 @@ export class UI {
     this.el.dogBadgeIcon.textContent = dog.emoji;
     this.el.dogBadgeName.textContent = `${data.name} · ${dog.name}`;
     this.el.dogBadgeBreed.textContent = `${dog.breed} · ${dog.age}`;
-    this.el.levelPill.innerHTML = `Razina ${data.level} · ${escapeHtml(data.levelName)}${data.attrPoints ? ` <span class="ptsDot" title="Slobodni bodovi osobina (C)">+${data.attrPoints}</span>` : ''}`;
+    this.el.levelPill.innerHTML = `Razina ${data.level}${data.zvijezde ? ` ⭐${data.zvijezde}` : ''} · ${escapeHtml(data.levelName)}${data.attrPoints ? ` <span class="ptsDot" title="Slobodni bodovi osobina (C)">+${data.attrPoints}</span>` : ''}${data.ceka ? ` <span class="ptsDot dar" title="Nagrade te čekaju (X)">🎁${data.ceka}</span>` : ''}`;
     this.el.xpFill.style.width = `${Math.round(data.xpPercent * 100)}%`;
     this.el.boneCount.textContent = data.bones;
     this.el.achCount.textContent = `${data.achGot}/${data.achTotal}`;
@@ -928,7 +928,7 @@ export class UI {
       })
       .join('');
     const st = data.stats;
-    const SRC = { pasmina: 'pasmina', oprema: 'oprema', vjestine: 'vještine', osobine: 'osobine', poslastice: 'poslastice', stablo: 'stablo', ukrasi: 'ukrasi', zanat: 'zanat', copor: 'čopor' };
+    const SRC = { pasmina: 'pasmina', oprema: 'oprema', vjestine: 'vještine', osobine: 'osobine', poslastice: 'poslastice', stablo: 'stablo', ukrasi: 'ukrasi', zanat: 'zanat', copor: 'čopor', moci: 'moći', zvijezde: 'zvijezde' };
     const pctOf = (v) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     const chips = (key, addMode = false, fmt = pctOf) => {
       const src = st.src[key] || {};
@@ -951,6 +951,8 @@ export class UI {
       ['🛒', 'Cijene u trgovini', `${Math.round(st.shop * 100)}%`, 'shop'],
       ['🐐', 'Stado te sluša', `${Math.round(st.herd * 100)}%`, 'herd'],
       ['🍪', 'Trajanje poslastica', `${Math.round(st.buff * 100)}%`, 'buff'],
+      ['💫', 'Snaga moći', `+${Math.round(st.pow * 100)}%`, 'pow', true, (v) => `+${Math.round(v * 100)}%`],
+      ['⏱️', 'Kraće čekanje', `−${Math.round(Math.min(0.4, st.cdr) * 100)}%`, 'cdr', true, (v) => `−${Math.round(v * 100)}%`],
       ['🎒', 'Torba', `+${st.bag} mjesta`, 'bag', true, (v) => `+${v}`],
     ];
     const statRows = rows
