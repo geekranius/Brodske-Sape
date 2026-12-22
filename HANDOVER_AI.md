@@ -119,6 +119,9 @@ PsiBroda/
       ├─ ui.js               DOM HUD, dialogue, minimap, modals, memory puzzle
       ├─ net.js              WebSocket client wrapper
       ├─ effects.js          particles, rings, fireworks
+      ├─ trenuci.js          when effects play: powers, level-up, steps, landing, camera
+      ├─ pas-zivot.js        dog gaits, joints, poses, face, idle habits
+      ├─ oprema-modeli.js    dog clothes cut to each dog's torso
       └─ audio.js            WebAudio synthesis (bark, UI, ambience)
 ```
 
