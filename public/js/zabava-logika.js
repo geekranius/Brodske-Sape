@@ -211,7 +211,7 @@ export function udarac(b, ry, def = ZABAVA.nogomet) {
 export function golman(g, b, golova, dt, def = ZABAVA.nogomet) {
   const lim = def.gol / 2 - 0.9;
   const cilj = Math.max(-lim, Math.min(lim, b.x - def.c.x)) + def.c.x;
-  // prva tri gola (za quest) brani lijeno, poslije je sve brži
+  // prva tri gola brani lijeno, da prvu zvjezdicu dobije i sporiji pas, poslije je sve brži
   const v = Math.min(3.2, golova < 3 ? 0.5 + golova * 0.2 : 1.2 + golova * 0.2) * dt;
   g.x += Math.max(-v, Math.min(v, cilj - g.x));
   const gz = def.c.z - def.l / 2 + 0.9;

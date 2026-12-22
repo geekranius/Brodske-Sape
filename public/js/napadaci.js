@@ -533,6 +533,9 @@ export class Napadaci {
     const g = this.g;
     const P = this.gr.mojPlot;
     if (P == null || this.gosti.length || !this.spreman) return;
+    // prvi urod u questu raste na miru; gosti dođu tek kad ga pas ubere
+    const farma = g.progress.quests?.dv_farma;
+    if (farma?.status === 'active' && farma.step === 1) return;
     const D = doba();
     if (D.faza !== 'dan' || this.raid.krug === D.noc || D.t * DAN.dan < vrijemeGostiju(D.noc) || D.t > 0.94) return;
     const p = PARCELE[P];

@@ -18,7 +18,7 @@ export const ZABAVA = {
   nogomet: {
     region: 'ramarin', icon: '⚽', name: 'Pseći nogomet', giver: 'zb_vili', flag: 'zb_nogomet',
     start: { x: -32, z: 70.6 }, c: { x: -32, z: 58 }, r: 13,
-    w: 14, l: 22, gol: 4.8, vrijeme: 60, prag: [3, 6, 9], jed: 'golova',
+    w: 14, l: 22, gol: 4.8, vrijeme: 60, prag: [2, 6, 9], jed: 'golova',
     kratko: 'Guraj loptu u gol. Zalaj ([B]) uz loptu za jaki udarac!',
   },
   berba: {
@@ -109,7 +109,7 @@ export const ZABAVA_NPCS = [
     idle: ['Jarac Branko još nikad nije pročitao pravila. Ali brani odlično.', 'Lopta je okrugla, a šapa brza.'],
     intro: [
       'Tražimo napadača! Na golu je jarac Branko, a ti imaš jednu minutu.',
-      'Guraj loptu tijelom, a kad si uz nju, zalaj ([B]): lopta poleti kamo gledaš. Treba nam tri gola! Kreni s okrugle ploče ([E]).',
+      'Guraj loptu tijelom, a kad si uz nju, zalaj ([B]): lopta poleti kamo gledaš. Dva gola u minuti i {primljen|primljena} si u ekipu! Kreni s okrugle ploče ([E]).',
     ],
     thanks: ['Goool! Branko je pojeo mrežu od muke. {Primljen|Primljena} si u momčad, {majstore|majstorice}.'],
     busy: ['Stani na okruglu ploču i pritisni [E]. Tri gola u minuti i {primljen|primljena} si.'],
@@ -179,7 +179,7 @@ export const ZABAVA_QUESTS = [
     'Stani na okruglu ploču pored Dina i pritisni [E]. Trči na krug gdje disk pada. Hvat u skoku ([Skok]) vrijedi 2 boda.', 'Dino stoji na travi zapadno od Trga pobjede. Pritisni [E].', { bones: 120, xp: 120 }, 'Dino je disk nazvao po tebi.'),
   quest('ploce', 1, 'Šarene ploče', 'Zrinka vodi igru boja istočno od Trga. Ostani na pločama što dulje.', 'Preživi 4 runde na pločama',
     'Stani na šareno polje i pričekaj početak (najviše 48 sekundi). Kad se pozove boja, brzo stani na ploču te boje.', 'Zrinka stoji uz šareno polje istočno od Trga pobjede. Pritisni [E].', { bones: 120, xp: 120 }, 'Zrinka je tvoje šape otisnula u boji na plakat.'),
-  quest('nogomet', 2, 'Napadač na četiri šape', 'Trener Vili traži napadača koji može zabiti jarcu Branku.', 'Zabij 3 gola u minuti',
+  quest('nogomet', 2, 'Napadač na četiri šape', 'Trener Vili traži napadača koji može zabiti jarcu Branku.', 'Zabij 2 gola u minuti',
     'Stani na okruglu ploču i pritisni [E]. Guraj loptu prema golu i zalaj ([B]) uz nju za jaki udarac. Imaš 60 sekundi.', 'Vili stoji uz igralište kod ulaza u Ramarin. Pritisni [E].', { bones: 160, xp: 150 }, 'Branko te sad pozdravlja klimanjem rogova.'),
   quest('berba', 3, 'Čvorci i grožđe', 'Čvorci kradu grožđe teti Mandi. Ulovi što im ispadne.', 'Istresi 15 grozdova u kacu',
     'Pritisni [E] na okrugloj ploči. Stani ispod grozdova koji padaju, a punu košaru istresi u kacu. Ose tjeraj lavežom ([B]).', 'Teta Manda je kraj drvene kace blizu ulaza u Vinogorje. Pritisni [E].', { bones: 170, xp: 160 }, 'Teta Manda ti čuva prvu čašu soka.'),

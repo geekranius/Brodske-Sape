@@ -73,7 +73,8 @@
     bot.nalaz('vještina', `lavež ${prije.toFixed(1)} → ${dom().toFixed(1)} m, treba ${s.minBark}`, { info: true });
     while (!gotov()) {
       const c = g().questTarget(q, false);
-      if (!(await bot.idi(c, { r: 3.5, dok: gotov, max: 200 })).ok) { if (g().region !== 'poloj') { await bot.kraj('poloj', c); continue; } return; }
+      if (g().region !== 'poloj' && !(await bot.kraj('poloj', c))) return;
+      if (!(await bot.idi(c, { r: 3.5, dok: gotov, max: 200 })).ok) return;
       const n = g().progress.quests[q.id].collected?.[0]?.filter(Boolean).length || 0;
       g().bark(); await bot.tik(20);
       if (!gotov() && (g().progress.quests[q.id].collected?.[0]?.filter(Boolean).length || 0) === n) { bot.nalaz('lavež', 'sjena ne bježi ni s vještinom'); return; }

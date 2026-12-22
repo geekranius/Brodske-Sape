@@ -206,7 +206,7 @@
     if (!D().st.dijelovi.some((d) => d.id === 'gredica') && !(await sagradi('gredica'))) return;
     if (!(D().st.res.sjeme > 0)) await kupi(['sjeme']);
     const d = D().st.dijelovi.find((x) => x.id === 'gredica');
-    await bot.idi(D().poljeSvijet(D().mojPlot, d.c), { r: 0.5, max: 12 });
+    await bot.idi(D().poljeSvijet(D().mojPlot, d.c), { r: 0.5, max: 60 });
     if ((await bot.e(/posadi/)) !== true) bot.nalaz('E ne radi', `gredica: ${g().interactionCandidates().map((x) => x.prompt).join(' | ')}`);
   };
   P.dv_berba = async (q, s, gotov) => {
@@ -215,9 +215,9 @@
     const od = g().time;
     const d = D().st.dijelovi.find((x) => x.id === 'gredica');
     while (!gotov() && g().time - od < 700) {
-      await bot.idi(D().poljeSvijet(D().mojPlot, d.c), { r: 0.5, max: 12 });
+      await bot.idi(D().poljeSvijet(D().mojPlot, d.c), { r: 0.5, max: 60 });
       if ((await bot.e(/uberi/)) === true) break;
-      if (!d.e?.s) { bot.nalaz('farma', 'usjev je nestao prije berbe'); await P.dv_sadnja(q, s, gotov); }
+      if (!d.e?.s) { bot.nalaz('farma', `usjev je nestao prije berbe nakon ${(g().time - od).toFixed(0)} s: ${JSON.stringify(d.e)}, ${bot.log.slice(-3).join(' / ')}`); await P.dv_sadnja(q, s, gotov); }
       await bot.tik(150);
     }
     bot.nalaz('igra', `berba: ${(g().time - od).toFixed(0)} s`, { info: true });
