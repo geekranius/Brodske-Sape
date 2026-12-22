@@ -666,6 +666,7 @@ body.touchMode #chatInputWrap button{width:40px; height:36px; font-size:17px}
 .setRow > div:first-child{display:flex; flex-direction:column; min-width:0}
 .setRow b{font-size:13.5px}
 .setRow small{font-size:11px; color:rgba(247,239,226,.55); line-height:1.35; margin-top:2px}
+.setRow small b{font-size:inherit}
 .seg{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; flex:none}
 .seg button{border:0; background:transparent; color:rgba(247,239,226,.75); font-size:12px; font-weight:700; padding:7px 11px; cursor:pointer}
 .seg button.on{background:var(--amber2); color:#241505}
@@ -1094,3 +1095,4 @@ body.touchMode:not(.chatOpen) #chatLog .chatLine:nth-last-child(n+2){display:non
 body.touchMode:not(.chatOpen) #chatLog .chatLine{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 /* na niskom zaslonu jedna obavijest odjednom, da ne prekrije psa */
 @media (max-height:520px){ body.touchMode #toasts .toast:nth-last-child(n+2){display:none} }
+.stoSada .dailyItem .qFollow{margin:0; flex:none; min-height:36px}

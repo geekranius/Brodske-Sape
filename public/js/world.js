@@ -7,6 +7,7 @@ import { createTractor } from './models.js';
 import { makeWaterMaterial } from './water.js';
 import { stvoriNebo } from './nebo.js';
 import { blizuStvari } from './razmak.js';
+import { povrsina } from './povrsine.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -269,7 +270,7 @@ function gableRoof(w, d, rh, color) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(geo, povrsina(new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }), 'crijep'));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
@@ -355,6 +356,8 @@ export function createWorld(scene) {
     t.needsUpdate = true;
     t.repeat.set(w / 8, d / 8);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: t }));
+    if (tex === pavingTex) povrsina(mesh.material, 'ploce', 0);
+    else if (tex === asphaltTex) povrsina(mesh.material, 'asfalt', 0.3);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
     mesh.receiveShadow = true;
@@ -387,6 +390,7 @@ export function createWorld(scene) {
   // ------------------------------------------------ zgrada
   // prozori se pale malo po malo, kuća po kuća
   const prozori = [];
+  const kuce = []; // za procelja.js (ultra grafika)
   skyRig.slusaci.push((noc) => {
     prozori.forEach((m, i) => { m.emissiveIntensity = Math.min(1, Math.max(0, noc * 1.6 - (i % 7) * 0.1)) * 1.5; });
   });
@@ -437,6 +441,7 @@ export function createWorld(scene) {
     root.add(g);
     addCollider(x, z, w, d, rotY);
     addFacadeDecor({ x, z, w, d, h, rotY, floors, cols, door });
+    kuce.push({ x, z, w, d, h, rotY, floors, cols, door, roofH, zidovi: walls, krov: roof });
     return g;
   }
 
@@ -516,7 +521,7 @@ export function createWorld(scene) {
         ctx.fillRect(0, s - 6, s, 6);
       });
       stripes.repeat.set(1, 1);
-      const mat = new THREE.MeshLambertMaterial({ map: stripes });
+      const mat = povrsina(new THREE.MeshLambertMaterial({ map: stripes }), 'tkanina');
       const geo = new THREE.BoxGeometry(2.5, 0.08, 1.25);
       const mesh = new THREE.InstancedMesh(geo, mat, decor.awnings.length);
       const valance = new THREE.InstancedMesh(new THREE.BoxGeometry(2.5, 0.32, 0.05), mat, decor.awnings.length);
@@ -588,8 +593,8 @@ export function createWorld(scene) {
   function fortress() {
     const stoneTex = stoneTexture();
     stoneTex.repeat.set(3, 1.5);
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: stoneTex });
-    const stoneDarkMat = new THREE.MeshLambertMaterial({ color: 0xd8cbb4, map: stoneTex });
+    const stoneMat = povrsina(new THREE.MeshLambertMaterial({ color: 0xffffff, map: stoneTex }), 'kamen', 0);
+    const stoneDarkMat = povrsina(new THREE.MeshLambertMaterial({ color: 0xd8cbb4, map: stoneTex }), 'kamen', 0);
     const H = 7.5;
     const T = 2.6;
     // zidine
@@ -998,6 +1003,7 @@ export function createWorld(scene) {
     const dz = z2 - z1;
     const len = Math.hypot(dx, dz);
     const g = new THREE.Group();
+    g.userData.nepomicno = true;
     const n = Math.round(len / 1.4);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
@@ -1541,6 +1547,8 @@ export function createWorld(scene) {
     ship: shipGroup,
     fog: { color: 0xdfe6e4, near: 110, far: 380 },
     skyRig,
+    kuce,
+    lampe: lampPools,
     name: 'Brod',
   });
 }

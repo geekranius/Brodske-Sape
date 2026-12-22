@@ -62,6 +62,7 @@ export function addTrznice(worlds) {
     if (!w) continue;
     const grp = new THREE.Group();
     grp.name = `trznica:${t.id}`;
+    grp.userData.nepomicno = true;
     const tlo = (p) => { const s = uSvijet(t, p); return w.groundHeight(s.x, s.z); };
     const sudar = (p, sir, dub, h, o) => { const s = uSvijet(t, p); w.colliders.push(Object.assign(boxCollider(s.x, s.z, sir, dub, t.ry, tlo(p) + h, o), { base: tlo(p) - 0.3 })); };
     // dijelovi jedne skupine stoje na tlu na svojem mjestu (Dilj je brdovit)

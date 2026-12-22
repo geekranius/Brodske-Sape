@@ -1,6 +1,7 @@
 // Pas-golf na Ranču Ramarin: pas njuškom gura lopticu prema rupi.
 // Četiri staze s rubovima i preprekama; što manje guranja, to bolja nagrada.
 import * as THREE from 'three';
+import { udioZaDanas, napomenaUdjela } from './nagrade.js';
 
 // Staze u lokalnim koordinatama: u = poprijeko (-1.2..1.2), v = uzduž (0..10)
 export const GOLF_HOLES = [
@@ -318,10 +319,11 @@ export class GolfGame {
     const total = a.card.reduce((s, x) => s + x, 0);
     const par = GOLF_HOLES.reduce((s, h) => s + h.par, 0);
     const good = a.card.filter((x, i) => x <= GOLF_HOLES[i].par).length;
-    const bones = 40 + good * 20 + (total <= par ? 30 : 0);
-    const xp = 50 + good * 15;
+    const udio = udioZaDanas(g.progress, 'golf');
+    const bones = Math.round((40 + good * 20 + (total <= par ? 30 : 0)) * udio);
+    const xp = Math.round((50 + good * 15) * udio);
     g.oprema?.nagradi('igra');
-    g.rewardSimple({ bones, xp, icon: '⛳', title: `Pas-golf: ${total} udaraca (par ${par})`, text: good === 4 ? 'Sve rupe u paru ili bolje. Pravi golfer!' : 'Odlična igra. Probaj stići par na svakoj rupi.' });
+    g.rewardSimple({ bones, xp, icon: '⛳', title: `Pas-golf: ${total} udaraca (par ${par})`, text: `${good === 4 ? 'Sve rupe u paru ili bolje. Pravi golfer!' : 'Odlična igra. Probaj stići par na svakoj rupi.'}${napomenaUdjela(udio)}` });
     g.progress.stats.golfBest = Math.min(g.progress.stats.golfBest || 99, total);
     g.progress.stats.golfRounds = (g.progress.stats.golfRounds || 0) + 1;
     if (total <= par) g.unlock('golfer');

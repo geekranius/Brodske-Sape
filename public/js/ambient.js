@@ -8,9 +8,9 @@ import { VJETAR } from './priroda.js';
 
 const CELL = 2.2;
 // gustoća po kvaliteti: visoka (računalo) i srednja (mobitel)
-const GUSTOCA = { high: { r: 34, n: 10 }, medium: { r: 24, n: 5 } };
-const PER_CELL = GUSTOCA.high.n;
-const MAX_TUFTS = Math.ceil(Math.PI * (GUSTOCA.high.r / CELL + 1) ** 2) * PER_CELL;
+const GUSTOCA = { ultra: { r: 46, n: 16 }, high: { r: 34, n: 10 }, medium: { r: 24, n: 5 } };
+const PER_CELL = GUSTOCA.ultra.n;
+const MAX_TUFTS = Math.ceil(Math.PI * (GUSTOCA.ultra.r / CELL + 1) ** 2) * PER_CELL;
 
 const KRIJES = new THREE.Color(0xc8ff6a);
 const ZELENA = [109, 139, 72];
@@ -111,7 +111,7 @@ export class Ambient {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.uPas = { value: new THREE.Vector4(0, -99, 0, 0) };
     mat.onBeforeCompile = (sh) => {
-    dodajKameru(sh);
+    dodajKameru(sh, mat);
       sh.uniforms.uTime = this.uTime;
       sh.uniforms.uPas = this.uPas;
       sh.vertexShader = sh.vertexShader
@@ -196,7 +196,9 @@ export class Ambient {
   }
 
   setQuality(q) {
-    this.gust = GUSTOCA[q] || GUSTOCA.medium;
+    const g = GUSTOCA[q] || GUSTOCA.medium;
+    if (g !== this.gust) this.cache.clear();
+    this.gust = g;
     this.lastKey = '';
   }
 
@@ -219,7 +221,9 @@ export class Ambient {
     if (w) {
       const roads = [...(w.roads || []), ...(w.noDig || [])];
       const salt = region.length * 131 + region.charCodeAt(0);
-      for (let k = 0; k < PER_CELL; k++) {
+      // slabija grafika računa samo busenje koje i crta
+      const nc = this.gust.n;
+      for (let k = 0; k < nc; k++) {
         const x = (cx + hash(cx, cz, salt + k * 2)) * CELL;
         const z = (cz + hash(cz, cx, salt + k * 2 + 1)) * CELL;
         if (w.bounds && (x < w.bounds.minX || x > w.bounds.maxX || z < w.bounds.minZ || z > w.bounds.maxZ)) continue;

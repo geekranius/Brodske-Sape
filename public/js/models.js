@@ -40,8 +40,9 @@ function krzno(color) {
   if (krznoCache.has(color)) return krznoCache.get(color);
   const m = new THREE.MeshLambertMaterial({ color });
   m.userData.unique = true;
+  m.userData.krzno = true; // krzno.js (ultra) ove dijelove stopi u glatko tijelo
   m.onBeforeCompile = (sh) => {
-    dodajKameru(sh);
+    dodajKameru(sh, m);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKrz;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>

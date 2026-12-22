@@ -1,6 +1,7 @@
 // Zaobljeni likovi: ljudi i konji. Isti raspored dijelova i isti obris kao prije
 // (visina, mjesto glave i nogu), pa oznake iznad glave, jahanje i sudari ostaju isti.
 import * as THREE from 'three';
+import { povrsina } from './povrsine.js';
 
 const mats = new Map();
 function mat(color, opts = {}) {
@@ -74,6 +75,10 @@ export function createHuman(npc) {
   const hlace = mat(l.pants || 0x3a3833);
   const kosa = mat(l.hair || 0x3a2a1e);
   const cipele = mat(0x4a382c);
+  // ultra: tkanje na odjeći, a koža bez teksture
+  for (const m of [majica, hlace]) povrsina(m, 'tkanina');
+  povrsina(koza, 'koza');
+  povrsina(kosa, 'koza');
   body.scale.setScalar(0.95 + (id.length % 4) * 0.03);
 
   for (const x of [-0.105, 0.105]) {
@@ -171,7 +176,8 @@ export function createHuman(npc) {
     head.add(dio(new THREE.CylinderGeometry(0.217, 0.227, 0.045, 20), mat(traka.multiplyScalar(0.5).getHex()), 0, 0.19, -0.004, 1, 1, 1, false));
   }
 
-  root.userData.parts = { body, head, armL, armR };
+  root.userData.parts = { body, head, armL, armR, oci };
+  root.userData.covjek = npc; // ultra grafika po ovome slaže pravo tijelo (ljudi.js)
   // game.js svaki okvir upiše kut prema psu (gledaj) kad je pas blizu
   root.userData.gledaj = null;
   let trep = 1 + (id.length % 5);
@@ -196,6 +202,7 @@ export function createHuman(npc) {
     head.rotation.x += ((g != null ? 0.2 : 0) - head.rotation.x) * k;
     trep -= dt;
     for (const o of oci) o.scale.y = trep < 0.11 ? 0.12 : 1;
+    root.userData.ljudski?.pokret(dt, t, m, trep < 0.11, cilj - head.rotation.y);
     if (trep < 0) trep = 2.2 + ((faza * 13 + t) % 3);
   };
   return root;

@@ -6,6 +6,7 @@ import { IGRE } from './igrice-sadrzaj.js';
 import { circleCollider } from './physics.js';
 import { createHuman, createRabbit, createHoop, createRaceFlag } from './models.js';
 import { keyText } from './ui.js';
+import { udioZaDanas, napomenaUdjela } from './nagrade.js';
 
 export { IGRE };
 
@@ -274,7 +275,8 @@ export class Igrice {
       g.setFlag(def.flag);
     } else {
       g.oprema?.nagradi('igra');
-      g.rewardSimple({ bones: 15, xp: 20, icon: def.icon, title: `Revanš: ${def.name}`, text: `${text}${rekord ? ` Novi rekord: ${fmt(st.best)}!` : ''}` });
+      const udio = udioZaDanas(g.progress, `ig_${id}`);
+      g.rewardSimple({ bones: Math.round(45 * udio), xp: Math.round(50 * udio), icon: def.icon, title: `Revanš: ${def.name}`, text: `${text}${rekord ? ` Novi rekord: ${fmt(st.best)}!` : ''}${napomenaUdjela(udio)}` });
     }
     g.unlock('igrac');
     if (Object.values(IGRE).every((d) => g.progress.flags?.[d.flag])) g.unlock('sve_igrice');

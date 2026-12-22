@@ -18,8 +18,8 @@ export class Daljina {
   }
 
   setKvaliteta(gfx) {
-    this.omjer = gfx === 'high' ? 130 : gfx === 'medium' ? 85 : 60;
-    this.sumaDo = gfx === 'high' ? 55 : gfx === 'medium' ? 28 : 10;
+    this.omjer = gfx === 'ultra' ? 190 : gfx === 'high' ? 130 : gfx === 'medium' ? 85 : 60;
+    this.sumaDo = gfx === 'ultra' ? 90 : gfx === 'high' ? 55 : gfx === 'medium' ? 28 : 10;
   }
 
   popisi(korijen) {

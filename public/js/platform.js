@@ -8,6 +8,7 @@ import { Ukrasi } from './ukrasi.js';
 import { tipke, RADNJE } from './tipke.js';
 import { PadProzor } from './padprozor.js';
 import { krivulja } from './kretanje.js';
+import { KVALITETE, nazivGrafike, predloziKvalitetu } from './uredaj.js';
 
 const LS_KEY = 'bs_settings';
 const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
@@ -49,15 +50,18 @@ const PAD_BUTTONS = {
 };
 
 export class Platform {
-  constructor({ renderer, ui, slika = null, skyRig = null }) {
+  constructor({ renderer, ui, slika = null, ultra = null, skyRig = null }) {
     this.renderer = renderer;
     this.slika = slika;
+    this.ultra = ultra;
     this.skyRig = skyRig;
     this.slojSlike = false;
     this.brzina = { faktor: 1, n: 0, od: 0, lose: 0, bezAo: false };
     this.ui = ui;
     this.game = null;
-    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, prati: 'auto', gumbi: 1, ruka: 'desna', vibra: true, gfxAuto: true, doba: 'mijenja', ...this.load() };
+    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, prati: 'auto', gumbi: 1, ruka: 'desna', vibra: true, gfxAuto: true, ostrina: 1, doba: 'mijenja', ...this.load() };
+    this.grafika = nazivGrafike(renderer.getContext());
+    this.predlog = predloziKvalitetu({ grafika: this.grafika, dodir: isCoarse(), memorija: navigator.deviceMemory });
     this.installEvt = null;
     this.padProzor = new PadProzor();
     this.pad = { index: null, prev: [], sprint: false, toast: false };
@@ -119,6 +123,21 @@ export class Platform {
     game.platform = this;
     this.applyGfx();
     this.applyTouchVisibility();
+    this.ponudiUltru();
+  }
+
+  // jače računalo: jednom javi da postoji ljepša slika (sami je ne palimo)
+  ponudiUltru() {
+    if (this.predlog !== 'ultra' || this.settings.gfx === 'ultra' || this.settings.ultraPonuda) return;
+    this.settings.ultraPonuda = true;
+    this.save();
+    setTimeout(() => this.game?.ui.toast({ icon: '✨', title: 'Tvoje računalo može više', text: `Otvori postavke (${tipke.naziv('KeyO')}) i za kvalitetu slike odaberi Ultra.`, ms: 9000 }), 12000);
+  }
+
+  savjetGrafike() {
+    const ime = KVALITETE.find((k) => k[0] === this.predlog)?.[1];
+    if (this.settings.gfx === 'ultra' && this.gfx && this.gfx !== 'ultra') return '⚠️ Ultra je ovdje presporo radila, pa je slika sada niža. Klikni Ultra za novi pokušaj.';
+    return `⭐ Prijedlog za ovaj uređaj: <b>${ime}</b>${this.grafika ? ` (${escapeHtml(this.grafika.slice(0, 40))})` : ''}`;
   }
 
   detach() {
@@ -131,17 +150,22 @@ export class Platform {
   applyGfx() {
     const B = this.brzina;
     // B.stedi: ni manja oštrina nije pomogla, pa se ugase i sjene i trava
-    const g = this.settings.gfxAuto && B.stedi ? 'low' : this.settings.gfx;
+    const zeljena = this.settings.gfxAuto && B.bezUltre && this.settings.gfx === 'ultra' ? 'high' : this.settings.gfx;
+    const g = this.settings.gfxAuto && B.stedi ? 'low' : zeljena;
     const dpr = window.devicePixelRatio || 1;
-    const pr = (g === 'high' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85) * (this.settings.gfxAuto ? B.faktor : 1);
+    const pr = (g === 'high' || g === 'ultra' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85) * (this.settings.gfxAuto ? B.faktor : 1) * (this.settings.ostrina || 1);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     // sloj slike (blještanje, meke sjene u kutovima) samo na visokoj grafici
-    this.slojSlike = g === 'high' && !!this.slika;
+    this.slojSlike = (g === 'high' || g === 'ultra') && !!this.slika;
+    this.ultra?.postavi(g === 'ultra' && this.slojSlike);
     if (this.slika) {
+      this.slika.ultra = !!this.ultra?.radi;
       this.slika.ao = !(this.settings.gfxAuto && B.bezAo);
       if (!this.slojSlike) this.slika.oslobodi();
     }
+    // stvarna razina (automatika ili uređaj je mogu spustiti ispod odabrane)
+    this.gfx = g === 'ultra' && !this.ultra?.radi ? 'high' : g;
     const game = this.game;
     const rig = this.skyRig || game?.skyRig;
     if (rig && rig.nacin !== this.settings.doba) {
@@ -150,7 +174,7 @@ export class Platform {
     }
     const sun = rig?.sun;
     if (sun) {
-      const size = g === 'high' ? 2048 : 1024;
+      const size = this.gfx === 'ultra' ? 4096 : g === 'high' ? 2048 : 1024;
       sun.castShadow = g !== 'low';
       if (sun.shadow.mapSize.x !== size) {
         sun.shadow.mapSize.set(size, size);
@@ -158,7 +182,7 @@ export class Platform {
         sun.shadow.map = null;
       }
     }
-    game?.ambient?.setQuality?.(g);
+    game?.ambient?.setQuality?.(this.gfx);
     game?.ambient?.setEnabled?.(g !== 'low');
   }
 
@@ -187,7 +211,15 @@ export class Platform {
     B.lose = fps < 40 ? B.lose + 1 : 0;
     if (B.lose < 2) return;
     B.lose = 0;
-    if (this.slojSlike && !B.bezAo) B.bezAo = true;
+    if (this.gfx === 'ultra') {
+      // prvo malo manja oštrina, a ako ni to ne pomogne, visoka grafika u punoj oštrini
+      if (B.faktor > 0.8 && fps > 22) B.faktor *= 0.85;
+      else {
+        B.bezUltre = true;
+        B.faktor = 1;
+        this.game.ui.toast({ icon: '🌿', title: 'Slika je sada na Visokoj', text: 'Ultra je na ovom uređaju zapinjala.' });
+      }
+    } else if (this.slojSlike && !B.bezAo) B.bezAo = true;
     else if (B.faktor > 0.6) B.faktor = Math.max(0.6, B.faktor * 0.85);
     else if (!B.stedi && fps < 30 && this.settings.gfx !== 'low') B.stedi = true;
     else return;
@@ -310,7 +342,8 @@ export class Platform {
       <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>
       <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Mrmljanje kao u Nintendo igrama ili pravo čitanje naglas na hrvatskom.' : 'Mrmljanje kao u Nintendo igrama. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Mrmljanje'], ['citaj', 'Čitaj naglas']])}</div>
       <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
-      <div class="setRow"><div><b>🌿 Grafika</b><small>Visoka ima mekane sjene, sjaj i gustu travu. Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
+      <div class="setRow setGfx"><div><b>🌿 Kvaliteta slike</b><small>${KVALITETE.find((k) => k[0] === s.gfx)?.[2] || ''}<br>${this.savjetGrafike()}</small></div>${seg('gfx', s.gfx, KVALITETE.map(([k, ime]) => [k, k === this.predlog ? `${ime} ⭐` : ime]))}</div>
+      <div class="setRow"><div><b>🔍 Oštrina slike</b><small>Manja oštrina ubrzava igru, a izgled ostaje isti. Pomaže na velikim i 4K zaslonima.</small></div>${seg('ostrina', s.ostrina, [[0.65, 'Manja'], [0.82, 'Srednja'], [1, 'Puna']])}</div>
       <div class="setRow"><div><b>⚡ Automatska brzina</b><small>Ako igra zapinje, grafika se sama malo smanji.</small></div>${seg('gfxAuto', s.gfxAuto ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
       <div class="setRow"><div><b>🌗 Doba dana</b><small>Dan, zalazak i noć se izmjenjuju ili je uvijek dan. U Divljini noć uvijek dolazi.</small></div>${seg('doba', s.doba, [['mijenja', 'Mijenja se'], ['dan', 'Uvijek dan']])}</div>
       <div class="setRow"><div><b>👆 Dodirne kontrole</b><small>Palica i gumbi na ekranu za mobitel i tablet.</small></div>${seg('touch', s.touch, [['auto', 'Auto'], ['on', 'Uvijek'], ['off', 'Nikad']])}</div>
@@ -352,18 +385,18 @@ export class Platform {
           Ukrasi.sakrij(raw === '0');
           this.renderSettings(true);
           return;
-        } else if (name === 'sens' || name === 'gumbi') this.settings[name] = Number(raw);
+        } else if (name === 'sens' || name === 'gumbi' || name === 'ostrina') this.settings[name] = Number(raw);
         else if (name === 'vibra') this.settings.vibra = raw === '1';
         else if (name === 'invertY') this.settings.invertY = raw === '1';
         else if (name === 'gfxAuto') this.settings.gfxAuto = raw === '1';
         else if (name === 'gfx') {
           // igrač je sam birao: automatika kreće ispočetka
-          Object.assign(this.brzina, { faktor: 1, bezAo: false, stedi: false, lose: 0 });
+          Object.assign(this.brzina, { faktor: 1, bezAo: false, stedi: false, bezUltre: false, lose: 0 });
           this.settings.gfx = raw;
         }
         else this.settings[name] = raw;
         this.save();
-        if (name === 'gfx' || name === 'gfxAuto' || name === 'doba') this.applyGfx();
+        if (name === 'gfx' || name === 'gfxAuto' || name === 'ostrina' || name === 'doba') this.applyGfx();
         if (name === 'touch' || name === 'gumbi' || name === 'ruka') this.applyTouchVisibility();
         this.renderSettings(true);
       }),
