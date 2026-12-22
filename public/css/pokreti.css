@@ -1,0 +1,30 @@
+/* ---------- pokreti psa: kotačić (drži B / 🎭) i prozor sa svim pokretima ---------- */
+#pokretiKotac{position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,rgba(12,10,8,.5),rgba(12,10,8,.12) 60%); touch-action:none; user-select:none; -webkit-user-select:none}
+#pokretiKotac.hidden{display:none}
+.pkKrug{--r:min(150px,33vh,36vw); position:relative; width:calc(var(--r)*2 + 76px); height:calc(var(--r)*2 + 76px); animation:pkUlaz .14s ease-out}
+.pkMj{position:absolute; left:50%; top:50%; width:74px; height:74px; margin:-37px; border-radius:50%; border:2px solid rgba(255,206,122,.45); background:rgba(24,20,16,.86); color:var(--cream); padding:0; cursor:pointer;
+  transform:rotate(var(--k)) translateY(calc(var(--r)*-1)) rotate(calc(var(--k)*-1))}
+.pkMj i{font-style:normal; font-size:34px; line-height:70px}
+.pkMj small{position:absolute; right:2px; bottom:0; min-width:18px; font-size:11px; font-weight:900; color:var(--amber2)}
+.pkMj.on{background:var(--amber2); border-color:#fff; box-shadow:0 0 22px rgba(255,206,122,.8)}
+.pkMj.on small{color:#241505}
+.pkSred{position:absolute; left:50%; top:50%; width:calc(var(--r)*2 - 96px); height:calc(var(--r)*2 - 96px); transform:translate(-50%,-50%); border-radius:50%; border:1px solid var(--line); background:rgba(24,20,16,.86); color:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:8px; cursor:pointer}
+.pkSred b{font-size:17px; line-height:1.15; text-align:center}
+.pkSred small{font-size:11.5px; opacity:.75}
+body.touchMode .pkMj small, body.touchMode .pkRed small{display:none}
+@keyframes pkUlaz{from{transform:scale(.7); opacity:0}}
+@media (max-height:420px),(max-width:420px){
+  .pkMj{width:62px; height:62px; margin:-31px} .pkMj i{font-size:28px; line-height:58px}
+  .pkSred{width:calc(var(--r)*2 - 76px); height:calc(var(--r)*2 - 76px)} .pkSred b{font-size:14px}
+}
+.tPokret{width:48px; height:48px; right:80px; bottom:148px; font-size:17px}
+
+.pkRed{display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:10px 0 14px}
+.pkSvi{display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:8px}
+.pkRed button,.pkSvi button{border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.05); color:var(--cream); cursor:pointer; padding:7px 4px}
+.pkRed i,.pkSvi i{display:block; font-style:normal; font-size:26px; line-height:1.25}
+.pkRed small{font-size:11px; font-weight:900; color:var(--amber2)}
+.pkSvi span{font-size:12.5px; font-weight:700}
+.pkRed button:hover,.pkSvi button:hover{border-color:var(--amber2)}
+.pkRed button.on{background:var(--amber2); border-color:#fff} .pkRed button.on small{color:#241505}
+.pkSvi button.ima{border-color:rgba(255,206,122,.5)}

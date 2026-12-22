@@ -3,6 +3,7 @@
 // skijaški dom, planinarska kuća na vrhu, vrh Papuk (953 m), Rupnica, smrznuti slap na Jankovcu
 // i ulaz u Ledenu špilju. Snijeg pada oko psa. Teren i staze su u papuk-teren.js.
 import * as THREE from 'three';
+import { naIgralistu } from './zabava-logika.js';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import {
   PAPUK_BOUNDS, MJESTA, PISTE, vratasca, startPiste, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, ARENA_VAN,
@@ -926,6 +927,8 @@ export function createPapukWorld(scene) {
     if (sl > 1.2) continue;
     trees.push({ x, z, s: 0.8 + rand() * 0.7, ry: rand() * 6.28 });
   }
+  // igralište s rukavicama ostaje čisto (miče se tek ovdje, da raspored ostale šume ostane isti)
+  for (const t of trees.filter((q) => naIgralistu('papuk', q.x, q.z, 2.5))) trees.splice(trees.indexOf(t), 1);
   function naPisti(x, z) {
     for (const p of PISTE) if (distPolyline(p.pts, x, z) < p.sirina / 2 + 4) return true;
     return false;
@@ -941,7 +944,7 @@ export function createPapukWorld(scene) {
   for (let i = 0; i < 300 && rocks.length < 40; i++) {
     const x = B.minX + 6 + rand() * (B.maxX - B.minX - 12);
     const z = B.minZ + 6 + rand() * 120;
-    if (naPisti(x, z) || naStazi(x, z, 2) || (Math.abs(x - SKOK.x) < 14 && z > SKOK.zVrh - 14) || Math.abs(x - ZICARA.x) < 6) continue;
+    if (naPisti(x, z) || naStazi(x, z, 2) || naIgralistu('papuk', x, z) || (Math.abs(x - SKOK.x) < 14 && z > SKOK.zVrh - 14) || Math.abs(x - ZICARA.x) < 6) continue;
     let ok = true;
     for (const p of [...zauz, ...trees, ...rocks]) if (Math.hypot(p.x - x, p.z - z) < 4) { ok = false; break; }
     if (ok) rocks.push({ x, z, s: 0.5 + rand() * 0.9 });

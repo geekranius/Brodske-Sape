@@ -24,12 +24,37 @@ export const ZVUK_REGIJA = {
   ledena: R({ spilja: 0.75, vjetar: 0.08 }, { kapljica: 5, kamencic: 0.6 }),
   sklonista: R({ vjetar: 0.2, cvrcci: 0.3 }, { ptica: 7, pasDaleko: 2.2, bumbar: 1 }),
   divljina: R({ vjetar: 0.32, lisce: 0.3, cvrcci: 0.2 }, { ptica: 8, djetlic: 1, kukavica: 0.8, zaba: 1.5 }),
+  gajna: R({ vjetar: 0.3, cvrcci: 0.35 }, { ptica: 7, zaba: 2.5, caplja: 0.8, patka: 1, konjDaleko: 0.5 }),
+  stribor: R({ lisce: 0.4, vjetar: 0.2, cvrcci: 0.3 }, { ptica: 3, kukavica: 1.2, djetlic: 0.6, zvono: 0.3 }),
   predvorje: R({ vjetar: 0.3 }, { zvono: 0.6, ptica: 1.5 }),
   pohod: R({ spilja: 0.45, vjetar: 0.15 }, { kapljica: 2.5, kamencic: 0.8 }),
 };
 
+// tamnice u Divljini
+Object.assign(ZVUK_REGIJA, {
+  dt_krijesnice: R({ spilja: 0.6, cvrcci: 0.25 }, { kapljica: 4 }),
+  dt_medvjed: R({ spilja: 0.7 }, { kapljica: 2, kamencic: 0.8 }),
+  dt_hrast: R({ spilja: 0.35, lisce: 0.35 }, { djetlic: 1, kapljica: 1.5 }),
+  dt_zrcala: R({ spilja: 0.6 }, { zvono: 0.5, kapljica: 3 }),
+  dt_rudnik: R({ stroj: 0.3, spilja: 0.5 }, { metal: 2, kamencic: 2 }),
+  dt_hram: R({ spilja: 0.6 }, { kapljica: 8, riba: 1 }),
+  dt_kula: R({ vjetar: 0.7 }, { zvono: 0.6 }),
+  dt_vilinske: R({ spilja: 0.4, cvrcci: 0.3 }, { zaba: 2, kapljica: 3 }),
+  dt_ledenica: R({ spilja: 0.7, vjetar: 0.15 }, { kapljica: 4 }),
+  dt_srce: R({ spilja: 0.7, vjetar: 0.2 }, { zvono: 0.4, kapljica: 2 }),
+});
+
 // zone mijenjaju ili dodaju na zvuk regije
 export const ZVUK_ZONA = {
+  // Divljina: osam velikih krajeva
+  dv_snijeg: R({ vjetar: 0.6, lisce: 0, cvrcci: 0 }, { ptica: 1, zaba: 0, kukavica: 0, vrana: 1 }),
+  dv_prasuma: R({ lisce: 0.6 }, { ptica: 10, djetlic: 2.5, kukavica: 1.5 }),
+  dv_kristal: R({ vjetar: 0.45, lisce: 0, cvrcci: 0 }, { ptica: 1, zaba: 0, djetlic: 0, kapljica: 3 }),
+  dv_kanjon: R({ vjetar: 0.5, lisce: 0 }, { ptica: 2, zaba: 0, djetlic: 0, kukavica: 0, vrana: 1.5, kamencic: 1 }),
+  dv_dine: R({ vjetar: 0.6, lisce: 0, cvrcci: 0.1 }, { ptica: 0.5, zaba: 0, djetlic: 0, kukavica: 0 }),
+  dv_more: R({ vjetar: 0.4, lisce: 0.1 }, { galeb: 4, riba: 2, patka: 2, djetlic: 0 }),
+  dv_cvijet: R({ cvrcci: 0.5, vjetar: 0.2 }, { bumbar: 4, ptica: 8, djetlic: 0 }),
+  dv_gljive: R({ lisce: 0.4, cvrcci: 0.35 }, { zaba: 5, kapljica: 1.5, ptica: 3 }),
   // Brod
   trg: R({ grad: 0.55 }, { golub: 6, ptica: 3, zvono: 0.8 }),
   korzo: R({ grad: 0.65 }, { golub: 5, bicikl: 1.5 }),
@@ -73,6 +98,19 @@ export const ZVUK_ZONA = {
   dilj_pecina: R({ spilja: 0.6, lisce: 0.1 }, { kapljica: 6 }),
   dilj_paprat: R({ lisce: 0.6 }, { ptica: 6 }),
   dilj_cistina: R({ cvrcci: 0.3 }, { ptica: 7 }),
+  // Gajna
+  gj_skela: R({}, { galeb: 1.5, riba: 2 }),
+  gj_konji: R({}, { konjDaleko: 4 }),
+  gj_velika: R({}, { zaba: 7, patka: 2, caplja: 2 }),
+  gj_zabnjak: R({}, { zaba: 9, caplja: 3 }),
+  gj_mrijest: R({}, { riba: 4, zaba: 4 }),
+  gj_hrastik: R({ lisce: 0.5 }, { djetlic: 2, ptica: 7 }),
+  gj_nasip: R({ vjetar: 0.55 }, { ptica: 5 }),
+  // Šuma Striborova
+  st_uvala: R({ vjetar: 0.35 }, { riba: 3, galeb: 1 }),
+  st_zdenac: R({ vjetar: 0.6 }, { kapljica: 2, sokol: 0.6 }),
+  st_legen: R({ vjetar: 0.6 }, { kamencic: 1.5, vrana: 1 }),
+  st_polja: R({ cvrcci: 0.6 }, { ptica: 5, bumbar: 1.5 }),
   // Labirint
   lab_strasila: R({}, { vrana: 3 }),
 };
@@ -83,7 +121,7 @@ export function jeNoc(sat) {
 }
 
 const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija', 'ledena', 'pohod']);
-export const jePodzemlje = (region) => PODZEMLJE.has(region);
+export const jePodzemlje = (region) => PODZEMLJE.has(region) || String(region).startsWith('dt_');
 
 // konačni recept za mjesto: regija + zona + doba dana
 export function zvukMjesta(region, zoneId, noc = false) {
@@ -139,6 +177,7 @@ export function prostorno(sx, sz, px, pz, yaw, r) {
 export const PODLOGE = ['trava', 'kamen', 'staza', 'drvo', 'blato', 'lisce', 'kukuruz', 'spilja', 'voda', 'snijeg'];
 
 const SUME = new Set(['poloj_suma', 'vino_suma', 'dilj_paprat', 'dilj_bukva', 'dilj_lugarnica']);
+const DV_PODLOGA = { dv_suma: 'lisce', dv_brezik: 'lisce', dv_prasuma: 'lisce', dv_gljive: 'lisce', dv_snijeg: 'snijeg', dv_vrh: 'snijeg', dv_led: 'snijeg', dv_kristal: 'kamen', dv_kanjon: 'kamen', dv_bara: 'drvo' };
 const DASKE = new Set(['poloj_dock', 'dilj_most']);
 
 export function podloga({ region, zoneId = '', cesta = null, blato = false, voda = false, daske = false }) {
@@ -153,7 +192,7 @@ export function podloga({ region, zoneId = '', cesta = null, blato = false, voda
   if (region === 'labirint' || zoneId === 'ramarin_kukuruz') return 'kukuruz';
   if (zoneId === 'most') return 'kamen';
   if (SUME.has(zoneId) || region === 'dilj') return 'lisce';
-  if (region === 'divljina' && (zoneId === 'dv_suma' || zoneId === 'dv_brezik')) return 'lisce';
+  if (region === 'divljina' && DV_PODLOGA[zoneId]) return DV_PODLOGA[zoneId];
   if (region === 'papuk') return 'snijeg';
   return 'trava';
 }
@@ -269,7 +308,9 @@ export const TEME = {
 
 export const TEMA_REGIJE = {
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'dilj', sklonista: 'ramarin',
-  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'dilj', pohod: 'podzemlje',
+  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'dilj', pohod: 'podzemlje', gajna: 'poloj', stribor: 'dilj',
+  dt_krijesnice: 'podzemlje', dt_medvjed: 'podzemlje', dt_hrast: 'dilj', dt_zrcala: 'jelas', dt_rudnik: 'podzemlje',
+  dt_hram: 'jelas', dt_kula: 'dilj', dt_vilinske: 'labirint', dt_ledenica: 'papuk', dt_srce: 'podzemlje',
 };
 
 // koja glazba sada: izazov > tema regije; noću (stvarni sat) ista melodija, ali kao uspavanka

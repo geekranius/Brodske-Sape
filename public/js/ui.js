@@ -1,15 +1,16 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
 import { tipke } from './tipke.js';
 import { ROBA } from './trznice-sadrzaj.js';
-import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES } from './content.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { TAJNE } from './tajne-sadrzaj.js';
+import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal'];
-const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES };
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal'];
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
 function freeMouse() {
@@ -466,7 +467,7 @@ export class UI {
     for (const el of this.el.trackerBody.querySelectorAll('.trkDist[data-di]')) {
       const it = items[+el.dataset.di];
       if (!it || it.far) continue;
-      const w = fresh?.get(it.id || '_story') || it;
+      const w = fresh?.get(it.tid || it.id || '_story') || it;
       if (w.dist == null) continue;
       const b = el.querySelector('b');
       const txt = w.dist < 6 ? 'tu si' : `${w.dist} m`;
@@ -1354,7 +1355,7 @@ export class UI {
       return `
         <div class="questItem ${cls}${q.story ? ' story' : ''}${progress.selectedQuest === q.id ? ' followed' : ''}">
           <div class="qTop">
-            <div class="qTitle">${q.story ? `<span class="qChapter">${q.story}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
+            <div class="qTitle">${q.story || q.lanac ? `<span class="qChapter">${q.story || q.lanac}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
             <div class="qTag ${st?.status === 'active' ? 'active' : st?.status === 'done' ? 'done' : ''}">${tag}</div>
           </div>
           ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(keyText(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text))}</div>`}
@@ -1396,16 +1397,22 @@ export class UI {
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
-    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'sklonista', 'predvorje']) {
+    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'divljina', 'sklonista', 'predvorje']) {
       const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
       const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
       html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;
       html += list.map(card).join('');
       html += '</div>';
     }
-    // otkrića: mjesta sa zanimljivostima (Dilj gora, Papuk)
+    // mini igre na otvorenom: zvjezdice, rekordi, igra dana i knjiga riba
+    const zab = popisZabave(progress);
+    html += `<div class="qSection zabPopis"><div class="qSectionHead">🎮 Mini igre <span>★ ${zab.reduce((n, z) => n + z.m, 0)}/${zab.length * 3}</span></div>`;
+    html += zab.map((z) => `<div class="dailyItem${z.m >= 3 ? ' done' : ''}"><div class="dailyIcon">${z.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(z.name)} · ${escapeHtml(REGION_INFO[z.region]?.short || z.region)}${z.dana ? `<span class="zabDana">${z.odigrana ? 'igra dana ✓' : 'igra dana: dodatna nagrada'}</span>` : ''}</div>
+      <div class="dailyFoot">${escapeHtml(keyText(z.kratko))}${z.rekord ? ` Rekord: ${escapeHtml(z.rekord)}.` : ''}</div>${z.id === 'pecanje' ? `<div class="zabRibe">${knjigaRiba(progress).map((r) => `<span class="${r.n ? 'ima' : ''}">${r.n ? `${escapeHtml(r.ime)} ${r.kg} kg` : '???'}</span>`).join('')}</div>` : ''}</div><div class="dailyN">${z.zv}</div></div>`).join('');
+    html += '</div>';
+    // otkrića: mjesta sa zanimljivostima (Dilj gora, Papuk, Gajna, Šuma Striborova, Divljina)
     const seen = new Set(progress.visited || []);
-    for (const [zones, title, hint] of [[DILJ_ZONES, 'Otkrića na Dilju', 'Istraži puteljke Dilj gore.'], [PAPUK_ZONES, 'Otkrića na Papuku', 'Istraži staze i vrhove Papuka.']]) {
+    for (const [zones, title, hint] of [[DILJ_ZONES, 'Otkrića na Dilju', 'Istraži puteljke Dilj gore.'], [PAPUK_ZONES, 'Otkrića na Papuku', 'Istraži staze i vrhove Papuka.'], [GJ_ZONES, 'Otkrića na Gajni', 'Istraži pašnjak, bare i nasip.'], [ST_ZONES, 'Otkrića u Šumi Striborovoj', 'Istraži svijet iz knjige.'], [REGION_ZONES.divljina, 'Otkrića u Divljini', 'Istraži krajeve velike Divljine.']]) {
       const places = zones.filter((z) => z.fact);
       if (!places.length) continue;
       const found = places.filter((z) => seen.has(z.id)).length;

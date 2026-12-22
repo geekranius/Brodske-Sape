@@ -100,7 +100,7 @@ test('svaki korak ima uputu, postojeće likove i ispravne odluke', () => {
       for (const k of ['spots', 'points']) if (s[k]) assert.ok(s[k].length >= s.count, id);
     });
   }
-  const zastavice = new Set(novi.flatMap((q) => q.steps.flatMap((s) => (s.opcije || []).map((o) => o.setFlag))));
+  const zastavice = new Set(C.ALL_QUESTS.flatMap((q) => q.steps.flatMap((s) => (s.opcije || []).map((o) => o.setFlag))));
   for (const [npc, l] of Object.entries(D.PAMTI)) {
     assert.ok(C.NPC_BY_ID[npc], npc);
     for (const [f] of l) assert.ok(zastavice.has(f), `${npc}: ${f}`);

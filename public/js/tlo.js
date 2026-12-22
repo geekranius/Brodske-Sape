@@ -24,6 +24,7 @@ function jeTlo(o) {
 }
 
 export function kartaTla(world) {
+  if (world?.tlo) return world.tlo; // svijet koji se učitava po komadima sam zna boju tla
   if (karte.has(world)) return karte.get(world);
   if (!renderer || !world?.root || !world.bounds) return null;
   const b = world.bounds;

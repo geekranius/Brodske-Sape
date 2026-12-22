@@ -99,6 +99,11 @@ export const PAMTI = {
   trz_manda: [['izb_sajam_glazba', 'Tambure još zvone po Trgu. Luka je plesao tri kola!'], ['izb_sajam_igre', 'Djeca još pitaju kad će opet utrke. Sajam je uspio!'], ['izb_sajam_torta', 'Od one torte ostala je samo svijeća. Čuvam je za sljedeći sajam.']],
 };
 
+/** Sjećanja likova iz drugih datoteka (npr. priča „Izgubljene stranice”). */
+export function dodajPamti(popis) {
+  for (const [id, l] of Object.entries(popis)) PAMTI[id] = [...(PAMTI[id] || []), ...l];
+}
+
 /** Umetni dodatne korake u questove (poziva se jednom, na kraju content.js). */
 export function razradiQuestove(byId) {
   for (const d of [...DODATNI_KORACI].sort((a, b) => b.prije - a.prije)) {
