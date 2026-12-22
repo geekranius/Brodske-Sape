@@ -9,7 +9,7 @@ export const SR = 32000;
 const TAU = Math.PI * 2;
 
 // mali ponovljivi generator slučajnih brojeva
-function slucajno(seed) {
+export function slucajno(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
   return () => {
     s ^= s << 13;
@@ -33,7 +33,7 @@ export function crta(tocke, t) {
 }
 
 // pojasni filtar čija se frekvencija smije mijenjati svaki uzorak (state variable)
-function pojas() {
+export function pojas() {
   let lo = 0;
   let bp = 0;
   let g = 0;
@@ -54,7 +54,7 @@ function pojas() {
   };
 }
 
-function nisko() {
+export function nisko() {
   let y = 0;
   let zaF = -1;
   let k = 0;

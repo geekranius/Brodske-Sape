@@ -1,5 +1,5 @@
-// Zvučna karta svijeta: što se čuje gdje, po kakvoj podlozi pas hoda, kako likovi
-// „govore” i od čega je sastavljena glazba. Čisti podaci i matematika bez Web Audija,
+// Zvučna karta svijeta: što se čuje gdje, po kakvoj podlozi pas hoda
+// i od čega je sastavljena glazba. Čisti podaci i matematika bez Web Audija,
 // pa ih dijele zvuk-svijeta.js, glazba.js i testovi.
 import { MELODIJE } from './melodije.js';
 
@@ -212,34 +212,7 @@ export function cestaNa(roads, x, z) {
 }
 
 // ------------------------------------------------------------------ govor likova
-// „Nintendo” mrmljanje: svaki slog teksta postaje kratki zvuk s bojom hrvatskog
-// samoglasnika (a, e, i, o, u), pa rečenica zvuči kao da lik stvarno nešto govori.
-export const FORMANTI = {
-  a: [800, 1250],
-  e: [480, 1850],
-  i: [300, 2300],
-  o: [480, 880],
-  u: [330, 760],
-  r: [450, 1300], // slogotvorno r (prst, krv)
-};
-
-export function slogovi(text, max = 14) {
-  const t = String(text || '')
-    .toLowerCase()
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/<[^>]*>/g, ' ');
-  const out = [];
-  const re = /[aeiou]+|(?<![aeiou])r(?![aeiou])/g;
-  let m;
-  while ((m = re.exec(t)) && out.length < max) {
-    const v = m[0][0];
-    // stanka na interpunkciji između slogova
-    const prije = t.slice(Math.max(0, m.index - 3), m.index);
-    out.push({ v, stanka: /[.,!?…:;—–]/.test(prije) });
-  }
-  return out;
-}
-
+// Izmišljeni jezik i glasovi likova su u govor.js; ovdje je samo tekst za čitanje naglas.
 export function hashStr(s) {
   let h = 2166136261;
   for (const ch of String(s)) {
@@ -247,21 +220,6 @@ export function hashStr(s) {
     h = Math.imul(h, 16777619);
   }
   return h >>> 0;
-}
-
-// boja glasa po liku: visina (Hz), brzina govora, vrsta (životinje imaju svoj zvuk)
-export function glasLika(npc) {
-  if (!npc) return { f0: 260, brzina: 1.1, vrsta: 'pas' };
-  const h = hashStr(npc.id || npc.name || '');
-  const kind = npc.kind || 'human';
-  const role = `${npc.role || ''} ${npc.name || ''}`.toLowerCase();
-  let f0 = 150 + (h % 140);
-  if (/baka|djed|stari|starica/.test(role)) f0 = 135 + (h % 60);
-  if (/dijete|djevoj|dečk|mali |mala |štene|klinac/.test(role)) f0 = 300 + (h % 80);
-  if (/biker|kapetan|traktor|kovač|lugar/.test(role)) f0 = 110 + (h % 40);
-  const ANIMAL = { cat: 420, parrot: 520, owl: 180, horse: 120, rabbit: 470, dog: 340, biker: 115 };
-  if (ANIMAL[kind]) f0 = ANIMAL[kind] + (h % 30);
-  return { f0, brzina: 0.9 + ((h >>> 8) % 30) / 100, vrsta: kind };
 }
 
 // tekst za čitanje naglas: bez emojija, oznaka tipki i HTML-a
