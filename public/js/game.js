@@ -38,6 +38,7 @@ import { TAMNICE_SPECS } from './razine.js';
 import { Divljina } from './divljina.js';
 import { Tajne } from './tajne.js';
 import { Igrice } from './igrice.js';
+import { Zabava } from './zabava.js';
 import { Zima } from './zima.js';
 import { Radionica } from './radionica.js';
 import { Koraci } from './koraci.js';
@@ -653,6 +654,10 @@ export class Game {
     this.igrice = new Igrice(this);
     this.interactionProviders.push(() => this.igrice.interactions());
     this.trackerProviders.push(() => this.igrice.trackerItem());
+    // mini igre na otvorenom (disk, ploče, nogomet, berba, krtice, rukavice, pecanje)
+    this.zabava = new Zabava(this);
+    this.interactionProviders.push(() => this.zabava.interactions());
+    this.trackerProviders.push(() => this.zabava.trackerItem());
     // Papuk: zimski sportovi, žičara, Ledena arena i Zimske igre
     this.zima = new Zima(this);
     this.interactionProviders.push(() => this.zima.interactions());
@@ -1076,6 +1081,7 @@ export class Game {
     this.divljina?.dispose();
     this.tajne?.dispose();
     this.igrice?.dispose();
+    this.zabava?.dispose();
     this.zima?.dispose();
     this.gradnja?.dispose();
     this.sklonista?.dispose();
@@ -2938,6 +2944,7 @@ export class Game {
     this.divljina?.onRegion(prevRegion, region);
     this.tajne?.onRegion(prevRegion, region);
     this.igrice?.onRegion(prevRegion, region);
+    this.zabava?.onRegion();
     this.zima?.onRegion(prevRegion, region);
     this.gradnja?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
@@ -4379,6 +4386,7 @@ export class Game {
     this.maze?.onBark();
     this.tamnice?.onBark();
     this.divljina?.onBark();
+    this.zabava?.onBark();
     this.gradnja?.onBark(this.pos.x, this.pos.z, radius);
     this.sklonista?.onBark(this.pos.x, this.pos.z);
     this.checkAchievements();
@@ -4592,6 +4600,7 @@ export class Game {
     this.dungeon?.onSniff();
     this.tamnice?.onSniff();
     if (this.igrice?.onSniff()) return; // mini-igra u tijeku (skrivača, kovanice, utrka)
+    if (this.zabava?.onSniff()) return;
     if (this.tajne?.onSniff()) return; // zakopana tajna u blizini
     this.gradnja?.onSniff();
     if (this.divljina?.onSniff()) return; // događaj u blizini (pala zvijezda, duga…)
@@ -4797,7 +4806,7 @@ export class Game {
     this.time += dt;
     this.platform?.update(dt);
     this.vrijeme.update(!!this.analog && (this.analog.x !== 0 || this.analog.z !== 0));
-    const blocked = this.ui.dialogueOpen || this.ui.chatOpen || this.ui.modalOpen || this.traveling;
+    const blocked = this.ui.dialogueOpen || this.ui.chatOpen || this.ui.modalOpen || this.traveling || !!this.zabava?.drzi;
     const stats = this.getStats();
     this.herdPower = stats.herd;
     this.statsNow = stats;
@@ -5182,6 +5191,7 @@ export class Game {
     cuvar.korak('divljina', () => this.divljina?.update(dt));
     cuvar.korak('tajne', () => this.tajne?.update(dt));
     cuvar.korak('igrice', () => this.igrice?.update(dt));
+    cuvar.korak('zabava', () => this.zabava?.update(dt));
     cuvar.korak('zima', () => this.zima?.update(dt));
     cuvar.korak('gradnja', () => this.gradnja?.update(dt));
     cuvar.korak('sklonista', () => this.sklonista?.update(dt));
@@ -5433,7 +5443,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : [])],
       course: this.minimapCourse(),
     });
   }

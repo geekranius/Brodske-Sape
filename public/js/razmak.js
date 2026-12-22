@@ -16,6 +16,8 @@ import {
 } from './content.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { IGRE } from './igrice-sadrzaj.js';
+import { ZABAVA } from './zabava-sadrzaj.js';
+import { rupe, hrpe } from './zabava-logika.js';
 
 // polumjer lika u tlocrtu (koliko mjesta zauzima) i visina oznake !/?/★ iznad njega
 export const NPC_R = { human: 0.45, cat: 0.3, parrot: 0.3, rabbit: 0.3, horse: 1.1, owl: 0.3, dog: 0.4, biker: 0.6 };
@@ -66,6 +68,16 @@ export function staticEntities() {
     (g.obruci || []).forEach((p, i) => add(g.region, 'igra', `${id}:obruc${i}`, p, 1.5, { soft: true }));
     (g.lopoci || []).forEach((p, i) => add(g.region, 'igra', `${id}:lopoc${i}`, p, 0.9));
     (g.panjevi || []).forEach((p, i) => add(g.region, 'igra', `${id}:panj${i}`, p, p.r, { soft: true }));
+  }
+  // mini igre na otvorenom: početne ploče, kaca, krtičnjaci i hrpe; igralište kao mekana točka u sredini
+  for (const [id, g] of Object.entries(ZABAVA)) {
+    add(g.region, 'igra', `${id}:start`, g.start, 0.9);
+    // cijelo igralište mora biti bez prepreka (nogomet je pravokutan: dva kruga)
+    const polja = g.l ? [-1, 1].map((s) => ({ x: g.c.x, z: g.c.z + s * (g.l - g.w) / 2 })) : id === 'pecanje' ? [] : [g.c];
+    polja.forEach((p, i) => add(g.region, 'igra', `${id}:polje${i}`, p, g.w ? g.w / 2 : g.r, { soft: true }));
+    if (g.kaca) add(g.region, 'igra', `${id}:kaca`, { x: g.kaca.x, z: g.kaca.z - 1.5 }, 0.4);
+    if (id === 'krtice') rupe(g).forEach((p, i) => add(g.region, 'igra', `${id}:rupa${i}`, p, 0.9));
+    if (id === 'rukavice') hrpe(g).forEach((p, i) => add(g.region, 'igra', `${id}:hrpa${i}`, p, 0.7));
   }
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`
