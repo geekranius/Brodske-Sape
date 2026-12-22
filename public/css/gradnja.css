@@ -190,4 +190,5 @@ body.touchMode.napad #toasts{top:calc(env(safe-area-inset-top) + 172px)}
   body.touchMode.napad #toasts{top:calc(env(safe-area-inset-top) + 400px)}
 }
 /* dok traje napad, dobitak ide ispod upute za obranu da se ne preklope */
-body.napad #dvDobit{top:calc(env(safe-area-inset-top) + 176px)}
+body.napad #dvDobit{top:calc(env(safe-area-inset-top) + 188px)}
+@media (orientation:portrait){ body.touchMode.napad #dvDobit{top:auto} }
