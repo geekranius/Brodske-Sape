@@ -19,10 +19,12 @@ function dioTijela(m, uKorijen, zglob) {
   const inv = new THREE.Matrix4().makeRotationFromQuaternion(q).invert().multiply(new THREE.Matrix4().makeTranslation(-poz.x, -poz.y, -poz.z));
   const e = inv.elements;
   // uši i prsti se s ostatkom spoje tek na samom rubu, pa ostanu jasnog oblika
-  const d = { zglob, boja: m.material.color, e, poz, meko: m.userData.meko ?? 1 };
+  // sva polja odmah: isti oblik zapisa za kugle i kapsule, jer se ovo čita milijunima puta
+  const d = { vrsta: 0, zglob, boja: m.material.color, e, poz, meko: m.userData.meko ?? 1, r: null, ia: 0, ib: 0, ic: 0, pol: 0, r0: 0, r1: 0, z: 1, doseg: 0, min: 0 };
   if (g.type === 'SphereGeometry') {
     d.vrsta = 0;
     d.r = [s.x * p.radius, s.y * p.radius, s.z * p.radius];
+    [d.ia, d.ib, d.ic] = d.r.map((v) => 1 / v);
     d.doseg = Math.max(...d.r);
     d.min = Math.min(...d.r);
   } else {
@@ -45,9 +47,14 @@ function udaljenost(d, X, Y, Z) {
   const y = e[1] * X + e[5] * Y + e[9] * Z + e[13];
   let z = e[2] * X + e[6] * Y + e[10] * Z + e[14];
   if (d.vrsta === 0) {
-    const [a, b, c] = d.r;
-    const k0 = Math.sqrt((x / a) ** 2 + (y / b) ** 2 + (z / c) ** 2);
-    const k1 = Math.sqrt((x / (a * a)) ** 2 + (y / (b * b)) ** 2 + (z / (c * c)) ** 2);
+    const a = x * d.ia;
+    const b = y * d.ib;
+    const c = z * d.ic;
+    const k0 = Math.sqrt(a * a + b * b + c * c);
+    const a2 = a * d.ia;
+    const b2 = b * d.ib;
+    const c2 = c * d.ic;
+    const k1 = Math.sqrt(a2 * a2 + b2 * b2 + c2 * c2);
     return k1 < 1e-6 ? -d.min : (k0 * (k0 - 1)) / k1;
   }
   z *= d.z;
@@ -136,9 +143,11 @@ const CESALJ = { body: [0, -0.35, -1], head: [0, 0.2, -1], uho: [0, 1, -0.2], re
 const DULJINA = { body: 0.042, head: 0.017, uho: 0.009, rep: 0.05, noga: 0.015 };
 
 function izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel, celija) {
+  // nagib plohe određuju samo dijelovi koji su točki blizu, ostali se preskoče
+  const blizu = [];
   const sviPolj = (x, y, z) => {
     let f = 0.3;
-    for (const d of dijelovi) {
+    for (const d of blizu) {
       const v = udaljenost(d, x, y, z);
       const k = 0.05 * vel * d.meko;
       if (v < f + k) f = spoji(f, v, k);
@@ -164,25 +173,30 @@ function izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel, celija) {
   const C = new THREE.Vector3();
   const e = 0.004;
   const poZglobu = new Float32Array(zglobovi.length);
+  const ud = new Float32Array(dijelovi.length);
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3];
     const y = pos[i * 3 + 1];
     const z = pos[i * 3 + 2];
-    N.set(sviPolj(x + e, y, z) - sviPolj(x - e, y, z), sviPolj(x, y + e, z) - sviPolj(x, y - e, z), sviPolj(x, y, z + e) - sviPolj(x, y, z - e)).normalize();
-    N.toArray(nor, i * 3);
     poZglobu.fill(9);
     let naj = 9;
-    const ud = dijelovi.map((d) => {
-      const v = udaljenost(d, x, y, z);
-      if (v < poZglobu[d.zglob]) poZglobu[d.zglob] = v;
+    for (let k = 0; k < dijelovi.length; k++) {
+      const v = udaljenost(dijelovi[k], x, y, z);
+      ud[k] = v;
+      const j = dijelovi[k].zglob;
+      if (v < poZglobu[j]) poZglobu[j] = v;
       if (v < naj) naj = v;
-      return v;
-    });
+    }
+    blizu.length = 0;
+    for (let k = 0; k < dijelovi.length; k++) if (ud[k] < naj + 0.12 * vel) blizu.push(dijelovi[k]);
+    N.set(sviPolj(x + e, y, z) - sviPolj(x - e, y, z), sviPolj(x, y + e, z) - sviPolj(x, y - e, z), sviPolj(x, y, z + e) - sviPolj(x, y, z - e)).normalize();
+    N.toArray(nor, i * 3);
     let w = 0;
     let r = 0;
     let g = 0;
     let b = 0;
     dijelovi.forEach((d, k) => {
+      if (ud[k] > naj + 0.12 * vel) return; // udio manji od dva milijuntinke
       const t = Math.exp(-(ud[k] - naj) / (0.009 * vel));
       w += t;
       r += d.boja.r * t;

@@ -1,9 +1,11 @@
 // Divljina: zone (s otkrićima), likovi, questovi za početak, postignuća i mjesta za brzo putovanje.
 // Ne uvozi content.js (content.js uvozi ovo), pa nema kružnog uvoza.
+import { VLAK_NPCS, VLAK_QUESTS, VLAK_ACHIEVEMENTS } from './vlak-sadrzaj.js';
 import { MJESTA, DV_SPAWN } from './divljina-teren.js';
 import { DVT_ULAZ_ZONE } from './tamnice-divljine-podaci.js';
 import { KRAJEVI, KRAJ, TABORI, ZNAMENITOSTI, KIPOVI } from './divljina-krajevi.js';
 import { NAP_QUESTS, NAP_ACHIEVEMENTS } from './napadaci-podaci.js';
+import { CUDA_ZONE, CUDA_FAST_TRAVEL, CUDA_NPCS, CUDA_QUESTS, CUDA_ACHIEVEMENTS } from './cuda-podaci.js';
 
 export { DV_SPAWN };
 // ulaz iz Broda: vodič Tin na Livadi
@@ -77,16 +79,18 @@ export const DV_ZONES = [
   { id: 'dv_dol', name: 'Livadski dol', rect: [-84, -74, 86, 100], color: '#7aa64a',
     fact: 'Na jednoj livadi može živjeti više od stotinu vrsta biljaka i tisuće kukaca.' },
   ...NOVE_ZONE,
+  ...CUDA_ZONE,
   { id: 'divljina', name: 'Divljina', rect: [-800, -800, 800, 800], color: '#7aa64a' },
 ];
 
 export const DV_FAST_TRAVEL = [
   { id: 'dv_vatriste', region: 'divljina', zone: 'dv_vatriste', name: 'Vatrište tragača', icon: '🔥', x: 0, z: 16, ry: Math.PI },
   { id: 'dv_mlin', region: 'divljina', zone: 'dv_mlin', name: 'Stari mlin', icon: '🌾', x: 34, z: 74, ry: Math.PI },
-  { id: 'dv_jezero', region: 'divljina', zone: 'dv_jezero', name: 'Jezero Zrcalo', icon: '🏞️', x: 0, z: 100, ry: 0 },
+  { id: 'dv_jezero', region: 'divljina', zone: 'dv_jezero', name: 'Jezero Zrcalo', icon: '🏞️', x: -8, z: 98, ry: 0 },
   { id: 'dv_brijeg', region: 'divljina', zone: 'dv_brijeg', name: 'Podnožje Kamenog brijega', icon: '⛰️', x: 96, z: 0, ry: -Math.PI / 2 },
   // tabor se otključa kad ga pas jednom posjeti
   ...TABORI.map((t) => ({ id: `dv_${t.id}`, region: 'divljina', zone: `dv_${t.id}`, name: t.name, icon: t.icon, x: t.x, z: t.z + 11, ry: Math.PI })),
+  ...CUDA_FAST_TRAVEL,
 ];
 
 export const DV_REGION_INFO = { name: 'Divljina', short: 'Divljina', loc: 'Divljini', icon: '🌲', lockHint: 'Vodič Tin na Livadi u Brodu vodi u Divljinu. Otvorena je za svakog psa, od prve razine.' };
@@ -304,7 +308,10 @@ export const DV_QUESTS = [
   ...NAP_QUESTS,
 ];
 
+DV_NPCS.push(...CUDA_NPCS);
+
 DV_QUESTS.push(
+  ...CUDA_QUESTS,
   {
     id: 'dv_krajevi', region: 'divljina', title: 'Karta osam krajeva', giver: 'dv_mara',
     text: 'Obiđi tabore u svim krajevima velike Divljine.',
@@ -340,6 +347,10 @@ DV_QUESTS.push(
   },
 );
 
+// vlakići kroz svih osam krajeva
+DV_NPCS.push(...VLAK_NPCS);
+DV_QUESTS.push(...VLAK_QUESTS);
+
 export const DV_ACHIEVEMENTS = [
   { id: 'dv_krajevi', icon: '🗺️', name: 'Osam krajeva', desc: 'Nađi tabore u svih osam krajeva Divljine.' },
   { id: 'dv_kipovi', icon: '🗿', name: 'Munjin trag', desc: 'Dotakni sva 24 kamena psa.' },
@@ -352,4 +363,6 @@ export const DV_ACHIEVEMENTS = [
   { id: 'dv_zlatna_noc', icon: '🌙', name: 'Zlatna noć', desc: 'Sačuvaj sve zalihe kroz noć i otjeraj barem jednu sjenu.' },
   { id: 'dv_kat', icon: '🏰', name: 'Na katu', desc: 'Sagradi pod na drugom katu i popni se stepenicama.' },
   ...NAP_ACHIEVEMENTS,
+  ...CUDA_ACHIEVEMENTS,
+  ...VLAK_ACHIEVEMENTS,
 ];

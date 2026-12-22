@@ -3,6 +3,7 @@
 // psa u skrovištu tog kraja. Čista logika bez Three.js i DOM-a (koriste je napadaci.js i testovi).
 //  - OTIMAČI sretnu psa u divljini; svaki ima svoju obranu (pogled, izmicanje, skok, mir, lavež…),
 //  - GOSTI danju dođu na parcelu po zalihe, usjeve i jaja.
+import { prugaUdaljenost } from './vlak-pruga.js';
 import * as TEREN from './divljina-teren.js';
 import { PREDJELI, PARCELE, PARCELA, MJESTA, DV_SPAWN, DV_BOUNDS, POTOK, predjelAt, parcelaAt, izvori, uJezeru, distPolyline, osnovnaVisina, rng } from './divljina-teren.js';
 
@@ -139,6 +140,7 @@ function ukrasSmeta(x, z) {
 }
 /** Ima li na (x, z) dovoljno slobodnog mjesta za skrovište. */
 export function slobodnoZaSkroviste(x, z) {
+  if (prugaUdaljenost(x, z) < 7) return false;
   if (parcelaAt(x, z) || uJezeru(x, z) || distPolyline(POTOK, x, z) < 6 || osnovnaVisina(x, z) < 0.5) return false;
   for (const p of PARCELE) if (Math.abs(p.x - x) < PARCELA.size / 2 + 6 && Math.abs(p.z - z) < PARCELA.size / 2 + 6) return false;
   for (const m of [DV_SPAWN, ...Object.values(MJESTA)]) if (Math.hypot(m.x - x, m.z - z) < 24 && !m.rx) return false;

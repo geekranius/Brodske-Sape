@@ -29,6 +29,7 @@ import { spojiPoMaterijalu } from './spoji.js';
 import { ukljuciIzgled, javiKameru } from './izgled.js';
 import { uljepsajPrirodu } from './priroda.js';
 import { postaviRendererTla } from './tlo.js';
+import { stedljiveMatrice, preskociSkriveno } from './matrice.js';
 import { Slika } from './slika.js';
 import { Daljina } from './dalje.js';
 import { Ultra } from './ultra.js';
@@ -69,7 +70,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 ukljuciIzgled(renderer);
 postaviRendererTla(renderer);
 
+stedljiveMatrice();
 const scene = new THREE.Scene();
+preskociSkriveno(scene);
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 700);
 camera.position.set(60, 34, 80);
 
@@ -568,11 +571,17 @@ function finishResume(m) {
   clearTimeout(resume?.timer);
   resume = null;
   resumeEl.classList.add('hidden');
-  game.selfId = m.you.id;
-  // napredak koji je nastao dok veze nije bilo
-  game.net.saveProgress(game.progress);
+  game.povratakVeze(m);
   ui.toast({ icon: '📶', title: 'Opet si u igri', text: m.resumed ? 'Veza je vraćena, sve je kako si {ostavio|ostavila}.' : 'Veza je vraćena.' });
 }
+
+// Domaćin na mobitelu ode u drugu aplikaciju: njegov server tada stoji. Reci zašto se psi ne miču.
+setInterval(() => {
+  if (resume || !game) return;
+  const ceka = net.kind === 'rtc' && net.connected && (net.link?.tisina?.() || 0) > 4000;
+  if (ceka) resumeEl.innerHTML = '⏸️ <b>Domaćin se ne javlja.</b> <span>Možda je u drugoj aplikaciji. Igra ga čeka.</span>';
+  resumeEl.classList.toggle('hidden', !ceka);
+}, 1000);
 
 function endResume(reason = '') {
   clearTimeout(resume?.timer);
@@ -778,6 +787,7 @@ function animate(now) {
   const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
   last = now;
   const t = now / 1000;
+  const pocetak = performance.now();
   if (game) {
     cuvar.korak('igra', () => game.update(dt, t));
   } else {
@@ -786,7 +796,7 @@ function animate(now) {
     pocetna.update(dt);
   }
   cuvar.korak('crtanje', crtaj);
-  platform.mjeriBrzinu(now);
+  platform.mjeriBrzinu(now, performance.now() - pocetak);
   if (firstFrame) {
     firstFrame = false;
     setTimeout(() => ui.hideLoading(), 250);

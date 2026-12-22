@@ -3,7 +3,9 @@
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
 import { Ekipe } from './pohod-ekipe.js';
 import { RazmjenaHost } from './razmjena-host.js';
+import { VlakHost } from './vlak-host.js';
 import { cistiStavku } from './razmjena-podaci.js';
+import { otkucaj } from './otkucaj.js';
 import { POKRET_IDS } from './pokreti.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 
@@ -129,7 +131,8 @@ export class GameHost {
     this.log = opts.log || (() => {});
     this.ekipe = new Ekipe(this); // predvorje, ekipe i pohodi (co-op tamnice)
     this.razmjena = new RazmjenaHost(this); // razmjena stvari između dva igrača
-    this.tickTimer = setInterval(() => this.tick(), 66); // 15 Hz
+    this.vlak = new VlakHost(this); // vlakići Divljine
+    this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
   }
 
   get accounts() {
@@ -137,7 +140,7 @@ export class GameHost {
   }
 
   stop() {
-    clearInterval(this.tickTimer);
+    this.staniOtkucaj();
     for (const c of [...this.clients]) this.disconnect(c, true);
   }
 
@@ -226,6 +229,7 @@ export class GameHost {
   dropPlayer(key, p, quiet = false) {
     if (this.players.get(key) !== p) return;
     this.ekipe.izadi(p.id);
+    this.vlak.sidji(p.id);
     this.players.delete(key);
     this.razmjena.otisao(p.id, p.name);
     this.forgetEmptyRegion(p.region);
@@ -385,6 +389,9 @@ export class GameHost {
         }
         break;
       }
+      case 'vlak':
+        this.vlak.receive(client, msg);
+        break;
       case 'razmjena':
         this.razmjena.receive(client, msg);
         break;
@@ -406,10 +413,20 @@ export class GameHost {
           this.send(client, { t: 'gift_fail', nonce, kind, id, n });
           return;
         }
-        this.send(target, { t: 'gift', from: p.id, name: p.name, kind, id, n, ...(m ? { m } : {}) });
+        const dar = { t: 'gift', from: p.id, name: p.name, kind, id, n, ...(m ? { m } : {}) };
+        const tp = target.player;
+        // veza primatelja može biti pukla, a da se to još ne zna: dar se čuva dok ga ne potvrdi
+        if (tp.potvrde && tp.darovi.size < 50) {
+          dar.gid = uid();
+          tp.darovi.set(dar.gid, dar);
+        }
+        this.send(target, dar);
         this.send(client, { t: 'gift_ok', nonce, to: target.player.id, name: target.player.name, kind, id, n });
         break;
       }
+      case 'gift_imam':
+        client.player?.darovi.delete(String(msg.gid || ''));
+        break;
       case 'leave':
         this.disconnect(client, true);
         break;
@@ -497,6 +514,19 @@ export class GameHost {
       }
       client.joining = false;
       if (client.closed || client.player) return;
+    }
+    // Povratak s ključem nastavka: isti pas i isti račun nastavljaju istog psa u svijetu. Vrijedi i kad
+    // server još nije primijetio da je stara veza pukla (mobitel je prešao s Wi-Fija na mobilni internet):
+    // nova veza tada zamijeni staru, a igrač ostaje u svojoj ekipi i na svojoj parceli.
+    const nast = typeof msg.nastavak === 'string' ? msg.nastavak : '';
+    if (nast) {
+      for (const [key, o] of this.players) {
+        if (o.nastavak !== nast || o.dogId !== dogId || (this.accounts && o.racun !== racun)) continue;
+        this.otpustiVezu(o);
+        return this.resume(client, key, o, now, msg);
+      }
+    }
+    if (this.accounts) {
       // isti račun može biti u igri samo jednom: stara veza (npr. zaboravljena kartica) izlazi
       for (const c of [...this.clients]) {
         if (c !== client && c.player?.racun === racun) {
@@ -507,12 +537,8 @@ export class GameHost {
         }
       }
     }
-    // povratak nakon pukle veze: isti ključ nastavka, isti pas (i isti račun) → isti pas u svijetu
-    const nast = typeof msg.nastavak === 'string' ? msg.nastavak : '';
     for (const [key, o] of [...this.players]) {
       if (!o.away) continue;
-      const same = nast && o.nastavak === nast && o.dogId === dogId && (!this.accounts || o.racun === racun);
-      if (same) return this.resume(client, key, o, now);
       // isti račun ili isto ime s istim psom bez ključa (npr. osvježena stranica): stari pas odlazi odmah
       if ((racun && o.racun === racun) || (!this.accounts && o.dogId === dogId && kljucImena(o.name) === kljucImena(name))) this.dropPlayer(key, o, true);
     }
@@ -537,6 +563,8 @@ export class GameHost {
       moj: dogId === MOJ_ID ? cistiMojPas(msg.moj) || cistiMojPas(ZADANI_IZGLED) : null,
       nastavak: uid(),
       away: 0,
+      potvrde: msg.potvrde === 1, // igra zna potvrditi primljeni dar
+      darovi: new Map(),
     };
     this.players.set(client.id, p);
     client.player = p;
@@ -562,12 +590,28 @@ export class GameHost {
     this.log(`[igra] pridružen: ${name} [${dogId}] (${this.players.size} ukupno)`);
   }
 
+  // Stara veza igrača koji se upravo vraća na novoj: zatvori je, a pas ostaje u svijetu.
+  otpustiVezu(p) {
+    for (const c of [...this.clients]) {
+      if (c.player !== p) continue;
+      c.closed = true;
+      this.clients.delete(c);
+      this.razmjena.otisao(p.id, p.name); // otvorena ponuda se zatvara, predaja koja traje ne
+      try {
+        c.link.close();
+      } catch {
+        /* već zatvorena */
+      }
+    }
+  }
+
   // Tihi povratak: ista oznaka igrača, bez poruka „dolazi/odlazi” drugima.
-  resume(client, key, p, now) {
+  resume(client, key, p, now, msg = {}) {
     this.players.delete(key);
     client.id = p.id;
     p.away = 0;
     p.anim = 'idle';
+    p.potvrde = msg.potvrde === 1;
     this.players.set(client.id, p);
     client.player = p;
     this.send(client, {
@@ -587,6 +631,7 @@ export class GameHost {
     if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
     this.sendGradnje(client);
     this.ekipe.nastavi(client);
+    if (p.potvrde) for (const dar of p.darovi.values()) this.send(client, dar);
     this.log(`[igra] vratio/la se: ${p.name} [${p.dogId}] nakon ${Math.round((now - (p.awayFrom || now)) / 1000)} s`);
   }
 
@@ -595,6 +640,7 @@ export class GameHost {
     this.dropAway();
     this.ekipe.tik();
     this.razmjena.tik();
+    this.vlak.tik();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }

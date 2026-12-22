@@ -38,6 +38,7 @@ function freeSpot(world, x, z, avoid) {
   if (world.hilly ? Math.abs(world.groundHeight(x + 1, z) - gy) + Math.abs(world.groundHeight(x, z + 1) - gy) > 0.7 : Math.abs(gy) > 0.5) return false;
   if (world.hilly && (world.isBlocked(x, z, 0.9, gy) || world.isBlocked(x, z, 0.9, gy + 0.6))) return false;
   for (const r of [...(world.roads || []), ...(world.noDig || [])]) if (naCesti(r, x, z, 0.5)) return false;
+  if (world.naPruzi?.(x, z)) return false;
   for (const a of avoid) if (Math.hypot(a.x - x, a.z - z) < a.r) return false;
   return true;
 }

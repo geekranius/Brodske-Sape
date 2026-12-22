@@ -1,0 +1,33 @@
+/* osam čuda Divljine: stanje vožnje ili igre ispod gornje trake, i ploča s popisom */
+#cudaHud{position:absolute; top:62px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:4px; min-width:170px; max-width:min(400px,72vw); padding:7px 16px 8px; background:rgba(18,15,12,.88); border:1px solid rgba(255,154,213,.6); border-radius:14px; box-shadow:var(--shadow); pointer-events:none; zoom:var(--hud-scale,1); z-index:3}
+#cudaHud.hidden, body.razgovor #cudaHud{display:none}
+#cudaHud b{font-size:20px; line-height:1.15; color:#fff; font-variant-numeric:tabular-nums; white-space:nowrap}
+#cudaHud small{font-size:13px; color:var(--cream); text-align:center}
+#cudaHud .cuTraka{width:100%; height:10px; border-radius:6px; background:rgba(255,255,255,.16); overflow:hidden}
+#cudaHud .cuTraka s{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#4aa8ff,#ff7ac8)}
+#cudaHud .cuTraka.ok s{background:#3ee06a}
+.cudaCard{width:min(620px,94vw)}
+.cudaUvod{margin:0 0 12px}
+.cudaRed{display:flex; align-items:center; gap:12px; width:100%; margin:0 0 8px; padding:9px 12px; border:1px solid rgba(247,239,226,.16); border-radius:12px; background:rgba(255,255,255,.05); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.cudaRed:hover, .cudaRed:focus-visible{background:rgba(255,154,213,.16); border-color:rgba(255,154,213,.7)}
+.cudaRed.ima{border-color:rgba(62,224,106,.5)}
+.cudaIk{font-size:30px; line-height:1}
+.cudaTxt{flex:1; min-width:0}
+.cudaTxt b{display:block; font-size:16px}
+.cudaTxt small{display:block; margin-top:2px; font-size:12.5px; line-height:1.35; opacity:.8}
+.cudaDesno{font-size:12.5px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+.cudaDesno em{display:block; margin-top:4px; padding:3px 9px; border-radius:9px; background:#ff9ad5; color:#3a1030; font-style:normal; font-weight:700}
+@media (max-width:760px),(max-height:520px){
+  #cudaHud{padding:4px 11px 5px; min-width:130px}
+  #cudaHud b{font-size:16px}
+  #cudaHud small{font-size:11.5px}
+}
+/* uspravan mobitel: ispod minikarte, desno od praćenja zadatka (kao mini igre) */
+@media (max-width:600px) and (orientation:portrait){
+  #cudaHud{top:calc(206px / var(--hud-scale,1)); left:auto; right:8px; transform:none; max-width:calc((100vw - 176px) / var(--hud-scale,1)); box-sizing:border-box}
+  #cudaHud b{white-space:normal; text-align:center}
+}
+/* sat Divljine stoji na istom mjestu, pa se makne dok se igra */
+body.cudoHud #dvSat{display:none}
+/* u vožnji se ne gradi: traka gradnje ne smije skrivati top, tanjur ni Dinka */
+body.cudoVozi #dvDno{display:none}

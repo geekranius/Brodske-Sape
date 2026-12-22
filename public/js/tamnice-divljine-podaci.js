@@ -129,7 +129,7 @@ for (const t of DVT) {
   const u = ULAZ[t.ulaz];
   const nx = Math.sin(u.ry);
   const nz = Math.cos(u.ry);
-  t.entrance = { region: 'divljina', x: u.x, z: u.z, ry: u.ry, r: 3.8, out: { x: u.x + nx * 4.6, z: u.z + nz * 4.6, ry: u.ry } };
+  t.entrance = { region: 'divljina', x: u.x, z: u.z, ry: u.ry, r: 5.4, out: { x: u.x + nx * 4.6, z: u.z + nz * 4.6, ry: u.ry } };
   t.flags = { enter: `${t.p}_usao`, g1: `${t.p}_g1`, g2: `${t.p}_g2`, chest: `${t.p}_skrinja` };
 }
 
@@ -141,7 +141,9 @@ export const DVT_ZONES = Object.fromEntries(DVT.map((t) => [t.id, [
 export const DVT_SPAWNS = Object.fromEntries(DVT.map((t) => [t.id, DVT_SPAWN]));
 export const DVT_LIMITS = Object.fromEntries(DVT.map((t) => [t.id, { minX: -15, maxX: 15, minZ: DVT_ZMIN - 3, maxZ: 28 }]));
 export const DVT_FLAGS = Object.fromEntries(DVT.map((t) => [t.id, t.flags.enter]));
-export const DVT_REGION_INFO = Object.fromEntries(DVT.map((t) => [t.id, { name: t.name, short: t.name, loc: t.loc, icon: t.icon, lockHint: `Ulaz je u Divljini, ${t.gdje}.` }]));
+// „Dobrodošao u …” (akuzativ; loc je „u Krijesničkoj špilji”)
+const KAMO = { dt_krijesnice: 'Krijesničku špilju', dt_zrcala: 'Dvoranu zrcala', dt_kula: 'Vjetrenu kulu', dt_ledenica: 'Ledenicu' };
+export const DVT_REGION_INFO = Object.fromEntries(DVT.map((t) => [t.id, { name: t.name, short: t.name, loc: t.loc, kamo: KAMO[t.id] || t.name, icon: t.icon, lockHint: `Ulaz je u Divljini, ${t.gdje}.` }]));
 
 // mjesta ulaza na karti Divljine: otkriće, zanimljivost i brzo putovanje
 export const DVT_ULAZ_ZONE = DVT.map((t) => ({
@@ -190,6 +192,13 @@ export const DVT_NPCS = [
   },
 ];
 
+/** Najbliža tamnica čija škrinja još nije otvorena (Srce tek kad ima ključ). */
+export function sljedecaTamnica(progress, pos = null) {
+  const ima = (t) => progress.tamnice?.[t.id]?.firstDone || (t.id === 'dt_srce' && !progress.flags?.dt_kljuc);
+  const d = (t) => (pos ? Math.hypot(t.entrance.x - pos.x, t.entrance.z - pos.z) : DVT.indexOf(t));
+  return DVT.filter((t) => !ima(t)).sort((a, b) => d(a) - d(b))[0] || null;
+}
+
 const quest = (t, i) => ({
   id: t.id, region: 'divljina', title: t.name, giver: 'dv_vid', coop: true, soloOk: true,
   require: t.id === 'dt_srce' ? { anyFlag: ['dt_kljuc'] } : { quest: i ? DVT[i - 1].id : 'dv_sape' },
@@ -209,9 +218,9 @@ export const DVT_QUESTS = [
     id: 'dt_karta', region: 'divljina', title: 'Karta podzemlja', giver: 'dv_vid', coop: true, soloOk: true,
     text: 'Istraživač Vid crta kartu tamnica u Divljini. Otvori škrinje, skupi svjetlo iz pet njih i otključaj Srce Divljine.',
     steps: [
-      { type: 'flag', title: 'Otvori prvu škrinju', flag: 'dt_prva', region: 'divljina', x: DVT[0].entrance.out.x, z: DVT[0].entrance.out.z, how: 'Najbliža je Krijesnička špilja na sjeveru Hrastove šume, ali vrijedi bilo koja tamnica u Divljini.' },
-      { type: 'flag', title: 'Otvori škrinje triju tamnica', flag: 'dt_tri', region: 'divljina', x: DVT[1].entrance.out.x, z: DVT[1].entrance.out.z, how: 'Medvjeđi brlog je na sjeveru, na rubu planine. Ulaze pokazuje i karta (T).' },
-      { type: 'flag', title: 'Otvori škrinje pet tamnica', flag: 'dt_kljuc', region: 'divljina', x: DVT[8].entrance.out.x, z: DVT[8].entrance.out.z, how: 'U svakom kraju Divljine je po jedna tamnica. Vid ti može reći gdje je sljedeća.' },
+      { type: 'flag', title: 'Otvori prvu škrinju', flag: 'dt_prva', cilj: 'tamnica', region: 'divljina', x: DVT[0].entrance.out.x, z: DVT[0].entrance.out.z, how: 'Najbliža je Krijesnička špilja na sjeveru Hrastove šume, ali vrijedi bilo koja tamnica u Divljini.' },
+      { type: 'flag', title: 'Otvori škrinje triju tamnica', flag: 'dt_tri', cilj: 'tamnica', region: 'divljina', x: DVT[1].entrance.out.x, z: DVT[1].entrance.out.z, how: 'Strelica vodi do najbliže tamnice čiju škrinju još nisi {otvorio|otvorila}. Ulaze pokazuje i karta (T).' },
+      { type: 'flag', title: 'Otvori škrinje pet tamnica', flag: 'dt_kljuc', cilj: 'tamnica', region: 'divljina', x: DVT[8].entrance.out.x, z: DVT[8].entrance.out.z, how: 'Strelica vodi do najbliže neotvorene škrinje. U svakom kraju Divljine je barem jedna tamnica.' },
       { type: 'flag', title: 'Otvori škrinju u Srcu Divljine', flag: 'dsr_skrinja', region: 'divljina', x: DVT[9].entrance.out.x, z: DVT[9].entrance.out.z, how: 'Srce Divljine je u Zlatnim dinama na jugoistoku. Pet svjetala iz škrinja otvara njegova vrata.' },
       { type: 'talk', title: 'Javi se Vidu', npc: 'dv_vid' },
     ],

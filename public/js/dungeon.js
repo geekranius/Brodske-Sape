@@ -9,7 +9,7 @@ import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { KATAKOMBE_ZONES, KATAKOMBE_SPAWN, DUNGEON_RULES, ITEMS } from './content.js';
 import { rastSRazinom } from './nagrade.js';
 
-export const KAT_F = 2.2; // visina gornje razine (izbočina i dvorane iza nje)
+export const KAT_F = 1.95; // visina gornje razine: sa sanduka (1,0 m) je doskoči i pas s najslabijim skokom
 const WATER_Y = KAT_F - 0.35;
 const CH = { z1: -70, z2: -60 }; // podzemni kanal
 const BRIDGE_HW = 1.6;
@@ -31,9 +31,10 @@ const PLATES = {
 };
 const CRATES = {
   L1: { x: -2.5, z: 4, y: 0, size: 1.2, h: 0.9, heavy: false, room: 'ploce' },
-  H1: { x: 5, z: -16, y: 0, size: 1.5, h: 1.1, heavy: true, room: 'izbocina' },
+  H1: { x: 5, z: -16, y: 0, size: 1.5, h: 1.0, heavy: true, room: 'izbocina' },
   L4: { x: 4, z: -56, y: KAT_F, size: 1.2, h: 0.9, heavy: false, room: 'kanal' },
 };
+export const TEZAK_SANDUK = CRATES.H1;
 const URNS = [
   { x: -7, z: -38, icon: '🦴', name: 'urna s kosti', riddle: 'ono što pas zakopa' },
   { x: 7, z: -38, icon: '🌸', name: 'urna s cvijećem', riddle: 'ono što pčela voli' },
@@ -1032,7 +1033,8 @@ export class Dungeon {
       }
       const into = ax === 'x' ? dir.x * sgn : dir.z * sgn;
       if (into < 0.55) continue;
-      // težak sanduk: Snaga 8 ili dva psa uz istu stranu
+      let speed = c.heavy ? 1.7 : 2.6;
+      // težak sanduk: Snaga 8 ili dva psa uz istu stranu guraju brže, slabiji pas sporije (nikad ne zapne)
       if (c.heavy) {
         const strong = this.attr('snaga') >= DUNGEON_RULES.heavySnaga;
         let helper = false;
@@ -1045,11 +1047,10 @@ export class Dungeon {
           if (side) helper = true;
         }
         if (!strong && !helper) {
-          this.hint('heavy', { icon: '💪', title: 'Sanduk je pretežak', text: `Treba Snaga ${DUNGEON_RULES.heavySnaga} (tvoja: ${this.attr('snaga')}) ili još jedan pas da gura s iste strane. Spretan pas može i preskočiti izbočinu.` }, 7);
-          continue;
+          speed = 0.75;
+          this.hint('heavy', { icon: '💪', title: 'Težak sanduk', text: `Ide polako. Snaga ${DUNGEON_RULES.heavySnaga} (tvoja: ${this.attr('snaga')}) ili još jedan pas s iste strane guraju brže.` }, 40);
         }
       }
-      const speed = c.heavy ? 1.7 : 2.6;
       const step = speed * dt * sgn;
       const nx = c.col.cx + (ax === 'x' ? step : 0);
       const nz = c.col.cz + (ax === 'z' ? step : 0);
@@ -1187,7 +1188,7 @@ export class Dungeon {
     const zone = this.world.zoneAt(g.pos.x, g.pos.z).id;
     if (zone !== this.lastZone) {
       this.lastZone = zone;
-      if (zone === 'kat_izbocina' && !up) this.hint('z_izb', { icon: '🧗', title: 'Dvorana izbočine', text: `Izbočina je previsoka za običan skok. Dogurajte težak sanduk do zida (Snaga ${DUNGEON_RULES.heavySnaga} ili dva psa), pa skočite na njega.` }, 30);
+      if (zone === 'kat_izbocina' && !up) this.hint('z_izb', { icon: '🧗', title: 'Dvorana izbočine', text: `Izbočina je previsoka za običan skok. Doguraj težak sanduk do zida, pa skoči na njega. Snažan pas ili dva psa guraju ga brže.` }, 30);
       if (zone === 'kat_mirisi') this.hint('z_mir', { icon: '🏺', title: 'Dvorana mirisa', text: 'Četiri urne treba dotaknuti (E) točnim redom. Njuškaj (F) i pročitaj natpis na kamenu.' }, 30);
       if (zone === 'kat_kanal') this.hint('z_kan', { icon: '🌉', title: 'Podzemni kanal', text: 'Most se spušta dok netko stoji na ploči. Poluga s druge strane ga zaključa za sve.' }, 30);
     }

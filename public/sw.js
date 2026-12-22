@@ -1,7 +1,16 @@
 // Service worker: igra se može instalirati i pokrenuti iz ikone.
-// Strategija: uvijek prvo mreža (nova verzija se učita čim je objavljena),
-// a spremljena kopija služi samo kad nema interneta.
+// Pri svakom otvaranju server jednim popisom (popis.json) kaže otisak svake datoteke. Što se
+// nije promijenilo uzme se iz spremljene kopije, a skida se samo novo. Bez popisa (drugi
+// hosting) vrijedi staro pravilo: prvo mreža, a spremljena kopija samo kad nema interneta.
 const CACHE = 'brodske-sape-v1';
+
+let popis = null; // obećanje: { '/js/game.js': otisak, … } ili null
+function ucitajPopis() {
+  popis = fetch('popis.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  return popis;
+}
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -20,8 +29,15 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // API, WebSocket i tuđe adrese ne diramo
   if (url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) return;
+  // svako otvaranje stranice traži svjež popis, pa se verzije ne miješaju
+  if (req.mode === 'navigate') ucitajPopis();
   e.respondWith(
     (async () => {
+      if (req.mode !== 'navigate') {
+        const otisak = (await (popis || ucitajPopis()))?.[url.pathname];
+        const kopija = otisak && (await caches.match(req, { cacheName: CACHE }));
+        if (kopija && kopija.headers.get('x-otisak') === otisak) return kopija;
+      }
       try {
         const res = await fetch(req, { cache: 'no-cache' });
         if (res.ok && res.type === 'basic') {

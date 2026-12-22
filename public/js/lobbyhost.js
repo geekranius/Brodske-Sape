@@ -354,7 +354,13 @@ export class PlayPanel {
     this.msg('Server je ugašen, svijet je spremljen.');
   }
 
-  async join() {
+  // klik na „Uđi u Brod” dok se poveznica još spaja čeka isto spajanje, ne javlja grešku
+  join() {
+    this.spajanje ??= this.spoji().finally(() => (this.spajanje = null));
+    return this.spajanje;
+  }
+
+  async spoji() {
     if (this.busy || this.bh) return;
     const kod = cistiKod($('roomInput').value);
     if (!ispravanKod(kod)) {

@@ -17,7 +17,7 @@ import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.40.0';
+const VERZIJA = '1.41.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -213,8 +213,17 @@ export class Soba extends DurableObject {
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
   }
 
-  hostSocket() {
-    return this.ctx.getWebSockets('host')[0] || null;
+  // Najnovija živa veza domaćina. Stara, kojoj je mreža nestala, zna još neko vrijeme stajati na popisu.
+  hostSocket(osim = null) {
+    let naj = null;
+    let kad = -1;
+    for (const ws of this.ctx.getWebSockets('host')) {
+      const t = ws.deserializeAttachment()?.t || 0;
+      if (ws === osim || ws.readyState !== 1 || t < kad) continue;
+      naj = ws;
+      kad = t;
+    }
+    return naj;
   }
 
   async fetch(req) {
@@ -246,7 +255,7 @@ export class Soba extends DurableObject {
         }
       }
       this.ctx.acceptWebSocket(server, ['host']);
-      server.serializeAttachment({ uloga: 'host' });
+      server.serializeAttachment({ uloga: 'host', t: Date.now() });
       server.send(JSON.stringify({ t: 'spreman', gosti: this.ctx.getWebSockets('gost').length }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -300,7 +309,7 @@ export class Soba extends DurableObject {
     }
     if (att.uloga === 'host') {
       await this.ctx.storage.put('vlasnik', { ...(await this.ctx.storage.get('vlasnik')), seen: Date.now() });
-      if (!this.hostSocket()) for (const g of this.ctx.getWebSockets('gost')) g.send(JSON.stringify({ t: 'host_otisao' }));
+      if (!this.hostSocket(ws)) for (const g of this.ctx.getWebSockets('gost')) g.send(JSON.stringify({ t: 'host_otisao' }));
     } else if (att.uloga === 'gost') {
       this.hostSocket()?.send(JSON.stringify({ t: 'gost_otisao', id: att.id }));
     }

@@ -442,6 +442,12 @@ export class Gradnja {
       }
     }
   }
+  // nakon pukle veze: tko je u međuvremenu otišao, odlazi i njegov dom; novi server još ne zna za moj
+  povratak(m) {
+    const tu = new Set((m.players || []).map((p) => p.id));
+    for (const P of [...this.parcele.values()]) if (P.peer && !tu.has(P.peer)) this.makniPeera(P.peer);
+    if (!m.resumed && this.st.plot != null) this.posalji();
+  }
   primiObj(id, s) {
     const m = /^dv(\d+)$/.exec(String(id));
     if (!m || !this.w) return;
