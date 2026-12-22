@@ -179,6 +179,7 @@ export class Tajne {
     this.removeMark(t.id);
     g.effects?.burst?.(new THREE.Vector3(t.x, g.pos.y + 0.6, t.z), 0xffce7a, 26, 3);
     g.audio.success?.();
+    g.oprema?.nagradi('tajna');
     g.rewardSimple({ bones: t.bones, xp: t.xp, icon: t.icon, title: `Tajna: ${t.name} (${st.found.length}/${TAJNE.length})`, text: `${t.nalaz} Znaš li? ${t.fact}` });
     if (st.found.length >= 7) g.unlock('tajne_pola');
     if (st.found.length >= TAJNE.length) g.unlock('tajne_sve');

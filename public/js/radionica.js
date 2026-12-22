@@ -12,6 +12,7 @@ import {
 import { TREE, BRANCHES, DOG_HOME, homeOf, startNode, canAllocate, canRemove, treeFx, treeSummary, TREE_RULES } from './stablo.js';
 import { fxLines, fxAttrs, sumFx, PCT_STATS } from './fx.js';
 import { TreeView } from './stablopanel.js';
+import { opremaFx } from './oprema-logika.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KIND_NAMES = { item: 'oprema', treat: 'poslastica', piece: 'dio zbirke', mat: 'materijal', gem: 'dragulj', rune: 'runa' };
@@ -96,6 +97,7 @@ export class Radionica {
   statSources(equipped = this.p.equipped || {}) {
     const out = [];
     for (const fx of treeFx(this.p.tree.n, this.g.dogId)) out.push({ src: 'stablo', fx });
+    for (const fx of opremaFx(equipped)) out.push({ src: 'oprema', fx });
     const craft = this.craft;
     for (const id of Object.values(equipped)) {
       for (const fx of itemExtraFx(id, this.p.itemMods[id], craft)) out.push({ src: 'ukrasi', fx });
@@ -149,6 +151,10 @@ export class Radionica {
     const inv = this.p.inventory;
     let got = 0;
     if (kind === 'item') {
+      if (this.g.oprema?.zakljucan(id)) {
+        this.fail('Predmet je zaključan. Otključaj ga u torbi (I).');
+        return 0;
+      }
       while (got < n && (inv.spare[id] || 0) > 0) {
         inv.spare[id] -= 1;
         got++;
@@ -716,7 +722,7 @@ export class Radionica {
     const pts = craftPoints(this.p.zanat.xp, this.p.zanat.n);
     if (this.lvlEl) this.lvlEl.innerHTML = `<span>🔨 Zanat <b>${z.level}</b></span><span class="zBar"><i style="width:${Math.round(z.pct * 100)}%"></i></span>${pts > 0 ? `<span class="zPts">${pts} bod(a)</span>` : ''}<span>🦴 <b>${this.p.bones || 0}</b></span>`;
     if (this.tabsEl) {
-      const tabs = [['stvari', '🎒 Višak i materijali'], ['recepti', '📜 Recepti'], ['ukrasi', '💎 Ukrasi opreme'], ['zanat', '🌳 Stablo zanata']];
+      const tabs = [['stvari', '🎒 Višak i materijali'], ['recepti', '📜 Recepti'], ['ukrasi', '💎 Ukrasi opreme'], ['kovacnica', '⚒️ Kovačnica'], ['rijetkosti', '📖 Rijetkosti'], ['zanat', '🌳 Stablo zanata']];
       this.tabsEl.innerHTML = tabs.map(([id, n]) => `<button type="button" class="zTab ${this.tab === id ? 'on' : ''}" data-tab="${id}">${n}${id === 'zanat' && pts > 0 ? ' •' : ''}</button>`).join('');
     }
   }
@@ -727,6 +733,8 @@ export class Radionica {
     if (this.tab === 'stvari') this.renderStash();
     else if (this.tab === 'recepti') this.renderRecipes();
     else if (this.tab === 'ukrasi') this.renderSockets();
+    else if (this.tab === 'kovacnica') this.g.oprema.crtajKovacnicu(this.body);
+    else if (this.tab === 'rijetkosti') this.g.oprema.crtajVodic(this.body);
     else if (this.tab === 'zanat') this.renderCraftTree();
   }
 

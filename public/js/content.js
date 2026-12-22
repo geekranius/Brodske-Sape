@@ -2,6 +2,7 @@
 // Koordinate: +x = istok, +z = jug (prema Savi), y = gore.
 
 import { dodajRazine } from './napredak-podaci.js';
+import { RIJETKOSTI, sNadenim } from './oprema-podaci.js';
 import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
 import { TAJNE_ACHIEVEMENTS } from './tajne-sadrzaj.js';
@@ -645,7 +646,8 @@ export const TREAT_SPAWNS = [
 ];
 
 // ------------------------------------------------------------------ OPREMA
-export const ITEMS = {
+// Uz ovaj popis ITEMS[id] zna i nađene predmete s razinom i rijetkošću (oprema-podaci.js).
+export const ITEMS = sNadenim({
   collar_rope: { id: 'collar_rope', slot: 'collar', name: 'Ogrlica od konopa', icon: '🪢', desc: 'Njuh +15%. Miris mora i trave.', stats: { sniff: 1.15 }, price: 120 },
   collar_silver: { id: 'collar_silver', slot: 'collar', name: 'Srebrna ogrlica', icon: '🔗', desc: 'XP +20%. Blista kao Sava u sumrak.', stats: { xp: 1.2 }, price: 260 },
   collar_bells: { id: 'collar_bells', slot: 'collar', name: 'Ogrlica sa zvečkama', icon: '🔔', desc: 'Lavež +30% dometa. Čuje se do Tvrđave.', stats: { bark: 1.3 }, price: 220 },
@@ -685,7 +687,7 @@ export const ITEMS = {
   glasses_kristal: { id: 'glasses_kristal', slot: 'glasses', rarity: 'epic', crafted: true, name: 'Kristalne naočale', icon: '🥽', desc: 'Pamet +1. Njuh +10%, čitaš rune i skrivene tragove.', attrs: { pamet: 1 }, stats: { sniff: 1.1 }, flags: ['read'] },
   charm_zvoncic: { id: 'charm_zvoncic', slot: 'charm', rarity: 'epic', crafted: true, name: 'Zvjezdani zvončić', icon: '🔔', desc: 'Šarm +1. Kosti +10%, dvostruka šansa za rijetke nalaze.', attrs: { sarm: 1 }, stats: { bones: 1.1 }, flags: ['lucky'] },
   collar_majstor: { id: 'collar_majstor', slot: 'collar', rarity: 'legendary', crafted: true, name: 'Ogrlica majstora', icon: '📿', desc: 'Sve osobine +1. XP +10%, brzina +5%. Tri utora za dragulje i rune.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { xp: 1.1, speed: 1.05 } },
-};
+});
 // nagrade sa staze razina (napredak-podaci.js) — ne prodaju se
 Object.assign(ITEMS, {
   charm_putokaz: { id: 'charm_putokaz', slot: 'charm', rarity: 'rare', name: 'Svjetleći putokaz', icon: '🔆', desc: 'Pamet +1. XP +8%, njuh +8%. Nagrada za 15. razinu.', attrs: { pamet: 1 }, stats: { xp: 1.08, sniff: 1.08 } },
@@ -710,12 +712,7 @@ export const ATTRS = [
 export const ATTR_BY_ID = Object.fromEntries(ATTRS.map((a) => [a.id, a]));
 export const ATTR_RULES = { perLevel: 2, max: 20, respecCost: 150 };
 
-export const RARITY = {
-  common: { name: 'obično', color: '#d9d2c3' },
-  rare: { name: 'rijetko', color: '#6cc0ff' },
-  epic: { name: 'epsko', color: '#cf8bff' },
-  legendary: { name: 'legendarno', color: '#ffb02e' },
-};
+export const RARITY = RIJETKOSTI; // osam rijetkosti, od otrcanog do pradavnog (oprema-podaci.js)
 
 export const EQUIP_SLOTS = [
   { id: 'collar', name: 'Ogrlica', icon: '🔗' },

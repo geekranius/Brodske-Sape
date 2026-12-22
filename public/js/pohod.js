@@ -278,6 +278,7 @@ export class Pohod {
       else if (Math.random() < 0.1 + 0.03 * L.izazov) nalaz = POHOD_NALAZI[Math.floor(Math.random() * POHOD_NALAZI.length)];
     }
     if (nalaz) g.addEquipment(nalaz, { force: true });
+    g.oprema?.nagradi('pohod', { min: k.zvj === 3 ? 'rare' : null, sreca: 0.12 * L.izazov });
     // questovi i postignuća
     g.setFlag({ tamnica: 'poh_tamnica', oblaci: 'poh_oblaci', vrt: 'poh_vrt' }[L.vrsta]);
     if (L.izazov >= 3) g.setFlag('poh_izazov3');

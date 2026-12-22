@@ -36,7 +36,7 @@ const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
 const GIFT_KINDS = ['item', 'treat', 'mat', 'gem', 'rune', 'piece'];
-const GIFT_ID_RE = /^[A-Za-z0-9_:]{1,40}$/;
+const GIFT_ID_RE = /^[A-Za-z0-9_:]{1,48}$/;
 // Igrač čija je veza pukla (mobitel je otišao u drugu aplikaciju, slab signal) ostaje u svijetu
 // još dvije minute. Ako se u tom roku vrati s istim ključem nastavka, nastavlja kao da nije ni otišao.
 export const AWAY_MS = 120000;

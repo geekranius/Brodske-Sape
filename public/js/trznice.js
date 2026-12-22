@@ -355,7 +355,7 @@ export class Trznice {
     kup[key] = (kup[key] || 0) + 1;
     if (it.kind === 'item') {
       g.addEquipment(it.id);
-      if (stavi) {
+      if (stavi && g.oprema.provjeriNosenje(it.id)) {
         g.progress.equipped[ITEMS[it.id].slot] = it.id;
         g.obuci();
         g.checkAchievements();
