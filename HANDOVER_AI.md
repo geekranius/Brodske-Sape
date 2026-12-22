@@ -195,6 +195,12 @@ Progress schema (current):
 
 ---
 
+### Dolina skloništa (region `sklonista`, 1.28)
+- `sklonista-podaci.js` pure rules (validation, yard layout `raspored`, care, packs), `sklonista-svijet.js` world, `sklonista-sadrzaj.js` NPCs/quests/spots, `sklonista-zivot.js` dog play + workers, `sklonista.js` runtime (`game.sklonista`), `spoji.js` mesh merging.
+- Worker: `cloudflare/src/sklonista.js` (API, sync, photo look), `cloudflare/src/izvori.js` (one parser per shelter page). Cron `*/20 * * * *` reads one list or describes up to 6 new dogs.
+- Never invent facts about real dogs: anything the source does not state goes into `nep` and the UI hides it or labels it as a guess. A failed or suspiciously short list never deletes dogs.
+- Tests: `tests/sklonista.test.mjs` (Worker parts use `node:sqlite`, skipped on Node < 22).
+
 ## 6. Network protocol (custom WS at `/ws`)
 
 Client → server:

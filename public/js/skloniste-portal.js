@@ -168,6 +168,7 @@ class Izgled extends MojPasPanel {
     this.el.querySelector('h2').textContent = '🎨 Izgled psa u igri';
     this.el.querySelector('.modalHead + p').textContent = 'Dodaj fotografije psa, pa klikni „Prepoznaj psa”. Prepoznavanje radi na tvom uređaju. Sve možeš i ručno popraviti.';
     this.el.querySelector('.mojPasDno .tiny').textContent = '';
+    this.el.querySelector('[data-gdje-server]').closest('label').classList.add('hidden'); // traži račun igrača
     for (const k of ['ime', 'spol', 'pasmina']) this.el.querySelector(`[data-f="${k}"]`).closest('.formRow').classList.add('hidden');
     this.fillForm();
     this.rebuildDog();
@@ -226,6 +227,7 @@ function uredi(p) {
         cijepljen: !!o.cijepljen, cip: !!o.cip, kastriran: !!o.kastriran,
       });
       await ucitaj();
+      scrollTo(0, 0);
       poruka('Pas je spremljen i vidi se u igri.');
     });
   });

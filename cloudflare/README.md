@@ -137,6 +137,14 @@ curl -X POST https://brodske-sape.paw-to-paw.com/api/admin/racun/lozinka -H "aut
 
 Node server (`server.mjs`) provjerava prijave preko `RACUN_URL` (zadano javna adresa igre). Za LAN bez interneta pokreni ga s `RACUNI=0` (stari način: upiše se ime, napredak je na serveru).
 
+## 9. Skloništa i stvarni psi (v1.28)
+
+- Postojeća baza prije objave treba migraciju: `npx wrangler d1 execute brodske-sape --remote --file=migracije/2026-12-22-sklonista.sql`
+- Popise čita cron svakih 20 minuta (`src/izvori.js`), jedan izvor najviše jednom u 3 sata. Izgled novih pasa opisuje Workers AI, najviše 250 fotografija dnevno.
+- `/sklonista-admin.html` (traži `ADMIN_KLJUC`): odobravanje prijava, novi link skloništa, partneri i „Osvježi” za izvore.
+- `ADMIN_MAIL` (po želji): kamo stiže obavijest o novoj prijavi skloništa.
+- Prije dodavanja novog izvora provjeri `robots.txt` i pitaj sklonište za dopuštenje. Facebook ne dopušta automatsko čitanje.
+
 ## Lokalno testiranje
 
 ```powershell

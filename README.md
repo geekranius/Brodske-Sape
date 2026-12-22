@@ -321,6 +321,16 @@ Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint
 
 Questovi: **Šape u divljini** i **Čuvar parcele** kod Tina na Vatrištu, **Moj dom** i **Mala farma** kod Mlinara Stipe uz stari mlin (on prodaje i sjeme, zemlju i nacrte).
 
+### Dolina skloništa (stvarni psi koji traže dom)
+Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u njemu žive psi koji su stvarno u tom skloništu.
+
+1. **Stvarni psi:** popis se svaka 3 sata čita s javnih stranica (Azil Dumovec, Sretna šapica Slavonski Brod). Novi pas dođe u dvorište, a pas kojeg više nema na stranici ode i iz igre. Boje, uši, rep i veličinu model procijeni s fotografije.
+2. **Život u dvorištu:** psi se love, skaču, njuškaju i drijemaju zajedno, a njegovatelji ih hrane, četkaju, bacaju loptu i vode u šetnju.
+3. **Briga:** priđi psu za karticu (ime, sklonište, pasmina, dob) i pritisni **E**: nahrani, natoči vodu, ohrabri, loptica, šetnja. Svaka briga vrijedi jednom dnevno i daje XP, kosti i materijal za Divljinu.
+4. **Udomljavanje:** ❤️ vodi na stranicu tog psa i kontakt skloništa. Kod udomljenja pretvara psa u „Moj pas”, uz paket i značku.
+5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Tko donira dobije paket.
+6. **Nova skloništa:** prijava je na `/skloniste.html`. Nakon odobrenja sklonište svojim linkom upisuje pse, fotografije i kodove. Autor igre odobrava na `/sklonista-admin.html`.
+
 ### Izazovi s medaljama (Brod, od razine 3)
 **Trenerica Ana** na livadi (pokraj Tornja spretnosti) mjeri vrijeme u tri discipline. Obični pas ne stigne ni do bronce: treba mu bolja osobina, oprema, vještina ili poslastica. Uđi u svijetleći startni krug i pritisni **E**. Vrijeme kreće čim izađeš iz kruga.
 

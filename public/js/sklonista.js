@@ -609,7 +609,7 @@ export class Sklonista {
     g.progress.bones = (g.progress.bones || 0) + r.bones;
     if (r.xp) g.addXp(r.xp);
     const dob = [r.xp ? `+${r.xp} XP` : '', r.bones ? `+${r.bones} 🦴` : ''].filter(Boolean).join(', ');
-    g.ui.toast({ icon: b.icon, title: `${a.pas.ime}: ${'❤️'.repeat(srca(r.p)) || 'upoznajete se'}`, text: `Povjerenje ${r.p}/100${OMILJENO[a.pas.narav] === vrsta ? ' · ovo najviše voli!' : ''}${dob ? ` · ${dob}` : ''}`, kind: 'quest' });
+    g.ui.toast({ icon: b.icon, title: `${a.pas.ime}: ${'❤️'.repeat(srca(r.p)) || 'upoznajete se'}`, text: `Povjerenje ${r.p}/100${OMILJENO[a.pas.narav] === vrsta ? (a.pas.nep ? ' · dodatni bodovi!' : ' · ovo najviše voli!') : ''}${dob ? ` · ${dob}` : ''}`, kind: 'quest' });
     if (r.srce) {
       g.audio.success();
       g.setFlag('sk_srce');
@@ -811,7 +811,7 @@ export class Sklonista {
     if (s.ogledno) return '<span class="skOzn izm">izmišljeno, za primjer</span>';
     if (s.izvor) {
       const u = new Date(s.izvor.u);
-      return `<span class="skOzn ${Date.now() - s.izvor.u < 3 * 86400000 ? 'ok' : 'staro'}">popis s javne stranice skloništa, osvježen ${esc(u.toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>`;
+      return `<span class="skOzn ${Date.now() - s.izvor.u < 3 * 86400000 ? 'ok' : 'staro'}">popis s javne stranice skloništa, pročitan ${esc(u.toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>`;
     }
     return svjeze(s.potvrdjeno)
       ? `<span class="skOzn ok">✔ stvarno stanje, potvrđeno ${datum(s.potvrdjeno)}</span>`
@@ -842,7 +842,7 @@ export class Sklonista {
       .map(([k, b]) => {
         const got = danas(this.st, id, k, d);
         return `<button type="button" class="skBriga${got ? ' gotovo' : ''}${OMILJENO[p.narav] === k ? ' voli' : ''}" data-sk="briga" data-v="${k}" data-id="${esc(id)}"${got || !tu ? ' disabled' : ''}>
-          <i>${b.icon}</i><b>${b.ime}</b><small>${got ? '✓ danas' : b.cijena ? `${b.cijena} 🦴` : OMILJENO[p.narav] === k ? 'najviše voli' : '&nbsp;'}</small></button>`;
+          <i>${b.icon}</i><b>${b.ime}</b><small>${got ? '✓ danas' : b.cijena ? `${b.cijena} 🦴` : OMILJENO[p.narav] === k ? (p.nep ? 'dodatni bodovi' : 'najviše voli') : '&nbsp;'}</small></button>`;
       })
       .join('');
     const st = STATUSI[p.status] || STATUSI.dostupan;
@@ -858,7 +858,7 @@ export class Sklonista {
       </div>
       <p class="skOpis">${esc(p.opis) || (p.nep ? 'Više o ovom psu pitaj sklonište.' : 'Sklonište još nije napisalo njegovu priču.')}</p>
       <div class="skBrige">${gumbi}</div>
-      ${tu ? `<p class="skTiho">${esc(NARAVI[p.narav]?.savjet || '')} Svaka briga vrijedi jednom dnevno.</p>` : `<p class="skTiho">Ovaj pas sada odmara u kućici. <button type="button" class="dlgBtn small" data-sk="pozovi" data-id="${esc(id)}">Pozovi u dvorište</button></p>`}
+      ${tu ? `<p class="skTiho">${p.nep ? '' : esc(NARAVI[p.narav]?.savjet || '')} Svaka briga vrijedi jednom dnevno.</p>` : `<p class="skTiho">Ovaj pas sada odmara u kućici. <button type="button" class="dlgBtn small" data-sk="pozovi" data-id="${esc(id)}">Pozovi u dvorište</button></p>`}
       ${p.srca ? `<p class="skTiho">💛 Igrači su ga do sada pazili ${p.srca} puta.</p>` : ''}
       <div class="skDno">${this.oznaka(s)}
         <button type="button" class="dlgBtn" data-sk="skloniste" data-id="${esc(s.id)}">Svi psi</button>
@@ -983,7 +983,7 @@ export class Sklonista {
     if (kartica === 'popis') {
       h = this.lista.map((s) => {
         const n = s.psi.filter((p) => p.status !== 'udomljen').length;
-        return `<div class="skDon"><div><b>${esc(s.ime)}</b> <small>${esc(s.mjesto)}</small><br><small>${n} ${hrN(n, 'pas traži', 'psa traže', 'pasa traži')} dom</small><br>${this.oznaka(s)}</div>
+        return `<div class="skDon"><div><b>${esc(s.ime)}</b> <small>${esc(s.mjesto)}</small><br><small>${n || s.udomljeno ? `${n} ${hrN(n, 'pas traži', 'psa traže', 'pasa traži')} dom` : 'popis pasa još nije upisan'}</small><br>${this.oznaka(s)}</div>
           <span><button type="button" class="dlgBtn small" data-sk="skloniste" data-id="${esc(s.id)}">Psi</button> <button type="button" class="dlgBtn small primary" data-sk="vodi" data-id="${esc(s.id)}">Vodi me</button></span></div>`;
       }).join('');
       if (!this.stvarna.length) h += `<p class="skTiho">${this.greska ? 'Popis stvarnih skloništa se trenutno ne može učitati. Provjeri internet.' : 'Još nema prijavljenih stvarnih skloništa. Znaš neko? Reci im za karticu „Prijavi sklonište”.'}</p>`;

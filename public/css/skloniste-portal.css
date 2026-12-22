@@ -4,7 +4,7 @@ body.portal{background:#16120e; color:var(--cream); font-size:15px; line-height:
 .portal main{max-width:860px; margin:0 auto; padding:24px 16px 90px}
 .portal h1{font-size:26px; color:var(--amber); margin:0 0 6px}
 .portal h2{font-size:19px; color:var(--amber2); margin:26px 0 8px}
-.portal a:not(.miniBtn){color:var(--amber2)}
+.portal a:not(.miniBtn){color:var(--amber2); overflow-wrap:anywhere}
 .portal .kutija{border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.04); padding:14px 16px; margin:10px 0}
 .portal .kutija.vazno{border-color:var(--amber)}
 .portal form{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:4px 16px}

@@ -56,7 +56,7 @@
 #skInfo b{font-size:16px}
 #skInfo .skFoto{width:66px; height:66px}
 #skInfo .dlgBtn{grid-column:1/-1; pointer-events:auto}
-body.touchMode #skInfo{left:calc(env(safe-area-inset-left) + 12px); top:150px; width:200px; grid-template-columns:auto 1fr auto; font-size:10.5px; line-height:1.3; padding:6px 8px; gap:4px 8px; align-items:center}
+body.touchMode #skInfo{left:calc(env(safe-area-inset-left) + 12px); top:158px; width:200px; grid-template-columns:auto 1fr auto; font-size:10.5px; line-height:1.3; padding:6px 8px; gap:4px 8px; align-items:center}
 body.touchMode #skInfo b{font-size:13px}
 body.touchMode #skInfo .skFoto{width:44px; height:44px; font-size:22px}
 body.touchMode #skInfo .dlgBtn{grid-column:auto; padding:8px; font-size:15px}
