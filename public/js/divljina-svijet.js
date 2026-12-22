@@ -459,6 +459,12 @@ export function createDivljinaWorld(scene) {
     low: { prstena: 3, blizu: 1, rasuto: 165, magla: [70, 340] },
   };
   const ucitani = new Map(); // komad → { mesh, korak, kx, kz, prljav }
+  // Indeks mreže dijele svi komadi, a dispose() bi ga obrisao s grafičke i komadima koji ostaju
+  // (na nekim mobitelima tada nestane tlo). Zato se prije brisanja odvoji od geometrije.
+  function oslobodiTlo(g) {
+    g.setIndex(null);
+    g.dispose();
+  }
   const cekaju = [];
   let srediste = null;
   let kvaliteta = '';
@@ -468,7 +474,7 @@ export function createDivljinaWorld(scene) {
     const K = ucitani.get(k);
     const g = tloGeo(kx, kz, korak);
     if (K) {
-      K.mesh.geometry.dispose();
+      oslobodiTlo(K.mesh.geometry);
       K.mesh.geometry = g;
       K.korak = korak;
       K.prljav = false;
@@ -500,7 +506,7 @@ export function createDivljinaWorld(scene) {
     const [kx, kz] = srediste;
     for (const [k, K] of ucitani) {
       if (Math.max(Math.abs(K.kx - kx), Math.abs(K.kz - kz)) <= Q.prstena) continue;
-      K.mesh.geometry.dispose();
+      oslobodiTlo(K.mesh.geometry);
       K.mesh.removeFromParent();
       ucitani.delete(k);
     }

@@ -15,6 +15,7 @@ export class Ultra {
     this.rig = skyRig;
     this.gradovi = gradovi; // svjetovi s popisom kuća i lampi
     this.radi = false;
+    this.kvaliteta = 'high';
     this.procelja = new Map();
     this.lampe = [];
     this.psi = new Set();
@@ -32,6 +33,7 @@ export class Ultra {
   postavi(da) {
     if (da === this.radi) return;
     this.radi = da;
+    this.skiniPse(); // ultra i ostale razine imaju različito gusto tijelo
     // vrsta sjena ujedno bira ultra dijelove shadera (povrsine.js)
     this.r.shadowMap.type = da ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     if (da) {
@@ -45,12 +47,9 @@ export class Ultra {
       this.scene.add(...this.lampe);
     } else {
       this.scene.remove(...this.lampe);
-      for (const p of this.psi) skiniKrzno(p);
-      this.psi.clear();
       for (const c of this.ljudi) skiniCovjeka(c);
       this.ljudi.clear();
       oslobodiLjude();
-      oslobodiKrzno();
       oslobodiTeksture();
     }
     for (const p of this.procelja.values()) {
@@ -67,9 +66,39 @@ export class Ultra {
     });
   }
 
+  skiniPse() {
+    for (const p of this.psi) skiniKrzno(p);
+    this.psi.clear();
+    oslobodiKrzno();
+    this.sat = 0;
+  }
+
+  // Glatko tijelo imaju psi na svakoj kvaliteti; slojeve prave dlake samo Visoka i Ultra.
+  obuciPse(camera) {
+    let obuci = 1; // najviše jedan novi pas po slici, da igra ne zastane
+    const doma = this.radi ? 45 : this.kvaliteta === 'low' ? 14 : 28;
+    for (const p of this.psi) {
+      const d = p.getWorldPosition(this.v).distanceTo(camera.position);
+      if (p.userData.krzno === undefined) {
+        if (!obuci || d > doma) continue;
+        obuci--;
+        obuciPsa(p, this.radi ? 0.0165 : this.kvaliteta === 'low' ? 0.027 : 0.022);
+      }
+      podesiKrzno(p, d, this.radi ? 'ultra' : this.kvaliteta);
+    }
+  }
+
   update(dt, svijet, camera) {
-    if (!this.radi) return;
     this.sat -= dt;
+    if (!this.radi) {
+      if (this.sat < 0) {
+        this.sat = 1;
+        this.popisiZive();
+      }
+      pomakniKrzno(dt);
+      this.obuciPse(camera);
+      return;
+    }
     if (svijet && (svijet !== this.korijen || this.sat < 0)) {
       this.sat = 3;
       this.korijen = svijet;
@@ -78,16 +107,7 @@ export class Ultra {
       this.birajLampe(svijet, camera);
     }
     pomakniKrzno(dt);
-    let obuci = 1; // najviše jedan novi pas po slici, da igra ne zastane
-    for (const p of this.psi) {
-      const d = p.getWorldPosition(this.v).distanceTo(camera.position);
-      if (p.userData.krzno === undefined) {
-        if (!obuci || d > 45) continue;
-        obuci--;
-        obuciPsa(p);
-      }
-      podesiKrzno(p, d);
-    }
+    this.obuciPse(camera);
     let blizak = null;
     let najblize = LJUDI_BLIZU;
     for (const c of this.ljudi) {
@@ -114,7 +134,7 @@ export class Ultra {
     const ljudi = new Set();
     this.scene.traverseVisible((o) => {
       if (o.userData.type === 'dog') psi.add(o);
-      else if (o.userData.covjek) ljudi.add(o);
+      else if (this.radi && o.userData.covjek) ljudi.add(o);
     });
     for (const p of this.psi) if (!psi.has(p)) skiniKrzno(p);
     for (const c of this.ljudi) if (!ljudi.has(c)) skiniCovjeka(c);
