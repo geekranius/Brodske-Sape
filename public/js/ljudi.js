@@ -6,7 +6,13 @@ import { ploha, materijaliKose } from './krzno.js';
 import { dodajKameru } from './izgled.js';
 import { povrsina } from './povrsine.js';
 
-const BLIZU = 38; // dalje od ovoga ostaje jednostavni lik
+// visoka grafika: krupnija mreža, bez slojeva vlasi i bliže; ultra: sve
+let puno = true;
+export function postaviLjude(ultra) {
+  puno = ultra;
+}
+/** Dalje od ovoga ostaje jednostavni lik. */
+export const ljudiBlizu = () => (puno ? 38 : 24);
 const TIJELO = 0;
 const GLAVA = 1;
 const LAKAT = { [-1]: 4, 1: 5 };
@@ -69,7 +75,8 @@ function sum3(x, y, z) {
 }
 
 /** Dijelovi se stope u jednu mrežu. rub(x,y,z) reže (rukav, porub), nabor pomiče plohu. */
-function izlij(dijelovi, vel, { rub = null, nabor = null } = {}) {
+function izlij(dijelovi, vel, { rub = null, nabor = null, tanko = false } = {}) {
+  if (!puno && !tanko) vel *= vel < 0.0045 ? 1.25 : 1.5; // lice zadrži više detalja
   const a = [Infinity, Infinity, Infinity];
   const b = [-Infinity, -Infinity, -Infinity];
   for (const d of dijelovi) {
@@ -237,7 +244,7 @@ function glava(o) {
   g(elipsoid([0, -0.018, 0.024], [0.062 * c, d ? 0.078 : 0.088, 0.066]), 0.035);
   for (const s of [-1, 1]) {
     g(ud([s * 0.05 * c, -0.04, 0.0], [s * 0.012, d ? -0.076 : -0.086, 0.062], z ? 0.016 : 0.021, 0.016), 0.032);
-    g(elipsoid([s * 0.044 * c, -0.016, 0.057], [0.021, 0.016, 0.017]), 0.03); // jagodice
+    g(elipsoid([s * 0.044 * c, -0.0145, 0.0585], [0.0225, 0.0175, 0.0185]), 0.03); // jagodice
     g(ud([s * 0.012, 0.037, 0.0855], [s * 0.05, 0.037, 0.066], z ? 0.0075 : 0.0105), 0.022); // čeona kost
   }
   g(elipsoid([0, d ? -0.08 : -0.09, 0.07], [z ? 0.014 : 0.02, 0.014, 0.013]), 0.022);
@@ -253,9 +260,9 @@ function glava(o) {
   // usne: luk gornje, punija donja, crta između
   const u = o.z ? 1.18 : 1;
   for (const s of [-1, 1]) {
-    g(ud([s * 0.0255, -0.0492, 0.0775], [s * 0.004, -0.0495, 0.0925], 0.003, 0.0052 * u), 0.007);
-    g(ud([s * 0.0235, -0.0525, 0.0775], [0, -0.0605, 0.0905], 0.0032, 0.0062 * u), 0.006);
-    A.push(minus(ud([s * 0.0265, -0.0485, 0.086], [0, -0.0553, 0.1005], 0.0012, 0.0016), 0.003));
+    g(ud([s * 0.0275, -0.0462, 0.0765], [s * 0.004, -0.0495, 0.0925], 0.003, 0.0052 * u), 0.007);
+    g(ud([s * 0.0255, -0.0496, 0.0765], [0, -0.0605, 0.0905], 0.0032, 0.0062 * u), 0.006);
+    A.push(minus(ud([s * 0.0285, -0.0452, 0.085], [0, -0.0553, 0.1005], 0.0012, 0.0016), 0.003));
     // uho
     g(elipsoid([s * 0.0805, 0.004, -0.012], [0.0075, 0.03, 0.0175]), 0.008);
     A.push(minus(elipsoid([s * 0.0885, 0.008, -0.007], [0.0055, 0.0175, 0.0095]), 0.004));
@@ -323,18 +330,18 @@ function slikaLica(o) {
   c.filter = 'blur(1.3px)';
   c.fillStyle = o.z && !o.dijete ? 'rgba(226,128,128,0.62)' : 'rgba(226,158,146,0.5)';
   c.beginPath();
-  c.moveTo(X(-0.0275), Y(-0.0495));
+  c.moveTo(X(-0.0295), Y(-0.0462));
   c.quadraticCurveTo(X(-0.012), Y(-0.047), X(-0.0045), Y(-0.0447));
   c.quadraticCurveTo(X(0), Y(-0.0465), X(0.0045), Y(-0.0447));
-  c.quadraticCurveTo(X(0.012), Y(-0.047), X(0.0275), Y(-0.0495));
+  c.quadraticCurveTo(X(0.012), Y(-0.047), X(0.0295), Y(-0.0462));
   c.quadraticCurveTo(X(0.012), Y(-0.0668), X(0), Y(-0.0672));
-  c.quadraticCurveTo(X(-0.012), Y(-0.0668), X(-0.0275), Y(-0.0495));
+  c.quadraticCurveTo(X(-0.012), Y(-0.0668), X(-0.0295), Y(-0.0462));
   c.fill();
   c.strokeStyle = 'rgba(80,28,28,0.75)';
   c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(X(-0.0275), Y(-0.0485));
-  c.quadraticCurveTo(X(0), Y(-0.0615), X(0.0275), Y(-0.0485));
+  c.moveTo(X(-0.0295), Y(-0.0452));
+  c.quadraticCurveTo(X(0), Y(-0.0655), X(0.0295), Y(-0.0452));
   c.stroke();
   // bore
   if (o.star) {
@@ -528,7 +535,7 @@ function geoKose(o, H) {
       const f = Math.atan2(x, z + 0.04);
       const q = 0.09 * 2.3;
       ko.push(Math.sin(f) * q + x * 0.6, (Math.hypot(x, z + 0.04) * 0.5 - y) * 0.16, Math.cos(f) * q);
-      dl.push(k.dl * (k.rub ? glatko(-k.rub(x, y, z), 0.0, 0.02) * 0.6 + 0.4 : 1) * (z > 0.03 && y > 0.05 && k.rub ? 0.75 : 1));
+      dl.push((puno ? 1 : 0) * k.dl * (k.rub ? glatko(-k.rub(x, y, z), 0.0, 0.02) * 0.6 + 0.4 : 1) * (z > 0.03 && y > 0.05 && k.rub ? 0.75 : 1));
     }
     // glava se skalira i pomiče zajedno s licem
     for (let i = 0; i < m.n; i++) {
@@ -607,7 +614,7 @@ function odjeca(o) {
   };
   return [
     izlij(G, 0.0122, { rub: (x, y) => dno + Math.sin(x * 26) * 0.004 - y, nabor: nabor(false) }),
-    izlij(rukavi, 0.0122, { rub: o.kratki ? (x, y) => 1.165 - y : null, nabor: nabor(true) }),
+    izlij(rukavi, 0.0122, { tanko: !!o.kratki, rub: o.kratki ? (x, y) => 1.165 - y : null, nabor: nabor(true) }),
   ];
 }
 // koliko je prednjica košulje izbočena na visini y
@@ -729,6 +736,7 @@ function pokrivalo(o) {
   const osn = new THREE.Color(o.l.hat);
   if (o.kapa === 'vunena') {
     const m = izlij([plus(elipsoid([0, 0.062, -0.018], [0.094, 0.108, 0.113]), 0.01, GLAVA), plus(obruc([0, 0.066, -0.016], 0.093, 0.111, 0.015, -0.16), 0.006, GLAVA), plus(elipsoid([0, 0.185, -0.03], [0.028, 0.027, 0.028]), 0.006, GLAVA)], 0.0075, {
+      tanko: true,
       rub: (x, y, z) => 0.05 + (z + 0.016) * 0.16 - y,
       nabor: (x, y, z) => (y > 0.165 ? (sum3(x * 160, y * 160, z * 160) - 0.5) * 0.008 : Math.sin(Math.atan2(x, z + 0.018) * 46) * 0.0017),
     });
@@ -741,6 +749,7 @@ function pokrivalo(o) {
       return Math.max(d * 0.07, Math.abs(y - p) - 0.0048);
     } };
     const m = izlij([plus(elipsoid([0, 0.062, -0.018], [0.091, 0.092, 0.111]), 0.01, GLAVA), plus(stit, 0.006, GLAVA), plus(elipsoid([0, 0.155, -0.018], [0.008, 0.006, 0.008]), 0.003, GLAVA)], 0.007, {
+      tanko: true,
       rub: (x, y, z) => (z > 0.07 ? -1 : 0.055 - y),
       nabor: (x, y, z) => (z > 0.09 ? 0 : 0.0013 * glatko(1 - Math.abs(Math.sin(Math.atan2(x, z + 0.018) * 3)), 0.9, 1)),
     });
@@ -753,7 +762,7 @@ function pokrivalo(o) {
     const p = 0.072 + (x * x) * 1.5 - Z * Z * 0.75 - Z * 0.06;
     return Math.max(r - sir, Math.abs(y - p) - 0.0055);
   } };
-  const m = izlij([plus(elipsoid([0, 0.085, -0.018], [0.09, 0.1, 0.108]), 0.01, GLAVA), plus(ud([0, 0.09, -0.02], [0, 0.14, -0.02], 0.082, 0.07), 0.02, GLAVA), minus(ud([0, 0.226, -0.08], [0, 0.226, 0.03], 0.024), 0.03), plus(obod, 0.008, GLAVA)], 0.0075, { rub: (x, y, z) => (Math.hypot(x, z + 0.018) < 0.075 ? 0.09 - y : -1) });
+  const m = izlij([plus(elipsoid([0, 0.085, -0.018], [0.09, 0.1, 0.108]), 0.01, GLAVA), plus(ud([0, 0.09, -0.02], [0, 0.14, -0.02], 0.082, 0.07), 0.02, GLAVA), minus(ud([0, 0.226, -0.08], [0, 0.226, 0.03], 0.024), 0.03), plus(obod, 0.008, GLAVA)], 0.0075, { tanko: true, rub: (x, y, z) => (Math.hypot(x, z + 0.018) < 0.075 ? 0.09 - y : -1) });
   return [{ m, boja: (c, x, y, z) => c.copy(osn).multiplyScalar(Math.hypot(x, z + 0.018) < 0.12 && y > 0.082 && y < 0.108 ? 0.38 : 1), kapa: true }];
 }
 
@@ -1016,8 +1025,8 @@ const osobineOd = (L) => ({ z: zensko(L.root.userData.covjek) });
 export function podesiCovjeka(root, daljina) {
   const L = root.userData.ljudski;
   if (!L) return;
-  prikazi(L, daljina < BLIZU + (L.vidi ? 6 : 0));
-  const n = daljina < 5 ? SLOJEVA : daljina < 11 ? 8 : daljina < 22 ? 4 : 0;
+  prikazi(L, daljina < ljudiBlizu() + (L.vidi ? 6 : 0));
+  const n = !puno ? 0 : daljina < 5 ? SLOJEVA : daljina < 11 ? 8 : daljina < 22 ? 4 : 0;
   L.dlake.visible = L.vidi && n > 0;
   if (!n || n === L.slojeva) return;
   L.slojeva = n;
@@ -1047,4 +1056,3 @@ export function oslobodiLjude() {
   }
   oblici.clear();
 }
-export { BLIZU as LJUDI_BLIZU };

@@ -1,5 +1,5 @@
 /* mini igre na otvorenom: rezultat i vrijeme ispod gornje trake */
-#zabHud{position:absolute; top:62px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; min-width:190px; max-width:min(420px,72vw); padding:6px 16px 7px; background:rgba(18,15,12,.88); border:1px solid rgba(242,165,65,.5); border-radius:14px; box-shadow:var(--shadow); pointer-events:none; zoom:var(--hud-scale,1); z-index:3}
+#zabHud{position:absolute; top:62px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; min-width:190px; max-width:min(420px,72vw); padding:6px 16px 7px; background:rgba(11,22,39,.88); border:1px solid rgba(242,165,65,.5); border-radius:14px; box-shadow:var(--shadow); pointer-events:none; zoom:var(--hud-scale,1); z-index:3}
 #zabHud.hidden, body.razgovor #zabHud{display:none}
 #zabHud .zhRed{display:flex; align-items:center; gap:12px; white-space:nowrap}
 #zabHud b{font-size:14px; color:var(--amber2); font-variant-numeric:tabular-nums}

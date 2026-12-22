@@ -1,0 +1,148 @@
+/* Zajednički izgled ploča, prozora i gumba, donja traka i izbornik ☰ */
+.panelTitle{font-size:12.5px; letter-spacing:.02em; text-transform:none; color:var(--amber2); font-weight:900}
+
+/* prozori */
+.modal{background:rgba(6,13,25,.6); animation:zastor .16s ease-out}
+.modalCard{position:relative; border:0; border-radius:22px; padding:30px 24px 22px; background:var(--more); box-shadow:0 24px 70px rgba(4,9,18,.65); animation:prozorDolazi .24s cubic-bezier(.2,.9,.3,1); scrollbar-color:rgba(190,215,255,.3) transparent}
+.modalHead{position:sticky; top:-30px; z-index:6; margin:-30px -24px 6px; padding:26px 24px 12px; gap:10px; background:linear-gradient(#0f1d31 82%,rgba(15,29,49,0))}
+.modalHead::before{content:""; position:absolute; left:0; right:0; top:0; height:12px; background:var(--traka) 0 0/auto 100%}
+.modalHead h2{font:400 25px/1.15 var(--naslov); text-wrap:balance}
+@keyframes zastor{from{opacity:0}}
+@keyframes prozorDolazi{from{opacity:0; transform:translateY(22px) scale(.97)}}
+.closeBtn,.modalHead .bugBtn{width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.1); font-size:15px; font-weight:900; transition:background .15s, transform .15s}
+.closeBtn:hover{background:var(--vez); transform:rotate(90deg)}
+.modalHead .bugBtn:hover{background:rgba(255,255,255,.2)}
+:is(.closeBtn,.bugBtn,.dlgBtn,.miniBtn,.ghostBtn,.hudBtn,.dockBtn,.izbKut):focus-visible{outline:3px solid #fff; outline-offset:2px}
+@media (max-width:700px){
+  .modalHead:has(.bugBtn){position:sticky; padding-right:112px; align-content:center; min-height:66px}
+  .modalHead:has(.bugBtn) .bugBtn{top:20px; right:62px}
+  .modalHead:has(.bugBtn) .closeBtn{top:20px; right:14px}
+}
+@media (max-width:560px){
+  /* mobitel: prozor izlazi s dna kao list */
+  .modal{padding:0; align-items:flex-end}
+  .modal > .modalCard{width:100%; max-width:none; max-height:91dvh; border-radius:22px 22px 0 0; padding:30px 16px calc(env(safe-area-inset-bottom) + 18px)}
+  .modalHead{margin:-30px -16px 14px; padding:24px 16px 12px}
+  @keyframes prozorDolazi{from{transform:translateY(60%)}}
+}
+@media (max-height:520px){
+  .modalCard{padding:26px 16px 14px}
+  .modalHead{top:-26px; margin:-26px -16px 10px; padding:20px 16px 8px}
+  .modalHead h2{font-size:21px}
+  .closeBtn,.modalHead .bugBtn{width:36px; height:36px}
+}
+
+/* gumbi: glavni je zlatan i ima tijelo, ostali su mirni */
+:is(.dlgBtn.primary,.miniBtn.main,.repSendBtn){background:linear-gradient(#ffdc93,#f7ad3c); color:#3b1d00; border:0; font-weight:900; box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #b8691a}
+:is(.dlgBtn.primary,.miniBtn.main,.repSendBtn):active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 1px 0 #b8691a}
+.miniBtn.main:disabled{box-shadow:none}
+.miniBtn.main:hover:not(:disabled){background:linear-gradient(#ffe5ae,#fbb84f)}
+.playTab.sel{border-color:transparent; background:var(--cream); color:#10233c}
+.miniBtn{min-height:42px; font-size:14px}
+.playPanel,.racunBox{border:0; background:rgba(255,255,255,.05)}
+
+/* razgovor */
+#dialogue{border:0; border-radius:22px; background:var(--more); overflow:clip; padding-top:26px}
+#dialogue::before{content:""; position:absolute; left:0; right:0; top:0; height:10px; background:var(--traka) 0 0/auto 100%}
+#dlgName{font:400 22px/1.1 var(--naslov)}
+.dlgText{font-size:16.5px; font-weight:600}
+.dlgRole{font-size:13px}
+.dlgBtn{font-size:14.5px; min-height:42px}
+
+/* pas, razina i iskustvo */
+#dogBadge{border:0; border-radius:20px; padding:8px 14px 18px 8px; background:linear-gradient(rgba(15,29,49,.86),rgba(15,29,49,.74))}
+#dogBadgeIcon{width:52px; height:52px; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 30%,#d5e8f7,#5d8db0); border:3px solid var(--amber2); flex:none}
+#dogBadgeIcon img{width:62px; height:62px; margin-top:6px; flex:none}
+#dogBadgeName{font-size:16.5px}
+#dogBadgeBreed{font-size:12.5px}
+#levelPill{border:0; font-size:12.5px; letter-spacing:0; font-weight:900; background:rgba(255,206,122,.16)}
+#xpWrap{left:68px; right:14px; bottom:8px; height:7px; border-radius:4px; background:rgba(4,10,20,.6)}
+#xpFill{border-radius:4px; background:linear-gradient(90deg,#f7ad3c,#ffe29a)}
+.coin{border:0; border-radius:999px; padding:9px 14px; font-size:14.5px; font-weight:900}
+.hudBtn{border:0; border-radius:50%; width:40px; height:40px}
+.hudBtn:hover{background:var(--panel2)}
+#onlinePanel,#questTracker{border:0}
+#questTracker{top:104px; border-radius:18px}
+#trackerBody{font-size:13.5px}
+.trackTitle{font-size:14.5px; font-weight:900}
+.trackHow{font-size:12.5px}
+.toast{border:0; border-radius:16px; background:var(--panel2)}
+.toast b{font-size:14.5px; font-weight:900}
+.toast span{font-size:13px}
+.toast.ach,.toast.quest{background:linear-gradient(100deg,rgba(130,83,16,.96),var(--panel2) 58%)}
+.toast.quest{background:linear-gradient(100deg,rgba(37,98,64,.96),var(--panel2) 58%)}
+#zoneLabel{font:400 15px/1.1 var(--naslov); letter-spacing:.01em; text-transform:none; color:#fff; text-shadow:0 2px 0 #10233c, 0 0 6px #10233c}
+#interactPrompt{border:0; border-radius:999px; padding:8px 18px 8px 8px; font-size:16px; font-weight:800; background:rgba(11,22,39,.9)}
+#interactPrompt b{width:34px; height:34px; border-radius:50%; font-size:16px; font-weight:900}
+.chatLine{font-size:13.5px; background:rgba(8,17,31,.6)}
+
+#dogBadge::before{content:attr(data-raz); position:absolute; left:22px; top:46px; min-width:24px; padding:0 5px; border-radius:12px; background:#10233c; border:2px solid var(--amber2); color:#fff; font-size:13px; line-height:20px; font-weight:900; text-align:center; z-index:1}
+
+/* donja traka na računalu: slika, ime na prijelaz mišem, tipka u kutu */
+#helpHint{display:flex; gap:4px; padding:4px; border-radius:18px; background:var(--panel); backdrop-filter:none; max-width:none; flex-wrap:nowrap; pointer-events:auto}
+.dockBtn{position:relative; width:44px; height:42px; padding:0; border:0; border-radius:14px; background:transparent; color:var(--cream); font-size:21px; cursor:pointer; transition:background .12s, transform .12s}
+.dockBtn:hover{background:rgba(255,255,255,.14); transform:translateY(-3px)}
+#helpHint .dockBtn b{position:absolute; right:2px; bottom:1px; min-width:15px; padding:0 3px; border-radius:5px; background:#0b1627; color:var(--amber2); font-size:10.5px; line-height:15px; font-weight:900}
+.dockBtn span{position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); padding:4px 10px; border-radius:9px; background:#0b1627; color:#fff; font-size:13px; font-weight:800; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .12s}
+.dockBtn:hover span,.dockBtn:focus-visible span{opacity:1}
+
+/* izbornik ☰ */
+.izbCard{width:min(720px,94vw)}
+.izbMreza{display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:10px}
+.izbKut{position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; padding:16px 6px 13px; border:0; border-radius:18px; background:rgba(255,255,255,.07); color:var(--cream); font:900 14.5px/1.15 Nunito,system-ui,sans-serif; text-align:center; cursor:pointer; transition:background .14s, transform .14s}
+.izbKut:hover{background:rgba(255,206,122,.2); transform:translateY(-3px)}
+.izbKut i{font-style:normal; font-size:34px; line-height:1.1}
+.izbKut kbd{position:absolute; right:8px; top:8px; padding:1px 7px; border-radius:7px; background:rgba(4,10,20,.5); color:var(--amber2); font:800 11.5px/18px Nunito,system-ui,sans-serif}
+body.touchMode .izbKut kbd{display:none}
+.izbDno{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
+.izbDno button{flex:1 1 130px; min-height:44px; font-size:14px}
+@media (max-width:560px){ .izbMreza{grid-template-columns:repeat(3,1fr); gap:8px} .izbKut{font-size:13px; padding:14px 3px 11px} }
+@media (max-height:520px){ .izbMreza{grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:7px} .izbKut{padding:9px 4px 8px; font-size:12.5px} .izbKut i{font-size:25px} }
+
+/* mobitel: veći gumbi, pas je mali krug s razinom */
+.tMenu{gap:8px}
+.tMenu button{width:46px; height:46px; border:0; border-radius:50%; background:rgba(15,29,49,.8); font-size:21px}
+.tMenu button.tVrati{display:none}
+body.hudOff .tMenu button{display:none}
+body.hudOff .tMenu button.tVrati{display:block}
+#touchUI .tMenu button{touch-action:manipulation}
+.tBtn{border-color:rgba(255,255,255,.4); background:rgba(15,29,49,.62)}
+.tStick{background:rgba(15,29,49,.35); border-color:rgba(255,255,255,.45)}
+body.touchMode #topbar{right:270px}
+body.touchMode #dogBadge{padding:5px 12px 14px 5px; gap:8px}
+body.touchMode #dogBadgeIcon{width:42px; height:42px}
+body.touchMode #dogBadgeIcon img{width:50px; height:50px}
+body.touchMode #dogBadge::before{left:15px; top:35px; font-size:12px; line-height:18px; min-width:22px}
+body.touchMode #xpWrap{left:55px; right:12px; bottom:6px; height:6px}
+body.touchMode #interactPrompt b{display:none}
+body.touchMode #interactPrompt{padding:10px 20px}
+
+@media (prefers-reduced-motion:reduce){ .modal,.modal > .modalCard{animation:none} .closeBtn:hover{transform:none} }
+
+/* uspravno: red gore dijele pas (samo slika i razina) i izbornik, ispod su questovi i karta */
+@media (orientation:portrait){
+  body.touchMode #topbar{top:calc(env(safe-area-inset-top) + 6px); right:auto}
+  body.touchMode #dogBadge{padding:3px 3px 12px; background:none; box-shadow:none; backdrop-filter:none; flex-wrap:nowrap}
+  body.touchMode #dogBadge > div:nth-child(2){display:none}
+  body.touchMode #levelPill{padding:0; background:none; font-size:0}
+  body.touchMode #levelPill .ptsDot{font-size:12px}
+  body.touchMode #xpWrap{left:4px; right:auto; width:44px; bottom:2px}
+  body.touchMode #questTracker{top:calc(env(safe-area-inset-top) + 88px)}
+  body.touchMode #minimapWrap{top:calc(env(safe-area-inset-top) + 62px)}
+  body.touchMode #toasts{top:calc(env(safe-area-inset-top) + 240px)}
+  body.touchMode.uDivljini .tMenu .tChat{display:none}
+}
+body:not(.uDivljini) .tMenu .tDv{display:none}
+@media (orientation:landscape){
+  body.touchMode #questTracker{top:calc(env(safe-area-inset-top) + 74px)}
+  body.touchMode #minimapWrap{top:calc(env(safe-area-inset-top) + 58px)}
+}
+
+
+/* Uzak mobitel: slika sugovornika stoji uz ime, a tekst ide preko cijele širine. */
+@media (max-width:560px){
+  #dialogue{display:block; padding:24px 16px 14px}
+  #dialogue .dlgPortrait, #dialogue .dlgPortrait.lik{float:left; width:64px; height:64px; margin:0 12px 6px 0}
+  #dialogue .dlgTop{min-height:66px}
+  #dialogue .dlgText{clear:both}
+}

@@ -1,0 +1,40 @@
+/* Velika karta: prozor ima stalnu visinu, karta ispuni sve što ostane, pomiče se samo popis mjesta. */
+#mapModal .mapCard{width:min(1180px,96vw); height:min(820px,calc(100dvh - 48px)); max-height:none; display:flex; flex-direction:column; overflow:hidden}
+#mapModal .modalHead{flex:none; position:relative; top:0}
+.mapRegions{flex:none; display:flex; -webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent); padding-right:28px; gap:8px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none}
+.mapRegions::-webkit-scrollbar{display:none}
+.regionTab{flex:none; min-height:40px}
+.regionTab:not(.locked){order:-1}
+.regionTab.sel:not(.locked){order:-2}
+.mapLayout{flex:1; min-height:0; display:flex; gap:14px}
+.mapOkvir{position:relative; flex:1; min-width:0; min-height:0; border-radius:14px; overflow:hidden; background:#0b1626}
+#mapCanvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab}
+.mapZum{position:absolute; right:10px; bottom:10px; display:flex; flex-direction:column; gap:8px}
+.mapZum button{width:44px; height:44px; padding:0; border:0; border-radius:50%; background:rgba(15,29,49,.88); color:var(--cream); font-size:22px; font-weight:900; line-height:1; cursor:pointer; box-shadow:0 3px 12px rgba(4,9,18,.5)}
+.mapZum button:hover{background:#24466f}
+.mapZum button:focus-visible{outline:3px solid #fff; outline-offset:2px}
+.mapSide{flex:0 0 250px; min-height:0; display:flex; flex-direction:column; gap:8px; overflow-y:auto; overscroll-behavior:contain}
+.mapPoints{display:flex; flex-direction:column; gap:6px}
+.mapSide > *{flex:none}
+.mapLegend .broj{width:16px; height:16px; border-radius:50%; background:#c4362f; color:#fff; font-size:10px; line-height:16px}
+
+/* uspravan mobitel: karta gore, popis ispod */
+@media (max-width:700px) and (orientation:portrait){
+  #mapModal .mapCard{width:100%; height:91dvh}
+  .mapRegions{margin:0 -16px 12px; padding:0 28px 0 16px}
+  .mapLayout{flex-direction:column}
+  .mapOkvir{flex:1 1 58%}
+  .mapSide{flex:1 1 42%}
+}
+/* položen mobitel: krajevi i gumbi dijele jedan red, karta uzme svu visinu */
+@media (max-height:520px){
+  #mapModal{padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px)}
+  #mapModal .mapCard{width:100%; height:100%; padding:10px; display:grid; grid-template:auto minmax(0,1fr) / minmax(0,1fr) auto; gap:8px 10px}
+  #mapModal .modalHead{grid-area:1 / 2; position:static; margin:0; padding:0; min-height:0; background:none}
+  #mapModal .modalHead::before, #mapModal .modalHead h2{display:none}
+  #mapModal .modalHead .bugBtn, #mapModal .modalHead .closeBtn{position:static; width:40px; height:40px}
+  #mapModal .modalHead .bugBtn{margin:0 0 0 auto}
+  .mapRegions{grid-area:1 / 1; margin:0; padding:0 28px 0 0; align-items:center}
+  .mapLayout{grid-area:2 / 1 / 3 / 3; gap:10px}
+  .mapSide{flex-basis:210px}
+}

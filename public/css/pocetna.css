@@ -1,0 +1,161 @@
+/* Početni ekran, učitavanje i ulazak u igru */
+.logo{display:inline-block; margin:0; font-family:var(--naslov); font-weight:400; line-height:.8; color:#fff; text-align:left}
+.logo span{display:block; paint-order:stroke fill; -webkit-text-stroke:.14em #10233c; text-shadow:0 .07em 0 #10233c, 0 .16em .3em rgba(6,13,25,.45)}
+.logoMali{font-size:clamp(26px,3.1vw,46px); letter-spacing:.02em; margin-left:.1em}
+.logoVeliki{font-size:clamp(66px,7.6vw,118px); color:var(--amber2); padding-top:.3em}
+.logoVeliki::after{content:""; display:block; height:.13em; margin:.13em .03em 0; background:var(--traka) 0 0/auto 100% repeat-x; border-radius:.03em; box-shadow:0 0 0 .022em #10233c, 0 .06em .1em rgba(6,13,25,.4)}
+
+#lobby{position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:none;
+  background:linear-gradient(90deg,rgba(9,20,37,.5),rgba(9,20,37,0) 34%), linear-gradient(0deg,rgba(9,20,37,.62),rgba(9,20,37,0) 34%)}
+.lobbyInner{position:relative; height:100%; min-height:420px; display:grid; gap:0 28px; padding:26px 32px;
+  grid-template:"logo poz ploca" auto "psi poz ploca" minmax(0,1fr) / minmax(290px,350px) 1fr minmax(330px,390px)}
+.lobbyLogo{grid-area:logo; pointer-events:none}
+.tagline{margin:20px 0 0 6px; font-size:18px; font-weight:800; color:#fff; text-shadow:0 1px 2px #10233c, 0 2px 12px rgba(6,13,25,.8)}
+.pozornica{grid-area:poz; min-height:300px}
+
+.odabirPsa{grid-area:psi; align-self:end; display:flex; flex-direction:column; gap:14px; min-width:0}
+.pasOpis{--pas:var(--amber2); color:#fff; text-shadow:0 1px 3px rgba(6,13,25,.9)}
+.pasOpis h2{margin:0; font:400 46px/1 var(--naslov); color:#fff; paint-order:stroke fill; -webkit-text-stroke:6px #10233c; text-shadow:0 3px 0 #10233c}
+.pasOpis p{margin:4px 0 0; font-size:15px; line-height:1.4}
+.poTko{font-weight:800}
+.poPerk{max-width:32ch; text-wrap:pretty}
+.poStat{display:grid; gap:5px; margin:12px 0 0; max-width:270px}
+.poStat div{display:grid; grid-template-columns:76px 1fr; align-items:center; gap:10px}
+.poStat dt{font-size:13px; font-weight:800}
+.poStat dd{margin:0; height:9px; border-radius:5px; background:rgba(9,20,37,.62); overflow:hidden}
+.poStat i{display:block; height:100%; border-radius:5px; background:var(--pas); transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.pasOpis .poNapredak{font-size:13px; font-weight:800; color:var(--amber2)}
+.poNapredak:empty{display:none}
+
+.dogGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:0}
+.dogCard{position:relative; min-width:0; padding:0 0 7px; border:2px solid rgba(255,255,255,.2); border-radius:16px; background:rgba(15,29,49,.82); color:var(--cream); cursor:pointer; overflow:hidden; font-family:inherit;
+  transition:transform .18s cubic-bezier(.2,.8,.2,1), border-color .18s}
+.dogCard:hover{transform:translateY(-3px); border-color:rgba(255,255,255,.55)}
+.dogCard:focus-visible{outline:3px solid #fff; outline-offset:2px}
+.dogCard.sel{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,206,122,.35)}
+.dogCard.taken{opacity:.55; cursor:not-allowed}
+.dogAvatar{position:relative; display:flex; align-items:center; justify-content:center; height:76px; overflow:hidden; font-size:34px;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--pas) 75%,#fff),color-mix(in srgb,var(--pas) 70%,#10233c))}
+.dogAvatar img{width:96px; height:96px; flex:none; object-fit:contain; margin-top:8px; transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.dogCard:hover .dogAvatar img,.dogCard.sel .dogAvatar img{transform:scale(1.1)}
+.dogRaz{position:absolute; left:6px; top:6px; min-width:22px; padding:0 6px; border-radius:11px; background:#10233c; color:var(--amber2); font-size:12.5px; line-height:22px; font-weight:900; text-align:center}
+.dogName{display:block; padding:6px 6px 0; font-size:14.5px; font-weight:900; line-height:1.1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dogEdit{position:absolute; right:5px; top:5px; width:28px; height:28px; border-radius:50%; background:#10233c; display:grid; place-items:center; font-size:14px}
+.takenTag{position:absolute; left:5px; right:5px; top:5px; padding:2px 6px; border-radius:9px; background:rgba(9,20,37,.85); font-size:11px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+.lobbyCard{grid-area:ploca; align-self:end; position:relative; min-height:0; max-height:calc(100vh - 86px); overflow:auto; scrollbar-width:thin; scrollbar-color:rgba(190,215,255,.3) transparent; padding:16px 22px 0; border:0 solid transparent; border-top-width:12px; border-radius:22px;
+  background:var(--traka) 0 0/40px 12px repeat-x border-box border-box, #0f1d31 border-box; box-shadow:0 18px 50px rgba(6,13,25,.5)}
+.cardHead{display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap}
+.cardHead h2{margin:0; font:400 28px/1.1 var(--naslov)}
+.serverBadge{font-size:12.5px; font-weight:800; border-radius:999px; padding:5px 12px; background:rgba(255,255,255,.08); color:rgba(247,239,226,.8)}
+.serverBadge.ok{color:#c5f0c6; background:rgba(122,199,125,.18)}
+.serverBadge.bad{color:#ffc2b4; background:rgba(255,120,90,.18)}
+.nameLabel{display:block; margin:14px 0 6px; font-size:13.5px; color:rgba(247,239,226,.8); font-weight:800}
+#playerName,#serverPassword{width:100%; padding:13px 15px; border-radius:12px; background:rgba(4,10,20,.45); border:2px solid var(--line); color:var(--cream); font:700 17px/1.2 inherit; font-family:inherit; outline:none}
+#playerName:focus,#serverPassword:focus{border-color:var(--amber2)}
+.ulaz{position:sticky; bottom:0; z-index:2; margin:4px -22px 0; padding:12px 22px 18px; background:linear-gradient(rgba(15,29,49,0),#0f1d31 12px)}
+/* bez prijave ulaz ne smije pokrivati obrazac */
+.lobbyCard:has(#racunBox:not(.hidden) #racunOut:not(.hidden)) .ulaz{position:static}
+.lobbyError{color:#ffc2b4; font-size:14px; font-weight:700; line-height:1.35; margin-bottom:8px}
+.lobbyError:empty{display:none}
+.joinBtn{position:relative; width:100%; padding:15px 14px 17px; border:0; border-radius:16px; cursor:pointer; font:400 23px/1 var(--naslov); letter-spacing:.02em; color:#3b1d00; background:linear-gradient(#ffdc93,#f7ad3c); box-shadow:inset 0 2px 0 rgba(255,255,255,.65), 0 6px 0 #b8691a, 0 14px 26px rgba(6,13,25,.45); transition:transform .1s, box-shadow .1s, filter .15s}
+.joinBtn:hover:not(:disabled){filter:brightness(1.06)}
+.joinBtn:active:not(:disabled){transform:translateY(5px); box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 #b8691a}
+.joinBtn:focus-visible{outline:3px solid #fff; outline-offset:3px}
+.joinBtn:disabled{cursor:not-allowed; color:rgba(247,239,226,.6); background:#2b4568; box-shadow:0 6px 0 #1a2f4b}
+.lobbyFoot{padding-bottom:16px}
+.playOpis{margin:2px 2px 6px; font-size:13.5px; line-height:1.4; color:rgba(247,239,226,.82)}
+.playVise summary{cursor:pointer; font-size:13.5px; font-weight:800; color:var(--amber2); padding:4px 2px}
+.playVise .nameLabel{margin-top:8px}
+#lanInfo{font-size:13px; color:rgba(247,239,226,.72); line-height:1.5}
+#lanInfo b{user-select:all}
+.tiny{font-size:12px; color:rgba(247,239,226,.62)}
+.lobbyTools{position:fixed; top:calc(env(safe-area-inset-top) + 12px); right:calc(env(safe-area-inset-right) + 14px); z-index:3; display:flex; gap:8px}
+.lobbyTools .ghostBtn{background:rgba(15,29,49,.8)}
+.kakoKoraci{margin:0 0 14px; padding-left:22px; display:grid; gap:10px; font-size:15px; line-height:1.5}
+.kakoKoraci li::marker{font-family:var(--naslov); color:var(--amber2)}
+
+/* mali prijenosnici: sve stane bez pomicanja */
+@media (min-width:981px) and (max-height:790px){
+  .lobbyInner{padding:18px 28px}
+  .logoVeliki{font-size:88px} .logoMali{font-size:30px}
+  .tagline{margin-top:14px; font-size:16px}
+  .pasOpis h2{font-size:38px}
+  .poStat{margin-top:8px; gap:3px}
+  .dogAvatar{height:62px} .dogAvatar img{width:82px; height:82px}
+  .odabirPsa{gap:10px}
+}
+@media (min-width:981px) and (max-height:700px){
+  .poPerk,.tagline{display:none}
+  .logoVeliki{font-size:70px} .logoMali{font-size:25px}
+  .dogAvatar{height:52px} .dogAvatar img{width:70px; height:70px}
+}
+/* mobitel uspravno: pas gore, ploča se povlači preko svijeta, ulaz je uvijek pod palcem */
+@media (max-width:980px) and (orientation:portrait){
+  #lobby{background:linear-gradient(180deg,rgba(9,20,37,.42),rgba(9,20,37,0) 26%)}
+  .lobbyInner{display:flex; flex-direction:column; gap:0; padding:0; height:auto; min-height:100%}
+  .lobbyLogo{padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+  .logoMali{font-size:24px} .logoVeliki{font-size:64px}
+  .tagline{display:none}
+  .pozornica{flex:none; height:32vh; min-height:210px; margin-top:-34px}
+  .odabirPsa{align-self:stretch; gap:10px; padding:0 0 12px}
+  .pasOpis{padding:0 16px; display:grid; grid-template-columns:1fr auto; column-gap:14px; align-items:end}
+  .pasOpis h2{font-size:38px}
+  .pasOpis > p{grid-column:1; font-size:14px}
+  .poPerk{max-width:none}
+  .poStat{grid-column:2; grid-row:1/span 4; margin:0; width:132px; gap:4px}
+  .poStat div{grid-template-columns:58px 1fr; gap:6px}
+  .poStat dt{font-size:12px}
+  .dogGrid{display:flex; gap:8px; overflow-x:auto; padding:5px 16px; scrollbar-width:none; scroll-snap-type:x proximity}
+  .dogGrid::-webkit-scrollbar{display:none}
+  .dogCard{flex:0 0 88px; scroll-snap-align:center}
+  .lobbyCard{align-self:stretch; flex:1; border-radius:22px 22px 0 0; max-height:none; overflow:visible; padding:14px 16px calc(env(safe-area-inset-bottom) + 14px)}
+  .ulaz{margin:4px -16px 0; padding:12px 16px calc(env(safe-area-inset-bottom) + 16px)}
+  .lobbyTools{position:absolute}
+}
+/* mobitel položeno */
+@media (max-width:980px) and (orientation:landscape), (max-height:520px) and (orientation:landscape){
+  .lobbyInner{grid-template:"logo poz ploca" auto "psi psi ploca" 1fr / minmax(150px,auto) 1fr minmax(290px,340px); gap:0 16px; min-height:0; padding:12px calc(env(safe-area-inset-right) + 14px) 10px calc(env(safe-area-inset-left) + 14px); height:100%}
+  .logoMali{font-size:19px} .logoVeliki{font-size:50px}
+  .tagline,.poStat,.poPerk{display:none}
+  .pozornica{min-height:0; height:auto; grid-row:1/3}
+  .odabirPsa{position:relative; gap:6px; pointer-events:none}
+  .odabirPsa button{pointer-events:auto}
+  .pasOpis h2{font-size:28px} .pasOpis p{font-size:13px; margin-top:1px}
+  .dogGrid{display:flex; gap:7px; pointer-events:auto; overflow-x:auto; padding:4px 3px; scrollbar-width:none}
+  .dogCard{flex:0 0 66px; padding-bottom:4px; border-radius:13px} .dogAvatar{height:50px} .dogAvatar img{width:66px; height:66px}
+  .dogName{font-size:12.5px; padding-top:4px}
+  .lobbyCard{align-self:stretch; max-height:none; margin-top:44px; padding:10px 16px 0; border-radius:18px}
+  .ulaz{margin:0 -16px; padding:10px 16px 14px}
+  .joinBtn{font-size:21px; padding:12px 12px 13px}
+  .lobbyTools .ghostBtn{padding:6px 11px}
+}
+
+/* ---------------- učitavanje ---------------- */
+#loading{background:radial-gradient(circle at 50% 42%,#24507e,#0f2440 55%,#091425); gap:26px}
+#loading .logo{animation:logoDolazi .7s cubic-bezier(.2,.9,.3,1) both}
+.loaderText{font-size:16px; font-weight:800; letter-spacing:0; text-transform:none; color:rgba(247,239,226,.85)}
+.tragSapa{display:flex; gap:20px}
+.tragSapa i{width:26px; height:26px; opacity:.16; background:var(--amber2); -webkit-mask:var(--sapa) center/contain no-repeat; mask:var(--sapa) center/contain no-repeat; transform:translateY(-6px) rotate(78deg); animation:korak 1.8s infinite}
+.tragSapa i:nth-child(even){transform:translateY(6px) rotate(102deg)}
+.tragSapa i:nth-child(2){animation-delay:.2s}.tragSapa i:nth-child(3){animation-delay:.4s}.tragSapa i:nth-child(4){animation-delay:.6s}.tragSapa i:nth-child(5){animation-delay:.8s}.tragSapa i:nth-child(6){animation-delay:1s}
+@keyframes korak{0%,70%,100%{opacity:.16}12%,40%{opacity:1}}
+@keyframes logoDolazi{from{opacity:0; transform:translateY(18px) scale(.94)}}
+
+/* ---------------- prijelaz u igru: krug se otvori oko psa ---------------- */
+@property --krug{syntax:"<length>"; inherits:false; initial-value:0px}
+#prijelaz{display:none}
+#prijelaz.pokriven,#prijelaz.otvara{display:block; position:fixed; inset:0; z-index:58; pointer-events:none; background:#10233c}
+#prijelaz.otvara{-webkit-mask:radial-gradient(circle at 50% 56%,transparent var(--krug),#000 calc(var(--krug) + 2px)); mask:radial-gradient(circle at 50% 56%,transparent var(--krug),#000 calc(var(--krug) + 2px)); animation:otvoriKrug 1s cubic-bezier(.6,0,.3,1) both}
+@keyframes otvoriKrug{0%{--krug:0px}38%{--krug:16vmin}50%{--krug:14vmin}100%{--krug:125vmax}}
+body.ulazakHud #topbar,body.ulazakHud #questTracker{animation:hudGore .5s .55s cubic-bezier(.2,.8,.2,1) both}
+body.ulazakHud #minimapWrap,body.ulazakHud #helpHint{animation:hudDolje .5s .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hudGore{from{opacity:0; translate:0 -30px}}
+@keyframes hudDolje{from{opacity:0; translate:0 30px}}
+
+@media (prefers-reduced-motion:reduce){
+  #loading .logo,.tragSapa i{animation:none; opacity:1}
+  #prijelaz.otvara{-webkit-mask:none; mask:none; animation:ugasiZavjesu .3s both}
+  body.ulazakHud #topbar,body.ulazakHud #questTracker,body.ulazakHud #minimapWrap,body.ulazakHud #helpHint{animation:none}
+}
+@keyframes ugasiZavjesu{to{opacity:0}}

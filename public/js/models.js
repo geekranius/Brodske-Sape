@@ -8,6 +8,7 @@ import { oblici, prsluk } from './oprema-modeli.js';
 import { ozivi, NOGA } from './pas-zivot.js';
 export { DOG_POSES } from './pas-zivot.js';
 import { createHuman, createHorse, obliKvadar } from './likovi.js';
+import { stvoriPredmet, stvoriHumak, stvoriSnop } from './predmeti.js';
 export { createHuman, createHorse } from './likovi.js';
 
 const GEO = {
@@ -954,26 +955,36 @@ export function createItem(kind) {
   return g;
 }
 
-export function createSpotMarker(kind, radiusColor = 0xffce7a) {
+// Mjesto questa: krug na tlu, snop svjetla i sam predmet (predmeti.js). Veći predmeti stoje
+// na tlu, manji lebde i vrte se. `kopa`: predmet je još u zemlji, vidi se samo humak.
+export function createSpotMarker(kind, radiusColor = 0xffce7a, { kopa = false } = {}) {
   const g = new THREE.Group();
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.5, 0.62, 24),
-    new THREE.MeshBasicMaterial({ color: radiusColor, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+    new THREE.RingGeometry(0.62, 0.76, 28),
+    new THREE.MeshBasicMaterial({ color: radiusColor, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.03;
+  ring.position.y = 0.04;
   g.add(ring);
-  const itemWrap = new THREE.Group();
-  const item = createItem(kind);
-  itemWrap.add(item);
-  itemWrap.position.y = 0.55;
-  g.add(itemWrap);
-  const spark = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
-  spark.position.y = 0.9;
-  g.add(spark);
-  g.userData.spin = itemWrap;
+  g.add(stvoriSnop(radiusColor));
   g.userData.ring = ring;
-  g.userData.spark = spark;
+  if (kopa) {
+    g.add(stvoriHumak());
+    return g;
+  }
+  const p = stvoriPredmet(kind);
+  if (p?.tlo) {
+    if (!/^(lampion|plakat)/.test(kind)) p.grupa.scale.setScalar(1.3);
+    g.add(p.grupa);
+    return g;
+  }
+  const itemWrap = new THREE.Group();
+  const item = p ? p.grupa : createItem(kind);
+  item.scale.setScalar(p ? 1.8 : 2.3);
+  itemWrap.add(item);
+  itemWrap.position.y = 1.15; // iznad psa, da ga ne zakloni kad stane u krug
+  g.add(itemWrap);
+  g.userData.spin = itemWrap;
   return g;
 }
 

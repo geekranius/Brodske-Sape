@@ -6,13 +6,14 @@ import { tipke } from './tipke.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
+import { povecaj } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal', 'izbornikModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -307,14 +308,14 @@ export class UI {
       if (names.length && !shared && !moj) card.classList.add('taken');
       if (this.selectedDog === dog.id) card.classList.add('sel');
       const prog = shared ? this.dogProgress?.[dog.id] : null;
+      card.setAttribute('aria-pressed', String(this.selectedDog === dog.id));
+      card.title = names.length && !shared && !moj ? `U igri: ${names.join(', ')}` : dog.breed;
+      const slika = this.portraits?.[dog.id];
       card.innerHTML = `
-        <div class="dogAvatar${this.portraits?.[dog.id] ? ' portrait' : ''}" style="background:linear-gradient(150deg, ${dog.accent}55, #2a2118)">${this.portraits?.[dog.id] ? `<img src="${this.portraits[dog.id]}" alt="${dog.name}">` : dog.emoji}</div>
-        <div class="dogName">${escapeHtml(dog.name)} <small>${moj && !dog.izgled ? 'tvoj pas' : `${dog.sex} · ${dog.age}`}</small></div>
-        <div class="dogBreed">${escapeHtml(dog.breed)}</div>
-        <div class="dogPerk">${dog.perk}</div>
-        ${prog?.started ? `<div class="dogProg">Tvoj napredak: razina ${prog.level} · ${prog.questsDone}/${prog.questsTotal} questova</div>` : ''}
-        ${names.length && !moj ? (shared ? `<div class="dogPlaying">u igri: ${takenBy}</div>` : `<div class="takenTag">${takenBy}</div>`) : ''}
-        ${moj ? `<span class="miniBtn dogEdit" data-uredi>${dog.izgled ? '✏️ Uredi psa' : '📸 Napravi iz fotografija'}</span>` : ''}
+        <span class="dogAvatar" style="--pas:${dog.accent}">${slika ? `<img src="${slika}" alt="">` : dog.emoji}${prog?.started ? `<b class="dogRaz" title="Tvoja razina">${prog.level}</b>` : ''}</span>
+        <span class="dogName">${escapeHtml(dog.name)}</span>
+        ${names.length && !moj && !shared ? `<span class="takenTag">${takenBy}</span>` : ''}
+        ${moj ? `<span class="dogEdit" data-uredi title="${dog.izgled ? 'Uredi psa' : 'Napravi psa iz fotografija'}">${dog.izgled ? '✏️' : '📸'}</span>` : ''}
       `;
       card.addEventListener('click', (e) => {
         // „Moj pas”: prvi put (ili gumb Uredi) otvara izradu psa iz fotografija
@@ -322,24 +323,33 @@ export class UI {
           this.hooks.onMojPas?.();
           return;
         }
-        if (!shared && !moj && this.taken.has(dog.id)) {
-          this.showError(`${names.join(', ')} već igra s psom ${dog.name}.`);
-          return;
-        }
-        this.selectedDog = dog.id;
-        this.showError('');
-        this.renderDogs(taken);
-        this.refreshJoinState();
-        this.hooks.onDogSelect?.(dog.id);
+        this.odaberiPsa(dog.id);
       });
       this.el.dogGrid.appendChild(card);
     }
     this.refreshJoinState();
+    this.hooks.onDogs?.(this.selectedDog, (this.taken.get(this.selectedDog) || []).join(', '));
+  }
+
+  // klik na sličicu ili na psa u svijetu iza izbornika
+  odaberiPsa(id) {
+    const names = this.taken.get(id) || [];
+    if (!this.accountMode && id !== 'moj' && names.length) {
+      this.showError(`${names.join(', ')} već igra s psom ${DOG_BY_ID[id].name}.`);
+      return;
+    }
+    this.selectedDog = id;
+    this.showError('');
+    const fokus = document.activeElement?.closest?.('.dogCard')?.dataset.dog;
+    this.renderDogs([...this.taken].flatMap(([dogId, imena]) => imena.map((name) => ({ dogId, name }))));
+    if (fokus) this.el.dogGrid.querySelector(`[data-dog="${fokus}"]`)?.focus();
+    this.hooks.onDogSelect?.(id);
   }
 
   refreshJoinState() {
     const name = this.el.playerName.value.trim();
-    const ok = name.length > 0 && this.selectedDog && (this.accountMode || this.selectedDog === 'moj' || !this.taken.has(this.selectedDog));
+    // bez prijave gumb radi: odvede igrača na prijavu
+    const ok = (this.accountMode || name.length > 0) && this.selectedDog && (this.accountMode || this.selectedDog === 'moj' || !this.taken.has(this.selectedDog));
     this.el.joinBtn.disabled = !ok;
   }
 
@@ -386,7 +396,12 @@ export class UI {
   // ------------------------------------------------------------ HUD
   setHud(data) {
     const dog = DOG_BY_ID[data.dogId] || DOGS[0];
-    this.el.dogBadgeIcon.textContent = dog.emoji;
+    // isti portret kao na početnom ekranu (postavlja se samo kad se pas promijeni)
+    if (this._znacka !== (this.portraits?.[dog.id] || dog.emoji)) {
+      this._znacka = this.portraits?.[dog.id] || dog.emoji;
+      this.el.dogBadgeIcon.innerHTML = this.portraits?.[dog.id] ? `<img src="${this._znacka}" alt="">` : dog.emoji;
+    }
+    this.el.dogBadgeIcon.parentElement.dataset.raz = data.level;
     this.el.dogBadgeName.textContent = `${data.name} · ${dog.name}`;
     this.el.dogBadgeBreed.textContent = `${dog.breed} · ${dog.age}`;
     this.el.levelPill.innerHTML = `Razina ${data.level}${data.zvijezde ? ` ⭐${data.zvijezde}` : ''} · ${escapeHtml(data.levelName)}${data.attrPoints ? ` <span class="ptsDot" title="Slobodni bodovi osobina (C)">+${data.attrPoints}</span>` : ''}${data.ceka ? ` <span class="ptsDot dar" title="Nagrade te čekaju (X)">🎁${data.ceka}</span>` : ''}`;
@@ -1522,13 +1537,15 @@ export class UI {
     }
     this.closeAllModals();
     this.mapData = data;
-    this.renderMap(data.region);
+    this.mapPogled = null;
     this.showModal('mapModal');
+    this.renderMap(data.region);
   }
 
   renderMap(viewRegion) {
     const data = this.mapData;
     if (!data) return;
+    if (this.mapView !== viewRegion) this.mapPogled = null;
     this.mapView = viewRegion;
     const info = data.regions.find((r) => r.id === viewRegion);
     this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
@@ -1562,28 +1579,129 @@ export class UI {
 
   drawMapCanvas() {
     const data = this.mapData;
+    if (!data) return;
     const viewRegion = this.mapView;
     const world = data.worlds[viewRegion];
     const canvas = this.el.mapCanvas;
+    this.veziKartu(canvas);
+    // platno je veliko koliko i njegov okvir, u punoj oštrini zaslona
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    if (!W || !H) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.mapHits = [];
+    if (!world) {
+      ctx.clearRect(0, 0, W, H);
+      return;
+    }
     const visited = new Set(data.visited || []);
     const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
     const points = data.points.filter((p) => p.region === viewRegion);
     const target = data.target && data.target.region === viewRegion ? data.target : null;
-    this.mapHits = world
-      ? drawFullMap(ctx, canvas.width, canvas.height, { world, zones, points, target, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) })
-      : [];
-    if (!canvas._bound) {
-      canvas._bound = true;
-      canvas.addEventListener('click', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-        const hit = (this.mapHits || []).find((h) => Math.hypot(h.x - x, h.y - y) <= h.r);
-        if (hit?.igrac) this.mapData?.onPlayer?.(hit.igrac);
-        else if (hit) this.mapData?.onTravel(hit.id);
-      });
+    const slika = drawFullMap(ctx, W, H, { world, zones, points, target, gumbi: [{ x1: W - 60, y1: H - 164, x2: W, y2: H }], pogled: this.mapPogled, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) });
+    this.mapHits = slika.hits;
+    this.mapPogled = slika.pogled;
+    // teren Divljine crta se po malo: dok je karta otvorena, dovrši ga
+    if (world.map?.docrtaj?.()) this.crtajKartuUskoro();
+  }
+
+  crtajKartuUskoro() {
+    if (this._kartaCeka) return;
+    this._kartaCeka = true;
+    requestAnimationFrame(() => {
+      this._kartaCeka = false;
+      if (!this.el.mapModal.classList.contains('hidden')) this.drawMapCanvas();
+    });
+  }
+
+  // povlačenje, štipanje, kotačić i dodir na karti
+  veziKartu(canvas) {
+    if (canvas._bound) return;
+    canvas._bound = true;
+    const prsti = new Map();
+    let put = 0;
+    const granice = () => this.mapData?.worlds[this.mapView]?.bounds;
+    const zumiraj = (f, x, y) => {
+      const b = granice();
+      if (!b || !this.mapPogled) return;
+      this.mapPogled = povecaj(this.mapPogled, f, x, y, b, canvas.clientWidth, canvas.clientHeight);
+      this.crtajKartuUskoro();
+    };
+    const tocka = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      if (!prsti.size) put = 0;
+      prsti.set(e.pointerId, tocka(e));
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const bio = prsti.get(e.pointerId);
+      const p = tocka(e);
+      if (!bio || !this.mapPogled) {
+        if (e.pointerType === 'mouse') canvas.style.cursor = this.pogodiNaKarti(p) ? 'pointer' : 'grab';
+        return;
+      }
+      put += Math.hypot(p.x - bio.x, p.y - bio.y);
+      const drugi = [...prsti].find(([id]) => id !== e.pointerId)?.[1];
+      prsti.set(e.pointerId, p);
+      if (put < 8 && !drugi) return;
+      this.mapPogled = { ...this.mapPogled, x: this.mapPogled.x - (p.x - bio.x) / this.mapPogled.s / (drugi ? 2 : 1), z: this.mapPogled.z - (p.y - bio.y) / this.mapPogled.s / (drugi ? 2 : 1) };
+      if (drugi) zumiraj(Math.hypot(p.x - drugi.x, p.y - drugi.y) / Math.max(10, Math.hypot(bio.x - drugi.x, bio.y - drugi.y)), (p.x + drugi.x) / 2, (p.y + drugi.y) / 2);
+      else this.crtajKartuUskoro();
+    });
+    const kraj = (e) => {
+      const p = prsti.get(e.pointerId);
+      prsti.delete(e.pointerId);
+      if (!p || put >= 8 || prsti.size || e.type !== 'pointerup') return;
+      const hit = this.pogodiNaKarti(p);
+      if (hit?.igrac) this.mapData?.onPlayer?.(hit.igrac);
+      else if (hit?.skupina) {
+        // približi toliko da se mjesta iz skupine razdvoje
+        const xs = hit.skupina.map((c) => c.x);
+        const zs = hit.skupina.map((c) => c.z);
+        this.mapPogled = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2, s: this.mapPogled.s * 2.2 };
+        this.crtajKartuUskoro();
+      } else if (hit) this.mapData?.onTravel(hit.id);
+    };
+    canvas.addEventListener('pointerup', kraj);
+    canvas.addEventListener('pointercancel', kraj);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const p = tocka(e);
+      zumiraj(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0025), p.x, p.y);
+    }, { passive: false });
+    canvas.parentElement.querySelector('.mapZum')?.addEventListener('click', (e) => {
+      const z = e.target.closest('[data-zum]')?.dataset.zum;
+      if (z === 'ja') {
+        const d = this.mapData;
+        if (this.mapView !== d.region) this.renderMap(d.region);
+        this.mapPogled = { x: d.player.x, z: d.player.z, s: Math.max(this.mapPogled?.s || 0, 1.1) };
+        this.crtajKartuUskoro();
+      } else if (z) zumiraj(Number(z), canvas.clientWidth / 2, canvas.clientHeight / 2);
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => this.crtajKartuUskoro()).observe(canvas);
+  }
+
+  pogodiNaKarti(p) {
+    let naj = null;
+    let min = Infinity;
+    for (const h of this.mapHits || []) {
+      const d = Math.hypot(h.x - p.x, h.y - p.y);
+      if (d <= h.r && d < min) {
+        min = d;
+        naj = h;
+      }
     }
+    return naj;
   }
 
   // drugi igrači se kreću i dok je karta otvorena

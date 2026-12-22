@@ -100,7 +100,7 @@ export class PlayPanel {
     } else {
       // tko se zadnji put spajao kod prijatelja, odmah vidi svoje zadnje servere
       if (this.env.base && zadnjeSobe().length && zadnjiNacin() === 'join') this.tab('join');
-      this.ui.setServerState('', 'pokreni server ili upiši kod');
+      this.ui.setServerState('', 'spremno');
     }
     this.renderRecent(true);
   }
@@ -274,6 +274,13 @@ export class PlayPanel {
     } finally {
       this.busy = false;
     }
+  }
+
+  // za jedan klik na „Uđi u Brod”: svoj server ili prijateljev, prema odabranoj kartici
+  async osiguraj() {
+    if ($('tabJoin').classList.contains('sel')) await this.join();
+    else if (this.bh) this.net.attach(this.bh.localLink(), 'local'); // server još radi, pukla je samo veza
+    else await this.startHost();
   }
 
   hostStatus(s, a, b) {

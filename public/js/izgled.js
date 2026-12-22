@@ -22,7 +22,10 @@ vec3 brodFilm(vec3 c) {
     c = mix(c, vec3(np), g);
   }
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = mix(vec3(l), c, 1.1);
+  // zelena je u prirodi zagasitija nego na ekranu, pa livade i krošnje ne smiju biti neonske
+  float zel = clamp((c.g - max(c.r, c.b)) * 3.2, 0.0, 1.0);
+  c = mix(vec3(l), c, 1.1 - 0.34 * zel);
+  c.r += zel * l * 0.1;
   return clamp(c, 0.0, 1.0);
 }`;
 

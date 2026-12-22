@@ -24,7 +24,7 @@
 .rzLock{opacity:.5}
 
 #razmjenaKartica{position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 64px); transform:translateX(-50%); z-index:56; display:flex; align-items:center; gap:10px;
-  width:max-content; max-width:94vw; padding:10px 14px; border-radius:16px; border:1px solid var(--amber); background:rgba(24,20,16,.95); color:var(--cream); font-size:14px; box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  width:max-content; max-width:94vw; padding:10px 14px; border-radius:16px; border:1px solid var(--amber); background:rgba(15,29,49,.95); color:var(--cream); font-size:14px; box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #razmjenaKartica.hidden{display:none}
 #razmjenaKartica small{opacity:.65}
 #razmjenaKartica .dlgBtn{white-space:nowrap}

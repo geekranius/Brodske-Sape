@@ -21,7 +21,7 @@
 .ukKart.ima{border-color:rgba(141,255,154,.35)}
 .ukKart.nosi{border-color:#8dff9a; box-shadow:0 0 12px rgba(141,255,154,.22)}
 .ukKart.proba{border-color:var(--amber2)}
-.ukOzn{position:absolute; top:15px; right:15px; font-style:normal; font-size:11px; font-weight:900; padding:3px 8px; border-radius:999px; background:rgba(18,15,12,.8); color:#aef5b6}
+.ukOzn{position:absolute; top:15px; right:15px; font-style:normal; font-size:11px; font-weight:900; padding:3px 8px; border-radius:999px; background:rgba(11,22,39,.8); color:#aef5b6}
 .ukGumbi{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; align-items:center}
 .ukGumbi .dlgBtn,.ukGumbi .ghostBtn{flex:1; min-height:36px; text-align:center; justify-content:center; white-space:nowrap}
 .ukGumbi .ghostBtn{padding:6px 9px}
