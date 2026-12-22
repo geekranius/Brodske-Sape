@@ -80,8 +80,8 @@ export class Effects {
     this.rings.push({ mesh, life, maxLife: life, radius });
   }
 
-  dust(pos) {
-    this.burst(pos, 0xc7b299, 12, 2.4, { up: 0.4, gravity: 3, life: 0.7, size: 0.12 });
+  dust(pos, boja = 0xc7b299) {
+    this.burst(pos, boja, 12, 2.4, { up: 0.4, gravity: 3, life: 0.7, size: 0.12, floor: pos.y - 0.07 });
   }
 
   splash(pos) {

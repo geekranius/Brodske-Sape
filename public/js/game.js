@@ -1105,13 +1105,16 @@ export class Game {
 
   // ------------------------------------------------------------ regije / pomoćno
   applyFog() {
-    const f = this.world.fog || { color: 0xf0c79c, near: 120, far: 360 };
+    const f = this.world.fog || { color: 0xdfe6e4, near: 110, far: 380 };
     this.scene.fog = new THREE.Fog(f.color, f.near, f.far);
     const cave = this.world.mood === 'cave';
-    this.scene.background = cave ? new THREE.Color(f.color) : new THREE.Color(f.color).lerp(new THREE.Color(0x8fb6cf), 0.35);
+    this.scene.background = new THREE.Color(f.color);
     // nebo je zajedničko svim regijama; horizont poprimi boju magle regije
-    this.skyRig?.setHorizon(f.color);
-    this.skyRig?.setMood?.(cave ? 'cave' : 'day');
+    if (this.skyRig) {
+      this.skyRig.zadanaTama = null;
+      this.skyRig.setMood(cave ? 'cave' : 'day');
+      this.skyRig.setHorizon(f.color);
+    }
   }
 
   npcVisible(npc) {
@@ -4812,7 +4815,8 @@ export class Game {
       this.dustTimer -= dt;
       if (this.dustTimer <= 0) {
         this.dustTimer = 0.28;
-        this.effects.dust(new THREE.Vector3(this.pos.x, 0.1, this.pos.z));
+        // na visini tla: na brdima je prašina prije ostajala ispod zemlje
+        this.effects.dust(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), this.region === 'papuk' ? 0xf4f8ff : 0xc7b299);
       }
     }
     const stepDist = blocked ? 0 : Math.hypot(this.vel.x, this.vel.z) * dt;
@@ -4893,6 +4897,14 @@ export class Game {
     // ---- NPC animacije i markeri
     for (const entry of this.npcs) {
       if (!entry.mesh.visible) continue;
+      // lik pogleda psa koji mu priđe
+      if (entry.mesh.userData.gledaj !== undefined) {
+        const gx = this.pos.x - entry.mesh.position.x;
+        const gz = this.pos.z - entry.mesh.position.z;
+        const kut = Math.atan2(gx, gz) - entry.mesh.rotation.y;
+        const rel = Math.atan2(Math.sin(kut), Math.cos(kut));
+        entry.mesh.userData.gledaj = gx * gx + gz * gz < 42 && Math.abs(rel) < 2 ? rel : null;
+      }
       entry.mesh.userData.update?.(dt, this.time);
       const bob = Math.sin(this.time * 2 + entry.npc.x) * 0.09;
       entry.wrap.position.y = entry.baseY + bob;

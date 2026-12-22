@@ -1086,7 +1086,7 @@ export function createDiljWorld(scene) {
     update,
     spawn: DILJ_SPAWN,
     bounds,
-    fog: { color: 0xd7e2c6, near: 70, far: 260 },
+    fog: { color: 0xd3e2d2, near: 70, far: 260 },
     waterY: JEZERO_Y - 0.4,
     swimYAt: () => JEZERO_Y - 0.45,
     waterSurfaceAt: () => JEZERO_Y,

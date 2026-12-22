@@ -15,6 +15,10 @@ import { createLabirintWorld, addMazeEntrance } from './maze.js';
 import { addChallengeProps } from './challenges.js';
 import { createTamniceWorlds, addNoveRazine } from './razine.js';
 import { shareMaterials } from './optimize.js';
+import { ukljuciIzgled } from './izgled.js';
+import { uljepsajPrirodu } from './priroda.js';
+import { postaviRendererTla } from './tlo.js';
+import { Slika } from './slika.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
 import { Audio } from './audio.js';
@@ -46,8 +50,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+ukljuciIzgled(renderer);
+postaviRendererTla(renderer);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 700);
@@ -79,7 +83,11 @@ addPapukEntrance(diljWorld);
 addNoveRazine({ papuk: papukWorld }); // ulaz u Ledenu špilju
 const divljinaWorld = createDivljinaWorld(scene);
 divljinaWorld.root.visible = false;
-for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld]) shareMaterials(w.root);
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld]) {
+  uljepsajPrirodu(w.root);
+  shareMaterials(w.root);
+}
+const slika = Slika.podrzano(renderer) ? new Slika(renderer) : null;
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
@@ -513,7 +521,7 @@ function goToLobby(m) {
   }
 }
 
-const platform = new Platform({ renderer, ui });
+const platform = new Platform({ renderer, ui, slika, skyRig: world.skyRig });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -587,6 +595,12 @@ async function boot() {
   await playPanel.init();
 }
 
+// visoka grafika ide kroz sloj slike, ostale crtaju izravno na zaslon
+function crtaj() {
+  if (slika && platform.slojSlike) slika.crtaj(scene, camera);
+  else renderer.render(scene, camera);
+}
+
 let last = performance.now();
 let firstFrame = true;
 function animate(now) {
@@ -608,8 +622,10 @@ function animate(now) {
     camera.position.set(Math.cos(a) * r, 30 + Math.sin(t * 0.12) * 6, Math.sin(a) * r + 12);
     camera.lookAt(0, 5, 12);
     world.update(dt, t);
+    world.skyRig.update(dt, camera.position, { x: 0, y: 0, z: 12 });
   }
-  renderer.render(scene, camera);
+  crtaj();
+  platform.mjeriBrzinu(now);
   if (firstFrame) {
     firstFrame = false;
     setTimeout(() => ui.hideLoading(), 250);
@@ -620,4 +636,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { crtaj, slika, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

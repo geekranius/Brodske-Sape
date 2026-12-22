@@ -2,22 +2,17 @@
 // sitni zlatni pelud u zraku. Sve se crta samo oko igrača (nekoliko tisuća
 // trokuta), pa radi i na slabijim računalima.
 import * as THREE from 'three';
+import { kartaTla } from './tlo.js';
+import { VJETAR } from './priroda.js';
 
 const CELL = 2.2;
-const RADIUS = 28;
-const PER_CELL = 4;
-const MAX_TUFTS = Math.ceil(Math.PI * (RADIUS / CELL + 1) ** 2) * PER_CELL;
+// gustoća po kvaliteti: visoka (računalo) i srednja (mobitel)
+const GUSTOCA = { high: { r: 34, n: 10 }, medium: { r: 24, n: 5 } };
+const PER_CELL = GUSTOCA.high.n;
+const MAX_TUFTS = Math.ceil(Math.PI * (GUSTOCA.high.r / CELL + 1) ** 2) * PER_CELL;
 
-// boja trave po regiji (množi se s bojom vlati)
-const TINT = {
-  brod: 0xffffff,
-  poloj: 0xdff2e0,
-  ramarin: 0xfff0c4,
-  vinogorje: 0xf4f7d0,
-  dilj: 0xe6f2d0,
-  papuk: 0xf4f8ff,
-  divljina: 0xe8f5d4,
-};
+const KRIJES = new THREE.Color(0xc8ff6a);
+const ZELENA = [109, 139, 72];
 
 function hash(a, b, s) {
   let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 1442695041)) | 0;
@@ -26,26 +21,38 @@ function hash(a, b, s) {
   return (h >>> 0) / 4294967296;
 }
 
+// Bus trave: savijene vlati od dva dijela. Boja je omjer prema boji tla ispod
+// (dno tamnije, vrh svjetliji), pa se trava stopi s livadom na kojoj raste.
 function tuftGeometry() {
   const pos = [];
   const col = [];
-  const base = new THREE.Color(0x56823a);
-  const tip = new THREE.Color(0x93c255);
-  const blades = 9;
+  const blades = 7;
+  const dno = [0.62, 0.66, 0.6];
+  const sred = [1.0, 1.05, 0.9];
+  const vrh = [1.62, 1.55, 1.08];
   for (let i = 0; i < blades; i++) {
-    const a = (i / blades) * Math.PI * 2 + (i % 2) * 0.4;
-    const lean = 0.06 + (i % 3) * 0.05;
-    const h = 0.2 + ((i * 7) % 4) * 0.05;
-    const w = 0.032;
-    const off = 0.03 + (i % 3) * 0.05;
+    const a = (i / blades) * Math.PI * 2 + (i % 2) * 0.5;
     const cx = Math.cos(a);
     const sz = Math.sin(a);
-    const px = -sz * w;
-    const pz = cx * w;
+    const h = 0.2 + ((i * 5) % 4) * 0.045;
+    const w = 0.026 + (i % 3) * 0.005;
+    const off = 0.05 + (i % 3) * 0.07;
+    const lean = 0.05 + (i % 3) * 0.045;
+    // vlat je okrenuta malo ukoso, da se širina vidi sa svih strana
+    const px = -Math.sin(a + 0.6) * w;
+    const pz = Math.cos(a + 0.6) * w;
     const bx = cx * off;
     const bz = sz * off;
-    pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, bx + cx * lean, h, bz + sz * lean);
-    col.push(...base.toArray(), ...base.toArray(), ...tip.toArray());
+    const mx = bx + cx * lean * 0.35;
+    const mz = bz + sz * lean * 0.35;
+    const my = h * 0.55;
+    const tx = bx + cx * lean * 1.5;
+    const tz = bz + sz * lean * 1.5;
+    const q = 0.75;
+    pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, mx + px * q, my, mz + pz * q);
+    pos.push(bx - px, 0, bz - pz, mx + px * q, my, mz + pz * q, mx - px * q, my, mz - pz * q);
+    pos.push(mx - px * q, my, mz - pz * q, mx + px * q, my, mz + pz * q, tx, h, tz);
+    col.push(...dno, ...dno, ...sred, ...dno, ...sred, ...sred, ...sred, ...sred, ...vrh);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -101,20 +108,38 @@ export class Ambient {
 
     // ---- trava
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    const uTime = this.uTime;
+    this.uPas = { value: new THREE.Vector4(0, -99, 0, 0) };
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = uTime;
+      sh.uniforms.uTime = this.uTime;
+      sh.uniforms.uPas = this.uPas;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec4 uPas;')
         .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23;
-          float sw = (sin(uTime * 1.7 + ph) * 0.6 + sin(uTime * 3.1 + ph * 1.7) * 0.25) * 0.09 * position.y / 0.4;
-          transformed.x += sw;
-          transformed.z += sw * 0.5;`,
+          '#include <project_vertex>',
+          `vec4 bsW = instanceMatrix * vec4( transformed, 1.0 );
+          float bsV = clamp( position.y / 0.33, 0.0, 1.0 );
+          bsV *= bsV;
+          // nalet vjetra putuje preko livade
+          float nalet = 0.5 + 0.5 * sin( uTime * 0.9 + bsW.x * 0.11 + bsW.z * 0.07 );
+          float sw = ( sin( uTime * 1.9 + bsW.x * 0.5 + bsW.z * 0.4 ) * 0.5 + sin( uTime * 4.1 + bsW.x * 1.7 ) * 0.2 + nalet ) * 0.075 * bsV;
+          bsW.x += sw;
+          bsW.z += sw * 0.6;
+          // trava se razmakne pred psom
+          vec2 odPsa = bsW.xz - uPas.xz;
+          float blizu = ( 1.0 - smoothstep( 0.15, 0.85, length( odPsa ) ) ) * step( abs( bsW.y - uPas.y ), 0.8 );
+          bsW.xz += normalize( odPsa + 0.001 ) * blizu * 0.22 * bsV;
+          bsW.y -= blizu * 0.14 * bsV;
+          vec4 mvPosition = modelViewMatrix * bsW;
+          gl_Position = projectionMatrix * mvPosition;`,
         );
+      // bez okretanja normale: inače je stražnja strana svake vlati crna
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;',
+      );
     };
+    mat.customProgramCacheKey = () => 'bsTrava';
+    this.gust = GUSTOCA.high;
     this.grass = new THREE.InstancedMesh(tuftGeometry(), mat, MAX_TUFTS);
     this.grass.frustumCulled = false;
     this.grass.count = 0;
@@ -168,6 +193,11 @@ export class Ambient {
     for (const b of this.butterflies) b.mesh.visible = on;
   }
 
+  setQuality(q) {
+    this.gust = GUSTOCA[q] || GUSTOCA.medium;
+    this.lastKey = '';
+  }
+
   dispose() {
     this.scene.remove(this.grass, this.points);
     for (const b of this.butterflies) this.scene.remove(b.mesh);
@@ -181,6 +211,8 @@ export class Ambient {
     if (list) return list;
     list = [];
     const w = this.game.worlds[region];
+    // bez karte tla (npr. slab grafički upravljač) vrijedi samo popis cesta
+    const tlo = w ? kartaTla(w) : null;
     if (w) {
       const roads = [...(w.roads || []), ...(w.noDig || [])];
       const salt = region.length * 131 + region.charCodeAt(0);
@@ -192,12 +224,14 @@ export class Ambient {
         if (!w.hilly && Math.abs(gy) > 0.04) continue;
         if (w.isWater(x, z) || w.isWater(x + 0.8, z) || w.isWater(x, z + 0.8)) continue;
         if (w.isMud?.(x, z)) continue;
+        const boja = tlo ? tlo.trava(x, z) : ZELENA;
+        if (!boja) continue;
         let onRoad = false;
         for (const r of roads) if (naCesti(r, x, z, 0.3)) { onRoad = true; break; }
         if (onRoad) continue;
         if (w.isBlocked(x, z, 0.35, (w.hilly ? gy : 0) + 0.05)) continue;
         const v = hash(cx * 3 + k, cz * 5, salt);
-        list.push({ x, z, y: w.hilly ? gy : 0, rot: v * 6.28, s: 0.6 + hash(cx, cz * 7 + k, salt) * 0.6, shade: 0.82 + v * 0.3 });
+        list.push({ k, x, z, y: w.hilly ? gy : 0, rot: v * 6.28, s: 0.62 + hash(cx, cz * 7 + k, salt) * 0.75, h: 0.8 + hash(cz * 3, cx + k, salt) * 0.6, boja, shade: 0.88 + v * 0.26 });
       }
     }
     this.cache.set(key, list);
@@ -207,26 +241,27 @@ export class Ambient {
   rebuild() {
     const g = this.game;
     const region = g.region;
-    const tint = new THREE.Color(TINT[region] ?? 0xffffff);
     const pcx = Math.floor(g.pos.x / CELL);
     const pcz = Math.floor(g.pos.z / CELL);
+    const { r: RADIUS, n: NC } = this.gust;
     const rc = Math.ceil(RADIUS / CELL);
     let n = 0;
     for (let dz = -rc; dz <= rc; dz++) {
       for (let dx = -rc; dx <= rc; dx++) {
         if (dx * dx + dz * dz > rc * rc) continue;
         for (const t of this.tuftsFor(region, pcx + dx, pcz + dz)) {
+          if (t.k >= NC) break;
           if (n >= MAX_TUFTS) break;
           const d = Math.hypot(t.x - g.pos.x, t.z - g.pos.z);
           // rub kruga: busenje se smanjuje da nema naglog ruba
           const edge = Math.min(1, Math.max(0, (RADIUS - d) / 5));
           if (edge <= 0.02) continue;
           this.tmpQ.setFromAxisAngle(this.up, t.rot);
-          this.tmpS.setScalar(t.s * edge);
+          this.tmpS.set(t.s * (0.6 + edge * 0.4), t.s * t.h * edge, t.s * (0.6 + edge * 0.4));
           this.tmpP.set(t.x, t.y || 0, t.z);
           this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS);
           this.grass.setMatrixAt(n, this.tmpM);
-          this.tmpC.copy(tint).multiplyScalar(t.shade);
+          this.tmpC.setRGB(t.boja[0] / 255, t.boja[1] / 255, t.boja[2] / 255, THREE.SRGBColorSpace).multiplyScalar(t.shade);
           this.grass.setColorAt(n, this.tmpC);
           n++;
         }
@@ -247,8 +282,10 @@ export class Ambient {
       this.points.visible = show;
       for (const b of this.butterflies) b.mesh.visible = show;
     }
+    VJETAR.value += dt;
     if (!show) return;
     this.uTime.value += dt;
+    this.uPas.value.set(g.pos.x, g.pos.y, g.pos.z, 0);
     const key = `${g.region}|${Math.floor(g.pos.x / CELL)}|${Math.floor(g.pos.z / CELL)}`;
     if (key !== this.lastKey) {
       this.lastKey = key;
@@ -272,7 +309,11 @@ export class Ambient {
       arr[i * 3 + 2] = rz;
     }
     this.points.geometry.attributes.position.needsUpdate = true;
-    this.moteMat.opacity = 0.55 + Math.sin(t * 1.3) * 0.15;
+    // noću su to krijesnice: zelenkaste, veće i trepere
+    const noc = Math.min(1, (g.skyRig?.tama || 0) * 1.6);
+    this.moteMat.color.setHex(0xfff1c0).lerp(KRIJES, noc).multiplyScalar(1 + noc * 1.6);
+    this.moteMat.size = 0.12 + noc * 0.06;
+    this.moteMat.opacity = (0.55 + Math.sin(t * 1.3) * 0.15) * (1 - noc) + noc * (0.55 + 0.45 * Math.sin(t * 2.1));
 
     // leptiri: lete od cvijeta do cvijeta oko psa, bježe kad pas protrči
     for (const b of this.butterflies) {
