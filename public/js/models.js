@@ -1185,6 +1185,8 @@ const EQUIP_COLORS = {
   collar_pletena: 0xc98d63, boots_cavlici: 0x4a4038, vest_kozni: 0x8a5a32, hat_vjetar: 0x5fb3a5,
   glasses_kristal: 0x9fe3ff, charm_zvoncic: 0xffe27a, collar_majstor: 0xffb02e,
   hat_oblak: 0xf4f8ff, boots_vrt: 0x5f9a3a, collar_copor: 0x7a5cff, vest_cuvar: 0x5f6fd0, glasses_magla: 0xa9c4ff, charm_srce: 0xffd23f,
+  charm_krijesnica: 0xc8f58a, vest_medvjed: 0x8a5f3e, hat_list: 0x6f9a3a, glasses_duga: 0xe05ab0, hat_rudar: 0xf0b030,
+  collar_skoljka: 0xf4d6c8, boots_vjetar: 0x9fd8e8, charm_vila: 0xe05ab0, boots_led: 0xbfe9f7, hat_srce: 0xb070ff,
   hat_strojovoda: 0x1f2a3a, charm_marsonija: 0xe3b84a, glasses_dalekozor: 0x2f5d7a,
   charm_putokaz: 0xfff0a0, boots_munja: 0xffd23f, vest_zvjezdani: 0x3b3f8f, hat_kruna: 0xffc62e, collar_cuvar: 0x38c7d6,
 };

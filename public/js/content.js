@@ -18,6 +18,9 @@ export { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS } from 
 import { DV_NPCS, DV_QUESTS, DV_ACHIEVEMENTS, DV_FAST_TRAVEL, DV_REGION_INFO } from './divljina-sadrzaj.js';
 // Divljina (otvoreni svijet s gradnjom, grebanjem i izradom): sadržaj je u divljina-sadrzaj.js
 export { DV_ZONES, DV_SPAWN, DV_NPCS, DV_QUESTS } from './divljina-sadrzaj.js';
+// Deset tamnica u Divljini: podaci su u tamnice-divljine-podaci.js, zagonetke u tamnice-divljine.js
+import { DVT_NPCS, DVT_QUESTS, DVT_ACHIEVEMENTS, DVT_ITEMS, DVT_REGION_INFO, DVT_FAST_TRAVEL, DVT_IDS, DVT_LIMITS, DVT_FLAGS } from './tamnice-divljine-podaci.js';
+export { DVT_ZONES, DVT_SPAWNS } from './tamnice-divljine-podaci.js';
 import { SK_NPCS, SK_QUESTS, SK_ACHIEVEMENTS, SK_ITEMS, SK_FAST_TRAVEL, SK_REGION_INFO } from './sklonista-sadrzaj.js';
 // Dolina skloništa (stvarna skloništa i njihovi psi): sadržaj je u sklonista-sadrzaj.js
 export { SK_ZONES, SK_SPAWN, SK_NPCS, SK_QUESTS } from './sklonista-sadrzaj.js';
@@ -550,7 +553,7 @@ export const ACHIEVEMENTS = [
   { id: 'kokosar', icon: '🐔', name: 'Kokošar', desc: 'Vrati svih pet kokoši u kokošinjac.' },
   { id: 'kosara', icon: '🧺', name: 'Košara za azil', desc: 'Odnesi Stipinu košaru Vesni.' },
 ];
-ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENTS, ...SK_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENTS, ...DVT_ACHIEVEMENTS, ...SK_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
@@ -704,7 +707,7 @@ Object.assign(ITEMS, {
   hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
   collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
 });
-Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, POHOD_ITEMS, KN_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -1333,6 +1336,7 @@ FAST_TRAVEL.push(
   { id: 'kn_vrt', region: 'brod', zone: 'ivanin_vrt', name: 'Kuća Brlić i Ivanin vrt', icon: '📖', x: KN_KNJIGA.x + 9, z: 23, ry: Math.PI },
   { id: 'kn_brlicevac', region: 'vinogorje', zone: 'vino_brlicevac', name: 'Brlićevac', icon: '🌹', x: 50, z: 69.6, ry: Math.PI },
   ...DV_FAST_TRAVEL,
+  ...DVT_FAST_TRAVEL,
   ...SK_FAST_TRAVEL,
   ...TRZ_FAST_TRAVEL,
   ...POHOD_FAST_TRAVEL,
@@ -1350,6 +1354,7 @@ REGION_INFO.gajna = { name: 'Gajna', short: 'Gajna', loc: 'Gajni', icon: '🌾',
 REGION_INFO.stribor = { name: 'Šuma Striborova', short: 'Striborova šuma', loc: 'Šumi Striborovoj', icon: '📖', lockHint: 'Skupi stranice stare knjige za knjižničarku Zlatu u Brodu, pa uđi u knjigu.' };
 REGION_INFO.papuk = { name: 'Papuk', short: 'Papuk', loc: 'Papuku', icon: '❄️', lockHint: 'Spašavateljica Lana kod planinarskog doma na Dilju vodi na Papuk (razina 6).' };
 REGION_INFO.divljina = DV_REGION_INFO;
+Object.assign(REGION_INFO, DVT_REGION_INFO);
 REGION_INFO.sklonista = SK_REGION_INFO;
 Object.assign(REGION_INFO, POHOD_REGION_INFO);
 REGION_INFO.dilj = { name: 'Dilj gora', short: 'Dilj', loc: 'Dilju', icon: '🥾', lockHint: 'Planinarka Sanja na sjeveru Vinogorja vodi na Dilj.' };
@@ -2066,9 +2071,10 @@ export const TAMNICE_LIMITS = {
   marsonija: { minX: -15, maxX: 15, minZ: -103, maxZ: 28 },
   jelas: { minX: -15, maxX: 15, minZ: -95, maxZ: 28 },
   ledena: { minX: -15, maxX: 15, minZ: -99, maxZ: 28 },
+  ...DVT_LIMITS,
 };
-export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas', 'ledena'];
-export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao', ledena: 'led_usao' };
+export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas', 'ledena', ...DVT_IDS];
+export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao', ledena: 'led_usao', ...DVT_FLAGS };
 
 Object.assign(REGION_INFO, {
   loznica: { name: 'Stara ložionica', short: 'Ložionica', loc: 'Ložionici', icon: '🚂', lockHint: 'Strojovođa Tomo na istoku Broda, iza Vrta, vodi u ložionicu (razina 5).' },
@@ -2383,8 +2389,8 @@ export const TAMNICE_QUESTS = [
 export const ALL_NPCS = [...NPCS, ...POLOJ_NPCS, ...POLOJ_EXTRA_NPCS, ...RAMARIN_NPCS, ...STORY_NPCS, ...VINOGORJE_NPCS, ...KATAKOMBE_NPCS, ...CHALLENGE_NPCS, ...LABIRINT_NPCS, ...TAMNICE_NPCS];
 export const ALL_QUESTS = [...STORY_QUESTS, ...QUESTS, ...POLOJ_QUESTS, ...POLOJ_EXTRA_QUESTS, ...RAMARIN_QUESTS, ...VINOGORJE_QUESTS, ...KATAKOMBE_QUESTS, ...CHALLENGE_QUESTS, ...LABIRINT_QUESTS, ...TAMNICE_QUESTS];
 
-ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS, ...DV_NPCS, ...SK_NPCS);
-ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS, ...SK_QUESTS);
+ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS, ...DV_NPCS, ...DVT_NPCS, ...SK_NPCS);
+ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS, ...DVT_QUESTS, ...SK_QUESTS);
 // mini-igre u stilu Nintenda (skrivača, kovanice, utrka, žabe, panjevi)
 ALL_NPCS.push(...IGRE_NPCS);
 ALL_NPCS.push(...POHOD_NPCS);

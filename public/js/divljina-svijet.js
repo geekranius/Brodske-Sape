@@ -935,13 +935,13 @@ export function createDivljinaWorld(scene) {
   }
   const zonaPoId = Object.fromEntries(DV_ZONES.map((z) => [z.id, z]));
   const krugovi = [...TABORI, ...ZNAMENITOSTI].map((m) => ({ x: m.x, z: m.z, r: Math.max(16, m.r + 4), zona: zonaPoId[`dv_${m.id}`] })).filter((m) => m.zona);
-  const STARE = DV_ZONES.filter((z) => !z.kraj && z.id !== 'divljina');
+  const STARE = DV_ZONES.filter((z) => !z.kraj && !z.ulaz && z.id !== 'divljina');
+  const ULAZNE = DV_ZONES.filter((z) => z.ulaz); // ulazi u tamnice, u starom i novom dijelu
+  const uZoni = (zone, x, z) => x >= zone.rect[0] && x <= zone.rect[2] && z >= zone.rect[1] && z <= zone.rect[3];
   function zoneAt(x, z) {
+    for (const zone of ULAZNE) if (uZoni(zone, x, z)) return zone;
     if (novost(x, z) < 0.5) {
-      for (const zone of STARE) {
-        const [x1, z1, x2, z2] = zone.rect;
-        if (x >= x1 && x <= x2 && z >= z1 && z <= z2) return zone;
-      }
+      for (const zone of STARE) if (uZoni(zone, x, z)) return zone;
       return zonaPoId[`dv_${predjelAt(x, z)}`] || zonaPoId.divljina;
     }
     for (const m of krugovi) if ((x - m.x) ** 2 + (z - m.z) ** 2 < m.r * m.r) return m.zona;

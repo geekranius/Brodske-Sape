@@ -30,6 +30,20 @@ export const ZVUK_REGIJA = {
   pohod: R({ spilja: 0.45, vjetar: 0.15 }, { kapljica: 2.5, kamencic: 0.8 }),
 };
 
+// tamnice u Divljini
+Object.assign(ZVUK_REGIJA, {
+  dt_krijesnice: R({ spilja: 0.6, cvrcci: 0.25 }, { kapljica: 4 }),
+  dt_medvjed: R({ spilja: 0.7 }, { kapljica: 2, kamencic: 0.8 }),
+  dt_hrast: R({ spilja: 0.35, lisce: 0.35 }, { djetlic: 1, kapljica: 1.5 }),
+  dt_zrcala: R({ spilja: 0.6 }, { zvono: 0.5, kapljica: 3 }),
+  dt_rudnik: R({ stroj: 0.3, spilja: 0.5 }, { metal: 2, kamencic: 2 }),
+  dt_hram: R({ spilja: 0.6 }, { kapljica: 8, riba: 1 }),
+  dt_kula: R({ vjetar: 0.7 }, { zvono: 0.6 }),
+  dt_vilinske: R({ spilja: 0.4, cvrcci: 0.3 }, { zaba: 2, kapljica: 3 }),
+  dt_ledenica: R({ spilja: 0.7, vjetar: 0.15 }, { kapljica: 4 }),
+  dt_srce: R({ spilja: 0.7, vjetar: 0.2 }, { zvono: 0.4, kapljica: 2 }),
+});
+
 // zone mijenjaju ili dodaju na zvuk regije
 export const ZVUK_ZONA = {
   // Divljina: osam velikih krajeva
@@ -107,7 +121,7 @@ export function jeNoc(sat) {
 }
 
 const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija', 'ledena', 'pohod']);
-export const jePodzemlje = (region) => PODZEMLJE.has(region);
+export const jePodzemlje = (region) => PODZEMLJE.has(region) || String(region).startsWith('dt_');
 
 // konačni recept za mjesto: regija + zona + doba dana
 export function zvukMjesta(region, zoneId, noc = false) {
@@ -295,6 +309,8 @@ export const TEME = {
 export const TEMA_REGIJE = {
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'dilj', sklonista: 'ramarin',
   katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'dilj', pohod: 'podzemlje', gajna: 'poloj', stribor: 'dilj',
+  dt_krijesnice: 'podzemlje', dt_medvjed: 'podzemlje', dt_hrast: 'dilj', dt_zrcala: 'jelas', dt_rudnik: 'podzemlje',
+  dt_hram: 'jelas', dt_kula: 'dilj', dt_vilinske: 'labirint', dt_ledenica: 'papuk', dt_srce: 'podzemlje',
 };
 
 // koja glazba sada: izazov > tema regije; noću (stvarni sat) ista melodija, ali kao uspavanka

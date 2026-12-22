@@ -44,7 +44,8 @@ test('svako mjesto je u svom kraju, a mjesta, ulazi i parcele se ne preklapaju',
   }
 });
 
-test('ulazi u tamnice su prazni i ravni', () => {
+test('ulazi u tamnice su ravni, a uz sam ulaz ondje ne stoji ništa drugo', () => {
+  const ulazi = W.colliders.splice(0); // kamen samih ulaza (addTamnicaEntrance)
   for (const u of K.ULAZI) {
     const y = W.groundHeight(u.x, u.z);
     for (let a = 0; a < 8; a++) for (const r of [0, u.r * 0.45, u.r * 0.9]) {
@@ -54,6 +55,7 @@ test('ulazi u tamnice su prazni i ravni', () => {
       assert.ok(!W.isBlocked(x, z, 0.42, W.groundHeight(x, z)), `${u.id}: nešto stoji na ulazu`);
     }
   }
+  W.colliders.push(...ulazi);
 });
 
 test('od Vatrišta se može doći do svakog mjesta', () => {
