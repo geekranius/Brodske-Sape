@@ -14,12 +14,14 @@
 <link rel="icon" href="favicon.svg" />
 <link rel="stylesheet" href="css/style.css" />
 <link rel="stylesheet" href="css/zanat.css" />
+<link rel="stylesheet" href="css/razmjena.css" />
 <link rel="stylesheet" href="css/gradnja.css" />
 <link rel="stylesheet" href="css/trznice.css" />
 <link rel="stylesheet" href="css/pohod.css" />
 <link rel="stylesheet" href="css/napredak.css" />
 <link rel="stylesheet" href="css/sklonista.css" />
 <link rel="stylesheet" href="css/ukrasi.css" />
+<link rel="stylesheet" href="css/oprema.css" />
 <link rel="stylesheet" href="css/pokreti.css" />
 <link rel="stylesheet" href="css/upravljanje.css" />
 <link rel="stylesheet" href="css/zabava.css" />
@@ -335,13 +337,14 @@
       <div><b>🐞</b><span>prijavi grešku ili ideju bilo gdje: F2 ili gumb 🐞 (ide na GitHub)</span></div>
       <div><b>🎮</b><span>kontroler: palice, A skok, X radnja, Y njuh, B laj; u prozorima križić bira, A potvrdi, B zatvori</span></div>
       <div><b>Enter</b><span>chat s igračima</span></div>
-      <div><b>Y</b><span>igrači na serveru: gdje su i teleport do njih</span></div>
+      <div><b>Y</b><span>igrači na serveru: gdje su, teleport do njih i razmjena stvari</span></div>
       <div><b>Z</b><span>pohodi čopora: napravi ekipu ili se pridruži (portal je kod Bure u Brodu)</span></div>
       <div><b>Esc</b><span>oslobodi miš</span></div>
       <div><b>H</b><span>pomoć</span></div>
     </div>
     <div class="helpNote"><b>Glavna priča „Put kući”</b>: Vesna iz azila na Livadi traži izgubljeno štene Mrvicu. Priča te vodi kroz Brod, Poloj i Ranč Ramarin — likovi s plavim <b>!</b> imaju novo poglavlje. Traktorist Đuro kod Tvrđave vozi u <b>Brodsko vinogorje</b>: vinograd, kokošinjac, šuma s tartufima i vidikovac.</div>
     <div class="helpNote"><b>Radionica (J)</b>: kad nađeš nešto što već imaš, sprema se kao <b>višak</b>. Prodaj ga za kosti, <b>pokloni</b> prijatelju u igri ili ga <b>rastavi</b> na materijale. Od materijala izrađuješ poslastice, novu opremu, <b>dragulje</b> i <b>rune</b>. Dragulje i rune stavljaš u utore na opremi (kao u Diablu), a rune složene u pravom redu daju <b>runsku riječ</b>. Opremu možeš i ojačati (+1 do +5) i začarati. <b>Stablo vještina (K)</b> ima šest grana; svaki pas kreće iz svoje i ima svoju „Dušu psa”.</div>
+    <div class="helpNote"><b>Razmjena</b>: otvori popis igrača (<b>Y</b> ili 👥) i kraj prijatelja odaberi 🤝 Razmjena. Svatko ponudi što želi dati: opremu, poslastice, materijale, dragulje, rune, dijelove zbirki, stvari iz Divljine ili kosti. Zamjena se dogodi tek kad se oboje slože, a ako netko promijeni ponudu, slažete se ispočetka. Ukrasi se ne mogu dati.</div>
     <div class="helpNote"><b>Blago u zemlji</b>: humci svježe zemlje skrivaju blago. Pritisni <b>F</b> da ih nanjušiš, pa <b>E</b> da kopaš. Iskopane stvari slažu se u <b>zbirke</b> (torba, I) koje daju privjeske. Svaki dan ljudi negdje izgube 3 stvari — nanjuši ih, odnesi vlasniku (oznaka <b>?</b>) i dobij nagradu. Rupe se pune same nakon nekoliko minuta.</div>
     <div class="helpNote">Trag: klikni quest u kutiji „Tvoj put” (ili pritisni <b>R</b>) da ga pratiš. <b>F</b> tada pokazuje put baš do sljedećeg cilja tog questa, a zlatna zvijezda na minimapi označava cilj.</div>
     <div class="helpNote">Savjet: opremu i poslastice skupljaš po svijetu. Ogrlica, prsluk, kapa, naočale, cipelice i privjesak daju trajne moći — boja imena kaže koliko je stvar rijetka (obična, rijetka, epska, legendarna). Poslastice daju privremene moći (5–30 min). Bodove vještina dobivaš razinama (do 50.), treningom i questovima.</div>
@@ -367,6 +370,7 @@
       </div>
       <div class="invCol">
         <div class="panelTitle">U torbici</div>
+        <div id="invTools" class="invTools"></div>
         <div id="invGrid" class="invGrid"></div>
         <div id="invHint" class="invHint">Klikni opremu da je usporediš s onom na psu, poslasticu da je pojedeš.</div>
       </div>
@@ -496,8 +500,17 @@
     <div class="modalHead"><h2>👥 Igrači na serveru</h2><button class="closeBtn" data-close="igraciModal">✕</button></div>
     <div id="igraciBody" class="igraciBody"></div>
     <div class="muted igSam">Teleport radi u svaki kraj koji je i tebi otključan. U tamnice i labirint stižeš na ulaz.</div>
+    <label class="igTiho"><input type="checkbox" id="razmjenaTiho" /> Ne primaj pozive na razmjenu</label>
   </div>
 </div>
+
+<div id="razmjenaModal" class="modal hidden">
+  <div class="modalCard wideCard razmjenaCard">
+    <div class="modalHead"><h2>🤝 Razmjena</h2><button class="closeBtn" data-close="razmjenaModal" title="Smanji (razmjena ostaje otvorena)">✕</button></div>
+    <div id="razmjenaBody"></div>
+  </div>
+</div>
+<div id="razmjenaKartica" class="hidden"></div>
 
 <div id="pohodModal" class="modal hidden">
   <div class="modalCard pohodCard">

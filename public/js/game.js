@@ -49,6 +49,8 @@ import { Sklonista } from './sklonista.js';
 import { Krajevi } from './krajevi.js';
 import { KN_UKUPNO } from './knjiga-sadrzaj.js';
 import { Igraci } from './igraci.js';
+import { Razmjena } from './razmjena.js';
+import { devAktivan } from './developer.js';
 import { Pohod } from './pohod.js';
 import { Moci } from './moci.js';
 import { Napredak } from './napredak.js';
@@ -64,6 +66,8 @@ import { Pokreti } from './pokretiui.js';
 import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
 import { cuvar } from './sigurno.js';
 import { oslobodi } from './spoji.js';
+import { Oprema } from './oprema.js';
+import { OSNOVE, jeNaden, izgledOpreme, citajIzgled } from './oprema-podaci.js';
 import { hodPoPalici, pratiKamera } from './kretanje.js';
 import { razmakni, markerYOf } from './razmak.js';
 
@@ -334,6 +338,8 @@ export class Game {
     }
     // radionica, ukrasi opreme, stablo vještina i stablo zanata (v1.11)
     this.zanat = new Radionica(this);
+    // razine i rijetkosti opreme, plijen i kovačnica
+    this.oprema = new Oprema(this);
 
     for (const [rid, w] of Object.entries(this.worlds)) {
       if (w?.root) w.root.visible = rid === 'brod';
@@ -699,10 +705,13 @@ export class Game {
     this.moci = new Moci(this);
     this.put = new Napredak(this);
     this.ukrasi = new Ukrasi(this);
+    this.oprema.pozdrav();
     on('moc', (m) => this.moci.naMoc(m));
 
     // popis igrača na serveru i teleport do njih
     this.igraci = new Igraci(this);
+    // razmjena stvari s drugim igračem
+    this.razmjena = new Razmjena(this);
     this.pokreti = new Pokreti(this);
     // Pohodi čopora: ekipe u predvorju, nasumične tamnice i co-op svjetovi
     this.pohod = new Pohod(this);
@@ -1114,6 +1123,7 @@ export class Game {
     this.krajevi?.dispose();
     this.trznice?.dispose();
     this.igraci?.dispose();
+    this.razmjena?.dispose();
     this.pokreti?.dispose();
     this.pohod?.dispose();
     this.moci?.dispose();
@@ -1275,6 +1285,16 @@ export class Game {
       this.net.saveProgress(this.progress);
       this.saveTimer = null;
     }, 500);
+  }
+
+  // Spremi odmah i javi je li uspjelo. Treba kad nešto odlazi drugom igraču: tek kad je spremljeno
+  // da stvari više nemam, smije ih dobiti on.
+  async spremiOdmah() {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    this.net.saveProgress(this.progress);
+    if (!this.net.viaRacun || devAktivan()) return true;
+    return this.net.racun.spremiSada(8000);
   }
 
   // ------------------------------------------------------------ regije / pomoćno
@@ -1509,7 +1529,8 @@ export class Game {
   }
 
   bagUsed() {
-    return (this.progress.inventory.equipment || []).length + Object.keys(this.progress.inventory.treats || {}).length;
+    // nađena oprema ima svoj spremnik i ne zauzima torbu
+    return (this.progress.inventory.equipment || []).filter((id) => !jeNaden(id)).length + Object.keys(this.progress.inventory.treats || {}).length;
   }
 
   bagCapacity() {
@@ -1532,6 +1553,7 @@ export class Game {
       return false;
     }
     inv.equipment.push(id);
+    this.oprema.zasluzi(id);
     this.ui.toast({ icon: it.icon, title: `Nova oprema: ${it.name}`, text: it.desc, kind: 'quest' });
     this.audio.success();
     this.checkAchievements();
@@ -1566,6 +1588,7 @@ export class Game {
     const it = ITEMS[id];
     if (!it) return;
     if (!this.progress.inventory.equipment.includes(id)) return;
+    if (!this.oprema.provjeriNosenje(id)) return;
     this.progress.equipped[it.slot] = id;
     this.obuci();
     this.audio.success();
@@ -1613,6 +1636,7 @@ export class Game {
       equipped: this.progress.equipped,
       bagUsed: this.bagUsed(),
       bagCap: this.bagCapacity(),
+      oprema: this.oprema,
       collections: this.explore ? this.explore.collectionsView() : [],
       stats: this.getStats(),
       attrs: ATTRS.map((a) => ({ icon: a.icon, short: a.short, name: a.name, total: this.attrTotal(a.id) })),
@@ -1648,6 +1672,7 @@ export class Game {
       priceOf: (base) => this.shopPrice(base),
       compare: (id) => this.compareEquip(id),
       bagFull: this.bagUsed() >= this.bagCapacity(),
+      oprema: this.oprema,
       onBuy: (kind, id, opts) => this.buy(kind, id, opts),
     };
     this.ui.toggleShop(data, force);
@@ -1659,7 +1684,9 @@ export class Game {
   }
 
   buy(kind, id, { equip = false } = {}) {
-    if (kind === 'item') {
+    if (kind === 'item' && jeNaden(id)) {
+      this.oprema.kupi(id, equip);
+    } else if (kind === 'item') {
       const it0 = ITEMS[id];
       if (!it0) return;
       const it = { ...it0, price: this.shopPrice(it0.price) };
@@ -1678,7 +1705,7 @@ export class Game {
         this.progress.bones += it.price;
         return;
       }
-      if (equip) {
+      if (equip && this.oprema.provjeriNosenje(id)) {
         this.progress.equipped[it0.slot] = id;
         this.obuci();
         this.ui.toast({ icon: it0.icon, title: `Nosiš: ${it0.name}`, text: it0.desc });
@@ -1742,6 +1769,7 @@ export class Game {
       this.audio.levelUp();
       this.moci?.crtajTraku();
     }
+    if (after > before) this.oprema?.naRazinu(before, after);
     this.put?.naXp(x, before, after);
     this.updateHud(true);
   }
@@ -2572,6 +2600,7 @@ export class Game {
     c.opened = true;
     this.progress.chests.push(c.id);
     this.dailyEvent('loot');
+    this.oprema.nagradi('skrinja');
     if (c.mesh) {
       if (c.mesh.userData.lid) c.mesh.userData.lid.rotation.x = -1.1;
       if (c.mesh.userData.glow) c.mesh.userData.glow.visible = false;
@@ -3658,6 +3687,7 @@ export class Game {
       this.audio.achievement();
       this.effects.confetti(new THREE.Vector3(this.pos.x, 1.2, this.pos.z));
       this.ui.toast({ icon: s.icon, title: `${s.name}: pobjeda!`, text: `${text} (+${bones} 🦴, +${xp} XP)`, kind: 'quest' });
+      this.oprema.nagradi('igra');
       this.checkSportsQuest(a.type);
     } else {
       this.audio.error();
@@ -3800,6 +3830,7 @@ export class Game {
     if (q.reward.skillPoint) this.progress.skillPoints = (this.progress.skillPoints || 0) + q.reward.skillPoint;
     if (q.reward.treat) this.addTreat(q.reward.treat, q.reward.qty || 1);
     if (q.reward.item) this.addEquipment(q.reward.item, { force: true });
+    this.oprema.nagradi('quest', { min: (q.reward.xp || 0) >= 400 ? 'rare' : (q.reward.xp || 0) >= 150 ? 'uncommon' : null });
     if (q.reward.roba || q.reward.ugled) this.koraci.daj({ roba: q.reward.roba, ugled: q.reward.ugled });
     this.audio.success();
     this.ui.toast({
@@ -3957,6 +3988,7 @@ export class Game {
           d.lastFull = d.day;
           this.progress.treatsBonus = true;
           this.addTreat('zvjezdica', 1);
+          this.oprema.nagradi('dnevni');
           this.ui.toast({ icon: '🌟', title: 'Svi dnevni zadaci gotovi!', text: `Niz: ${d.streak} ${d.streak === 1 ? 'dan' : 'dana'}. Sutra te čekaju novi — i veći bonus.`, kind: 'quest' });
         }
         this.updateHud(true);
@@ -5244,6 +5276,7 @@ export class Game {
     cuvar.korak('koraci', () => this.koraci?.update(dt));
     cuvar.korak('trznice', () => this.trznice?.update());
     cuvar.korak('igraci', () => this.igraci?.update(dt));
+    cuvar.korak('razmjena', () => this.razmjena?.update());
     cuvar.korak('pokreti', () => this.pokreti?.update(dt));
     cuvar.korak('pohod', () => this.pohod?.update(dt));
     cuvar.korak('moci', () => this.moci?.update(dt));
@@ -5526,11 +5559,12 @@ function parseEq(s) {
   const out = {};
   for (const part of String(s || '').split(',')) {
     const [slot, id] = part.split(':');
-    if (slot && id && ITEMS[id] && EQUIP_SLOTS.some((e) => e.id === slot)) out[slot] = id;
+    const osnova = citajIzgled(id).id;
+    if (slot && id && (Object.hasOwn(ITEMS, osnova) || Object.hasOwn(OSNOVE, osnova)) && EQUIP_SLOTS.some((e) => e.id === slot)) out[slot] = id;
   }
   return out;
 }
 
 function eqString(equipped) {
-  return Object.entries(equipped || {}).filter(([, id]) => id).map(([slot, id]) => `${slot}:${id}`).join(',');
+  return Object.entries(equipped || {}).filter(([, id]) => id).map(([slot, id]) => `${slot}:${izgledOpreme(id)}`).join(',');
 }

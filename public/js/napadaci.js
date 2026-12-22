@@ -420,6 +420,7 @@ export class Napadaci {
         if (n) got[k] = n;
       }
     }
+    if (nacin !== 'bijeg') g.oprema?.nagradi('otimac');
     this.xp(nacin === 'bijeg' ? 4 : 10, nacin === 'bijeg' ? 1 : 4);
     g.effects.burst(new THREE.Vector3(s.x, this.tlo(s.x, s.z) + s.y + 0.6, s.z), 0x9be38f, 22, 4, { up: 2.5 });
     g.audio.success?.();

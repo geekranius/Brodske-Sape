@@ -80,6 +80,7 @@ export class Istrazivanje {
     this.iskre(n, 0xffce7a);
     const k = this.st.skrinje.length;
     this.g.rewardSimple({ ...nagradaSkrinje(n), icon: '🧰', title: `Tragačka škrinja (${k}/${SKRINJE.length})`, text: 'Netko ju je davno sakrio baš za tebe.' });
+    this.g.oprema?.nagradi('skrinja');
     if (k >= SKRINJE.length) this.g.unlock('dv_skrinje');
     this.nakon();
   }

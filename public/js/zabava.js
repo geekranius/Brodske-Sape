@@ -198,6 +198,7 @@ export class Zabava {
     if (n) {
       const dalje = n < 3 ? ` Za ${ZV(n + 1)} treba ${def.manje ? 'najviše ' : ''}${def.prag[n]} ${def.jed}.` : '';
       g.rewardSimple({ bones, xp, icon: def.icon, title: `${def.name}: ${ZV(n)}`, text: `${opis}${rekord && prije != null ? ' Novi rekord!' : ''}${dalje}` });
+      g.oprema?.nagradi(novih ? 'medalja' : 'igra', { min: novih && n === 3 ? 'rare' : null });
       this.igraDanaNagrada(id);
       if (!g.progress.flags?.[def.flag]) g.setFlag(def.flag);
       g.unlock('igrac');

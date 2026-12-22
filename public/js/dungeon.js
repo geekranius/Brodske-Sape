@@ -974,6 +974,7 @@ export class Dungeon {
       p.bones = (p.bones || 0) + bones;
       g.addXp(xp);
       let itemText = '';
+      g.oprema?.nagradi(first ? 'tamnica_prva' : 'tamnica', { sreca: 0.2 * Math.min(3, n - 1) });
       if (first && r.item && ITEMS[r.item]) {
         const got = g.addEquipment(r.item, { force: true });
         if (got !== false) itemText = ` · ${ITEMS[r.item].icon} ${ITEMS[r.item].name}`;

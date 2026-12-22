@@ -783,6 +783,7 @@ export class Zima {
     const M = MEDALS[medal];
     const vt = d.more ? `${num(v, 1)} m` : `${num(v, 1)} s`;
     if (medal > prev) {
+      g.oprema?.nagradi('medalja', { min: medal === 2 ? 'rare' : null });
       g.audio?.success?.();
       g.ui.toast({
         icon: M.icon,

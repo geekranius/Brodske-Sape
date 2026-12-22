@@ -28,7 +28,7 @@ test('dev lik: svi questovi gotovi, najviša razina, sva postignuća i oprema', 
     for (const q of ALL_QUESTS) assert.equal(p.quests[q.id]?.status, 'done', `${d.id}: ${q.id}`);
     assert.ok(p.xp >= LEVELS[LEVELS.length - 1].xp);
     assert.equal(p.achievements.length, ACHIEVEMENTS.length);
-    assert.equal(p.inventory.equipment.length, Object.keys(ITEMS).length);
+    assert.equal(p.inventory.equipment.filter((id) => !id.includes(':')).length, Object.keys(ITEMS).length);
     for (const id of Object.values(p.equipped)) assert.ok(ITEMS[id]);
     // stablo: sve osim početka psa i tuđih duša
     for (const id of p.tree.n) assert.ok(TREE_NODES[id] && (TREE_NODES[id].kind !== 'soul' || TREE_NODES[id].dog === d.id || TREE_NODES[id].dog === 'moj'));

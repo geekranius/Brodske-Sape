@@ -206,6 +206,7 @@ export function sveZastavice() {
   return [...out];
 }
 
+import { RIJ_REDOM, UTORI, jeNaden, noviPredmet } from './oprema-podaci.js';
 const RANG = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 export function maksimalniNapredak(dogId, stari = null) {
@@ -244,7 +245,10 @@ export function maksimalniNapredak(dogId, stari = null) {
 
   // oprema: sve, a na psu najbolja po utoru, nadograđena do kraja
   const inv = (p.inventory = { equipment: [], treats: {}, spare: {}, pieces: {}, mats: {}, gems: {}, runes: {}, ...(p.inventory || {}) });
-  inv.equipment = Object.keys(ITEMS);
+  const nadeno = (inv.equipment || []).filter(jeNaden);
+  // po jedan nađeni predmet svake rijetkosti, da se sve može isprobati
+  if (!nadeno.length) RIJ_REDOM.forEach((rarity, i) => nadeno.push(noviPredmet({ razina: 50, rarity, slot: UTORI[i % UTORI.length] })));
+  inv.equipment = [...Object.keys(ITEMS), ...nadeno];
   inv.treats = Object.fromEntries(Object.keys(TREATS).map((id) => [id, 99]));
   inv.mats = Object.fromEntries(Object.keys(MATERIALS).map((id) => [id, 999]));
   inv.gems = Object.fromEntries(Object.keys(GEMS).map((g) => [gemKey(g, GEM_TIERS.length), 20]));

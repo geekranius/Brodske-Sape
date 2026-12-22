@@ -1,4 +1,7 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
+import { fxLines } from './fx.js';
+import { POSEBNE, KOMPLETI } from './oprema-podaci.js';
+import { snagaPredmeta, razinaPredmeta } from './oprema-logika.js';
 import { tipke } from './tipke.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
@@ -9,7 +12,7 @@ import { uzPoruku } from './greske.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -36,6 +39,10 @@ const CMP_STATS = [
   { k: 'shop', icon: '🛒', name: 'Cijene', lower: true, why: 'jeftinija trgovina' },
   { k: 'buff', icon: '⏳', name: 'Trajanje poslastica', why: 'poslastice traju dulje' },
   { k: 'bag', icon: '🎒', name: 'Torba', unit: 'slots', why: 'više mjesta u torbici' },
+  { k: 'herd', icon: '🐐', name: 'Stado', why: 'koze i ovce te bolje slušaju' },
+  { k: 'pow', icon: '💫', name: 'Snaga moći', unit: 'add', why: 'moći traju dulje i dosežu dalje' },
+  { k: 'cdr', icon: '⏱️', name: 'Kraće čekanje', unit: 'add', why: 'moći su prije spremne' },
+  { k: 'pack', icon: '🐾', name: 'Čopor', unit: 'add', why: 'više XP-a i kostiju uz drugog psa' },
 ];
 const CMP_FLAGS = {
   waterproof: '💧 Ne smočiš krzno',
@@ -95,7 +102,7 @@ export function diffEquip(cmp) {
 }
 
 // Bonusi samog predmeta, u retcima (za kartice jedna pokraj druge)
-function itemBonusLines(it) {
+export function itemBonusLines(it) {
   if (!it) return [];
   const out = [];
   for (const [k, v] of Object.entries(it.attrs || {})) out.push(`${CMP_ATTR_NAMES[k] || k} +${v}`);
@@ -109,6 +116,9 @@ function itemBonusLines(it) {
     }
   }
   for (const f of it.flags || []) if (CMP_FLAGS[f]) out.push(CMP_FLAGS[f]);
+  for (const fx of it.fx || []) out.push(...fxLines(fx));
+  if (it.moc) out.push(`✨ ${POSEBNE[it.moc].name}`);
+  if (it.komplet) out.push(`${KOMPLETI[it.komplet].icon} dio kompleta ${KOMPLETI[it.komplet].name}`);
   return out;
 }
 
@@ -804,10 +814,11 @@ export class UI {
       const id = data.equipped[slot.id];
       const item = id ? ITEMS[id] : null;
       const el = document.createElement('div');
-      el.className = 'equipSlot';
+      el.className = item ? 'equipSlot imaR' : 'equipSlot';
+      if (item) el.style.setProperty('--r', RARITY[item.rarity || 'common'].color);
       el.innerHTML = `<div class="slotIcon">${slot.icon}</div>
         <div class="slotBody"><div class="slotName">${slot.name}</div>
-        <div class="slotItem ${item ? '' : 'empty'}">${item ? `${item.icon} ${item.name}` : 'prazno'}</div></div>`;
+        <div class="slotItem ${item ? '' : 'empty'}" ${item?.rarity ? `style="color:${RARITY[item.rarity].color}"` : ''}>${item ? `${item.icon} ${escapeHtml(item.name)} <small>⚡${snagaPredmeta(id)}</small>` : 'prazno'}</div></div>`;
       if (item) {
         el.title = 'Klikni da skineš';
         el.addEventListener('click', () => data.onAction('unequip', slot.id));
@@ -831,12 +842,16 @@ export class UI {
           <span>⛏️ Kopanje <b class="${cls(st.dig)}">${p(st.dig)}</b></span>
         </div>
         <div class="isAttrs">${(data.attrs || []).map((a) => `<span title="${a.name}">${a.icon} ${a.short} ${a.total}</span>`).join('')}</div>
-        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · ${data.attrPoints} slobodnih bodova` : ''}</button>`;
+        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · ${data.attrPoints} slobodnih bodova` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
       this.el.invStats.querySelector('.isMore').addEventListener('click', () => data.onOpenChar?.());
     }
 
     this.el.invGrid.innerHTML = '';
-    const owned = data.equipment.filter((id) => !Object.values(data.equipped).includes(id));
+    const osvjezi = () => this.renderInventory({ ...data, equipment: data.oprema.p.inventory.equipment });
+    const alati = document.getElementById('invTools');
+    if (alati && data.oprema) data.oprema.alatna(alati, osvjezi);
+    const slobodna = data.equipment.filter((id) => !Object.values(data.equipped).includes(id));
+    const owned = data.oprema ? data.oprema.poredaj(slobodna) : slobodna;
     let shown = 0;
     for (const id of owned) {
       const item = ITEMS[id];
@@ -844,19 +859,23 @@ export class UI {
       shown++;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'invItem equip';
       const rar = RARITY[item.rarity || 'common'];
-      btn.innerHTML = `<span class="iiIcon">${item.icon}</span><div class="iiName" style="color:${rar.color}">${item.name}</div>
-        <div class="iiDesc">${item.desc}</div><div class="iiTag">${item.rarity ? `${rar.name} · ` : ''}oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>
-        ${data.compare ? cmpChips(data.compare(id)) : ''}`;
+      const smije = data.oprema?.smije(id) || { ok: true };
+      const zak = !!data.oprema?.zakljucan(id);
+      btn.className = `invItem equip imaR${smije.ok ? '' : ' nemoze'}`;
+      btn.style.setProperty('--r', rar.color);
+      btn.innerHTML = `<div class="opVrh"><span>${zak ? '🔒 ' : ''}raz. ${razinaPredmeta(id)}</span><span>⚡${snagaPredmeta(id)}</span></div><span class="iiIcon">${item.icon}</span><div class="iiName" style="color:${rar.color}">${escapeHtml(item.name)}</div>
+        <div class="iiDesc">${item.naden ? escapeHtml(itemBonusLines(item).slice(0, 3).join(' · ')) : item.desc}</div><div class="iiTag">${item.rarity ? `${rar.name} · ` : ''}oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>
+        ${smije.ok ? '' : `<div class="opTreba">🔒 ${escapeHtml(smije.razlozi.join(', '))}</div>`}${data.compare ? cmpChips(data.compare(id)) : ''}`;
       btn.title = 'Klikni za usporedbu s onim što pas nosi';
       btn.addEventListener('click', () => {
         const cmp = data.compare?.(id);
         if (!cmp) return data.onAction('equip', id);
         this.openCompare('invModal', cmp, [
-          { label: '✅ Stavi na psa', primary: true, run: () => data.onAction('equip', id) },
+          { label: '✅ Stavi na psa', primary: true, disabled: !smije.ok, run: () => data.onAction('equip', id) },
+          ...(data.oprema ? [{ label: zak ? '🔓 Otključaj' : '🔒 Zaključaj', run: () => (data.oprema.zakljucaj(id), osvjezi()) }] : []),
           { label: 'Ostavi u torbi', run: () => {} },
-        ]);
+        ], '', data.oprema?.uvjeti(id));
       });
       this.el.invGrid.appendChild(btn);
     }
@@ -1051,6 +1070,18 @@ export class UI {
   renderShop(data) {
     this.shopData = data;
     this.el.shopBones.textContent = data.bones;
+    const dnevno = data.oprema?.ponuda() || [];
+    const dnevnoHtml = dnevno
+      .map(({ id, cijena, kupljeno }) => {
+        const it = ITEMS[id];
+        const s = data.oprema.smije(id);
+        return `<div class="shopItem canCmp ${kupljeno ? 'owned' : ''}" data-cmp="${id}" style="border-left:4px solid ${RARITY[it.rarity].color}">
+          <div class="siIcon">${it.icon}</div>
+          <div class="siBody"><div class="siName" style="color:${RARITY[it.rarity].color}">${escapeHtml(it.name)}</div><div class="siDesc">${RARITY[it.rarity].name} · razina ${it.lvl} · ⚡${snagaPredmeta(id)}${s.ok ? '' : ` · 🔒 ${escapeHtml(s.razlozi.join(', '))}`}</div>${kupljeno ? '' : cmpChips(data.compare?.(id))}</div>
+          <button class="buyBtn" data-buy="${id}" ${kupljeno || data.bones < cijena ? 'disabled' : ''}>${kupljeno ? 'kupljeno' : `${cijena} 🦴`}</button>
+        </div>`;
+      })
+      .join('');
     const itemCards = data.items
       .map((id) => {
         const it = ITEMS[id];
@@ -1060,7 +1091,7 @@ export class UI {
         const cmp = data.compare ? data.compare(id) : null;
         return `<div class="shopItem ${owned ? 'owned' : ''} ${cmp ? 'canCmp' : ''}" ${cmp ? `data-cmp="${id}" title="Klikni za usporedbu s onim što pas nosi"` : ''}>
           <div class="siIcon">${it.icon}</div>
-          <div class="siBody"><div class="siName">${it.name}</div><div class="siDesc">${it.desc}</div>${cmpChips(cmp)}</div>
+          <div class="siBody"><div class="siName">${it.name}</div><div class="siDesc">${it.desc}${data.oprema && !data.oprema.smije(id).ok ? ` 🔒 Razina ${razinaPredmeta(id)}.` : ''}</div>${cmpChips(cmp)}</div>
           <button class="buyBtn" data-buy="${id}" ${owned || data.bones < price ? 'disabled' : ''}>${owned ? 'kupljeno' : `${price} 🦴`}</button>
         </div>`;
       })
@@ -1083,6 +1114,7 @@ export class UI {
        <button class="buyBtn" data-bag="1" ${data.bones < nextPrice ? 'disabled' : ''}>${nextPrice} 🦴</button>`}
     </div>`;
     this.el.shopBody.innerHTML = `
+      ${dnevnoHtml ? `<div class="shopSection"><div class="panelTitle">Danas kod Cice · sutra nešto novo</div><div class="shopGrid">${dnevnoHtml}</div></div>` : ''}
       <div class="shopSection"><div class="panelTitle">Oprema</div><div class="shopGrid">${itemCards}</div></div>
       <div class="shopSection"><div class="panelTitle">Poslastice</div><div class="shopGrid">${treatCards}</div></div>
       <div class="shopSection"><div class="panelTitle">Torba</div><div class="shopGrid">${bagCard}</div></div>`;
@@ -1091,15 +1123,17 @@ export class UI {
       const cmp = data.compare?.(id);
       if (!cmp) return data.onBuy('item', id);
       const it = ITEMS[id];
-      const price = data.priceOf ? data.priceOf(it.price) : it.price;
-      const owned = data.equipment.includes(id);
-      const canBuy = !owned && data.bones >= price && !data.bagFull;
-      const why = owned ? 'Već imaš ovaj predmet. Stavljaš ga na psa u torbi (I).' : data.bones < price ? `Treba ti još ${price - data.bones} 🦴.` : data.bagFull ? 'Torba je puna. Proširi je dolje u trgovini.' : '';
+      const dn = dnevno.find((x) => x.id === id);
+      const price = dn ? dn.cijena : data.priceOf ? data.priceOf(it.price) : it.price;
+      const owned = dn ? dn.kupljeno : data.equipment.includes(id);
+      const canBuy = !owned && data.bones >= price && (dn || !data.bagFull);
+      const mozeNositi = !data.oprema || data.oprema.smije(id).ok;
+      const why = owned ? 'Već imaš ovaj predmet. Stavljaš ga na psa u torbi (I).' : data.bones < price ? `Treba ti još ${price - data.bones} 🦴.` : data.bagFull && !dn ? 'Torba je puna. Proširi je dolje u trgovini.' : '';
       this.openCompare('shopModal', cmp, [
-        { label: `🛒 Kupi i stavi na psa · ${price} 🦴`, primary: true, disabled: !canBuy, run: () => data.onBuy('item', id, { equip: true }) },
+        { label: `🛒 Kupi i stavi na psa · ${price} 🦴`, primary: true, disabled: !canBuy || !mozeNositi, run: () => data.onBuy('item', id, { equip: true }) },
         { label: `Samo kupi · ${price} 🦴`, disabled: !canBuy, run: () => data.onBuy('item', id) },
         { label: 'Natrag', run: () => {} },
-      ], why);
+      ], why, data.oprema?.uvjeti(id));
     };
     this.el.shopBody.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1209,7 +1243,7 @@ export class UI {
   // ------------------------------------------------------------ usporedba opreme
   // Prozor preko torbe ili trgovine: lijevo ono što pas nosi, desno novi predmet,
   // ispod promjene statsa psa (▲ zeleno bolje, ▼ crveno lošije) i zašto su važne.
-  openCompare(modalId, cmp, buttons, note = '') {
+  openCompare(modalId, cmp, buttons, note = '', uvjeti = null) {
     this.closeCompare();
     const card = document.querySelector(`#${modalId} .modalCard`);
     const it = ITEMS[cmp.id];
@@ -1223,7 +1257,7 @@ export class UI {
       const lines = itemBonusLines(x);
       return `<div class="cmpItem"><div class="cmpLabel">${label}</div><div class="cmpIcon">${x.icon}</div>
         <div class="cmpName" style="color:${rar(x).color}">${escapeHtml(x.name)}</div>
-        <div class="cmpRar">${rar(x).name}</div>
+        <div class="cmpRar">${rar(x).name} · razina ${razinaPredmeta(x.id)} · ⚡ snaga ${snagaPredmeta(x.id)}</div>
         <ul class="cmpBonus">${lines.length ? lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('') : '<li class="none">bez bonusa</li>'}</ul></div>`;
     };
     let verdict;
@@ -1255,6 +1289,7 @@ export class UI {
       <div class="cmpVerdict ${verdict.cls}">${verdict.t}</div>
       ${statRows || attrRows ? `<table class="cmpTable"><thead><tr><th>Statsi psa</th><th>sada</th><th></th><th>novo</th><th>razlika</th></tr></thead><tbody>${statRows}${attrRows}</tbody></table>` : ''}
       ${flagRows ? `<ul class="cmpFlags">${flagRows}</ul>` : ''}
+      ${uvjeti?.length ? `<ul class="cmpUvjeti">${uvjeti.map((u) => `<li class="${u.ok ? 'ok' : 'ne'}">${u.ok ? '✓' : '🔒'} ${escapeHtml(u.tekst)}</li>`).join('')}</ul>` : ''}
       ${note ? `<div class="cmpNote">${escapeHtml(note)}</div>` : ''}
       <div class="cmpBtns"></div>
       <div class="cmpHint">Enter = ${escapeHtml(buttons.find((b) => b.primary)?.label || 'potvrdi')} · Esc = natrag</div>
