@@ -133,6 +133,13 @@ export function createDivljinaWorld(scene) {
   // ---------------------------------------------------------------- tlo po komadima
   const tloMat = lam(0xffffff, { vertexColors: true });
   doradiTlo(tloMat);
+  // tlo se pred kamerom ne razrjeđuje kao krošnje i zidovi (na strmini bi se vidjela rupa),
+  // nego se kamera digne iznad brijega (world.strmo u game.js)
+  const doradeno = tloMat.onBeforeCompile;
+  tloMat.onBeforeCompile = (sh, rend) => {
+    doradeno(sh, rend);
+    sh.uniforms.uKamera = { value: new THREE.Vector4(0, 1, 1, 0) };
+  };
   const HALF = MREZA.size / 2;
   const POLJA = KOMAD / CELL; // 32 polja po stranici komada
   const iskop = new Map(); // vrh → koliko je iskopan ili nasut (za boju)
@@ -573,7 +580,7 @@ export function createDivljinaWorld(scene) {
       karta.ctx.fillRect(0, 0, KARTA_N, KARTA_N);
       world.map.slika = cv;
     }
-    const n = 4;
+    const n = 2; // redaka po slici, da se na mobitelu ne osjeti
     const img = karta.ctx.createImageData(KARTA_N, n);
     const kor = MREZA.seg / KARTA_N;
     for (let j = 0; j < n; j++) for (let i = 0; i < KARTA_N; i++) {
