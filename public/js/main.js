@@ -1,6 +1,7 @@
 // Ulazna točka: renderer, lobby, spajanje i glavna petlja.
 import { ukljuciSlanje } from './greske.js'; // prvi: hvata greške svih ostalih
 import './tipke.js'; // prije svih koji slušaju tipkovnicu
+import { ukljuciDodir } from './dodir.js';
 import { cuvar } from './sigurno.js';
 import * as THREE from 'three';
 import { createWorld } from './world.js';
@@ -652,6 +653,7 @@ function goToLobby(m) {
   }
 }
 
+ukljuciDodir();
 const platform = new Platform({ renderer, ui, slika, ultra, skyRig: world.skyRig });
 platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform });
 
@@ -775,6 +777,8 @@ function crtaj() {
 
 let last = performance.now();
 let firstFrame = true;
+let crtanoU = 0;
+const IZA_PROZORA_MS = 125; // iza otvorenog prozora svijet se crta 8 puta u sekundi, da prozor radi glatko
 function animate(now) {
   if (window.__brodPause) {
     // samo za automatske testove: test sam pomiče igru korak po korak
@@ -795,8 +799,13 @@ function animate(now) {
     world.update(dt, t);
     pocetna.update(dt);
   }
-  cuvar.korak('crtanje', crtaj);
-  platform.mjeriBrzinu(now, performance.now() - pocetak);
+  const prekriveno = !!game && ui.modalOpen;
+  if (!prekriveno || now - crtanoU >= IZA_PROZORA_MS) {
+    crtanoU = now;
+    cuvar.korak('crtanje', crtaj);
+  }
+  if (prekriveno) platform.brzina.od = 0; // ne mjeri se dok se namjerno crta rjeđe
+  else platform.mjeriBrzinu(now, performance.now() - pocetak);
   if (firstFrame) {
     firstFrame = false;
     setTimeout(() => ui.hideLoading(), 250);
