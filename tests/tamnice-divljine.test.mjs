@@ -93,7 +93,7 @@ function pas(id, dan = DANI[0]) {
   const meh = (vrsta, i = 0) => t.spec.mehanike.filter((q) => q.vrsta === vrsta)[i];
   const kraj = () => {
     const C = t.spec.chest;
-    t.openChest(true, true, 'test');
+    t.openChest();
     assert.ok(t.st.ch, `${id} (${dan}): škrinja se nije otvorila`);
     assert.ok(game.progress.tamnice[id].firstDone);
     for (const f of [t.spec.flags.enter, ...t.spec.gates.map((g) => g.flag).filter(Boolean), t.spec.flags.chest]) assert.ok(flags[f], `nema zastavice ${f}`);

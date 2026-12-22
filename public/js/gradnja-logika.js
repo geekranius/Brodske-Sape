@@ -35,6 +35,8 @@ export function novoStanje() {
     voda: [], // polja s vodom
     spremista: {}, // ključ dijela → { resurs: n }
     kanta: false,
+    srusen: {}, // moji izgrebeni izvori: broj izvora → kad raste natrag (ms)
+    uzete: [], // sitnice koje sam već pokupio (ključevi iz sitniceKomada), dok leže na tlu
     gotovo: {}, // prvi put: šapice, dom, noć… (za questove i savjete)
     noc: { zadnja: -1, ukradeno: 0, ocjena: '' },
     traka: popraviTraku(null), // traka s dijelovima (kao u Minecraftu)
@@ -42,6 +44,17 @@ export function novoStanje() {
 }
 
 /** Popravi i dopuni stanje iz spremljenog napretka (stari saveovi, ručno mijenjani podaci). */
+export const UZETE_MAX = 600;
+const NAJDULJI_RAST = Math.max(...Object.values(IZVORI).map((i) => i.raste)) * 1000;
+/** Samo izvori koji još rastu; krivi sat na uređaju ne smije izvor sakriti dulje nego što raste. */
+export function cistiSrusene(s, now = Date.now()) {
+  const out = {};
+  for (const [k, v] of Object.entries(s && typeof s === 'object' ? s : {})) {
+    const u = Number(v);
+    if (/^\d+$/.test(k) && u > now) out[k] = Math.min(u, now + NAJDULJI_RAST);
+  }
+  return out;
+}
 export function popraviStanje(s) {
   const d = novoStanje();
   if (!s || typeof s !== 'object') return d;
@@ -74,6 +87,8 @@ export function popraviStanje(s) {
   out.spremista = {};
   for (const [k, v] of Object.entries(s.spremista || {})) out.spremista[k] = cistiResurse(v);
   out.kanta = !!s.kanta;
+  out.srusen = cistiSrusene(s.srusen);
+  out.uzete = Array.isArray(s.uzete) ? s.uzete.filter((k) => typeof k === 'string' && /^\d+:-?\d+,-?\d+:\d+$/.test(k)).slice(-UZETE_MAX) : [];
   out.traka = popraviTraku(s.traka);
   return out;
 }

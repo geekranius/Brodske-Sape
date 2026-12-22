@@ -1008,6 +1008,7 @@ export class Maze {
     this.bothTimer = 0;
     this.melody = null;
     this.runRewarded = false;
+    this.zajednoN = 1;
     this.runSawOthers = false;
     this.enterTime = this.game.time;
     this.cobMat.emissive.setHex(0x6a4a00);
@@ -1074,7 +1075,7 @@ export class Maze {
       return;
     }
     if (id === 'ch') {
-      if (s?.o && !this.st.ch) this.openChest(false, live, String(s.by || '').slice(0, 16));
+      if (s?.o && live) this.drugiOtvorio(String(s.by || '').slice(0, 16));
     }
   }
 
@@ -1164,7 +1165,7 @@ export class Maze {
     let d = near(BELL.x, BELL.z, 2.4);
     if (d != null && this.st.g1) out.push({ d, prompt: this.st.g2 ? 'pozvoni (pjesma je otpjevana)' : 'pozvoni · strašila pjevaju', run: () => this.ringBell() });
     d = near(CHEST.x, CHEST.z, 2.6);
-    if (d != null) out.push({ d, prompt: this.st.ch ? 'zlatni klip je uzet' : 'uzmi zlatni klip', run: () => this.openChest(true, true, g.playerName) });
+    if (d != null) out.push({ d, prompt: this.st.ch ? 'tvoj zlatni klip je uzet' : 'uzmi zlatni klip', run: () => this.openChest() });
     d = near(SHORTCUT.x, SHORTCUT.z, 2);
     if (d != null) out.push({ d, prompt: 'prečac do ulaza', run: () => this.shortcut() });
     d = near(BALE_RESET.x, BALE_RESET.z, 2.2);
@@ -1332,28 +1333,35 @@ export class Maze {
     return Math.max(1, n);
   }
 
-  openChest(local, live, by) {
+  // Svaki pas ima svoj zlatni klip: kad ga jedan uzme, ostalima i dalje stoji na postolju.
+  openChest() {
     const g = this.game;
-    if (this.st.ch && local) {
-      if (!this.runRewarded) this.reward(by);
-      else g.ui.toast({ icon: '🌽', title: 'Klip je već uzet', text: 'Za danas je to to. Sutra raste novi labirint.' });
+    if (this.st.ch) {
+      g.ui.toast({ icon: '🌽', title: 'Svoj klip već imaš', text: 'Prijatelji uzimaju svaki svoj. Sutra raste novi labirint.' });
       return;
     }
     this.st.ch = true;
     this.cobMat.emissive.setHex(0xffc23a);
-    if (local) this.send('ch', { o: 1, by: g.playerName });
-    if (!this.inRegion()) return;
+    this.send('ch', { o: 1, by: g.playerName });
     g.effects.confetti(new THREE.Vector3(CHEST.x, 2, CHEST.z));
-    if (local || (live && g.pos.z < ROOMS.klip.z1)) this.reward(by);
+    if (!this.runRewarded) this.reward();
   }
 
-  reward(by) {
+  // prijatelj je uzeo svoj klip: ako smo do njega stigli zajedno, bonus ostaje i kad on ode
+  drugiOtvorio(by) {
+    const g = this.game;
+    if (this.st.ch || !this.inRegion()) return;
+    if (g.pos.z < ROOMS.klip.z1) this.zajednoN = Math.max(this.zajednoN, this.dogsInKlip());
+    g.ui.toast({ icon: '🌽', title: `${by || 'Prijatelj'} ima svoj zlatni klip`, text: 'I tvoj te čeka na postolju kod vjetrenjače!' });
+  }
+
+  reward() {
     const g = this.game;
     this.runRewarded = true;
     const p = g.progress;
     p.labirint = p.labirint || { firstDone: false, lastDay: null, clears: 0, best: null };
     const day = today();
-    const n = this.dogsInKlip();
+    const n = Math.max(this.dogsInKlip(), this.zajednoN);
     const mult = 1 + Math.min(3, n - 1) * LABIRINT_RULES.coopBonus;
     g.setFlag('lab_klip');
     const secs = Math.round(g.time - this.enterTime);
@@ -1383,11 +1391,11 @@ export class Maze {
       g.ui.toast({
         icon: '🌽',
         title: first ? 'Zlatni klip je tvoj!' : 'Dnevni zlatni klip',
-        text: `+${bones} 🦴 · +${xp} XP${itemText} · vrijeme ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}${by && by !== g.playerName ? ` · klip je pronašao pas igrača ${by}` : ''}`,
+        text: `+${bones} 🦴 · +${xp} XP${itemText} · vrijeme ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}`,
         kind: 'quest',
         ms: 8000,
       });
-      g.ui.addChat({ sys: true, text: `🌽 Zlatni klip je pronađen! ${n >= 2 ? `Svi psi kod klipa dobili su nagradu (+${Math.round((mult - 1) * 100)} % za zajednički rad).` : ''}` });
+      g.ui.addChat({ sys: true, text: `🌽 Zlatni klip je pronađen! ${n >= 2 ? `Bonus za zajednički rad: +${Math.round((mult - 1) * 100)} %. Svaki pas uzima svoj klip.` : ''}` });
     } else {
       g.ui.toast({ icon: '🌽', title: 'Zlatni klip', text: 'Danas si već {dobio|dobila} nagradu labirinta. Sutra raste novi labirint s novim putovima.' });
     }

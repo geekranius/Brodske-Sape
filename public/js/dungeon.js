@@ -2,7 +2,7 @@
 //  • createKatakombeWorld(scene)  — svijet (zidovi, podovi, kanal) kao i ostale regije
 //  • Dungeon(game)                — mehanizmi, sinkronizacija s drugim igračima, nagrade
 // Svaka prepreka ima rješenje za jednog psa (sanduk ili jača osobina) i lakše rješenje u paru.
-// Stanje (sanduci, vrata, urne, most, škrinja) dijele svi psi u katakombama preko servera
+// Škrinju na kraju svaki pas otvara za sebe. Stanje (sanduci, vrata, urne, most) dijele svi psi u katakombama preko servera
 // (poruke "obj"); server ga zaboravi kad zadnji pas izađe, pa svaki ulazak počinje ispočetka.
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
@@ -687,6 +687,7 @@ export class Dungeon {
     this.bothTimer = 0;
     this.chestOpenAnim = 0;
     this.runRewarded = false;
+    this.zajednoN = 1;
     this.runSawOthers = false;
     this.revealUntil = 0;
     this.revealCount = 0;
@@ -756,7 +757,7 @@ export class Dungeon {
       return;
     }
     if (id === 'ch') {
-      if (s?.o && !this.st.ch) this.openChest(false, live, String(s.by || '').slice(0, 16));
+      if (s?.o && live) this.drugiOtvorio(String(s.by || '').slice(0, 16));
     }
   }
 
@@ -843,7 +844,7 @@ export class Dungeon {
       d = near(LEVER.x, LEVER.z, 1.8);
       if (d != null) out.push({ d, prompt: this.st.br ? 'poluga je povučena' : 'povuci polugu', run: () => this.pullLever() });
       d = near(CHEST.x, CHEST.z, 2.2);
-      if (d != null) out.push({ d, prompt: this.st.ch ? 'škrinja je otvorena' : 'otvori škrinju Tvrđave', run: () => this.openChest(true, true, g.playerName) });
+      if (d != null) out.push({ d, prompt: this.st.ch ? 'tvoja škrinja je otvorena' : 'otvori škrinju Tvrđave', run: () => this.openChest() });
       d = near(EXIT_STAIRS.x, EXIT_STAIRS.z, 2.4);
       if (d != null) out.push({ d, prompt: 'tajne stube · natrag u Tvrđavu', run: () => this.exitToFort() });
     }
@@ -933,19 +934,26 @@ export class Dungeon {
   }
 
   // ---------------------------------------------------------------- škrinja i nagrade
-  openChest(local, live, by) {
+  // Svaki pas ima svoju škrinju: kad je jedan otvori, ostalima ostaje zatvorena i puna.
+  openChest() {
     const g = this.game;
     if (this.st.ch) {
-      if (local) g.ui.toast({ icon: '🗝️', title: 'Škrinja je već otvorena', text: 'Nagradu dobiju svi psi koji su u riznici kad se otvori. Sutra je opet puna!' });
+      g.ui.toast({ icon: '🗝️', title: 'Svoju škrinju već imaš otvorenu', text: 'Prijatelji otvaraju svaki svoju. Sutra je opet puna!' });
       return;
     }
     this.st.ch = true;
     this.chestOpenAnim = 0.001;
     this.chestGlow.visible = true;
-    if (local) this.send('ch', { o: 1, by: g.playerName });
-    // nagrada: tko otvori ili je u riznici u tom trenutku (ne kad stigne kasnije)
-    const inTreasury = this.inRegion() && g.pos.z < ROOMS.riznica.z2 + 0.5;
-    if (!this.runRewarded && (local || (live && inTreasury))) this.reward(by);
+    this.send('ch', { o: 1, by: g.playerName });
+    if (!this.runRewarded) this.reward();
+  }
+
+  // prijatelj je otvorio svoju škrinju: ako smo je dočekali zajedno, bonus ostaje i kad on ode
+  drugiOtvorio(by) {
+    const g = this.game;
+    if (this.st.ch || !this.inRegion()) return;
+    if (g.pos.z < ROOMS.riznica.z2 + 0.5) this.zajednoN = Math.max(this.zajednoN, this.dogsInTreasury());
+    g.ui.toast({ icon: '🗝️', title: `${by || 'Prijatelj'} ima svoje blago`, text: 'Tvoja škrinja je i dalje puna i čeka te. Otvori je kad stigneš!' });
   }
 
   dogsInTreasury() {
@@ -959,13 +967,13 @@ export class Dungeon {
     return Math.max(1, n);
   }
 
-  reward(by) {
+  reward() {
     const g = this.game;
     this.runRewarded = true;
     const p = g.progress;
     p.dungeon = p.dungeon || { firstDone: false, lastDay: null, clears: 0 };
     const day = today();
-    const n = this.dogsInTreasury();
+    const n = Math.max(this.dogsInTreasury(), this.zajednoN);
     const mult = 1 + Math.min(3, n - 1) * DUNGEON_RULES.coopBonus;
     g.effects.confetti(new THREE.Vector3(CHEST.x, KAT_F + 1.6, CHEST.z));
     g.setFlag('kat_skrinja');
@@ -994,10 +1002,10 @@ export class Dungeon {
       g.ui.toast({
         icon: '🗝️',
         title: first ? 'Blago Tvrđave je tvoje!' : 'Dnevno blago katakombi',
-        text: `+${bones} 🦴 · +${xp} XP${itemText}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}${by && by !== g.playerName ? ` · škrinju je otvorio/la ${by}` : ''}`,
+        text: `+${bones} 🦴 · +${xp} XP${itemText}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}`,
         kind: 'quest',
       });
-      g.ui.addChat({ sys: true, text: `🗝️ Škrinja katakombi je otvorena! ${n >= 2 ? `Svi psi u riznici dobili su nagradu (+${Math.round((mult - 1) * 100)} % za zajednički rad).` : ''}` });
+      g.ui.addChat({ sys: true, text: `🗝️ Škrinja katakombi je otvorena! ${n >= 2 ? `Bonus za zajednički rad: +${Math.round((mult - 1) * 100)} %. Svaki pas otvara svoju škrinju.` : ''}` });
     } else {
       g.ui.toast({ icon: '🗝️', title: 'Škrinja je otvorena', text: 'Danas si već {dobio|dobila} blago katakombi. Sutra je opet puna, a urne će tražiti novi redoslijed.' });
     }

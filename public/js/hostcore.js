@@ -30,10 +30,11 @@ export const LIMITS = {
   predvorje: { minX: -45, maxX: 45, minZ: -45, maxZ: 45 },
   pohod: { minX: -420, maxX: 420, minZ: -420, maxZ: 420 }, // raspored se svaki put mijenja
 };
-// zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
+// zajednički objekti po regiji (sanduci za guranje, vrata, urne u katakombama): ograničenja
+// Škrinje i izvori resursa NISU zajednički: svaki igrač ima svoje (stanje je u njegovom napretku).
 const OBJ_MAX = 64;
-// u Divljini su zajednički objekti i srušena stabla, izgrebene stijene i grmlje (sve raste natrag)
-const OBJ_MAX_REGIJA = { divljina: 1500 };
+const OBJ_MAX_REGIJA = { divljina: 300 };
+const OBJ_OSOBNO = /^dv\d+$/; // izgrebeni izvori koje još šalju stare verzije igre
 // Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
 const PARCELA_BROJ = 48;
 const GRADNJA_MAX = 40000;
@@ -356,10 +357,12 @@ export class GameHost {
         if (!p || msg.region !== p.region || !OBJ_ID_RE.test(String(msg.id || ''))) return;
         const s = msg.s == null ? null : msg.s;
         if (s !== null && (typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300)) return;
+        if (p.region === 'divljina' && OBJ_OSOBNO.test(msg.id)) return;
         let objs = this.objs.get(p.region);
         if (!objs) this.objs.set(p.region, (objs = new Map()));
         if (s === null) objs.delete(msg.id);
-        else {
+        else if (msg.id !== 'ch') {
+          // 'ch' = netko je otvorio svoju škrinju: to je samo vijest, onima koji dođu kasnije nije otvorena
           if (!objs.has(msg.id) && objs.size >= (OBJ_MAX_REGIJA[p.region] || OBJ_MAX)) return;
           objs.set(msg.id, s);
         }

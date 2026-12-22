@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RESURSI, IZVORI, SAPICE, RECEPTI, DIJELOVI, STANICE } from './gradnja-podaci.js';
 import { sitniceKomada, komadiOko, SITNICE_SLOT, SITNICE_SLOTOVA, MJESTA } from './divljina-teren.js';
-import { dodaj, vjestina, VJ, sapiceZa } from './gradnja-logika.js';
+import { dodaj, vjestina, VJ, sapiceZa, UZETE_MAX } from './gradnja-logika.js';
 import { izvoriZa, kodStipe, ZAMAH, uZlatnom, bonusZamaha } from './izrada.js';
 
 const VIDIK = 70; // m: toliko daleko se crtaju sitnice
@@ -123,7 +123,7 @@ export class Sakupljanje {
     this.d = gradnja;
     this.g = gradnja.g;
     this.w = gradnja.w;
-    this.uzete = new Set();
+    this.uzete = new Set(gradnja.st.uzete); // sprema se s napretkom: ponovni ulazak ih ne vraća
     this.komadi = new Map(); // "slot:kx,kz" → sitnice s visinom
     this.zive = [];
     this.lete = [];
@@ -249,6 +249,7 @@ export class Sakupljanje {
     }
     for (const key of [...this.komadi.keys()]) if (!treba.has(key)) this.komadi.delete(key);
     for (const key of [...this.uzete]) if (Number(key.split(':')[0]) <= slot - SITNICE_SLOTOVA) this.uzete.delete(key);
+    this.d.st.uzete = [...this.uzete].slice(-UZETE_MAX);
     this.nacrtaj();
   }
   nacrtaj() {
@@ -314,6 +315,7 @@ export class Sakupljanje {
     if (!uzeto) return;
     this.zive = this.zive.filter((it) => !this.uzete.has(it.key));
     this.nacrtaj();
+    this.d.st.uzete = [...this.uzete].slice(-UZETE_MAX);
     this.g.audio.pickup?.();
     this.d.provjeri();
     this.d.spremi();

@@ -54,8 +54,7 @@ export class Gradnja {
     this.sjenaId = 1;
     this.tudje = new Map();
     this.noc = { n: -1, najava: -1, aktivna: false, ukradeno: 0, otjerano: 0, red: [], spawnT: 0, bilo: 0 };
-    this.srusen = new Map(); // izvor → do kada je srušen (ms)
-    this.mojiSruseni = new Set();
+    this.srusen = new Map(); // moji izgrebeni izvori → do kada rastu natrag (ms)
     this.timers = { farma: 0, zastave: 0, svjetla: 0, sjeneNet: 0, sync: -1, toast: 0, provjera: 0, kradja: 0 };
     this.zadnjiTab = 'izrada';
     this.prozor = null;
@@ -84,11 +83,13 @@ export class Gradnja {
     on('gradnja_ok', (m) => this.potvrda(m));
     on('peer_leave', (m) => this.makniPeera(m.id));
     on('sjene', (m) => this.primiSjene(m));
-    on('obj', (m) => m.region === 'divljina' && this.primiObj(m.id, m.s));
-    on('objs', (m) => {
-      if (m.region !== 'divljina' || !Array.isArray(m.list)) return;
-      for (const [id, s] of m.list) this.primiObj(id, s);
-    });
+    // izgrebeni izvori su samo moji: drugim psima isto stablo i dalje stoji. Zapis putuje s
+    // napretkom, pa ni ponovni ulazak ni drugi server ne vraćaju izvor prije vremena.
+    for (const [i, u] of Object.entries(this.st.srusen)) {
+      if (!komadIzvora(Number(i))) continue;
+      this.srusen.set(Number(i), u);
+      this.w?.izvorVidljiv(Number(i), false);
+    }
     if (this.st.plot != null) {
       this.mojPlot = this.st.plot;
       this.renderMoj();
@@ -449,20 +450,6 @@ export class Gradnja {
     const tu = new Set((m.players || []).map((p) => p.id));
     for (const P of [...this.parcele.values()]) if (P.peer && !tu.has(P.peer)) this.makniPeera(P.peer);
     if (!m.resumed && this.st.plot != null) this.posalji();
-  }
-  primiObj(id, s) {
-    const m = /^dv(\d+)$/.exec(String(id));
-    if (!m || !this.w) return;
-    const i = Number(m[1]);
-    if (!komadIzvora(i)) return; // može biti i u kraju koji još nije učitan
-    if (s && Number.isFinite(s.u) && s.u > Date.now()) {
-      this.srusen.set(i, s.u);
-      if (this.grebe?.i === i) this.zavrsiGrebanje(true);
-      else this.w.izvorVidljiv(i, false);
-    } else if (!s) {
-      this.srusen.delete(i);
-      if (this.grebe?.i !== i) this.w.izvorVidljiv(i, true);
-    }
   }
 
   // ------------------------------------------------------------ sučelje (gumbi, sat, traka gradnje, prozor)
@@ -833,9 +820,9 @@ export class Gradnja {
     const boja = { grm: 0x5f9a3a, pamuk: 0xffffff, breza: 0xe8e0d0, hrast: 0x7a5636, stijena: 0x9a958c, ruda: 0xd9822b, glina: 0xa0623c, mahovina: 0x6a8a3a }[gr.s.tip];
     g.effects.burst(new THREE.Vector3(gr.s.x + (g.pos.x - gr.s.x) * 0.3, gr.s.y + 0.8, gr.s.z + (g.pos.z - gr.s.z) * 0.3), boja, 8, 2.6, { up: 2.2 });
     if (Math.random() < 0.7) g.audio.dig?.();
-    if (gr.ostalo <= 0) this.zavrsiGrebanje(false);
+    if (gr.ostalo <= 0) this.zavrsiGrebanje();
   }
-  zavrsiGrebanje(tudje) {
+  zavrsiGrebanje() {
     const gr = this.grebe;
     if (!gr) return;
     this.grebe = null;
@@ -872,11 +859,7 @@ export class Gradnja {
     if (pada) g.audio.boom?.();
     const until = Date.now() + iz.raste * 1000;
     this.srusen.set(s.i, until);
-    if (!tudje) {
-      this.mojiSruseni.add(s.i);
-      g.net.send?.({ t: 'obj', region: 'divljina', id: `dv${s.i}`, s: { u: until } });
-    }
-    // nagrada (i kad je prijatelj dovršio isto stablo)
+    this.st.srusen[s.i] = until;
     const dobit = dobitIzvora(s.tip, gr.sap, this.st, Math.random, bonusZamaha(gr.dobrih));
     const stalo = {};
     let palo = 0;
@@ -890,7 +873,6 @@ export class Gradnja {
     g.addXp(1);
     g.audio.pickup?.();
     this.sakupljanje.poletiIz(s, stalo);
-    if (tudje) g.ui.toast({ icon: pada ? '🌳' : '🐾', title: 'Srušili ste zajedno!', text: popisRes(stalo) });
     if (palo) g.ui.toast({ icon: '🎒', title: 'Torba je puna', text: `${palo} je ostalo na tlu. Na svojoj parceli otvori 🎒 → Torba → Spremi sve u sanduke.` });
     this.javiHabanje(gr.sap, s, raspale);
     if (s.tip === 'breza') this.st.gotovo.breza = true;
@@ -2316,7 +2298,7 @@ export class Gradnja {
         if (now < u || this.grebe?.i === i) continue;
         this.srusen.delete(i);
         this.w.izvorVidljiv(i, true);
-        if (this.mojiSruseni.delete(i)) g.net.send?.({ t: 'obj', region: 'divljina', id: `dv${i}`, s: null });
+        delete this.st.srusen[i];
       }
     }
     if (this.timers.sync >= 0) {
