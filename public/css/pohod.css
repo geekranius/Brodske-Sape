@@ -70,6 +70,8 @@
 #pohodBroj{position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); text-align:center; text-shadow:0 4px 24px rgba(0,0,0,.7)}
 #pohodBroj b{display:block; font-size:120px; line-height:1; color:#fff}
 #pohodBroj span{font-size:19px; font-weight:700}
+/* gumb ekipe na mobitelu tek kad je predvorje otkriveno: izbornik je uzak */
+body:not(.imaPohode) .tMenu .tPohod{display:none}
 /* u pohodu upute stoje gore u sredini: praćenje questa se skloni, obavijesti idu niže */
 body.uPohodu #questTracker{display:none}
 body.uPohodu.touchMode #toasts{top:136px}
@@ -83,6 +85,12 @@ body.touchMode #pohodHud{top:46px; width:min(400px,44vw); padding:5px 10px 6px}
 body.touchMode .phUputa{font-size:12px; line-height:1.3}
 body.touchMode .phH1 b{font-size:13.5px}
 @media (max-width:600px) and (orientation:portrait){
-  body.touchMode #pohodHud{top:176px; width:calc(100vw - 24px)}
-  body.uPohodu.touchMode #toasts{top:270px}
+  body.touchMode #pohodHud{top:194px; width:calc(100vw - 24px)}
+  body.uPohodu.touchMode #toasts{top:288px}
+}
+/* uski položeni mobitel: izbornik se povlači prstom i ne prelazi preko kostiju i torbe */
+@media (max-width:900px) and (orientation:landscape){
+  body.touchMode #touchUI .tMenu{max-width:49vw; overflow-x:auto; scrollbar-width:none; touch-action:pan-x}
+  body.touchMode #touchUI .tMenu::-webkit-scrollbar{display:none}
+  body.touchMode #touchUI .tMenu button{flex:none; touch-action:pan-x}
 }

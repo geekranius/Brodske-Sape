@@ -27,7 +27,7 @@ export const POHOD_ZONES = [{ id: 'pohod', name: 'Pohod čopora', rect: [-500, -
 
 export const POHOD_REGION_INFO = {
   predvorje: { name: 'Predvorje čopora', short: 'Predvorje', loc: 'Predvorju čopora', icon: '🌀', lockHint: 'Portal čopora je u Brodu, zapadno od Trga pobjede, kod kujice Bure (razina 2).' },
-  pohod: { name: 'Pohod čopora', short: 'Pohod', loc: 'pohodu', icon: '🐾', lockHint: 'U pohod se ide s ekipom iz Predvorja čopora. Pridruži se tipkom X.' },
+  pohod: { name: 'Pohod čopora', short: 'Pohod', loc: 'pohodu', icon: '🐾', lockHint: 'U pohod se ide s ekipom iz Predvorja čopora. Pridruži se tipkom Z.' },
 };
 export const POHOD_FAST_TRAVEL = [
   { id: 'pred_trg', region: 'predvorje', zone: 'pred_trg', name: 'Predvorje čopora', icon: '🌀', x: 0, z: 19, ry: Math.PI },
@@ -52,7 +52,7 @@ export const POHOD_NPCS = [
       'Uđi u Predvorje, nađi barem još jednog psa i prijeđite zajedno prvu tamnicu.',
     ],
     thanks: ['Čula sam vas čak ovdje! Sad ste pravi čopor.'],
-    busy: ['Prijatelj ti treba biti na istom serveru. Pošalji mu kod sobe, pa otvorite prozor ekipe tipkom X.'],
+    busy: ['Prijatelj ti treba biti na istom serveru. Pošalji mu kod sobe, pa otvorite prozor ekipe tipkom Z.'],
     lockedLines: ['Portal je za pse koji već znaju osnove. Vrati se kad budeš razina 2.'],
   },
   {
@@ -69,7 +69,7 @@ export const POHOD_NPCS = [
       'Gore mostovi postoje samo dok ih netko drži. Povedi ekipu i razveselite Oluju Grmelja.',
     ],
     thanks: ['Tako se to radi! Zajedno.'],
-    busy: ['Otvori prozor ekipe kod portala ili tipkom X, odaberi svijet i kreni kad svi budu spremni.'],
+    busy: ['Otvori prozor ekipe kod portala ili tipkom Z, odaberi svijet i kreni kad svi budu spremni.'],
     lockedLines: ['Prvo prijeđi jednu promjenjivu tamnicu s ekipom. Srednji portal, ravno naprijed.'],
   },
 ];

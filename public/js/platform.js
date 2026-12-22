@@ -33,11 +33,10 @@ const PAD_BUTTONS = {
   2: { code: 'KeyE', key: 'e', label: 'X: razgovor, kopanje' },
   3: { code: 'KeyF', key: 'f', label: 'Y: njuškaj' },
   4: { code: 'KeyR', key: 'r', label: 'LB: sljedeći quest' },
-  5: { code: 'KeyL', key: 'l', label: 'RB: ljubimac' },
   6: { code: 'KeyG', key: 'g', label: 'LT: izrada i gradnja (Divljina)' },
   8: { code: 'KeyM', key: 'm', label: 'View/Select: karta' },
   9: { code: 'KeyO', key: 'o', label: 'Menu/Start: postavke' },
-  11: { code: 'KeyX', key: 'x', label: 'R3: sruši dio (gradnja)' },
+  11: { code: 'KeyX', key: 'x', label: 'R3: napredak i nagrade (u gradnji: sruši dio)' },
   12: { code: 'KeyQ', key: 'q', label: '▲ dnevnik' },
   13: { code: 'KeyI', key: 'i', label: '▼ torba' },
   14: { code: 'KeyK', key: 'k', label: '◀ vještine' },
@@ -258,7 +257,7 @@ export class Platform {
       <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
-      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera</span></div>` : ''}
+      ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>RB: ljubimac · drži RB + A/B/X/Y: moći 1–4, RB + LB: velika moć</span><span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera</span></div>` : ''}
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
       <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
       ${this.hud.settingsHtml()}`;
@@ -321,11 +320,12 @@ export class Platform {
         <button type="button" data-code="KeyI" title="Torba">🎒</button>
         <button type="button" data-code="KeyC" title="Lik psa">🐕</button>
         <button type="button" data-code="KeyK" title="Vještine">🌟</button>
+        <button type="button" data-code="KeyX" title="Napredak, nagrade i moći">⚡</button>
         <button type="button" data-code="KeyJ" title="Radionica">🔨</button>
         <button type="button" data-code="KeyG" title="Divljina: izrada i gradnja" class="tDv">🏗️</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
         <button type="button" data-code="KeyY" title="Igrači na serveru">👥</button>
-        <button type="button" data-code="KeyX" title="Pohodi čopora: ekipa">🐾</button>
+        <button type="button" data-code="KeyZ" class="tPohod" title="Pohodi čopora: ekipa">🐾</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
         <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>
         <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
@@ -363,7 +363,8 @@ export class Platform {
         b.addEventListener('pointerleave', up);
         return;
       }
-      b.addEventListener('pointerdown', (e) => {
+      // izbornik se uspravno povlači prstom, pa se njegov gumb javlja tek na podignut prst (povlačenje ne otvara prozor)
+      b.addEventListener(b.closest('.tMenu') ? 'click' : 'pointerdown', (e) => {
         e.preventDefault();
         b.classList.add('down');
         tap(code, key);
@@ -528,11 +529,18 @@ export class Platform {
         game.toggleSuljanje(true);
       } else this.pad.sprint = true;
     }
+    // RB kratko = ljubimac; držan RB + A/B/X/Y ili LB = moći
+    const rb = b(5) && !busy;
+    if (rb && !this.pad.prev[5]) this.pad.combo = false;
+    if (!b(5) && this.pad.prev[5] && this.pad.combo === false && !busy) tap('KeyL', 'l');
     // gumbi -> iste tipke kao na tipkovnici
     for (const [i, map] of Object.entries(PAD_BUTTONS)) {
       const now = b(Number(i));
       const was = !!this.pad.prev[i];
-      if (now && !was) {
+      if (now && !was && rb && Number(i) <= 4) {
+        this.pad.combo = true;
+        game.moci?.koristi(Number(i));
+      } else if (now && !was) {
         // B u prozoru zatvara prozor (kao Esc)
         if (Number(i) === 1 && (game.ui.modalOpen || game.ui.dialogueOpen || game.ui.chatOpen)) press('Escape', 'Escape');
         else if (Number(i) === 0 && game.ui.dialogueOpen) press('KeyE', 'e');

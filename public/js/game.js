@@ -43,6 +43,9 @@ import { Radionica } from './radionica.js';
 import { Gradnja } from './gradnja.js';
 import { Igraci } from './igraci.js';
 import { Pohod } from './pohod.js';
+import { Moci } from './moci.js';
+import { Napredak } from './napredak.js';
+import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
@@ -299,15 +302,17 @@ export class Game {
     }
     // osobine (v1.5): stari pas dobije bodove za sve razine koje je već prošao
     if (!progress || !Object.prototype.hasOwnProperty.call(progress, 'attrPoints')) {
-      this.progress.attrPoints = Math.max(0, this.levelInfo.level - 1) * ATTR_RULES.perLevel;
+      this.progress.attrPoints = bodoviOsobina(1, this.levelInfo.level);
     }
     this.progress.attrs = this.progress.attrs || {};
     // v1.11: više razina → bodovi za razine iznad stare najviše (10) koje pas već ima
     if (!progress || !Object.prototype.hasOwnProperty.call(progress, 'levelsSeen')) this.progress.levelsSeen = Math.min(this.levelInfo.level, 10);
+    // v1.23: razina 1–50, moći, staza nagrada i majstorstva
+    this.progress.put = popraviPut(this.progress.put);
     if (this.levelInfo.level > this.progress.levelsSeen) {
       const gained = this.levelInfo.level - this.progress.levelsSeen;
       this.progress.skillPoints = (this.progress.skillPoints || 0) + gained;
-      this.progress.attrPoints = (this.progress.attrPoints || 0) + gained * ATTR_RULES.perLevel;
+      this.progress.attrPoints = (this.progress.attrPoints || 0) + bodoviOsobina(this.progress.levelsSeen, this.levelInfo.level);
       this.progress.levelsSeen = this.levelInfo.level;
     }
     // radionica, ukrasi opreme, stablo vještina i stablo zanata (v1.11)
@@ -646,6 +651,11 @@ export class Game {
       this.trackerProviders.push(() => this.challenges.trackerItem());
     }
 
+    // moći (1–5) i napredak: staza nagrada, majstorstva, slava (X)
+    this.moci = new Moci(this);
+    this.put = new Napredak(this);
+    on('moc', (m) => this.moci.naMoc(m));
+
     // popis igrača na serveru i teleport do njih
     this.igraci = new Igraci(this);
     // Pohodi čopora: ekipe u predvorju, nasumične tamnice i co-op svjetovi
@@ -715,10 +725,10 @@ export class Game {
         if (e.code === 'KeyQ') this.ui.toggleQuests(this.progress);
         if (e.code === 'KeyI') this.ui.closeAllModals();
         if (e.code === 'KeyK' || e.code === 'KeyJ') this.ui.closeAllModals();
-        if (e.code === 'KeyC') this.ui.closeAllModals();
+        if (e.code === 'KeyC' || e.code === 'KeyX') this.ui.closeAllModals();
         if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
         if (e.code === 'KeyH') this.ui.closeAllModals();
-        if (e.key?.toLowerCase() === 'y' || e.code === 'KeyX') this.ui.closeAllModals();
+        if (e.key?.toLowerCase() === 'y' || e.key?.toLowerCase() === 'z') this.ui.closeAllModals();
         return;
       }
 
@@ -773,10 +783,22 @@ export class Game {
         case 'Digit3':
         case 'Digit4':
         case 'Digit5':
-          this.doEmote(EMOTES[Number(e.code.slice(5)) - 1].id);
+        case 'Numpad1':
+        case 'Numpad2':
+        case 'Numpad3':
+        case 'Numpad4':
+        case 'Numpad5':
+          if (!e.repeat) this.moci?.koristi(Number(e.code.slice(-1)) - 1);
+          break;
+        case 'Digit6':
+        case 'Digit7':
+        case 'Digit8':
+        case 'Digit9':
+        case 'Digit0':
+          this.doEmote(EMOTES[(Number(e.code.slice(5)) + 4) % 10].id);
           break;
         case 'KeyX':
-          this.pohod?.toggle();
+          this.put?.toggle();
           break;
         case 'KeyL':
           this.togglePet();
@@ -809,6 +831,7 @@ export class Game {
         default:
           // po slovu, ne po mjestu: na hrvatskoj tipkovnici su Y i Z zamijenjeni
           if (e.key?.toLowerCase() === 'y') this.igraci?.toggle();
+          else if (e.key?.toLowerCase() === 'z') this.pohod?.toggle();
           break;
       }
       this.keys.add(e.code);
@@ -965,6 +988,8 @@ export class Game {
     this.gradnja?.dispose();
     this.igraci?.dispose();
     this.pohod?.dispose();
+    this.moci?.dispose();
+    this.put?.dispose();
     this.challenges?.dispose();
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
@@ -993,6 +1018,7 @@ export class Game {
       }
       r.target = { x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim };
       r.lv = p.lv || 0;
+      r.sl = p.sl || 0;
       r.away = !!p.away;
       r.mesh.visible = r.region === this.region;
       // ljubimac drugog igrača
@@ -1081,6 +1107,7 @@ export class Game {
       ry: p.ry || 0,
       eq: p.eq || '',
       lv: p.lv || 0,
+      sl: p.sl || 0,
       away: !!p.away,
     };
     if (r.eq) updateDogEquipment(dog, parseEq(r.eq));
@@ -1194,10 +1221,12 @@ export class Game {
     // stablo vještina, ukrasi na opremi (dragulji, rune, ojačanje, začaravanje) i stablo zanata
     s.reveal = 0;
     s.pack = 0;
-    for (const { src, fx } of this.zanat?.statSources(equipped) || []) {
+    s.pow = 0; // jače moći
+    s.cdr = 0; // kraće čekanje na moći
+    for (const { src, fx } of [...(this.zanat?.statSources(equipped) || []), ...(this.moci?.statSources() || []), { src: 'zvijezde', fx: zvijezdeFx(this.progress.put?.zv) }]) {
       for (const [k, v] of Object.entries(fx)) {
         if (k === 'flags') for (const f of v) s.flags.add(f);
-        else if (k === 'luck' || k === 'bag' || k === 'reveal' || k === 'pack') add(k, v, src);
+        else if (k === 'luck' || k === 'bag' || k === 'reveal' || k === 'pack' || k === 'pow' || k === 'cdr') add(k, v, src);
         else if (PCT_STATS.includes(k) && typeof v === 'number' && v) mul(k, Math.max(0.2, 1 + v), src);
       }
     }
@@ -1544,32 +1573,36 @@ export class Game {
     this.saveSoon();
     this.openShop(true);
   }
+  // razina 1–50; nakon toga XP puni zvjezdane razine
   get levelInfo() {
     const xp = this.progress.xp || 0;
     let idx = 0;
-    for (let i = 0; i < LEVELS.length; i++) if (xp >= LEVELS[i].xp) idx = i;
+    while (idx + 1 < LEVELS.length && xp >= LEVELS[idx + 1].xp) idx++;
     const cur = LEVELS[idx];
     const next = LEVELS[idx + 1];
-    const pct = next ? (xp - cur.xp) / (next.xp - cur.xp) : 1;
-    return { level: idx + 1, name: cur.name, pct: Math.max(0, Math.min(1, pct)) };
+    const z = next ? { n: 0, pct: 0 } : zvijezdeIzXp(LEVELS, xp);
+    const pct = next ? (xp - cur.xp) / (next.xp - cur.xp) : z.pct;
+    return { level: idx + 1, name: cur.name, pct: Math.max(0, Math.min(1, pct)), zvijezde: z.n, ima: Math.floor(next ? xp - cur.xp : z.pct * ZVIJEZDA_XP), treba: next ? next.xp - cur.xp : ZVIJEZDA_XP };
   }
 
-  addXp(n) {
+  // Jedino mjesto gdje pas dobiva XP. Na osnovni XP idu bonus odmora i društva;
+  // { bonus: false } za XP koji već ima svoj dnevni limit (Šapa po šapa).
+  addXp(n, { bonus = true } = {}) {
+    if (!(n > 0)) return;
     const before = this.levelInfo.level;
-    this.progress.xp = (this.progress.xp || 0) + n;
+    const put = this.progress.put;
+    const x = bonus ? xpSBonusima(n, { zaliha: put.odmor || 0, drustvo: this.packNearby() }) : { ukupno: n, odmor: 0, drustvo: 0 };
+    if (x.odmor) put.odmor = Math.max(0, put.odmor - x.odmor);
+    this.progress.xp = (this.progress.xp || 0) + x.ukupno;
     const after = this.levelInfo.level;
     if (after > before) {
-      const gained = after - before;
-      this.progress.skillPoints = (this.progress.skillPoints || 0) + gained;
-      this.progress.attrPoints = (this.progress.attrPoints || 0) + gained * ATTR_RULES.perLevel;
+      this.progress.skillPoints = (this.progress.skillPoints || 0) + after - before;
+      this.progress.attrPoints = (this.progress.attrPoints || 0) + bodoviOsobina(before, after);
       this.progress.levelsSeen = after;
       this.audio.levelUp();
-      this.ui.toast({
-        icon: '⭐',
-        title: `Razina ${after}: ${this.levelInfo.name}`,
-        text: `+${gained} skill bod${gained > 1 ? 'a' : ''} (K) i +${gained * ATTR_RULES.perLevel} boda osobina (C).`,
-      });
+      this.moci?.crtajTraku();
     }
+    this.put?.naXp(x, before, after);
     this.updateHud(true);
   }
 
@@ -1628,6 +1661,8 @@ export class Game {
       attrPoints: this.progress.attrPoints || 0,
       skillPoints: this.progress.skillPoints || 0,
       xpPercent: lv.pct,
+      zvijezde: lv.zvijezde,
+      ceka: this.put?.ceka || 0,
       bones: this.progress.bones || 0,
       achGot: got,
       achTotal: ACHIEVEMENTS.length,
@@ -2781,7 +2816,7 @@ export class Game {
     this.zima?.onRegion(prevRegion, region);
     this.gradnja?.onRegion(prevRegion, region);
     this.pohod?.onRegion(prevRegion, region);
-    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level);
+    this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0);
     this.spawnedAt = this.time;
     this.rememberPosition(true);
     if (opts.silent) {
@@ -4166,7 +4201,7 @@ export class Game {
       const bones = Math.max(0, Math.min(cap.bones, Number(r.bones) || 0));
       const xp = Math.max(0, Math.min(cap.xp, Number(r.xp) || 0));
       this.progress.bones = (this.progress.bones || 0) + bones;
-      if (xp) this.addXp(xp);
+      if (xp) this.addXp(xp, { bonus: false });
       if (r.kind === 'walk' && r.km) this.progress.stats.realWalkKm = Math.round(((this.progress.stats.realWalkKm || 0) + Number(r.km)) * 10) / 10;
       this.ui.toast({ icon: '🐾', title: 'Nagrada iz Šapa po šapa', text: `${String(r.text || 'Stvarna aktivnost')} · +${bones} 🦴 +${xp} XP`, kind: 'quest' });
       this.ui.addChat({ sys: true, text: `🐾 ${String(r.text || 'Stvarna aktivnost')}: +${bones} kostiju, +${xp} XP.` });
@@ -4197,7 +4232,7 @@ export class Game {
     this.audio.bark();
     this.net.emote('bark');
     const stats = this.getStats();
-    const radius = stats.bark;
+    const radius = stats.bark * (this.moci?.barkMul || 1);
     this.lastLocalBark = { time: this.time, x: this.pos.x, z: this.pos.z };
     this.effects.ring(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), 0xffce7a, 1.4, 0.55);
     this.progress.stats.barks = (this.progress.stats.barks || 0) + 1;
@@ -4216,7 +4251,7 @@ export class Game {
       if (o.kind !== 'bark') continue;
       const d = Math.hypot(o.x - this.pos.x, o.z - this.pos.z);
       if (d >= radius) continue;
-      if (o.minBark && stats.bark < o.minBark) {
+      if (o.minBark && radius < o.minBark) {
         tooWeak = true;
         weakNeed = Math.max(weakNeed, o.minBark);
         continue;
@@ -4240,7 +4275,7 @@ export class Game {
     }
     if (tooWeak && this.time - this.lastTrainingMsg > 8) {
       this.lastTrainingMsg = this.time;
-      this.ui.toast({ icon: '🔊', title: 'Lavež je preslab', text: `Tvoj lavež doseže ${Math.floor(stats.bark)} m, a ova sjena se boji tek laveža od ${weakNeed} m. Nauči vještinu Glas (K) ili nosi Ogrlicu sa zvečkama (škrinja u Vrbovoj šumi).` });
+      this.ui.toast({ icon: '🔊', title: 'Lavež je preslab', text: `Tvoj lavež doseže ${Math.floor(radius)} m, a ova sjena se boji tek laveža od ${weakNeed} m. Nauči vještinu Glas (K) ili nosi Ogrlicu sa zvečkama (škrinja u Vrbovoj šumi).` });
     }
     // lavež gurne obližnje koze/kokoši od psa (malo prema ulazu), one u ogradi ostaju mirne
     this.goatFlock.bark(this.pos.x, this.pos.z, Math.min(12, 6 + radius * 0.4), 4.5);
@@ -4682,6 +4717,8 @@ export class Game {
       this.vel.x = vault.dirX * vault.speed;
       this.vel.z = vault.dirZ * vault.speed;
     }
+    // moć Juriš: kratak zalet, uz iste sudare kao i trk
+    this.moci?.vodi(this.vel);
 
     // ---- vodoravno kretanje uz sudare (preskakanje niskih prepreka, klizanje uz zid)
     const colRadius = this.mounted ? 0.62 : 0.42;
@@ -4713,8 +4750,13 @@ export class Game {
 
     // ---- visina / plivanje
     const support = w.supportAt ? w.supportAt(this.pos.x, this.pos.z, this.pos.y, colRadius) : -Infinity;
-    const gh = Math.max(w.groundHeight(this.pos.x, this.pos.z), support);
-    const swimming = support === -Infinity && w.isWater(this.pos.x, this.pos.z);
+    let gh = Math.max(w.groundHeight(this.pos.x, this.pos.z), support);
+    let swimming = support === -Infinity && w.isWater(this.pos.x, this.pos.z);
+    // moć Hod po vodi: površina je tlo
+    if (swimming && this.moci?.poVodi) {
+      gh = Math.max(gh, (w.waterSurfaceAt ? w.waterSurfaceAt(this.pos.x, this.pos.z) : (w.waterY ?? -0.6)) + 0.04);
+      swimming = false;
+    }
     if (swimming) {
       const surf = w.waterSurfaceAt ? w.waterSurfaceAt(this.pos.x, this.pos.z) : (w.waterY ?? -0.6);
       if (!this.swimming) {
@@ -4785,7 +4827,7 @@ export class Game {
         this.audio.ui();
       }
       // kraći skok ako se tipka pusti rano (bolja kontrola)
-      const gravity = this.vy > 0 && !this.keys.has('Space') && !this.vault ? 30 : 19;
+      const gravity = this.vy > 0 && !this.keys.has('Space') && !this.vault && !this.moci?.mekano ? 30 : 19;
       this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       if (this.pos.y <= gh) {
@@ -4852,7 +4894,10 @@ export class Game {
     if (moving && !this.mounted && !this.swimming) acc.walk += stepDist;
     if (running && !this.swimming) acc.sprint += stepDist;
     if (this.swimming) acc.swim += dt;
-    if (this.playersInRegion() > 1) acc.together += dt;
+    if (this.playersInRegion() > 1) {
+      acc.together += dt;
+      this.progress.stats.zajedno = (this.progress.stats.zajedno || 0) + dt;
+    }
     acc.t += dt;
     if (acc.t > 1) {
       for (const k of ['walk', 'sprint', 'swim', 'together']) {
@@ -4874,7 +4919,7 @@ export class Game {
     // ---- mreža
     if (this.time - this.lastStateSend > 0.07) {
       this.lastStateSend = this.time;
-      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level);
+      this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, this.anim, this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0);
     }
 
     // ---- remote igrači
@@ -4969,6 +5014,8 @@ export class Game {
     this.gradnja?.update(dt);
     this.igraci?.update(dt);
     this.pohod?.update(dt);
+    this.moci?.update(dt);
+    this.put?.update(dt);
     this.challenges?.update(dt);
 
     // ---- reach ciljevi i trag šapica
@@ -5056,7 +5103,7 @@ export class Game {
         const sec = Math.floor((remaining % 60000) / 1000);
         return { icon: tr?.icon || '✨', name: tr?.name || b.id, remaining, timeText: `${min}:${String(sec).padStart(2, '0')}` };
       });
-      this.ui.setBuffs(list);
+      this.ui.setBuffs([...(this.moci?.buffovi() || []), ...list]);
     }
 
     if (this.time - this.lastMap > 0.12) {

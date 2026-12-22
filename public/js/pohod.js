@@ -64,6 +64,12 @@ export class Pohod {
       if (b && !b.disabled) this.klik(b.dataset.p, b.dataset.v);
     };
     this.body?.addEventListener('click', this.onClick);
+    // dok je prst na gumbu, prozor se ne crta iznova: inače gumb nestane ispod prsta i klik se izgubi
+    this.onDolje = () => (this.pritisnuto = performance.now());
+    this.onGore = () => setTimeout(() => (this.pritisnuto = 0), 0);
+    this.body?.addEventListener('pointerdown', this.onDolje);
+    window.addEventListener('pointerup', this.onGore);
+    window.addEventListener('pointercancel', this.onGore);
     // prsten u boji ekipe ispod svakog psa
     this.prsteni = Array.from({ length: NAJVISE }, () => {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 28), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
@@ -77,6 +83,10 @@ export class Pohod {
 
   dispose() {
     this.body?.removeEventListener('click', this.onClick);
+    this.body?.removeEventListener('pointerdown', this.onDolje);
+    window.removeEventListener('pointerup', this.onGore);
+    window.removeEventListener('pointercancel', this.onGore);
+    clearTimeout(this.rezT);
     this.hud?.remove();
     this.broj?.remove();
     for (const m of this.prsteni) {
@@ -84,7 +94,7 @@ export class Pohod {
       m.geometry.dispose();
       m.material.dispose();
     }
-    document.body.classList.remove('uPohodu');
+    document.body.classList.remove('uPohodu', 'imaPohode');
     this.world?.rastavi();
     this.g.ui.closeModal('pohodModal');
   }
@@ -124,6 +134,7 @@ export class Pohod {
 
   // ---------------------------------------------------------------- poruke domaćina
   onEkipe(m) {
+    document.body.classList.toggle('imaPohode', this.g.regionUnlocked('predvorje'));
     const prije = new Set(this.lista.map((e) => e.id));
     const prvi = !this.imaDomacin;
     this.imaDomacin = true;
@@ -148,7 +159,7 @@ export class Pohod {
   }
 
   tipka() {
-    return this.g.isTouch() ? 'dodirni 🐾' : 'pritisni X';
+    return this.g.isTouch() ? 'dodirni 🐾' : 'pritisni Z';
   }
 
   kreniUPohod(m) {
@@ -215,7 +226,7 @@ export class Pohod {
       g.ui.toast({ icon: '🐾', title: 'Zlatna šapa!', text: `${tko}: ${this.st.z.length}/${this.L.zlatne.length}. Nagrada raste za cijelu ekipu.` });
     } else if (f.v === 'budi') {
       a.howl();
-      g.ui.toast({ icon: '💧', title: `${TEME[this.L.tema].cuvar} je jako tužan pas`, text: 'Nitko se godinama nije igrao s njim. Igrajte zajedno dok ne bude sretan.', kind: 'quest', ms: 7000 });
+      g.ui.toast({ icon: '💧', title: `${TEME[this.L.tema].cuvar} je jako tužan pas`, text: 'Nitko se godinama nije igrao s ovim psom. Igrajte zajedno dok ne počne mahati repom.', kind: 'quest', ms: 7000 });
     } else if (f.v === 'veseo') {
       a.success();
       g.effects.confetti(this.uSobi(soba, 0, -7, 3));
@@ -301,7 +312,10 @@ export class Pohod {
   }
 
   onRegion(prije, sada) {
-    if (sada === 'predvorje') this.g.setFlag('poh_predvorje');
+    if (sada === 'predvorje') {
+      this.g.setFlag('poh_predvorje');
+      document.body.classList.add('imaPohode');
+    }
     if (prije === 'pohod' && sada !== 'pohod') {
       // otišao usred pohoda (karta, izlaz): ekipa nastavlja bez mene
       if (!this.kraj && this.moja?.stanje === 'igra') this.salji('izadi');
@@ -421,12 +435,13 @@ export class Pohod {
     const e = this.moja;
     if (!e || Date.now() - (this.zadnjiPoziv || 0) < 15000) return this.g.ui.toast({ icon: '📣', title: 'Poziv je već poslan', text: 'Pričekaj malo prije novog poziva.' });
     this.zadnjiPoziv = Date.now();
-    this.g.net.chat(`🐾 Tražim ekipu: ${VRSTE[e.vrsta].ime}, izazov ${e.izazov} (${e.clanovi.length}/${e.zeli}). Pritisni X za pridruživanje!`);
+    this.g.net.chat(`🐾 Tražim ekipu: ${VRSTE[e.vrsta].ime}, izazov ${e.izazov} (${e.clanovi.length}/${e.zeli}). Pritisni Z za pridruživanje!`);
     this.g.ui.toast({ icon: '📣', title: 'Poziv je u chatu', text: 'Vide ga svi igrači na serveru.' });
   }
 
   crtaj(sila = false) {
     if (!this.body || (!this.otvoren && !sila)) return;
+    if (!sila && this.pritisnuto && performance.now() - this.pritisnuto < 1500) return; // update() pokuša opet
     const e = this.moja;
     const nema = !this.imaDomacin && Date.now() - (this.otvorenoOd || 0) > 2500;
     const sig = JSON.stringify([this.lista, this.izbor, this.p.izazov, !!this.rezultat, nema, this.uPohodu, this.g.remotes.size, this.zadnjiBroj]);
@@ -442,7 +457,7 @@ export class Pohod {
     const T = TEME[r.L.tema];
     return `<div class="phRez">
       <div class="phZvj">${[1, 2, 3].map((i) => `<span class="${i <= r.zvj ? 'da' : ''}">★</span>`).join('')}</div>
-      <b>${esc(T.cuvar)} je opet sretan!</b>
+      <b>${esc(T.cuvar)} opet maše repom!</b>
       <div class="phRezRed"><span>⏱️ ${mmss(r.vrijeme)} <small>cilj ${mmss(r.L.rok)}</small></span><span>🙈 ${r.greske} <small>pogrešaka</small></span><span>🐾 ${r.zlatne}/${r.L.zlatne.length} <small>zlatnih</small></span></div>
       <div class="phNagrada">+${r.bones} 🦴 · +${r.xp} XP${r.nalaz ? ` · ${ITEMS[r.nalaz].icon} ${esc(ITEMS[r.nalaz].name)}` : ''}</div>
       ${r.novi ? `<div class="phNovo">🔓 Otključan izazov ${r.novi}</div>` : ''}
@@ -565,8 +580,8 @@ export class Pohod {
     const ja = lokalno(soba, this.g.pos.x, this.g.pos.z);
     const naOku = (q) => q && Math.abs(ja.x - q.x) < 1.3 && Math.abs(ja.z - q.z) < 1.3;
     if (this.kraj) {
-      ime = `${TEME[L.tema].cuvar} je sretan!`;
-      uputa = `Pohod je gotov. ${this.g.isTouch() ? 'Dodirni 🐾' : 'Pritisni X'} za rezultat i novu tamnicu.`;
+      ime = `${TEME[L.tema].cuvar} opet maše repom!`;
+      uputa = `Pohod je gotov. ${this.g.isTouch() ? 'Dodirni 🐾' : 'Pritisni Z'} za rezultat i novu tamnicu.`;
     } else if (soba.tip === 'start') {
       const e = this.moja;
       ime = TEME[L.tema].ime;

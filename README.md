@@ -169,7 +169,9 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **C** | **osobine psa**: atributi, bodovi po razini i odakle dolazi svaki bonus |
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
-| **1–5** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
+| **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini na numeričkoj tipkovnici, jer 1–9 biraju dijelove) |
+| **6–0** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
+| **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |
 | **L** | ljubimica Mrvica: pozovi je ili je pošalji na odmor (nakon glavne priče) |
 | **P** | poveži sa Šapa po šapa |
 | **Tab** | postignuća |
@@ -305,6 +307,18 @@ Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint
 3. **Pjevajuća strašila:** pozvoni zvonom, zapamti redoslijed šešira i zalaj (**B**) kod strašila istim redom. S **Pameti 7** iznad šešira pišu brojevi. Psi mogu lajati naizmjence.
 4. **Zlatni klip:** nagrada za sve pse u sobi (+25 % po dodatnom psu), prvi put epski **Kukuruzni šešir**, poslije dnevna nagrada. Prečac vodi natrag do ulaza.
 
+### Pohodi čopora (co-op, od razine 2)
+
+Portal kod kujice Bure u Brodu, zapadno od Trga pobjede, vodi u **Predvorje čopora**. Tamo (ili tipkom **Z** bilo gdje) igrači naprave ekipu od 2 do 6 pasa. Kad su svi spremni, odbroji se i svi kreću zajedno.
+
+- **Promjenjive tamnice**: svaki ulazak složi novu tamnicu iz deset vrsta zagonetki i pet tema, s drugim čuvarom na kraju.
+- **Oblačni otoci** i **Divovski vrt**: dva svijeta koja se ne mogu prijeći bez drugog psa.
+- **Težina** prati prosječnu razinu ekipe i **izazov** (0 do 15) koji bira vođa. Od izazova 1 dolaze mijene: magla, tama, žurba i druge.
+- Zagonetke se prilagode broju pasa. Tko izgubi vezu, vrati se u isti pohod. Nema borbe: na kraju se razveseli tužni čuvar.
+- Prva tri pohoda u danu daju punu nagradu, kasniji manju.
+
+Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena slože isti raspored), ekipe u `pohod-ekipe.js`, 3D u `pohod-svijet.js` i `pohod-zagonetke.js`, a prozor ekipe, HUD i nagrade u `pohod.js`.
+
 ### Divljina (otvoreni svijet s gradnjom, od prve razine)
 **Vodič Tin** na Livadi u Brodu vodi kroz kamena vrata u Divljinu: 400 × 400 m brda, Hrastova šuma, Kameni brijeg, Jezero Zrcalo s otočićem, potok sa starim mlinom i Maglene močvare s ruševnom kulom.
 
@@ -336,9 +350,13 @@ Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan z
 - **27 predmeta** u 6 slotova: ogrlica, prsluk, kapa, naočale, cipelice i privjesak. Trajni efekti, 3D prikaz na psu. Boja imena pokazuje rijetkost: obična, rijetka, epska, legendarna.
 - **6 poslastica**: buffovi 5–30 min (brzina, njuh, skok, lavež, XP, sve). Spremaju se u torbu i jedu kasnije.
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
+- **Razine 1–50**: prvih 20 traži isti XP kao prije, a nakon 50. svakih 4.000 XP daje zvijezdu za trajne male bonuse. Odmoran pas dobiva +50 % XP-a, a uz prijatelja u blizini svi dobivaju +10 %.
+- **Staza nagrada (X)**: svaka razina ima nagradu koju preuzmeš, a 10., 20., 30., 40. i 50. donose i trag šapa.
+- **12 moći i velika moć svakog psa**: juriš, vodohod, pjesma čopora, sidro… Uče se i jačaju bodovima moći. Isključene su u natjecanjima, a one za kretanje i u labirintu i tamnicama sa zagonetkama.
+- **Majstorstva i slava**: 12 majstorstava po 5 stupnjeva daje bodove slave i ligu koju vide i drugi igrači (Y).
 - **17 skillova u 5 razina**: Nos, Brze šape, Skakač, Glas, Plivač, Kopač, Sreća, Dresura, Noćni vid, Miran hod, Veća torba, Akrobat (dvostruki skok), Tragač, Arheolog, Supernjuh, Jahač i Legenda Broda.
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
-- **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina daje **2 boda** koja sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
+- **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina do 20. daje **2 boda**, a poslije po jedan, koje sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
 - U osobinama vidiš svaki stat i **odakle dolazi**: pasmina, oprema, vještine, osobine, poslastice.
 - **38 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 

@@ -4,7 +4,7 @@
 import { fxLines } from './fx.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const R = { small: 10, start: 16, notable: 16, soul: 16, keystone: 23 };
+const R = { small: 10, start: 16, notable: 16, soul: 16, keystone: 23, moc: 21 };
 
 function el(tag, attrs = {}, parent) {
   const e = document.createElementNS(NS, tag);
@@ -249,7 +249,7 @@ export class TreeView {
       return;
     }
     const s = this.o.state(n.id);
-    const kindName = { small: 'mali čvor', start: 'početak', notable: 'istaknuti čvor', keystone: 'ključna vještina', soul: 'duša psa' }[n.kind] || '';
+    const kindName = { small: 'mali čvor', start: 'početak', notable: 'istaknuti čvor', keystone: 'ključna vještina', soul: 'duša psa', moc: 'vrh grane' }[n.kind] || '';
     const lines = fxLines(n.fx).map((l) => `<li>${esc(l)}</li>`).join('');
     const extra = this.o.extraInfo?.(n, s) || '';
     let btn = '';

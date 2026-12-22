@@ -1,6 +1,7 @@
 // Svi podaci o svijetu: psi, likovi, questovi, postignuća, zone.
 // Koordinate: +x = istok, +z = jug (prema Savi), y = gore.
 
+import { dodajRazine } from './napredak-podaci.js';
 import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
 import { TAJNE_ACHIEVEMENTS } from './tajne-sadrzaj.js';
@@ -522,7 +523,7 @@ export const ACHIEVEMENTS = [
   { id: 'sportas', icon: '🏟️', name: 'Sportaš', desc: 'Pobijedi u polojskoj igri.' },
   { id: 'kozar', icon: '🐐', name: 'Kozar', desc: 'Vrati sve koze u tor.' },
   { id: 'heroj_azila', icon: '🧡', name: 'Heroj azila', desc: 'Dovrši glavnu priču „Put kući”.' },
-  { id: 'glumac', icon: '🎭', name: 'Glumac', desc: 'Iskoristi pet različitih emocija psa (tipke 1–5).' },
+  { id: 'glumac', icon: '🎭', name: 'Glumac', desc: 'Iskoristi pet različitih emocija psa (tipke 6–0).' },
   { id: 'vrijedan', icon: '📅', name: 'Vrijedne šape', desc: 'Dovrši 10 dnevnih zadataka.' },
   { id: 'golfer', icon: '⛳', name: 'Pas-golfer', desc: 'Odigraj pas-golf na Ramarinu u paru ili bolje.' },
   { id: 'preskakac', icon: '🦘', name: 'Preskakač', desc: 'Preskoči 10 ograda ili živica.' },
@@ -547,7 +548,7 @@ export const BONES = [
   [66, -36], [-95, 30], [-46, 74], [10, 34], [90, 44],
 ];
 
-export const LEVELS = [
+export const LEVELS = dodajRazine([
   { xp: 0, name: 'Štene' },
   { xp: 120, name: 'Mladi pas' },
   { xp: 300, name: 'Istraživač' },
@@ -569,7 +570,8 @@ export const LEVELS = [
   { xp: 13200, name: 'Brodski mit' },
   { xp: 15200, name: 'Vječna legenda' },
   { xp: 17500, name: 'Pas od zlata' },
-];
+  // v1.23: razine 21–50 su u napredak-podaci.js
+]);
 
 // ==================================================================
 //  PROŠIRENJE: oprema, poslastice, skillovi, treninzi, Poloj
@@ -677,6 +679,14 @@ export const ITEMS = {
   charm_zvoncic: { id: 'charm_zvoncic', slot: 'charm', rarity: 'epic', crafted: true, name: 'Zvjezdani zvončić', icon: '🔔', desc: 'Šarm +1. Kosti +10%, dvostruka šansa za rijetke nalaze.', attrs: { sarm: 1 }, stats: { bones: 1.1 }, flags: ['lucky'] },
   collar_majstor: { id: 'collar_majstor', slot: 'collar', rarity: 'legendary', crafted: true, name: 'Ogrlica majstora', icon: '📿', desc: 'Sve osobine +1. XP +10%, brzina +5%. Tri utora za dragulje i rune.', attrs: { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, stats: { xp: 1.1, speed: 1.05 } },
 };
+// nagrade sa staze razina (napredak-podaci.js) — ne prodaju se
+Object.assign(ITEMS, {
+  charm_putokaz: { id: 'charm_putokaz', slot: 'charm', rarity: 'rare', name: 'Svjetleći putokaz', icon: '🔆', desc: 'Pamet +1. XP +8%, njuh +8%. Nagrada za 15. razinu.', attrs: { pamet: 1 }, stats: { xp: 1.08, sniff: 1.08 } },
+  boots_munja: { id: 'boots_munja', slot: 'boots', rarity: 'epic', name: 'Čizmice munje', icon: '⚡', desc: 'Spretnost +2. Brzina +10%, skok +8%, blato te ne usporava. Nagrada za 25. razinu.', attrs: { spretnost: 2 }, stats: { speed: 1.1, jump: 1.08 }, flags: ['mud'] },
+  vest_zvjezdani: { id: 'vest_zvjezdani', slot: 'vest', rarity: 'epic', name: 'Zvjezdani prsluk', icon: '🌌', desc: 'Izdržljivost +2. +4 mjesta u torbi, plivanje +25%, kosti +8%. Nagrada za 35. razinu.', attrs: { izdrzljivost: 2 }, stats: { bag: 4, swim: 1.25, bones: 1.08 }, flags: ['waterproof'] },
+  hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
+  collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
+});
 Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, POHOD_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
@@ -1250,7 +1260,7 @@ export const DAILY_TASKS = [
   { id: 'quest', icon: '📜', title: 'Dovrši jedan quest ili poglavlje', type: 'quest', goal: 1, reward: { bones: 90, xp: 80 } },
   { id: 'njuh', icon: '👃', title: 'Njuškaj 5 puta (F)', type: 'sniff', goal: 5, reward: { bones: 40, xp: 40 } },
   { id: 'poslastica', icon: '🍪', title: 'Pojedi 2 poslastice', type: 'treat', goal: 2, reward: { bones: 50, xp: 40 } },
-  { id: 'emocije', icon: '🎭', title: 'Pokaži 3 emocije (tipke 1–5)', type: 'emote', goal: 3, reward: { bones: 35, xp: 35 } },
+  { id: 'emocije', icon: '🎭', title: 'Pokaži 3 emocije (tipke 6–0)', type: 'emote', goal: 3, reward: { bones: 35, xp: 35 } },
   { id: 'igra', icon: '🏅', title: 'Završi trening ili pobijedi u igri', type: 'sport', goal: 1, reward: { bones: 80, xp: 70 } },
   { id: 'prijatelj', icon: '🐕‍🦺', title: 'Igraj 5 minuta uz prijatelja', type: 'together', goal: 300, reward: { bones: 80, xp: 70 } },
   { id: 'plijen', icon: '🧰', title: 'Otvori škrinju ili nađi poslasticu', type: 'loot', goal: 1, reward: { bones: 45, xp: 40 } },
@@ -1261,13 +1271,13 @@ export const DAILY_TASKS = [
 ];
 export const DAILY = { count: 3, streakBonus: 0.1, maxStreakBonus: 0.5 };
 
-// Emocije psa: tipke 1–5. Vide ih i drugi igrači.
+// Emocije psa: tipke 6–0. Vide ih i drugi igrači.
 export const EMOTES = [
-  { id: 'sit', key: '1', icon: '🐕', name: 'Sjedni' },
-  { id: 'lie', key: '2', icon: '💤', name: 'Lezi' },
-  { id: 'paw', key: '3', icon: '🐾', name: 'Daj šapu' },
-  { id: 'howl', key: '4', icon: '🌙', name: 'Zavijaj' },
-  { id: 'roll', key: '5', icon: '🌀', name: 'Prevrni se' },
+  { id: 'sit', key: '6', icon: '🐕', name: 'Sjedni' },
+  { id: 'lie', key: '7', icon: '💤', name: 'Lezi' },
+  { id: 'paw', key: '8', icon: '🐾', name: 'Daj šapu' },
+  { id: 'howl', key: '9', icon: '🌙', name: 'Zavijaj' },
+  { id: 'roll', key: '0', icon: '🌀', name: 'Prevrni se' },
 ];
 
 export const TRAVEL = {

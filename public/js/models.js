@@ -73,7 +73,7 @@ function blob(m, sx, sy, sz, x, y, z, shadow = false) {
   return mesh;
 }
 
-// Poze za emocije psa (tipke 1–5). Kutovi nogu su u prostoru tijela; tijelo se okreće oko kukova.
+// Poze za emocije psa (tipke 6–0). Kutovi nogu su u prostoru tijela; tijelo se okreće oko kukova.
 const POSES = {
   sit: { rx: -0.6, y: -0.2, legs: { fl: 0.6, fr: 0.6, bl: -0.85, br: -0.85 }, head: 0.2 },
   paw: { rx: -0.6, y: -0.2, legs: { fl: 0.6, fr: -0.95, bl: -0.85, br: -0.85 }, head: 0.05 },
@@ -1216,6 +1216,7 @@ const EQUIP_COLORS = {
   glasses_kristal: 0x9fe3ff, charm_zvoncic: 0xffe27a, collar_majstor: 0xffb02e,
   hat_oblak: 0xf4f8ff, boots_vrt: 0x5f9a3a, collar_copor: 0x7a5cff, vest_cuvar: 0x5f6fd0, glasses_magla: 0xa9c4ff, charm_srce: 0xffd23f,
   hat_strojovoda: 0x1f2a3a, charm_marsonija: 0xe3b84a, glasses_dalekozor: 0x2f5d7a,
+  charm_putokaz: 0xfff0a0, boots_munja: 0xffd23f, vest_zvjezdani: 0x3b3f8f, hat_kruna: 0xffc62e, collar_cuvar: 0x38c7d6,
 };
 
 export function updateDogEquipment(root, equipped = {}) {
