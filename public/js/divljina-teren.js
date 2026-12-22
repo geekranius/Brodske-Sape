@@ -350,7 +350,7 @@ export const SITNICE_PO_PREDJELU = {
 };
 const komadOd = (x, z) => [Math.floor(x / SITNICE_KOMAD), Math.floor(z / SITNICE_KOMAD)];
 let izvoriPoKomadu = null;
-function izvoriOko(kx, kz) {
+function izvoriUzKomad(kx, kz) {
   if (!izvoriPoKomadu) {
     izvoriPoKomadu = new Map();
     for (const s of izvori()) {
@@ -368,7 +368,7 @@ function izvoriOko(kx, kz) {
 export function sitniceKomada(slot, kx, kz) {
   const r = rng((slot * 7919 + 17) ^ Math.imul(kx + 4096, 73856093) ^ Math.imul(kz + 4096, 19349663));
   const out = [];
-  const blizu = izvoriOko(kx, kz);
+  const blizu = izvoriUzKomad(kx, kz);
   const stabla = blizu.filter((s) => IMA_GRANE.has(s.tip) && komadOd(s.x, s.z).join() === `${kx},${kz}`);
   for (let tries = 0; out.length < SITNICE_PO_KOMADU && tries < 24; tries++) {
     let x = (kx + r()) * SITNICE_KOMAD;

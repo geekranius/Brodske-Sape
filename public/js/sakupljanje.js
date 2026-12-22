@@ -445,7 +445,7 @@ export class Sakupljanje {
         continue;
       }
       // u velikom svijetu se traži u sve širem krugu
-      for (const r of [60, 150, 320, 3000]) {
+      for (const r of [60, 150, 320, 640]) {
         for (const s of this.izvoriBlizu(r)) if (s.tip === tip && s.vidljiv && (!best || dalj(s) < dalj(best))) best = s;
         if (best) return { x: best.x, z: best.z, y: best.y, tekst: `${IZVORI[tip].name}${sansa < 1 ? ' (ponekad daje)' : ''}: ${ime}` };
       }
