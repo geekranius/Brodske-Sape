@@ -1,4 +1,5 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
+import { tipke } from './tipke.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
@@ -542,6 +543,7 @@ export class UI {
   }
 
   prompt(html) {
+    document.body.classList.toggle('imaRadnju', !!html);
     if (!html) {
       if (this._lastPrompt !== null) {
         this._lastPrompt = null;
@@ -1641,9 +1643,10 @@ const KEY_NAMES = {
   G: ['G', '🎒 na traci'],
   Sulj: ['Caps Lock', 'gumb 🐢 šuljaj'],
 };
+const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock' };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
-  return String(text || '').replace(/\[(E|F|B|G|Shift|Skok|Sulj)\]/g, (_, k) => KEY_NAMES[k][touch ? 1 : 0]);
+  return String(text || '').replace(/\[(E|F|B|G|Shift|Skok|Sulj)\]/g, (_, k) => touch ? KEY_NAMES[k][1] : tipke.naziv(KEY_CODES[k]));
 }
 
 function npcName(id) {

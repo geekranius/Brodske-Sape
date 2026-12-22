@@ -103,7 +103,7 @@ export class Report {
     const prozori = [...document.querySelectorAll('.modal:not(.hidden):not(#reportModal) .modalHead h2')].map((h) => h.textContent.trim());
     const c = { verzija: this.version || '?', nacin: { cloud: 'preglednik (Cloudflare)', node: 'Node server', static: 'statični hosting' }[this.mode] || this.mode || '?', uredaj: uredaj() };
     if (p) {
-      c.grafika = p.settings?.gfx;
+      c.grafika = `${p.settings?.gfx}${p.brzina?.stedi ? ' (štedi)' : ''}${p.brzina?.fps ? `, ${Math.round(p.brzina.fps)} sl/s` : ''}`;
       c.kontrole = [p.touchEnabled?.() ? 'dodir' : 'tipkovnica/miš', p.pad?.index != null ? 'gamepad' : ''].filter(Boolean).join(' + ');
     }
     if (g && !g.disposed) {
