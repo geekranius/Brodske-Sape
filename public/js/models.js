@@ -1,6 +1,9 @@
 // Proceduralni 3D modeli: psi, likovi, sjene, predmeti, imenske pločice.
 import * as THREE from 'three';
+import { dodajKameru } from './izgled.js';
 import { DOG_BY_ID } from './content.js';
+import { createHuman, createHorse, obliKvadar } from './likovi.js';
+export { createHuman, createHorse } from './likovi.js';
 
 const GEO = {
   torso: new THREE.BoxGeometry(0.46, 0.4, 0.72),
@@ -29,12 +32,49 @@ function mat(color, opts = {}) {
   matCache.set(key, m);
   return m;
 }
+// Krzno pasa: sitne pruge dlake i svijetli rub kad se gleda ukoso.
+const krznoCache = new Map();
+function krzno(color) {
+  if (krznoCache.has(color)) return krznoCache.get(color);
+  const m = new THREE.MeshLambertMaterial({ color });
+  m.userData.unique = true;
+  m.onBeforeCompile = (sh) => {
+    dodajKameru(sh);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKrz;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vKrz = position * vec3( length( modelMatrix[0].xyz ), length( modelMatrix[1].xyz ), length( modelMatrix[2].xyz ) );`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vKrz;
+float kH( vec3 p ) { p = fract( p * vec3( 443.9, 397.3, 491.2 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.x + p.y ) * p.z ); }
+float kS( vec3 p ) {
+  vec3 i = floor( p ); vec3 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( kH( i ), kH( i + vec3( 1, 0, 0 ) ), f.x ), mix( kH( i + vec3( 0, 1, 0 ) ), kH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+    mix( mix( kH( i + vec3( 0, 0, 1 ) ), kH( i + vec3( 1, 0, 1 ) ), f.x ), mix( kH( i + vec3( 0, 1, 1 ) ), kH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float blizina = 1.0 - smoothstep( 6.0, 16.0, length( vViewPosition ) );
+  float dl = kS( vKrz * vec3( 95.0, 26.0, 95.0 ) + 3.0 ) * 0.6 + kS( vKrz * vec3( 34.0, 12.0, 34.0 ) ) * 0.4;
+  diffuseColor.rgb *= mix( 1.0, 0.8 + 0.38 * dl, blizina );
+}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{
+  float rub = pow( 1.0 - max( 0.0, dot( normal, normalize( vViewPosition ) ) ), 3.0 );
+  reflectedLight.indirectDiffuse += ( diffuseColor.rgb * 0.6 + 0.12 ) * hemisphereLights[ 0 ].skyColor * rub * 0.28;
+}`);
+  };
+  m.customProgramCacheKey = () => 'bsKrzno';
+  krznoCache.set(color, m);
+  return m;
+}
 function basicMat(color, opts = {}) {
   return new THREE.MeshBasicMaterial({ color, ...opts });
 }
 function box(w, h, d, m, x = 0, y = 0, z = 0) {
-  const mesh = new THREE.Mesh(GEO.box, m);
-  mesh.scale.set(w, h, d);
+  // zaobljeni bridovi: sve manje stvari i životinje izgledaju mekše
+  const mesh = new THREE.Mesh(obliKvadar(w, h, d), m);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   return mesh;
@@ -100,10 +140,10 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   body.scale.setScalar(look.size);
   root.add(body);
 
-  const mCoat = mat(c.coat);
-  const mLight = mat(c.light);
-  const mDark = mat(c.dark);
-  const mEar = mat(c.ear);
+  const mCoat = krzno(c.coat);
+  const mLight = krzno(c.light);
+  const mDark = krzno(c.dark);
+  const mEar = krzno(c.ear);
   const mPink = mat(0xe58a8f);
   const mNose = mat(c.nose, { emissive: 0x111111 });
   const mWhite = basicMat(0xffffff);
@@ -126,7 +166,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   if (pat === 'saddle') {
     if (look.saddleEdge) {
       // sivi prijelaz oko tamnog sedla (Balto)
-      const mEdge = mat(look.saddleEdge);
+      const mEdge = krzno(look.saddleEdge);
       body.add(blob(mEdge, 0.245, 0.16, 0.47, 0, 0.745, -0.06));
       body.add(blob(mEdge, 0.2, 0.13, 0.15, 0, 0.79, 0.27));
     }
@@ -263,7 +303,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   const tail = new THREE.Group();
   tail.position.set(0, 0.76, -0.5);
   const tailSegs = [];
-  const mTail = look.tailColor ? mat(look.tailColor) : mCoat;
+  const mTail = look.tailColor ? krzno(look.tailColor) : mCoat;
   const tailMat = (i) => (i === 2 && (pat === 'husky' || pat === 'patch') ? mLight : i === 2 && pat !== 'plain' ? mDark : mTail);
   let parent = tail;
   const curl = look.tail === 'curl' ? [0.9, 0.75, 0.7] : look.tail === 'bushy' ? [-0.55, -0.25, -0.15] : [-0.35, -0.25, 0.1];
@@ -292,7 +332,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     [-0.14, 0.53, -0.32, 'bl'],
     [0.14, 0.53, -0.32, 'br'],
   ];
-  const sockMat = pat === 'husky' || pat === 'patch' || pat === 'tuxedo' ? mLight : pat === 'saddle' || pat === 'malinois' ? mat(c.light) : mCoat;
+  const sockMat = pat === 'husky' || pat === 'patch' || pat === 'tuxedo' ? mLight : pat === 'saddle' || pat === 'malinois' ? krzno(c.light) : mCoat;
   for (const [x, y, z, key] of legPos) {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, z);
@@ -512,85 +552,6 @@ export function makeMarker(kind = '!', color = '#f2a541') {
   return sprite;
 }
 
-// ------------------------------------------------------------------ LJUDI
-export function createHuman(npc) {
-  const l = npc.look || {};
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const skin = mat(l.skin || 0xd8a179);
-  const shirt = mat(l.shirt || 0x5a7d9a);
-  const pants = mat(l.pants || 0x3a3833);
-  const hair = mat(l.hair || 0x3a2a1e);
-
-  const height = 0.95 + (npc.id.length % 4) * 0.03;
-  body.scale.setScalar(height);
-
-  // noge
-  for (const x of [-0.13, 0.13]) {
-    const leg = box(0.17, 0.78, 0.19, pants, x, 0.39, 0);
-    body.add(leg);
-    body.add(box(0.19, 0.11, 0.3, mat(0x2a241f), x, 0.055, 0.05));
-  }
-  // trup
-  body.add(box(0.5, 0.66, 0.3, shirt, 0, 1.06, 0));
-  if (l.apron) body.add(box(0.42, 0.62, 0.05, mat(l.apron), 0, 0.96, 0.17));
-  if (l.scarf) body.add(box(0.34, 0.12, 0.32, mat(l.scarf), 0, 1.36, 0.02));
-  if (l.bag) body.add(box(0.26, 0.3, 0.16, mat(l.bag), 0.3, 1.0, 0.02));
-
-  // ruke
-  const armL = new THREE.Group();
-  armL.position.set(-0.32, 1.32, 0);
-  const aL = box(0.13, 0.62, 0.16, shirt, 0, -0.29, 0);
-  armL.add(aL);
-  armL.add(box(0.14, 0.13, 0.15, skin, 0, -0.62, 0));
-  const armR = armL.clone();
-  armR.position.x = 0.32;
-  body.add(armL, armR);
-
-  // glava
-  const head = new THREE.Group();
-  head.position.set(0, 1.62, 0);
-  body.add(head);
-  const headMesh = new THREE.Mesh(GEO.sphere, skin);
-  headMesh.scale.set(0.19, 0.22, 0.19);
-  headMesh.castShadow = true;
-  head.add(headMesh);
-  const hairMesh = new THREE.Mesh(GEO.sphere, hair);
-  hairMesh.scale.set(0.2, 0.15, 0.2);
-  hairMesh.position.y = 0.09;
-  head.add(hairMesh);
-  if (l.hat) {
-    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.29, 0.05, 12), mat(l.hat));
-    hat.position.y = 0.22;
-    head.add(hat);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 12), mat(l.hat));
-    top.position.y = 0.32;
-    head.add(top);
-  }
-  // oči
-  for (const x of [-0.075, 0.075]) {
-    const eye = new THREE.Mesh(GEO.eye, basicMat(0x211a15));
-    eye.position.set(x, 0.02, 0.172);
-    eye.scale.setScalar(0.9);
-    head.add(eye);
-  }
-  // nos
-  const nose = new THREE.Mesh(GEO.sphere, mat(0xc98f6f));
-  nose.scale.set(0.035, 0.04, 0.05);
-  nose.position.set(0, -0.04, 0.19);
-  head.add(nose);
-
-  root.userData.parts = { body, head, armL, armR };
-  root.userData.update = (dt, t) => {
-    body.position.y = Math.sin(t * 1.4 + npc.id.length) * 0.012;
-    armL.rotation.x = Math.sin(t * 1.1) * 0.06;
-    armR.rotation.x = Math.sin(t * 1.1 + 1) * 0.05;
-    head.rotation.y = Math.sin(t * 0.6 + npc.id.length) * 0.12;
-  };
-  return root;
-}
-
 // ------------------------------------------------------------------ MAČKA
 export function createCat(npc) {
   const l = npc.look || {};
@@ -776,80 +737,6 @@ export function createRabbit(npc) {
 }
 
 // ------------------------------------------------------------------ KONJ
-export function createHorse(npc) {
-  const l = npc.look || {};
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const coat = mat(l.body || 0x6b4b33);
-  const mane = mat(l.mane || 0x2b211a);
-  const muzzle = mat(l.muzzle || 0xc9a583);
-
-  const torso = box(0.72, 0.72, 1.5, coat, 0, 1.28, 0);
-  body.add(torso);
-  const chest = box(0.66, 0.7, 0.4, coat, 0, 1.3, 0.72);
-  body.add(chest);
-  const rump = box(0.68, 0.7, 0.4, coat, 0, 1.3, -0.72);
-  body.add(rump);
-
-  const neck = box(0.36, 0.72, 0.4, coat, 0, 1.72, 0.86);
-  neck.rotation.x = -0.5;
-  body.add(neck);
-
-  const headG = new THREE.Group();
-  headG.position.set(0, 2.06, 1.18);
-  body.add(headG);
-  const head = box(0.3, 0.3, 0.58, coat, 0, 0, 0.1);
-  head.rotation.x = 0.18;
-  headG.add(head);
-  const snout = box(0.26, 0.24, 0.26, muzzle, 0, -0.06, 0.44);
-  headG.add(snout);
-  for (const x of [-0.19, 0.19]) {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 4), coat);
-    ear.position.set(x, 0.22, -0.02);
-    headG.add(ear);
-    const eye = new THREE.Mesh(GEO.eye, basicMat(0x1a1410));
-    eye.scale.setScalar(1.1);
-    eye.position.set(x * 0.72, 0.06, 0.28);
-    headG.add(eye);
-  }
-  // griva
-  for (let i = 0; i < 5; i++) {
-    const m = box(0.16, 0.2, 0.12, mane, 0, 1.9 - i * 0.14, 0.72 + i * 0.05);
-    m.rotation.x = -0.5;
-    body.add(m);
-  }
-  const tail = new THREE.Group();
-  tail.position.set(0, 1.62, -0.9);
-  const t1 = box(0.16, 0.5, 0.16, mane, 0, -0.24, 0);
-  t1.rotation.x = 0.35;
-  tail.add(t1);
-  const t2 = box(0.13, 0.42, 0.13, mane, 0, -0.62, -0.12);
-  tail.add(t2);
-  body.add(tail);
-
-  const legs = [];
-  for (const [x, z] of [[-0.26, 0.62], [0.26, 0.62], [-0.26, -0.6], [0.26, -0.6]]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 1.02, z);
-    const upper = box(0.2, 0.56, 0.24, coat, 0, -0.28, 0);
-    const lower = box(0.15, 0.48, 0.17, coat, 0, -0.72, 0);
-    const hoof = box(0.17, 0.12, 0.2, mane, 0, -0.97, 0);
-    pivot.add(upper, lower, hoof);
-    body.add(pivot);
-    legs.push(pivot);
-  }
-
-  root.userData.update = (dt, t) => {
-    body.position.y = Math.sin(t * 1.2) * 0.012;
-    headG.rotation.x = Math.sin(t * 0.9) * 0.06;
-    headG.rotation.y = Math.sin(t * 0.4) * 0.1;
-    tail.rotation.x = Math.sin(t * 1.1) * 0.1;
-    legs[0].rotation.x = Math.sin(t * 0.9) * 0.03;
-    legs[3].rotation.x = Math.sin(t * 0.9 + 1) * 0.03;
-  };
-  return root;
-}
 
 // ------------------------------------------------------------------ NPC factory
 export function createNPC(npc) {

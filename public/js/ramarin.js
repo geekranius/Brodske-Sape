@@ -694,7 +694,7 @@ export function createRamarinWorld(scene) {
     update,
     spawn: RAMARIN_SPAWN,
     bounds,
-    fog: { color: 0xf0d2ad, near: 150, far: 430 },
+    fog: { color: 0xe4e4d4, near: 150, far: 430 },
     waterY: -0.35,
     swimYAt: (x, z) => (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r ? 0.16 : -0.45),
     waterSurfaceAt: (x, z) => (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r ? 0.06 : -0.35),

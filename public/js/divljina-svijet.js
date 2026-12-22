@@ -4,6 +4,7 @@
 // Teren je mreža od 2 m čije vrhove lopata smije mijenjati (gradnja.js). Izvori (stabla,
 // stijene, grmlje…) su InstancedMesh: kad pas sruši stablo, sakrije se samo jedan primjerak.
 import * as THREE from 'three';
+import { makeWaterMaterial } from './water.js';
 import { circleCollider, boxCollider, attachPhysics } from './physics.js';
 import {
   DV_BOUNDS, MREZA, N, CELL, VODA_Y, DV_SPAWN, MJESTA, POTOK, PARCELE, PARCELA, PREDJELI,
@@ -126,8 +127,9 @@ export function createDivljinaWorld(scene) {
   });
 
   // ---------------------------------------------------------------- voda: jezero i potok
-  const waterMat = new THREE.MeshLambertMaterial({ color: 0x4fa3c7, transparent: true, opacity: 0.82 });
   const J = MJESTA.jezero;
+  const waterMat = makeWaterMaterial({ shore: { kind: 'elipsa', x: J.x, z: J.z, rx: J.rx, rz: J.rz }, shallow: 0x4fa3b0, deep: 0x2a6f8c, flow: [0.08, 0.05], opacity: 0.88 });
+  const potokMat = makeWaterMaterial({ shallow: 0x5aa8b0, deep: 0x3a8296, flow: [0.6, 0.35], scale: 1.8, opacity: 0.86, foam: 0 });
   const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 64), waterMat);
   lake.rotation.x = -Math.PI / 2;
   lake.scale.set(J.rx * 1.02, J.rz * 1.02, 1);
@@ -160,15 +162,11 @@ export function createDivljinaWorld(scene) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const potok = new THREE.Mesh(g, waterMat);
+    const potok = new THREE.Mesh(g, potokMat);
     potok.userData.razmakIgnore = true;
     potok.name = 'potok';
     root.add(potok);
   }
-  // valići na jezeru
-  updaters.push((dt, t) => {
-    waterMat.opacity = 0.8 + Math.sin(t * 0.8) * 0.03;
-  });
 
   // ---------------------------------------------------------------- izvori (instancirani)
   const IZ = izvori();

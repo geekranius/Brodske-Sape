@@ -413,7 +413,8 @@ export class Divljina {
     world.root.add(ev.group);
     this.ev = ev;
     this.buildVisual(ev, world);
-    if (!this.isDone(ev) && this.lastKeys[e.region] !== e.key) {
+    // događaj koji samo što nije gotov ne najavljuje se: pas ga ne bi stigao riješiti
+    if (!this.isDone(ev) && this.lastKeys[e.region] !== e.key && e.end - Date.now() > 40000) {
       this.lastKeys[e.region] = e.key;
       g.audio.tone?.(988, 0.12, 'sine', 0.1);
       g.ui.toast({ icon: def.icon, title: `Događaj: ${def.name}`, text: `${def.text} ${keyText(def.how)} Još ${fmtTime(e.end - Date.now())}.`, ms: 9000, kind: 'quest' });
