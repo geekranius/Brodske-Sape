@@ -51,3 +51,8 @@ test('odgovor modela (s ```json) + paleta → opis psa', () => {
   assert.equal(iz.velicina, 1.12);
   assert.equal(spojiAi([{ pas: false }]), null);
 });
+
+test('stari uzorak „patch” postaje „mrlja” (samo prsa), Kodin patch ostaje', () => {
+  assert.equal(cistiMojPas({ uzorak: 'patch' }).uzorak, 'mrlja');
+  assert.equal(cistiMojPas({ uzorak: 'tuxedo' }).uzorak, 'tuxedo');
+});
