@@ -179,28 +179,171 @@ export const slikaLeptir = () => slika('leptir', 256, 256, (c, w, h) => {
   }
 });
 
-// sličice za trag iza psa
-export const slikaTraga = (vrsta, i = 0) => slika(`trag${vrsta}${i}`, 64, 64, (c) => {
-  if (vrsta === 't_srca') srce(c, 32, 34, 22, ['#ff5f8a', '#ff8fb1', '#ff3f6a'][i % 3]);
-  else if (vrsta === 't_zvijezde') zvijezda(c, 32, 33, 28, ['#ffe14d', '#fff3b0', '#ffc13d'][i % 3]);
-  else if (vrsta === 't_duga') {
-    c.fillStyle = DUGA[i % DUGA.length];
+export const slikaGalaksija = () => slika('galaksija', 256, 256, (c) => {
+  c.fillStyle = '#140a34';
+  c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 520; i++) {
+    const r = (i / 520) * 118;
+    const a = r * 0.055 + (i % 2) * Math.PI + Math.sin(i * 7.3) * 0.38;
+    c.fillStyle = `hsla(${200 + r * 1.1}, 90%, ${82 - r * 0.32}%, .75)`;
     c.beginPath();
-    c.arc(32, 32, 26, 0, 7);
+    c.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 1.4 + (i % 5) * 0.8, 0, 7);
     c.fill();
-  } else {
-    c.fillStyle = ['#d9742b', '#c2452d', '#e0a53a'][i % 3];
+  }
+  const g = c.createRadialGradient(128, 128, 2, 128, 128, 34);
+  g.addColorStop(0, '#fff8dc');
+  g.addColorStop(1, 'rgba(255,200,240,0)');
+  c.fillStyle = g;
+  c.fillRect(90, 90, 76, 76);
+});
+export const slikaVitraj = () => slika('vitraj', 192, 252, (c, w, h) => {
+  // zrake sunca, rijeka i pas; olovne crte između stakala
+  const boje = ['#ffd23f', '#ff9f3f', '#ff6f5f', '#c05fd0', '#5f7fe8', '#3fb8e8'];
+  for (let i = 0; i < 12; i++) {
+    c.fillStyle = boje[i % 6];
+    c.beginPath();
+    c.moveTo(96, 150);
+    c.arc(96, 150, 260, Math.PI + (i / 12) * Math.PI, Math.PI + ((i + 1) / 12) * Math.PI);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#1c1824';
+    c.lineWidth = 4;
+    c.stroke();
+  }
+  ['#2f8fd0', '#1f6fb0', '#3fae6f'].forEach((b, i) => {
+    c.fillStyle = b;
+    c.beginPath();
+    c.moveTo(0, 150 + i * 34);
+    c.quadraticCurveTo(48, 134 + i * 34, 96, 150 + i * 34);
+    c.quadraticCurveTo(144, 166 + i * 34, w, 150 + i * 34);
+    c.lineTo(w, h);
+    c.lineTo(0, h);
+    c.fill();
+    c.stroke();
+  });
+  c.beginPath();
+  c.arc(96, 104, 58, 0, 7);
+  c.fillStyle = '#fff3c0';
+  c.fill();
+  c.stroke();
+  sapa(c, 96, 106, 42, '#8a4a24');
+});
+export const slikaZaslon = () => slika('zaslon', 160, 140, (c, w, h) => {
+  c.fillStyle = '#0a0a24';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#ffffff';
+  for (let i = 0; i < 26; i++) c.fillRect((i * 47) % w, (i * 29) % 90, 2, 2);
+  c.fillStyle = '#3fae4f';
+  c.fillRect(0, 116, w, 24);
+  c.fillStyle = '#ffd23f';
+  for (let i = 0; i < 4; i++) c.fillRect(70 + i * 20, 66 - (i % 2) * 14, 9, 9);
+  // pas od kvadratića
+  c.fillStyle = '#e8905a';
+  for (const [x, y, a, b] of [[18, 92, 30, 14], [42, 80, 16, 16], [44, 74, 5, 7], [54, 74, 5, 7], [20, 104, 5, 12], [40, 104, 5, 12], [12, 86, 7, 8]]) c.fillRect(x, y, a, b);
+  c.fillStyle = '#0a0a24';
+  c.fillRect(52, 85, 3, 3);
+  c.fillStyle = '#ff5f8a';
+  c.font = 'bold 15px sans-serif';
+  c.fillText('ŠAPE 1987', 8, 20);
+});
+
+// sličice za trag iza psa: [koliko boja, crtaj(c, i)]
+const krugT = (c, x, y, r, b) => {
+  c.fillStyle = b;
+  c.beginPath();
+  c.arc(x, y, r, 0, 7);
+  c.fill();
+};
+const crtaT = (c, boja, w, t) => {
+  c.strokeStyle = boja;
+  c.lineWidth = w;
+  c.lineCap = c.lineJoin = 'round';
+  c.beginPath();
+  t.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.stroke();
+};
+const TRAG = {
+  t_srca: [3, (c, i) => srce(c, 32, 34, 22, ['#ff5f8a', '#ff8fb1', '#ff3f6a'][i])],
+  t_zvijezde: [3, (c, i) => zvijezda(c, 32, 33, 28, ['#ffe14d', '#fff3b0', '#ffc13d'][i])],
+  t_duga: [DUGA.length, (c, i) => krugT(c, 32, 32, 26, DUGA[i])],
+  t_lisce: [3, (c, i) => {
+    c.fillStyle = ['#d9742b', '#c2452d', '#e0a53a'][i];
     c.beginPath();
     c.moveTo(32, 4);
     c.quadraticCurveTo(62, 30, 32, 58);
     c.quadraticCurveTo(2, 30, 32, 4);
     c.fill();
-    c.strokeStyle = 'rgba(70,30,10,.7)';
+    crtaT(c, 'rgba(70,30,10,.7)', 3, [[32, 10], [32, 63]]);
+  }],
+  t_snijeg: [2, (c, i) => {
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      const t = (r, d = 0) => [32 + Math.cos(a + d) * r, 32 + Math.sin(a + d) * r];
+      crtaT(c, ['#ffffff', '#bfe8ff'][i], 5, [[32, 32], t(28)]);
+      crtaT(c, ['#ffffff', '#bfe8ff'][i], 4, [t(26, 0.35), t(16), t(26, -0.35)]);
+    }
+  }],
+  t_vatra: [3, (c, i) => {
+    for (const [k, b] of [[1, ['#ff5a14', '#ff7a1f', '#e8301f'][i]], [0.58, '#ffd23f']]) {
+      c.fillStyle = b;
+      c.beginPath();
+      c.moveTo(32, 60);
+      c.bezierCurveTo(32 - 34 * k, 60, 32 - 22 * k, 60 - 28 * k, 32 - 4 * k, 60 - 56 * k);
+      c.bezierCurveTo(32 + 4 * k, 60 - 36 * k, 32 + 34 * k, 60 - 28 * k, 32, 60);
+      c.fill();
+    }
+  }],
+  t_mjehurici: [3, (c, i) => {
+    krugT(c, 32, 32, 27, ['rgba(150,225,255,.4)', 'rgba(255,180,240,.4)', 'rgba(190,255,210,.4)'][i]);
+    c.strokeStyle = 'rgba(255,255,255,.95)';
     c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(32, 10);
-    c.lineTo(32, 63);
     c.stroke();
-  }
-});
-export const TRAG_BOJA = { t_srca: 3, t_zvijezde: 3, t_duga: DUGA.length, t_lisce: 3 };
+    krugT(c, 22, 21, 6, '#ffffff');
+  }],
+  t_latice: [2, (c, i) => {
+    c.fillStyle = ['#ffb0d0', '#ffd8e8'][i];
+    c.beginPath();
+    c.moveTo(32, 60);
+    c.bezierCurveTo(2, 40, 10, 6, 26, 6);
+    c.lineTo(32, 15);
+    c.lineTo(38, 6);
+    c.bezierCurveTo(54, 6, 62, 40, 32, 60);
+    c.fill();
+    crtaT(c, '#ff7fb0', 2, [[32, 52], [32, 30]]);
+  }],
+  t_note: [3, (c, i) => {
+    const b = ['#ffd23f', '#7df0ff', '#ff8fd0'][i];
+    krugT(c, 17, 50, 10, b);
+    krugT(c, 47, 44, 10, b);
+    crtaT(c, b, 6, [[25, 50], [25, 14], [55, 8], [55, 44]]);
+    crtaT(c, b, 7, [[25, 20], [55, 14]]);
+  }],
+  t_sapice: [3, (c, i) => sapa(c, 32, 36, 30, ['#ffb05f', '#ffffff', '#8fd0ff'][i])],
+  t_munje: [2, (c, i) => {
+    c.fillStyle = ['#ffe83f', '#9fe8ff'][i];
+    c.beginPath();
+    for (const [x, y] of [[38, 2], [12, 36], [29, 36], [22, 62], [52, 25], [34, 25]]) c.lineTo(x, y);
+    c.fill();
+  }],
+  t_kosti: [1, (c) => {
+    crtaT(c, '#fff6e0', 12, [[20, 44], [44, 20]]);
+    for (const [x, y] of [[12, 44], [20, 53], [44, 11], [53, 20]]) krugT(c, x, y, 9, '#fff6e0');
+  }],
+  t_dukati: [2, (c, i) => {
+    krugT(c, 32, 32, 28, '#c98a1f');
+    krugT(c, 32, 32, 23, ['#ffd23f', '#ffe68a'][i]);
+    sapa(c, 32, 34, 14, '#c98a1f');
+  }],
+  t_galaksija: [4, (c, i) => {
+    const g = c.createRadialGradient(32, 32, 1, 32, 32, 31);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.25, ['#b48cff', '#6fb8ff', '#ff8fe0', '#7dffe0'][i]);
+    g.addColorStop(1, 'rgba(60,20,140,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+    crtaT(c, 'rgba(255,255,255,.9)', 2, [[32, 4], [32, 60]]);
+    crtaT(c, 'rgba(255,255,255,.9)', 2, [[4, 32], [60, 32]]);
+  }],
+};
+export const slikaTraga = (vrsta, i = 0) => slika(`trag${vrsta}${i}`, 64, 64, (c) => TRAG[vrsta][1](c, i));
+export const TRAG_BOJA = Object.fromEntries(Object.entries(TRAG).map(([k, v]) => [k, v[0]]));

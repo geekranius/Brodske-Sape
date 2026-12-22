@@ -5,6 +5,7 @@
 // Pravila za „Podrži igru” (igru igraju djeca):
 //  • vidi se samo kad je naplata uključena na poslužitelju (ili developerskom liku), u svojoj kartici
 //  • cijena je uvijek u eurima; nema kutija iznenađenja, odbrojavanja ni poziva na kupnju u igri
+//  • kupljeni ukras vezan je uz račun i ne može se dati ni zamijeniti
 //  • plaća odrasla osoba na Ko-fiju, nakon provjere; igra ne vidi podatke o plaćanju
 import * as THREE from 'three';
 import { MOJ_ID, mojPasDef, ZADANI_IZGLED } from './mojpas.js';
@@ -14,7 +15,7 @@ import { DIJELOVI } from './gradnja-podaci.js';
 import { dioModel } from './gradnja-modeli.js';
 import { devAktivan } from './developer.js';
 import {
-  UTORI, UKRASI, UKRASI_PAS, UKRASI_KUCA, UKRAS_IDS, PODRSKA_IDS, popraviUkrase, imaUkras, kakoDo, kupiKostima, nosiTekst, eurTekst, bonIzTeksta,
+  UTORI, UKRASI, UKRASI_PAS, UKRASI_KUCA, UKRAS_IDS, PODRSKA_IDS, PODRSKA_CIJENE, popraviUkrase, imaUkras, kakoDo, kupiKostima, nosiTekst, eurTekst, bonIzTeksta,
 } from './ukrasi-podaci.js';
 import { obuciPsa, staviUkrase } from './ukrasi-modeli.js';
 import { slikaTraga, TRAG_BOJA } from './ukrasi-slike.js';
@@ -56,6 +57,9 @@ export class Ukrasi {
     this.tab = 'pas';
     this.utor = 'glava';
     this.proba = {}; // što igrač isprobava (nije spremljeno)
+    this.dio = 'glava'; // „Podrži igru”: koji dio psa (ili 'dom') i cijena se gleda
+    this.cijena = 0;
+    this.bon = null; // { bon, cijena } dok igrač bira ukras za kod s maila
     this.korak = null; // „Podrži igru”: { id, faza, … }
     this.slicice = new Map();
     this.portreti = new Map();
@@ -118,7 +122,7 @@ export class Ukrasi {
     return !!(this.ponuda?.ukljuceno || devAktivan()) && ls.get(LS_SAKRIJ) !== '1';
   }
   vidljiv(id) {
-    return !UKRASI[id].eur || this.ima(id);
+    return !UKRASI[id].eur || this.ima(id) || this.proba[UKRASI_PAS[id]?.utor] === id;
   }
   // ukras koji igrač više nema (npr. vraćen novac) skida se sa psa
   ocistiNosi() {
@@ -210,7 +214,7 @@ export class Ukrasi {
     c.s.material = this.matTraga[key];
     c.s.position.set(x + (Math.random() - 0.5) * 0.35, y + 0.15 + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.35);
     c.t = 0;
-    c.vy = vrsta === 't_lisce' ? -0.12 : 0.35;
+    c.vy = ['t_lisce', 't_snijeg', 't_latice', 't_dukati'].includes(vrsta) ? -0.12 : 0.35;
     c.k = Math.random() * 6;
     c.s.visible = true;
     this.cestice.push(c);
@@ -343,7 +347,7 @@ export class Ukrasi {
         for (let i = 0; i < 5; i++) pas.userData.update(0.05, {});
         const s = o.def.look?.size || 1;
         // kut psa, središte kadra (u prostoru psa) i polumjer
-        const [kut, x, y, z, R] = { glava: [0.6, 0, 1.12, 0.5, 0.52], vrat: [0.45, 0, 0.78, 0.42, 0.42], leda: [0.8, 0, 0.9, 0, 0.8], rep: [2.5, 0, 0.85, -0.5, 0.48] }[utor];
+        const [kut, x, y, z, R] = { glava: [0.6, 0, 1.2, 0.5, 0.6], oci: [0.5, 0, 1.05, 0.6, 0.42], sape: [0.7, 0, 0.35, 0.05, 0.62], aura: [0.6, 0, 0.78, 0, 0.98], vrat: [0.45, 0, 0.78, 0.42, 0.42], leda: [0.8, 0, 0.98, 0, 0.88], rep: [2.5, 0, 0.95, -0.55, 0.55] }[utor];
         pas.rotation.y = kut;
         const o3 = new THREE.Vector3(x, y, z).multiplyScalar(s).applyAxisAngle(new THREE.Vector3(0, 1, 0), kut);
         slikaj(pas, p, { okvir: new THREE.Box3().setFromCenterAndSize(o3, new THREE.Vector3(R, R * 2, R).multiplyScalar(s)), visina: 0.12, margina: 0.52 });
@@ -363,7 +367,7 @@ export class Ukrasi {
     const tabovi = [['pas', '🐕 Pas'], ['kuca', '🏡 Dom']];
     if (this.podrskaVidljiva) tabovi.push(['podrska', '💛 Podrži igru']);
     if (!tabovi.some(([t]) => t === this.tab)) this.tab = 'pas';
-    const kljuc = `${this.tab}|${this.utor}|${this.korak?.id || ''}`;
+    const kljuc = `${this.tab}|${this.utor}|${this.dio}|${this.cijena}|${this.korak?.id || ''}`;
     const h = { pas: () => this.htmlPas(), kuca: () => this.htmlKuca(), podrska: () => (this.korak ? this.htmlKorak() : this.htmlPodrska()) }[this.tab]();
     this.body.innerHTML = `<div class="zTabs ukTabs">${tabovi.map(([t, n]) => `<button type="button" class="zTab ${t === this.tab ? 'on' : ''}" data-u="tab" data-v="${t}">${n}</button>`).join('')}<span class="ukKosti">🦴 ${this.g.progress.bones || 0}</span></div>${h}`;
     const s = this.body.querySelector('.ukSadrzaj');
@@ -377,6 +381,7 @@ export class Ukrasi {
   }
   gumbKupi(id) {
     const u = UKRASI[id];
+    if (u.eur) return '<button type="button" class="dlgBtn small" data-u="tab" data-v="podrska">← 💛 Podrži igru</button>';
     if (u.uvjet) return `<span class="ukZaklj">🔒 ${esc(kakoDo(id))}</span>`;
     return `<button type="button" class="dlgBtn small" data-u="kupi" data-v="${id}" ${(this.g.progress.bones || 0) < u.kosti ? 'disabled' : ''}>🦴 ${u.kosti}</button>`;
   }
@@ -405,18 +410,36 @@ export class Ukrasi {
   }
 
   // ------------------------------------------------------------ Podrži igru
+  // probna uplata prije otvaranja svima: kupnju vidi samo developerski lik
+  get naplataRadi() {
+    return !!(this.ponuda?.ukljuceno || (this.ponuda?.proba && devAktivan()));
+  }
   htmlPodrska() {
+    const radi = this.naplataRadi;
+    const bon = this.bon;
     const nudi = new Set(this.ponuda?.stavke || []);
-    const radi = !!this.ponuda?.ukljuceno;
-    const kart = PODRSKA_IDS.filter((id) => !radi || nudi.has(id) || this.kupljeno.has(id)).map((id) => this.kartica(id, this.kupljeno.has(id)
-      ? '<span class="ukZaklj ok">✓ Tvoje. Hvala!</span>'
-      : `<button type="button" class="dlgBtn small" data-u="podrzi" data-v="${id}" ${radi ? '' : 'disabled'}>${eurTekst(UKRASI[id].eur)}</button>`, { oznaka: UKRASI_KUCA[id] ? 'dom' : 'pas' })).join('');
+    const cijena = bon ? bon.cijena : this.cijena;
+    const dioOd = (id) => UKRASI_PAS[id]?.utor || 'dom';
+    const uPonudi = PODRSKA_IDS.filter((id) => bon || !radi || nudi.has(id) || this.kupljeno.has(id));
+    const lista = uPonudi.filter((id) => dioOd(id) === this.dio && (!cijena || UKRASI[id].eur === cijena));
+    const gumb = (id) => {
+      if (this.kupljeno.has(id)) return '<span class="ukZaklj ok">✓ Tvoje. Hvala!</span>';
+      const glavni = bon
+        ? `<button type="button" class="dlgBtn small primary" data-u="bonIzbor" data-v="${id}">Izaberi</button>`
+        : `<button type="button" class="dlgBtn small" data-u="podrzi" data-v="${id}" ${radi ? '' : 'disabled'}>${eurTekst(UKRASI[id].eur)}</button>`;
+      return glavni + (UKRASI_PAS[id] ? `<button type="button" class="ghostBtn" data-u="pogledaj" data-v="${id}">Na psu</button>` : '');
+    };
+    const dijelovi = [...UTORI, { id: 'dom', name: 'Dom', icon: '🏡' }];
     return `<div class="ukSadrzaj"><div class="ukInfo"><b>Za odrasle.</b> Igra je besplatna i takva ostaje. Ovim ukrasima odrasla osoba može pomoći platiti server i održavanje igre.
-        <ul><li>Ukrasi su <b>samo izgled</b>: pas zbog njih nije jači ni brži i ne napreduje brže.</li><li>To je jednokratna kupnja, bez pretplate. Vrijedi za sve pse na računu.</li><li>Ovo nije donacija skloništima. Njima se pomaže izravno, u Dolini skloništa.</li></ul></div>
+        <ul><li>Ukrasi su <b>samo izgled</b>: pas zbog njih nije jači ni brži i ne napreduje brže.</li><li>To je jednokratna kupnja, bez pretplate. Vrijedi za sve pse na računu.</li><li>Ukras ostaje na tvom računu. Ne može se dati ni zamijeniti s drugim igračem.</li><li>Ovo nije donacija skloništima. Njima se pomaže izravno, u Dolini skloništa.</li></ul></div>
+      ${radi && !this.ponuda.ukljuceno ? '<p class="ukNap">🛠️ Probna naplata: ovo vidi samo developerski lik, a uplata je prava.</p>' : ''}
       ${radi ? '' : '<p class="ukNap">🛠️ Naplata nije uključena. Ovo vidi samo developerski lik.</p>'}
-      <div class="ukGrid">${kart}</div>
-      <div class="ukBon"><label for="ukBonPolje">Kod s maila (DAR-…)</label><input id="ukBonPolje" maxlength="20" autocomplete="off" placeholder="DAR-XXXXXXXXXX"><button type="button" class="dlgBtn small" data-u="bon">Upiši kod</button></div>
-      ${this.porukaBona ? `<p class="ukNap">${esc(this.porukaBona)}</p>` : ''}
+      ${bon ? `<div class="ukInfo">Kod <b>${esc(bon.bon)}</b> vrijedi za jedan ukras od <b>${eurTekst(bon.cijena)}</b>. Izaberi koji želiš. Izbor se poslije ne može promijeniti. <button type="button" class="ghostBtn" data-u="bonOdustani">Odustani</button></div>` : ''}
+      <div class="ukUtori">${dijelovi.map((u) => `<button type="button" class="${u.id === this.dio ? 'on' : ''}" data-u="dio" data-v="${u.id}">${u.icon} ${u.name}</button>`).join('')}</div>
+      ${bon ? '' : `<div class="ukUtori ukCijene">${[0, ...PODRSKA_CIJENE].map((c) => `<button type="button" class="${c === this.cijena ? 'on' : ''}" data-u="cijena" data-v="${c}">${c ? eurTekst(c) : 'Sve cijene'}</button>`).join('')}</div>`}
+      ${this.porukaBona ? `<p class="ukNap" role="status">${esc(this.porukaBona)}</p>` : ''}
+      ${lista.length ? `<div class="ukGrid">${lista.map((id) => this.kartica(id, gumb(id), { cls: this.kupljeno.has(id) ? 'ima' : '' })).join('')}</div>` : '<p class="ukNap">Ovdje nema ukrasa te cijene. Pogledaj drugi dio.</p>'}
+      ${bon ? '' : '<div class="ukBon"><label for="ukBonPolje">Kod s maila (DAR-…)</label><input id="ukBonPolje" maxlength="20" autocomplete="off" placeholder="DAR-XXXXXXXXXX"><button type="button" class="dlgBtn small" data-u="bon">Upiši kod</button></div>'}
       <button type="button" class="ghostBtn" data-u="sakrij">Sakrij ovu karticu na ovom uređaju</button></div>`;
   }
   htmlKorak() {
@@ -433,7 +456,7 @@ export class Ukrasi {
         <button type="button" class="dlgBtn primary" data-u="dalje" ${k.odrasla && !k.ceka ? '' : 'disabled'}>${k.ceka ? 'Pričekaj…' : 'Dalje'}</button>`;
     else h = `<ol class="ukUpute"><li>Kopiraj kod: <code>${esc(k.kod)}</code> <button type="button" class="ghostBtn" data-u="kopiraj">${k.kopirano ? '✓ Kopirano' : 'Kopiraj'}</button></li>
         <li><a class="dlgBtn primary" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">Otvori Ko-fi (${eurTekst(u.eur)})</a></li>
-        <li>Na Ko-fiju zalijepi kod u poruku i plati. Ako polja za poruku nema, ne brini: kod za otključavanje stiže na mail kupca.</li></ol>
+        <li>Na Ko-fiju zalijepi kod u poruku i plati. Ako polja za poruku nema, ne brini: na mail kupca stiže kod kojim se ukras izabere u igri.</li></ol>
         <p class="ukNap">Ukras se pojavi sam, obično za manje od minute. Ovaj prozor možeš i zatvoriti.</p>
         <p class="ukNap">Predomisliš li se u roku od 14 dana, javi se porukom na Ko-fiju: novac se vraća, a ukras se miče s računa.</p>
         <button type="button" class="dlgBtn small" data-u="provjeri">Provjeri sada</button>${k.poruka ? `<p class="ukNap">${esc(k.poruka)}</p>` : ''}`;
@@ -480,18 +503,28 @@ export class Ukrasi {
     k.upit = false;
     if (this.korak === k && (rucno || k.gotovo)) this.crtaj();
   }
-  async upisiBon() {
-    const bon = bonIzTeksta(document.getElementById('ukBonPolje')?.value);
+  // kod s maila: prvo se provjeri koliko vrijedi, a onda igrač izabere ukras te cijene
+  async upisiBon(ukras) {
+    const bon = this.bon?.bon || bonIzTeksta(document.getElementById('ukBonPolje')?.value);
+    if (this.bonCeka) return;
     if (!bon) this.porukaBona = 'Kod izgleda ovako: DAR- i još 10 znakova.';
     else if (!this.racun?.signedIn) this.porukaBona = 'Prvo se prijavi svojim računom.';
     else {
+      this.bonCeka = true;
       try {
-        const r = await this.racun.api('/api/racun/podrska/bon', { bon });
-        this.primiKupljeno(r.ukrasi);
-        this.porukaBona = `Otključano: ${UKRASI[r.ukras]?.name || r.ukras}. Hvala!`;
+        const r = await this.racun.api('/api/racun/podrska/bon', ukras ? { bon, ukras } : { bon });
+        if (r.izaberi) {
+          this.bon = { bon, cijena: r.cijena };
+          this.porukaBona = '';
+        } else {
+          this.bon = null;
+          this.primiKupljeno(r.ukrasi);
+          this.porukaBona = `Otključano: ${UKRASI[r.ukras]?.name || r.ukras}. Hvala!`;
+        }
       } catch (err) {
         this.porukaBona = err.message;
       }
+      this.bonCeka = false;
     }
     if (this.otvoren) this.crtaj();
   }
@@ -557,6 +590,25 @@ export class Ukrasi {
         g.ui.closeAllModals();
         g.gradnja.udjiUGradnju(v, null, true);
         return;
+      case 'dio':
+        this.dio = v;
+        break;
+      case 'cijena':
+        this.cijena = Number(v);
+        break;
+      case 'pogledaj':
+        // ukras na psu u probnoj sobi
+        this.tab = 'pas';
+        this.utor = utor;
+        this.proba[utor] = v;
+        this.obuciLutku();
+        break;
+      case 'bonIzbor':
+        this.upisiBon(v);
+        return;
+      case 'bonOdustani':
+        this.bon = null;
+        break;
       case 'podrzi':
         this.korak = { id: v, ...this.zadatak() };
         break;

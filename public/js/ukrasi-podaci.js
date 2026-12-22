@@ -12,10 +12,13 @@
 
 export const UTORI = [
   { id: 'glava', name: 'Glava', icon: '🎩' },
+  { id: 'oci', name: 'Oči', icon: '🕶️' },
   { id: 'vrat', name: 'Vrat', icon: '🎀' },
   { id: 'leda', name: 'Leđa', icon: '🦋' },
-  { id: 'rep', name: 'Rep', icon: '✨' },
+  { id: 'sape', name: 'Šape', icon: '👢' },
+  { id: 'rep', name: 'Rep', icon: '🎗️' },
   { id: 'trag', name: 'Trag', icon: '🐾' },
+  { id: 'aura', name: 'Sjaj', icon: '✨' },
 ];
 
 // ---------------------------------------------------------------- ukrasi za psa
@@ -47,6 +50,91 @@ export const UKRASI_PAS = {
   t_srca: { utor: 'trag', name: 'Srca', icon: '💕', uvjet: { questovi: 25 }, opis: 'iza psa lebde srca' },
   t_zvijezde: { utor: 'trag', name: 'Zvijezde', icon: '⭐', uvjet: { razina: 25 }, opis: 'iza psa ostaju zvijezde' },
   t_duga: { utor: 'trag', name: 'Dugin trag', icon: '🌈', eur: 3, opis: 'trag u svim duginim bojama' },
+
+  // samo u „Podrži igru”; modeli su u ukrasi-podrska.js
+  g_sokac: { utor: 'glava', name: 'Šokački šešir', icon: '🌺', eur: 3, opis: 'crni šešir s cvijećem i perom' },
+  g_viking: { utor: 'glava', name: 'Vikinška kaciga', icon: '⚔️', eur: 3, opis: 'željezna kaciga s rogovima' },
+  g_astronaut: { utor: 'glava', name: 'Svemirska kaciga', icon: '🧑‍🚀', eur: 5, opis: 'prozirna kaciga s antenom koja svijetli' },
+  g_kuhar: { utor: 'glava', name: 'Kuharska kapa', icon: '👨‍🍳', eur: 2, opis: 'visoka bijela kapa glavnog kuhara' },
+  g_kauboj: { utor: 'glava', name: 'Kaubojski šešir', icon: '🤠', eur: 3, opis: 'smeđi šešir sa šerifskom zvijezdom' },
+  g_faraon: { utor: 'glava', name: 'Faraonova kapa', icon: '🐍', eur: 5, opis: 'zlatno-plava kapa sa zmijom' },
+  g_samuraj: { utor: 'glava', name: 'Samurajska kaciga', icon: '🏯', eur: 5, opis: 'crvena kaciga sa zlatnim polumjesecom' },
+  g_vitez: { utor: 'glava', name: 'Viteška kaciga', icon: '🛡️', eur: 5, opis: 'oklopna kaciga s plavom perjanicom' },
+  g_robot: { utor: 'glava', name: 'Robotske antene', icon: '🤖', eur: 3, opis: 'dvije antene koje mijenjaju boju' },
+  g_zmajrog: { utor: 'glava', name: 'Zmajevi rogovi', icon: '🐲', eur: 3, opis: 'zavijeni rogovi i greben' },
+  g_aureola: { utor: 'glava', name: 'Aureola', icon: '😇', eur: 3, opis: 'zlatni krug koji lebdi iznad glave' },
+  g_cilindar: { utor: 'glava', name: 'Mađioničarski cilindar', icon: '🎩', eur: 2, opis: 'visoki šešir s kartom za trapom' },
+  g_slusalice: { utor: 'glava', name: 'DJ slušalice', icon: '🎧', eur: 3, opis: 'velike slušalice sa svjetlima' },
+  g_gljiva: { utor: 'glava', name: 'Kapa gljiva', icon: '🍄', eur: 3, opis: 'crvena gljiva s bijelim točkama' },
+  g_lubenica: { utor: 'glava', name: 'Kapa od lubenice', icon: '🍉', eur: 2, opis: 'pola lubenice, ravno s brodske tržnice' },
+  g_peraja: { utor: 'glava', name: 'Kapa morski pas', icon: '🦈', eur: 2, opis: 'peraja, oči i red zubića' },
+  g_propeler: { utor: 'glava', name: 'Kapica s propelerom', icon: '🚁', eur: 3, opis: 'šarena kapica kojoj se vrti propeler' },
+  g_vatrogasac: { utor: 'glava', name: 'Vatrogasna kaciga', icon: '🚒', eur: 3, opis: 'crvena kaciga sa zlatnim štitom' },
+  g_kapetan: { utor: 'glava', name: 'Kapetanska kapa', icon: '⚓', eur: 3, opis: 'bijela kapa sa sidrom za plovidbu Savom' },
+  g_oblak: { utor: 'glava', name: 'Kišni oblak', icon: '🌧️', eur: 5, opis: 'vlastiti oblačić iz kojeg pada kiša' },
+  g_vulkan: { utor: 'glava', name: 'Mali vulkan', icon: '🌋', eur: 5, opis: 'vulkan iz kojeg lete iskre' },
+  g_ledena: { utor: 'glava', name: 'Ledena kruna', icon: '❄️', eur: 5, opis: 'visoka kruna od ledenih šiljaka' },
+  g_torta: { utor: 'glava', name: 'Torta na glavi', icon: '🎂', eur: 3, opis: 'torta na dva kata s upaljenom svjećicom' },
+  o_sunce: { utor: 'oci', name: 'Sunčane naočale', icon: '😎', eur: 2, opis: 'crne naočale za ljeto na Poloju' },
+  o_srca: { utor: 'oci', name: 'Naočale srca', icon: '😍', eur: 2, opis: 'crvena stakla u obliku srca' },
+  o_zvijezde: { utor: 'oci', name: 'Naočale zvijezde', icon: '🤩', eur: 2, opis: 'zlatna stakla u obliku zvijezda' },
+  o_okrugle: { utor: 'oci', name: 'Okrugle naočale', icon: '🤓', eur: 2, opis: 'okvir pametnog psa' },
+  o_monokl: { utor: 'oci', name: 'Monokl i brkovi', icon: '🧐', eur: 3, opis: 'zlatni monokl na lančiću i otmjeni brkovi' },
+  o_ronilac: { utor: 'oci', name: 'Maska i disalica', icon: '🤿', eur: 3, opis: 'maska za ronjenje s narančastom disalicom' },
+  o_pilot: { utor: 'oci', name: 'Pilotske naočale', icon: '🛩️', eur: 3, opis: 'kožna traka i mjedeni okviri na čelu' },
+  o_vizir: { utor: 'oci', name: 'Robotski vizir', icon: '🔴', eur: 5, opis: 'crno staklo s crvenim svjetlom koje šeta' },
+  v_biseri: { utor: 'vrat', name: 'Biserna ogrlica', icon: '🦪', eur: 2, opis: 'niz krupnih bisera' },
+  v_zvono: { utor: 'vrat', name: 'Alpsko zvono', icon: '🔔', eur: 2, opis: 'veliko zvono koje se njiše na kožnom remenu' },
+  v_medalja: { utor: 'vrat', name: 'Zlatna medalja', icon: '🥇', eur: 3, opis: 'medalja sa zvijezdom na vrpci' },
+  v_lanac: { utor: 'vrat', name: 'Zlatni lanac', icon: '🔗', eur: 3, opis: 'debeli lanac s privjeskom šape' },
+  v_hawaii: { utor: 'vrat', name: 'Havajski vijenac', icon: '🌸', eur: 2, opis: 'vijenac od velikog cvijeća' },
+  v_dukati: { utor: 'vrat', name: 'Šokački dukati', icon: '🪙', eur: 5, opis: 'tri reda dukata uz svečanu nošnju' },
+  v_kobasice: { utor: 'vrat', name: 'Vijenac kobasica', icon: '🌭', eur: 3, opis: 'san svakog slavonskog psa' },
+  v_griva: { utor: 'vrat', name: 'Lavlja griva', icon: '🦁', eur: 5, opis: 'gusta griva u dva reda' },
+  v_kravata: { utor: 'vrat', name: 'Hrvatska kravata', icon: '👔', eur: 2, opis: 'crvena kravata s kockicama' },
+  v_kristal: { utor: 'vrat', name: 'Čarobni kristal', icon: '🔮', eur: 5, opis: 'kristal koji polako mijenja boju' },
+  l_raketa: { utor: 'leda', name: 'Raketni ruksak', icon: '🚀', eur: 5, opis: 'dvije rakete s plamenom, samo za izgled' },
+  l_pcela: { utor: 'leda', name: 'Pčelinje odijelo', icon: '🐝', eur: 3, opis: 'pruge, žalac i brza krilca' },
+  l_vila: { utor: 'leda', name: 'Vilinska krila', icon: '🧚', eur: 5, opis: 'prozirna krila sa svjetlucavim točkama' },
+  l_feniks: { utor: 'leda', name: 'Krila feniksa', icon: '🔥', eur: 8, opis: 'četiri reda vatrenog perja' },
+  l_mehanicka: { utor: 'leda', name: 'Mehanička krila', icon: '⚙️', eur: 8, opis: 'mjedena krila sa zupčanicima koji se vrte' },
+  l_sismis: { utor: 'leda', name: 'Krila šišmiša', icon: '🦇', eur: 3, opis: 'tamna krila iz katakombi' },
+  l_kornjaca: { utor: 'leda', name: 'Oklop kornjače', icon: '🐢', eur: 3, opis: 'zeleni oklop sa šesterokutima' },
+  l_tambura: { utor: 'leda', name: 'Tambura', icon: '🪕', eur: 3, opis: 'tambura na crvenom remenu' },
+  l_baloni: { utor: 'leda', name: 'Buket balona', icon: '🎈', eur: 3, opis: 'pet balona koji se njišu na leđima' },
+  l_jezinac: { utor: 'leda', name: 'Ježeve bodlje', icon: '🦔', eur: 3, opis: 'bodlje od vrata do repa' },
+  l_dinosaur: { utor: 'leda', name: 'Ploče dinosaura', icon: '🦕', eur: 3, opis: 'zeleno-narančaste ploče niz leđa' },
+  l_ronilac: { utor: 'leda', name: 'Ronilačke boce', icon: '🫧', eur: 2, opis: 'žute boce iz kojih idu mjehurići' },
+  l_stijeg: { utor: 'leda', name: 'Stijeg na leđima', icon: '🚩', eur: 3, opis: 'plava zastava koja vijori' },
+  l_galaksija: { utor: 'leda', name: 'Plašt galaksije', icon: '🌌', eur: 8, opis: 'dugi plašt pun treperavih zvijezda' },
+  l_poklon: { utor: 'leda', name: 'Poklon na leđima', icon: '🎁', eur: 2, opis: 'zeleni poklon s crvenom mašnom' },
+  s_cizme: { utor: 'sape', name: 'Crvene čizmice', icon: '👢', eur: 2, opis: 'četiri čizmice s bijelim rubom' },
+  s_vatra: { utor: 'sape', name: 'Vatrene šape', icon: '☄️', eur: 5, opis: 'plamičci oko svake šape' },
+  s_led: { utor: 'sape', name: 'Ledene šape', icon: '🧊', eur: 5, opis: 'ledeni kristali oko šapa' },
+  s_zlato: { utor: 'sape', name: 'Zlatne narukvice', icon: '💎', eur: 3, opis: 'po dvije narukvice i drugi dragulj na svakoj nozi' },
+  s_opanci: { utor: 'sape', name: 'Slavonski opanci', icon: '🥿', eur: 3, opis: 'kožni opanci s crvenom vezicom' },
+  s_krila: { utor: 'sape', name: 'Krilca na šapama', icon: '🪽', eur: 5, opis: 'zlatni obruči s bijelim krilcima' },
+  r_plamen: { utor: 'rep', name: 'Plamen na repu', icon: '🕯️', eur: 5, opis: 'plameni vijenac oko repa' },
+  r_zvoncic: { utor: 'rep', name: 'Zvončić na repu', icon: '🛎️', eur: 2, opis: 'zlatni zvončić koji se njiše' },
+  r_zvijezda: { utor: 'rep', name: 'Zvijezda na repu', icon: '🌟', eur: 3, opis: 'zvijezda koja se vrti iznad repa' },
+  r_propeler: { utor: 'rep', name: 'Propeler na repu', icon: '🌀', eur: 3, opis: 'žuti propeler, kao helikopter' },
+  r_cvijet: { utor: 'rep', name: 'Suncokret na repu', icon: '🌻', eur: 2, opis: 'veliki slavonski suncokret' },
+  r_balon: { utor: 'rep', name: 'Srce na uzici', icon: '❣️', eur: 2, opis: 'balon u obliku srca vezan za rep' },
+  t_snijeg: { utor: 'trag', name: 'Snježni trag', icon: '🌨️', eur: 2, opis: 'iza psa padaju pahulje' },
+  t_vatra: { utor: 'trag', name: 'Vatreni trag', icon: '🧨', eur: 3, opis: 'iza psa ostaju plamičci' },
+  t_mjehurici: { utor: 'trag', name: 'Mjehurići', icon: '🛁', eur: 2, opis: 'iza psa lebde mjehurići sapunice' },
+  t_latice: { utor: 'trag', name: 'Latice trešnje', icon: '💮', eur: 2, opis: 'iza psa lete ružičaste latice' },
+  t_note: { utor: 'trag', name: 'Note', icon: '🎵', eur: 2, opis: 'iza psa plešu note' },
+  t_sapice: { utor: 'trag', name: 'Šapice', icon: '🐕', eur: 2, opis: 'iza psa lebde šapice' },
+  t_munje: { utor: 'trag', name: 'Munje', icon: '⚡', eur: 3, opis: 'iza psa sijevaju munje' },
+  t_kosti: { utor: 'trag', name: 'Kosti', icon: '🦴', eur: 2, opis: 'iza psa lete kosti (ne skupljaju se)' },
+  t_dukati: { utor: 'trag', name: 'Dukati', icon: '💰', eur: 3, opis: 'iza psa lete dukati (samo ukras)' },
+  t_galaksija: { utor: 'trag', name: 'Zvjezdana prašina', icon: '🌠', eur: 5, opis: 'iza psa svijetli prašina u četiri boje' },
+  a_krijesnice: { utor: 'aura', name: 'Krijesnice', icon: '🪲', eur: 3, opis: 'krijesnice lete oko psa' },
+  a_planeti: { utor: 'aura', name: 'Mali planeti', icon: '🪐', eur: 5, opis: 'četiri planeta kruže oko psa' },
+  a_snijeg: { utor: 'aura', name: 'Snježna kugla', icon: '⛄', eur: 3, opis: 'oko psa stalno sniježi' },
+  a_srca: { utor: 'aura', name: 'Oblak srca', icon: '💞', eur: 3, opis: 'oko psa se dižu srca' },
+  a_rune: { utor: 'aura', name: 'Čarobni krug', icon: '🔯', eur: 5, opis: 'svijetli krug koji se vrti pod šapama' },
 };
 
 // ---------------------------------------------------------------- ukrasi za dom (Divljina)
@@ -77,11 +165,29 @@ export const UKRASI_KUCA = {
   u_klavir: { name: 'Klavir', icon: '🎹', uvjet: { questovi: 30 }, opis: 'crni klavir sa stolčićem' },
   u_krevet_kralj: { name: 'Kraljevski krevet', icon: '🛏️', eur: 5, opis: 'krevet s baldahinom za psa' },
   u_fontana: { name: 'Fontana sa psom', icon: '⛲', eur: 5, opis: 'kamena fontana s kipom psa' },
+
+  // samo u „Podrži igru”; modeli su u ukrasi-dom-podrska.js (novi dijelovi idu samo na kraj)
+  u_licitar_zid: { name: 'Veliko licitarsko srce', icon: '❤️', zidni: true, eur: 3, opis: 'srce s ogledalom za zid' },
+  u_vitraj: { name: 'Vitraj sa šapom', icon: '🪟', zidni: true, eur: 5, opis: 'obojeno staklo koje svijetli' },
+  u_tepih_galaksija: { name: 'Tepih galaksija', icon: '🌌', tepih: true, eur: 5, opis: 'okrugli tepih sa spiralom zvijezda' },
+  u_prijestolje: { name: 'Zlatno prijestolje', icon: '👑', eur: 5, opis: 'prijestolje s plavim draguljem' },
+  u_kip_zlatni: { name: 'Zlatni kip psa', icon: '🏆', eur: 8, opis: 'svjetlucavi kip na postolju' },
+  u_teleskop: { name: 'Teleskop', icon: '🔭', eur: 3, opis: 'plavi teleskop na tronošcu' },
+  u_dvorac: { name: 'Dvorac za psa', icon: '🏰', eur: 8, opis: 'dvorac s pet kula i zastavom' },
+  u_gramofon: { name: 'Gramofon', icon: '📻', eur: 3, opis: 'ploča se vrti, rog je zlatan' },
+  u_arkada: { name: 'Arkadni automat', icon: '🕹️', eur: 5, opis: 'stara igra sa svijetlećim zaslonom' },
+  u_dzuboks: { name: 'Džuboks', icon: '🎶', eur: 5, opis: 'svjetla koja mijenjaju boju' },
+  u_vrtuljak: { name: 'Vrtuljak sa psima', icon: '🎠', eur: 8, opis: 'četiri psa koja se voze ukrug' },
+  u_globus: { name: 'Veliki globus', icon: '🌍', eur: 3, opis: 'globus koji se polako okreće' },
 };
 
 export const UKRASI = { ...UKRASI_PAS, ...UKRASI_KUCA };
 export const UKRAS_IDS = Object.keys(UKRASI);
 export const PODRSKA_IDS = UKRAS_IDS.filter((id) => UKRASI[id].eur);
+// cijene koje postoje: na Ko-fiju je po jedna stavka za svaku (ne za svaki ukras)
+export const PODRSKA_CIJENE = [...new Set(PODRSKA_IDS.map((id) => UKRASI[id].eur))].sort((a, b) => a - b);
+/** Ukrasi se ne mogu dati ni zamijeniti: kupljeni su vezani uz račun, ostali uz psa. */
+export const smijeSeDati = (id) => !Object.hasOwn(UKRASI, id);
 export const eurTekst = (n) => `${Number(n).toFixed(2).replace('.', ',')} €`;
 
 // dijelovi gradnje iz ukrasa za dom (dodaju se na kraj DIJELOVI)

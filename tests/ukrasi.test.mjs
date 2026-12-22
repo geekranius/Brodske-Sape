@@ -13,7 +13,7 @@ const P = await js('gradnja-podaci.js');
 const L = await js('gradnja-logika.js');
 const imaSqlite = await import('node:sqlite').then(() => true, () => false);
 
-test('ukrasi: jedan način nabave, bez statsa, većina se dobije igrom', () => {
+test('ukrasi: jedan način nabave, bez statsa, barem sto za podršku', () => {
   const smije = new Set(['utor', 'name', 'icon', 'opis', 'kosti', 'uvjet', 'eur', 'zidni', 'tepih']);
   for (const [id, u] of Object.entries(U.UKRASI)) {
     assert.equal(['kosti', 'uvjet', 'eur'].filter((k) => u[k]).length, 1, id);
@@ -21,8 +21,13 @@ test('ukrasi: jedan način nabave, bez statsa, većina se dobije igrom', () => {
     assert.ok(U.kakoDo(id), id);
     assert.match(id, /^[a-z_]+$/, 'id ide mrežom');
   }
-  assert.ok(U.PODRSKA_IDS.length <= U.UKRAS_IDS.length / 4);
-  for (const u of U.UTORI) assert.ok(Object.values(U.UKRASI_PAS).some((x) => x.utor === u.id && x.kosti), `${u.id} ima i ukras za kosti`);
+  assert.ok(U.PODRSKA_IDS.length >= 100, `${U.PODRSKA_IDS.length} za podršku`);
+  assert.equal(new Set(Object.values(U.UKRASI).map((u) => u.name)).size, U.UKRAS_IDS.length, 'imena se ne ponavljaju');
+  assert.ok(U.PODRSKA_CIJENE.length <= 5, 'za svaku cijenu treba stavka na Ko-fiju');
+  assert.ok(U.UKRAS_IDS.every((id) => !U.smijeSeDati(id)) && U.smijeSeDati('ball'));
+  // najduži mogući izgled stane u mrežnu poruku (hostcore: 200 znakova)
+  const najduzi = Object.fromEntries(U.UTORI.map((u) => [u.id, Object.keys(U.UKRASI_PAS).filter((id) => U.UKRASI[id].utor === u.id).sort((a, b) => b.length - a.length)[0]]));
+  assert.ok(U.nosiTekst(najduzi).length <= 200);
 });
 
 test('ukrasi: svaki ukras za psa ima model na svakom psu i skida se bez ostatka', async () => {
@@ -95,7 +100,7 @@ const opt = { skip: !imaSqlite && 'treba Node 22 (node:sqlite)' };
 async function posluzitelj(dodatno = {}) {
   const mailovi = [];
   const H = pomoc(mailovi);
-  const env = { DB: await noviD1(), brojac: {}, KOFI_TOKEN: 'tajni', ADMIN_KLJUC: 'admin', KOFI_STAVKE: '{"g_kruna":"aaaa1111","u_neon":"bbbb2222","g_gusar":"cccc3333"}', ...dodatno };
+  const env = { DB: await noviD1(), brojac: {}, KOFI_TOKEN: 'tajni', ADMIN_KLJUC: 'admin', KOFI_STAVKE: '{"5":"aaaa1111","3":"bbbb2222","4":"cccc3333"}', ...dodatno };
   const zovi = async (put, { racun, admin, tijelo, sirovo } = {}) => {
     const headers = racun ? { authorization: `Bearer racun${racun}` } : admin ? { authorization: `Bearer ${admin}` } : {};
     const body = sirovo ?? (tijelo ? JSON.stringify(tijelo) : undefined);
@@ -110,12 +115,17 @@ async function posluzitelj(dodatno = {}) {
 
 test('podrška: isključena bez tajni, nude se samo plaćeni ukrasi', opt, async () => {
   const s = await posluzitelj({ KOFI_TOKEN: undefined });
-  assert.deepEqual(await s.zovi('/api/podrska'), { status: 200, ukljuceno: false, stavke: [] });
+  assert.deepEqual(await s.zovi('/api/podrska'), { status: 200, ukljuceno: false, proba: false, stavke: [] });
   assert.equal((await s.zovi('/api/racun/podrska', { racun: 'A', tijelo: { ukras: 'g_kruna' } })).status, 404);
   assert.equal((await s.kofi()).status, 503);
   assert.deepEqual(stavke({ DB: 1, KOFI_TOKEN: 'x', KOFI_STAVKE: 'nije json' }), {});
   const t = await posluzitelj();
-  assert.deepEqual((await t.zovi('/api/podrska')).stavke, ['g_kruna', 'u_neon'], 'gusarski šešir je za kosti');
+  const p = await t.zovi('/api/podrska');
+  assert.equal(p.ukljuceno, true);
+  assert.deepEqual(p.stavke, U.PODRSKA_IDS.filter((id) => [3, 5].includes(U.UKRASI[id].eur)), 'samo cijene koje su na Ko-fiju');
+  assert.equal((await t.zovi('/api/racun/podrska', { racun: 'A', tijelo: { ukras: 'g_gusar' } })).status, 404, 'gusarski šešir je za kosti');
+  const pr = await (await posluzitelj({ KOFI_PROBA: '1' })).zovi('/api/podrska');
+  assert.deepEqual([pr.ukljuceno, pr.proba], [false, true], 'proba nije otvorena svima');
 });
 
 test('podrška: kod u poruci otključa ukras na računu, ponovljena poruka ništa ne mijenja', opt, async () => {
@@ -142,11 +152,16 @@ test('podrška: bez koda stiže bon na mail i vrijedi jednom', opt, async () => 
   assert.equal(s.mailovi.length, 1);
   const bonovi = s.mailovi[0].text.match(/DAR-[A-Z0-9]{10}/g);
   assert.equal(new Set(bonovi).size, 2);
-  const b = await s.zovi('/api/racun/podrska/bon', { racun: 'A', tijelo: { bon: bonovi[0].toLowerCase() } });
+  const bon = (racun, i, ukras) => s.zovi('/api/racun/podrska/bon', { racun, tijelo: { bon: bonovi[i].toLowerCase(), ukras } });
+  assert.deepEqual(await bon('A', 0), { status: 200, izaberi: true, cijena: 3 });
+  assert.equal((await bon('A', 0, 'g_kruna')).status, 400, 'druga cijena');
+  assert.equal((await bon('A', 0, 'g_gusar')).status, 400, 'nije za podršku');
+  assert.deepEqual(await s.ukrasi('A'), []);
+  const b = await bon('A', 0, 'u_neon');
   assert.deepEqual([b.status, b.ukras, b.ukrasi], [200, 'u_neon', ['u_neon']]);
-  assert.equal((await s.zovi('/api/racun/podrska/bon', { racun: 'B', tijelo: { bon: bonovi[0] } })).status, 409);
-  assert.match((await s.zovi('/api/racun/podrska/bon', { racun: 'A', tijelo: { bon: bonovi[1] } })).error, /pokloniti/);
-  assert.equal((await s.zovi('/api/racun/podrska/bon', { racun: 'B', tijelo: { bon: bonovi[1] } })).status, 200);
+  assert.equal((await bon('B', 0, 'u_neon')).status, 409);
+  assert.equal((await bon('A', 1, 'u_neon')).status, 409, 'već ga ima');
+  assert.deepEqual((await bon('A', 1, 'g_jednorog')).ukrasi.sort(), ['g_jednorog', 'u_neon']);
   await s.kofi({ shop_items: [{ direct_link_code: 'bbbb2222', quantity: 2 }] });
   assert.equal(s.mailovi.length, 1, 'ponovljena poruka ne šalje novi mail');
   // u bazi nema podataka o kupcu
@@ -163,7 +178,12 @@ test('podrška: neuspio mail se ponavlja s istim kodom, a dupla kupnja daje bon'
   assert.equal((await s.kofi()).status, 200);
   assert.equal((await s.zovi('/api/admin/podrska', { admin: 'admin' })).uplate.length, 1);
   assert.equal(s.mailovi.length, 1);
-  // dva ista ukrasa s kodom: jedan na račun, drugi kao bon
+  // plaćena kriva cijena: kod ne otključa skuplji ukras, nego stigne bon
+  const skupi = await s.zovi('/api/racun/podrska', { racun: 'C', tijelo: { ukras: 'g_kruna' } });
+  await s.kofi({ kofi_transaction_id: 't9', message: skupi.kod, shop_items: [{ direct_link_code: 'bbbb2222', quantity: 1 }] });
+  assert.deepEqual(await s.ukrasi('C'), []);
+  assert.match(s.mailovi.pop().text, /od 3 €/);
+  // dva komada s kodom: jedan na račun, drugi kao bon
   const { kod } = await s.zovi('/api/racun/podrska', { racun: 'A', tijelo: { ukras: 'u_neon' } });
   await s.kofi({ kofi_transaction_id: 't2', message: kod, shop_items: [{ direct_link_code: 'bbbb2222', quantity: 2 }] });
   assert.deepEqual(await s.ukrasi('A'), ['u_neon']);
@@ -180,7 +200,8 @@ test('podrška: napojnica se ne zapisuje, povrat i brisanje računa', opt, async
   assert.deepEqual(await s.ukrasi('A'), []);
   await s.kofi({ kofi_transaction_id: 't3' });
   const bon = s.mailovi[0].text.match(/DAR-[A-Z0-9]{10}/)[0];
-  await s.zovi('/api/racun/podrska/bon', { racun: 'B', tijelo: { bon } });
+  await s.zovi('/api/racun/podrska/bon', { racun: 'B', tijelo: { bon, ukras: 'g_kruna' } });
+  assert.deepEqual(await s.ukrasi('B'), ['g_kruna']);
   await podrskaBezRacuna(s.env, 'racunB');
   assert.deepEqual(await s.ukrasi('B'), []);
   assert.equal((await s.zovi('/api/racun/podrska/bon', { racun: 'C', tijelo: { bon } })).status, 409, 'bon izbrisanog računa ne oživi');
