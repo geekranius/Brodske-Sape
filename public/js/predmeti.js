@@ -293,6 +293,26 @@ const OBLICI = [
     d(g, 'stozac', m(0x2f3238), 0, 0.44, 0, 0.18, 0.14, 0.18);
     d(g, 'prsten', m(0x2f3238), 0, 0.55, 0, 0.08);
   }],
+  [/^upaljena svjetiljka/, TLO, (g) => {
+    d(g, 'valjak', m(0x2f3238), 0, 0.03, 0, 0.17, 0.06, 0.17);
+    d(g, 'valjak', m(0xffd98a, 0.8, { transparent: true, opacity: 0.6 }), 0, 0.22, 0, 0.12, 0.3, 0.12);
+    d(g, 'kugla', m(0xffb347, 1), 0, 0.2, 0, 0.07, 0.11, 0.07);
+    d(g, 'stozac', m(0x2f3238), 0, 0.44, 0, 0.18, 0.14, 0.18);
+    d(g, 'prsten', m(0x2f3238), 0, 0.55, 0, 0.08);
+  }],
+  [/^komadić zvijezde/, false, (g) => {
+    for (let i = 0; i < 5; i++) d(g, 'kristal', m(i % 2 ? 0xfff3b0 : 0xffd84a, 0.8), Math.cos(i * 1.257) * 0.13, Math.sin(i * 1.257) * 0.13, 0, 0.06, 0.15, 0.05, 0, 0, i * 1.257 - Math.PI / 2);
+    d(g, 'kugla', m(0xffffff, 0.9), 0, 0, 0, 0.09);
+  }],
+  [/^mokar pijesak/, TLO, (g) => {
+    d(g, 'valjak', m(0x9a7644), 0, 0.02, 0, 0.55, 0.04, 0.48);
+    d(g, 'valjak', m(0x7d5d34), 0.03, 0.035, 0, 0.34, 0.03, 0.28);
+    for (let i = 0; i < 5; i++) d(g, 'kugla', m(0x8fd3ea, 0.35), Math.cos(i * 2.4) * 0.22, 0.06, Math.sin(i * 2.4) * 0.18, 0.045, 0.03, 0.045);
+  }],
+  [/^saće meda/, false, (g) => {
+    for (const [x, y] of [[0, 0], [0.17, 0.1], [-0.17, 0.1], [0, 0.2], [0.17, -0.1], [-0.17, -0.1]]) d(g, 'valjak', m(0xf2a81e, 0.35), x, y, 0, 0.09, 0.12, 0.09, Math.PI / 2);
+    d(g, 'kugla', m(0xffc94a, 0.5), 0.05, -0.22, 0, 0.05, 0.09, 0.05);
+  }],
   [/^razbijeno staklo/, TLO, (g) => {
     for (let i = 0; i < 8; i++) d(g, 'kristal', m(0xbfe6ea, 0.3, { transparent: true, opacity: 0.75 }), Math.cos(i * 2.4) * (0.08 + i * 0.04), 0.07, Math.sin(i * 2.4) * (0.08 + i * 0.04), 0.1, 0.13, 0.015, 0.7 * (i % 3), i, 0.5);
   }],
