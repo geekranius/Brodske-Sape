@@ -9,6 +9,8 @@ import {
 
 import { MELODIJE } from '../public/js/melodije.js';
 import { SR, SAPE, HOD, lavez, zavijanje, sapa, visinaGlasa } from '../public/js/zvuk-sinteza.js';
+import fs from 'node:fs';
+import { SNIMKE, glasPsa, izrezi } from '../public/js/snimke.js';
 import { KRAJEVI } from '../public/js/divljina-krajevi.js';
 
 const js = (f) => import(new URL(`../public/js/${f}`, import.meta.url).href);
@@ -253,4 +255,31 @@ test('nota i šum kreću od tišine (inače prvi uzorak klikne, prijava #69)', a
     assert.equal(g.gain.value, 0, 'prije prve note pojačivač mora biti na nuli');
     assert.ok(g.gain.prvi < 0.001);
   }
+});
+
+test('snimke: karta je uredna, svaki pas ima glas, izvori su popisani', () => {
+  let kraj = 0;
+  for (const [ime, l] of Object.entries(SNIMKE)) {
+    for (const [poc, traj] of l) {
+      assert.ok(poc >= kraj + 0.09, `${ime}: isječci preblizu`);
+      kraj = poc + traj;
+    }
+  }
+  for (const v of [0.3, 0.55, 0.75, 0.95, 1.05, 1.3, 2]) {
+    const g = glasPsa(v);
+    assert.ok(SNIMKE[g.ime], `veličina ${v}`);
+    assert.ok(g.brzina >= 0.85 && g.brzina <= 1.18);
+  }
+  for (const ime of Object.keys(SNIMKE)) if (ime.startsWith('sapa_')) assert.ok(PODLOGE.includes(ime.slice(5)));
+  assert.ok(fs.statSync(new URL('../public/zvuk/pas.mp3', import.meta.url)).size < 300000);
+  assert.match(fs.readFileSync(new URL('../public/zvuk/IZVORI.md', import.meta.url), 'utf8'), /CC0/);
+});
+
+test('izrezi: nađe pravi početak i kad MP3 kasni', () => {
+  const sr = 32000;
+  const d = new Float32Array(sr);
+  for (let i = 0; i < 0.2 * sr; i++) d[Math.floor(0.14 * sr) + i] = 0.5 * Math.sin(i / 5); // zakazano na 0.1, stiglo 40 ms kasnije
+  const x = izrezi(d, sr, [0.1, 0.2]);
+  assert.ok(x.findIndex((v) => Math.abs(v) > 0.2) < 0.006 * sr, 'tišina na početku');
+  assert.ok(x.length >= 0.2 * sr);
 });
