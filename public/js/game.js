@@ -10,7 +10,7 @@ import {
   KATAKOMBE_ZONES, KATAKOMBE_SPAWN, LABIRINT_ZONES, LABIRINT_SPAWN,
   LOZNICA_ZONES, LOZNICA_SPAWN, MARSONIJA_ZONES, MARSONIJA_SPAWN, JELAS_ZONES, JELAS_SPAWN, TAMNICE_FLAGS,
   DILJ_ZONES, DILJ_SPAWN, DILJ_BONES,
-  PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, LEDENA_ZONES, LEDENA_SPAWN,
+  PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, LEDENA_ZONES, LEDENA_SPAWN, DVT_ZONES, DVT_SPAWNS, TAMNICE_IDS,
   DV_ZONES, DV_SPAWN, SK_ZONES, SK_SPAWN,
   PREDVORJE_ZONES, PREDVORJE_SPAWN, POHOD_ZONES, POHOD_SPAWN,
 } from './content.js';
@@ -61,10 +61,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN, pohod: POHOD_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina', sklonista: 'Dolina skloništa', predvorje: 'Predvorje čopora', pohod: 'Pohod čopora' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', ...Object.keys(DVT_ZONES), 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, ...DVT_SPAWNS, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN, pohod: POHOD_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', ...Object.fromEntries(Object.keys(DVT_ZONES).map((id) => [id, REGION_INFO[id].name])), dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina', sklonista: 'Dolina skloništa', predvorje: 'Predvorje čopora', pohod: 'Pohod čopora' };
 const FAST_TRAVEL_COOLDOWN = 4;
 const SULJANJE_BRZINA = 1.6; // m/s
 
@@ -2888,7 +2888,7 @@ export class Game {
     this.ui.toast({
       icon: region === 'sklonista' ? '🏠' : region === 'predvorje' ? '🌀' : region === 'divljina' ? '🌲' : region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
       title: this.tamnice?.byId[region] && REGION_INFO[region]?.loc ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].loc}` : `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' || region === 'dilj' ? 'na' : 'u'} ${region === 'dilj' ? 'Dilj goru' : region === 'sklonista' ? 'Dolinu skloništa' : names[region] || region}`,
-      text: tips[region] || '',
+      text: tips[region] || (DVT_ZONES[region] ? 'Tri dvorane sa zagonetkama i škrinja na kraju. Zapneš li, njuškaj ([F]).' : ''),
     });
     this.ui.addChat({ sys: true, text: `{Stigao|Stigla} si: ${names[region] || region}.` });
     this.saveSoon();
@@ -4777,6 +4777,8 @@ export class Game {
     }
     // moć Juriš: kratak zalet, uz iste sudare kao i trk
     this.moci?.vodi(this.vel);
+    // vjetar u tamnicama
+    if (!vault) this.tamnice?.guraj(this.vel, dt);
 
     // ---- vodoravno kretanje uz sudare (preskakanje niskih prepreka, klizanje uz zid)
     const colRadius = this.mounted ? 0.62 : 0.42;

@@ -392,7 +392,8 @@ async function zajednica(req, env, url) {
       return json({ error: 'Neispravan zahtjev.' }, 400);
     }
     const n = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
-    const regije = (Array.isArray(b.regions) ? b.regions : []).filter((r) => ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje'].includes(r)).join(',');
+    const regije = (Array.isArray(b.regions) ? b.regions : []).filter((r) => ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje',
+      'dt_krijesnice', 'dt_medvjed', 'dt_hrast', 'dt_zrcala', 'dt_rudnik', 'dt_hram', 'dt_kula', 'dt_vilinske', 'dt_ledenica', 'dt_srce'].includes(r)).join(',');
     await env.DB.prepare(
       'UPDATE igraci SET razina = ?, razina_ime = ?, xp = ?, kosti = ?, questovi = ?, questovi_ukupno = ?, postignuca = ?, regije = ?, stvarni_km = ?, napredak_u = ? WHERE id = ?'
     )

@@ -7,8 +7,9 @@ import { LOZNICA } from './loznica.js';
 import { MARSONIJA } from './marsonija.js';
 import { JELAS } from './jelas.js';
 import { LEDENA } from './ledena.js';
+import { DVT_SPECS } from './tamnice-divljine.js';
 
-export const TAMNICE_SPECS = [LOZNICA, MARSONIJA, JELAS, LEDENA];
+export const TAMNICE_SPECS = [LOZNICA, MARSONIJA, JELAS, LEDENA, ...DVT_SPECS];
 
 // svjetovi tamnica (skriveni dok pas nije unutra)
 export function createTamniceWorlds(scene) {
@@ -92,7 +93,9 @@ function dabrovaKucica(world) {
 export function addNoveRazine(worlds) {
   for (const s of TAMNICE_SPECS) {
     const w = worlds[s.entrance.region];
-    if (w) addTamnicaEntrance(w, s);
+    const { x, z } = s.entrance;
+    // ulaz izvan granica svijeta (manja karta) se ne gradi
+    if (w && x > w.bounds.minX && x < w.bounds.maxX && z > w.bounds.minZ && z < w.bounds.maxZ) addTamnicaEntrance(w, s);
   }
   if (worlds.poloj) {
     rodinStup(worlds.poloj);

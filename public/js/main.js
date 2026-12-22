@@ -89,6 +89,7 @@ addPapukEntrance(diljWorld);
 addNoveRazine({ papuk: papukWorld }); // ulaz u Ledenu špilju
 const divljinaWorld = createDivljinaWorld(scene);
 divljinaWorld.root.visible = false;
+addNoveRazine({ divljina: divljinaWorld }); // ulazi u deset tamnica Divljine
 const sklonistaWorld = createSklonistaWorld(scene);
 sklonistaWorld.root.visible = false;
 addSklonistaEntrance(world);
