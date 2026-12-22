@@ -320,7 +320,7 @@ test('gradnja: svi dijelovi imaju model, novi krovovi i stepenice, otključavanj
     let mesheva = 0;
     m.group.traverse((o) => { if (o.isMesh) mesheva++; });
     assert.ok(mesheva > 0, `${id} nema model`);
-    assert.ok(m.cols.length > 0 || D.rupa, `${id} nema sudar`);
+    assert.ok(m.cols.length > 0 || D.rupa || D.zidni || D.tepih || id === 'u_baloni', `${id} nema sudar`);
   }
   for (const id of ['krov_strmi', 'krov_vanjski', 'krov_unutarnji', 'krov_sljeme', 'krov_ravni', 'krov_piramida']) assert.equal(P.DIJELOVI[id].grupa, 'krovovi', id);
   for (const id of ['stepenice', 'stepenice_pola', 'rampa', 'stepenice_zavojite']) assert.ok(P.DIJELOVI[id].stube, id);

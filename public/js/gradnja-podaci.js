@@ -1,6 +1,8 @@
 // Divljina: podaci o resursima, šapicama, izvorima, receptima, dijelovima za gradnju, farmi,
 // sjenama i stablu vještina Divljine. Samo podaci, bez Three.js i bez DOM-a (koriste ih i testovi).
 
+import { dijeloviUkrasa } from './ukrasi-podaci.js';
+
 // ---------------------------------------------------------------- resursi
 // g = gdje se nalazi (pokazuje se u receptu kad nečega fali)
 export const RESURSI = {
@@ -187,6 +189,8 @@ export const DIJELOVI = {
   lopata_gore: { name: 'Lopata: podigni', icon: '⛰️', grupa: 'teren', level: 1, teren: 1, cijena: { zemlja: 1 }, opis: 'podigne tlo za 0,5 m (troši vreću zemlje)' },
   lopata_dolje: { name: 'Lopata: iskopaj', icon: '🕳️', grupa: 'teren', level: 1, teren: -1, opis: 'spusti tlo za 0,5 m i daje vreću zemlje' },
   voda: { name: 'Kanta vode', icon: '💧', grupa: 'teren', level: 2, voda: true, opis: 'napuni iskopanu rupu vodom (napuni kantu na jezeru ili potoku)' },
+  // slike, namještaj i drugi ukrasi doma (ukrasi-podaci.js). Uvijek na kraju: mreža šalje redni broj dijela.
+  ...dijeloviUkrasa(),
 };
 export const DIO_IDS = Object.keys(DIJELOVI);
 export const GRUPE = [
@@ -199,6 +203,7 @@ export const GRUPE = [
   { id: 'farma', name: 'Farma', icon: '🌱' },
   { id: 'ukrasi', name: 'Ukrasi', icon: '🌷' },
   { id: 'teren', name: 'Teren', icon: '⛰️' },
+  { id: 'uredenje', name: 'Slike i namještaj', icon: '🖼️' },
 ];
 
 export function cijenaDijela(id, mat) {

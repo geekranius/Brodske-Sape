@@ -12,12 +12,13 @@ import {
   popraviStanje, ukupno, kapacitetTorbe, ima, fali, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
   mozeUcitiVjestinu, xpDoSljedece, mozeGrebati, udaraca, UDARAC_S, dobitIzvora, trosiSapice, sapiceZa, provjeriRecept,
   izradi, mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
-  sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, kolikoDijelova, zakljucanDio,
+  sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, kolikoDijelova, zakljucanDio, zidIza, rubZida, bezZida,
 } from './gradnja-logika.js';
 import {
   PARCELE, PARCELA, MREZA, N, CELL, MJESTA, osnovnaMreza, visinaParcele, parcelaAt, sitnice, SITNICE_SLOT, doba, tama, DAN,
 } from './divljina-teren.js';
 import { dioModel, obrisModel, okvirPolja, mat } from './gradnja-modeli.js';
+import { BEZ_UKRASA } from './physics.js';
 import { keyText } from './ui.js';
 
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -195,6 +196,8 @@ export class Gradnja {
   }
 
   // ------------------------------------------------------------ parcele: crtanje
+  // ima li pas ukras za dom (ukrasi.js)
+  imaUkras = (id) => !!this.g.ukrasi?.ima(id);
   imaDio(id) {
     return this.st.dijelovi.some((d) => d.id === id);
   }
@@ -265,8 +268,8 @@ export class Gradnja {
     for (const d of P.data.dijelovi) {
       const s = this.poljeSvijet(id, d.c);
       const y = s.y + d.l * KAT;
-      const naPodu = d.id !== 'pod' && mjesta(d.id, d.r).includes('f') && d.id !== 'blok' && pod.has(`${d.c}:${d.l}`);
-      const m = dioModel(d, { x: s.x, z: s.z, y }, { prizemlje: d.l === 0, naPodu, faza: P.data.faze?.[`${d.c}:${d.l}`] || 0, boja: P.ja ? 0xd0302a : 0x3a7ad0 });
+      const naPodu = d.id !== 'pod' && mjesta(d.id, d.r).some((m) => m === 'f' || m === 't') && d.id !== 'blok' && pod.has(`${d.c}:${d.l}`);
+      const m = dioModel(d, { x: s.x, z: s.z, y }, { prizemlje: d.l === 0, naPodu, faza: P.data.faze?.[`${d.c}:${d.l}`] || 0, boja: P.ja ? 0xd0302a : 0x3a7ad0, uSusjeda: DIJELOVI[d.id].zidni && zidIza(P.data.dijelovi, d.c, d.l, d.r) === 'susjed', portret: () => this.g.ukrasi?.portret(P.ja ? this.g.selfId : P.peer) });
       m.group.userData.dio = d;
       P.grupa.add(m.group);
       const izd = MATERIJALI[d.m]?.izd ?? 6;
@@ -274,6 +277,7 @@ export class Gradnja {
         c.gradnja = id;
         c.izd = izd;
         c.dioKind = d.id;
+        c.ukras = !!DIJELOVI[d.id].ukras; // sjene prolaze kroz ukrase
         this.w.colliders.push(c);
         P.cols.push(c);
       }
@@ -1066,7 +1070,7 @@ export class Gradnja {
       return;
     }
     const D = DIJELOVI[dio] ? dio : 'zid';
-    const zak = zakljucanDio(this.st, D, this.level);
+    const zak = zakljucanDio(this.st, D, this.level, this.imaUkras);
     if (zak) {
       g.ui.toast({ icon: '🔒', title: DIJELOVI[D].name, text: zak });
       return;
@@ -1442,6 +1446,10 @@ export class Gradnja {
       r0 = Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 1 : 3) : lz > 0 ? 2 : 0;
       // 🔄 za zid: zid se okrene oko kuta najbližeg prstu (na drugi najbliži rub), ne skače na suprotnu stranu polja
       rubni = !!mjesta(b.dio, r0)[0]?.startsWith('e');
+      if (D.zidni) {
+        const rz = rubZida(tocka.dio, c); // slika ide točno na dodirnuti zid
+        if (rz >= 0) r0 = rz;
+      }
       if (rubni && b.rot % 2) r0 = Math.abs(lx) > Math.abs(lz) ? (lz > 0 ? 2 : 0) : lx > 0 ? 1 : 3;
       // kut krova gleda u četvrtinu polja koju si dodirnuo (SZ 0, SI 1, JI 2, JZ 3)
       if (D.kut) r0 = lz < 0 ? (lx < 0 ? 0 : 1) : lx < 0 ? 3 : 2;
@@ -1474,7 +1482,7 @@ export class Gradnja {
         }
       }
     }
-    const r = rubni ? r0 : (r0 + b.rot) % 4;
+    const r = rubni || (D.zidni && tocka) ? r0 : (r0 + b.rot) % 4;
     if (D.teren || D.voda) return { plotId, c, r, l: 0, teren: true };
     if (D.mini) {
       // četvrtina polja u kojoj je točka ispred psa
@@ -1506,7 +1514,7 @@ export class Gradnja {
     st.traka.forEach((t, k) => {
       const D = DIJELOVI[t.d];
       const i = k + 1;
-      const lock = !!zakljucanDio(st, t.d, this.level);
+      const lock = !!zakljucanDio(st, t.d, this.level, this.imaUkras);
       const m = D.mat ? (this.slot === i && this.build ? this.build.mat : t.m && this.level >= MATERIJALI[t.m].level ? t.m : this.najboljiMat()) : null;
       const n = lock ? null : kolikoDijelova(st, t.d, m);
       const broj = lock ? `<b class="lock">🔒${this.level < D.level ? D.level : ''}</b>` : n == null ? '' : `<b class="${n > 0 ? '' : 'nula'}">${n > 99 ? '99+' : n}</b>`;
@@ -1567,7 +1575,7 @@ export class Gradnja {
         }
         if (!razlog) {
           const st = this.st.plot == null ? { ...this.st, dijelovi: [] } : this.st;
-          const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat, s: t.s || 0 }, { level: this.level });
+          const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat, s: t.s || 0 }, { level: this.level, imaUkras: this.imaUkras });
           if (r === 'nema') {
             const f = fali(this.st.res, cijenaZa(this.st, b.dio, b.mat))[0];
             razlog = f ? `Fali ${f.treba - f.ima} ${RESURSI[f.id]?.name || f.id}: ${RESURSI[f.id]?.g || ''}` : 'Nemaš dovoljno materijala.';
@@ -1588,6 +1596,7 @@ export class Gradnja {
     if (t.c != null && t.plotId != null) {
       const s = this.poljeSvijet(t.plotId, t.c);
       const y = s.y + (t.l || 0) * KAT;
+      b.obris.zid?.(zidIza(this.st.dijelovi, t.c, t.l, t.r) === 'susjed');
       if (D.teren || D.voda) {
         b.obris.group.position.set(s.x, s.y + 0.02, s.z);
         b.obris.group.rotation.set(0, 0, 0);
@@ -1642,6 +1651,7 @@ export class Gradnja {
       }
       if (Math.abs(p.x - s.x) > 1.25 || Math.abs(p.z - s.z) > 1.25) continue;
       if (prizemlje) return true;
+      if (D.zidni || D.tepih) return false;
       if (p.y + 0.9 < y || p.y > y + KAT - 0.2) continue;
       if (['pod', 'jazbina', 'gredica', 'cvijece'].includes(this.build?.dio)) continue;
       // zid na rubu: pas uz rub smeta samo ako je baš na liniji zida
@@ -1709,7 +1719,7 @@ export class Gradnja {
     g.audio.pickup?.();
     const s = this.poljeSvijet(t.plotId, t.c);
     g.effects.burst(new THREE.Vector3(s.x, s.y + t.l * KAT + (D.mini ? (t.s >> 2) * 0.5 : 0) + 0.6, s.z), 0xffe08a, 10, 2.2, { up: 2 });
-    this.dodajXp(D.mat ? Math.max(1, Math.round((DIJELOVI[b.dio].vel || 1) * (MAT_IDS.indexOf(b.mat) + 1))) : 2);
+    if (!D.ukras) this.dodajXp(D.mat ? Math.max(1, Math.round((DIJELOVI[b.dio].vel || 1) * (MAT_IDS.indexOf(b.mat) + 1))) : 2);
     if (D.dom) this.posalji();
     this.osvjeziBar(true);
     this.promjena();
@@ -1775,6 +1785,9 @@ export class Gradnja {
       delete this.st.spremista[key];
     }
     this.st.dijelovi.splice(this.st.dijelovi.indexOf(d), 1);
+    // slike s tog zida se skinu zajedno s njim (besplatno ih vratiš na drugi zid)
+    const pale = bezZida(this.st.dijelovi);
+    if (pale.length) this.st.dijelovi = this.st.dijelovi.filter((x) => !pale.includes(x));
     if (D.dom) {
       const P = this.parcele.get(this.mojPlot);
       if (P) this.ocistiParcelu(P);
@@ -1853,7 +1866,7 @@ export class Gradnja {
     // početak noći: val sjena prema mojoj parceli
     if (D.faza === 'noc' && this.noc.n !== D.noc) {
       this.noc = { n: D.noc, najava: this.noc.najava, aktivna: this.mojPlot != null, ukradeno: 0, otjerano: 0, red: [], spawnT: 2, bilo: 0 };
-      if (this.noc.aktivna) this.noc.red = valSjena(this.st.dijelovi.length, this.level, D.noc % 97);
+      if (this.noc.aktivna) this.noc.red = valSjena(this.st.dijelovi.filter((d) => !DIJELOVI[d.id].ukras).length, this.level, D.noc % 97);
     }
     if (D.faza !== 'noc' && this.noc.aktivna) this.krajNoci(true);
     if (this.noc.aktivna) {
@@ -1998,7 +2011,7 @@ export class Gradnja {
     const nx = s.x + dx * step;
     const nz = s.z + dz * step;
     const fy = this.w.groundHeight(s.x, s.z);
-    const blok = s.kroz > 0 ? null : this.w.isBlocked(nx, nz, 0.35, fy);
+    const blok = s.kroz > 0 ? null : this.w.isBlocked(nx, nz, 0.35, fy, BEZ_UKRASA);
     if (!blok) {
       s.x = nx;
       s.z = nz;
@@ -2008,7 +2021,7 @@ export class Gradnja {
       const alt = [[-dz, dx], [dz, -dx]];
       let moved = false;
       for (const [ax, az] of alt) {
-        if (!this.w.isBlocked(s.x + ax * step, s.z + az * step, 0.35, fy)) {
+        if (!this.w.isBlocked(s.x + ax * step, s.z + az * step, 0.35, fy, BEZ_UKRASA)) {
           s.x += ax * step;
           s.z += az * step;
           moved = true;
@@ -2329,15 +2342,17 @@ export class Gradnja {
     for (const gr of GRUPE) {
       out += `<h3>${gr.icon} ${gr.name}</h3><div class="dvGrid">`;
       for (const id of this.dijeloviGrupe(gr.id)) {
+        if (DIJELOVI[id].ukras && !this.imaUkras(id)) continue; // ostali se biraju u prozoru Ukrasi
         const D = DIJELOVI[id];
         const c = D.teren || D.voda ? (D.cijena || {}) : cijenaZa(this.st, id, mt);
-        const zak = zakljucanDio(this.st, id, this.level);
+        const zak = zakljucanDio(this.st, id, this.level, this.imaUkras);
         const lock = !!zak;
         out += `<div class="dvCard ${lock ? 'lock' : ''}"><b>${D.icon} ${ESC(D.name)}</b><small>${ESC(D.opis)}</small>${zak ? `<em>🔒 ${ESC(zak)}</em>` : ''}
           <div class="dvChips">${Object.entries(c).map(([k, v]) => this.chip(k, v)).join('') || '<span class="gChip ok">besplatno</span>'}</div>
           <div class="dvBtns"><button type="button" data-a="gradi" data-v="${id}" data-w="${D.mat ? mt : ''}" ${lock ? 'disabled' : ''}>${lock ? '🔒 zaključano' : this.st.traka.some((x) => x.d === id) ? '✋ Uzmi (već na traci)' : '✋ Stavi na traku'}</button></div></div>`;
       }
       out += '</div>';
+      if (gr.id === 'uredenje') out += '<div class="dvBtns"><button type="button" data-a="ukrasi">🎨 Svi ukrasi za dom</button></div>';
     }
     return out;
   }
@@ -2450,6 +2465,10 @@ export class Gradnja {
       case 'gradi':
         this.zatvoriProzor();
         this.udjiUGradnju(v, w, true);
+        return;
+      case 'ukrasi':
+        this.zatvoriProzor();
+        g.ukrasi?.otvori('kuca');
         return;
       case 'mat':
         if (!MATERIJALI[v] || this.level < MATERIJALI[v].level) break;

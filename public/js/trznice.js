@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { ITEMS, RARITY, REGION_INFO } from './content.js';
 import { boxCollider, circleCollider } from './physics.js';
-import { updateDogEquipment } from './models.js';
 import { TRZNICE, TRZNICE_IDS, RASPORED, ROBA, ROBA_IDS, DOMA, KOLICA, UGLED, POSEBNO_OD, uSvijet } from './trznice-sadrzaj.js';
 import {
   danas, stanjeTrznica, uKolicima, kapacitet, razinaUgleda, cijenaZa, ZALIHA, POTRAZNJA, trazenaRoba, nabavna, otkupna,
@@ -358,7 +357,7 @@ export class Trznice {
       g.addEquipment(it.id);
       if (stavi) {
         g.progress.equipped[ITEMS[it.id].slot] = it.id;
-        updateDogEquipment(g.dog, g.progress.equipped);
+        g.obuci();
         g.checkAchievements();
       }
     } else if (it.kind === 'treat') g.addTreat(it.id, it.n);

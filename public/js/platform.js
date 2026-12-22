@@ -4,6 +4,7 @@
 
 import { postaviSlanje, saljeSe } from './greske.js';
 import { HudSettings } from './hud.js';
+import { Ukrasi } from './ukrasi.js';
 import { tipke, RADNJE } from './tipke.js';
 import { PadProzor } from './padprozor.js';
 import { krivulja } from './kretanje.js';
@@ -324,6 +325,7 @@ export class Platform {
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
       <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet. Tipka F2 radi bilo gdje.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
       <div class="setRow"><div><b>📡 Greške šalji autoru</b><small>Kad nešto pukne, igra sama javi što je puklo, bez imena i osobnih podataka.</small></div>${seg('greske', saljeSe() ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
+      ${this.game?.ukrasi?.ponuda?.ukljuceno ? `<div class="setRow"><div><b>💛 Kartica „Podrži igru”</b><small>U prozoru Ukrasi. Za odrasle koji žele pomoći platiti održavanje igre.</small></div>${seg('podrska', Ukrasi.sakriveno ? 0 : 1, [[1, 'Prikaži'], [0, 'Sakrij']])}</div>` : ''}
       ${this.game ? '<div class="setRow"><div><b>🆘 Pas je zapeo?</b><small>Vrati psa na ulaz u ovaj kraj. Ništa ne gubiš.</small></div><button type="button" class="ghostBtn" data-act="izvuci">Izvuci psa</button></div>' : ''}
       ${this.touchEnabled() ? '' : this.tipkeHtml()}
       ${this.hud.settingsHtml()}`;
@@ -344,6 +346,10 @@ export class Platform {
           if (raw === 'citaj' && !hrGlas()) this.game?.ui.toast({ icon: '🗣️', title: 'Nema hrvatskog glasa', text: 'Ovaj uređaj nema hrvatski glas za čitanje, pa likovi mrmljaju.' });
         } else if (name === 'greske') {
           postaviSlanje(raw === '1');
+          this.renderSettings(true);
+          return;
+        } else if (name === 'podrska') {
+          Ukrasi.sakrij(raw === '0');
           this.renderSettings(true);
           return;
         } else if (name === 'sens' || name === 'gumbi') this.settings[name] = Number(raw);
@@ -459,6 +465,7 @@ export class Platform {
         <button type="button" data-code="KeyO" title="Postavke">⚙️</button>
         <button type="button" data-code="KeyQ" title="Dnevnik">📜</button>
         <button type="button" data-code="KeyI" title="Torba">🎒</button>
+        <button type="button" data-code="Comma" title="Ukrasi za psa i dom">🎨</button>
         <button type="button" data-code="KeyC" title="Lik psa">🐕</button>
         <button type="button" data-code="KeyK" title="Vještine">🌟</button>
         <button type="button" data-code="KeyX" title="Napredak, nagrade i moći">⚡</button>

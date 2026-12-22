@@ -8,7 +8,7 @@ export const RADNJE = [
   ['KeyW', 'Naprijed'], ['KeyS', 'Natrag'], ['KeyA', 'Lijevo'], ['KeyD', 'Desno'],
   ['ShiftLeft', 'Trk'], ['CapsLock', 'Šuljanje'], ['Space', 'Skok'], ['KeyE', 'Radnja'],
   ['KeyF', 'Njuškaj'], ['KeyB', 'Laj'], ['KeyL', 'Ljubimac'], ['KeyR', 'Sljedeći quest'],
-  ['KeyQ', 'Dnevnik'], ['KeyI', 'Torba'], ['KeyC', 'Lik psa'], ['KeyK', 'Vještine'],
+  ['KeyQ', 'Dnevnik'], ['KeyI', 'Torba'], ['KeyC', 'Lik psa'], ['Comma', 'Ukrasi'], ['KeyK', 'Vještine'],
   ['KeyX', 'Napredak'], ['KeyJ', 'Radionica'], ['KeyM', 'Karta'], ['KeyG', 'Izrada (Divljina)'],
   ['KeyY', 'Igrači'], ['KeyZ', 'Pohodi'], ['KeyV', 'Sakrij sučelje'], ['KeyO', 'Postavke'],
 ];
