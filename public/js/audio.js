@@ -8,6 +8,8 @@
 // Na mobitelu preglednik dopušta zvuk tek nakon dodira: kontekst se stvara
 // i budi tek na prvi dodir, klik ili tipku (otkljucajNaDodir).
 
+import { SR, lavez, zavijanje, sapa } from './zvuk-sinteza.js';
+
 const LS_KEY = 'bs_zvuk';
 const MASTER = 0.62;
 // razine za postavke: 0 isključeno, 1 tiho, 2 srednje, 3 glasno
@@ -46,7 +48,9 @@ export class Audio {
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!AC) return;
     try {
-      this.ctx = new AC();
+      // mobitel: veći međuspremnik, inače zvuk krcka čim je procesor zauzet slikom (prijava #69)
+      const dodir = window.matchMedia?.('(pointer: coarse)').matches;
+      this.ctx = new AC({ latencyHint: dodir ? 0.12 : 'interactive' });
     } catch {
       return;
     }
@@ -89,11 +93,59 @@ export class Audio {
 
   ensure() {
     this.init();
-    if (this.ctx && this.ctx.state === 'suspended' && !(typeof document !== 'undefined' && document.hidden)) this.ctx.resume().catch(() => {});
+    if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') && !(typeof document !== 'undefined' && document.hidden)) this.ctx.resume().catch(() => {});
   }
 
   get spreman() {
     return !!this.ctx && this.ctx.state === 'running' && !this.muted;
+  }
+
+  // mekani odjek dvorane: šum koji tamni i tone
+  makeOdjek(c = this.ctx) {
+    const sr = c.sampleRate;
+    const len = Math.floor(sr * 1.3);
+    const buf = c.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let y = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        y += (Math.random() * 2 - 1 - y) * (0.5 * Math.exp(-t * 2) + 0.06);
+        d[i] = y * Math.exp(-t * 4.5) * Math.min(1, t / 0.012);
+      }
+    }
+    return buf;
+  }
+
+  // zvuk izračunat u zvuk-sinteza.js: računa se jednom, poslije se samo pušta
+  uzorak(kljuc, izracunaj) {
+    let b = this.ksCache.get(kljuc);
+    if (!b) {
+      const d = izracunaj();
+      b = this.ctx.createBuffer(1, d.length, SR);
+      b.getChannelData(0).set(d);
+      this.ksCache.set(kljuc, b);
+    }
+    return b;
+  }
+
+  pusti(buf, { vol = 1, brzina = 1, delay = 0, dest = null, rez = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const c = this.ctx;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = brzina;
+    const g = c.createGain();
+    g.gain.value = vol;
+    let kraj = src;
+    if (rez) {
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = rez;
+      kraj = src.connect(f);
+    }
+    kraj.connect(g).connect(dest || this.sfx);
+    src.start(c.currentTime + delay);
   }
 
   makeNoise() {
@@ -181,6 +233,7 @@ export class Audio {
     const t0 = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
+    g.gain.value = 0;
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t0);
     if (glide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + glide), t0 + dur);
@@ -204,6 +257,7 @@ export class Audio {
     filt.frequency.value = filterFreq;
     filt.Q.value = q;
     const g = this.ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.01, dur / 3));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -246,27 +300,62 @@ export class Audio {
     return buf;
   }
 
-  pluck(midi, when, vol = 0.2, dest = null, bright = 0.5, dur = 1.5) {
-    if (!this.ctx) return;
-    const src = this.ctx.createBufferSource();
+  // c = kontekst u kojem svira (glazba se slaže unaprijed u svom, vidi glazba.js)
+  pluck(midi, when, vol = 0.2, dest = null, bright = 0.5, dur = 1.5, c = this.ctx) {
+    if (!c) return;
+    const src = c.createBufferSource();
     src.buffer = this.pluckBuffer(midi, bright);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(vol, when);
+    const g = c.createGain();
+    g.gain.value = 0;
+    // kratak ulaz: bez njega prvi uzorak prođe punom glasnoćom i čuje se klik
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + 0.003);
     g.gain.setTargetAtTime(0.0001, when + dur * 0.6, dur * 0.2);
     src.connect(g).connect(dest || this.sfx);
     src.start(when);
     src.stop(when + Math.min(1.6, dur + 0.2));
   }
 
-  bark(vol = 0.35) {
-    this.noise(0.12, vol, 900, 'bandpass');
-    this.tone(210, 0.09, 'sawtooth', vol * 0.5, 0, -90);
-    this.tone(140, 0.16, 'sine', vol * 0.35, 0.05, -50);
+  // velicina: 1 = srednji pas, manji laje više, veći dublje; rez = daleki lavež gubi visine
+  bark(vol = 0.35, velicina = 1, { dest = null, delay = 0, rez = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const v = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 10) / 10;
+    // nikad dvaput zaredom isti lavež
+    this._lavez = ((this._lavez || 0) + 1 + Math.floor(Math.random() * 4)) % 6;
+    const n = this._lavez;
+    this.pusti(this.uzorak(`lavez:${v}:${n}`, () => lavez(v, n)), { vol: vol * 1.5, brzina: 0.97 + Math.random() * 0.06, delay, dest, rez });
   }
 
-  howl() {
-    this.tone(320, 0.9, 'sine', 0.16, 0, 180);
-    this.tone(240, 1.1, 'triangle', 0.1, 0.05, 140);
+  howl(vol = 0.3, velicina = 1) {
+    if (!this.ctx || this.muted) return;
+    const v = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 5) / 5;
+    const n = Math.floor(Math.random() * 2);
+    this.pusti(this.uzorak(`zavijanje:${v}:${n}`, () => zavijanje(v, n)), { vol, brzina: 0.97 + Math.random() * 0.06 });
+  }
+
+  // glas ovog psa izračunaj unaprijed, po jedan zvuk kad preglednik nema posla,
+  // da prvi lavež ne zaustavi sliku na slabijem mobitelu
+  pripremiGlas(velicina = 1) {
+    if (!this.ctx || this._glas === velicina) return;
+    this._glas = velicina;
+    const v = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 10) / 10;
+    const vz = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 5) / 5;
+    const red = [];
+    for (let n = 0; n < 6; n++) red.push(() => this.uzorak(`lavez:${v}:${n}`, () => lavez(v, n)));
+    for (let n = 0; n < 2; n++) red.push(() => this.uzorak(`zavijanje:${vz}:${n}`, () => zavijanje(vz, n)));
+    const kad = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 300);
+    const dalje = () => {
+      red.shift()();
+      if (red.length) kad(dalje);
+    };
+    kad(dalje);
+  }
+
+  sapa(podloga, vol, { dest = null, delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    this._sapa = ((this._sapa || 0) + 1 + Math.floor(Math.random() * 5)) % 7;
+    const n = this._sapa;
+    this.pusti(this.uzorak(`sapa:${podloga}:${n}`, () => sapa(podloga, n)), { vol, brzina: 0.94 + Math.random() * 0.12, delay, dest });
   }
 
   pickup() {
