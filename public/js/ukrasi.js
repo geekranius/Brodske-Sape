@@ -456,7 +456,7 @@ export class Ukrasi {
         <button type="button" class="dlgBtn primary" data-u="dalje" ${k.odrasla && !k.ceka ? '' : 'disabled'}>${k.ceka ? 'Pričekaj…' : 'Dalje'}</button>`;
     else h = `<ol class="ukUpute"><li>Kopiraj kod: <code>${esc(k.kod)}</code> <button type="button" class="ghostBtn" data-u="kopiraj">${k.kopirano ? '✓ Kopirano' : 'Kopiraj'}</button></li>
         <li><a class="dlgBtn primary" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">Otvori Ko-fi (${eurTekst(u.eur)})</a></li>
-        <li>Na Ko-fiju zalijepi kod u poruku i plati. Ako polja za poruku nema, ne brini: na mail kupca stiže kod kojim se ukras izabere u igri.</li></ol>
+        <li>Na Ko-fiju klikni „Buy now”, kod zalijepi u polje <b>„Your display name”</b> i plati. Ako ga zaboraviš, ne brini: na mail kupca stiže kod kojim se ukras izabere u igri.</li></ol>
         <p class="ukNap">Ukras se pojavi sam, obično za manje od minute. Ovaj prozor možeš i zatvoriti.</p>
         <p class="ukNap">Predomisliš li se u roku od 14 dana, javi se porukom na Ko-fiju: novac se vraća, a ukras se miče s računa.</p>
         <button type="button" class="dlgBtn small" data-u="provjeri">Provjeri sada</button>${k.poruka ? `<p class="ukNap">${esc(k.poruka)}</p>` : ''}`;

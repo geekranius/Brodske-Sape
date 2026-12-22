@@ -21,7 +21,11 @@
 @keyframes mocTresi{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 body.uDivljini #mociBar{bottom:124px}
 body.touchMode .mocTipka{display:none}
-body.touchMode #mociBar{left:auto; right:calc(env(safe-area-inset-right) + 252px); bottom:calc(env(safe-area-inset-bottom) + 16px); transform:none; flex-direction:column-reverse; gap:5px; zoom:max(.85,var(--hud-scale,1)); z-index:26}
+/* dodir: moći su uz gumbe za kretanje. Položeno stupac lijevo od njih, uspravno red odmah iznad njih.
+   zoom množi i udaljenosti od ruba, zato se dijele s --mz */
+body.touchMode #mociBar{--mz:max(.85,var(--hud-scale,1)); --uz:228px; left:auto; right:calc((env(safe-area-inset-right) + 18px + (var(--uz) - 18px) * var(--tb,1)) / var(--mz)); bottom:calc((env(safe-area-inset-bottom) + 14px) / var(--mz)); transform:none; flex-direction:column-reverse; gap:5px; zoom:var(--mz)}
+body.touchMode.ljevoruk #mociBar{right:auto; left:calc((env(safe-area-inset-left) + 18px + (var(--uz) - 18px) * var(--tb,1)) / var(--mz))}
+@media (max-height:520px){ body.touchMode #mociBar{--uz:200px} body.touchMode.ljevoruk #mociBar{--uz:216px} }
 body.touchMode .mocBtn{width:44px; height:44px; border-radius:50%}
 body.touchMode .mocIkona{font-size:20px; line-height:40px}
 body.touchMode .mocBtn.velika{margin:0 0 3px}
@@ -115,8 +119,9 @@ body.hudOff #xpPop{display:none}
   .putLiga{margin-left:0; padding:5px 9px} .putLiga i{font-size:20px} #putBody .zTabs{margin-bottom:7px; flex-wrap:nowrap; overflow-x:auto; flex:none} #putBody .zTab{padding:7px 10px; font-size:12px; white-space:nowrap}
 }
 @media (orientation:portrait){
-  body.touchMode #mociBar{right:calc(env(safe-area-inset-right) + 14px); bottom:calc(env(safe-area-inset-bottom) + 262px)}
-  body.touchMode.uDivljini #mociBar{bottom:calc(env(safe-area-inset-bottom) + 348px)}
+  body.touchMode #mociBar{flex-direction:row; right:calc((env(safe-area-inset-right) + 14px) / var(--mz)); bottom:calc((env(safe-area-inset-bottom) + 22px + 202px * var(--tb,1)) / var(--mz))}
+  body.touchMode.ljevoruk #mociBar{right:auto; left:calc((env(safe-area-inset-left) + 14px) / var(--mz))}
+  body.touchMode .mocBtn.velika{margin:0 0 0 3px}
   body.touchMode #topbar{top:calc(env(safe-area-inset-top) + 52px); left:8px; right:166px}
   body.touchMode #currency{display:none}
   body.touchMode #toasts{top:calc(env(safe-area-inset-top) + 300px)}
@@ -124,5 +129,5 @@ body.hudOff #xpPop{display:none}
   body.touchMode #dogBadge{flex-wrap:wrap; max-width:100%}
 }
 @media (orientation:landscape) and (max-height:500px){
-  body.touchMode.uDivljini #mociBar{bottom:calc(env(safe-area-inset-bottom) + 70px)}
+  body.touchMode.uDivljini #mociBar{bottom:calc((env(safe-area-inset-bottom) + 64px) / var(--mz))}
 }

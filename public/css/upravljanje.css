@@ -1,15 +1,11 @@
 /* Upravljanje: veličina i strana dodirnih gumba, odabir kontrolerom, tipke, slika koja se vraća */
 body.touchMode .tBtns{transform:scale(var(--tb,1)); transform-origin:bottom right}
 @media (max-height:520px){ body.touchMode .tBtns{transform:scale(calc(var(--tb,1) * .86))} }
-body.touchMode #mociBar{right:calc(env(safe-area-inset-right) + 252px * var(--tb,1))}
-@media (orientation:portrait){ body.touchMode:not(.uDivljini) #mociBar{right:calc(env(safe-area-inset-right) + 14px); bottom:calc(env(safe-area-inset-bottom) + 262px * var(--tb,1))} body.touchMode.uDivljini #mociBar{right:calc(env(safe-area-inset-right) + 14px)} }
 
 /* ljevoruki: palica desno, gumbi zrcaljeni lijevo */
 body.ljevoruk .tStickZone{left:auto; right:0}
 body.ljevoruk .tBtns{right:auto; left:18px; transform:scale(calc(var(--tb,1) * -1), var(--tb,1)); transform-origin:bottom center}
 body.ljevoruk .tBtns > *{transform:scaleX(-1)}
-body.touchMode.ljevoruk #mociBar{right:auto; left:calc(env(safe-area-inset-left) + 252px * var(--tb,1))}
-@media (orientation:portrait){ body.touchMode.ljevoruk #mociBar{left:calc(env(safe-area-inset-left) + 14px)} }
 @media (max-height:520px){ body.ljevoruk .tBtns{transform:scale(calc(var(--tb,1) * -.86), calc(var(--tb,1) * .86))} }
 body.gradim.ljevoruk .tStickZone{left:auto; right:0}
 

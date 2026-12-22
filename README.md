@@ -12,7 +12,7 @@ Igra radi kao stare LAN igre: **jedno računalo je host (server)**, a svi ostali
 
 Kad je igra objavljena na Cloudflareu (upute u [cloudflare/README.md](cloudflare/README.md)), dovoljno je otvoriti njezinu adresu:
 
-1. **🏠 Moj server → ▶ Pokreni server.** Tvoja kartica postaje server. Svijet se sprema u preglednik ovog računala.
+1. **Upiši ime, odaberi psa i klikni „Uđi u Brod”.** Igra sama pokrene server ako ga još nema (ručno: **🏠 Moj server → ▶ Pokreni server**). Tvoja kartica postaje server. Svijet se sprema u preglednik ovog računala.
 2. **📋 Kopiraj link za prijatelje** i pošalji ga. Prijatelji ga otvore (ili upišu 6-znamenkasti kod u **🔗 Kod prijatelja**) i igrate zajedno preko interneta.
 3. Server radi dok ti je kartica otvorena. Sljedeći put odabereš isti svijet i kod sobe ostaje isti.
 4. **💾 Izvezi / 📂 Uvezi** prenose svijet na drugo računalo. **☁️ Drive** ga sprema na tvoj Google Drive, pa ga možeš pokrenuti bilo gdje. Uvesti se može i `data/progress.json` s Node servera.
@@ -181,7 +181,7 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **Y** | igrači na serveru: gdje su i teleport do njih (u krajeve koji su i tebi otključani) |
 | **U** | zvuk uključi / isključi |
 | **O** | postavke: grafika, cijeli zaslon, dodirne kontrole, osjetljivost, gamepad, instalacija, **sučelje (HUD)** |
-| **V** | sakrij ili vrati cijelo sučelje (na mobitelu 👁 gore desno) |
+| **V** | sakrij ili vrati cijelo sučelje (na mobitelu ☰ → Sakrij sučelje, a 👁 ga vraća) |
 | **Enter** | chat |
 | Kotačić | zoom |
 
@@ -193,8 +193,8 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 
 ### Mobitel, tablet, cijeli zaslon i instalacija
 
-- Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: dnevnik, torba, osobine, skillovi, karta, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
-- **⛶** u lobbyju ili gore desno u igri prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
+- Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: torba, questovi, karta, chat i **☰**, u kojem je sve ostalo, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
+- **⛶** na početnom ekranu ili u ☰ prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
 - **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
 - **Kvaliteta slike** (niska, srednja, visoka, ultra) u postavkama, sa ⭐ prijedlogom za taj uređaj: niska gasi sjene i travu za slabije uređaje, ultra je za računala s jačom grafičkom karticom (krzno, ljudi s pravim licem, kosom i odjećom, reljef kamena i crijepa, odrazi, sunčeve zrake). **Oštrina slike** ubrzava igru na velikim zaslonima.
 - **Automatska brzina**: ako igra zapinje, grafika se sama malo smanji (može se isključiti).
