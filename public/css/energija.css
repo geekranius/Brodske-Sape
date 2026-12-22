@@ -1,0 +1,17 @@
+/* Energija psa: tanka traka u znački i mala traka uz psa kad nije puna (energija.js) */
+#enWrap{position:absolute; left:68px; right:14px; bottom:3px; height:4px; border-radius:3px; background:rgba(4,10,20,.6); overflow:hidden}
+#enWrap i, #enPas i{display:block; height:100%; width:100%; border-radius:inherit; background:linear-gradient(90deg,#3fbf7a,#a6f08a)}
+#enWrap.malo i, #enPas.malo i{background:linear-gradient(90deg,#f08a3c,#ffd07a)}
+#enWrap.prazno i, #enPas.prazno i{background:#ff6a5a}
+#enPas{position:fixed; left:0; top:0; display:flex; align-items:center; gap:3px; opacity:0; transition:opacity .25s; pointer-events:none; font-size:13px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); z-index:2}
+#enPas b{display:block; width:62px; height:8px; padding:1px; border-radius:5px; background:rgba(8,18,32,.75); border:1px solid rgba(255,255,255,.55)}
+#enPas.prazno b{border-color:#ff9a8a}
+body.touchMode #enWrap{left:55px; right:12px; bottom:2px; height:3px}
+@media (orientation:portrait){
+  body.touchMode #enWrap{left:4px; right:auto; width:44px; bottom:-3px}
+}
+body.pasUmoran .tRun{opacity:.45}
+@media (prefers-reduced-motion:no-preference){
+  #enPas.prazno span{animation:enUmor .7s ease-in-out infinite alternate}
+}
+@keyframes enUmor{to{transform:scale(1.35)}}

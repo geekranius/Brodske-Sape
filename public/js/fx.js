@@ -1,11 +1,11 @@
 // Zajednički opis „učinaka” (fx) za stablo vještina, stablo zanata, dragulje, rune i začaravanje.
 // fx = { speed: 0.05, ..., luck: 0.02, bag: 1, reveal: 3, attrs: { snaga: 1 }, flags: ['mud'], ...zanat ključevi }
-//  - postotni statsi množe (1 + v): speed, jump, sniff, swim, bark, xp, bones, dig, see, herd, buff
+//  - postotni statsi množe (1 + v): speed, jump, sniff, swim, bark, xp, bones, dig, see, herd, buff, energija
 //  - shop: negativno = jeftinije (množi 1 + v)
 //  - zbrajaju se: luck, bag, reveal, pack, pow (jače moći), cdr (kraće čekanje na moći)
 //  - zanat ključevi (craftDouble, gemPower …) vrijede samo u radionici
 
-export const PCT_STATS = ['speed', 'jump', 'sniff', 'swim', 'bark', 'xp', 'bones', 'dig', 'see', 'herd', 'buff', 'shop'];
+export const PCT_STATS = ['speed', 'jump', 'sniff', 'swim', 'bark', 'xp', 'bones', 'dig', 'see', 'herd', 'buff', 'energija', 'shop'];
 export const ADD_STATS = ['luck', 'bag', 'reveal', 'pack', 'pow', 'cdr'];
 
 export const STAT_NAMES = {
@@ -20,6 +20,7 @@ export const STAT_NAMES = {
   see: '🔭 vid za blago',
   herd: '🐐 stado te sluša',
   buff: '🍪 trajanje poslastica',
+  energija: '⚡ energija',
   shop: '🛒 cijene u trgovini',
   luck: '🍀 rijetki nalazi',
   bag: '🎒 mjesta u torbi',

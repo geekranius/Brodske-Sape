@@ -49,10 +49,12 @@ const poljaSklonista = (s = {}) => `
   ${polje('mail', 'Javni e-mail', s.mail, { max: 254 })}${polje('posjeti', 'Kada su posjeti', s.posjeti, { max: 120 })}
   ${polje('iban', 'IBAN za donacije', s.iban, { max: 34 })}${polje('primatelj', 'Primatelj uplate', s.primatelj, { max: 90 })}
   ${polje('donirajUrl', 'Stranica za donacije', s.donirajUrl, { max: 300 })}<label class="polje">Boja krova u igri<br><input type="color" name="boja" value="${esc(s.boja || '#5f8f5a')}"></label>
-  <div class="cijeli"><b>Trgovine preko kojih vam ljudi mogu kupiti hranu</b>${[0, 1, 2].map((i) => `<div class="red">${['naziv', 'url', 'opis'].map((k, j) => `<label class="polje siri">${['Naziv', 'Link', 'Što kupiti'][j]}<input name="don_${i}_${k}" value="${esc(s.donacije?.[i]?.[k])}" maxlength="${[50, 300, 120][j]}"></label>`).join('')}</div>`).join('')}</div>`;
+  <div class="cijeli"><b>Trgovine preko kojih vam ljudi mogu kupiti hranu</b>${[0, 1, 2].map((i) => `<div class="red">${['naziv', 'url', 'opis'].map((k, j) => `<label class="polje siri">${['Naziv', 'Link', 'Što kupiti'][j]}<input name="don_${i}_${k}" value="${esc(s.donacije?.[i]?.[k])}" maxlength="${[50, 300, 120][j]}"></label>`).join('')}${kvaka(`don_${i}_bon`, 'Primamo poklon bon ove trgovine', s.donacije?.[i]?.bon)}</div>`).join('')}
+    <p><small>Ako primate poklon bonove, u „Link” stavite stranicu na kojoj se bon kupuje. Kupac vam kod šalje sam, mailom. Igra kod ne vidi i ne sprema.</small></p></div>
+  ${polje('bonMail', 'E-mail na koji primate kodove bonova (vidi se u igri)', s.bonMail, { max: 254 })}`;
 function procitaj(form) {
   const o = Object.fromEntries(new FormData(form));
-  o.donacije = [0, 1, 2].map((i) => ({ naziv: o[`don_${i}_naziv`], url: o[`don_${i}_url`], opis: o[`don_${i}_opis`] }));
+  o.donacije = [0, 1, 2].map((i) => ({ naziv: o[`don_${i}_naziv`], url: o[`don_${i}_url`], opis: o[`don_${i}_opis`], bon: !!o[`don_${i}_bon`] }));
   return o;
 }
 
@@ -106,7 +108,7 @@ function prikaz() {
     ${s.izvor ? '' : '<button class="miniBtn main" data-r="novi">➕ Dodaj psa</button>'}
     ${psi.map((p) => `<div class="kutija red">${foto(p)}<div class="siri"><b>${esc(p.ime)}</b> <small>${esc(p.pasmina)}, ${esc(dobPsa(p))}</small><br>${STATUSI[p.status].icon} ${STATUSI[p.status].ime}${p.srca ? ` · 💛 ${p.srca}` : ''}</div>
       ${s.izvor ? '' : `<button class="miniBtn" data-r="uredi" data-id="${p.id}">Uredi</button>`}<button class="miniBtn" data-r="kod" data-id="${p.id}">❤️ Udomljen: kod</button></div>`).join('')}
-    <h2>Kodovi</h2><p><small>Kod udomljenja dajte obitelji koja je udomila psa, a kod zahvale onome tko je donirao. U igri za njega dobiju paket. Svaki kod vrijedi jednom.</small></p>
+    <h2>Kodovi</h2><p><small>Kod udomljenja dajte obitelji koja je udomila psa, a kod zahvale onome tko je donirao. Udomitelj u igri dobije paket dobrodošlice, a donator zahvalu i značku. Svaki kod vrijedi jednom.</small></p>
     <button class="miniBtn" data-r="zahvala">🎁 Novi kod zahvale</button>
     ${kodovi.map((k) => `<div class="kutija red"><code>${k.kod}</code><span class="siri">${k.vrsta === 'udomljen' ? `❤️ ${esc(k.ime_psa)}` : '🎁 zahvala'}</span><small>${k.iskoristeno ? 'iskorišten' : 'još nije iskorišten'}</small></div>`).join('')}
     <h2>Podaci skloništa</h2><form id="s" class="kutija">${poljaSklonista(s)}<div class="cijeli"><button class="miniBtn main">Spremi podatke</button></div></form>`;

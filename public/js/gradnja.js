@@ -10,7 +10,7 @@ import {
 } from './gradnja-podaci.js';
 import {
   popraviStanje, ukupno, kapacitetTorbe, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
-  mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, sapiceZa,
+  mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, sapiceZa, sapiceZaGrebanje, udioSapica,
   mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, zakljucanDio, zidIza, rubZida, bezZida,
 } from './gradnja-logika.js';
@@ -23,6 +23,7 @@ import {
   kutijeParcele, zaliha, potrosi, spremiUSanduke, planiraj, stanjeRecepta, tekstFali, kolikoPuta, izvediPlan, izradiRecept,
   prijedlogIzrade, istrosenost, ZAMAH, uZlatnom, bonusZamaha,
 } from './izrada.js';
+import { BrzaTraka, kratkoIme } from './brza-traka.js';
 import { Sakupljanje } from './sakupljanje.js';
 import { keyText } from './ui.js';
 import { Napadaci } from './napadaci.js';
@@ -183,6 +184,7 @@ export class Gradnja {
   onRegion(prev, region) {
     this.nap.onRegion(prev, region);
     if (prev === 'divljina' && region !== 'divljina') {
+      this.brza.zatvori();
       this.prekiniGrebanje();
       this.izlazIzGradnje();
       this.krajNoci(false);
@@ -477,7 +479,7 @@ export class Gradnja {
     this.dno = document.createElement('div');
     this.dno.id = 'dvDno';
     this.dno.className = 'hidden';
-    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvTraka"></div>';
+    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
     document.body.appendChild(this.dno);
     stani(this.dno);
     this.bar = this.dno.querySelector('#gradnjaBar');
@@ -493,13 +495,6 @@ export class Gradnja {
       <button type="button" data-g="rusenje" class="gRus" title="X: sruši">🧹<small>ruši</small></button>
       <button type="button" data-g="postavi" class="gGo" title="E: postavi">✅<small>postavi</small></button>`;
     this.dno.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-t]');
-      if (t) {
-        e.preventDefault();
-        if (t.dataset.t === 'meni') this.otvori(this.build ? 'gradnja' : undefined);
-        else this.odaberiSlot(Number(t.dataset.t));
-        return;
-      }
       const b = e.target.closest('[data-g]');
       if (!b) return;
       e.preventDefault();
@@ -515,6 +510,7 @@ export class Gradnja {
       if (this.brzo) this.izradiKomada(this.brzo, 1);
     });
     this.slot = 0;
+    this.brza = new BrzaTraka(this); // dodir, držanje i mali izbornik (šapice, hrana)
     this.kriz = document.createElement('div');
     this.kriz.id = 'dvKriz';
     document.body.appendChild(this.kriz);
@@ -652,6 +648,8 @@ export class Gradnja {
     for (const l of this.svjetlaPool) l.removeFromParent();
     this.w?.setVodaParcela(null);
     for (const [i] of this.srusen) this.w?.izvorVidljiv(i, true);
+    this.brza.zatvori();
+    this.brza.dispose();
     this.satEl.remove();
     this.dno.remove();
     this.kriz.remove();
@@ -677,20 +675,12 @@ export class Gradnja {
       const id = this.uzmiId;
       out.push({ d: 0.05, prompt: `🏡 uzmi parcelu ${id + 1}`, run: () => this.uzmiParcelu(id) });
     }
-    // izvori
-    let best = null;
-    for (const s of this.w.izvoriBlizu(px, pz, 4)) {
-      if (!s.vidljiv) continue;
-      const dx = s.x - px;
-      const dz = s.z - pz;
-      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
-      const d = Math.hypot(dx, dz) - s.rad * s.s;
-      if (d < 1.5 && (!best || d < best.d)) best = { s, d };
-    }
+    const best = this.najbliziIzvor();
     if (best) {
       const iz = IZVORI[best.s.tip];
-      const sap = sapiceZa(this.st, best.s.tip);
-      out.push({ d: best.d, prompt: sap ? `grebi · ${iz.name}` : `grebi · ${iz.name} <span style="opacity:.7">(treba ${SAPICE[SAPICE_ZA[iz.razina]].name.toLowerCase()})</span>`, run: () => this.pocniGrebanje(best.s.i) });
+      const sap = sapiceZaGrebanje(this.st, best.s.tip);
+      const zasto = sap ? '' : sapiceZa(this.st, best.s.tip) ? 'odaberi jače šapice' : `treba ${SAPICE[SAPICE_ZA[iz.razina]].name.toLowerCase()}`;
+      out.push({ d: best.d, prompt: `grebi · ${iz.name}${zasto ? ` <span style="opacity:.7">(${zasto})</span>` : ''}`, run: () => this.pocniGrebanje(best.s.i) });
     }
     // kanta vode
     if (!this.st.kanta && (g.swimming || this.w.isWater(px + Math.sin(g.ry) * 1.4, pz + Math.cos(g.ry) * 1.4))) {
@@ -718,12 +708,41 @@ export class Gradnja {
     }
     return out;
   }
+  /** Stablo, grm ili stijena na dohvat šape: { s, d } ili null. */
+  najbliziIzvor() {
+    const { x: px, z: pz } = this.g.pos;
+    let best = null;
+    for (const s of this.w.izvoriBlizu(px, pz, 4)) {
+      if (!s.vidljiv) continue;
+      const dx = s.x - px;
+      const dz = s.z - pz;
+      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
+      const d = Math.hypot(dx, dz) - s.rad * s.s;
+      if (d < 1.5 && (!best || d < best.d)) best = { s, d };
+    }
+    return best;
+  }
+  /** Navuci šapice koje je igrač odabrao; null = pas opet sam bira najbolje. */
+  odaberiSapice(id) {
+    const { st } = this;
+    if (id && !st.imaSapice[id]) return;
+    this.prekiniGrebanje();
+    this.izlazIzGradnje();
+    st.sapNacin = id ? 'rucno' : 'auto';
+    if (id) {
+      st.sapice = id;
+      delete st.sapSkrivene[id];
+    }
+    this.g.audio.ui?.();
+    this.spremi();
+    this.osvjeziTraku(true);
+  }
   radnjaDijela(d) {
     const D = DIJELOVI[d.id];
     if (D.stanica) return { prompt: `radi · ${D.name}`, run: () => this.otvori('izrada') };
     if (D.spremiste) return { prompt: `otvori · ${D.name.toLowerCase()}`, run: () => this.otvoriSpremiste(d) };
     if (D.dom) return { prompt: 'Kamen doma · izbornik', run: () => this.otvori('torba') };
-    if (D.krevet) return { prompt: 'odmori se · krevet', run: () => { this.st.gotovo.krevet = { c: d.c }; this.g.ui.toast({ icon: '🛏️', title: 'Krevet', text: 'Kad dođeš u Divljinu, budit ćeš se ovdje.' }); this.spremi(); } };
+    if (D.krevet) return { prompt: 'odmori se · krevet', run: () => { this.st.gotovo.krevet = { c: d.c }; this.g.izdrzljivost?.napuni(); this.g.ui.toast({ icon: '🛏️', title: 'Krevet', text: 'Pas se odmorio i pun je energije. Kad dođeš u Divljinu, budit ćeš se ovdje.' }); this.spremi(); } };
     if (D.gredica) return this.radnjaGredice(d);
     if (D.zivotinja) return this.radnjaKokosi(d);
     return null;
@@ -735,7 +754,13 @@ export class Gradnja {
     const s = this.w.izvor(i);
     if (!s?.vidljiv) return;
     const iz = IZVORI[s.tip];
-    const sap = sapiceZa(this.st, s.tip);
+    const sap = sapiceZaGrebanje(this.st, s.tip);
+    if (!sap && sapiceZa(this.st, s.tip)) {
+      // ima dovoljno jake šapice, samo nisu odabrane: odmah ponudi izbor
+      g.audio.error?.();
+      this.brza.otvoriZa(0);
+      return;
+    }
     if (!sap) {
       const treba = SAPICE[SAPICE_ZA[iz.razina]];
       g.audio.error?.();
@@ -747,6 +772,7 @@ export class Gradnja {
       return;
     }
     if (sap !== this.st.sapice) this.st.sapice = sap;
+    this.brza.zatvori();
     const ukupnoUd = udaraca(s.tip, sap, this.st, Math.max(0, (g.getStats().dig || 1) - 1));
     this.w.izvorVidljiv(i, false);
     const kopija = this.w.izvorKopija(i);
@@ -799,7 +825,8 @@ export class Gradnja {
     this.sakupljanje.prikaziZamah(gr);
     gr.t -= dt;
     if (gr.t > 0) return;
-    gr.t = UDARAC_S;
+    gr.t = UDARAC_S * (g.izdrzljivost?.tempo ?? 1); // umoran pas grebe sporije, ali uvijek može
+    g.izdrzljivost?.trosi?.('udarac');
     gr.ostalo -= 1;
     gr.tres = 1;
     const boja = { grm: 0x5f9a3a, pamuk: 0xffffff, breza: 0xe8e0d0, hrast: 0x7a5636, stijena: 0x9a958c, ruda: 0xd9822b, glina: 0xa0623c, mahovina: 0x6a8a3a }[gr.s.tip];
@@ -864,7 +891,7 @@ export class Gradnja {
     this.sakupljanje.poletiIz(s, stalo);
     if (tudje) g.ui.toast({ icon: pada ? '🌳' : '🐾', title: 'Srušili ste zajedno!', text: popisRes(stalo) });
     if (palo) g.ui.toast({ icon: '🎒', title: 'Torba je puna', text: `${palo} je ostalo na tlu. Na svojoj parceli otvori 🎒 → Torba → Spremi sve u sanduke.` });
-    if (raspale) g.ui.toast({ icon: '🧺', title: 'Šapice su se istrošile', text: `Sada nosiš: ${SAPICE[this.st.sapice].name}. Nove izradi u izradi (🎒 na traci).` });
+    if (raspale) g.ui.toast({ icon: '🧺', title: 'Šapice su se istrošile', text: `Sada nosiš: ${SAPICE[this.st.sapice].name}. Druge odaberi držanjem 🐾 na traci, a nove izradi u 🎒.` });
     else if (istrosenost(this.st, gr.sap) >= 0.8 && gr.sap !== this.upozorenoSap) {
       this.upozorenoSap = gr.sap;
       g.ui.toast({ icon: '🧺', title: 'Šapice su skoro istrošene', text: 'Popravi ih u izradi (🎒 → Šapice). Popravak je jeftiniji od novih.' });
@@ -1105,8 +1132,16 @@ export class Gradnja {
     // dio ide na traku: ako ga nema, sjedne na odabrano mjesto (ili zadnje)
     const traka = this.st.traka;
     let i = traka.findIndex((x) => x.d === D);
+    const cilj = this.otvoren && this.ciljMjesto ? this.ciljMjesto - 1 : -1;
+    if (cilj >= 0 && i >= 0 && i !== cilj) {
+      [traka[i], traka[cilj]] = [traka[cilj], traka[i]]; // dio je već na traci: zamijeni mjesta
+      i = cilj;
+      this.spremi();
+    }
     if (i < 0) {
-      i = this.slot > 0 ? this.slot - 1 : TRAKA_MJESTA - 1;
+      // odabrano mjesto, inače zadnje na kojem nije hrana
+      const bezHrane = traka.map((x) => !x.h).lastIndexOf(true);
+      i = cilj >= 0 ? cilj : this.slot > 0 ? this.slot - 1 : bezHrane >= 0 ? bezHrane : TRAKA_MJESTA - 1;
       traka[i] = { d: D };
       this.spremi();
     }
@@ -1145,7 +1180,7 @@ export class Gradnja {
       return;
     }
     const t = this.st.traka[i - 1];
-    if (!t) return;
+    if (!t?.d) return;
     if (this.build && this.slot === i) {
       if (DIJELOVI[t.d].mat) this.sljedeciMat();
       return;
@@ -1222,16 +1257,10 @@ export class Gradnja {
   dijeloviGrupe(grupa) {
     return DIO_IDS.filter((id) => DIJELOVI[id].grupa === grupa);
   }
-  // tipke u Divljini (vrati true ako je tipka potrošena): 1 šapa, 2–8 dijelovi s trake, 9 izbornik
+  // tipke u Divljini (vrati true ako je tipka potrošena): 1 šapa, 2–8 traka, 9 izrada, 0 hrana
   onKey(code) {
     if (!this.uDivljini) return false;
-    const num = /^Digit([1-9])$/.exec(code);
-    if (num) {
-      const n = Number(num[1]);
-      if (n === 9) this.otvori(this.build ? 'gradnja' : undefined);
-      else this.odaberiSlot(n - 1);
-      return true;
-    }
+    if (this.brza.onKey(code)) return true;
     if (!this.build) return false;
     const b = this.build;
     switch (code) {
@@ -1541,15 +1570,29 @@ export class Gradnja {
   }
   // traka s dijelovima (uvijek dolje u Divljini)
   osvjeziTraku(force = false) {
-    if (!this.trakaEl) return;
+    // dok je prst na gumbu, gumb mora ostati isti: inače dodir propadne
+    if (!this.trakaEl || this.brza.drzi) return;
     const st = this.st;
-    const key = `${this.slot}|${this.build?.mat}|${this.level}|${JSON.stringify(st.traka)}|${this.zal().kljuc}|${this.odabraniMat}`;
+    this.brza.osvjezi();
+    const jela = [st.hrana, ...st.traka.map((t) => t.h)].map((k) => (k ? this.brza.prikaz(k) : 0));
+    const key = `${st.sapice}|${st.sapNacin}|${udioSapica(st, st.sapice).toFixed(2)}|${JSON.stringify(jela)}|${this.slot}|${this.build?.mat}|${this.level}|${JSON.stringify(st.traka)}|${this.zal().kljuc}|${this.odabraniMat}`;
     if (!force && key === this.trakaKey) return;
     this.trakaKey = key;
     const touch = document.body.classList.contains('touchMode');
-    const mjesto = (i, ikona, ime, extra = '', cls = '') => `<button type="button" data-t="${i}" class="${this.slot === i ? 'sel' : ''} ${cls}">${ikona}<small>${ESC(ime)}</small>${extra}${touch ? '' : `<i>${i + 1}</i>`}</button>`;
-    let html = mjesto(0, '🐾', 'šapa');
+    const mjesto = (i, ikona, ime, extra = '', cls = '') => `<button type="button" data-t="${i}" class="${this.slot === i ? 'sel' : ''} ${cls}">${ikona}<small>${ESC(ime)}</small>${extra}${touch ? '' : `<i>${i === 'hrana' ? 0 : i + 1}</i>`}</button>`;
+    const crtaUdjela = (u, boja) => `<span class="dvMatCrta" style="background:${boja};right:auto;width:calc((100% - 16px) * ${u})"></span>`;
+    const hrana = (i, k) => {
+      const j = this.brza.prikaz(k);
+      return mjesto(i, j.icon, j.ime, (j.n == null ? '' : `<b class="${j.n > 0 ? '' : 'nula'}">${j.n > 99 ? '99+' : j.n}</b>`) + (j.traje ? crtaUdjela(j.traje, '#7ac77d') : ''), `dvHrana${j.n ? '' : ' prazno'}`);
+    };
+    const S = SAPICE[st.sapice];
+    const trosi = udioSapica(st, st.sapice);
+    let html = mjesto(0, '🐾', SAPICE_KRATKO[st.sapice], `${st.sapice === 'bose' ? '' : `<em>${S.icon}</em>`}${st.sapNacin === 'auto' ? '<b class="dvAuto">✨</b>' : ''}${Number.isFinite(S.trajanje) ? crtaUdjela(trosi, trosi < 0.2 ? '#ff8a5e' : '#7ac77d') : ''}`, 'dvSapa');
     st.traka.forEach((t, k) => {
+      if (t.h) {
+        html += hrana(k + 1, t.h);
+        return;
+      }
       const D = DIJELOVI[t.d];
       const i = k + 1;
       const lock = !!zakljucanDio(st, t.d, this.level, this.imaUkras);
@@ -1557,10 +1600,11 @@ export class Gradnja {
       const n = lock ? null : this.kolikoKomada(t.d, m);
       const broj = lock ? `<b class="lock">🔒${this.level < D.level ? D.level : ''}</b>` : n == null ? '' : `<b class="${n > 0 ? '' : 'nula'}">${n > 99 ? '99+' : n}</b>`;
       const crta = m ? `<span class="dvMatCrta" style="background:#${MATERIJALI[m].boja.toString(16).padStart(6, '0')}"></span>` : '';
-      const kratko = D.name.replace('Zid s prozorom', 'Prozor').replace('Kamenorezačka klupa', 'Klupa').replace('Lopata: ', '').replace('Krevet od slame', 'Krevet').replace('Cvijeće u tegli', 'Cvijeće').replace('Željezna škrinja', 'Škrinja').replace('Kućica za psa', 'Kućica').replace('Zvono s užetom', 'Zvono');
+      const kratko = kratkoIme(t.d);
       html += mjesto(i, D.icon, kratko, broj + crta, lock ? 'lock' : '');
     });
     html += `<button type="button" data-t="meni" class="dvTMeni">🎒<small>izrada</small>${touch ? '' : '<i>9</i>'}</button>`;
+    html += hrana('hrana', st.hrana);
     this.trakaEl.innerHTML = html;
   }
   // red iznad trake dok gradiš: što je odabrano, materijal, cijena i zašto (ne) može
@@ -2303,7 +2347,7 @@ export class Gradnja {
 
   trackerItem() {
     if (!this.uDivljini) return null;
-    if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || (document.body.classList.contains('touchMode') ? '👆 dodir gradi · drži prst na dijelu = sruši · ↩️ vrati · 🔄 okreni · 🐾 gotovo' : 'križić cilja · klik ili E postavi · desni klik ili X sruši · R okreni · Q/Z visina · 1 šapa · 2–8 dijelovi'), progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
+    if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || (document.body.classList.contains('touchMode') ? '👆 dodir gradi · drži prst na dijelu = sruši · ↩️ vrati · 🔄 okreni · 🐾 gotovo' : 'križić cilja · klik ili E postavi · desni klik ili X sruši · R okreni · Q/Z visina · 1 šapa · 2–8 traka · 0 hrana'), progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
     if (this.grebe) return { title: `🐾 Grebeš: ${IZVORI[this.grebe.s.tip].name}`, step: `${this.grebe.ukupno - this.grebe.ostalo}/${this.grebe.ukupno} · pomakni se za prekid`, progress: 1 - this.grebe.ostalo / this.grebe.ukupno };
     if (this.noc.aktivna) return { title: '🌙 Noć u Divljini', step: `Sjene: ${this.sjene.size} · otjerano ${this.noc.otjerano} · ukradeno ${this.noc.ukradeno}. Laj (B) na sjene!`, progress: doba().t };
     return { title: `🌲 Divljina · torba ${ukupno(this.st.res)}/${kapacitetTorbe(this.st)}`, step: this.savjet(), progress: Math.min(1, ukupno(this.st.res) / kapacitetTorbe(this.st)) };
@@ -2317,9 +2361,12 @@ export class Gradnja {
     }
     this.otvori(this.build ? 'gradnja' : undefined);
   }
-  otvori(tab) {
+  /** mjesto = mjesto trake (1–7) na koje ide dio odabran u ovom prozoru. */
+  otvori(tab, mjesto = null) {
     const g = this.g;
     if (!this.modal) return;
+    this.brza.zatvori();
+    this.ciljMjesto = mjesto;
     if (tab) this.zadnjiTab = tab;
     if (this.zadnjiTab === 'spremiste' && !this.spremisteKey) this.zadnjiTab = 'izrada';
     this.prozor = true;
@@ -2489,14 +2536,15 @@ export class Gradnja {
   htmlTorba() {
     const st = this.st;
     const res = Object.entries(st.res).sort((a, b) => b[1] - a[1]);
-    let out = `<h3>🐾 Šapice</h3><div class="dvGrid">`;
+    const auto = st.sapNacin === 'auto';
+    let out = `<h3>🐾 Šapice</h3><p class="dvNote">Drži 🐾 na traci i odaberi čime grebeš. Ovdje biraš koje se šapice tamo nude.</p><div class="dvBtns"><button type="button" data-a="sapice" data-v="" ${auto ? 'disabled' : ''}>✨ ${auto ? 'Pas sam bira najbolje šapice' : 'Neka pas sam bira'}</button></div><div class="dvGrid">`;
     for (const id of Object.keys(SAPICE)) {
       const S = SAPICE[id];
       const imam = !!st.imaSapice[id];
       const tr = Number.isFinite(S.trajanje) ? Math.round(((st.sapiceTr[id] ?? S.trajanje) / S.trajanje) * 100) : 100;
       out += `<div class="dvCard ${imam ? '' : 'lock'}"><b>${S.icon} ${ESC(S.name)}</b><small>Grebe: ${ESC(S.opis)} · brzina ×${S.brzina}</small>
         ${imam && Number.isFinite(S.trajanje) ? `<i class="dvXp"><b style="width:${tr}%"></b></i>` : ''}
-        <div class="dvBtns">${imam ? (st.sapice === id ? '<span class="gChip ok">na šapama</span>' : `<button type="button" data-a="sapice" data-v="${id}">Navuci</button>`) : `<span class="gChip no">izradi (razina ${S.level})</span>`}</div></div>`;
+        <div class="dvBtns">${imam ? (`${st.sapice === id ? '<span class="gChip ok">na šapama</span>' : ''}${st.sapice === id && !auto ? '' : `<button type="button" data-a="sapice" data-v="${id}">Navuci</button>`}${id === 'bose' ? '' : `<button type="button" data-a="sapTraka" data-v="${id}">${st.sapSkrivene[id] ? '➕ Stavi na traku' : '✓ Na traci'}</button>`}`) : `<span class="gChip no">izradi (razina ${S.level})</span>`}</div></div>`;
     }
     out += `</div><h3>🎒 Resursi (${ukupno(st.res)}/${kapacitetTorbe(st)})</h3>`;
     if (res.length && kutijeParcele(st).length) out += `<div class="dvBtns"><button type="button" data-a="uSanduke" ${this.naMojojParceli() ? '' : 'disabled'}>📦 Spremi sve u sanduke${this.naMojojParceli() ? '' : ' (na svojoj parceli)'}</button></div>`;
@@ -2549,6 +2597,8 @@ export class Gradnja {
     return `<div class="dvPomoc">
       <p><b>Skupljanje:</b> grančice, travke, kamenčići i ostale sitnice leže po tlu i svijetle. Priđi im i same dolete u torbu. Grančica je najviše oko stabala, a hrpa sa zlatnim krugom daje ih 4. Njuh (<b>F</b>) ih jače obasja.</p>
       <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe {sam|sama}, a kad biljeg uđe u zlatno polje, pritisni <b>E</b> (ili dodirni traku): zamah je jači i dobiješ više. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12). Istrošene šapice popravi, jeftinije je od novih.</p>
+      <p><b>Izbor šapica:</b> {sam|sama} pas uzima najbolje šapice (✨). Ako želiš birati, npr. čuvati kristalne, <b>drži 🐾</b> na traci (ili desni klik, ili još jednom <b>1</b>) i odaberi. U 🎒 → Torba biraš koje se tamo nude.</p>
+      <p><b>Hrana na traci:</b> zadnji gumb jede jednim dodirom (tipka <b>0</b>). <b>Drži ga</b> i odaberi jelo. Hranu možeš staviti i na bilo koje drugo mjesto: drži to mjesto i odaberi. Zelena crta pokazuje koliko učinak još traje.</p>
       <p><b>Izrada:</b> dodirni 🎒. Na vrhu je ono što možeš odmah. Ako nešto fali, <b>🔍 Pokaži gdje</b> vodi te stupom svjetla do najbližeg mjesta. Daske, užad i blokovi naprave se usput kad ih nešto treba, i dok gradiš. Na svojoj parceli troši se i iz sanduka, a radni panj, peć i klupa vrijede s cijele parcele.</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
       <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Odaberi dio (ili tipke <b>2–8</b>) i <b>dodirni mjesto: dio se odmah sagradi tamo</b>. Dodirni vrh zida i krov ili kat sjedne na njega; kad si gore u kući, dodir u prazno gradi na tvom katu. <b>Drži prst na dijelu</b> i on se sruši (dobiješ materijal natrag). <b>↩️</b> vraća zadnje sagrađeno, a <b>🧹</b> pali rušenje u kojem svaki dodir ruši. Zeleni obris pokazuje gdje bi dio stao ispred psa, a <b>✅</b> ga tamo postavi. Na računalu: križić cilja, lijevi klik gradi, desni ruši, <b>U</b> vraća. <b>🔄</b>/<b>R</b> okreće, <b>▲▼</b>/<b>Q</b>/<b>Z</b> ručno mijenja kat, ponovni dodir na dio na traci mijenja materijal, <b>🐾</b> vraća šapu. <b>🎒</b> otvara izradu i sve dijelove.</p>
@@ -2597,8 +2647,8 @@ export class Gradnja {
         break;
       }
       case 'gradi':
-        this.zatvoriProzor();
         this.udjiUGradnju(v, w, true);
+        this.zatvoriProzor();
         return;
       case 'ukrasi':
         this.zatvoriProzor();
@@ -2610,7 +2660,11 @@ export class Gradnja {
         if (this.build) this.build.mat = v;
         break;
       case 'sapice':
-        if (st.imaSapice[v]) st.sapice = v;
+        this.odaberiSapice(v || null);
+        break;
+      case 'sapTraka':
+        if (st.sapSkrivene[v]) delete st.sapSkrivene[v];
+        else st.sapSkrivene[v] = true;
         this.spremi();
         break;
       case 'vj':
@@ -2661,4 +2715,5 @@ export class Gradnja {
 }
 
 // šapice koje trebaju za razinu izvora
+const SAPICE_KRATKO = { bose: 'šapa', pruce: 'pruće', koza: 'kožne', kremen: 'kremen', kandze: 'kandže', kristal: 'kristal' };
 const SAPICE_ZA = ['bose', 'pruce', 'koza', 'kremen', 'kandze'];

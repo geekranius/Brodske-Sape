@@ -1,0 +1,92 @@
+// Donja traka u Divljini: izbor šapica, hrana na traci i čuvanje hrane da se ne potroši uzalud.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../public/js/gradnja-logika.js';
+import { TREATS } from '../public/js/content.js';
+import { Hrana, jelo, popisJela, uzalud } from '../public/js/hrana.js';
+
+test('šapice: pas sam bira najbrže, a ručni izbor se poštuje', () => {
+  const st = L.popraviStanje({ imaSapice: { pruce: true, kremen: true } });
+  assert.equal(st.sapNacin, 'auto');
+  assert.equal(L.sapiceZaGrebanje(st, 'breza'), 'kremen');
+  st.sapNacin = 'rucno';
+  st.sapice = 'pruce';
+  assert.equal(L.sapiceZaGrebanje(st, 'breza'), 'pruce');
+  assert.equal(L.sapiceZaGrebanje(st, 'stijena'), null, 'preslabe se ne zamijene potajno');
+  assert.equal(L.sapiceZa(st, 'stijena'), 'kremen');
+});
+
+test('šapice: sklonjene se ne nude i pas ih uzme samo kad druge ne mogu', () => {
+  const st = L.popraviStanje({ imaSapice: { pruce: true, kremen: true }, sapSkrivene: { kremen: true, bose: true, izmisljene: true } });
+  assert.deepEqual(L.dostupneSapice(st), ['bose', 'pruce']);
+  assert.equal(L.sapiceZaGrebanje(st, 'breza'), 'pruce');
+  assert.equal(L.sapiceZaGrebanje(st, 'stijena'), 'kremen');
+  assert.equal(L.sapiceZaGrebanje(st, 'ruda'), null);
+});
+
+test('traka: hrana preživi spremanje, nepoznato i dvostruko ispadne', () => {
+  const st = L.popraviStanje({ hrana: 'r:kolac', traka: [{ d: 'zid' }, { h: 't:kolacic' }, { h: 't:kolacic' }, { h: 'r:kamen' }, { h: '<b>' }, { h: 'r:mrkva' }] });
+  assert.equal(st.hrana, 'r:kolac');
+  assert.equal(st.traka.length, L.TRAKA_MJESTA);
+  assert.deepEqual(st.traka.filter((x) => x.h).map((x) => x.h), ['t:kolacic', 'r:mrkva']);
+  assert.deepEqual(L.popraviStanje(JSON.parse(JSON.stringify(st))).traka, st.traka);
+  assert.equal(L.popraviStanje({ hrana: 'r:kamen' }).hrana, null);
+  for (const id of Object.keys(TREATS)) assert.ok(L.valjanoJelo(`t:${id}`), id);
+  for (const id of L.HRANA_RES) assert.ok(jelo(`r:${id}`), id);
+});
+
+function igra({ energija = null, treats = {}, res = {}, buffs = [] } = {}) {
+  const g = {
+    progress: { inventory: { treats }, buffs },
+    poruke: [],
+    audio: { success() {}, ui() {} },
+    ui: { toast: (t) => g.poruke.push(t.title) },
+    getStats: () => ({ buff: 1 }),
+    consumeTreat: (id) => { treats[id]--; },
+    gradnja: { zal: () => ({ res }), plati: (c) => { for (const k in c) res[k] -= c[k]; return true; }, spremi() {} },
+  };
+  if (energija) g.izdrzljivost = energija;
+  g.hrana = new Hrana(g);
+  return g;
+}
+
+test('hrana: bez energije se resursi ne nude, s njom da', () => {
+  assert.deepEqual(popisJela(igra({ treats: { kolacic: 1 }, res: { kolac: 2 } })).map((j) => j.k), ['t:kolacic']);
+  const e = { puna: false, opisHrane: () => '+40 % energije', pojedi: () => '+40 % energije' };
+  const g = igra({ energija: e, treats: { kolacic: 1 }, res: { kolac: 2, kamen: 5 } });
+  assert.deepEqual(popisJela(g).map((j) => j.k), ['t:kolacic', 'r:kolac']);
+  assert.ok(g.hrana.sTrake('r:kolac'));
+});
+
+test('hrana: kad bi propala, prvi dodir upozori, a drugi pojede; brzi dvostruki dodir ne pojede dvije', () => {
+  const res = { mrkva: 3 };
+  const g = igra({ energija: { puna: true, opisHrane: () => '+10 %', pojedi: () => '+10 %' }, res });
+  assert.ok(uzalud(g, 'r:mrkva'));
+  assert.equal(g.hrana.sTrake('r:mrkva'), false);
+  assert.equal(res.mrkva, 3);
+  assert.equal(g.hrana.sTrake('r:mrkva'), true);
+  assert.equal(res.mrkva, 2);
+  g.izdrzljivost.puna = false;
+  assert.equal(g.hrana.sTrake('r:mrkva'), false);
+  assert.equal(res.mrkva, 2);
+});
+
+test('hrana: ista poslastica se čuva dok učinak traje, a pred kraj se smije obnoviti', () => {
+  const treba = (udio) => uzalud(igra({ treats: { kolacic: 2 }, buffs: [{ id: 'kolacic', until: Date.now() + TREATS.kolacic.duration * 1000 * udio }] }), 't:kolacic');
+  assert.equal(treba(0.9), true);
+  assert.equal(treba(0.2), false);
+  assert.equal(uzalud(igra({ treats: { kolacic: 2 } }), 't:kolacic'), false);
+});
+
+test('poslastica: učinak se upiše i kad getStats usput zamijeni popis učinaka', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
+  const tijelo = src.slice(src.indexOf('  consumeTreat(id'), src.indexOf('  openInventory('));
+  const g = {
+    progress: { inventory: { treats: { kolacic: 2 } }, buffs: [], stats: {} },
+    getStats() { this.progress.buffs = [...this.progress.buffs]; return { buff: 1 }; },
+    dailyEvent() {}, checkAchievements() {}, updateHud() {}, saveSoon() {}, audio: { success() {} }, ui: { toast() {} },
+  };
+  new Function('TREATS', `return { ${tijelo} }`)(TREATS).consumeTreat.call(g, 'kolacic', false);
+  assert.deepEqual(g.progress.buffs.map((b) => b.id), ['kolacic']);
+  assert.equal(g.progress.inventory.treats.kolacic, 1);
+});

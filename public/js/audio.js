@@ -10,6 +10,7 @@
 
 import { SR, lavez, zavijanje, sapa } from './zvuk-sinteza.js';
 import { SNIMKE, glasPsa, izrezi } from './snimke.js';
+import { RECENICE } from './govor.js';
 
 const LS_KEY = 'bs_zvuk';
 const MASTER = 0.62;
@@ -76,6 +77,7 @@ export class Audio {
     this.glazbaDuck = c.createGain();
     this.glazbaDuck.connect(this.glazbaBus).connect(this.master);
     this.ucitajSnimke();
+    this.ucitajGovor();
     this.noiseBuf = this.makeNoise();
     this.brownBuf = this.makeBrown();
   }
@@ -119,26 +121,46 @@ export class Audio {
     return buf;
   }
 
+  // jedna datoteka → { ime: [isječak, …] }; ctx određuje na koju se frekvenciju dekodira
+  async ucitajIsjecke(datoteka, karta, ctx = this.ctx) {
+    const res = await fetch(new URL(`../zvuk/${datoteka}`, import.meta.url));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const svi = await ctx.decodeAudioData(await res.arrayBuffer());
+    const d = svi.getChannelData(0);
+    const gotovo = {};
+    for (const [ime, isjecci] of Object.entries(karta)) {
+      gotovo[ime] = isjecci.map((x) => {
+        const dio = izrezi(d, svi.sampleRate, x);
+        const b = this.ctx.createBuffer(1, dio.length, svi.sampleRate);
+        b.getChannelData(0).set(dio);
+        return b;
+      });
+    }
+    return gotovo;
+  }
+
   // prave snimke laveža i podloga; dok ne stignu (ili bez mreže) vrijede izračunati zvukovi
   async ucitajSnimke() {
     try {
-      const res = await fetch(new URL('../zvuk/pas.mp3', import.meta.url));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const svi = await this.ctx.decodeAudioData(await res.arrayBuffer());
-      const d = svi.getChannelData(0);
-      const gotovo = {};
-      for (const [ime, isjecci] of Object.entries(SNIMKE)) {
-        gotovo[ime] = isjecci.map((x) => {
-          const dio = izrezi(d, svi.sampleRate, x);
-          const b = this.ctx.createBuffer(1, dio.length, svi.sampleRate);
-          b.getChannelData(0).set(dio);
-          return b;
-        });
-      }
-      this.snimke = gotovo;
+      this.snimke = await this.ucitajIsjecke('pas.mp3', SNIMKE);
     } catch {
       this.snimke = null;
       this.bezSnimki = true;
+    }
+  }
+
+  // izmišljeni govor likova, glas po glas; dok ne stigne, likovi samo šute.
+  // Dekodira se na 22 kHz (toliko snimke i imaju), pa zauzme upola manje memorije.
+  async ucitajGovor() {
+    this.recenice = {};
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    for (const [skup, znakovi] of Object.entries(RECENICE)) {
+      try {
+        const karta = Object.fromEntries(Object.entries(znakovi).map(([z, l]) => [z, l.map(([, poc, traj]) => [poc, traj])]));
+        this.recenice[skup] = await this.ucitajIsjecke(`glas-${skup}.mp3`, karta, new Offline(1, 1, 22050));
+      } catch {
+        /* ovaj glas šuti */
+      }
     }
   }
 
