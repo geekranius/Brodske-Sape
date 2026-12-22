@@ -1,7 +1,6 @@
 // Prozor „Napredak” (X): staza nagrada po razinama, moći, majstorstva, slava i zvijezde.
 // Ovdje su i čestitka za novu razinu, brojčanik XP-a i odmor. Pravila su u napredak-podaci.js.
 
-import * as THREE from 'three';
 import { LEVELS, ITEMS, TREATS, RARITY } from './content.js';
 import { MATERIALS, RUNES, gemName } from './zanat.js';
 import { BRANCHES } from './stablo.js';
@@ -132,10 +131,7 @@ export class Napredak {
       <div class="lvlDar">${stvari.map((s) => `<i class="${s.veliko ? 'veliko' : ''}">${s.icon} ${esc(s.text)}</i>`).join('')}<i>🎁 Nagrada čeka (${g.isTouch() ? '⚡' : 'X'})</i></div>`;
     this.lvlEl.classList.remove('hidden');
     void this.lvlEl.offsetWidth;
-    const pos = new THREE.Vector3(g.pos.x, g.pos.y, g.pos.z);
-    g.effects.confetti(new THREE.Vector3(pos.x, pos.y + 1.2, pos.z));
-    for (let i = 0; i < 4; i++) setTimeout(() => !g.disposed && g.effects.ring(new THREE.Vector3(g.pos.x, g.pos.y + 0.15 + i * 0.5, g.pos.z), 0xffce4a, 1.6, 0.9), i * 130);
-    if (r % 10 === 0) g.effects.fireworks(pos);
+    g.trenuci.novaRazina(r);
     clearTimeout(this.tCest);
     this.tCest = setTimeout(() => this.cestitaj(), stvari.some((s) => s.veliko) ? 5200 : 3600);
   }

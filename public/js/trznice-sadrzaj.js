@@ -10,7 +10,7 @@ export const TRZNICE = {
   ramarin: { id: 'ramarin', region: 'ramarin', name: 'Rančerska tržnica', gdje: 'iza restorana', icon: '🐴', x: -23, z: 26, ry: 0, boje: [0xa85a32, 0xe3c77a, 0x6b8a4a], roba: ['sir', 'sedlo'], predmet: 'boots_kasac', mats: ['koza', 'zrnje', 'metal'] },
   vinogorje: { id: 'vinogorje', region: 'vinogorje', name: 'Voćna tržnica', gdje: 'istočno od kokošinjca', icon: '🍇', x: -20, z: 39, ry: 0, boje: [0x7a4a9a, 0x7ab04a, 0xe08a3a], roba: ['sok', 'orasi'], predmet: 'hat_berac', mats: ['med', 'drvo', 'zrnje'] },
   dilj: { id: 'dilj', region: 'dilj', name: 'Šumska tržnica', gdje: 'kod planinarskog doma', icon: '🥾', x: -4, z: 22, ry: -Math.PI / 4, boje: [0x4f7a3a, 0xb08a5a, 0xc4553f], roba: ['gljive', 'caj'], predmet: 'glasses_sokol', mats: ['drvo', 'vlakna', 'med'] },
-  papuk: { id: 'papuk', region: 'papuk', name: 'Zimska tržnica', gdje: 'uz dolinu, kod dolaska', icon: '❄️', x: -25, z: 107, ry: 0, boje: [0xc0392b, 0xf2f6fa, 0x2f6f9a], roba: ['sal', 'sirup'], predmet: 'vest_pahulja', mats: ['vlakna', 'metal', 'drvo'] },
+  papuk: { id: 'papuk', region: 'papuk', name: 'Zimska tržnica', gdje: 'uz dolinu, kod dolaska', icon: '❄️', x: -25, z: 107, ry: 0, boje: [0xc0392b, 0xf2f6fa, 0x2f6f9a], roba: ['sal', 'sirup'], predmet: 'vest_pahulja', mats: ['vlakna', 'metal', 'drvo'], stalno: 'vlakna' }, // vlakna trebaju za Nevenkin quest
   divljina: { id: 'divljina', region: 'divljina', name: 'Karavana tragača', gdje: 'pokraj Vatrišta', icon: '🌲', x: -14, z: -2, ry: Math.PI / 2, boje: [0x8a6a3a, 0x5f7a4a, 0xb0502f], roba: ['cup', 'perje'], predmet: 'charm_karavana', mats: ['drvo', 'metal', 'koza'] },
 };
 export const TRZNICE_IDS = Object.keys(TRZNICE);
@@ -404,7 +404,7 @@ export const TRZ_QUESTS = [
       { type: 'talk', title: 'Pozovi Pavu s Ramarina', npc: 'trz_pavo', option: 'Vidimo se na sajmu', lines: ['Dolazim! I ovaj put nosim hladnjak koji radi. Dva, za svaki slučaj.'] },
       { type: 'talk', title: 'Pozovi Ljubicu iz Vinogorja', npc: 'trz_ljubica', option: 'Vidimo se na sajmu', lines: ['Đuro već pali traktor! Nosimo sok za cijeli Brod.'] },
       { type: 'spots', title: 'Objesi lampione oko Trga', count: 5, how: 'Vrati se u Brod. Idi do žutih krugova oko Trga i kod svakoga pritisni [E] da objesiš lampion.',
-        spots: [{ x: -18.7, z: 30.2, label: 'lampion' }, { x: -21, z: 9, label: 'lampion' }, { x: 21, z: 8, label: 'lampion' }, { x: 20.5, z: 31.2, label: 'lampion' }, { x: 2, z: 36, label: 'lampion' }] },
+        spots: [{ x: -18.7, z: 30.2, label: 'lampion' }, { x: -21, z: 9, label: 'lampion' }, { x: 21, z: 8, label: 'lampion' }, { x: 20.5, z: 31.2, label: 'lampion' }, { x: 2, z: 36, label: 'lampion' }], ostaje: 'upaljen lampion' },
       { type: 'izbor', title: 'Odaberi čime sajam počinje', npc: 'trz_manda', how: 'Razgovaraj s Mandom ([E]) i odaberi kako će sajam početi. Tvoj izbor ostaje!',
         lines: ['Trg izgleda kao u snu! Još samo jedno: čime otvaramo sajam?'],
         opcije: [

@@ -95,7 +95,11 @@ export function ponuda(region, dan) {
   const add = (kind, id, cijena, kom, n = 1) => out.push({ key: `${kind}:${id}`, kind, id, n, cijena, kom });
   const mats = [...t.mats];
   for (let i = 0; i < 2; i++) {
-    const id = izvuci(r, mats);
+    const slucajno = izvuci(r, mats);
+    // ono što traži quest u tom kraju uvijek je u ponudi
+    const id = i === 0 && t.stalno ? t.stalno : slucajno;
+    if (id !== slucajno) mats.push(slucajno);
+    if (i === 0 && t.stalno) mats.splice(0, mats.length, ...mats.filter((m) => m !== t.stalno));
     add('mat', id, CIJENA_MAT[MATERIALS[id].rarity] * 3, 4, 3);
   }
   if (r() < 0.65) add('mat', 'kristal', CIJENA_MAT.rare, 3);

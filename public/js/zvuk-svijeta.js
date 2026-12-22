@@ -7,7 +7,7 @@ import {
 } from './zvuk-podaci.js';
 import { Glazba } from './glazba.js';
 
-const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero'];
+const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa'];
 const MAX_JEDNOKRATNIH = 7; // istovremeno, da se ništa ne nagomila
 
 export class ZvukSvijeta {
@@ -248,13 +248,23 @@ export class ZvukSvijeta {
       petlja(a.brownBuf, 1.2).connect(f).connect(sw).connect(o.g);
       p.jezero = { ...o, max: 0.35 };
     }
+    // kiša: ujednačeno šuštanje kapi po lišću i krovovima
+    {
+      const o = izlaz();
+      const f = filtar('bandpass', 2600, 0.35);
+      const sw = c.createGain();
+      sw.gain.value = 0.85;
+      lfo(0.17, 0.12, sw.gain);
+      petlja(a.noiseBuf, 0.8).connect(f).connect(sw).connect(o.g);
+      p.kisa = { ...o, max: 0.13 };
+    }
     this.podloge = p;
   }
 
   postaviPodloge() {
     const c = this.ctx;
     const now = c.currentTime;
-    const want = { ...this.mjesto.podloge, rijeka: this.vodaBlizu.rijeka, jezero: this.vodaBlizu.jezero };
+    const want = { ...this.mjesto.podloge, rijeka: this.vodaBlizu.rijeka, jezero: this.vodaBlizu.jezero, kisa: this.g.oborine?.jako || 0 };
     for (const k of PODLOGE) {
       const b = this.podloge[k];
       if (!b) continue;

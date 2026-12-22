@@ -159,7 +159,7 @@ export class Platform {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     // sloj slike (blještanje, meke sjene u kutovima) samo na visokoj grafici
     this.slojSlike = (g === 'high' || g === 'ultra') && !!this.slika;
-    this.ultra?.postavi(g === 'ultra' && this.slojSlike);
+    this.ultra?.postavi(this.slojSlike ? (g === 'ultra' ? 2 : 1) : 0);
     if (this.slika) {
       this.slika.ultra = !!this.ultra?.radi;
       this.slika.ao = !(this.settings.gfxAuto && B.bezAo);
@@ -167,6 +167,7 @@ export class Platform {
     }
     // stvarna razina (automatika ili uređaj je mogu spustiti ispod odabrane)
     this.gfx = g === 'ultra' && !this.ultra?.radi ? 'high' : g;
+    if (this.ultra) this.ultra.kvaliteta = this.gfx;
     const game = this.game;
     const rig = this.skyRig || game?.skyRig;
     if (rig && rig.nacin !== this.settings.doba) {
@@ -184,6 +185,7 @@ export class Platform {
       }
     }
     game?.ambient?.setQuality?.(this.gfx);
+    game?.oborine?.setQuality?.(this.gfx);
     game?.ambient?.setEnabled?.(g !== 'low');
   }
 

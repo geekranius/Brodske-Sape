@@ -128,6 +128,8 @@ export function createRamarinWorld(scene) {
     return mesh;
   }
 
+  // popis za prava pročelja na visokoj i ultra grafici (procelja.js)
+  const kuce = (root.userData.kuce = []);
   function building(x, z, w, d, h, wallColor, roofColor, rot = 0, cols = 3) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -140,14 +142,18 @@ export function createRamarinWorld(scene) {
     const roof = gableRoof(w + 1, d + 1, Math.min(3.2, d * 0.28), roofColor);
     roof.position.y = h;
     g.add(roof);
+    const skrij = [];
     for (let i = 0; i < cols; i++) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.08), new THREE.MeshLambertMaterial({ color: 0x4a6d7a }));
       win.position.set(-w / 2 + (i + 0.5) * (w / cols), h * 0.62, d / 2 + 0.04);
       g.add(win);
+      skrij.push(win);
     }
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 0.12), new THREE.MeshLambertMaterial({ color: 0x3a2a1c }));
     door.position.set(0, 1.15, d / 2 + 0.05);
     g.add(door);
+    skrij.push(door);
+    kuce.push({ x, z, w, d, h, rotY: rot, floors: h > 5.4 ? 2 : 1, cols: Math.max(2, Math.floor(w / 3.4)), door: true, roofH: Math.min(3.2, d * 0.28), krov: roofColor, zid: wallColor, zidovi: walls, prep: 1, stil: 'zbuka', skrij });
     root.add(g);
     addCollider(x, z, w, d, rot);
     return g;
@@ -171,6 +177,7 @@ export function createRamarinWorld(scene) {
         droop.position.set(Math.cos(a) * 0.8 * scale, 3.4 * scale, Math.sin(a) * 0.8 * scale);
         droop.rotation.z = Math.cos(a) * 0.35;
         droop.rotation.x = Math.sin(a) * 0.35;
+        droop.name = 'vrba';
         droop.castShadow = true;
         g.add(droop);
       }
@@ -380,6 +387,7 @@ export function createRamarinWorld(scene) {
     stable.add(door);
   }
   root.add(stable);
+  kuce.push({ x: -22, z: -14, w: 30, d: 10, h: 6, cols: 0, roofH: 3, krov: 0x6b3f2c, prep: 1, stil: 'drvo' });
   addCollider(-22, -14, 30, 10);
   sign('STAJE', -22, -8, Math.PI, '#d9b04a');
 

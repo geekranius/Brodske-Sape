@@ -94,6 +94,12 @@ export class NavGrid {
         }
       }
     }
+    // mjesta na koja se pas penje (rampa i vrh vidikovca): prepreka su samo odozdo
+    for (const p of world.navOtvori || []) {
+      const [x0, z0] = this.cellOf(p.minX, p.minZ);
+      const [x1, z1] = this.cellOf(p.maxX, p.maxZ);
+      for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) this.cost[this.idx(ix, iz)] = 2;
+    }
   }
 
   // najbliža prohodna ćelija (pas zna stajati uz zid, gdje je ćelija „zauzeta”)
