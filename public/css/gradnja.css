@@ -192,3 +192,12 @@ body.touchMode.napad #toasts{top:calc(env(safe-area-inset-top) + 172px)}
 /* dok traje napad, dobitak ide ispod upute za obranu da se ne preklope */
 body.napad #dvDobit{top:calc(env(safe-area-inset-top) + 188px)}
 @media (orientation:portrait){ body.touchMode.napad #dvDobit{top:auto} }
+
+/* uspravno: red moći stoji odmah iznad gumba za kretanje, pa se sve iznad njega pomakne za njegovu visinu */
+@media (orientation:portrait){
+  body.touchMode.imaMoci.uDivljini:not(.gradim) #dvDno{bottom:calc(env(safe-area-inset-bottom) + 280px)}
+  body.touchMode.imaMoci.uDivljini:not(.gradim) #interactPrompt{bottom:calc(env(safe-area-inset-bottom) + 374px)}
+  body.touchMode.imaMoci.uDivljini:not(.gradim):not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 356px) !important}
+  body.touchMode.imaMoci:not(.gradim) #dvZamah{bottom:calc(env(safe-area-inset-bottom) + 416px)}
+  body.touchMode.imaMoci:not(.gradim) #dvDobit{bottom:calc(env(safe-area-inset-bottom) + 506px)}
+}

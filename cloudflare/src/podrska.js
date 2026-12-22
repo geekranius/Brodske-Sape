@@ -142,7 +142,8 @@ async function kofi(req, env, ponuda, H) {
   }
   if (!komadi.length) return json({ ok: true, preskoceno: true });
 
-  const kod = kodIzTeksta(d.message);
+  // na plaćanju u trgovini nema polja za poruku, pa kupac kod upiše umjesto imena („Your display name”)
+  const kod = kodIzTeksta(d.message) || kodIzTeksta(d.from_name);
   const nar = kod && (await env.DB.prepare('SELECT racun, ukras FROM podrska_narudzbe WHERE kod = ?').bind(kod).first());
   // kod vrijedi za jedan ukras, i to samo ako je plaćena njegova cijena; sve ostalo postaje bon
   let ceka = nar && placen(nar.ukras) && !(await kupljeno(env, nar.racun)).includes(nar.ukras) ? nar : null;
