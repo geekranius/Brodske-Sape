@@ -1003,6 +1003,7 @@ export function createDivljinaWorld(scene) {
     isWater,
     waterSurfaceAt,
     zoneAt,
+    predjelAt, // kraj svijeta za glazbu, zvukove i podlogu pod šapama
     zones: DV_ZONES,
     update(dt, t) {
       for (const fn of updaters) fn(dt, t);

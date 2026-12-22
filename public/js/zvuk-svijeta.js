@@ -6,6 +6,7 @@ import {
   tekstZaCitanje, jeNoc, odaberiTemu, jePodzemlje,
 } from './zvuk-podaci.js';
 import { Glazba } from './glazba.js';
+import { HOD } from './zvuk-sinteza.js';
 
 const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa'];
 const MAX_JEDNOKRATNIH = 7; // istovremeno, da se ništa ne nagomila
@@ -41,6 +42,7 @@ export class ZvukSvijeta {
     if (!c || c.state !== 'running' || this.g.disposed) return;
     if (!this.podloge) this.napraviPodloge();
     const g = this.g;
+    this.a.pripremiGlas(g.dogSize?.() || 1);
     const t = g.time;
     const noc = jeNoc(new Date().getHours());
 
@@ -50,7 +52,20 @@ export class ZvukSvijeta {
       this.mjestoT = 0.5;
       const zone = g.world.zoneAt?.(g.pos.x, g.pos.z);
       this.zoneId = zone?.id || '';
-      this.mjesto = zvukMjesta(g.region, this.zoneId, noc);
+      this.kraj = g.world.predjelAt?.(g.pos.x, g.pos.z) || '';
+      this.mjesto = zvukMjesta(g.region, this.zoneId, noc, this.kraj);
+      // glazba se mijenja tek kad je pas nekoliko sekundi u novom kraju (ne na samoj granici)
+      if (this.region !== g.region) {
+        this.region = g.region;
+        this.glazbaKraj = this.kraj;
+        this.krajT = 0;
+      } else if (this.kraj !== this.glazbaKraj) {
+        this.krajT = (this.krajT || 0) + 0.5;
+        if (this.krajT >= 3) {
+          this.glazbaKraj = this.kraj;
+          this.krajT = 0;
+        }
+      } else this.krajT = 0;
       this.provjeriVodu();
       this.postaviPodloge();
       this.postaviIzvore();
@@ -62,7 +77,7 @@ export class ZvukSvijeta {
 
     // glazba: izazov ili igra > mjesto i doba dana
     const akcija = !!(g.activity || g.training || g.convoy || g.golf?.active || g.challenges?.run?.phase === 'running');
-    const tema = odaberiTemu({ region: g.region, akcija, noc });
+    const tema = odaberiTemu({ region: g.region, akcija, noc, kraj: this.glazbaKraj });
     this.glazba.update(tema, akcija);
     // dok lik govori, glazba je tiša
     if (g.ui.dialogueOpen && t > (this._duckDo || 0)) {
@@ -269,6 +284,19 @@ export class ZvukSvijeta {
       const b = this.podloge[k];
       if (!b) continue;
       const v = Math.min(1, want[k] || 0) * b.max;
+      // sloj koji se ne čuje odspoji se nakon stišavanja: ne troši procesor (mobitel)
+      const izlaz = b.panNode || b.g;
+      if (v > 0) {
+        if (b.spava) izlaz.connect(this.a.svijet);
+        b.spava = false;
+        b.tihoOd = null;
+      } else {
+        b.tihoOd ??= now;
+        if (!b.spava && now - b.tihoOd > 6) {
+          izlaz.disconnect();
+          b.spava = true;
+        }
+      }
       b.g.gain.setTargetAtTime(v, now, 1.2);
       if ((k === 'rijeka' || k === 'jezero') && b.panNode) b.panNode.pan.setTargetAtTime(this.vodaBlizu.pan, now, 0.4);
     }
@@ -454,9 +482,11 @@ export class ZvukSvijeta {
         break;
       }
       case 'pasDaleko':
-        for (let i = 0; i < 1 + Math.floor(r() * 3); i++) {
-          N(0.1, 0.06, 800, 'bandpass', i * 0.32);
-          T(260 + r() * 60, 0.09, 'sawtooth', 0.03, i * 0.32, -100);
+        // daleki lavež gubi visine; isti pas zalaje jednom do tri puta
+        {
+          const vel = 0.7 + r() * 0.7;
+          const koliko = 1 + Math.floor(r() * 3);
+          for (let i = 0; i < koliko; i++) a.bark(0.07, vel, { dest: out, delay: i * (0.34 + r() * 0.12), rez: 1300 });
         }
         break;
       case 'bicikl':
@@ -523,6 +553,7 @@ export class ZvukSvijeta {
         f.type = 'lowpass';
         f.frequency.value = 700;
         const gg = c.createGain();
+        gg.gain.value = 0;
         const t0 = c.currentTime;
         gg.gain.setValueAtTime(0.0001, t0);
         gg.gain.exponentialRampToValueAtTime(0.03, t0 + 0.6);
@@ -546,6 +577,7 @@ export class ZvukSvijeta {
         f.type = 'bandpass';
         f.frequency.value = 400;
         const gg = c.createGain();
+        gg.gain.value = 0;
         const t0 = c.currentTime;
         gg.gain.setValueAtTime(0.0001, t0);
         gg.gain.exponentialRampToValueAtTime(0.4, t0 + 3);
@@ -600,8 +632,7 @@ export class ZvukSvijeta {
         for (let i = 0; i < 2; i++) T(1500, 0.14, 'sawtooth', 0.02, i * 0.18, -600);
         break;
       case 'lavez':
-        N(0.1, 0.12, 900, 'bandpass');
-        T(260, 0.09, 'sawtooth', 0.06, 0, -100);
+        a.bark(0.2, 0.7 + r() * 0.6, { dest: out });
         break;
       case 'twinkle':
         // lik koji ima quest za tebe: blagi zvončić
@@ -629,6 +660,7 @@ export class ZvukSvijeta {
     f.frequency.value = 1100;
     f.Q.value = 2;
     const g = c.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(0.12 * glas, t0 + 0.04);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
@@ -657,6 +689,7 @@ export class ZvukSvijeta {
     f.frequency.value = 1500;
     f.Q.value = 1.4;
     const g = c.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(0.06 * glas, t0 + 0.08);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2);
@@ -737,76 +770,47 @@ export class ZvukSvijeta {
     const v = Math.hypot(g.vel.x, g.vel.z);
     this.korakDist += v * dt;
     const size = g.dogSize?.() || 1;
-    const stride = g.mounted ? 1.25 : (anim === 'run' ? 0.95 : 0.62) * Math.max(0.6, size);
+    // brz pas produži korak, ne kucka šapama kao šivaća mašina
+    const trk = anim === 'run';
+    const stride = g.mounted ? 1.25 : Math.max((trk ? 1.3 : 0.75) * Math.max(0.6, size), v / (trk ? 2.9 : 2.5));
     if (this.korakDist >= stride) {
       this.korakDist = 0;
-      this.korak(false);
+      this.korak(false, stride / Math.max(1, v));
     }
   }
 
-  korak(doskok) {
+  // trajanje = koliko sekundi traje korak; u njemu dodirne više šapa (HOD)
+  korak(doskok, trajanje = 0.4) {
     const g = this.g;
     const w = g.world;
     const pod = podloga({
       region: g.region,
       zoneId: this.zoneId,
       cesta: cestaNa(w.roads, g.pos.x, g.pos.z),
+      kraj: this.kraj,
       blato: !!w.isMud?.(g.pos.x, g.pos.z),
       daske: !!(w.supportAt && w.supportAt(g.pos.x, g.pos.z, g.pos.y, 0.4) > -Infinity && g.region !== 'brod'),
     });
     this.lijevo = !this.lijevo;
     const pan = this.lijevo ? -0.12 : 0.12;
     if (g.mounted) this.kopito(pod, pan);
-    else this.zvukKoraka(pod, pan, doskok ? 1.6 : g.anim === 'run' ? 1.1 : 0.8);
+    else if (doskok) {
+      this.zvukKoraka(pod, -0.1, 1.3);
+      this.zvukKoraka(pod, 0.1, 1.1, 0.045);
+    } else {
+      const trk = g.anim === 'run';
+      HOD[trk ? 'run' : 'walk'].forEach(([kad, jac], i) => {
+        this.zvukKoraka(pod, i % 2 ? -pan : pan, jac * (trk ? 1 : 0.75), kad * trajanje * (0.94 + Math.random() * 0.12));
+      });
+    }
   }
 
-  zvukKoraka(pod, pan, jac) {
+  zvukKoraka(pod, pan, jac, delay = 0) {
     const a = this.a;
-    const out = a.out('svijet', pan, jac);
+    const out = a.out('svijet', pan, 1);
     setTimeout(() => out.disconnect(), 1500);
-    const r = Math.random;
-    const N = (d, v, f, type = 'bandpass', delay = 0, q = 1) => a.noise(d, v, f * (0.9 + r() * 0.2), type, delay, out, q);
-    const T = (f, d, type, v, delay = 0, glide = 0) => a.tone(f, d, type, v, delay, glide, out);
-    switch (pod) {
-      case 'kamen':
-        N(0.04, 0.05, 2400, 'bandpass', 0, 2);
-        T(170, 0.04, 'sine', 0.03);
-        break;
-      case 'staza': // šljunak i zemlja: hrskanje
-        N(0.07, 0.05, 3000, 'highpass');
-        N(0.05, 0.03, 900, 'bandpass', 0.02);
-        break;
-      case 'drvo':
-        T(210 + r() * 30, 0.09, 'triangle', 0.07, 0, -60);
-        N(0.04, 0.03, 1200, 'bandpass', 0, 2);
-        break;
-      case 'blato':
-        N(0.14, 0.07, 450, 'lowpass');
-        T(140, 0.12, 'sine', 0.04, 0.02, -50);
-        break;
-      case 'lisce':
-        N(0.12, 0.04, 3800, 'highpass');
-        N(0.06, 0.03, 1500, 'bandpass', 0.03);
-        break;
-      case 'kukuruz':
-        N(0.15, 0.05, 2800, 'bandpass', 0, 0.8);
-        break;
-      case 'spilja':
-        N(0.04, 0.05, 1600, 'bandpass', 0, 2);
-        T(130, 0.05, 'sine', 0.03);
-        if (this.odjek) out.connect(this.odjek);
-        break;
-      case 'snijeg': // svjež snijeg: mekano škripanje
-        N(0.1, 0.045, 2400, 'bandpass', 0, 1.2);
-        N(0.05, 0.03, 600, 'lowpass', 0.02);
-        break;
-      case 'voda':
-        N(0.16, 0.07, 1300, 'bandpass', 0, 1.5);
-        T(500 + r() * 200, 0.06, 'sine', 0.03, 0.03, 400);
-        break;
-      default: // trava: mekano šuškanje
-        N(0.08, 0.035, 1800, 'bandpass', 0, 0.7);
-    }
+    a.sapa(pod, 0.2 * jac * (0.8 + Math.random() * 0.4), { dest: out, delay });
+    if (pod === 'spilja' && this.odjek) out.connect(this.odjek);
   }
 
   kopito(pod, pan) {
@@ -866,6 +870,7 @@ export class ZvukSvijeta {
     o.frequency.setValueAtTime(f0, t);
     o.frequency.linearRampToValueAtTime(f0 * 0.94, t + dur);
     const g = c.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.12, t + 0.012);
     g.gain.setValueAtTime(0.1, t + dur * 0.6);
