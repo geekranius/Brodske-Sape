@@ -526,6 +526,11 @@ export function createVinogorjeWorld(scene) {
     // kokošinjac: vrata i točka unutra prema kojoj kokoši skreću
     coopGate: coopGate && { x: coopGate.x, z: coopGate.z, inX: coopGate.x - 5, inZ: coopGate.z, width: coopGate.width },
     groundHeight,
+    // njuška vodi uz rampu na vrh vidikovca (ograde sa strane ostaju prepreka)
+    navOtvori: [
+      { minX: TOWER.x - TOWER.hw + 1, maxX: TOWER.x + TOWER.hw - 1.1, minZ: TOWER.z - TOWER.hd + 1, maxZ: TOWER.z + TOWER.hd - 1.1 },
+      { minX: RAMP.x - 0.9, maxX: RAMP.x + 0.9, minZ: RAMP.z1 - 1.5, maxZ: RAMP.z2 + 0.5 },
+    ],
     // cilj na vrhu vidikovca: njuška i strelica vode do dna rampe, a ne uz kameni zid
     routeVia(from, t) {
       const onTop = (x, z) => Math.abs(x - TOWER.x) <= TOWER.hw && Math.abs(z - TOWER.z) <= TOWER.hd;

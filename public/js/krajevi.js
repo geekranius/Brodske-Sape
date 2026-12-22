@@ -138,7 +138,7 @@ export class Krajevi {
     const kraj = REGION_INFO[dalje.region];
     setTimeout(() => {
       if (g.disposed) return;
-      g.ui.toast({ icon: '📖', title: `Izgubljene stranice: ${dalje.lanac}. dio`, text: `„${dalje.title}”. ${lik.name} te čeka (${kraj.icon} ${kraj.short}).`, kind: 'quest', ms: 9000 });
+      g.ui.toast({ icon: '📖', title: `Izgubljene stranice: ${dalje.lanac}. dio`, text: `„${dalje.title}”. ${lik.name} te čeka (${kraj.icon} ${kraj.short}).${g.regionUnlocked(dalje.region) ? '' : ` ${g.kakoDo(dalje.region)}`}`, kind: 'quest', ms: 9000 });
     }, 2600);
   }
 
