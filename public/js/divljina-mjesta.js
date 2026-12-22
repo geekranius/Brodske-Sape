@@ -13,7 +13,7 @@ const DASKA = 0xa9794a;
 const KAMEN = 0x9a958c;
 
 // ------------------------------------------------------------------ pomagala jednog mjesta
-function alat(m, W) {
+export function alat(m, W) {
   const y0 = W.gy(m.x, m.z);
   const g = new THREE.Group();
   g.name = `mjesto_${m.id}`;

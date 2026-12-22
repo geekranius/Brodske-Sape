@@ -9,6 +9,7 @@ export const NOVOSTI = [
   { quest: 'kn_vjetar', od: 3, icon: '📖', name: 'Priča „Izgubljene stranice”', opis: 'Duga priča koja vodi do Gajne i Šume Striborove.' },
   { quest: 'vino_dobrodoslica', od: 3, icon: '🍇', name: 'Vinogorje', opis: 'Brežuljci iznad Broda i put prema Dilju i Papuku.' },
   { quest: 'dv_sape', od: 4, icon: '🌲', name: 'Divljina', opis: 'Skupljaj, izrađuj i sagradi svoj dom.' },
+  { quest: 'dv_cuda', od: 4, icon: '🎪', name: 'Osam čuda Divljine', opis: 'Klavir za šape, top, dinosaur, leteći tanjur…' },
   { quest: 'sk_prijatelj', od: 4, icon: '🏠', name: 'Dolina skloništa', opis: 'Upoznaj prave pse koji traže dom.' },
   { quest: 'copor_zov', od: 5, icon: '🌀', name: 'Pohodi čopora', opis: 'Zajedničke pustolovine s prijateljima.' },
 ];

@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/pokreti.css" />
 <link rel="stylesheet" href="css/upravljanje.css" />
 <link rel="stylesheet" href="css/zabava.css" />
+<link rel="stylesheet" href="css/cuda.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -501,6 +502,13 @@
     <div id="igraciBody" class="igraciBody"></div>
     <div class="muted igSam">Teleport radi u svaki kraj koji je i tebi otključan. U tamnice i labirint stižeš na ulaz.</div>
     <label class="igTiho"><input type="checkbox" id="razmjenaTiho" /> Ne primaj pozive na razmjenu</label>
+  </div>
+</div>
+
+<div id="cudaModal" class="modal hidden">
+  <div class="modalCard cudaCard">
+    <div class="modalHead"><h2>🎪 Osam čuda Divljine</h2><button class="closeBtn" data-close="cudaModal">✕</button></div>
+    <div id="cudaBody"></div>
   </div>
 </div>
 
