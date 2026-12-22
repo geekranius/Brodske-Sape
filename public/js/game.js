@@ -46,6 +46,7 @@ import { Radionica } from './radionica.js';
 import { Koraci } from './koraci.js';
 import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
+import { Cuda } from './cuda.js';
 import { Istrazivanje } from './divljina-istrazivanje.js';
 import { Sklonista } from './sklonista.js';
 import { Krajevi } from './krajevi.js';
@@ -692,6 +693,10 @@ export class Game {
     this.istraga = new Istrazivanje(this);
     this.interactionProviders.push(() => this.istraga.interactions());
     this.trackerProviders.push(() => this.istraga.trackerItem());
+    // Divljina: osam čuda (klavir, gljive, dinosaur, tobogan, top, tanjur, kotlić, snjegović)
+    this.cuda = new Cuda(this);
+    this.interactionProviders.push(() => this.cuda.interactions());
+    this.trackerProviders.push(() => this.cuda.trackerItem());
     // Dolina skloništa: psi iz stvarnih skloništa, briga, udomljavanje i donacije
     this.sklonista = new Sklonista(this);
     this.interactionProviders.push(() => this.sklonista.interactions());
@@ -1130,6 +1135,7 @@ export class Game {
     this.zabava?.dispose();
     this.zima?.dispose();
     this.gradnja?.dispose();
+    this.cuda?.dispose();
     this.sklonista?.dispose();
     this.krajevi?.dispose();
     this.trznice?.dispose();
@@ -2973,6 +2979,7 @@ export class Game {
     if (this.region === 'labirint' && region !== 'labirint') this.maze?.onLeave();
     const prevRegion = this.region;
     this.vault = null;
+    this.cuda?.prekini();
     this.region = region;
     this.world = this.worlds[region];
     for (const [rid, w] of Object.entries(this.worlds)) {
@@ -3054,6 +3061,7 @@ export class Game {
     this.zima?.onRegion(prevRegion, region);
     this.gradnja?.onRegion(prevRegion, region);
     this.istraga?.onRegion(prevRegion, region);
+    this.cuda?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
     this.krajevi?.onRegion(prevRegion, region);
     this.trenuci.naKraj();
@@ -4471,6 +4479,8 @@ export class Game {
     const run = this.challenges?.runTarget?.();
     if (run) return { ...run, questTitle: 'Izazov' };
     if (this.region === 'pohod') return this.pohod?.cilj() || null;
+    const cudo = this.cuda?.odabraniCilj();
+    if (cudo) return cudo;
     if (this.activity && this.region === 'poloj') {
       const st = this.sportTarget(this.activity);
       if (st) return { x: st.x, z: st.z, region: 'poloj', label: 'sljedeći cilj', questTitle: 'Mini-igra' };
@@ -5073,7 +5083,9 @@ export class Game {
     // šuljanje: uvijek vrlo sporo, koliko god je pas brz (oprema, stablo, dev lik)
     if (this.suljanje) speed = Math.min(speed, this.mounted ? SULJANJE_BRZINA * 2 : SULJANJE_BRZINA);
     // Papuk: sanjke, skakaonica i led preuzimaju vodoravno kretanje
-    const ride = this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats) || this.pohod?.ride();
+    // čuda Divljine (top, tobogan, tanjur, dinosaur) sama postavljaju psa, vidi cuda.vodi niže
+    const vozi = !!this.cuda?.vozi;
+    const ride = vozi ? { vx: 0, vz: 0 } : this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats) || this.pohod?.ride();
     if (ride) {
       this.vel.x = ride.vx;
       this.vel.z = ride.vz;
@@ -5123,7 +5135,7 @@ export class Game {
     // ---- visina / plivanje
     const support = w.supportAt ? w.supportAt(this.pos.x, this.pos.z, this.pos.y, colRadius) : -Infinity;
     let gh = Math.max(w.groundHeight(this.pos.x, this.pos.z), support);
-    let swimming = support === -Infinity && w.isWater(this.pos.x, this.pos.z);
+    let swimming = !vozi && support === -Infinity && w.isWater(this.pos.x, this.pos.z);
     // moć Hod po vodi: površina je tlo
     if (swimming && this.moci?.poVodi) {
       gh = Math.max(gh, (w.waterSurfaceAt ? w.waterSurfaceAt(this.pos.x, this.pos.z) : (w.waterY ?? -0.6)) + 0.04);
@@ -5166,7 +5178,7 @@ export class Game {
       }
       if (this.grounded) this.lastGrounded = this.time;
       // skok: pamti pritisak 0.15 s i dopusti skok 0.12 s nakon silaska s ruba
-      const wantJump = this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
+      const wantJump = !vozi && this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
       const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
       // dvostruki skok (vještina Akrobat): drugi odraz u zraku
       if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump')) {
@@ -5200,7 +5212,7 @@ export class Game {
         this.audio.ui();
       }
       // kraći skok ako se tipka pusti rano (bolja kontrola)
-      const gravity = this.vy > 0 && !this.keys.has('Space') && !this.vault && !this.moci?.mekano ? 30 : 19;
+      const gravity = (this.vy > 0 && !this.keys.has('Space') && !this.vault && !this.moci?.mekano && !this.cuda?.meko ? 30 : 19) * (this.cuda?.tezina ?? 1);
       this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       if (this.pos.y <= gh) {
@@ -5226,6 +5238,8 @@ export class Game {
       this.pos.z = nz;
     }
 
+    if (vozi) this.cuda.vodi(dt, ix, iz, dx, dz);
+
     // pokvaren položaj (NaN) ostao bi zauvijek i u spremljenom napretku: vrati zadnji dobar
     if (Number.isFinite(this.pos.x + this.pos.y + this.pos.z + this.vel.x + this.vel.z + this.vy)) {
       (this.dobraPoz ||= new THREE.Vector3()).copy(this.pos);
@@ -5239,19 +5253,19 @@ export class Game {
     }
 
     // ---- rotacija psa
-    if (moving) {
+    if (moving && !vozi) {
       const targetRy = Math.atan2(this.vel.x, this.vel.z);
       this.ry = lerpAngle(this.ry, targetRy, dt * 10);
     }
     // kamera sama dođe iza psa dok se hoda palicom (nakon ručnog okretanja malo pričeka)
-    if (poPalici && !ride && !this.suljanje && !this.gradnja?.build && this.pitch < 1 && this.platform?.kameraPrati() && this.time - (this.gledaoAt ?? -9) > 1.1) {
+    if (poPalici && !ride && !vozi && !this.suljanje && !this.gradnja?.build && this.pitch < 1 && this.platform?.kameraPrati() && this.time - (this.gledaoAt ?? -9) > 1.1) {
       this.yaw += pratiKamera(this.yaw, this.ry, dt, hodMul);
     }
     this.dog.position.copy(this.pos);
     this.dog.rotation.y = this.ry;
     const airborne = !this.grounded && !this.swimming;
     if (this.emote && (moving || airborne || this.swimming || this.mounted || this.time > this.emote.until)) this.emote = null;
-    const zPose = this.zima?.ridePose();
+    const zPose = this.cuda?.poza || this.zima?.ridePose();
     const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging ? 'dig' : this.emote ? this.emote.kind : null;
     this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
     this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
@@ -5414,6 +5428,7 @@ export class Game {
     cuvar.korak('zabava', () => this.zabava?.update(dt));
     cuvar.korak('zima', () => this.zima?.update(dt));
     cuvar.korak('gradnja', () => this.gradnja?.update(dt));
+    cuvar.korak('cuda', () => this.cuda?.update(dt));
     cuvar.korak('sklonista', () => this.sklonista?.update(dt));
     cuvar.korak('krajevi', () => this.krajevi?.update(dt));
     cuvar.korak('koraci', () => this.koraci?.update(dt));
@@ -5578,7 +5593,7 @@ export class Game {
   // točka na psu prema kojoj gleda kamera (null = pogled s vidikovca ili odozgo)
   kameraCilj() {
     if (this.vistaT > 0.02 || this.pitch > 1) return null;
-    return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0), this.pos.z);
+    return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0) + (this.cuda?.kamera || 0), this.pos.z);
   }
   updateCamera(dt) {
     // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
@@ -5590,7 +5605,8 @@ export class Game {
     if (this.pitch > mp && this.pitchCilj == null) this.pitch = THREE.MathUtils.lerp(this.pitch, mp, 1 - Math.exp(-dt * 5));
     const md = this.maxDist();
     if (this.dist > md) this.dist = THREE.MathUtils.lerp(this.dist, md, 1 - Math.exp(-dt * 5));
-    const ride = this.mounted ? 1.35 : 0;
+    const vise = this.cuda?.kamera || 0; // divovski pas, dinosaur, leteći tanjur
+    const ride = (this.mounted ? 1.35 : 0) + vise;
     const py = this.swimming ? (this.swimSurf ?? this.pos.y) + 0.05 : this.pos.y;
     const targetY = py + 1.15 + ride;
     const yaw = this.yaw;
@@ -5599,7 +5615,7 @@ export class Game {
     const oz = Math.cos(yaw) * Math.cos(pitch);
     // kolizija kamere: idi od psa prema kameri i stani prije prvog zida
     // na konju je kamera malo dalje, da se vidi i konj i put ispred
-    const want = this.dist + (this.mounted ? 1.6 : 0);
+    const want = this.dist + (this.mounted ? 1.6 : 0) + vise * 2;
     let d = want;
     const step = 0.35;
     for (let k = 0.8; k <= want; k += step) {

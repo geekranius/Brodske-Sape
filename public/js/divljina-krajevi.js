@@ -158,3 +158,23 @@ export const SKRINJE = [
   { id: 'skr_gljive_1', kraj: 'gljive', x: -554, z: 96, r: 2.5 },
   { id: 'skr_gljive_2', kraj: 'gljive', x: -413, z: -206, r: 2.5 },
 ];
+
+// Čuda: po jedna velika igračka u svakom kraju (cuda.js). r = ravan i prazan krug.
+export const CUDA = [
+  { id: 'cudo_klavir', kraj: 'cvijet', name: 'Divovski klavir', icon: '🎹', x: -272, z: 350, r: 15 },
+  { id: 'cudo_gljive', kraj: 'gljive', name: 'Skakutave gljive', icon: '🍄', x: -380, z: 86, r: 20 },
+  { id: 'cudo_dino', kraj: 'kanjon', name: 'Dinkova dolina', icon: '🦕', x: 418, z: 78, r: 30 },
+  { id: 'cudo_tobogan', kraj: 'more', name: 'Vodeni tobogan', icon: '🛝', x: 60, z: 408, r: 10 },
+  { id: 'cudo_top', kraj: 'dine', name: 'Cirkuski top', icon: '🎪', x: 440, z: 356, r: 12 },
+  { id: 'cudo_tanjur', kraj: 'kristal', name: 'Leteći tanjur', icon: '🛸', x: 386, z: -306, r: 14 },
+  { id: 'cudo_kotlic', kraj: 'prasuma', name: 'Čarobni kotlić', icon: '🧪', x: -398, z: -396, r: 12 },
+  { id: 'cudo_snjegovic', kraj: 'snijeg', name: 'Divovski snjegović', icon: '⛄', x: -40, z: -434, r: 20 },
+];
+// Jastuci na koje se gađa iz cirkuskog topa (oko 40, 60 i 82 m od njega).
+export const METE = [
+  { id: 'meta_1', kraj: 'dine', x: 463, z: 389, r: 5 },
+  { id: 'meta_2', kraj: 'dine', x: 448, z: 297, r: 4.5 },
+  { id: 'meta_3', kraj: 'dine', x: 404, z: 282, r: 4 },
+];
+// Mjesta na kojima ništa ne raste, a tlo ostaje kakvo jest (izlaz tobogana prema jezeru).
+export const CISTO = [{ x: 66, z: 420, r: 6 }, { x: 66, z: 430, r: 6 }];
