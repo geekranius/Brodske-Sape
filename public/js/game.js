@@ -45,6 +45,8 @@ import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
 import { Sklonista } from './sklonista.js';
 import { Igraci } from './igraci.js';
+import { Razmjena } from './razmjena.js';
+import { devAktivan } from './developer.js';
 import { Pohod } from './pohod.js';
 import { Moci } from './moci.js';
 import { Napredak } from './napredak.js';
@@ -686,6 +688,8 @@ export class Game {
 
     // popis igrača na serveru i teleport do njih
     this.igraci = new Igraci(this);
+    // razmjena stvari s drugim igračem
+    this.razmjena = new Razmjena(this);
     // Pohodi čopora: ekipe u predvorju, nasumične tamnice i co-op svjetovi
     this.pohod = new Pohod(this);
     this.interactionProviders.push(() => this.pohod.interactions());
@@ -1081,6 +1085,7 @@ export class Game {
     this.sklonista?.dispose();
     this.trznice?.dispose();
     this.igraci?.dispose();
+    this.razmjena?.dispose();
     this.pohod?.dispose();
     this.moci?.dispose();
     this.put?.dispose();
@@ -1241,6 +1246,16 @@ export class Game {
       this.net.saveProgress(this.progress);
       this.saveTimer = null;
     }, 500);
+  }
+
+  // Spremi odmah i javi je li uspjelo. Treba kad nešto odlazi drugom igraču: tek kad je spremljeno
+  // da stvari više nemam, smije ih dobiti on.
+  async spremiOdmah() {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    this.net.saveProgress(this.progress);
+    if (!this.net.viaRacun || devAktivan()) return true;
+    return this.net.racun.spremiSada(8000);
   }
 
   // ------------------------------------------------------------ regije / pomoćno
@@ -5188,6 +5203,7 @@ export class Game {
     cuvar.korak('koraci', () => this.koraci?.update(dt));
     cuvar.korak('trznice', () => this.trznice?.update());
     cuvar.korak('igraci', () => this.igraci?.update(dt));
+    cuvar.korak('razmjena', () => this.razmjena?.update());
     cuvar.korak('pohod', () => this.pohod?.update(dt));
     cuvar.korak('moci', () => this.moci?.update(dt));
     cuvar.korak('put', () => this.put?.update(dt));

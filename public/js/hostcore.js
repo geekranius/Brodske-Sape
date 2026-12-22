@@ -2,6 +2,8 @@
 // Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
 import { Ekipe } from './pohod-ekipe.js';
+import { RazmjenaHost } from './razmjena-host.js';
+import { cistiStavku } from './razmjena-podaci.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
@@ -35,8 +37,6 @@ const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
-const GIFT_KINDS = ['item', 'treat', 'mat', 'gem', 'rune', 'piece'];
-const GIFT_ID_RE = /^[A-Za-z0-9_:]{1,40}$/;
 // Igrač čija je veza pukla (mobitel je otišao u drugu aplikaciju, slab signal) ostaje u svijetu
 // još dvije minute. Ako se u tom roku vrati s istim ključem nastavka, nastavlja kao da nije ni otišao.
 export const AWAY_MS = 120000;
@@ -125,6 +125,7 @@ export class GameHost {
     this.objs = new Map(); // regija → Map(id → stanje)
     this.log = opts.log || (() => {});
     this.ekipe = new Ekipe(this); // predvorje, ekipe i pohodi (co-op tamnice)
+    this.razmjena = new RazmjenaHost(this); // razmjena stvari između dva igrača
     this.tickTimer = setInterval(() => this.tick(), 66); // 15 Hz
   }
 
@@ -208,6 +209,7 @@ export class GameHost {
         p.away = Date.now() + AWAY_MS;
         p.awayFrom = Date.now();
         p.anim = 'sit';
+        this.razmjena.otisao(p.id, p.name);
         this.log(`[igra] veza pukla, čekam povratak: ${p.name} [${p.dogId}]`);
       }
     }
@@ -222,6 +224,7 @@ export class GameHost {
     if (this.players.get(key) !== p) return;
     this.ekipe.izadi(p.id);
     this.players.delete(key);
+    this.razmjena.otisao(p.id, p.name);
     this.forgetEmptyRegion(p.region);
     this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
     if (!quiet) this.broadcast({ t: 'sys', text: `${p.name} (${p.moj?.ime || p.dogId}) je napustio/la igru.` });
@@ -379,22 +382,28 @@ export class GameHost {
         }
         break;
       }
+      case 'razmjena':
+        this.razmjena.receive(client, msg);
+        break;
       case 'gift': {
         // poklon drugom igraču (višak opreme, materijal, dragulj…): host samo prenosi,
         // a pošiljatelj dobije potvrdu ili povrat ako primatelja više nema
         const p = client.player;
         if (!p) return;
-        const kind = GIFT_KINDS.includes(msg.kind) ? msg.kind : null;
-        const id = String(msg.id || '');
-        const n = Math.max(1, Math.min(99, Math.floor(Number(msg.n) || 1)));
         const nonce = String(msg.nonce || '').slice(0, 24);
-        if (!kind || !GIFT_ID_RE.test(id)) return;
+        // neispravno ili vezano za igrača (npr. ukras iz „Podrži igru”) → pošiljatelju se vraća
+        const st = cistiStavku({ k: msg.kind, id: msg.id, n: msg.n ?? 1, m: msg.m, v: msg.v });
+        if (!st || st.k === 'kosti' || st.k === 'res') {
+          this.send(client, { t: 'gift_fail', nonce, zabranjeno: true });
+          return;
+        }
+        const { k: kind, id, n, m } = st;
         const target = [...this.clients].find((c) => !c.closed && c.player && c.player.id === msg.to && c.id !== client.id);
         if (!target || target.player.away) {
           this.send(client, { t: 'gift_fail', nonce, kind, id, n });
           return;
         }
-        this.send(target, { t: 'gift', from: p.id, name: p.name, kind, id, n });
+        this.send(target, { t: 'gift', from: p.id, name: p.name, kind, id, n, ...(m ? { m } : {}) });
         this.send(client, { t: 'gift_ok', nonce, to: target.player.id, name: target.player.name, kind, id, n });
         break;
       }
@@ -582,6 +591,7 @@ export class GameHost {
     if (this.players.size === 0) return;
     this.dropAway();
     this.ekipe.tik();
+    this.razmjena.tik();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }

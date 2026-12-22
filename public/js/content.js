@@ -494,6 +494,7 @@ export const ACHIEVEMENTS = [
   { id: 'prvi_korak', icon: '🐾', name: 'Prvi njuškic', desc: 'Dovrši svoj prvi quest.' },
   { id: 'majstor', icon: '🔨', name: 'Mali majstor', desc: 'Izradi nešto u radionici (J).' },
   { id: 'darezljiv', icon: '🎁', name: 'Darežljiva šapa', desc: 'Pokloni nešto drugom igraču.' },
+  { id: 'trgovac', icon: '🤝', name: 'Pošten trgovac', desc: 'Razmijeni stvari s drugim igračem.' },
   { id: 'katakombe', icon: '🏺', name: 'Čuvar katakombi', desc: 'Otvori škrinju u Katakombama Tvrđave.' },
   { id: 'katakombe_coop', icon: '🤝', name: 'Zajedno do blaga', desc: 'Otvori škrinju katakombi s barem još jednim psom.' },
   { id: 'katakombe_sam', icon: '💪', name: 'Sam kroz tamu', desc: 'Prođi katakombe bez ikoga, samo svojom snagom i pameću.' },

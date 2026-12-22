@@ -1,0 +1,51 @@
+/* ---------- Razmjena stvari među igračima ---------- */
+.razmjenaCard{width:min(980px,97vw); height:min(94vh,800px); display:flex; flex-direction:column; overflow:hidden}
+#razmjenaBody{display:flex; flex-direction:column; gap:10px; min-height:0; flex:1}
+.rzPonude{display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:0 1 auto; min-height:120px; max-height:36%}
+.rzStrana{border:1px solid var(--line); border-radius:16px; padding:10px; background:rgba(255,255,255,.03); overflow:auto; min-width:0}
+.rzStrana.ok{border-color:#8dff9a; box-shadow:inset 0 0 18px rgba(141,255,154,.12)}
+.rzNaslov{display:flex; justify-content:space-between; gap:8px; font-size:14px; margin-bottom:8px}
+.rzNaslov b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.rzNaslov span{font-size:12px; opacity:.75; white-space:nowrap}
+.rzPrazno{grid-column:1/-1; font-size:13px; opacity:.6; padding:10px 4px}
+.rzDetalj{display:flex; align-items:center; gap:12px; flex:none; min-height:56px; border:1px solid var(--line); border-radius:14px; padding:8px 12px; font-size:13px; line-height:1.35}
+.rzDetalj .zIcon{flex:none; font-size:26px}
+.rzTekst{flex:1; min-width:0; max-height:76px; overflow:auto}
+.rzTekst small{opacity:.7}
+.rzKol{display:flex; align-items:center; gap:6px; flex:none; flex-wrap:wrap; justify-content:flex-end}
+.rzPotvrda{display:flex; align-items:center; justify-content:space-between; gap:10px; flex:none; flex-wrap:wrap}
+.rzGumbi{display:flex; align-items:center; gap:8px; margin-left:auto}
+.rzGumbi .dlgBtn:disabled{opacity:.45; cursor:not-allowed}
+.rzUpoz{color:#ffce7a; font-size:13px; font-weight:700}
+.rzCeka{font-size:13px; font-weight:700; opacity:.85}
+.rzVrste{display:flex; gap:6px; flex:none; overflow-x:auto}
+.rzVrste .zTab{white-space:nowrap; padding:7px 11px; font-size:12.5px}
+.rzTorba{flex:1; min-height:90px; overflow:auto; overscroll-behavior:contain; padding:2px 4px 2px 2px}
+.rzLock{opacity:.5}
+
+#razmjenaKartica{position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 64px); transform:translateX(-50%); z-index:56; display:flex; align-items:center; gap:10px;
+  width:max-content; max-width:94vw; padding:10px 14px; border-radius:16px; border:1px solid var(--amber); background:rgba(24,20,16,.95); color:var(--cream); font-size:14px; box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#razmjenaKartica.hidden{display:none}
+#razmjenaKartica small{opacity:.65}
+#razmjenaKartica .dlgBtn{white-space:nowrap}
+
+.igGumbi{display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; flex:0 1 auto}
+.igGumbi .dlgBtn:disabled{opacity:.45; cursor:not-allowed}
+.igTiho{display:flex; align-items:center; gap:8px; font-size:12.5px; margin-top:8px; cursor:pointer}
+.igTiho input{width:18px; height:18px}
+
+@media (max-width:760px){
+  .razmjenaCard{height:96vh; padding:12px}
+  .rzPonude{gap:8px}
+  .rzStrana{padding:7px}
+  .rzDetalj{flex-wrap:wrap; padding:7px 9px}
+  .rzKol{width:100%; justify-content:flex-start}
+  .igGumbi{flex-direction:column; align-items:stretch}
+}
+@media (max-height:480px){
+  .razmjenaCard .modalHead{margin-bottom:4px}
+  #razmjenaBody{overflow:auto; display:block}
+  #razmjenaBody > *{margin-bottom:8px}
+  .rzPonude{max-height:none}
+  .rzStrana,.rzTorba{overflow:visible}
+}
