@@ -16,6 +16,7 @@ import {
 import { DILJ_ZONES } from './dilj-sadrzaj.js';
 import { PAPUK_ZONES } from './papuk-sadrzaj.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
+import { TRZNICE_IDS, UGLED, KOLICA } from './trznice-sadrzaj.js';
 import { TREE_NODES, DOG_HOME, startNode } from './stablo.js';
 import { MATERIALS, GEMS, GEM_TIERS, RUNES, CRAFT_TREE, ZANAT_LEVELS, UPG_RULES, gemKey } from './zanat.js';
 import { RES_IDS, SAPICE, SAPICE_IDS, VJESTINE, GRADITELJ_XP, NACRTI } from './gradnja-podaci.js';
@@ -181,6 +182,7 @@ export function sveZastavice() {
     for (const s of q.steps || []) {
       if (s.setFlag) out.add(s.setFlag);
       if (s.flag) out.add(s.flag);
+      for (const o of s.opcije || []) if (o.setFlag) out.add(o.setFlag);
     }
   }
   for (const n of ALL_NPCS) {
@@ -218,6 +220,8 @@ export function maksimalniNapredak(dogId, stari = null) {
   // razina, kosti, bodovi
   p.xp = Math.max(p.xp || 0, LEVELS[LEVELS.length - 1].xp);
   p.levelsSeen = LEVELS.length;
+  // tržnice: najviši ugled svugdje i najveća kolica
+  p.trznica = { ...(p.trznica || {}), kolica: KOLICA.cijene.length, ugled: Object.fromEntries(TRZNICE_IDS.map((r) => [r, UGLED[UGLED.length - 1].od])) };
   p.bones = Math.max(p.bones || 0, 999999);
   p.skillPoints = 0;
   p.skills = {};

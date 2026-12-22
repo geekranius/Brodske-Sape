@@ -1,11 +1,12 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
+import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'trzModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -493,7 +494,7 @@ export class UI {
     if (refresh && (modal.classList.contains('hidden') || this.questDetailId !== d.id)) return;
     this.questDetailId = d.id;
     const r = d.reward || {};
-    const reward = [r.bones ? `🦴 ${r.bones}` : '', r.xp ? `⭐ ${r.xp} XP` : '', r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : ''].filter(Boolean).join(' · ');
+    const reward = [r.bones ? `🦴 ${r.bones}` : '', r.xp ? `⭐ ${r.xp} XP` : '', r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : '', ...Object.entries(r.roba || {}).map(([id, n]) => `${ROBA[id].icon} ${ROBA[id].name} ×${n}`), r.ugled ? '🤝 ugled na tržnici' : ''].filter(Boolean).join(' · ');
     const shown = d.steps.filter((s) => s.done || s.current);
     const ahead = d.steps.length - shown.length;
     const steps = shown.map((s) => `<div class="qdStep${s.done ? ' ok' : ''}${s.current ? ' cur' : ''}"><span>${s.done ? '✓' : '▸'}</span><div>${escapeHtml(s.text)}${s.current && d.progress ? `<div class="trackProgress"><i style="width:${Math.round(d.progress * 100)}%"></i></div>` : ''}</div></div>`).join('')
@@ -608,9 +609,10 @@ export class UI {
   }
 
   // ------------------------------------------------------------ dijalozi
-  openDialogue({ npc, questTag = null, lines, options = [], onClose }) {
+  // odluka: kratko nakon što se pokažu odgovori, E/Space ne bira (da brzo listanje ne odluči umjesto igrača)
+  openDialogue({ npc, questTag = null, lines, options = [], onClose, odluka = false }) {
     lines = (lines || []).map((l) => keyText(this.rod(l)));
-    this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, optionsShown: false };
+    this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, odluka, optionsShown: false };
     const emoji = npc ? npc.emoji || '💬' : '🐾';
     this.el.dlgPortrait.textContent = emoji;
     this.el.dlgName.textContent = npc ? npc.name : 'Brod';
@@ -671,6 +673,7 @@ export class UI {
     const d = this.dlg;
     if (!d || d.optionsShown) return;
     d.optionsShown = true;
+    d.optionsAt = performance.now();
     this.el.dlgActions.innerHTML = '';
     freeMouse();
     d.options.forEach((opt, i) => {
@@ -714,6 +717,7 @@ export class UI {
       return;
     }
     if (d.options.length) {
+      if (d.odluka && performance.now() - (d.optionsAt || 0) < 900) return;
       this.chooseOption('primary');
       return;
     }
@@ -1329,7 +1333,7 @@ export class UI {
           .join('')
         : '';
       const r = q.reward;
-      const reward = [`🦴 ${r.bones}`, `⭐ ${r.xp} XP`, r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : ''].filter(Boolean).join(' · ');
+      const reward = [`🦴 ${r.bones}`, `⭐ ${r.xp} XP`, r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : '', ...Object.entries(r.roba || {}).map(([id, n]) => `${ROBA[id].icon} ${ROBA[id].name} ×${n}`), r.ugled ? '🤝 ugled na tržnici' : ''].filter(Boolean).join(' · ');
       return `
         <div class="questItem ${cls}${q.story ? ' story' : ''}${progress.selectedQuest === q.id ? ' followed' : ''}">
           <div class="qTop">
@@ -1642,6 +1646,15 @@ export function stepHow(quest, index) {
   switch (step.type) {
     case 'talk':
       t = `Idi do lika ${npcName(step.npc || quest.giver)} (ima ❓ iznad glave) i pritisni [E]. 🧭 strelica i [F] pokazuju put.`;
+      break;
+    case 'izbor':
+      t = `Razgovaraj s likom ${npcName(step.npc || quest.giver)} ([E]) i odaberi odgovor.`;
+      break;
+    case 'donesi':
+      t = `Nabavi što piše, pa razgovaraj s likom ${npcName(step.npc || quest.giver)} ([E]).`;
+      break;
+    case 'dostava':
+      t = 'Uzmi paket kod oznake ([E]) i trči ([Shift]) do zelenog svjetla prije nego vrijeme istekne. Ako ne stigneš, uzmi novi.';
       break;
     case 'talkMany':
       t = `Priđi svakom liku s ❓ iznad glave i pritisni [E]: ${step.targets.map(npcName).join(', ')}.`;

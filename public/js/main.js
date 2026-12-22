@@ -10,6 +10,7 @@ import { createDivljinaWorld } from './divljina-svijet.js';
 import { addPapukEntrance } from './zima.js';
 import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
+import { addTrznice } from './trznice.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
 import { createLabirintWorld, addMazeEntrance } from './maze.js';
 import { addChallengeProps } from './challenges.js';
@@ -79,6 +80,7 @@ addPapukEntrance(diljWorld);
 addNoveRazine({ papuk: papukWorld }); // ulaz u Ledenu špilju
 const divljinaWorld = createDivljinaWorld(scene);
 divljinaWorld.root.visible = false;
+addTrznice({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld });
 for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
