@@ -253,10 +253,10 @@ const GRADI = {
 
 Object.assign(GRADI, GRADI_PODRSKA);
 
-const NA = { glava: (p) => [p.head], oci: (p) => [p.head], vrat: (p) => [p.body], leda: (p) => [p.body], aura: (p) => [p.body], rep: (p) => [p.tail.children[0] || p.tail], sape: (p) => p.legs.map((l) => l.pivot) };
+const NA = { glava: (p) => [p.head], oci: (p) => [p.head], vrat: (p) => [p.body], leda: (p) => [p.body], aura: (p) => [p.body], rep: (p) => [p.tail.children[0] || p.tail], sape: (p) => p.legs.map((l) => l.saka) };
 
 /** Skini stare i stavi nove ukrase. nosi = { utor: id } */
-export function staviUkrase(root, nosi = {}) {
+export function staviUkrase(root, nosi = {}, kapa = false) {
   const p = root.userData.parts;
   if (!p) return;
   for (const g of root.userData.ukrasi || []) g.removeFromParent();
@@ -269,6 +269,9 @@ export function staviUkrase(root, nosi = {}) {
       const g = new THREE.Group();
       g.name = `ukras_${id}`;
       gradi(g, i);
+      // ukras za šape je nacrtan od kuka: vrati ga za položaj koljena i skočnog zgloba
+      const l = utor === 'sape' ? p.legs[i] : null;
+      if (l) g.position.set(0, -l.kolj.position.y - l.saka.position.y, -l.kolj.position.z - l.saka.position.z);
       kamo.add(g);
       root.userData.ukrasi.push(g);
     });
@@ -276,7 +279,12 @@ export function staviUkrase(root, nosi = {}) {
   // pod kacigom i šeširom uši idu u stranu, da ne probijaju kroz njih
   for (const [uho, s] of [[p.earL, -1], [p.earR, 1]]) if (uho) {
     uho.userData.baseZ ??= uho.rotation.z;
-    uho.rotation.z = USI_VAN.has(nosi.glava) ? -s * 1.5 : uho.userData.baseZ;
+    uho.userData.vanZ = kapa || USI_VAN.has(nosi.glava) ? -s * 1.5 : undefined;
+    uho.rotation.z = uho.userData.vanZ ?? uho.userData.baseZ;
+    // kapa i kaciga iz opreme sjede niže: uho izlazi ispod ruba
+    uho.userData.baseP ??= uho.position.clone();
+    uho.position.copy(uho.userData.baseP);
+    if (kapa) uho.position.set(s * 0.172, 0.075, uho.userData.baseP.z - 0.02);
   }
   // ogrlica s kojom je pas nacrtan viri kroz maramu i šal
   const vrat = !!nosi.vrat;
@@ -294,5 +302,5 @@ export function obuciPsa(root, equipped = {}, nosi = {}) {
   }
   if (nosi.sape) delete e.boots;
   updateDogEquipment(root, e);
-  staviUkrase(root, nosi);
+  staviUkrase(root, nosi, !!e.hat);
 }

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import {
-  MOC_BY_ID, VELIKA_RAZINE, velikaZa, velikaRang, mjesta, MJESTA, mocBrojke, smijeUciti, popraviPut, MOCI_NANOVO, tragZa,
+  VELIKE, MOC_BY_ID, VELIKA_RAZINE, velikaZa, velikaRang, mjesta, MJESTA, mocBrojke, smijeUciti, popraviPut, MOCI_NANOVO, tragZa,
 } from './napredak-podaci.js';
 import { TAMNICE_IDS } from './content.js';
 
@@ -153,11 +153,18 @@ export class Moci {
     const b = this.brojke(def, m.rang);
     g.audio.ensure();
     const fn = this[`moc_${def.id}`];
-    const cd = fn ? fn.call(this, b, def) : this.osnovna(b, def);
+    this.uTijeku = true; // bljesak crta trenuci.moc
+    let cd;
+    try {
+      cd = fn ? fn.call(this, b, def) : this.osnovna(b, def);
+    } finally {
+      this.uTijeku = false;
+    }
     if (cd === false) {
       this.zatresi(i);
       return false;
     }
+    g.trenuci.moc(def.id, BOJE[def.grana] || 0xffce4a, g.dog, { traje: b.t && def.id !== 'orlovski' ? b.t : 0, R: b.m });
     const traje = typeof cd === 'number' ? cd : b.cd;
     this.cd[def.id] = { od: g.time, do: g.time + traje };
     g.progress.stats.moci = (g.progress.stats.moci || 0) + 1;
@@ -185,7 +192,9 @@ export class Moci {
     return new THREE.Vector3(p.x, p.y + dy, p.z);
   }
 
+  // kratki znak na psu; veliki prikaz moći je u trenuci.js
   bljesak(def, r = 1.6) {
+    if (this.uTijeku) return;
     const c = BOJE[def.grana] || 0xffce4a;
     this.g.effects.ring(this.tocka(), c, r, 0.7);
     this.g.effects.burst(this.tocka(0.6), c, 22, 4, { up: 1.8, life: 0.9 });
@@ -230,7 +239,6 @@ export class Moci {
     } finally {
       this.barkMul = 1;
     }
-    for (let k = 0; k < 3; k++) setTimeout(() => !g.disposed && g.effects.ring(this.tocka(), BOJE[def.grana], 2 + k * 2.2, 0.8), k * 110);
     g.audio.boom();
   }
 
@@ -258,7 +266,6 @@ export class Moci {
     g.doubleJumped = false;
     this.mekano = true;
     this.bljesak(def, 1.8);
-    g.effects.dust(this.tocka());
     g.audio.tone(220, 0.45, 'triangle', 0.14, 0, 900);
   }
 
@@ -364,7 +371,6 @@ export class Moci {
   moc_v_raketa(b, def) {
     if (this.moc_superskok(b, def) === false) return false;
     this.dodajEfekt(def, b);
-    this.g.effects.confetti(this.tocka(1));
   }
 
   moc_v_zov(b, def) {
@@ -393,8 +399,8 @@ export class Moci {
     const r = g.remotes.get(m.id);
     if (!r || r.region !== g.region) return;
     const c = BOJE[MOC_BY_ID[m.k]?.grana] || 0xffce4a;
-    g.effects.ring(r.mesh.position.clone(), c, 1.8, 0.7);
-    g.effects.burst(new THREE.Vector3(r.mesh.position.x, r.mesh.position.y + 0.6, r.mesh.position.z), c, 18, 4, { up: 1.8, life: 0.9 });
+    const D = MOC_BY_ID[m.k] || Object.values(VELIKE).find((v) => v.id === m.k);
+    if (D && r.mesh.visible) g.trenuci.moc(m.k, c, r.mesh, { traje: m.k === 'orlovski' ? 0 : m.sec || D.r[0].t || 0, R: m.m || D.r[0].m });
     const def = m.k === 'v_zov' ? velikaZa('rexe') : m.k === 'pjesma' ? MOC_BY_ID.pjesma : null;
     if (!def || !m.m || r.mesh.position.distanceTo(g.pos) > m.m) return;
     const b = def.r[Math.max(1, Math.min(3, m.r)) - 1];
@@ -489,7 +495,6 @@ export class Moci {
       }
     }
     if (this.magnet) this.vuci(dt);
-    if (this.zalet && Math.random() < 0.7) g.effects.burst(this.tocka(0.4), 0xdff1ff, 3, 1, { up: 0.3, gravity: 0, life: 0.5 });
     // trag šapa po razini: vlastiti i prijateljev
     this.tragT -= dt;
     if (this.tragT <= 0) {
@@ -508,7 +513,7 @@ export class Moci {
     const tr = tragZa(razina);
     if (!tr) return;
     const c = tr.boje[Math.floor(this.g.time * 6) % tr.boje.length];
-    this.g.effects.burst(new THREE.Vector3(pos.x, pos.y + 0.12, pos.z), c, 2, 0.4, { up: 0.2, gravity: 0.4, life: 0.8, floor: pos.y + 0.03 });
+    this.g.effects.burst(new THREE.Vector3(pos.x, pos.y + 0.12, pos.z), c, 2, 0.4, { up: 0.2, gravity: 0.2, life: 1, size: 0.14, floor: pos.y + 0.03 });
   }
 
   // magnet: kosti i poslastice klize prema psu; pokupi ih obična provjera u igri
