@@ -227,6 +227,7 @@ export class Moci {
     this.zalet = { x: d.x, z: d.z, v: brzina, do: g.time + b.d / brzina };
     g.ry = Math.atan2(d.x, d.z);
     g.vault = null;
+    g.izdrzljivost?.trosi('zalet');
     this.bljesak(def, 1);
     g.audio.tone(300, 0.18, 'sawtooth', 0.06, 0, 500);
   }

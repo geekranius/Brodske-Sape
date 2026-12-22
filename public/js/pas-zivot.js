@@ -520,7 +520,7 @@ export function ozivi(root, P, look) {
     }
 
     // ---- tijelo
-    dah += dt * (running ? 9 : poza === 'spava' ? 1.1 : 2.2);
+    dah += dt * (running ? 9 : state.umoran ? 7 : poza === 'spava' ? 1.1 : 2.2);
     if (torso) torso.scale.x = 1.02 * look.fluff * (1 + S(dah) * (poza === 'spava' ? 0.035 : 0.018));
     const protez = sit === 'protegni' ? glatko(st, 0, 0.5) * (1 - glatko(st, 2.2, 2.8)) : 0;
     let rx = PZ ? PZ.rx : 0;
@@ -600,6 +600,11 @@ export function ozivi(root, P, look) {
     } else if (!moving && (poza === 'sit' || poza === 'paw')) {
       izraz = state.izraz || 'sretan';
       usta = Math.max(usta, 0.2 + S(dah * 3) * 0.05);
+      van = true;
+    }
+    if (state.umoran && !running) {
+      // zadihan: otvorena usta i isplažen jezik dok se ne odmori
+      usta = Math.max(usta, 0.34 + S(dah * 1.4) * 0.08);
       van = true;
     }
     if (veselje < 1.4) {

@@ -716,9 +716,9 @@ Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, POHOD_ITEMS, 
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
 // a ukupna vrijednost (osnova + bodovi + oprema) otključava teže izazove.
 export const ATTRS = [
-  { id: 'snaga', icon: '💪', name: 'Snaga', short: 'SNA', desc: 'Guraš teške sanduke i kamenje, brže kopaš, lavež je jači.', per: { dig: 0.05, bark: 0.03, push: 1 } },
-  { id: 'spretnost', icon: '🤸', name: 'Spretnost', short: 'SPR', desc: 'Brže trčiš i više skačeš. Treba za grede, visoke skokove i utrke.', per: { speed: 0.02, jump: 0.03 } },
-  { id: 'izdrzljivost', icon: '🫁', name: 'Izdržljivost', short: 'IZD', desc: 'Brže plivaš i poslastice (buffovi) traju dulje.', per: { swim: 0.06, buff: 0.06 } },
+  { id: 'snaga', icon: '💪', name: 'Snaga', short: 'SNA', desc: 'Guraš teške sanduke i kamenje, brže kopaš i manje se pritom umaraš, lavež je jači.', per: { dig: 0.05, bark: 0.03, push: 1 } },
+  { id: 'spretnost', icon: '🤸', name: 'Spretnost', short: 'SPR', desc: 'Brže trčiš, više skačeš i skok te manje umara. Treba za grede, visoke skokove i utrke.', per: { speed: 0.02, jump: 0.03 } },
+  { id: 'izdrzljivost', icon: '🫁', name: 'Izdržljivost', short: 'IZD', desc: 'Više energije za trk i skok, brže se odmoriš, brže plivaš i poslastice traju dulje.', per: { swim: 0.06, buff: 0.06 } },
   { id: 'njuh', icon: '👃', name: 'Njuh', short: 'NJU', desc: 'Dalje njušiš, rupe s blagom vidiš izdaleka, češće nađeš rijetke stvari.', per: { sniff: 0.05, see: 0.05, luck: 0.012 } },
   { id: 'pamet', icon: '🧠', name: 'Pamet', short: 'PAM', desc: 'Više XP-a, savjeti u zagonetkama i pametni odgovori u razgovorima.', per: { xp: 0.04 } },
   { id: 'sarm', icon: '💖', name: 'Šarm', short: 'ŠAR', desc: 'Više kostiju, jeftinija trgovina, životinje i ljudi te radije slušaju.', per: { bones: 0.04, shop: 0.025, herd: 0.06 } },

@@ -163,13 +163,13 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **R** | promijeni quest koji pratiš (ili klikni quest u kutiji „Tvoj put”) |
 | **T** | velika karta i **brzo putovanje** u otkrivena mjesta i krajeve |
 | **B** | laj (plaši sjene i koze) |
-| **1–9** | Divljina: traka kao u Minecraftu (**1** šapa, **2–8** dijelovi, **9** izrada). Dok gradiš: klik ili **E** postavi, desni klik ili **X** sruši, **R** okreni, **Q**/**Z** visina, **M** materijal |
+| **1–9** | Divljina: traka kao u Minecraftu (**1** šapa, **2–8** dijelovi ili hrana, **9** izrada, **0** pojedi hranu s trake). Drži tipku, dodir ili desni klik na traci: izbor šapica, hrane ili dijela za to mjesto. Dok gradiš: klik ili **E** postavi, desni klik ili **X** sruši, **R** okreni, **Q**/**Z** visina, **M** materijal |
 | **G** | Divljina: izrada i svi dijelovi za traku |
 | **I** | torba (oprema i zbroj statsa) |
 | **C** | **osobine psa**: atributi, bodovi po razini i odakle dolazi svaki bonus |
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
-| **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini na numeričkoj tipkovnici, jer 1–9 biraju dijelove) |
+| **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini na numeričkoj tipkovnici, jer 0–9 biraju mjesta na traci) |
 | **Drži B** (🎭 na mobitelu) | kotačić pokreta: pozdravi, salto, ples, stani na dvije noge i još 17 (vide ih i drugi); **E** u kotačiću otvara sve pokrete i uređivanje |
 | **6–0** | prvih pet pokreta s kotačića |
 | **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |
@@ -392,7 +392,8 @@ Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u nj
 2. **Život u dvorištu:** psi se love, skaču, njuškaju i drijemaju zajedno, a njegovatelji ih hrane, četkaju, bacaju loptu i vode u šetnju.
 3. **Briga:** priđi psu za karticu (ime, sklonište, pasmina, dob) i pritisni **E**: nahrani, natoči vodu, ohrabri, loptica, šetnja. Svaka briga vrijedi jednom dnevno i daje XP, kosti i materijal za Divljinu.
 4. **Udomljavanje:** ❤️ vodi na stranicu tog psa i kontakt skloništa. Kod udomljenja pretvara psa u „Moj pas”, uz paket i značku.
-5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Tko donira dobije paket.
+5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Donacija je čist dar: tko pomogne dobije zahvalu i značku, bez kostiju, XP-a ili opreme.
+   **Poklon bon:** ako sklonište potvrdi da ga prima, odrasla osoba kupi bon u trgovini i kod pošalje ravno skloništu. Kod ne prolazi kroz igru, a trgovine i mail potvrđuje samo sklonište.
 6. **Nova skloništa:** prijava je na `/skloniste.html`. Nakon odobrenja sklonište svojim linkom upisuje pse, fotografije i kodove. Autor igre odobrava na `/sklonista-admin.html`.
 
 ### Tržnice (sedam krajeva)

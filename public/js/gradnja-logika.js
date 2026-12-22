@@ -22,6 +22,9 @@ export function novoStanje() {
     sapice: 'bose',
     sapiceTr: {}, // preostali udarci po šapicama
     imaSapice: { bose: true },
+    sapNacin: 'auto', // 'auto' = pas sam bira najbolje, 'rucno' = grebe onima koje igrač odabere
+    sapSkrivene: {}, // šapice koje igrač ne želi u malom izborniku na traci
+    hrana: null, // jelo na gumbu za hranu ('t:kolacic' ili 'r:kolac')
     xp: 0,
     vj: {},
     nacrti: {},
@@ -47,6 +50,10 @@ export function popraviStanje(s) {
   for (const k of Object.keys(out.imaSapice)) if (!SAPICE[k]) delete out.imaSapice[k];
   if (!SAPICE[out.sapice] || !out.imaSapice[out.sapice]) out.sapice = 'bose';
   out.sapiceTr = { ...(s.sapiceTr || {}) };
+  out.sapNacin = s.sapNacin === 'rucno' ? 'rucno' : 'auto';
+  out.sapSkrivene = {};
+  for (const k of Object.keys(s.sapSkrivene || {})) if (SAPICE[k] && k !== 'bose' && s.sapSkrivene[k]) out.sapSkrivene[k] = true;
+  out.hrana = valjanoJelo(s.hrana) ? s.hrana : null;
   out.vj = { ...(s.vj || {}) };
   out.nacrti = { ...(s.nacrti || {}) };
   out.gotovo = { ...(s.gotovo || {}) };
@@ -68,7 +75,12 @@ export function popraviStanje(s) {
   return out;
 }
 
-// traka s dijelovima (kao u Minecraftu): 7 mjesta, svako { d: dio, m?: materijal }
+// što se u Divljini može jesti (učinak daje energija psa)
+export const HRANA_RES = ['bobice', ...Object.keys(RESURSI).filter((k) => RESURSI[k].hrana)];
+export function valjanoJelo(k) {
+  return typeof k === 'string' && (k.startsWith('r:') ? HRANA_RES.includes(k.slice(2)) : /^t:[a-z_]{1,24}$/.test(k));
+}
+// traka (kao u Minecraftu): 7 mjesta, svako { d: dio, m?: materijal } ili { h: jelo }
 export const TRAKA_MJESTA = 7;
 export const TRAKA_POCETNA = ['zid', 'pod', 'vrata', 'prozor', 'krov', 'baklja', 'sanduk'];
 export function popraviTraku(t) {
@@ -76,6 +88,10 @@ export function popraviTraku(t) {
   if (Array.isArray(t)) {
     for (const x of t) {
       if (out.length >= TRAKA_MJESTA) break;
+      if (x && valjanoJelo(x.h)) {
+        if (!out.some((y) => y.h === x.h)) out.push({ h: x.h });
+        continue;
+      }
       if (!x || !DIJELOVI[x.d] || out.some((y) => y.d === x.d)) continue;
       out.push(x.m && MATERIJALI[x.m] && DIJELOVI[x.d].mat ? { d: x.d, m: x.m } : { d: x.d });
     }
@@ -240,6 +256,25 @@ export function sapiceZa(st, izvorTip) {
     if (!best || SAPICE[id].brzina > SAPICE[best].brzina) best = id;
   }
   return best;
+}
+
+/** Šapice koje pas ima i koje je igrač ostavio u malom izborniku. */
+export function dostupneSapice(st) {
+  return Object.keys(SAPICE).filter((id) => st.imaSapice?.[id] && !st.sapSkrivene?.[id]);
+}
+/**
+ * Čime pas grebe ovaj izvor. Ručni izbor vrijedi kakav je (null = preslabe su), a „pas bira”
+ * uzima najbrže s trake, pa tek onda one koje je igrač sklonio.
+ */
+export function sapiceZaGrebanje(st, izvorTip) {
+  if (st.sapNacin === 'rucno') return mozeGrebati(izvorTip, st.sapice) ? null : st.sapice;
+  const s = Object.fromEntries(dostupneSapice(st).map((id) => [id, true]));
+  return sapiceZa({ imaSapice: s }, izvorTip) || sapiceZa(st, izvorTip);
+}
+/** Koliko je šapica ostalo, 0..1 (bose se ne troše). */
+export function udioSapica(st, id) {
+  const max = SAPICE[id]?.trajanje;
+  return Number.isFinite(max) ? Math.max(0, Math.min(1, (st.sapiceTr?.[id] ?? max) / max)) : 1;
 }
 
 // ---------------------------------------------------------------- izrada

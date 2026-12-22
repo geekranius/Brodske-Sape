@@ -60,8 +60,8 @@ export const BRANCHES = [
       { n: 'Jahač', fx: { flags: ['rider'] } },
       { fx: { buff: 0.08 } },
       { fx: { speed: 0.03 } },
-      { n: 'Dugi dah', fx: { buff: 0.2 } },
-      { n: 'Maratonac', fx: { buff: 0.5, xp: -0.05 } },
+      { n: 'Dugi dah', fx: { buff: 0.2, energija: 0.1 } },
+      { n: 'Maratonac', fx: { buff: 0.5, energija: 0.25, xp: -0.05 } },
     ] },
   },
   {
@@ -137,7 +137,7 @@ const BRIDGE_FX = [
 const MOC_VRH = [
   { n: 'Potres šape', fx: { pow: 0.12, attrs: { snaga: 2 } } },
   { n: 'Nezaustavljiv', fx: { cdr: 0.08, speed: 0.04 } },
-  { n: 'Beskrajni dah', fx: { pow: 0.12, buff: 0.15 } },
+  { n: 'Beskrajni dah', fx: { pow: 0.12, buff: 0.15, energija: 0.15 } },
   { n: 'Nos za čaroliju', fx: { cdr: 0.08, luck: 0.04 } },
   { n: 'Bistra glava', fx: { cdr: 0.1, xp: 0.04 } },
   { n: 'Srce čopora', fx: { pow: 0.12, pack: 0.05 } },
