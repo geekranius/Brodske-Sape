@@ -20,7 +20,8 @@ export function novoStanje() {
     v: 1,
     res: {},
     sapice: 'bose',
-    sapiceTr: {}, // preostali udarci po šapicama
+    sapiceTr: {}, // koliko je šapica ostalo (od SAPICE.trajanje)
+    slomljene: {}, // šapice koje su se raspale, a nisu ponovno izrađene
     imaSapice: { bose: true },
     sapNacin: 'auto', // 'auto' = pas sam bira najbolje, 'rucno' = grebe onima koje igrač odabere
     sapSkrivene: {}, // šapice koje igrač ne želi u malom izborniku na traci
@@ -50,6 +51,8 @@ export function popraviStanje(s) {
   for (const k of Object.keys(out.imaSapice)) if (!SAPICE[k]) delete out.imaSapice[k];
   if (!SAPICE[out.sapice] || !out.imaSapice[out.sapice]) out.sapice = 'bose';
   out.sapiceTr = { ...(s.sapiceTr || {}) };
+  out.slomljene = {};
+  for (const k of Object.keys(s.slomljene || {})) if (SAPICE[k] && k !== 'bose' && !out.imaSapice[k]) out.slomljene[k] = true;
   out.sapNacin = s.sapNacin === 'rucno' ? 'rucno' : 'auto';
   out.sapSkrivene = {};
   for (const k of Object.keys(s.sapSkrivene || {})) if (SAPICE[k] && k !== 'bose' && s.sapSkrivene[k]) out.sapSkrivene[k] = true;
@@ -227,20 +230,36 @@ export function dobitIzvora(izvorTip, sapiceId, st, rnd = Math.random, dodatno =
   return out;
 }
 
-/** Potroši udarce šapica; vrati true ako su se upravo raspale. */
-export function trosiSapice(st, udarci) {
-  const s = SAPICE[st.sapice];
-  if (!s || !Number.isFinite(s.trajanje)) return false;
-  const stednja = 1 - vjestina(st, 'cuvar_sapica') * VJ.cuvar_sapica.po;
-  const cur = st.sapiceTr[st.sapice] ?? s.trajanje;
-  const left = cur - udarci * stednja;
-  if (left <= 0) {
-    delete st.sapiceTr[st.sapice];
-    delete st.imaSapice[st.sapice];
-    st.sapice = najboljeSapice(st);
+/** Koliko jedan izvor potroši šapice. Šapice jače od potrebnih troše se 40 % manje po razini razlike. */
+export const JACE_MANJE = 0.6;
+export function habanje(izvorTip, sapiceId, st) {
+  const iz = IZVORI[izvorTip];
+  const s = SAPICE[sapiceId];
+  if (!iz || !s || !Number.isFinite(s.trajanje)) return 0;
+  return iz.habanje * JACE_MANJE ** Math.max(0, s.razina - iz.razina) * (1 - vjestina(st, 'cuvar_sapica') * VJ.cuvar_sapica.po);
+}
+const ostaloSapica = (st, id) => Math.min(SAPICE[id].trajanje, st.sapiceTr?.[id] ?? SAPICE[id].trajanje);
+/** Koliko još ovakvih izvora šapice izdrže (zadnji se uvijek dovrši); Infinity za bose. */
+export function izdrzeJos(st, id, izvorTip) {
+  const h = habanje(izvorTip, id, st);
+  return h ? Math.max(1, Math.ceil(ostaloSapica(st, id) / h - 1e-6)) : Infinity;
+}
+/** Potroši šapice nakon jednog izvora; vrati true ako su se upravo raspale. */
+export function trosiSapice(st, izvorTip, id = st.sapice) {
+  const h = habanje(izvorTip, id, st);
+  if (!h || !st.imaSapice[id]) return false;
+  const left = ostaloSapica(st, id) - h;
+  if (left <= 1e-6) {
+    delete st.sapiceTr[id];
+    delete st.imaSapice[id];
+    st.slomljene = { ...st.slomljene, [id]: true }; // izrada istih se odmah ponudi
+    if (st.sapice === id) {
+      st.sapice = najboljeSapice(st);
+      st.sapNacin = 'auto'; // odabranih više nema, pa pas opet bira sam
+    }
     return true;
   }
-  st.sapiceTr[st.sapice] = left;
+  st.sapiceTr[id] = left;
   return false;
 }
 export function najboljeSapice(st) {
@@ -264,12 +283,12 @@ export function dostupneSapice(st) {
 }
 /**
  * Čime pas grebe ovaj izvor. Ručni izbor vrijedi kakav je (null = preslabe su), a „pas bira”
- * uzima najbrže s trake, pa tek onda one koje je igrač sklonio.
+ * uzima najslabije koje su dovoljne (skuplje se čuvaju), prvo s trake, pa tek onda sklonjene.
  */
 export function sapiceZaGrebanje(st, izvorTip) {
   if (st.sapNacin === 'rucno') return mozeGrebati(izvorTip, st.sapice) ? null : st.sapice;
-  const s = Object.fromEntries(dostupneSapice(st).map((id) => [id, true]));
-  return sapiceZa({ imaSapice: s }, izvorTip) || sapiceZa(st, izvorTip);
+  const moze = (id) => !mozeGrebati(izvorTip, id);
+  return dostupneSapice(st).find(moze) || Object.keys(SAPICE).find((id) => st.imaSapice?.[id] && moze(id)) || null;
 }
 /** Koliko je šapica ostalo, 0..1 (bose se ne troše). */
 export function udioSapica(st, id) {
@@ -299,6 +318,7 @@ export function izradi(st, r) {
   oduzmi(st.res, r.iz);
   if (r.sapice) {
     st.imaSapice[r.sapice] = true;
+    if (st.slomljene) delete st.slomljene[r.sapice];
     st.sapiceTr[r.sapice] = SAPICE[r.sapice].trajanje;
     if (SAPICE[r.sapice].brzina >= (SAPICE[st.sapice]?.brzina || 0)) st.sapice = r.sapice;
     return { sapice: r.sapice };

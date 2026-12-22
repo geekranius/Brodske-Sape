@@ -94,7 +94,7 @@ test('grebanje: jače šapice i vještine grebu brže i daju više', () => {
   s2.imaSapice.pruce = true;
   s2.sapice = 'pruce';
   s2.sapiceTr.pruce = 3;
-  assert.equal(L.trosiSapice(s2, 5), true);
+  assert.equal(L.trosiSapice(s2, 'breza'), true);
   assert.equal(s2.sapice, 'bose');
 });
 

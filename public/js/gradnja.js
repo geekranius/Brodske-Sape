@@ -10,7 +10,7 @@ import {
 } from './gradnja-podaci.js';
 import {
   popraviStanje, ukupno, kapacitetTorbe, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
-  mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, sapiceZa, sapiceZaGrebanje, udioSapica,
+  mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, izdrzeJos, sapiceZa, sapiceZaGrebanje, udioSapica,
   mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, zakljucanDio, zidIza, rubZida, bezZida,
 } from './gradnja-logika.js';
@@ -21,7 +21,7 @@ import { dioModel, obrisModel, okvirPolja, mat } from './gradnja-modeli.js';
 import { BEZ_UKRASA } from './physics.js';
 import {
   kutijeParcele, zaliha, potrosi, spremiUSanduke, planiraj, stanjeRecepta, tekstFali, kolikoPuta, izvediPlan, izradiRecept,
-  prijedlogIzrade, istrosenost, ZAMAH, uZlatnom, bonusZamaha,
+  prijedlogIzrade, ZAMAH, uZlatnom, bonusZamaha,
 } from './izrada.js';
 import { BrzaTraka, kratkoIme } from './brza-traka.js';
 import { Sakupljanje } from './sakupljanje.js';
@@ -680,7 +680,8 @@ export class Gradnja {
       const iz = IZVORI[best.s.tip];
       const sap = sapiceZaGrebanje(this.st, best.s.tip);
       const zasto = sap ? '' : sapiceZa(this.st, best.s.tip) ? 'odaberi jače šapice' : `treba ${SAPICE[SAPICE_ZA[iz.razina]].name.toLowerCase()}`;
-      out.push({ d: best.d, prompt: `grebi · ${iz.name}${zasto ? ` <span style="opacity:.7">(${zasto})</span>` : ''}`, run: () => this.pocniGrebanje(best.s.i) });
+      const zadnji = sap && izdrzeJos(this.st, sap, best.s.tip) === 1 ? ' <span style="color:#ffb29e">(šapice pucaju!)</span>' : '';
+      out.push({ d: best.d, prompt: `grebi · ${iz.name}${zasto ? ` <span style="opacity:.7">(${zasto})</span>` : ''}${zadnji}`, run: () => this.pocniGrebanje(best.s.i) });
     }
     // kanta vode
     if (!this.st.kanta && (g.swimming || this.w.isWater(px + Math.sin(g.ry) * 1.4, pz + Math.cos(g.ry) * 1.4))) {
@@ -884,22 +885,36 @@ export class Gradnja {
       if (k2) stalo[id] = k2;
       palo += n - k2;
     }
-    const raspale = trosiSapice(this.st, gr.ukupno);
+    const raspale = trosiSapice(this.st, s.tip, gr.sap);
     this.dodajXp(iz.xp);
     g.addXp(1);
     g.audio.pickup?.();
     this.sakupljanje.poletiIz(s, stalo);
     if (tudje) g.ui.toast({ icon: pada ? '🌳' : '🐾', title: 'Srušili ste zajedno!', text: popisRes(stalo) });
     if (palo) g.ui.toast({ icon: '🎒', title: 'Torba je puna', text: `${palo} je ostalo na tlu. Na svojoj parceli otvori 🎒 → Torba → Spremi sve u sanduke.` });
-    if (raspale) g.ui.toast({ icon: '🧺', title: 'Šapice su se istrošile', text: `Sada nosiš: ${SAPICE[this.st.sapice].name}. Druge odaberi držanjem 🐾 na traci, a nove izradi u 🎒.` });
-    else if (istrosenost(this.st, gr.sap) >= 0.8 && gr.sap !== this.upozorenoSap) {
-      this.upozorenoSap = gr.sap;
-      g.ui.toast({ icon: '🧺', title: 'Šapice su skoro istrošene', text: 'Popravi ih u izradi (🎒 → Šapice). Popravak je jeftiniji od novih.' });
-    }
+    this.javiHabanje(gr.sap, s, raspale);
     if (s.tip === 'breza') this.st.gotovo.breza = true;
     if (pada) g.unlock('dv_drvosjeca');
     this.provjeri();
     this.spremi();
+  }
+
+  /** Raspale su se ili će uskoro: igrač to mora saznati na vrijeme. */
+  javiHabanje(id, izvor, raspale) {
+    const g = this.g;
+    const S = SAPICE[id];
+    if (raspale) {
+      const r = RECEPTI.find((x) => x.sapice === id);
+      g.audio.boom?.();
+      navigator.vibrate?.([40, 40, 80]);
+      g.effects.burst(new THREE.Vector3(g.pos.x, g.pos.y + 0.4, g.pos.z), 0xd9b45a, 22, 3.4, { up: 2.4 });
+      g.ui.toast({ icon: '💥', title: `${S.name} su se raspale`, text: `Izradi nove (🎒 na traci): ${popisRes(r.iz)}. Dotad nosiš: ${SAPICE[this.st.sapice].name}.`, ms: 9000 });
+      this.osvjeziTraku(true);
+      return;
+    }
+    const jos = izdrzeJos(this.st, id, izvor.tip);
+    if (jos !== 3 && jos !== 1) return;
+    g.ui.toast({ icon: '🧺', title: jos === 1 ? 'Šapice će se raspasti!' : 'Šapice su skoro istrošene', text: `${S.name} izdrže još ${jos}× ${IZVORI[izvor.tip].name}. Popravi ih u izradi (🎒 → Šapice), jeftinije je od novih.` });
   }
 
   onSniff() {
@@ -1587,7 +1602,8 @@ export class Gradnja {
     };
     const S = SAPICE[st.sapice];
     const trosi = udioSapica(st, st.sapice);
-    let html = mjesto(0, '🐾', SAPICE_KRATKO[st.sapice], `${st.sapice === 'bose' ? '' : `<em>${S.icon}</em>`}${st.sapNacin === 'auto' ? '<b class="dvAuto">✨</b>' : ''}${Number.isFinite(S.trajanje) ? crtaUdjela(trosi, trosi < 0.2 ? '#ff8a5e' : '#7ac77d') : ''}`, 'dvSapa');
+    const puca = trosi < 0.25 ? ' puca' : '';
+    let html = mjesto(0, '🐾', SAPICE_KRATKO[st.sapice], `${st.sapice === 'bose' ? '' : `<em>${S.icon}</em>`}${st.sapNacin === 'auto' ? '<b class="dvAuto">✨</b>' : ''}${Number.isFinite(S.trajanje) ? crtaUdjela(trosi, trosi < 0.25 ? '#ff6a4a' : trosi < 0.5 ? '#ffd24a' : '#7ac77d') : ''}`, `dvSapa${puca}`);
     st.traka.forEach((t, k) => {
       if (t.h) {
         html += hrana(k + 1, t.h);
@@ -2491,7 +2507,6 @@ export class Gradnja {
       const S = SAPICE[o.sapice];
       xp += o.popravak ? 2 : 8;
       st.gotovo.sapice = true;
-      this.upozorenoSap = null;
       g.ui.toast({ icon: S.icon, title: o.popravak ? `Popravljeno: ${S.name}` : `${S.name}!`, text: `Možeš grebati: ${S.opis}.`, kind: 'quest' });
     }
     this.zalihaT = 0;
@@ -2531,13 +2546,14 @@ export class Gradnja {
     const st = this.st;
     const res = Object.entries(st.res).sort((a, b) => b[1] - a[1]);
     const auto = st.sapNacin === 'auto';
-    let out = `<h3>🐾 Šapice</h3><p class="dvNote">Drži 🐾 na traci i odaberi čime grebeš. Ovdje biraš koje se šapice tamo nude.</p><div class="dvBtns"><button type="button" data-a="sapice" data-v="" ${auto ? 'disabled' : ''}>✨ ${auto ? 'Pas sam bira najbolje šapice' : 'Neka pas sam bira'}</button></div><div class="dvGrid">`;
+    let out = `<h3>🐾 Šapice</h3><p class="dvNote">Drži 🐾 na traci i odaberi čime grebeš. Ovdje biraš koje se šapice tamo nude.</p><div class="dvBtns"><button type="button" data-a="sapice" data-v="" ${auto ? 'disabled' : ''}>✨ ${auto ? 'Pas sam bira i čuva skuplje šapice' : 'Neka pas sam bira'}</button></div><div class="dvGrid">`;
     for (const id of Object.keys(SAPICE)) {
       const S = SAPICE[id];
       const imam = !!st.imaSapice[id];
-      const tr = Number.isFinite(S.trajanje) ? Math.round(((st.sapiceTr[id] ?? S.trajanje) / S.trajanje) * 100) : 100;
+      const tr = Math.round(udioSapica(st, id) * 100);
+      const jos = imam && Number.isFinite(S.trajanje) ? IZVOR_IDS.filter((t) => IZVORI[t].razina && IZVORI[t].razina <= S.razina).slice(-3).map((t) => `${ESC(IZVORI[t].name)} ×${izdrzeJos(st, id, t)}`).join(' · ') : '';
       out += `<div class="dvCard ${imam ? '' : 'lock'}"><b>${S.icon} ${ESC(S.name)}</b><small>Grebe: ${ESC(S.opis)} · brzina ×${S.brzina}</small>
-        ${imam && Number.isFinite(S.trajanje) ? `<i class="dvXp"><b style="width:${tr}%"></b></i>` : ''}
+        ${imam && Number.isFinite(S.trajanje) ? `<i class="dvXp"><b style="width:${tr}%"></b></i><small>Izdrže još: ${jos}</small>` : ''}
         <div class="dvBtns">${imam ? (`${st.sapice === id ? '<span class="gChip ok">na šapama</span>' : ''}${st.sapice === id && !auto ? '' : `<button type="button" data-a="sapice" data-v="${id}">Navuci</button>`}${id === 'bose' ? '' : `<button type="button" data-a="sapTraka" data-v="${id}">${st.sapSkrivene[id] ? '➕ Stavi na traku' : '✓ Na traci'}</button>`}`) : `<span class="gChip no">izradi (razina ${S.level})</span>`}</div></div>`;
     }
     out += `</div><h3>🎒 Resursi (${ukupno(st.res)}/${kapacitetTorbe(st)})</h3>`;
@@ -2590,8 +2606,9 @@ export class Gradnja {
   htmlPomoc() {
     return `<div class="dvPomoc">
       <p><b>Skupljanje:</b> grančice, travke, kamenčići i ostale sitnice leže po tlu i svijetle. Priđi im i same dolete u torbu. Grančica je najviše oko stabala, a hrpa sa zlatnim krugom daje ih 4. Njuh (<b>F</b>) ih jače obasja.</p>
-      <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe {sam|sama}, a kad biljeg uđe u zlatno polje, pritisni <b>E</b> (ili dodirni traku): zamah je jači i dobiješ više. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12). Istrošene šapice popravi, jeftinije je od novih.</p>
-      <p><b>Izbor šapica:</b> {sam|sama} pas uzima najbolje šapice (✨). Ako želiš birati, npr. čuvati kristalne, <b>drži 🐾</b> na traci (ili desni klik, ili još jednom <b>1</b>) i odaberi. U 🎒 → Torba biraš koje se tamo nude.</p>
+      <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe {sam|sama}, a kad biljeg uđe u zlatno polje, pritisni <b>E</b> (ili dodirni traku): zamah je jači i dobiješ više. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12). </p>
+      <p><b>Šapice se troše</b> i na kraju se raspadnu, pa ih moraš ponovno izraditi. Meko drvo i glina troše ih malo, hrast više, a stijene i ruda najviše. Šapice jače od potrebnih troše se sporije. Crta na 🐾 pokazuje koliko ih je ostalo: žuta je pola, crvena znači da uskoro pucaju. Popravi ih prije toga (🎒 → Šapice), jeftinije je od novih. Bose šape ne troše se nikad.</p>
+      <p><b>Izbor šapica:</b> pas {sam|sama} uzima najslabije šapice koje su dovoljne, da skuplje traju dulje (✨). Ako želiš birati, npr. kristalne za više resursa, <b>drži 🐾</b> na traci (ili desni klik, ili još jednom <b>1</b>) i odaberi. U 🎒 → Torba biraš koje se tamo nude.</p>
       <p><b>Hrana na traci:</b> zadnji gumb jede jednim dodirom (tipka <b>0</b>). <b>Drži ga</b> i odaberi jelo. Hranu možeš staviti i na bilo koje drugo mjesto: drži to mjesto i odaberi. Zelena crta pokazuje koliko učinak još traje.</p>
       <p><b>Izrada:</b> dodirni 🎒. Na vrhu je ono što možeš odmah. Ako nešto fali, <b>🔍 Pokaži gdje</b> vodi te stupom svjetla do najbližeg mjesta. Daske, užad i blokovi naprave se usput kad ih nešto treba, i dok gradiš. Na svojoj parceli troši se i iz sanduka, a radni panj, peć i klupa vrijede s cijele parcele.</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
@@ -2710,4 +2727,5 @@ export class Gradnja {
 
 // šapice koje trebaju za razinu izvora
 const SAPICE_KRATKO = { bose: 'šapa', pruce: 'pruće', koza: 'kožne', kremen: 'kremen', kandze: 'kandže', kristal: 'kristal' };
+const IZVOR_IDS = Object.keys(IZVORI);
 const SAPICE_ZA = ['bose', 'pruce', 'koza', 'kremen', 'kandze'];

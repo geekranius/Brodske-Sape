@@ -125,12 +125,12 @@ test('šapice: popravak je jeftiniji od novih i vraća punu trajnost, prijedlog 
   assert.equal(I.prijedlogIzrade(st, samoTorba).r.id, 'sap_pruce');
   assert.ok(I.izradiRecept(st, r, samoTorba).sapice);
   assert.equal(I.stanjeRecepta(st, r, samoTorba).stanje, 'ima');
-  st.sapiceTr.pruce = 80;
+  st.sapiceTr.pruce = 50;
   assert.deepEqual(I.cijenaRecepta(st, r), { grancica: 3, travka: 2 });
   st.res = { grancica: 3, travka: 2 };
   assert.equal(I.prijedlogIzrade(st, samoTorba), null, 'na pola istrošene još ne nudi');
   assert.equal(I.izradiRecept(st, r, samoTorba).popravak, true);
-  assert.equal(st.sapiceTr.pruce, 160);
+  assert.equal(st.sapiceTr.pruce, 100);
   assert.deepEqual(st.res, {});
   // slabije šapice se ne nude kad pas ima bolje
   st.imaSapice = { bose: true, koza: true };
