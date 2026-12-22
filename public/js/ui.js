@@ -3,6 +3,7 @@ import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { TAJNE } from './tajne-sadrzaj.js';
+import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
@@ -1401,6 +1402,12 @@ export class UI {
       html += list.map(card).join('');
       html += '</div>';
     }
+    // mini igre na otvorenom: zvjezdice, rekordi, igra dana i knjiga riba
+    const zab = popisZabave(progress);
+    html += `<div class="qSection zabPopis"><div class="qSectionHead">🎮 Mini igre <span>★ ${zab.reduce((n, z) => n + z.m, 0)}/${zab.length * 3}</span></div>`;
+    html += zab.map((z) => `<div class="dailyItem${z.m >= 3 ? ' done' : ''}"><div class="dailyIcon">${z.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(z.name)} · ${escapeHtml(REGION_INFO[z.region]?.short || z.region)}${z.dana ? `<span class="zabDana">${z.odigrana ? 'igra dana ✓' : 'igra dana: dodatna nagrada'}</span>` : ''}</div>
+      <div class="dailyFoot">${escapeHtml(keyText(z.kratko))}${z.rekord ? ` Rekord: ${escapeHtml(z.rekord)}.` : ''}</div>${z.id === 'pecanje' ? `<div class="zabRibe">${knjigaRiba(progress).map((r) => `<span class="${r.n ? 'ima' : ''}">${r.n ? `${escapeHtml(r.ime)} ${r.kg} kg` : '???'}</span>`).join('')}</div>` : ''}</div><div class="dailyN">${z.zv}</div></div>`).join('');
+    html += '</div>';
     // otkrića: mjesta sa zanimljivostima (Dilj gora, Papuk)
     const seen = new Set(progress.visited || []);
     for (const [zones, title, hint] of [[DILJ_ZONES, 'Otkrića na Dilju', 'Istraži puteljke Dilj gore.'], [PAPUK_ZONES, 'Otkrića na Papuku', 'Istraži staze i vrhove Papuka.']]) {

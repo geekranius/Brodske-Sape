@@ -13,6 +13,7 @@ import { addPapukEntrance } from './zima.js';
 import { createPohodWorld, createPredvorjeWorld, addPohodPortal } from './pohod-svijet.js';
 import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
+import { addZabavaProps } from './zabava.js';
 import { addTrznice } from './trznice.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
 import { createLabirintWorld, addMazeEntrance } from './maze.js';
@@ -96,6 +97,7 @@ addTrznice({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: v
 const predvorjeWorld = createPredvorjeWorld(scene);
 predvorjeWorld.root.visible = false;
 addPohodPortal(world);
+addZabavaProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld, papuk: papukWorld });
 // svijet pohoda gradi se iznova za svaku ekipu, pa se njegovi materijali ne dijele ovdje
 const pohodWorld = createPohodWorld(scene);
 pohodWorld.root.visible = false;

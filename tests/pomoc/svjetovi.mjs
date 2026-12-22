@@ -32,6 +32,7 @@ export async function sviSvjetovi() {
   const { createDiljWorld } = await js('dilj.js');
   const { addDiljEntrance } = await js('divljina.js');
   const { addIgriceProps } = await js('igrice.js');
+  const { addZabavaProps } = await js('zabava-modeli.js');
   const { createPapukWorld } = await js('papuk.js');
   const { addPapukEntrance } = await js('zima.js');
   const { createDivljinaWorld } = await js('divljina-svijet.js');
@@ -65,5 +66,6 @@ export async function sviSvjetovi() {
   addSklonistaEntrance(worlds.brod);
   addTrznice(worlds);
   addPohodPortal(worlds.brod);
+  addZabavaProps(worlds);
   return { THREE, worlds, js };
 }

@@ -6,6 +6,7 @@ import { mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { DILJ_NPCS, DILJ_QUESTS, DILJ_ACHIEVEMENTS, DILJ_ITEMS } from './dilj-sadrzaj.js';
 import { TAJNE_ACHIEVEMENTS } from './tajne-sadrzaj.js';
 import { IGRE_NPCS, IGRE_QUESTS, IGRE_ACHIEVEMENTS } from './igrice-sadrzaj.js';
+import { ZABAVA_NPCS, ZABAVA_QUESTS, ZABAVA_ACHIEVEMENTS } from './zabava-sadrzaj.js';
 // Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
 export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
 import { POHOD_NPCS, POHOD_QUESTS, POHOD_ACHIEVEMENTS, POHOD_ITEMS, POHOD_REGION_INFO, POHOD_FAST_TRAVEL } from './pohod-sadrzaj.js';
@@ -546,6 +547,7 @@ ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENT
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...ZABAVA_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TRZ_ACHIEVEMENTS);
 
 export const BONES = [
@@ -2377,6 +2379,9 @@ ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS, ...SK_QUESTS);
 ALL_NPCS.push(...IGRE_NPCS);
 ALL_NPCS.push(...POHOD_NPCS);
 ALL_QUESTS.push(...IGRE_QUESTS);
+// mini igre na otvorenom sa zvjezdicama (disk, ploče, nogomet, berba, krtice, rukavice, pecanje)
+ALL_NPCS.push(...ZABAVA_NPCS);
+ALL_QUESTS.push(...ZABAVA_QUESTS);
 // tržnice: trgovci i njihovi questovi
 ALL_NPCS.push(...TRZ_NPCS);
 ALL_QUESTS.push(...TRZ_QUESTS);
