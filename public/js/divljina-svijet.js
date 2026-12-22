@@ -15,11 +15,12 @@ import {
   VISINE, visinaVrha, visinaTla, osnovaVrha, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele,
   putUdaljenost, komad, komadNa, komadIzvora,
 } from './divljina-teren.js';
-import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO } from './divljina-krajevi.js';
+import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO, IGRALISTA } from './divljina-krajevi.js';
 import { Rasuto } from './divljina-rasuto.js';
 import { spojiNepomicno } from './spoji.js';
 import { dodajMjesta } from './divljina-mjesta.js';
 import { dodajCuda } from './cuda-modeli.js';
+import { dodajDogadanja } from './dogadanja-modeli.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
 import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
@@ -86,9 +87,12 @@ export function createDivljinaWorld(scene) {
     return out.copy(C.dol).lerp(C.dol2, 0.5 + 0.5 * Math.sin(x * 0.09) * Math.cos(z * 0.07));
   }
   // str = strmina (0 ravno, 1 okomito)
+  const JETI_KRUG = IGRALISTA.find((a) => a.v === 'snijeg');
   const NOVE_BOJE = {
     snijeg(x, z, y, str, o) {
-      const s = Math.min(1, Math.max(0, (y - 9 + 5 * sum2(x * 0.05, z * 0.05)) / 5));
+      // Jetijeva čistina je niže od granice snijega, ali kod jetija uvijek sniježi
+      const jeti = (JETI_KRUG.r + 9 - Math.hypot(x - JETI_KRUG.x, z - JETI_KRUG.z)) / 9;
+      const s = Math.min(1, Math.max(0, (y - 9 + 5 * sum2(x * 0.05, z * 0.05)) / 5, jeti));
       return o.copy(C.planina).lerp(C.snijeg, s).lerp(C.litica, Math.min(1, Math.max(0, (str - 0.34) * 5)));
     },
     prasuma: (x, z, y, str, o) => o.copy(C.prasuma).lerp(C.prasuma2, sum2(x * 0.06, z * 0.06)),
@@ -968,6 +972,7 @@ export function createDivljinaWorld(scene) {
   // ---------------------------------------------------------------- tabori i znamenitosti
   const nalazi = dodajMjesta({ mjesto, stalniSudar, gy, updaters });
   const cuda = dodajCuda({ mjesto, stalniSudar, gy, updaters, root });
+  const dogadanja = dodajDogadanja({ mjesto, stalniSudar, gy, updaters, root });
   const vlak = dodajPrugu({ mjesto, stalniSudar, gy });
 
   // ---------------------------------------------------------------- granice i javne funkcije
@@ -985,7 +990,7 @@ export function createDivljinaWorld(scene) {
     return VODA_Y;
   }
   const zonaPoId = Object.fromEntries(DV_ZONES.map((z) => [z.id, z]));
-  const krugovi = [...TABORI, ...ZNAMENITOSTI, ...CUDA].map((m) => ({ x: m.x, z: m.z, r: Math.max(16, m.r + 4), zona: zonaPoId[`dv_${m.id}`] })).filter((m) => m.zona);
+  const krugovi = [...TABORI, ...ZNAMENITOSTI, ...CUDA, ...IGRALISTA].map((m) => ({ x: m.x, z: m.z, r: Math.max(16, m.r + 4), zona: zonaPoId[`dv_${m.id}`] })).filter((m) => m.zona);
   const STARE = DV_ZONES.filter((z) => !z.kraj && !z.ulaz && z.id !== 'divljina');
   const ULAZNE = DV_ZONES.filter((z) => z.ulaz); // ulazi u tamnice, u starom i novom dijelu
   const uZoni = (zone, x, z) => x >= zone.rect[0] && x <= zone.rect[2] && z >= zone.rect[1] && z <= zone.rect[3];
@@ -1042,7 +1047,7 @@ export function createDivljinaWorld(scene) {
     },
     vaultTarget: (x, z, dx, dz, r, footY, maxRise) => vaultTarget(kolideriOko(x, z, DOSEG), x, z, dx, dz, r, footY, maxRise),
     roads: [],
-    noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 }))],
+    noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 }))],
     naPruzi: (x, z) => prugaUdaljenost(x, z) < 3.6, // tu nema kopanja
     groundHeight: gy,
     navProzor,
@@ -1059,6 +1064,7 @@ export function createDivljinaWorld(scene) {
     mjesto,
     nalazi,
     cuda,
+    dogadanja, // igrališta zajedničkih događanja i kola putujućeg trgovca
     vlak, // postaje i putokazi pruge
     // boja tla i trava za ambient.js (umjesto slike cijelog svijeta odozgo)
     tlo: {
@@ -1076,7 +1082,7 @@ export function createDivljinaWorld(scene) {
     name: 'Divljina',
     noc: 0,
     // mjesta gdje je pas siguran (napadači tamo ne dolaze)
-    sigurno: [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, r: 26 }, ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r })), ...CUDA.map((c) => ({ x: c.x, z: c.z, r: c.r + 12 }))],
+    sigurno: [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, r: 26 }, ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r })), ...[...CUDA, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, r: c.r + 12 }))],
     // za gradnju
     postaviVrh,
     osnovaVrha,

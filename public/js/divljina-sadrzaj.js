@@ -6,6 +6,7 @@ import { DVT_ULAZ_ZONE } from './tamnice-divljine-podaci.js';
 import { KRAJEVI, KRAJ, TABORI, ZNAMENITOSTI, KIPOVI } from './divljina-krajevi.js';
 import { NAP_QUESTS, NAP_ACHIEVEMENTS } from './napadaci-podaci.js';
 import { CUDA_ZONE, CUDA_FAST_TRAVEL, CUDA_NPCS, CUDA_QUESTS, CUDA_ACHIEVEMENTS } from './cuda-podaci.js';
+import { DOG_ZONE, DOG_FAST_TRAVEL, DOG_NPCS, DOG_QUESTS, DOG_ACHIEVEMENTS } from './dogadanja-sadrzaj.js';
 
 export { DV_SPAWN };
 // ulaz iz Broda: vodič Tin na Livadi
@@ -80,6 +81,7 @@ export const DV_ZONES = [
     fact: 'Na jednoj livadi može živjeti više od stotinu vrsta biljaka i tisuće kukaca.' },
   ...NOVE_ZONE,
   ...CUDA_ZONE,
+  ...DOG_ZONE,
   { id: 'divljina', name: 'Divljina', rect: [-800, -800, 800, 800], color: '#7aa64a' },
 ];
 
@@ -91,6 +93,7 @@ export const DV_FAST_TRAVEL = [
   // tabor se otključa kad ga pas jednom posjeti
   ...TABORI.map((t) => ({ id: `dv_${t.id}`, region: 'divljina', zone: `dv_${t.id}`, name: t.name, icon: t.icon, x: t.x, z: t.z + 11, ry: Math.PI })),
   ...CUDA_FAST_TRAVEL,
+  ...DOG_FAST_TRAVEL,
 ];
 
 export const DV_REGION_INFO = { name: 'Divljina', short: 'Divljina', loc: 'Divljini', icon: '🌲', lockHint: 'Vodič Tin na Livadi u Brodu vodi u Divljinu. Otvorena je za svakog psa, od prve razine.' };
@@ -350,6 +353,9 @@ DV_QUESTS.push(
 // vlakići kroz svih osam krajeva
 DV_NPCS.push(...VLAK_NPCS);
 DV_QUESTS.push(...VLAK_QUESTS);
+// zajednička događanja, štandovi u taborima i skitnice
+DV_NPCS.push(...DOG_NPCS);
+DV_QUESTS.push(...DOG_QUESTS);
 
 export const DV_ACHIEVEMENTS = [
   { id: 'dv_krajevi', icon: '🗺️', name: 'Osam krajeva', desc: 'Nađi tabore u svih osam krajeva Divljine.' },
@@ -365,4 +371,5 @@ export const DV_ACHIEVEMENTS = [
   ...NAP_ACHIEVEMENTS,
   ...CUDA_ACHIEVEMENTS,
   ...VLAK_ACHIEVEMENTS,
+  ...DOG_ACHIEVEMENTS,
 ];

@@ -8,6 +8,7 @@ import { PAMTI } from './questovi-dodatak.js';
 import { opisStvari, gdjeNabaviti } from './trznice-logika.js';
 import { createSpotMarker, createBeacon } from './models.js';
 import { ROBA } from './trznice-sadrzaj.js';
+import { oduzmi } from './gradnja-logika.js';
 
 const DOHVAT = 2.7;
 
@@ -69,6 +70,7 @@ export class Koraci {
 
   ima(t) {
     if (t.kind === 'roba') return this.g.trznice?.s.roba[t.id] || 0;
+    if (t.kind === 'dv') return this.g.gradnja?.st.res[t.id] || 0; // resursi iz Šapne torbe
     return this.g.zanat.count(t.kind, t.id);
   }
 
@@ -103,7 +105,10 @@ export class Koraci {
 
   uzmi(t) {
     if (t.kind === 'roba') oduzmiRobu(this.g.trznice.s, t.id, t.n);
-    else this.g.zanat.take(t.kind, t.id, t.n);
+    else if (t.kind === 'dv') {
+      oduzmi(this.g.gradnja.st.res, { [t.id]: t.n });
+      this.g.gradnja.spremi();
+    } else this.g.zanat.take(t.kind, t.id, t.n);
   }
 
   /** Dar uz korak ili odluku: kosti, XP, poslastica, materijal, roba, ugled. */
