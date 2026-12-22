@@ -144,7 +144,8 @@ export class Dogadanja {
   }
 
   najava(e, D) {
-    if (this.g.traveling) return;
+    if (this.g.traveling || this.najavljeno === e.id) return;
+    this.najavljeno = e.id; // skok na igralište ponovno traži stanje, a truba se čuje samo jednom
     this.truba();
     this.toast(D.icon, `${D.name}!`, `${D.poziv} Počinje za ${Math.ceil((e.do - Date.now()) / 1000)} s ${D.gdje}. ${this.naDodir() ? 'Dodirni „Kreni” na vrhu ekrana' : 'Pritisni N'} i odmah si tamo.`, 8000);
     this.g.ui.addChat({ sys: true, text: `📯 ${D.name} počinje ${D.gdje}. Dođite svi!` });
@@ -893,7 +894,7 @@ export class Dogadanja {
     let ok = false;
     if (e.v === 'snijeg') {
       ok = jetiNa(this.t).faza === 'slusa';
-      m = ok ? 'Jura sluša: laj! [B]' : 'Pazi, udara nogom! [Skok]';
+      m = ok ? 'Jura sluša: laj! [B]' : 'Pazi, udara nogom! Skoči: [Skok]';
     } else if (e.v === 'prasuma') m = R?.nosi ? 'Trči do vatre i izlij vodu: [E]' : 'Napuni vjedro u sredini: [E]';
     else if (e.v === 'kristal') m = 'Trči do svijetlih krugova';
     else if (e.v === 'kanjon') m = `Vrata ${(R?.red || 0) + 1}/${STAZA.length}${R?.red ? ` · ${(this.g.time - R.krugOd).toFixed(0)} s` : ''}`;

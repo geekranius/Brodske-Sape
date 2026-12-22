@@ -10,6 +10,8 @@ import { danasnjiDan } from './nagrade.js';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+const veliko = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const SLOT_IME = { hat: 'kapa', vest: 'prsluk', boots: 'čizmice', collar: 'ogrlica', charm: 'privjesak', glasses: 'naočale' };
 
 export class Trgovci {
@@ -116,14 +118,14 @@ export class Trgovci {
     const T = TRGOVCI[this.tko];
     const g = this.g;
     const st = g.gradnja?.st.res || {};
-    const cijena = (c) => (c.bones ? `${c.bones} 🦴` : c.zetoni ? `${c.zetoni} 🎟️` : Object.entries(c.res).map(([id, n]) => `${n} ${RESURSI[id].icon}`).join(' + '));
+    const cijena = (c) => (c.bones ? `${c.bones} 🦴` : `${c.zetoni} 🎟️`);
     const kartice = T.roba.map((p, i) => {
       const o = p.v === 'res' ? RESURSI[p.id] : p.v === 'treat' ? TREATS[p.id] : ITEMS[p.id];
       const u = this.imam(p, i);
       const ne = zastoNe(p, u);
       const opis = p.v === 'res' ? `Imaš ih ${st[p.id] || 0}.` : p.v === 'item' ? `${o.desc} (${SLOT_IME[o.slot] || 'oprema'})` : o.desc;
       const zaSto = p.c.res ? `Daješ: ${Object.entries(p.c.res).map(([id, n]) => `${RESURSI[id].icon} ${RESURSI[id].name} ×${n} (imaš ${st[id] || 0})`).join(', ')}` : '';
-      return `<div class="trgP${p.c.zetoni ? ' zet' : ''}"><b>${o.icon} ${escapeHtml(o.name)}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${escapeHtml(opis)}${zaSto ? `<br>${zaSto}` : ''}</small><button type="button" class="dogGumb" data-trg="${i}" ${ne ? 'disabled' : ''}>${p.c.res ? 'Zamijeni' : 'Kupi'} · ${cijena(p.c)}</button><em>${ne || (p.dan ? `danas još ${p.dan - u.danas}` : 'jednom zauvijek')}</em></div>`;
+      return `<div class="trgP${p.c.zetoni ? ' zet' : ''}"><b>${o.icon} ${veliko(escapeHtml(o.name))}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${escapeHtml(opis)}${zaSto ? `<br>${zaSto}` : ''}</small><button type="button" class="dogGumb" data-trg="${i}" ${ne ? 'disabled' : ''}>${p.c.res ? 'Zamijeni' : `Kupi · ${cijena(p.c)}`}</button><em>${ne || (p.dan ? `danas još ${p.dan - u.danas}` : 'jednom zauvijek')}</em></div>`;
     }).join('');
     document.getElementById('trgovciNaslov').textContent = `${T.icon} ${T.name}`;
     this.modal.querySelector('#trgovciBody').innerHTML = g.ui.rod(`<div class="trgIznosi"><span>🦴 <b>${g.progress.bones || 0}</b> kostiju</span><span>🎟️ <b>${g.dogadanja?.st.zetoni || 0}</b> žetona</span></div><p class="trgRec">${escapeHtml(this.npc.name)}: „${this.recenica}”</p><div class="trgPonude">${kartice}</div>${this.tko === 'putujuci' ? `<p class="dogZet">Zvonko odlazi za ${Math.ceil((STANKA_MS - (Date.now() % STANKA_MS)) / 60000)} min.</p>` : ''}`);

@@ -9,7 +9,7 @@
 .dogGumb{pointer-events:auto; flex:none; padding:7px 14px; min-height:34px; border:0; border-radius:10px; background:#ffb35c; color:#3a1c05; font:inherit; font-weight:800; cursor:pointer}
 .dogGumb:hover:not(:disabled), .dogGumb:focus-visible{background:#ffc983}
 .dogGumb:disabled{opacity:.42; cursor:default}
-.dogCard{width:min(680px,94vw)}
+.dogPlocaCard{width:min(680px,94vw)}
 .dogUvod,.dogZet{margin:0 0 12px; line-height:1.4}
 .dogSad,.dogRed{display:flex; align-items:center; gap:12px; margin:0 0 8px; padding:9px 12px; border:1px solid rgba(247,239,226,.16); border-radius:12px; background:rgba(255,255,255,.05)}
 .dogSad{border-color:#ffb35c; background:rgba(255,179,92,.16); margin-bottom:12px}
@@ -46,3 +46,8 @@
 }
 /* sat Divljine i trake mini igara stoje na istom mjestu */
 body.dogHudOn #dvSat{display:none}
+/* na mobitelu su obavijesti u sredini: dok traka stoji, idu ispod nje */
+body.touchMode.dogHudOn #toasts{top:calc(env(safe-area-inset-top) + 128px / var(--hud-scale,1))}
+@media (max-width:600px) and (orientation:portrait){
+  body.touchMode.dogHudOn #toasts{top:calc(env(safe-area-inset-top) + 345px / var(--hud-scale,1))}
+}
