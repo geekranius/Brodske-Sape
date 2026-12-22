@@ -6,6 +6,7 @@ import { tipke } from './tipke.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
+import { povecaj } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
@@ -1536,13 +1537,15 @@ export class UI {
     }
     this.closeAllModals();
     this.mapData = data;
-    this.renderMap(data.region);
+    this.mapPogled = null;
     this.showModal('mapModal');
+    this.renderMap(data.region);
   }
 
   renderMap(viewRegion) {
     const data = this.mapData;
     if (!data) return;
+    if (this.mapView !== viewRegion) this.mapPogled = null;
     this.mapView = viewRegion;
     const info = data.regions.find((r) => r.id === viewRegion);
     this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
@@ -1576,28 +1579,129 @@ export class UI {
 
   drawMapCanvas() {
     const data = this.mapData;
+    if (!data) return;
     const viewRegion = this.mapView;
     const world = data.worlds[viewRegion];
     const canvas = this.el.mapCanvas;
+    this.veziKartu(canvas);
+    // platno je veliko koliko i njegov okvir, u punoj oštrini zaslona
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    if (!W || !H) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.mapHits = [];
+    if (!world) {
+      ctx.clearRect(0, 0, W, H);
+      return;
+    }
     const visited = new Set(data.visited || []);
     const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
     const points = data.points.filter((p) => p.region === viewRegion);
     const target = data.target && data.target.region === viewRegion ? data.target : null;
-    this.mapHits = world
-      ? drawFullMap(ctx, canvas.width, canvas.height, { world, zones, points, target, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) })
-      : [];
-    if (!canvas._bound) {
-      canvas._bound = true;
-      canvas.addEventListener('click', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-        const hit = (this.mapHits || []).find((h) => Math.hypot(h.x - x, h.y - y) <= h.r);
-        if (hit?.igrac) this.mapData?.onPlayer?.(hit.igrac);
-        else if (hit) this.mapData?.onTravel(hit.id);
-      });
+    const slika = drawFullMap(ctx, W, H, { world, zones, points, target, gumbi: [{ x1: W - 60, y1: H - 164, x2: W, y2: H }], pogled: this.mapPogled, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) });
+    this.mapHits = slika.hits;
+    this.mapPogled = slika.pogled;
+    // teren Divljine crta se po malo: dok je karta otvorena, dovrši ga
+    if (world.map?.docrtaj?.()) this.crtajKartuUskoro();
+  }
+
+  crtajKartuUskoro() {
+    if (this._kartaCeka) return;
+    this._kartaCeka = true;
+    requestAnimationFrame(() => {
+      this._kartaCeka = false;
+      if (!this.el.mapModal.classList.contains('hidden')) this.drawMapCanvas();
+    });
+  }
+
+  // povlačenje, štipanje, kotačić i dodir na karti
+  veziKartu(canvas) {
+    if (canvas._bound) return;
+    canvas._bound = true;
+    const prsti = new Map();
+    let put = 0;
+    const granice = () => this.mapData?.worlds[this.mapView]?.bounds;
+    const zumiraj = (f, x, y) => {
+      const b = granice();
+      if (!b || !this.mapPogled) return;
+      this.mapPogled = povecaj(this.mapPogled, f, x, y, b, canvas.clientWidth, canvas.clientHeight);
+      this.crtajKartuUskoro();
+    };
+    const tocka = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      if (!prsti.size) put = 0;
+      prsti.set(e.pointerId, tocka(e));
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const bio = prsti.get(e.pointerId);
+      const p = tocka(e);
+      if (!bio || !this.mapPogled) {
+        if (e.pointerType === 'mouse') canvas.style.cursor = this.pogodiNaKarti(p) ? 'pointer' : 'grab';
+        return;
+      }
+      put += Math.hypot(p.x - bio.x, p.y - bio.y);
+      const drugi = [...prsti].find(([id]) => id !== e.pointerId)?.[1];
+      prsti.set(e.pointerId, p);
+      if (put < 8 && !drugi) return;
+      this.mapPogled = { ...this.mapPogled, x: this.mapPogled.x - (p.x - bio.x) / this.mapPogled.s / (drugi ? 2 : 1), z: this.mapPogled.z - (p.y - bio.y) / this.mapPogled.s / (drugi ? 2 : 1) };
+      if (drugi) zumiraj(Math.hypot(p.x - drugi.x, p.y - drugi.y) / Math.max(10, Math.hypot(bio.x - drugi.x, bio.y - drugi.y)), (p.x + drugi.x) / 2, (p.y + drugi.y) / 2);
+      else this.crtajKartuUskoro();
+    });
+    const kraj = (e) => {
+      const p = prsti.get(e.pointerId);
+      prsti.delete(e.pointerId);
+      if (!p || put >= 8 || prsti.size || e.type !== 'pointerup') return;
+      const hit = this.pogodiNaKarti(p);
+      if (hit?.igrac) this.mapData?.onPlayer?.(hit.igrac);
+      else if (hit?.skupina) {
+        // približi toliko da se mjesta iz skupine razdvoje
+        const xs = hit.skupina.map((c) => c.x);
+        const zs = hit.skupina.map((c) => c.z);
+        this.mapPogled = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2, s: this.mapPogled.s * 2.2 };
+        this.crtajKartuUskoro();
+      } else if (hit) this.mapData?.onTravel(hit.id);
+    };
+    canvas.addEventListener('pointerup', kraj);
+    canvas.addEventListener('pointercancel', kraj);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const p = tocka(e);
+      zumiraj(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0025), p.x, p.y);
+    }, { passive: false });
+    canvas.parentElement.querySelector('.mapZum')?.addEventListener('click', (e) => {
+      const z = e.target.closest('[data-zum]')?.dataset.zum;
+      if (z === 'ja') {
+        const d = this.mapData;
+        if (this.mapView !== d.region) this.renderMap(d.region);
+        this.mapPogled = { x: d.player.x, z: d.player.z, s: Math.max(this.mapPogled?.s || 0, 1.1) };
+        this.crtajKartuUskoro();
+      } else if (z) zumiraj(Number(z), canvas.clientWidth / 2, canvas.clientHeight / 2);
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => this.crtajKartuUskoro()).observe(canvas);
+  }
+
+  pogodiNaKarti(p) {
+    let naj = null;
+    let min = Infinity;
+    for (const h of this.mapHits || []) {
+      const d = Math.hypot(h.x - p.x, h.y - p.y);
+      if (d <= h.r && d < min) {
+        min = d;
+        naj = h;
+      }
     }
+    return naj;
   }
 
   // drugi igrači se kreću i dok je karta otvorena
