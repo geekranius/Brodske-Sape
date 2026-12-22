@@ -1452,7 +1452,7 @@ export const STORY_QUESTS = [
       { type: 'spots', title: 'Zalijepi plakate po Brodu', how: 'Idi do žutih krugova po gradu i kod svakoga pritisni [E] da zalijepiš plakat.', count: 4, spots: [
         { x: -14, z: 3, label: 'plakat — Trg' }, { x: 36, z: 5, label: 'plakat — Korzo' },
         { x: -40, z: -24, label: 'plakat — Tvrđava' }, { x: 60, z: 70, label: 'plakat — most' },
-      ] },
+      ], ostaje: 'zalijepljen plakat' },
       { type: 'talkMany', title: 'Raspitaj se kod susjeda', targets: ['ruza', 'marko', 'mica', 'lora'], count: 4, option: 'Zapamti', lines: {
         ruza: ['Mrvica? Ona mala svijetla? Jutros u zoru mi je pojela pola buhtle iz krila i pobjegla prema rivi! Nisam se ni naljutila.', 'Imala je ono jedno smeđe uho. Kao da ga je posudila od drugog psa.'],
         marko: ['Svako jutro nosim poštu na skelu „Zora”. Jutros je kapetan skele vikao da mu netko jede sendvič.', 'Skela pristaje na Poloju, kod Rokinog mola. Roko sve vidi s vode.'],
@@ -1824,7 +1824,7 @@ export const KATAKOMBE_QUESTS = [
 
 // ------------------------------------------------------------------ IZAZOVI S MEDALJAMA
 // Tri discipline na livadi i u Savi. Bronca je za quest, srebro i zlato traže jačeg psa
-// (osobine, oprema, vještine, poslastice). Vremena su podešena testom: osnovni pas ne stigne.
+// (osobine, oprema, vještine, poslastice). Broncu stigne i sporija pasmina uz malo osobina ili teniserke; srebro samo izgrađen pas.
 export const MEDALS = [
   { id: 'bronca', icon: '🥉', name: 'bronca' },
   { id: 'srebro', icon: '🥈', name: 'srebro' },
@@ -1839,7 +1839,7 @@ export const CHALLENGES = {
     start: { x: -78, z: 74 },
     finish: { x: 5, z: 74 },
     gates: [{ x: -55, z: 74 }, { x: -32, z: 74 }, { x: -9, z: 74 }],
-    times: [7.8, 7.1, 6.5], maxTime: 30,
+    times: [9.5, 7.1, 6.5], maxTime: 30,
     rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
   },
   skok: {
@@ -1866,7 +1866,7 @@ export const CHALLENGES = {
     start: { x: 38, z: 79.3 },
     finish: { x: 17, z: 79.3 },
     gates: [{ x: 38, z: 100 }, { x: 18, z: 111 }, { x: 12, z: 95 }],
-    times: [23, 20, 17], maxTime: 70,
+    times: [27, 20, 17], maxTime: 70,
     rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
   },
 };
@@ -1894,10 +1894,10 @@ export const CHALLENGE_QUESTS = [
   {
     id: 'izazov_trk', region: 'brod', title: 'Sprint po Rivi', giver: 'ana',
     require: { level: 3 },
-    text: 'Istrči Rivu uz Savu kroz tri obruča brže od 7,8 sekundi.',
-    intro: ['Sprint po Rivi: ▶ START je na zapadnom kraju šetnice uz Savu, 🏁 CILJ kod klupa u sredini. Strelice na tlu pokazuju put. Za broncu treba ispod 7,8 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
+    text: 'Istrči Rivu uz Savu kroz tri obruča brže od 9,5 sekundi.',
+    intro: ['Sprint po Rivi: ▶ START je na zapadnom kraju šetnice uz Savu, 🏁 CILJ kod klupa u sredini. Strelice na tlu pokazuju put. Za broncu treba ispod 9,5 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
     steps: [
-      { type: 'flag', title: 'Istrči Rivu od ▶ START do 🏁 CILJ za manje od 7,8 s', how: 'Stani u zeleni krug ispod slavoluka ▶ START i pritisni [E]. Vrijeme kreće kad izađeš iz kruga. Trči ([Shift]) kroz 3 obruča do slavoluka 🏁 CILJ.', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
+      { type: 'flag', title: 'Istrči Rivu od ▶ START do 🏁 CILJ za manje od 9,5 s', how: 'Stani u zeleni krug ispod slavoluka ▶ START i pritisni [E]. Vrijeme kreće kad izađeš iz kruga. Trči ([Shift]) kroz 3 obruča do slavoluka 🏁 CILJ.', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
@@ -1918,10 +1918,10 @@ export const CHALLENGE_QUESTS = [
   {
     id: 'izazov_plivanje', region: 'brod', title: 'Savski maraton', giver: 'ana',
     require: { level: 3 },
-    text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 23 sekunde.',
-    intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 23 sekunde. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
+    text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 27 sekundi.',
+    intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 27 sekundi. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
     steps: [
-      { type: 'flag', title: 'Otplivaj Savski maraton za manje od 23 s', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Plivaj do 3 bove redom (prate te strelice na vodi), pa se vrati na obalu u krug 🏁 CILJ.', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
+      { type: 'flag', title: 'Otplivaj Savski maraton za manje od 27 s', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Plivaj do 3 bove redom (prate te strelice na vodi), pa se vrati na obalu u krug 🏁 CILJ.', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
