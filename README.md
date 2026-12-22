@@ -306,6 +306,18 @@ Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint
 3. **Pjevajuća strašila:** pozvoni zvonom, zapamti redoslijed šešira i zalaj (**B**) kod strašila istim redom. S **Pameti 7** iznad šešira pišu brojevi. Psi mogu lajati naizmjence.
 4. **Zlatni klip:** nagrada za sve pse u sobi (+25 % po dodatnom psu), prvi put epski **Kukuruzni šešir**, poslije dnevna nagrada. Prečac vodi natrag do ulaza.
 
+### Pohodi čopora (co-op, od razine 2)
+
+Portal kod kujice Bure u Brodu, zapadno od Trga pobjede, vodi u **Predvorje čopora**. Tamo (ili tipkom **Z** bilo gdje) igrači naprave ekipu od 2 do 6 pasa. Kad su svi spremni, odbroji se i svi kreću zajedno.
+
+- **Promjenjive tamnice**: svaki ulazak složi novu tamnicu iz deset vrsta zagonetki i pet tema, s drugim čuvarom na kraju.
+- **Oblačni otoci** i **Divovski vrt**: dva svijeta koja se ne mogu prijeći bez drugog psa.
+- **Težina** prati prosječnu razinu ekipe i **izazov** (0 do 15) koji bira vođa. Od izazova 1 dolaze mijene: magla, tama, žurba i druge.
+- Zagonetke se prilagode broju pasa. Tko izgubi vezu, vrati se u isti pohod. Nema borbe: na kraju se razveseli tužni čuvar.
+- Prva tri pohoda u danu daju punu nagradu, kasniji manju.
+
+Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena slože isti raspored), ekipe u `pohod-ekipe.js`, 3D u `pohod-svijet.js` i `pohod-zagonetke.js`, a prozor ekipe, HUD i nagrade u `pohod.js`.
+
 ### Divljina (otvoreni svijet s gradnjom, od prve razine)
 **Vodič Tin** na Livadi u Brodu vodi kroz kamena vrata u Divljinu: 400 × 400 m brda, Hrastova šuma, Kameni brijeg, Jezero Zrcalo s otočićem, potok sa starim mlinom i Maglene močvare s ruševnom kulom.
 

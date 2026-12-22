@@ -1,0 +1,96 @@
+/* ---------- Pohodi čopora: prozor ekipe, HUD, odbrojavanje ---------- */
+.pohodCard{width:min(820px,96vw)}
+.pohodBody h3{margin:16px 0 8px; font-size:15px; color:#d9ccff}
+.pohodBody h3:first-child{margin-top:0}
+.phVrste{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:10px 0}
+.phVrsta{display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; font:inherit; color:var(--cream); border:2px solid var(--line); border-radius:14px; padding:12px; cursor:pointer; background:linear-gradient(160deg,rgba(150,110,255,.22),rgba(30,22,54,.5))}
+.phVrsta.v-oblaci{background:linear-gradient(160deg,rgba(120,200,255,.24),rgba(24,40,66,.5))}
+.phVrsta.v-vrt{background:linear-gradient(160deg,rgba(130,220,100,.2),rgba(26,48,22,.5))}
+.phVrsta.sel{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,206,122,.16)}
+.phVrsta:disabled{cursor:default}
+.phVrsta:disabled:not(.sel){opacity:.4}
+.phVrsta .phIk{font-size:28px; line-height:1}
+.phVrsta b{font-size:15px}
+.phOpis{font-size:12.5px; line-height:1.4; color:rgba(247,239,226,.82)}
+.phVrsta small{font-size:11.5px; color:rgba(255,206,122,.9); margin-top:auto}
+.phPravila{display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:10px; margin:10px 0}
+.phPolje{display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04)}
+.phPolje > span{font-size:12.5px; color:rgba(247,239,226,.72)}
+.phPolje > b{font-size:18px; line-height:34px}
+.phPolje small{font-size:11.5px; line-height:1.35; color:rgba(247,239,226,.62)}
+.phKorak{display:flex; align-items:center; gap:6px}
+.phKorak b{min-width:30px; text-align:center; font-size:20px}
+.phKorak button{width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font:700 16px/1 inherit; font-family:inherit; cursor:pointer}
+.phKorak button.sel{background:var(--amber2); color:#241505; border-color:transparent}
+.phKorak button:disabled{opacity:.3; cursor:not-allowed}
+.phVeliki{font-size:16px !important; padding:13px 22px !important}
+.phMalo{font-size:12.5px; line-height:1.45; color:rgba(247,239,226,.72); margin:10px 0}
+.phPrazno{text-align:center; padding:26px 12px; line-height:1.7}
+.phEkipa{display:flex; align-items:center; gap:12px; padding:10px 12px; margin-bottom:8px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.05)}
+.phEkipa .phIk{font-size:24px}
+.phTko{flex:1; min-width:0; font-size:14px}
+.phTko small{color:rgba(247,239,226,.65)}
+.phCip{display:inline-block; margin:4px 5px 0 0; padding:2px 9px; border-radius:999px; font-size:12px; color:#1b1430; background:var(--b)}
+.phBroj{font-weight:800; font-variant-numeric:tabular-nums}
+.phClanovi{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.phClan{display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-height:48px; padding:8px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.05); font-size:14px}
+.phClan.ok{border-color:rgba(127,220,106,.55); background:rgba(127,220,106,.1)}
+.phClan.prazno{border-style:dashed; color:rgba(247,239,226,.55); font-size:13px}
+.phClan small{color:rgba(247,239,226,.65)}
+.phBoja{width:14px; height:14px; border-radius:50%; background:var(--b,rgba(255,255,255,.15)); flex:0 0 auto}
+.phSt{margin-left:auto; font-size:12.5px; color:rgba(247,239,226,.8)}
+.phClan.ok .phSt{color:#a8eb95}
+.phX{width:30px; height:30px; border-radius:8px; border:1px solid var(--line); background:none; color:var(--cream); cursor:pointer}
+.phStatus{margin:12px 0 0; font-size:14px}
+.phGumbi{display:flex; flex-wrap:wrap; gap:9px; margin:12px 0 4px; align-items:center}
+.phRez{text-align:center; padding:12px; margin-bottom:14px; border-radius:16px; border:1px solid rgba(255,206,122,.35); background:radial-gradient(circle at 50% 0,rgba(255,206,122,.2),rgba(255,206,122,.03) 70%)}
+.phRez > b{font-size:18px}
+.phZvj{font-size:44px; line-height:1.1; color:rgba(255,255,255,.14)}
+.phZvj .da{color:#ffd23f; text-shadow:0 0 16px rgba(255,210,63,.6); display:inline-block; animation:phZv .5s ease-out both}
+.phZvj .da:nth-child(2){animation-delay:.18s}
+.phZvj .da:nth-child(3){animation-delay:.36s}
+@keyframes phZv{from{transform:scale(2.2) rotate(-25deg); opacity:0}}
+.phRezRed{display:flex; justify-content:center; flex-wrap:wrap; gap:6px 20px; margin:8px 0; font-size:15px}
+.phRezRed small{color:rgba(247,239,226,.62)}
+.phNagrada{font-size:18px; font-weight:800; color:var(--amber2)}
+.phNovo{margin-top:6px; color:#a8eb95; font-weight:700}
+
+#pohodHud{position:absolute; top:62px; left:50%; transform:translateX(-50%); width:min(480px,46vw); text-align:center; background:rgba(22,16,38,.86); border:1px solid rgba(180,140,255,.45); border-radius:14px; padding:8px 14px 9px; box-shadow:var(--shadow)}
+.phH1{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.phH1 b{font-size:15.5px; flex:1}
+.phSobe,.phVrijeme{font-size:13px; font-variant-numeric:tabular-nums; min-width:52px; color:rgba(247,239,226,.85)}
+.phSobe{text-align:left}
+.phVrijeme{text-align:right}
+.phVrijeme.kasno{color:#ff9d8a}
+.phUputa{font-size:13.5px; line-height:1.4; margin-top:3px}
+.phTraka{height:8px; margin-top:7px; border-radius:99px; background:rgba(255,255,255,.12); overflow:hidden}
+.phTraka i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#7fdc6a,#ffd23f); transition:width .2s}
+.phSrca{font-size:15px; letter-spacing:2px}
+.phSrca:empty{display:none}
+#pohodBroj{position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); text-align:center; text-shadow:0 4px 24px rgba(0,0,0,.7)}
+#pohodBroj b{display:block; font-size:120px; line-height:1; color:#fff}
+#pohodBroj span{font-size:19px; font-weight:700}
+/* gumb ekipe na mobitelu tek kad je predvorje otkriveno: izbornik je uzak */
+body:not(.imaPohode) .tMenu .tPohod{display:none}
+/* u pohodu upute stoje gore u sredini: praćenje questa se skloni, obavijesti idu niže */
+body.uPohodu #questTracker{display:none}
+body.uPohodu.touchMode #toasts{top:136px}
+@media (max-width:760px){
+  .phVrste{grid-template-columns:1fr}
+  .phVrsta{display:grid; grid-template-columns:auto 1fr; column-gap:10px}
+  .phVrsta .phIk{grid-row:1 / span 3}
+  .phPravila,.phClanovi{grid-template-columns:1fr}
+}
+body.touchMode #pohodHud{top:46px; width:min(400px,44vw); padding:5px 10px 6px}
+body.touchMode .phUputa{font-size:12px; line-height:1.3}
+body.touchMode .phH1 b{font-size:13.5px}
+@media (max-width:600px) and (orientation:portrait){
+  body.touchMode #pohodHud{top:194px; width:calc(100vw - 24px)}
+  body.uPohodu.touchMode #toasts{top:288px}
+}
+/* uski položeni mobitel: izbornik se povlači prstom i ne prelazi preko kostiju i torbe */
+@media (max-width:900px) and (orientation:landscape){
+  body.touchMode #touchUI .tMenu{max-width:49vw; overflow-x:auto; scrollbar-width:none; touch-action:pan-x}
+  body.touchMode #touchUI .tMenu::-webkit-scrollbar{display:none}
+  body.touchMode #touchUI .tMenu button{flex:none; touch-action:pan-x}
+}

@@ -10,6 +10,7 @@ import { createPapukWorld } from './papuk.js';
 import { createDivljinaWorld } from './divljina-svijet.js';
 import { createSklonistaWorld, addSklonistaEntrance } from './sklonista-svijet.js';
 import { addPapukEntrance } from './zima.js';
+import { createPohodWorld, createPredvorjeWorld, addPohodPortal } from './pohod-svijet.js';
 import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
 import { addTrznice } from './trznice.js';
@@ -87,7 +88,13 @@ sklonistaWorld.root.visible = false;
 addSklonistaEntrance(world);
 sklonistaWorld.spoji();
 addTrznice({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld });
-for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld]) shareMaterials(w.root);
+const predvorjeWorld = createPredvorjeWorld(scene);
+predvorjeWorld.root.visible = false;
+addPohodPortal(world);
+// svijet pohoda gradi se iznova za svaku ekipu, pa se njegovi materijali ne dijele ovdje
+const pohodWorld = createPohodWorld(scene);
+pohodWorld.root.visible = false;
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, predvorjeWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
@@ -371,7 +378,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld, predvorje: predvorjeWorld, pohod: pohodWorld },
     ui,
     audio,
     net,
@@ -636,4 +643,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

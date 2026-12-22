@@ -230,6 +230,7 @@ function snowFloorTex() {
     }
   }, 1);
 }
+export { brickTex, marbleTex, plankFloorTex, grassTex, iceTex, snowFloorTex }; // teme dijele i pohodi (pohod-svijet.js)
 const THEMES = {
   brick: { wall: brickTex, floor: plankFloorTex, wallH: 7, fog: { color: 0x1d1714, near: 18, far: 60 }, bg: '#2a2420', lintel: 0x3e2a20, torch: true, outdoor: false },
   marble: { wall: () => marbleTex(33), floor: () => marbleTex(37), wallH: 7, fog: { color: 0x2a2620, near: 18, far: 62 }, bg: '#4a4438', lintel: 0xb8ab90, torch: true, outdoor: false },

@@ -1,10 +1,11 @@
 // Jezgra servera igre, ista za Node server (WebSocket) i server u pregledniku (WebRTC).
 // Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
+import { Ekipe } from './pohod-ekipe.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
-export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista'];
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
 const LIMITS = {
@@ -19,6 +20,8 @@ const LIMITS = {
   papuk: { minX: -120, maxX: 120, minZ: -126, maxZ: 132 },
   divljina: { minX: -200, maxX: 200, minZ: -200, maxZ: 200, maxY: 100 }, // brda + 16 katova
   sklonista: { minX: -66, maxX: 66, minZ: -168, maxZ: 174 },
+  predvorje: { minX: -45, maxX: 45, minZ: -45, maxZ: 45 },
+  pohod: { minX: -420, maxX: 420, minZ: -420, maxZ: 420 }, // raspored se svaki put mijenja
 };
 // zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
 const OBJ_MAX = 64;
@@ -121,6 +124,7 @@ export class GameHost {
     this.players = new Map();
     this.objs = new Map(); // regija → Map(id → stanje)
     this.log = opts.log || (() => {});
+    this.ekipe = new Ekipe(this); // predvorje, ekipe i pohodi (co-op tamnice)
     this.tickTimer = setInterval(() => this.tick(), 66); // 15 Hz
   }
 
@@ -159,6 +163,7 @@ export class GameHost {
   // full: i opis „Mog psa” (šalje se kod ulaska, ne u svakom stanju igre)
   publicPlayer(p, full = false) {
     const o = { id: p.id, name: p.name, dogId: p.dogId, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod', eq: p.eq || '', pet: p.pet || '', lv: p.lv || 0, sl: p.sl || 0 };
+    if (p.region === 'pohod' && p.inst) o.inst = p.inst; // svaka ekipa ima svoj primjerak tamnice
     if (p.away) o.away = 1; // veza je pukla, čeka se povratak
     if (full && p.moj) o.moj = p.moj;
     return o;
@@ -214,6 +219,7 @@ export class GameHost {
 
   dropPlayer(key, p, quiet = false) {
     if (this.players.get(key) !== p) return;
+    this.ekipe.izadi(p.id);
     this.players.delete(key);
     this.forgetEmptyRegion(p.region);
     this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
@@ -254,6 +260,7 @@ export class GameHost {
         const z = Number(msg.z);
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
         const prevRegion = p.region || 'brod';
+        p.vidjen = now;
         p.region = REGIONS.includes(msg.region) ? msg.region : 'brod';
         if (p.region !== prevRegion) {
           this.forgetEmptyRegion(prevRegion);
@@ -285,6 +292,7 @@ export class GameHost {
         if (!p) return;
         const kind = EMOTES.includes(msg.kind) ? msg.kind : 'bark';
         this.broadcast({ t: 'emote', id: p.id, name: p.name, kind }, client.id);
+        if (kind === 'bark') this.ekipe.laj(p.id);
         break;
       }
       case 'moc': {
@@ -341,6 +349,10 @@ export class GameHost {
         }
         break;
       }
+      case 'ekipa':
+      case 'pohod':
+        this.ekipe.receive(client, msg);
+        break;
       case 'gradnja':
         this.onGradnja(client, msg);
         break;
@@ -520,6 +532,7 @@ export class GameHost {
       ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
     });
     this.sendGradnje(client);
+    this.ekipe.objavi(client);
     this.broadcast({ t: 'peer_join', player: this.publicPlayer(p, true) }, client.id);
     this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${p.moj?.ime || DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
     this.broadcastLobby();
@@ -550,12 +563,14 @@ export class GameHost {
     const objs = this.objs.get(p.region);
     if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
     this.sendGradnje(client);
+    this.ekipe.nastavi(client);
     this.log(`[igra] vratio/la se: ${p.name} [${p.dogId}] nakon ${Math.round((now - (p.awayFrom || now)) / 1000)} s`);
   }
 
   tick() {
     if (this.players.size === 0) return;
     this.dropAway();
+    this.ekipe.tik();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }
