@@ -1,6 +1,7 @@
 // Divljina: zone (s otkrićima), likovi, questovi za početak, postignuća i mjesta za brzo putovanje.
 // Ne uvozi content.js (content.js uvozi ovo), pa nema kružnog uvoza.
 import { MJESTA, DV_SPAWN } from './divljina-teren.js';
+import { NAP_QUESTS, NAP_ACHIEVEMENTS } from './napadaci-podaci.js';
 
 export { DV_SPAWN };
 // ulaz iz Broda: vodič Tin na Livadi
@@ -151,6 +152,7 @@ export const DV_QUESTS = [
     reward: { bones: 140, xp: 160 },
     done: 'Farma radi! Jaja, mrkve i kolači. Stipe je ponosan.',
   },
+  ...NAP_QUESTS,
 ];
 
 export const DV_ACHIEVEMENTS = [
@@ -160,4 +162,5 @@ export const DV_ACHIEVEMENTS = [
   { id: 'dv_graditelj', icon: '🔨', name: 'Graditelj', desc: 'Postavi 50 dijelova na svojoj parceli.' },
   { id: 'dv_zlatna_noc', icon: '🌙', name: 'Zlatna noć', desc: 'Sačuvaj sve zalihe kroz noć i otjeraj barem jednu sjenu.' },
   { id: 'dv_kat', icon: '🏰', name: 'Na katu', desc: 'Sagradi pod na drugom katu i popni se stepenicama.' },
+  ...NAP_ACHIEVEMENTS,
 ];

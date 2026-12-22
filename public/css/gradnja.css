@@ -135,3 +135,25 @@ body.touchMode #dvAkcije .gGo{width:72px}
 }
 /* u gradnji je palica samo dolje lijevo, da ostatak ekrana služi za biranje mjesta */
 body.gradim .tStickZone{width:min(30vw,210px); height:min(42vh,210px)}
+
+/* napadači: tko dolazi, kako se braniti i gdje je (strelica) */
+#dvNapad{position:fixed; top:calc(env(safe-area-inset-top) + 98px); left:50%; transform:translateX(-50%); z-index:7; display:flex; align-items:center; gap:9px;
+  max-width:min(430px, calc(100vw - 24px)); padding:7px 14px 7px 10px; border-radius:14px; color:var(--cream); pointer-events:none;
+  background:rgba(70,26,16,.9); border:2px solid #ff8a5e; box-shadow:0 8px 22px rgba(0,0,0,.4)}
+#dvNapad.hidden{display:none}
+#dvNapad .nSm{font-style:normal; font-size:18px; line-height:1; color:#ffce7a; flex:0 0 auto; transition:transform .12s linear}
+#dvNapad .nIk{font-size:26px; line-height:1; flex:0 0 auto}
+#dvNapad .nTx{display:flex; flex-direction:column; gap:2px; min-width:0}
+#dvNapad b{font-size:14px}
+#dvNapad small{font-size:13px; line-height:1.3}
+#dvNapad em{display:block; height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; margin-top:2px}
+#dvNapad u{display:block; height:100%; background:#9be38f; transition:width .15s linear}
+#dvNapad button{pointer-events:auto; font:inherit; font-weight:800; color:#1b1712; background:#ffce7a; border:0; border-radius:10px; padding:6px 12px; margin-left:8px}
+#dvNapad{width:max-content}
+body.touchMode.napad #toasts{top:calc(env(safe-area-inset-top) + 172px)}
+/* uspravni mobitel: uputa ide preko cijele širine ispod karte, a popis zadataka se dotad skloni */
+@media (orientation:portrait){
+  body.touchMode #dvNapad{top:calc(env(safe-area-inset-top) + 204px); width:calc(100vw - 24px)}
+  body.touchMode.napad #questTracker{display:none}
+  body.touchMode.napad #toasts{top:calc(env(safe-area-inset-top) + 400px)}
+}

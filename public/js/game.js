@@ -654,6 +654,7 @@ export class Game {
     this.gradnja = new Gradnja(this);
     this.interactionProviders.push(() => this.gradnja.interactions());
     this.trackerProviders.push(() => this.gradnja.trackerItem());
+    this.trackerProviders.push(() => (this.gradnja.uDivljini ? this.gradnja.nap.trackerItem() : null));
     if (this.region === 'divljina') this.gradnja.onRegion(null, 'divljina');
     // Dolina skloništa: psi iz stvarnih skloništa, briga, udomljavanje i donacije
     this.sklonista = new Sklonista(this);
@@ -5329,7 +5330,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])],
       course: this.minimapCourse(),
     });
   }
