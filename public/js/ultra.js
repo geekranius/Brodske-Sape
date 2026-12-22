@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { nacrtajTeksture, oslobodiTeksture, razvrstaj, POV } from './povrsine.js';
 import { obuciPsa, skiniKrzno, podesiKrzno, pomakniKrzno, oslobodiKrzno } from './krzno.js';
+import { obuciCovjeka, pripremiCovjeka, skiniCovjeka, podesiCovjeka, oslobodiLjude, LJUDI_BLIZU } from './ljudi.js';
 import { izgradiProcelja } from './procelja.js';
 
 const LAMPI = 6; // koliko najbližih uličnih lampi zaista svijetli
@@ -17,6 +18,7 @@ export class Ultra {
     this.procelja = new Map();
     this.lampe = [];
     this.psi = new Set();
+    this.ljudi = new Set();
     this.v = new THREE.Vector3();
     this.sat = 0;
     this.korijen = null;
@@ -45,6 +47,9 @@ export class Ultra {
       this.scene.remove(...this.lampe);
       for (const p of this.psi) skiniKrzno(p);
       this.psi.clear();
+      for (const c of this.ljudi) skiniCovjeka(c);
+      this.ljudi.clear();
+      oslobodiLjude();
       oslobodiKrzno();
       oslobodiTeksture();
     }
@@ -69,7 +74,7 @@ export class Ultra {
       this.sat = 3;
       this.korijen = svijet;
       razvrstaj(this.scene);
-      this.popisiPse();
+      this.popisiZive();
       this.birajLampe(svijet, camera);
     }
     pomakniKrzno(dt);
@@ -83,6 +88,19 @@ export class Ultra {
       }
       podesiKrzno(p, d);
     }
+    let blizak = null;
+    let najblize = LJUDI_BLIZU;
+    for (const c of this.ljudi) {
+      const d = c.getWorldPosition(this.v).distanceTo(camera.position);
+      if (c.userData.ljudski === undefined && d < najblize) {
+        najblize = d;
+        blizak = c;
+      } else podesiCovjeka(c, d);
+    }
+    if (blizak && pripremiCovjeka(blizak)) {
+      obuciCovjeka(blizak);
+      podesiCovjeka(blizak, najblize);
+    }
     const spilja = this.rig.mood === 'cave';
     // noću je tlo mokrije, pa se svjetla lijepo zrcale
     POV.mokro.value = spilja ? 0.2 : 0.36 + this.noc * 0.49;
@@ -90,12 +108,18 @@ export class Ultra {
     for (const l of this.lampe) l.intensity = (l.userData.ima ? 15 : 0) * j;
   }
 
-  // svi psi u sceni: igrač, prijatelji, ljubimci i likovi; otišli oslobode memoriju
-  popisiPse() {
-    const sad = new Set();
-    this.scene.traverseVisible((o) => { if (o.userData.type === 'dog') sad.add(o); });
-    for (const p of this.psi) if (!sad.has(p)) skiniKrzno(p);
-    this.psi = sad;
+  // svi psi i ljudi u sceni: igrač, prijatelji, ljubimci i likovi; otišli oslobode memoriju
+  popisiZive() {
+    const psi = new Set();
+    const ljudi = new Set();
+    this.scene.traverseVisible((o) => {
+      if (o.userData.type === 'dog') psi.add(o);
+      else if (o.userData.covjek) ljudi.add(o);
+    });
+    for (const p of this.psi) if (!psi.has(p)) skiniKrzno(p);
+    for (const c of this.ljudi) if (!ljudi.has(c)) skiniCovjeka(c);
+    this.psi = psi;
+    this.ljudi = ljudi;
   }
 
   birajLampe(svijet, camera) {

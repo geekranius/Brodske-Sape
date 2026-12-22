@@ -87,7 +87,11 @@ function mreza(dijelovi, vel, meko) {
       }
     }
   }
-  // „surface nets”: jedna točka po kocki kroz koju prolazi površina
+  return ploha(F, nx, ny, nz, kut, vel);
+}
+
+/** Mreža po nultoj plohi polja F („surface nets”): jedna točka po kocki kroz koju ploha prolazi. */
+export function ploha(F, nx, ny, nz, kut, vel) {
   const pos = [];
   const idx = [];
   const red = new Int32Array(nx * ny * nz).fill(-1);
@@ -223,9 +227,11 @@ function izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel) {
 // ------------------------------------------------------------------ materijal
 let mTijelo = null;
 let mDlaka = null;
+let mKosaDno = null;
+let mKosa = null;
 function materijali() {
   if (mTijelo) return;
-  const napravi = (dlaka) => {
+  const napravi = (dlaka, kosa = false) => {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true });
     m.userData.unique = true;
     m.userData.razred = 'krzno';
@@ -236,16 +242,16 @@ function materijali() {
       sh.uniforms.uVr = VRIJEME;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
-attribute float aDlaka; attribute vec3 aSmjer; ${dlaka ? 'attribute float aSloj;' : ''} uniform float uVr;
+attribute float aDlaka; attribute vec3 aSmjer; ${kosa ? 'attribute vec3 aKosa; varying vec3 vT;' : ''} ${dlaka ? 'attribute float aSloj;' : ''} uniform float uVr;
 varying vec3 vR; varying float vSl; varying float vDl;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-  float sl = ${dlaka ? 'aSloj' : '0.0'}; vR = position; vSl = sl; vDl = aDlaka;
-  vec3 vj = vec3( sin( uVr * 2.3 + position.z * 7.0 ), 0.0, cos( uVr * 1.9 + position.y * 6.0 ) ) * 0.13;
-  transformed += objectNormal * aDlaka * sl * ( 1.0 - 0.3 * sl ) + ( aSmjer * 0.85 + vj ) * aDlaka * sl * sl;`);
+  float sl = ${dlaka ? 'aSloj' : '0.0'}; vR = ${kosa ? 'aKosa' : 'position'}; vSl = sl; vDl = aDlaka;
+  vec3 vj = vec3( sin( uVr * 2.3 + position.z * 7.0 ), 0.0, cos( uVr * 1.9 + position.y * 6.0 ) ) * ${kosa ? '0.05' : '0.13'};
+  transformed += objectNormal * aDlaka * sl * ( 1.0 - 0.3 * sl ) + ( aSmjer * 0.85 + vj ) * aDlaka * sl * sl;${kosa ? '\n  vT = normalize( normalMatrix * aSmjer );' : ''}`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#define KRZNO
 #include <common>
-varying vec3 vR; varying float vSl; varying float vDl;
+varying vec3 vR; varying float vSl; varying float vDl; ${kosa ? 'varying vec3 vT;' : ''}
 vec3 dH( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 float dS( vec3 p ) {
   vec3 i = floor( p ); vec3 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
@@ -280,14 +286,28 @@ float dS( vec3 p ) {
   #if NUM_DIR_LIGHTS > 0
     float straga = pow( max( 0.0, dot( normalize( vViewPosition ), - directionalLights[ 0 ].direction ) ), 4.0 );
     reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * rub * straga * 0.5;
+    ${kosa ? `
+    { // sjaj teče preko vlasi, okomito na njihov smjer
+      vec3 H = normalize( normalize( vViewPosition ) + directionalLights[ 0 ].direction );
+      float th = dot( normalize( vT + normal * ( dS( vR * 60.0 ) - 0.5 ) * 0.5 ), H );
+      float sj = pow( sqrt( max( 0.0, 1.0 - th * th ) ), 60.0 );
+      reflectedLight.directDiffuse += ( diffuseColor.rgb * 1.6 + 0.03 ) * reflectedLight.directDiffuse * sj * 1.6;
+    }` : ''}
   #endif
 }`);
     };
-    m.customProgramCacheKey = () => (dlaka ? 'bsDlaka' : 'bsKoza');
+    m.customProgramCacheKey = () => (dlaka ? 'bsDlaka' : 'bsKoza') + (kosa ? 'Kosa' : '');
     return m;
   };
   mTijelo = napravi(false);
   mDlaka = napravi(true);
+  mKosaDno = napravi(false, true);
+  mKosa = napravi(true, true);
+}
+/** Materijali za ljudsku kosu: podloga i slojevi vlasi. */
+export function materijaliKose() {
+  materijali();
+  return [mKosaDno, mKosa];
 }
 
 const spremljeno = new Map();

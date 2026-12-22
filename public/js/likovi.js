@@ -177,6 +177,7 @@ export function createHuman(npc) {
   }
 
   root.userData.parts = { body, head, armL, armR };
+  root.userData.covjek = npc; // ultra grafika po ovome slaže pravo tijelo (ljudi.js)
   // game.js svaki okvir upiše kut prema psu (gledaj) kad je pas blizu
   root.userData.gledaj = null;
   let trep = 1 + (id.length % 5);
@@ -201,6 +202,7 @@ export function createHuman(npc) {
     head.rotation.x += ((g != null ? 0.2 : 0) - head.rotation.x) * k;
     trep -= dt;
     for (const o of oci) o.scale.y = trep < 0.11 ? 0.12 : 1;
+    root.userData.ljudski?.pokret(dt, t, m, trep < 0.11, cilj - head.rotation.y);
     if (trep < 0) trep = 2.2 + ((faza * 13 + t) % 3);
   };
   return root;
