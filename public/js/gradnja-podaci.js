@@ -52,28 +52,29 @@ export const RESURSI = {
 export const RES_IDS = Object.keys(RESURSI);
 
 // ---------------------------------------------------------------- šapice (alat za grebanje)
-// razina = koliko jaki izvori se mogu grebati; brzina = množitelj; trajanje = broj udaraca
+// razina = koliko jaki izvori se mogu grebati; brzina = množitelj; trajanje = koliko habanja izdrže
+// (npr. pruće 100 : breza 8 = 13 breza). Bose šape se nikad ne troše.
 export const SAPICE = {
   bose: { name: 'Bose šape', icon: '🐾', razina: 0, brzina: 1.0, trajanje: Infinity, level: 1, opis: 'grmlje i visoka trava' },
-  pruce: { name: 'Šapice od pruća', icon: '🧺', razina: 1, brzina: 1.2, trajanje: 160, level: 1, opis: 'breze i glinena obala' },
-  koza: { name: 'Kožnate šapice', icon: '🥾', razina: 2, brzina: 1.4, trajanje: 260, level: 4, opis: 'hrastovi i mahovinasta debla' },
-  kremen: { name: 'Kremene šapice', icon: '🔷', razina: 3, brzina: 1.6, trajanje: 360, level: 7, opis: 'stijene na Kamenom brijegu' },
-  kandze: { name: 'Željezne kandže', icon: '⚙️', razina: 4, brzina: 2.0, trajanje: 500, level: 12, opis: 'žile rude i kristali', nacrt: 'kandze' },
-  kristal: { name: 'Kristalne šapice', icon: '💎', razina: 4, brzina: 2.5, trajanje: 800, level: 16, opis: 'sve, uz 25 % više resursa', bonus: 0.25, nacrt: 'kristal' },
+  pruce: { name: 'Šapice od pruća', icon: '🧺', razina: 1, brzina: 1.2, trajanje: 100, level: 1, opis: 'breze i glinena obala' },
+  koza: { name: 'Kožnate šapice', icon: '🥾', razina: 2, brzina: 1.4, trajanje: 150, level: 4, opis: 'hrastovi i mahovinasta debla' },
+  kremen: { name: 'Kremene šapice', icon: '🔷', razina: 3, brzina: 1.6, trajanje: 220, level: 7, opis: 'stijene na Kamenom brijegu' },
+  kandze: { name: 'Željezne kandže', icon: '⚙️', razina: 4, brzina: 2.0, trajanje: 360, level: 12, opis: 'žile rude i kristali', nacrt: 'kandze' },
+  kristal: { name: 'Kristalne šapice', icon: '💎', razina: 4, brzina: 2.5, trajanje: 600, level: 16, opis: 'sve, uz 25 % više resursa', bonus: 0.25, nacrt: 'kristal' },
 };
 export const SAPICE_IDS = Object.keys(SAPICE);
 
 // ---------------------------------------------------------------- izvori (grebe se)
-// udarci = koliko udaraca bosim šapama; daje = [resurs, min, max, šansa]
+// udarci = koliko udaraca bosim šapama; habanje = koliko potroši šapice svoje razine (jače šapice manje); daje = [resurs, min, max, šansa]
 export const IZVORI = {
-  grm: { name: 'grm', razina: 0, udarci: 3, xp: 2, raste: 120, daje: [['travka', 2, 3], ['slama', 1, 2], ['bobice', 0, 1, 0.5], ['sjeme', 1, 1, 0.25]] },
-  pamuk: { name: 'pamučni grm', razina: 0, udarci: 3, xp: 3, raste: 180, daje: [['pamuk', 1, 3], ['sjeme_pamuk', 1, 1, 0.3]] },
-  breza: { name: 'breza', razina: 1, udarci: 6, xp: 5, raste: 240, pada: true, daje: [['breza', 3, 4], ['grancica', 2, 3], ['smola', 1, 1, 0.3]] },
-  glina: { name: 'glinena obala', razina: 1, udarci: 5, xp: 4, raste: 180, daje: [['glina', 2, 4], ['pijesak', 1, 2, 0.6], ['kremen', 1, 1, 0.35]] },
-  hrast: { name: 'hrast', razina: 2, udarci: 10, xp: 9, raste: 300, pada: true, daje: [['hrast', 4, 6], ['smola', 1, 2, 0.5], ['zir', 1, 2, 0.6], ['gljiva', 1, 1, 0.15]] },
-  mahovina: { name: 'mahovinasto deblo', razina: 2, udarci: 8, xp: 7, raste: 240, daje: [['mahovina', 2, 3], ['treset', 1, 2], ['gljiva', 1, 1, 0.4]] },
-  stijena: { name: 'stijena', razina: 3, udarci: 10, xp: 10, raste: 300, daje: [['kamen', 4, 6], ['kremen', 1, 3], ['kamencic', 1, 2, 0.5]] },
-  ruda: { name: 'žila rude', razina: 4, udarci: 14, xp: 16, raste: 420, daje: [['ruda', 2, 4], ['kristal', 1, 1, 0.2], ['kamen', 1, 2]] },
+  grm: { name: 'grm', razina: 0, udarci: 3, habanje: 2, xp: 2, raste: 120, daje: [['travka', 2, 3], ['slama', 1, 2], ['bobice', 0, 1, 0.5], ['sjeme', 1, 1, 0.25]] },
+  pamuk: { name: 'pamučni grm', razina: 0, udarci: 3, habanje: 2, xp: 3, raste: 180, daje: [['pamuk', 1, 3], ['sjeme_pamuk', 1, 1, 0.3]] },
+  breza: { name: 'breza', razina: 1, udarci: 6, habanje: 8, xp: 5, raste: 240, pada: true, daje: [['breza', 3, 4], ['grancica', 2, 3], ['smola', 1, 1, 0.3]] },
+  glina: { name: 'glinena obala', razina: 1, udarci: 5, habanje: 6, xp: 4, raste: 180, daje: [['glina', 2, 4], ['pijesak', 1, 2, 0.6], ['kremen', 1, 1, 0.35]] },
+  hrast: { name: 'hrast', razina: 2, udarci: 10, habanje: 12, xp: 9, raste: 300, pada: true, daje: [['hrast', 4, 6], ['smola', 1, 2, 0.5], ['zir', 1, 2, 0.6], ['gljiva', 1, 1, 0.15]] },
+  mahovina: { name: 'mahovinasto deblo', razina: 2, udarci: 8, habanje: 9, xp: 7, raste: 240, daje: [['mahovina', 2, 3], ['treset', 1, 2], ['gljiva', 1, 1, 0.4]] },
+  stijena: { name: 'stijena', razina: 3, udarci: 10, habanje: 15, xp: 10, raste: 300, daje: [['kamen', 4, 6], ['kremen', 1, 3], ['kamencic', 1, 2, 0.5]] },
+  ruda: { name: 'žila rude', razina: 4, udarci: 14, habanje: 20, xp: 16, raste: 420, daje: [['ruda', 2, 4], ['kristal', 1, 1, 0.2], ['kamen', 1, 2]] },
 };
 export const SAPICE_ZA_RAZINU = ['bose', 'pruce', 'koza', 'kremen', 'kandze'];
 

@@ -248,6 +248,12 @@ function humak(g) {
 // Oblik po oznaci: [tlo?, crtanje]. „tlo” = stoji na zemlji i ne vrti se; inače lebdi i vrti se.
 const TLO = true;
 const OBLICI = [
+  [/^gramofonska ploča/, false, (g) => {
+    d(g, 'valjak', m(0x1d1d24, 0.15), 0, 0, 0, 0.32, 0.025, 0.32, Math.PI / 2);
+    for (const r of [0.17, 0.23, 0.29]) d(g, 'prsten', m(0x4a4a58, 0.2), 0, 0, 0.014, r, r, 0.12);
+    d(g, 'valjak', m(0xf2683c, 0.2), 0, 0, 0, 0.11, 0.034, 0.11, Math.PI / 2);
+    d(g, 'valjak', m(0xfff4dc, 0.2), 0, 0, 0, 0.025, 0.04, 0.025, Math.PI / 2);
+  }],
   [/^plakat/, TLO, (g) => plakat(g, false)],
   [/^zalijepljen plakat/, TLO, (g) => plakat(g, true)],
   [/^crvena vrpca/, false, (g) => {

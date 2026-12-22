@@ -66,7 +66,7 @@ export function cijenaRecepta(st, r) {
 export function istrosenost(st, id) {
   const max = SAPICE[id]?.trajanje;
   if (!st.imaSapice?.[id] || !Number.isFinite(max)) return 0;
-  return 1 - (st.sapiceTr?.[id] ?? max) / max;
+  return Math.max(0, 1 - (st.sapiceTr?.[id] ?? max) / max);
 }
 
 // ---------------------------------------------------------------- plan izrade
@@ -211,8 +211,8 @@ export function prijedlogIzrade(st, ctx, kutije = []) {
     if (!r.sapice) continue;
     const imam = !!st.imaSapice?.[r.sapice];
     if (imam && istrosenost(st, r.sapice) < 0.8) continue;
-    // slabije šapice od onih koje pas već ima ne nudimo
-    if (!imam && Object.keys(st.imaSapice || {}).some((k) => (SAPICE[k]?.brzina || 0) >= SAPICE[r.sapice].brzina)) continue;
+    // slabije šapice od onih koje pas već ima ne nudimo, osim ako su se upravo raspale
+    if (!imam && !st.slomljene?.[r.sapice] && Object.keys(st.imaSapice || {}).some((k) => (SAPICE[k]?.brzina || 0) >= SAPICE[r.sapice].brzina)) continue;
     if (stanjeRecepta(st, r, ctx, kutije, zal).stanje !== 'moze') continue;
     if (!best || SAPICE[r.sapice].brzina > SAPICE[best.r.sapice].brzina) best = { r, popravak: imam };
   }

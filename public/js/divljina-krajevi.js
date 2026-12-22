@@ -178,3 +178,16 @@ export const METE = [
 ];
 // Mjesta na kojima ništa ne raste, a tlo ostaje kakvo jest (izlaz tobogana prema jezeru).
 export const CISTO = [{ x: 66, z: 420, r: 6 }, { x: 66, z: 430, r: 6 }];
+
+// Igrališta zajedničkih događanja (dogadanja.js): ravan i prazan krug polumjera r. `v` je vrsta događanja.
+export const IGRALISTA = [
+  { id: 'igr_snijeg', v: 'snijeg', kraj: 'snijeg', name: 'Jetijeva čistina', icon: '❄️', x: -62, z: -288, r: 20 },
+  { id: 'igr_prasuma', v: 'prasuma', kraj: 'prasuma', name: 'Vatrogasna čistina', icon: '🧯', x: -450, z: -388, r: 22 },
+  { id: 'igr_kristal', v: 'kristal', kraj: 'kristal', name: 'Zvjezdana livada', icon: '🌠', x: 286, z: -430, r: 24 },
+  { id: 'igr_kanjon', v: 'kanjon', kraj: 'kanjon', name: 'Start kanjonske utrke', icon: '🏁', x: 258, z: 56, r: 12 },
+  { id: 'igr_dine', v: 'dine', kraj: 'dine', name: 'Zatrpani grad', icon: '🏺', x: 286, z: 364, r: 22 },
+  { id: 'igr_jezero', v: 'jezero', kraj: 'more', name: 'Čista obala', icon: '♻️', x: -12, z: 407, r: 6 },
+  { id: 'igr_krijes', v: 'krijes', kraj: 'more', name: 'Mjesto velikog krijesa', icon: '🔥', x: 8, z: 296, r: 16 },
+  { id: 'igr_cvijet', v: 'cvijet', kraj: 'cvijet', name: 'Ovčji pašnjak', icon: '🐑', x: -390, z: 394, r: 26 },
+  { id: 'igr_gljive', v: 'gljive', kraj: 'gljive', name: 'Plesni podij', icon: '💃', x: -282, z: 34, r: 16 },
+];

@@ -5,10 +5,12 @@ import * as L from '../public/js/gradnja-logika.js';
 import { TREATS } from '../public/js/content.js';
 import { Hrana, jelo, popisJela, uzalud } from '../public/js/hrana.js';
 
-test('šapice: pas sam bira najbrže, a ručni izbor se poštuje', () => {
+test('šapice: pas sam čuva skuplje, a ručni izbor se poštuje', () => {
   const st = L.popraviStanje({ imaSapice: { pruce: true, kremen: true } });
   assert.equal(st.sapNacin, 'auto');
-  assert.equal(L.sapiceZaGrebanje(st, 'breza'), 'kremen');
+  assert.equal(L.sapiceZaGrebanje(st, 'grm'), 'bose');
+  assert.equal(L.sapiceZaGrebanje(st, 'breza'), 'pruce');
+  assert.equal(L.sapiceZaGrebanje(st, 'hrast'), 'kremen');
   st.sapNacin = 'rucno';
   st.sapice = 'pruce';
   assert.equal(L.sapiceZaGrebanje(st, 'breza'), 'pruce');

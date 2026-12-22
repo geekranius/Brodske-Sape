@@ -289,7 +289,7 @@ test('Ledena špilja: blokovi, svirale, topli izvori i slap (sam pas, slab)', ()
   const stube = [0, t.crates.gruda.h, t.crates.blok.h, 2.5];
   for (let i = 1; i < stube.length; i++) assert.ok(stube[i] - stube[i - 1] <= 1.0, `stuba ${i} je previsoka`);
   game.pos.set(0, 2.5, -89);
-  t.openChest(true, true, 'test');
+  t.openChest();
   for (const f of ['led_usao', 'led_g1', 'led_g2', 'led_g3', 'led_skrinja']) assert.ok(flags[f], `nema zastavice ${f}`);
   t.dispose();
 });

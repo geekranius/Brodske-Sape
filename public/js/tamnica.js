@@ -1048,6 +1048,7 @@ export class Tamnica {
     }
     this.chestOpenAnim = 0;
     this.runRewarded = false;
+    this.zajednoN = 1;
     this.runSawOthers = false;
     this.revealUntil = 0;
     this.revealCount = 0;
@@ -1129,7 +1130,7 @@ export class Tamnica {
       this.st.x[id.slice(2)] = s?.v;
       return;
     }
-    if (id === 'ch' && s?.o && !this.st.ch) this.openChest(false, live, String(s.by || '').slice(0, 16));
+    if (id === 'ch' && s?.o && live) this.drugiOtvorio(String(s.by || '').slice(0, 16));
   }
 
   // ---------------------------------------------------------------- upiti za uvjete vrata
@@ -1227,7 +1228,7 @@ export class Tamnica {
     }
     const C = this.spec.chest;
     let d = near(C.x, C.z, 2.2);
-    if (d != null && lvl(C.x, C.z)) out.push({ d, prompt: this.st.ch ? 'škrinja je otvorena' : `otvori škrinju · ${this.spec.chestName || 'blago'}`, run: () => this.openChest(true, true, g.playerName) });
+    if (d != null && lvl(C.x, C.z)) out.push({ d, prompt: this.st.ch ? 'tvoja škrinja je otvorena' : `otvori škrinju · ${this.spec.chestName || 'blago'}`, run: () => this.openChest() });
     const X = this.spec.exit;
     d = near(X.x, X.z, 2.4);
     if (d != null) out.push({ d, prompt: X.prompt || 'izlaz · natrag gore', run: () => this.exit() });
@@ -1359,22 +1360,30 @@ export class Tamnica {
   }
 
   // ---------------------------------------------------------------- škrinja i nagrade
-  openChest(local, live, by) {
+  // Svaki pas ima svoju škrinju: kad je jedan otvori, ostalima ostaje zatvorena i puna.
+  openChest() {
     const g = this.game;
     if (this.st.ch) {
-      if (local) g.ui.toast({ icon: '🗝️', title: 'Škrinja je već otvorena', text: 'Nagradu dobiju svi psi koji su uz nju kad se otvori. Sutra je opet puna!' });
+      g.ui.toast({ icon: '🗝️', title: 'Svoju škrinju već imaš otvorenu', text: 'Prijatelji otvaraju svaki svoju. Sutra je opet puna!' });
       return;
     }
-    if (local && this.spec.chestRequires && !this.spec.chestRequires(this)) {
+    if (this.spec.chestRequires && !this.spec.chestRequires(this)) {
       g.ui.toast(this.spec.chestLocked || { icon: '🔒', title: 'Zaključano', text: 'Prvo riješi zagonetke.' });
       return;
     }
     this.st.ch = true;
     this.chestOpenAnim = 0.001;
-    if (local) this.send('ch', { o: 1, by: g.playerName });
+    this.send('ch', { o: 1, by: g.playerName });
+    if (!this.runRewarded) this.reward();
+  }
+
+  // prijatelj je otvorio svoju škrinju: ako smo je dočekali zajedno, bonus ostaje i kad on ode
+  drugiOtvorio(by) {
+    const g = this.game;
     const C = this.spec.chest;
-    const near = this.inRegion() && Math.hypot(g.pos.x - C.x, g.pos.z - C.z) < 14;
-    if (!this.runRewarded && (local || (live && near))) this.reward(by);
+    if (this.st.ch || !this.inRegion()) return;
+    if (Math.hypot(g.pos.x - C.x, g.pos.z - C.z) < 14) this.zajednoN = Math.max(this.zajednoN, this.dogsNearChest());
+    g.ui.toast({ icon: '🗝️', title: `${by || 'Prijatelj'} ima svoje blago`, text: 'Tvoja škrinja je i dalje puna i čeka te. Otvori je kad stigneš!' });
   }
 
   dogsNearChest() {
@@ -1385,7 +1394,7 @@ export class Tamnica {
     return Math.max(1, n);
   }
 
-  reward(by) {
+  reward() {
     const g = this.game;
     const S = this.spec;
     this.runRewarded = true;
@@ -1393,7 +1402,7 @@ export class Tamnica {
     p.tamnice = p.tamnice || {};
     const rec = (p.tamnice[this.id] = p.tamnice[this.id] || { firstDone: false, lastDay: null, clears: 0 });
     const day = today();
-    const n = this.dogsNearChest();
+    const n = Math.max(this.dogsNearChest(), this.zajednoN);
     const mult = 1 + Math.min(3, n - 1) * this.rules.coopBonus;
     const C = S.chest;
     g.effects.confetti(new THREE.Vector3(C.x, this.world.groundHeight(C.x, C.z) + 1.6, C.z));
@@ -1424,10 +1433,10 @@ export class Tamnica {
       g.ui.toast({
         icon: '🗝️',
         title: first ? `${S.chestName || 'Blago'} je tvoje!` : `Dnevno blago: ${S.name}`,
-        text: `+${bones} 🦴 · +${xp} XP${itemText}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}${by && by !== g.playerName ? ` · škrinju je otvorio/la ${by}` : ''}`,
+        text: `+${bones} 🦴 · +${xp} XP${itemText}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}`,
         kind: 'quest',
       });
-      g.ui.addChat({ sys: true, text: `🗝️ ${S.name}: škrinja je otvorena!${n >= 2 ? ` Svi psi uz škrinju dobili su nagradu (+${Math.round((mult - 1) * 100)} % za zajednički rad).` : ''}` });
+      g.ui.addChat({ sys: true, text: `🗝️ ${S.name}: škrinja je otvorena!${n >= 2 ? ` Bonus za zajednički rad: +${Math.round((mult - 1) * 100)} %. Svaki pas otvara svoju škrinju.` : ''}` });
     } else {
       g.ui.toast({ icon: '🗝️', title: 'Škrinja je otvorena', text: `Danas si već {dobio|dobila} ovo blago. Sutra je opet puna, a zagonetke će biti malo drukčije.` });
     }
