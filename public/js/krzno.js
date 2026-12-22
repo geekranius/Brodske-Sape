@@ -18,7 +18,8 @@ function dioTijela(m, uKorijen, zglob) {
   mat.decompose(poz, q, s);
   const inv = new THREE.Matrix4().makeRotationFromQuaternion(q).invert().multiply(new THREE.Matrix4().makeTranslation(-poz.x, -poz.y, -poz.z));
   const e = inv.elements;
-  const d = { zglob, boja: m.material.color, e, poz };
+  // uši i prsti se s ostatkom spoje tek na samom rubu, pa ostanu jasnog oblika
+  const d = { zglob, boja: m.material.color, e, poz, meko: m.userData.meko ?? 1 };
   if (g.type === 'SphereGeometry') {
     d.vrsta = 0;
     d.r = [s.x * p.radius, s.y * p.radius, s.z * p.radius];
@@ -83,7 +84,8 @@ function mreza(dijelovi, vel, meko) {
       let i = (z * ny + y) * nx + x0;
       for (let x = x0; x <= x1; x++, i++) {
         const v = udaljenost(d, kut.x + x * vel, kut.y + y * vel, kut.z + z * vel);
-        if (v < F[i] + meko) F[i] = spoji(F[i], v, meko);
+        const k = meko * d.meko;
+        if (v < F[i] + k) F[i] = spoji(F[i], v, k);
       }
     }
   }
@@ -133,16 +135,17 @@ export function ploha(F, nx, ny, nz, kut, vel) {
 const CESALJ = { body: [0, -0.35, -1], head: [0, 0.2, -1], uho: [0, 1, -0.2], rep: [0, -0.3, -1], noga: [0, -1, -0.25] };
 const DULJINA = { body: 0.042, head: 0.017, uho: 0.009, rep: 0.05, noga: 0.015 };
 
-function izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel) {
+function izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel, celija) {
   const sviPolj = (x, y, z) => {
     let f = 0.3;
     for (const d of dijelovi) {
       const v = udaljenost(d, x, y, z);
-      if (v < f + 0.05 * vel) f = spoji(f, v, 0.05 * vel);
+      const k = 0.05 * vel * d.meko;
+      if (v < f + k) f = spoji(f, v, k);
     }
     return f;
   };
-  const { pos, idx } = mreza(dijelovi, 0.0165 * vel, 0.05 * vel);
+  const { pos, idx } = mreza(dijelovi, celija * vel, 0.05 * vel);
   const n = pos.length / 3;
   const nor = new Float32Array(n * 3);
   const col = new Float32Array(n * 3);
@@ -227,11 +230,12 @@ function izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel) {
 // ------------------------------------------------------------------ materijal
 let mTijelo = null;
 let mDlaka = null;
+let mGlatko = null;
 let mKosaDno = null;
 let mKosa = null;
 function materijali() {
   if (mTijelo) return;
-  const napravi = (dlaka, kosa = false) => {
+  const napravi = (dlaka, kosa = false, glatko = false) => {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true });
     m.userData.unique = true;
     m.userData.razred = 'krzno';
@@ -273,7 +277,11 @@ float dS( vec3 p ) {
   float pokr = mix( clamp( ( r - d ) / sir + 0.5, 0.0, 1.0 ), clamp( ( vis - vSl ) * 1.6, 0.0, 1.0 ), dal );
   if ( vSl > vis || pokr < 0.04 ) discard;
   diffuseColor.a = pokr;
-  diffuseColor.rgb *= ( 0.5 + 0.62 * vSl ) * ( 0.86 + 0.28 * h.z );` : 'diffuseColor.rgb *= mix( 0.9, 0.42, smoothstep( 0.002, 0.012, vDl ) );'}
+  diffuseColor.rgb *= ( 0.5 + 0.62 * vSl ) * ( 0.86 + 0.28 * h.z );` : glatko ? `
+  // bez slojeva dlake: pramenovi su nacrtani na koži, uz smjer rasta
+  float bliz = 1.0 - smoothstep( 7.0, 18.0, length( vViewPosition ) );
+  float vl = dS( vR * vec3( 120.0, 70.0, 44.0 ) ) * 0.6 + dS( vR * vec3( 52.0, 34.0, 20.0 ) ) * 0.4;
+  diffuseColor.rgb *= mix( 1.0, 0.74 + 0.5 * vl, bliz * smoothstep( 0.001, 0.01, vDl ) );` : 'diffuseColor.rgb *= mix( 0.9, 0.42, smoothstep( 0.002, 0.012, vDl ) );'}
   diffuseColor.rgb *= ( 0.82 + 0.3 * pram ) * ( 0.92 + 0.16 * krupno );
 }`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -296,10 +304,11 @@ float dS( vec3 p ) {
   #endif
 }`);
     };
-    m.customProgramCacheKey = () => (dlaka ? 'bsDlaka' : 'bsKoza') + (kosa ? 'Kosa' : '');
+    m.customProgramCacheKey = () => (dlaka ? 'bsDlaka' : 'bsKoza') + (kosa ? 'Kosa' : '') + (glatko ? 'Glatko' : '');
     return m;
   };
   mTijelo = napravi(false);
+  mGlatko = napravi(false, false, true);
   mDlaka = napravi(true);
   mKosaDno = napravi(false, true);
   mKosa = napravi(true, true);
@@ -312,7 +321,7 @@ export function materijaliKose() {
 
 const spremljeno = new Map();
 /** Zamijeni dijelove psa glatkim tijelom s krznom. Vraća null ako model nije pas od dijelova. */
-export function obuciPsa(root) {
+export function obuciPsa(root, celija = 0.0165) {
   if (root.userData.krzno !== undefined) return root.userData.krzno;
   root.userData.krzno = null;
   const P = root.userData.parts;
@@ -321,20 +330,22 @@ export function obuciPsa(root) {
   // stani u osnovnu pozu, izmjeri i vrati sve kako je bilo
   const rep = [];
   P.tail.traverse((o) => o.isGroup && o !== P.tail && rep.push(o));
-  const zglobovi = [P.body, P.head, P.earL, P.earR, ...rep, ...P.legs.map((l) => l.pivot)];
-  const vrste = ['body', 'head', 'uho', 'uho', ...rep.map(() => 'rep'), 'noga', 'noga', 'noga', 'noga'];
+  const noge = P.legs.flatMap((l) => [l.pivot, l.kolj, l.saka]);
+  const zglobovi = [P.body, P.head, P.earL, P.earR, ...rep, ...noge];
+  const vrste = ['body', 'head', 'uho', 'uho', ...rep.map(() => 'rep'), ...noge.map(() => 'noga')];
   const staro = [...zglobovi, P.tail].map((o) => [o, o.rotation.clone(), o.position.clone(), o.scale.clone()]);
   P.body.rotation.set(0, 0, 0);
   P.body.position.set(0, 0, 0);
   P.head.rotation.set(0, 0, 0);
   P.tail.rotation.set(0, 0, 0);
   for (const r of rep) r.rotation.y = 0;
-  for (const l of P.legs) l.pivot.rotation.set(0, 0, 0);
+  for (const l of noge) l.rotation.set(0, 0, 0);
+  P.body.scale.setScalar(root.userData.size || P.body.scale.x);
   for (const u of [P.earL, P.earR]) u.rotation.x = u.userData.baseX ?? u.rotation.x;
   root.updateWorldMatrix(true, true);
   const uKorijen = root.matrixWorld.clone().invert();
   const mesh = [];
-  root.traverse((o) => { if (o.isMesh && o.material.userData?.krzno) mesh.push(o); });
+  root.traverse((o) => { if (o.isMesh && o.material.userData?.krzno && !o.userData.odvojeno) mesh.push(o); });
   let out = null;
   if (mesh.length > 8) {
     const vel = P.body.scale.x;
@@ -343,8 +354,8 @@ export function obuciPsa(root) {
       while (z && !zglobovi.includes(z)) z = z.parent;
       return dioTijela(m, uKorijen, Math.max(0, zglobovi.indexOf(z)));
     });
-    const kljuc = dijelovi.map((d) => `${d.boja.getHexString()}${d.doseg.toFixed(3)}${d.poz.y.toFixed(3)}${d.poz.z.toFixed(3)}`).join('|');
-    if (!spremljeno.has(kljuc)) spremljeno.set(kljuc, izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel));
+    const kljuc = dijelovi.map((d) => `${d.boja.getHexString()}${d.doseg.toFixed(3)}${d.poz.y.toFixed(3)}${d.poz.z.toFixed(3)}`).join('|') + celija;
+    if (!spremljeno.has(kljuc)) spremljeno.set(kljuc, izgradi(root, dijelovi, zglobovi, vrste, uKorijen, vel, celija));
     const { geo, slojevi } = spremljeno.get(kljuc);
     const inv = zglobovi.map((z) => new THREE.Matrix4().multiplyMatrices(uKorijen, z.matrixWorld).invert());
     const kostur = new THREE.Skeleton(zglobovi, inv);
@@ -362,6 +373,9 @@ export function obuciPsa(root) {
       m.raycast = () => {};
     }
     tijelo.castShadow = true;
+    // Three.js osvježi kostur jednom po slici i to prije sjena; kad se sjene preskoče (srednja
+    // grafika, svaka druga slika), tijelo bi kasnilo za glavom i opremom
+    tijelo.onBeforeRender = () => kostur.update();
     root.add(tijelo, dlaka);
     const uho = [];
     for (const u of [P.earL, P.earR]) u.traverse((o) => { if (o.isMesh && !mesh.includes(o)) uho.push(o); });
@@ -405,10 +419,11 @@ export function oslobodiKrzno() {
   spremljeno.clear();
 }
 /** Manje slojeva dlake kad je pas dalje. */
-export function podesiKrzno(root, daljina) {
+export function podesiKrzno(root, daljina, kvaliteta = 'ultra') {
   const k = root.userData.krzno;
   if (!k) return;
-  const n = daljina < 7 ? SLOJEVA : daljina < 14 ? 16 : daljina < 26 ? 9 : daljina < 45 ? 5 : 0;
+  const n = kvaliteta === 'ultra' ? (daljina < 7 ? SLOJEVA : daljina < 14 ? 16 : daljina < 26 ? 9 : daljina < 45 ? 5 : 0) : kvaliteta === 'high' ? (daljina < 9 ? 11 : daljina < 16 ? 6 : 0) : 0;
+  k.tijelo.material = n ? mTijelo : mGlatko;
   k.dlaka.visible = n > 0 && k.tijelo.visible;
   if (n === k.slojeva || !n) return;
   k.slojeva = n;
