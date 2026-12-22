@@ -104,6 +104,26 @@ export function dodajPamti(popis) {
   for (const [id, l] of Object.entries(popis)) PAMTI[id] = [...(PAMTI[id] || []), ...l];
 }
 
+/** Zahvala za baš taj posao, kad lik daje više questova ili inače nema svoju rečenicu. */
+export const ZAHVALE = {
+  izazov_trk: ['Uh, vjetar mi je odnio kapu kad si {projurio|projurila}! Riva je tvoja.', 'Bronca je početak. Srebro čeka ispod 7,1 sekunde.'],
+  izazov_skok: ['Čula sam zvono do Trga! Tko se popne na toranj, taj zna gledati prije skoka.', 'Iznad brončanog su još dva zvona. Kad god poželiš.'],
+  izazov_plivanje: ['Tri bove, a jedva si {mokar|mokra} iza ušiju! Dobro, malo više od toga.', 'Otresi se, ali molim te, ne pokraj mene.'],
+  trojac: ['Trk, skok i plivanje, i to sve srebrno. To u Brodu nije napravio nitko prije tebe!', 'Ova ogrlica je stajala u vitrini i čekala. Danas je tvoja.'],
+  loznica: ['Čuješ li je? Od 1922. čeka da joj netko opet kaže: kreni!', 'U ložionici uvijek ima mjesta za {strojovođu|strojovotkinju} s četiri šape.'],
+  marsonija: ['CAVE CANEM, čuvaj se psa! A meni je baš pas otvorio riznicu.', 'U knjizi o Marsoniji prvo poglavlje počinje tvojom šapom.'],
+  jelas: ['Zapisala sam sve do zadnje čaplje, i nijedna nije poletjela od straha.', 'Tako tiho može hodati samo netko tko ptice stvarno voli.'],
+  dv_sape: ['Pruće na šapama i prva breza! Moj djed je počeo isto tako.', 'Drvo čuvaj. Od njega se u Divljini gradi sve, i dom.'],
+  dv_lopovi: ['Lisac, svraka i vepar, a ti nemaš ni ogrebotine? {Majstore|Majstorice}!', 'Zapamti: tko podijeli užinu, dobije prijatelja. Čak i među lopovima.'],
+  dv_krajevi: ['Svih osam tabora! Karta mi je prvi put bez ijedne bijele mrlje.', 'A na svakoj stanici ista priča: Munja je bila ovdje. Njezina zadnja poruka još čeka.'],
+  dv_munja: ['Pročitaj mi još jednom, polako… „Nikad više nije {izgubljen|izgubljena}.”', 'Munjina priča je sad ispričana do kraja. A {završio|završila} si je ti.'],
+  sk_setnja_q: ['Gledala sam vas s vrata. Taj rep nije prestao mahati cijelom alejom!', 'Šetnja i loptica nama su sitnica, a njemu najbolji dio dana.'],
+  zb_q_prvak: ['Dvanaest zvjezdica! Od diska do krtica, svi pričaju samo o tebi.', 'Titula prvaka svih igara je tvoja. Boje biraš ti!'],
+  copor_oblaci: ['Netko drži most, netko prelazi, pa se zamijenite. To je čopor!', 'I Grmelju ste izmamili smijeh. Čula sam ga čak ovamo.'],
+  copor_vrt: ['Mali kao mravi, a kamen ste gurali kao medvjedi!', 'Grga mi je poslao gomolj na dar. Veći je od moje kućice.'],
+  copor_izazov: ['Treći izazov, dvije mijene i tri zvjezdice. Stanite mirno da vas pogledam.', 'Da. Ovako izgleda pravi čopor.'],
+};
+
 /** Umetni dodatne korake u questove (poziva se jednom, na kraju content.js). */
 export function razradiQuestove(byId) {
   for (const d of [...DODATNI_KORACI].sort((a, b) => b.prije - a.prije)) {
@@ -113,4 +133,5 @@ export function razradiQuestove(byId) {
       q.razradjen = true;
     }
   }
+  for (const [id, l] of Object.entries(ZAHVALE)) byId[id].thanks = l;
 }

@@ -7,7 +7,7 @@
 .mocBtn:hover{border-color:var(--amber2)}
 .mocBtn.velika{border-color:#cf8bff; margin-left:5px; box-shadow:0 0 12px rgba(207,139,255,.35)}
 .mocIkona{font-size:24px; line-height:46px}
-.mocSjena{position:absolute; inset:0; background:conic-gradient(rgba(8,7,6,.78) var(--p),transparent 0)}
+.mocSjena{position:absolute; inset:0; background:conic-gradient(rgba(6,13,25,.78) var(--p),transparent 0)}
 .mocSek{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:900; text-shadow:0 1px 4px #000}
 .mocTipka{position:absolute; right:3px; bottom:1px; font-size:9.5px; font-weight:900; color:rgba(255,232,198,.85); text-shadow:0 1px 3px #000}
 .mocBtn.prazno{border-style:dashed; opacity:.7}
@@ -45,7 +45,7 @@ body.hudOff #xpPop{display:none}
 #lvlBanner > span{font-size:20px; font-weight:900; color:var(--cream); text-shadow:0 2px 8px #000}
 .lvlSjaj{position:absolute; left:50%; top:46px; width:300px; height:300px; margin:-150px; z-index:-1; border-radius:50%; background:radial-gradient(rgba(255,206,74,.5),transparent 65%)}
 .lvlDar{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:10px}
-.lvlDar i{font-style:normal; font-size:12px; font-weight:800; padding:5px 11px; border-radius:999px; background:rgba(18,15,12,.88); border:1px solid var(--line)}
+.lvlDar i{font-style:normal; font-size:12px; font-weight:800; padding:5px 11px; border-radius:999px; background:rgba(11,22,39,.88); border:1px solid var(--line)}
 .lvlDar i.veliko{border-color:var(--amber2); color:var(--amber2)}
 @keyframes lvlIn{0%{opacity:0; transform:translateX(-50%) scale(.4)}100%{opacity:1; transform:translateX(-50%) scale(1)}}
 @media (max-height:520px){ #lvlBanner{top:52px} #lvlBanner > b{font-size:52px} #lvlBanner > span{font-size:15px} .lvlSjaj{width:200px; height:200px; margin:-100px} }
@@ -56,7 +56,7 @@ body.hudOff #xpPop{display:none}
 .putCard{width:min(1100px,97vw); height:min(92vh,800px); display:flex; flex-direction:column; overflow:hidden}
 #putBody{display:flex; flex-direction:column; min-height:0; flex:1}
 .putGlava{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px}
-.putKrug{flex:none; width:66px; height:66px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(#1b1510 57%,transparent 58%),conic-gradient(var(--amber2) var(--p),rgba(255,255,255,.12) 0)}
+.putKrug{flex:none; width:66px; height:66px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(#0f1d31 57%,transparent 58%),conic-gradient(var(--amber2) var(--p),rgba(255,255,255,.12) 0)}
 .putKrug b{font-size:25px; font-weight:900}
 .putOpis{display:flex; flex-direction:column; gap:2px; font-size:12px; color:rgba(247,239,226,.7)}
 .putOpis h3{margin:0; font-size:18px; color:var(--cream)}
@@ -122,10 +122,6 @@ body.hudOff #xpPop{display:none}
   body.touchMode #mociBar{flex-direction:row; right:calc((env(safe-area-inset-right) + 14px) / var(--mz)); bottom:calc((env(safe-area-inset-bottom) + 22px + 202px * var(--tb,1)) / var(--mz))}
   body.touchMode.ljevoruk #mociBar{right:auto; left:calc((env(safe-area-inset-left) + 14px) / var(--mz))}
   body.touchMode .mocBtn.velika{margin:0 0 0 3px}
-  /* uspravno: izbornik je red koji se povlači prstom, a razina i kosti stoje ispod njega */
-  body.touchMode #touchUI .tMenu{left:calc(env(safe-area-inset-left) + 8px); overflow-x:auto; scrollbar-width:none; touch-action:pan-x}
-  body.touchMode #touchUI .tMenu::-webkit-scrollbar{display:none}
-  body.touchMode #touchUI .tMenu button{flex:none; touch-action:pan-x}
   body.touchMode #topbar{top:calc(env(safe-area-inset-top) + 52px); left:8px; right:166px}
   body.touchMode #currency{display:none}
   body.touchMode #toasts{top:calc(env(safe-area-inset-top) + 300px)}

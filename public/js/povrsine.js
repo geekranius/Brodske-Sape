@@ -3,8 +3,9 @@
 // igra ostaje mala i nema tuđih licenci.
 //
 // Radi za sve svjetove: svaki MeshLambertMaterial dobije razred površine (razvrstaj), a dijelovi
-// shadera ispod vrijede samo uz BasicShadowMap. Tu vrstu sjena koristi jedino ultra, pa niža
-// grafika nema nikakav dodatni trošak, a promjena razine u postavkama radi bez osvježavanja.
+// shadera ispod vrijede samo uz BasicShadowMap (ultra) i PCFShadowMap (visoka, bez odraza okoline).
+// Srednja i niska koriste PCFSoftShadowMap i nemaju nikakav dodatni trošak, a promjena razine u
+// postavkama radi bez osvježavanja.
 import * as THREE from 'three';
 import { SUM_GLSL } from './sum.js';
 
@@ -22,11 +23,12 @@ export const RAZREDI = {
   beton: { sloj: 9, m: 2.6, jako: 0.8, sjaj: 0.2 },
   metal: { sloj: 10, m: 1.2, jako: 0.5, sjaj: 0.75 },
   tkanina: { sloj: 11, m: 0.22, jako: 0.55, sjaj: 0.08 },
+  snijeg: { sloj: 12, m: 5, jako: 1, sjaj: 0.2 },
   // bez teksture: obojeni i glatki predmeti
   glatko: { sloj: -1, m: 1, jako: 0, sjaj: 0.4 },
   koza: { sloj: -1, m: 1, jako: 0, sjaj: 0.22 },
 };
-const SLOJEVA = 12;
+const SLOJEVA = 13;
 const METRI = Object.values(RAZREDI).filter((r) => r.sloj >= 0).sort((a, b) => a.sloj - b.sloj).map((r) => r.m);
 
 // ------------------------------------------------------------------ crtanje tekstura
@@ -178,12 +180,17 @@ void povrsina(vec2 uv, out float h, out vec3 boja, out float hrap) {
     h = vel * 0.003 + hrdja * sit * 0.004;
     boja = mix(vec3(0.94 + 0.12 * og), vec3(1.5, 0.95, 0.62) * (0.6 + 0.6 * sit), hrdja * 0.55);
     hrap = mix(0.36 + 0.12 * og, 0.9, hrdja);
-  } else { // tkanje
+  } else if (uSloj < 11.5) { // tkanje
     vec2 q = uv * 60.0; vec2 i = floor(q); vec2 f = fract(q) - 0.5; float gore = mod(i.x + i.y, 2.0);
     float nit = gore > 0.5 ? cos(f.x * 3.0) * (0.7 + 0.3 * cos(f.y * 3.0)) : cos(f.y * 3.0) * (0.7 + 0.3 * cos(f.x * 3.0));
     h = nit * 0.0011 + vel * 0.004;
     boja = vec3(0.74 + 0.3 * nit) * (0.92 + 0.16 * vel) * (0.94 + 0.12 * h1(mod(gore > 0.5 ? i.xx : i.yy, 60.0)));
     hrap = 0.9;
+  } else { // snijeg: napuh od vjetra, mekane brazde i zrnca
+    float napuh = fbm(uv + vec2(0.0, vel * 0.12), vec2(3.0, 7.0), 4); float zrno = n(uv * 420.0, vec2(420.0)); float gr = fbm(uv + 0.2, vec2(22.0), 4);
+    h = napuh * 0.1 + gr * 0.018 + zrno * 0.0018;
+    boja = mix(vec3(0.86, 0.92, 1.0), vec3(1.03), smoothstep(0.3, 0.65, napuh)) * (0.95 + 0.07 * gr);
+    hrap = 0.72;
   }
 }
 `;
@@ -199,11 +206,12 @@ export const POV = {
   sred: { value: new THREE.Color(0x86bdee) },
   dno: { value: new THREE.Color(0xd8e6ee) },
   odsjaj: { value: 1 },
+  oblak: { value: new THREE.Vector3() }, // pomak x i z, jačina sjene oblaka
 };
 
-export function nacrtajTeksture(renderer) {
-  if (POV.a.value) return;
-  const S = 1024;
+export function nacrtajTeksture(renderer, S = 1024) {
+  if (POV.a.rt?.width === S) return;
+  oslobodiTeksture();
   const kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const sc = new THREE.Scene();
   const g = new THREE.BufferGeometry();
@@ -295,16 +303,16 @@ vec4 povOdraz( vec3 p, vec3 r, float hrap ) {
 }`;
 
 const PARS = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 precision highp sampler2DArray;
 uniform sampler2DArray tPovA; uniform sampler2DArray tPovB;
 uniform vec4 uPov; // sloj, koliko ostaje stare teksture, jačina reljefa, sjaj
-uniform vec3 uPovC; uniform float uPovMokro;
+uniform vec3 uPovC; uniform float uPovMokro; uniform vec3 uPovOblak;
 varying vec3 vPovP; varying vec3 vPovN; varying vec3 vPovW;
 const float POV_M[${SLOJEVA}] = float[${SLOJEVA}]( ${METRI.map((m) => m.toFixed(2)).join(', ')} );
 ${SUM_GLSL.replaceAll('bsHash', 'povHash').replaceAll('bsSum', 'povSum')}
 ${ODRAZ_GLSL}
-vec3 povNagib; float povVoda; vec3 povDx; vec3 povDy;
+vec3 povNagib; float povVoda; float povIskra; vec3 povDx; vec3 povDy;
 void povUzmi( vec3 p, vec3 T, vec3 B, float w, float m, inout vec4 sa, inout vec3 sb, inout vec3 g ) {
 	vec2 uv = vec2( dot( p, T ), dot( p, B ) ) / m;
 	vec2 dx = vec2( dot( povDx, T ), dot( povDx, B ) ) / m; vec2 dy = vec2( dot( povDy, T ), dot( povDy, B ) ) / m;
@@ -315,8 +323,13 @@ void povUzmi( vec3 p, vec3 T, vec3 B, float w, float m, inout vec4 sa, inout vec
 #endif`;
 
 const BOJA = `
-#ifdef SHADOWMAP_TYPE_BASIC
-povNagib = vec3( 0.0 ); povVoda = 0.0; povR = 0.92 - uPov.w * 0.62; povS = 1.0;
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
+povNagib = vec3( 0.0 ); povVoda = 0.0; povIskra = 0.0;
+povOb = 1.0;
+if ( uPovOblak.z > 0.01 ) {
+	vec2 op = vPovW.xz * 0.011 + uPovOblak.xy;
+	povOb = 1.0 - uPovOblak.z * smoothstep( 0.5, 0.68, povSum( op ) * 0.65 + povSum( op * 2.7 + 5.0 ) * 0.35 );
+} povR = 0.92 - uPov.w * 0.62; povS = 1.0;
 povDx = dFdx( vPovP ); povDy = dFdy( vPovP );
 if ( uPov.x > - 0.5 ) {
 	int sloj = int( uPov.x + 0.5 ); float m = POV_M[ sloj ];
@@ -346,6 +359,12 @@ if ( uPov.x > - 0.5 ) {
 	povR = mix( povR, sa.w, 0.75 );
 	povS = 0.55 + 0.45 * smoothstep( 0.0, 0.3, sa.z );
 	povNagib *= uPov.z;
+	if ( sloj == 12 ) {
+		// iskre: poneko zrnce uhvati sunce, i svako iz drugog kuta
+		vec3 q = floor( vPovW * 70.0 ); float z = povHash( q.xz + q.y * 3.1 ); float dalj = length( vViewPosition );
+		float sj = fract( z * 57.0 + dot( normalize( cameraPosition - vPovW ), vec3( 13.0, 7.0, 11.0 ) ) );
+		povIskra = step( 0.93, z ) * smoothstep( 0.9, 1.0, sj ) * ( 1.0 - smoothstep( 7.0, 16.0, dalj ) );
+	}
 	if ( sloj == 0 || sloj == 6 ) {
 		// zid: vlaga i prašina pri dnu, tragovi kiše
 		float dno = 1.0 - smoothstep( 0.05, 0.5 + 1.1 * povSum( vPovW.xz * 1.3 + 3.0 ), vPovW.y );
@@ -367,7 +386,7 @@ if ( uPov.x > - 0.5 ) {
 #endif`;
 
 const NORMALA = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 {
 	// nagib teksture prenesi u prostor pogleda preko promjene položaja od točke do točke
 	vec3 sx = dFdx( - vViewPosition ); vec3 sy = dFdy( - vViewPosition );
@@ -378,7 +397,7 @@ const NORMALA = `
 #endif`;
 
 const SJAJ = `
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 {
 	vec3 V = geometryViewDir; float nv = max( dot( normal, V ), 0.0 );
 	vec3 R = reflect( - V, normal );
@@ -387,11 +406,13 @@ const SJAJ = `
 	float F = f0 + ( max( 1.0 - povR, f0 ) - f0 ) * pow( 1.0 - nv, 5.0 );
 	F *= mix( 0.35 + 0.65 * uPov.w, 1.0, povVoda );
 	vec3 okolis = povNebo( normalize( mix( Rw, vec3( 0.0, 1.0, 0.0 ), povR * povR * 0.5 ) ) );
+#ifdef SHADOWMAP_TYPE_BASIC
 	if ( povR < 0.42 && F > 0.012 ) {
 		vec4 o = povOdraz( - vViewPosition, R, povR );
 		okolis = mix( okolis, o.rgb, o.a * ( 1.0 - smoothstep( 0.12, 0.42, povR ) ) ); // na hrapavom bi se vidjela zrnca
 	}
-	reflectedLight.indirectSpecular += okolis * F * povS;
+#endif
+	reflectedLight.indirectSpecular += okolis * F * povS + vec3( povIskra * 1.6 ) * povOb * uPovOdsjaj;
 	reflectedLight.indirectDiffuse *= povS;
 }
 #endif`;
@@ -431,9 +452,9 @@ export function dopuniShadere() {
   C.shadowmap_pars_fragment = zamijeni(C.shadowmap_pars_fragment, '#else\n\n\t\t\tshadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );'.replace('\n\n', C.shadowmap_pars_fragment.includes('#else\n\n') ? '\n\n' : '\n'), `#else\n${SJENA}`);
   // sjaj sunca i lampi na površini (samo ultra), uz pravo sjenčanje umjesto omotanog
   C.lights_lambert_pars_fragment = zamijeni(
-    `#ifdef SHADOWMAP_TYPE_BASIC\nfloat povR = 0.8; float povS = 1.0;\n#endif\n${C.lights_lambert_pars_fragment}`,
+    `#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )\nfloat povR = 0.8; float povS = 1.0; float povOb = 1.0;\n#endif\n${C.lights_lambert_pars_fragment}`,
     'vec3 irradiance = dotNL * directLight.color;',
-    `#ifdef SHADOWMAP_TYPE_BASIC
+    `#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 	float nl = saturate( dot( geometryNormal, directLight.direction ) );
 	dotNL = mix( dotNL, nl, 0.7 );
 	{
@@ -441,17 +462,18 @@ export function dopuniShadere() {
 		float a = max( povR * povR, 0.004 ); float a2 = a * a; float q = nh * nh * ( a2 - 1.0 ) + 1.0;
 		float D = a2 / ( 3.14159 * q * q ); float k = a * 0.5; float G = 0.25 / ( ( nl * ( 1.0 - k ) + k ) * ( nv * ( 1.0 - k ) + k ) );
 		float F = 0.04 + 0.96 * pow( 1.0 - saturate( dot( H, geometryViewDir ) ), 5.0 );
-		reflectedLight.directSpecular += directLight.color * min( D * G * F, 24.0 ) * nl * povS;
+		reflectedLight.directSpecular += directLight.color * min( D * G * F, 24.0 ) * nl * povS * povOb;
 	}
+	dotNL *= povOb;
 #endif
 	vec3 irradiance = dotNL * directLight.color;`,
   );
   const L = THREE.ShaderLib.lambert;
-  L.vertexShader = zamijeni(L.vertexShader, 'void main() {', `#ifdef SHADOWMAP_TYPE_BASIC
+  L.vertexShader = zamijeni(L.vertexShader, 'void main() {', `#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 varying vec3 vPovP; varying vec3 vPovN; varying vec3 vPovW;
 #endif
 void main() {
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 	mat4 povM = modelMatrix;
 	#ifdef USE_INSTANCING
 		povM = modelMatrix * instanceMatrix;
@@ -470,7 +492,7 @@ void main() {
   f = zamijeni(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${NORMALA}`);
   f = zamijeni(f, '#include <aomap_fragment>', `${SJAJ}\n#include <aomap_fragment>`);
   f = zamijeni(f, '+ totalEmissiveRadiance;', `+ totalEmissiveRadiance;
-#ifdef SHADOWMAP_TYPE_BASIC
+#if defined( SHADOWMAP_TYPE_BASIC ) || defined( SHADOWMAP_TYPE_PCF )
 	outgoingLight += reflectedLight.directSpecular + reflectedLight.indirectSpecular;
 #endif`);
   L.fragmentShader = f;
@@ -486,6 +508,7 @@ export function dodajPovrsinu(sh, m) {
   u.uProsloM = POV.prosloM;
   u.uProsloIma = POV.prosloIma;
   u.uPovMokro = POV.mokro;
+  u.uPovOblak = POV.oblak;
   u.uPovVrh = POV.vrh;
   u.uPovSred = POV.sred;
   u.uPovDno = POV.dno;

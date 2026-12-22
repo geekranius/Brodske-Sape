@@ -185,7 +185,7 @@ export class Koraci {
     this.zadnji = { x: g.pos.x, z: g.pos.z };
     g.selectQuest(q.id, true);
     g.audio.pickup();
-    g.ui.toast({ icon: step.icon || '📦', title: `Trči! ${step.vrijeme} sekundi`, text: `Nosiš: ${step.label}. Prati strelicu do zelenog svjetla.`, kind: 'quest' });
+    g.ui.toast({ icon: step.icon || '📦', title: `Trči! ${step.vrijeme} sekundi`, text: `Nosiš: ${step.label}. Prati strelicu do zelenog svjetla. Stigneš li prije pola vremena, čeka te ⚡ nagrada!`, kind: 'quest' });
     g.refreshQuestVisuals();
     g.updateTracker();
   }
@@ -229,7 +229,12 @@ export class Koraci {
     if (Math.hypot(g.pos.x - c.x, g.pos.z - c.z) <= (n.step.r || 3)) {
       this.nosi = null;
       g.effects.confetti(new THREE.Vector3(c.x, g.world.groundHeight(c.x, c.z) + 1.2, c.z));
-      g.ui.toast({ icon: '⏱️', title: 'Na vrijeme!', text: `Ostalo je još ${Math.max(1, Math.round(n.left))} s.` });
+      const ostalo = Math.max(1, Math.round(n.left));
+      if (n.left >= n.step.vrijeme / 2) {
+        g.effects.fireworks?.(new THREE.Vector3(c.x, g.world.groundHeight(c.x, c.z) + 3, c.z));
+        g.ui.toast({ icon: '⚡', title: 'Munjevito!', text: `Ostalo je čak ${ostalo} s. Za takvu brzinu ide dodatna nagrada.` });
+        this.daj({ bones: 25, xp: 20 });
+      } else g.ui.toast({ icon: '⏱️', title: 'Na vrijeme!', text: `Ostalo je još ${ostalo} s.` });
       g.finishStep(n.questId);
       return;
     }

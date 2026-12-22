@@ -1,6 +1,6 @@
 /* Stranica za skloništa i odobravanje (izvan igre) */
 html,body.portal{height:auto; min-height:100%; overflow:auto; user-select:text; -webkit-user-select:text}
-body.portal{background:#16120e; color:var(--cream); font-size:15px; line-height:1.5; touch-action:auto}
+body.portal{background:#0c1a2c; color:var(--cream); font-size:15px; line-height:1.5; touch-action:auto}
 .portal main{max-width:860px; margin:0 auto; padding:24px 16px 90px}
 .portal h1{font-size:26px; color:var(--amber); margin:0 0 6px}
 .portal h2{font-size:19px; color:var(--amber2); margin:26px 0 8px}

@@ -1,0 +1,104 @@
+// Izbornik ☰ i donja traka: sve što se u igri može otvoriti, s imenom i tipkom.
+// Novi prozor u igri = jedan redak u STAVKE.
+import { tipke } from './tipke.js';
+
+// dok = stoji i u donjoj traci na računalu · samo = klasa na body bez koje se stavka ne vidi
+const STAVKE = [
+  { kod: 'KeyI', ikona: '🎒', ime: 'Torba', dok: true },
+  { kod: 'KeyQ', ikona: '📜', ime: 'Questovi', dok: true },
+  { kod: 'KeyM', ikona: '🗺️', ime: 'Karta', dok: true },
+  { kod: 'KeyC', ikona: '🐕', ime: 'Lik psa', dok: true },
+  { kod: 'KeyK', ikona: '🌟', ime: 'Vještine', dok: true },
+  { kod: 'KeyX', ikona: '⚡', ime: 'Napredak i moći', dok: true },
+  { kod: 'KeyJ', ikona: '🔨', ime: 'Radionica', dok: true },
+  { kod: 'Comma', ikona: '🎨', ime: 'Ukrasi', dok: true },
+  { kod: 'KeyG', ikona: '🏗️', ime: 'Gradnja', samo: 'uDivljini' },
+  { kod: 'Tab', ikona: '🏅', ime: 'Postignuća' },
+  { kod: 'KeyY', ikona: '👥', ime: 'Igrači' },
+  { kod: 'KeyZ', ikona: '🐾', ime: 'Pohodi čopora', samo: 'imaPohode' },
+  { kod: 'Enter', ikona: '💬', ime: 'Chat' },
+  { kod: 'KeyL', ikona: '🐶', ime: 'Ljubimac' },
+  { kod: 'KeyP', ikona: '📱', ime: 'Šapa po šapa' },
+  { kod: 'KeyH', ikona: '❓', ime: 'Pomoć i tipke' },
+];
+const nazivTipke = (kod) => (kod === 'Comma' && tipke.naziv(kod) === 'Comma' ? ',' : tipke.naziv(kod));
+const slovo = (kod) => (kod.startsWith('Key') ? kod.slice(3).toLowerCase() : kod);
+
+export class Izbornik {
+  constructor({ ui, tap, platform }) {
+    this.ui = ui;
+    this.tap = tap;
+    this.platform = platform;
+    this.el = document.createElement('div');
+    this.el.id = 'izbornikModal';
+    this.el.className = 'modal hidden';
+    this.el.innerHTML = `<div class="modalCard izbCard">
+      <div class="modalHead"><h2>Izbornik</h2><button type="button" class="closeBtn" data-zatvori title="Zatvori">✕</button></div>
+      <div class="izbMreza"></div>
+      <div class="izbDno">
+        <button type="button" class="miniBtn" data-izb="postavke">⚙️ Postavke</button>
+        <button type="button" class="miniBtn" data-izb="zaslon">⛶ Cijeli zaslon</button>
+        <button type="button" class="miniBtn" data-izb="sakrij">👁 Sakrij sučelje</button>
+        <button type="button" class="miniBtn" data-izb="greska">🐞 Bug ili ideja</button>
+      </div></div>`;
+    document.body.appendChild(this.el);
+    this.el.addEventListener('mousedown', (e) => e.target === this.el && this.zatvori());
+    this.el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-zatvori]')) return this.zatvori();
+      const kod = e.target.closest('[data-kod]')?.dataset.kod;
+      const radnja = e.target.closest('[data-izb]')?.dataset.izb;
+      if (!kod && !radnja) return undefined;
+      this.zatvori();
+      if (kod) this.pokreni(kod);
+      else if (radnja === 'postavke') platform.openSettings();
+      else if (radnja === 'zaslon') platform.toggleFullscreen();
+      else if (radnja === 'sakrij') platform.hud.toggleAll();
+      else platform.report?.open();
+      return undefined;
+    });
+    this.traka();
+  }
+
+  pokreni(kod) {
+    this.tap(kod, slovo(kod));
+  }
+
+  zatvori() {
+    this.ui.closeModal('izbornikModal');
+  }
+
+  otvori() {
+    if (!this.el.classList.contains('hidden')) return this.zatvori();
+    this.ui.closeAllModals();
+    this.el.querySelector('.izbMreza').innerHTML = STAVKE.filter((s) => !s.samo || document.body.classList.contains(s.samo))
+      .map((s) => `<button type="button" class="izbKut" data-kod="${s.kod}"><i>${s.ikona}</i>${s.ime}<kbd></kbd></button>`)
+      .join('');
+    this.el.querySelectorAll('.izbKut').forEach((b) => (b.querySelector('kbd').textContent = nazivTipke(b.dataset.kod)));
+    this.ui.showModal('izbornikModal');
+    return undefined;
+  }
+
+  // donja traka na računalu (nekad popis tipki): klik radi isto što i tipka
+  traka() {
+    const el = document.getElementById('helpHint');
+    if (!el) return;
+    const crtaj = () => {
+      el.innerHTML = STAVKE.filter((s) => s.dok).map((s) => `<button type="button" class="dockBtn" data-kod="${s.kod}" aria-label="${s.ime}">${s.ikona}<b></b><span>${s.ime}</span></button>`).join('')
+        + '<button type="button" class="dockBtn" data-sve aria-label="Izbornik">☰<span>Sve ostalo</span></button>';
+      el.querySelectorAll('[data-kod]').forEach((b) => (b.querySelector('b').textContent = nazivTipke(b.dataset.kod)));
+    };
+    crtaj();
+    // igrač je možda promijenio tipke u postavkama
+    el.addEventListener('pointerenter', () => {
+      if ([...el.querySelectorAll('[data-kod]')].some((b) => b.querySelector('b').textContent !== nazivTipke(b.dataset.kod))) crtaj();
+    });
+    el.addEventListener('mousedown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('.dockBtn');
+      if (!b) return;
+      b.blur(); // inače bi razmaknica (skok) opet pritisnula gumb
+      if ('sve' in b.dataset) this.otvori();
+      else this.pokreni(b.dataset.kod);
+    });
+  }
+}

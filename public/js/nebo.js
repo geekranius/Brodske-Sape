@@ -19,6 +19,7 @@ const DAN_KLJUC = [
 ];
 const NOC = { vrh: B(0x0d1a40), sred: B(0x24386e), dno: B(0x3b4a80), sunce: B(0x9db8ff), hemi: B(0x7f98d8), hemiTlo: B(0x2c3450) };
 const TOPLO = B(0xffb27a);
+const SIVA = new THREE.Color();
 const HEMI = B(0xd4e6ff);
 const HEMI_TLO = B(0x7d7a58);
 
@@ -40,6 +41,9 @@ export function stvoriNebo(scene) {
     uTama: { value: 0 },
     uVrijeme: { value: 0 },
     uOblaci: { value: 0.5 },
+    uKisa: { value: 0 },
+    uDuga: { value: 0 },
+    uBrda: { value: 1 },
   };
   // odrazi na mokrom tlu i staklu (ultra) uzimaju iste boje neba
   POV.vrh.value = uni.topColor.value;
@@ -54,11 +58,16 @@ export function stvoriNebo(scene) {
       uniform vec3 topColor; uniform vec3 midColor; uniform vec3 bottomColor;
       uniform vec3 uSunce; uniform vec3 uMjesec; uniform vec3 uSunceBoja;
       uniform float uTama; uniform float uVrijeme; uniform float uOblaci;
+      uniform float uKisa; uniform float uDuga; uniform float uBrda;
       varying vec3 vSmjer;
       ${SUM_GLSL}
       float oblak(vec2 p) {
         float s = bsSum(p) * 0.52 + bsSum(p * 2.1 + 7.3) * 0.27 + bsSum(p * 4.3 + 1.7) * 0.14 + bsSum(p * 9.1 + 3.1) * 0.07;
         return s;
+      }
+      // hrbat brda u smjeru a (jedinični krug, pa nema šava)
+      float hrbat(vec2 a, float f, float sjeme) {
+        return bsSum(a * f + sjeme) * 0.6 + bsSum(a * f * 2.3 + sjeme * 1.7) * 0.28 + bsSum(a * f * 6.1 + sjeme) * 0.12;
       }
       void main() {
         vec3 d = normalize(vSmjer);
@@ -69,7 +78,7 @@ export function stvoriNebo(scene) {
         float dan = 1.0 - uTama;
         // sjaj oko sunca i sam disk (jači od 1: sloj slike od toga napravi blještanje)
         c += uSunceBoja * (pow(s, 6.0) * 0.12 + pow(s, 48.0) * 0.35) * dan;
-        c += uSunceBoja * smoothstep(0.9988, 0.9994, s) * 9.0 * dan;
+        c += uSunceBoja * smoothstep(0.9988, 0.9994, s) * 9.0 * dan * (1.0 - uKisa);
         // zvijezde i mjesec
         if (uTama > 0.02) {
           vec2 zp = vec2(atan(d.z, d.x) * 38.0, asin(clamp(h, -1.0, 1.0)) * 46.0);
@@ -95,8 +104,37 @@ export function stvoriNebo(scene) {
           float svj = clamp(0.62 + (n - prema) * 3.2, 0.25, 1.15);
           vec3 tijelo = mix(mix(midColor, bottomColor, 0.5) * 0.82, vec3(1.0) * 0.98 + uSunceBoja * 0.1, svj);
           tijelo = mix(tijelo, vec3(0.16, 0.21, 0.36) * (0.6 + svj * 0.7), uTama);
-          tijelo += uSunceBoja * pow(s, 10.0) * 0.3 * dan;
+          tijelo *= 1.0 - 0.3 * uKisa;
+          tijelo += (1.0 - uKisa) * uSunceBoja * pow(s, 10.0) * 0.3 * dan;
           c = mix(c, tijelo, gust * smoothstep(0.015, 0.2, h) * 0.88);
+        }
+        if (uDuga > 0.01 && h > 0.0) {
+          // luk nasuprot suncu; malo spušten, da ga pas vidi i u podne
+          float kut = acos(clamp(dot(d, normalize(vec3(-uSunce.x, -0.22 * length(uSunce.xz), -uSunce.z))), -1.0, 1.0));
+          float t = (kut - 0.70) / 0.06;
+          vec3 boje = clamp(vec3(1.5 - abs(t - 1.0) * 3.2, 1.3 - abs(t - 0.55) * 3.4, 1.4 - abs(t - 0.15) * 3.4), 0.0, 1.0) * smoothstep(-0.3, 0.05, t) * smoothstep(1.35, 0.95, t);
+          float t2 = (0.97 - kut) / 0.08;
+          boje += 0.3 * clamp(vec3(1.5 - abs(t2 - 1.0) * 3.2, 1.3 - abs(t2 - 0.55) * 3.4, 1.4 - abs(t2 - 0.15) * 3.4), 0.0, 1.0) * smoothstep(-0.3, 0.05, t2) * smoothstep(1.35, 0.95, t2);
+          // svjetlo duge potisne plavu neba ispod sebe, inače bi crvena bila ružičasta
+          float jd = max(boje.r, max(boje.g, boje.b));
+          c = mix(c, c * 0.45 + boje * 0.75, jd * uDuga * dan * 0.55 * smoothstep(0.0, 0.1, h));
+          c += vec3(0.05) * uDuga * dan * smoothstep(0.70, 0.62, kut);
+        }
+        // brda na obzoru: tri hrpta, dalji blijeđi, podnožje u izmaglici
+        if (uBrda > 0.01 && h > -0.01 && h < 0.13) {
+          vec2 a = normalize(d.xz);
+          vec3 zeleno = mix(midColor * vec3(0.42, 0.5, 0.6), vec3(0.13, 0.22, 0.13), 0.45);
+          zeleno = mix(zeleno, midColor * 0.4, clamp(uTama * 1.2, 0.0, 1.0));
+          for (int i = 0; i < 3; i++) {
+            float k = float(i);
+            float n = hrbat(a, 2.6 + k * 1.7, 11.0 + k * 23.0);
+            float vis = mix(0.012 + 0.125 * n * n, 0.004 + 0.05 * n * n, k * 0.5) * uBrda;
+            if (i == 2) vis += (bsSum(a * 150.0) - 0.5) * 0.0025; // krošnje na najbližem
+            float gust = (0.34 + k * 0.19) * (1.0 - 0.45 * uKisa);
+            float magla = 0.35 + 0.65 * smoothstep(-0.005, vis + 0.004, h);
+            vec3 b = mix(bottomColor, zeleno, gust * magla) + uSunceBoja * pow(s, 8.0) * 0.1 * dan;
+            c = mix(c, b, smoothstep(vis + 0.0012, vis - 0.0012, h) * smoothstep(-0.01, 0.002, h));
+          }
         }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -174,6 +212,12 @@ export function stvoriNebo(scene) {
     zadanaTama: null,
     // ultra: jače sunce i tamnija sjena (1 = kao na nižoj grafici)
     kontrast: { sunce: 1, nebo: 1 },
+    // vrijeme zadaje oborine.js: kisa i duga 0–1, naoblaka, visina brda na obzoru (1 = obično)
+    kisa: 0,
+    duga: 0,
+    mokro: 0,
+    oblaci: 0.5,
+    brda: 1,
     scena: scene,
     setHorizon(c) {
       maglaDan.set(c);
@@ -235,6 +279,17 @@ export function stvoriNebo(scene) {
       uni.topColor.value.copy(K.vrh).lerp(NOC.vrh, mrak);
       uni.midColor.value.copy(K.sred).lerp(NOC.sred, mrak);
       const dno = uni.bottomColor.value.copy(maglaDan).lerp(TOPLO, K.topl * 0.42).lerp(NOC.dno, mrak);
+      const ki = this.kisa;
+      for (const [b, sv] of [[uni.topColor.value, 0.95], [uni.midColor.value, 0.86], [dno, 0.84]]) {
+        const siva = (b.r * 0.3 + b.g * 0.55 + b.b * 0.15) * sv;
+        b.lerp(SIVA.setRGB(siva * 0.96, siva, siva * 1.06), ki * 0.8);
+      }
+      uni.uKisa.value = ki;
+      uni.uDuga.value = this.duga;
+      uni.uBrda.value = this.brda;
+      uni.uOblaci.value = THREE.MathUtils.lerp(this.oblaci, 2, ki);
+      // sjene oblaka klize preko krajolika u smjeru vjetra
+      POV.oblak.value.set(uni.uVrijeme.value * 0.022, uni.uVrijeme.value * 0.009, (1 - ki) * Math.max(0, 1 - tama * 2) * (0.18 + 0.4 * this.oblaci));
       WATER_SKY.value.copy(uni.midColor.value).lerp(dno, 0.45);
       uni.uSunceBoja.value.copy(K.sunce);
       uni.uTama.value = Math.min(1, tama * 1.35);
@@ -249,6 +304,8 @@ export function stvoriNebo(scene) {
       amb.intensity = 0.25 * (1 - tama * 0.6) * this.kontrast.nebo;
       sunce.intensity *= THREE.MathUtils.lerp(this.kontrast.sunce, 1, Math.min(1, tama / NOC_VANI));
       hemi.intensity *= this.kontrast.nebo;
+      sunce.intensity *= 1 - ki * 0.62;
+      hemi.intensity *= 1 - ki * 0.12;
       if (scene.fog) scene.fog.color.copy(dno);
       if (scene.background?.isColor) scene.background.copy(dno);
       for (const f of this.slusaci) f(Math.min(1, tama / NOC_VANI));
@@ -266,7 +323,7 @@ export function stvoriNebo(scene) {
         desno.crossVectors(naprijed, GORE).normalize();
         gore.crossVectors(desno, naprijed).normalize();
       }
-      grupa.position.set(camPos.x, 0, camPos.z);
+      grupa.position.copy(camPos); // obzor je uvijek u visini očiju, i na vrhu Papuka
       // središte sjene poravnato na teksele, da sjene ne trepere dok pas hoda
       t3.set(focus.x, focus.y || 0, focus.z);
       const tx = (POLA * 2) / sunce.shadow.mapSize.x;

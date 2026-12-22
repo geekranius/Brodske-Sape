@@ -99,7 +99,7 @@ export const ZABAVA_NPCS = [
       'Vidiš šareno polje? Kad pozovem boju, stani na nju. Sve ostale ploče propadnu!',
       'Nova igra kreće svakih 48 sekundi i svi igraju zajedno. Samo stani na polje i čekaj početak. Preživi četiri runde!',
     ],
-    thanks: ['Tvoje šape znaju boje bolje od mene! Osam rundi je pravo majstorstvo.'],
+    thanks: ['Tvoje šape znaju boje bolje od mene! Četiri runde, a nisi ni {trepnuo|trepnula}. Probaj izdržati i osam!'],
     busy: ['Stani na šareno polje i pričekaj početak. Trebaš preživjeti četiri runde.'],
   },
   {

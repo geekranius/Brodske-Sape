@@ -1,6 +1,9 @@
 // Crtanje karte: mala rotirajuća minimapa i velika karta regije.
 // Koordinate svijeta: -z je sjever (Sava je na jugu Broda), +x je istok.
 
+import { kutijaKruga, pocetniPogled, rasporediNatpise, skupine, stegniPogled } from './karta-raspored.js';
+
+const SLOVA = 'Nunito, "Segoe UI", sans-serif';
 const COLORS = {
   bg: '#243b2a',
   grass: '#2f4d34',
@@ -43,6 +46,28 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
     ctx.strokeStyle = COLORS.waterEdge;
     ctx.lineWidth = 1;
     ctx.stroke();
+  }
+  // utabani putevi (Divljina)
+  if (map.putevi) {
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const [boja, sir] of [['rgba(74,48,22,0.45)', Math.max(2.6, scale * 4.4)], ['#d9b98a', Math.max(1.3, scale * 3)]]) {
+      ctx.strokeStyle = boja;
+      ctx.lineWidth = sir;
+      for (const p of map.putevi) crta(ctx, toScreen, p);
+    }
+  }
+  // željeznička pruga: map.pruge = [{ pts: [[x, z], …] }]
+  for (const p of map.pruge || []) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = '#33271c';
+    ctx.lineWidth = Math.max(4, scale * 3);
+    crta(ctx, toScreen, p.pts);
+    ctx.strokeStyle = '#f4ead8';
+    ctx.lineWidth = Math.max(2, scale * 1.6);
+    ctx.setLineDash([6, 6]);
+    crta(ctx, toScreen, p.pts);
+    ctx.setLineDash([]);
   }
   // ceste
   for (const r of world.roads || []) {
@@ -92,6 +117,12 @@ function drawWorldLayer(ctx, world, toScreen, scale) {
     ctx.fill();
     ctx.stroke();
   }
+}
+
+function crta(ctx, toScreen, pts) {
+  ctx.beginPath();
+  pts.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...toScreen(x, z)));
+  ctx.stroke();
 }
 
 function poly(ctx, toScreen, pts) {
@@ -383,91 +414,127 @@ function star(ctx, x, y, r, color) {
 }
 
 /**
- * Velika karta cijele regije, sjever gore. Vraća funkciju za pretvaranje klika u točku.
- * opts: { world, player, players, points, target, zones }
+ * Velika karta, sjever gore. W i H su CSS točkice. pogled = { x, z, s } (null = početni).
+ * Vraća { hits, pogled }: hits su mjesta za dodir, od najvažnijeg.
  */
 export function drawFullMap(ctx, W, H, opts) {
   const { world, player } = opts;
   const b = world.bounds;
-  const pad = 26;
-  const spanX = b.maxX - b.minX;
-  const spanZ = b.maxZ - b.minZ;
-  const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanZ);
-  const offX = (W - spanX * scale) / 2 - b.minX * scale;
-  const offZ = (H - spanZ * scale) / 2 - b.minZ * scale;
-  const toScreen = (x, z) => [offX + x * scale, offZ + z * scale];
+  const pogled = opts.pogled ? stegniPogled(opts.pogled, b, W, H) : pocetniPogled(b, W, H, player);
+  const s = pogled.s;
+  const toScreen = (x, z) => [W / 2 + (x - pogled.x) * s, H / 2 + (z - pogled.z) * s];
+  const velikSvijet = b.maxX - b.minX > 1000;
 
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = COLORS.bg;
-  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  const [x1, y1] = toScreen(b.minX, b.minZ);
+  const [x2, y2] = toScreen(b.maxX, b.maxZ);
+  ctx.beginPath();
+  roundRectPath(ctx, x1, y1, x2 - x1, y2 - y1, 12);
+  ctx.clip();
   ctx.fillStyle = world.map?.bg || COLORS.grass;
-  poly(ctx, toScreen, [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]]);
-  ctx.fill();
-  drawWorldLayer(ctx, world, toScreen, scale);
+  ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+  drawWorldLayer(ctx, world, toScreen, s);
+  ctx.restore();
 
-  // nazivi zona
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  const vidi = (x, y, r = 0) => x > -r && y > -r && x < W + r && y < H + r;
+  const zauzeto = [...(opts.gumbi || [])]; // gumbi preko karte: ispod njih se ne piše
+  const natpisi = [];
+  const hits = [];
+
+  // pas, cilj i drugi igrači crtaju se na kraju, ali im se mjesto čuva prije naziva
+  const ja = player ? toScreen(player.x, player.z) : null;
+  if (ja) zauzeto.push(kutijaKruga(...ja, 11));
+  const cilj = opts.target ? toScreen(opts.target.x, opts.target.z) : null;
+  if (cilj) zauzeto.push(kutijaKruga(...cilj, 10));
+  const igraci = (opts.players || []).map((p) => ({ p, s: toScreen(p.x, p.z) })).filter((i) => vidi(...i.s));
+  for (const { p, s: [x, y] } of igraci) {
+    zauzeto.push(kutijaKruga(x, y, 8));
+    natpisi.push({ tekst: String(p.name || ''), x, y, r: 8, vel: 12, tezina: 900, boja: '#fff', vazno: 100 });
+    hits.push({ igrac: p.id, x, y, r: 15 });
+  }
+
+  // brzo putovanje: znakovi koji bi se preklopili stoje kao jedna skupina s brojem
+  const R = 13;
+  const uTocki = new Set();
+  const znakovi = (opts.points || []).map((p) => {
+    const [x, y] = toScreen(p.x, p.z);
+    uTocki.add(p.zone);
+    return { ...p, wx: p.x, wz: p.z, x, y };
+  });
+  const grupe = skupine(znakovi, R * 2 + 3).filter((g) => vidi(g.x, g.y, R));
+  for (const g of grupe) {
+    zauzeto.push(kutijaKruga(g.x, g.y, R + 1));
+    if (g.clanovi.length === 1) {
+      const p = g.clanovi[0];
+      hits.push({ id: p.id, x: g.x, y: g.y, r: 20 });
+      if (p.unlocked) natpisi.push({ tekst: p.name, x: g.x, y: g.y, r: R, vel: 12, tezina: 800, boja: '#fff6e2', vazno: 60 });
+    } else {
+      zauzeto.push(kutijaKruga(g.x + R - 2, g.y - R + 2, 8));
+      hits.push({ skupina: g.clanovi.map((c) => ({ x: c.wx, z: c.wz })), x: g.x, y: g.y, r: 20 });
+    }
+  }
+
+  // nazivi krajeva i mjesta
+  const tocke = [];
   for (const z of opts.zones || []) {
-    const [x1, z1, x2, z2] = z.rect;
-    if ((x2 - x1) * (z2 - z1) > spanX * spanZ * 0.6) continue; // preskoči "cijeli svijet"
-    // na karti velikog svijeta neotkrivena mjesta samo su upitnik, a krajevi imaju veći natpis
-    const [sx, sy] = toScreen((x1 + x2) / 2, (z1 + z2) / 2);
-    if (spanX > 1000 && !z.velika && !z.visited) {
-      if (z.kraj) dot(ctx, sx, sy, 2.5, 'rgba(255,244,220,0.6)', 'rgba(0,0,0,0.5)');
+    const [zx1, zz1, zx2, zz2] = z.rect;
+    const pov = (zx2 - zx1) * (zz2 - zz1);
+    if (pov > (b.maxX - b.minX) * (b.maxZ - b.minZ) * 0.6) continue; // preskoči „cijeli svijet”
+    const [x, y] = toScreen((zx1 + zx2) / 2, (zz1 + zz2) / 2);
+    if (!vidi(x, y)) continue;
+    if (z.velika) {
+      natpisi.push({ tekst: z.visited ? z.name : '???', x, y, vel: s > 0.9 ? 20 : 15, tezina: 900, naslov: true, povrsina: true, boja: z.visited ? '#ffe2a3' : 'rgba(255,244,220,0.6)', vazno: 80 });
       continue;
     }
-    if (spanX > 1000 && !z.kraj) continue; // stara dolina je na velikoj karti premala za natpise
-    const ty = sy + (z.kraj && !z.velika ? 21 : 0); // ispod kružića brzog putovanja
-    ctx.font = z.velika ? '900 14px "Segoe UI", sans-serif' : '800 11px "Segoe UI", sans-serif';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
-    ctx.strokeText(z.visited ? z.name : '???', sx, ty);
-    ctx.fillStyle = z.visited ? 'rgba(255,244,220,0.95)' : 'rgba(255,244,220,0.45)';
-    ctx.fillText(z.visited ? z.name : '???', sx, ty);
+    if (uTocki.has(z.id)) continue; // naziv već stoji uz znak za putovanje
+    if (velikSvijet && !z.kraj && s < 0.7) continue; // stara dolina: nazivi tek kad se karta približi
+    const mjesto = z.kraj || z.ulaz;
+    if (mjesto) tocke.push([x, y, z.visited]);
+    if (!z.visited && velikSvijet) continue; // neotkriveno mjesto samo je točkica
+    natpisi.push({ tekst: z.visited ? z.name : '???', x, y, r: mjesto ? 4 : 0, vel: 12, tezina: 800, povrsina: !mjesto, boja: z.visited ? '#fff6e2' : 'rgba(255,244,220,0.6)', vazno: z.visited ? 40 + Math.min(9, pov / 1e4) : 10 });
+  }
+  for (const [x, y] of tocke) zauzeto.push(kutijaKruga(x, y, 4));
+
+  const font = (n) => `${n.naslov ? 400 : n.tezina} ${n.vel}px ${n.naslov ? '"Titan One", ' : ''}${SLOVA}`;
+  const nazivi = rasporediNatpise(natpisi, zauzeto, W, H, (t, n) => {
+    ctx.font = font(n);
+    return ctx.measureText(t).width;
+  });
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  for (const [x, y, otkriveno] of tocke) dot(ctx, x, y, 3, otkriveno ? '#fff6e2' : 'rgba(255,244,220,0.55)', 'rgba(20,14,8,0.75)');
+  for (const n of nazivi) {
+    ctx.font = font(n);
+    const red = n.vel * 1.12;
+    n.redci.forEach((t, i) => {
+      const y = n.y + (i - (n.redci.length - 1) / 2) * red;
+      ctx.lineWidth = n.naslov ? 4.5 : 3.5;
+      ctx.strokeStyle = 'rgba(16,22,34,0.88)';
+      ctx.strokeText(t, n.x, y);
+      ctx.fillStyle = n.boja;
+      ctx.fillText(t, n.x, y);
+    });
   }
 
-  const hits = [];
-  for (const p of opts.points || []) {
-    const [x, y] = toScreen(p.x, p.z);
-    ctx.beginPath();
-    ctx.arc(x, y, spanX > 1000 ? 11 : 13, 0, Math.PI * 2);
-    ctx.fillStyle = p.unlocked ? 'rgba(255,206,122,0.95)' : 'rgba(80,80,80,0.75)';
-    ctx.fill();
-    ctx.strokeStyle = p.unlocked ? '#5a3a10' : '#222';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  for (const g of grupe) {
+    const otkljucani = g.clanovi.filter((c) => c.unlocked);
+    const p = otkljucani[0];
+    dot(ctx, g.x, g.y, R, p ? '#ffce7a' : 'rgba(72,80,92,0.92)', p ? '#5a3a10' : '#1c222b');
+    ctx.font = `${p ? 14 : 11}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
     ctx.fillStyle = '#000';
-    ctx.fillText(p.unlocked ? p.icon : '🔒', x, y + 1);
-    hits.push({ id: p.id, x, y, r: 15 });
+    ctx.fillText(p ? p.icon : '🔒', g.x, g.y + 1);
+    if (g.clanovi.length > 1) {
+      dot(ctx, g.x + R - 2, g.y - R + 2, 8, '#c4362f', '#fff');
+      ctx.font = `900 10px ${SLOVA}`;
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(g.clanovi.length), g.x + R - 2, g.y - R + 2.5);
+    }
   }
-
-  for (const p of opts.players || []) {
-    const [x, y] = toScreen(p.x, p.z);
-    dot(ctx, x, y, 7, p.color || '#6fc3ff', '#fff');
-    ctx.font = '800 12px "Segoe UI", sans-serif';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-    ctx.strokeText(p.name, x, y - 15);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(p.name, x, y - 15);
-    hits.unshift({ igrac: p.id, x, y, r: 12 });
-  }
-
-  if (opts.target) {
-    const [x, y] = toScreen(opts.target.x, opts.target.z);
-    star(ctx, x, y, 9, '#ffd75e');
-  }
-  if (player) {
-    const [x, y] = toScreen(player.x, player.z);
-    playerArrow(ctx, x, y, Math.atan2(Math.sin(player.ry), -Math.cos(player.ry)), 8);
-  }
-
-  // kompas
-  ctx.font = '900 13px "Segoe UI", sans-serif';
-  dot(ctx, W - 22, 22, 13, '#c4553f', '#fff');
-  ctx.fillStyle = '#fff';
-  ctx.fillText('S', W - 22, 23);
-  return hits;
+  for (const { p, s: [x, y] } of igraci) dot(ctx, x, y, 7, p.color || '#6fc3ff', '#fff');
+  if (cilj) star(ctx, ...cilj, 9, '#ffd75e');
+  if (ja) playerArrow(ctx, ...ja, Math.atan2(Math.sin(player.ry), -Math.cos(player.ry)), 8);
+  return { hits, pogled, nazivi };
 }

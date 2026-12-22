@@ -226,6 +226,7 @@ export function createVinogorjeWorld(scene) {
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.1), lam(0x5b3a22));
   door.position.set(0, 1.1, 3.28);
   klijet.add(door);
+  const skrij = [base, door];
   for (const x of [-2.8, 2.8]) {
     const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.1), lam(0x3b5566));
     win.position.set(x, 2.0, 3.28);
@@ -235,7 +236,9 @@ export function createVinogorjeWorld(scene) {
     sh.scale.x = 0.18;
     sh.position.x = x - 0.68;
     klijet.add(sh);
+    skrij.push(win, sh);
   }
+  root.userData.kuce = [{ x: -18, z: 20, w: 9, d: 6.5, h: 3.4, cols: 3, door: true, roofH: 2.6, krov: 0xa4472f, zid: 0xeee2cc, zidovi: walls, prep: 1, stil: 'zbuka', skrij }];
   root.add(klijet);
   addCollider(-18, 20, 9.2, 6.7);
   // bačve, stol i klupe pred klijeti
@@ -526,6 +529,11 @@ export function createVinogorjeWorld(scene) {
     // kokošinjac: vrata i točka unutra prema kojoj kokoši skreću
     coopGate: coopGate && { x: coopGate.x, z: coopGate.z, inX: coopGate.x - 5, inZ: coopGate.z, width: coopGate.width },
     groundHeight,
+    // njuška vodi uz rampu na vrh vidikovca (ograde sa strane ostaju prepreka)
+    navOtvori: [
+      { minX: TOWER.x - TOWER.hw + 1, maxX: TOWER.x + TOWER.hw - 1.1, minZ: TOWER.z - TOWER.hd + 1, maxZ: TOWER.z + TOWER.hd - 1.1 },
+      { minX: RAMP.x - 0.9, maxX: RAMP.x + 0.9, minZ: RAMP.z1 - 1.5, maxZ: RAMP.z2 + 0.5 },
+    ],
     // cilj na vrhu vidikovca: njuška i strelica vode do dna rampe, a ne uz kameni zid
     routeVia(from, t) {
       const onTop = (x, z) => Math.abs(x - TOWER.x) <= TOWER.hw && Math.abs(z - TOWER.z) <= TOWER.hd;
