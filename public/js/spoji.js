@@ -68,7 +68,14 @@ export function spojiPsa(root) {
   spojiLik(root, [p.body, p.head, p.earL, p.earR, ...rep, ...p.legs.map((l) => l.pivot)]);
 }
 export function oslobodi(root) {
-  root.traverse((o) => o.userData.spojeno && o.geometry.dispose());
+  root.traverse((o) => {
+    if (o.userData.spojeno) o.geometry.dispose();
+    // natpis s imenom je vlastita slika svakog lika: bez ovoga ostaje u memoriji grafike
+    if (o.isSprite) {
+      o.material.map?.dispose();
+      o.material.dispose();
+    }
+  });
 }
 
 /** Nepomična grupa: sve obične jednobojne mreže u najviše dvije (sa sjenom i bez nje). */

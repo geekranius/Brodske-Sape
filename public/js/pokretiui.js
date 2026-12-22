@@ -114,6 +114,12 @@ export class Pokreti {
     this.tajmer = setTimeout(() => this.otvori(), DRZI_MS);
   }
 
+  // prozor je izgubio fokus: odustani
+  prekini() {
+    clearTimeout(this.tajmer);
+    this.zatvori();
+  }
+
   // B pušten: izvedi odabrano
   pusti() {
     clearTimeout(this.tajmer);
