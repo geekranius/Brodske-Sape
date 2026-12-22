@@ -207,7 +207,7 @@ export class Igraci {
     const why = g.canFastTravel();
     if (why) return why;
     if (g.time - this.zadnji < COOLDOWN) return 'Šape se još odmaraju. Pričekaj tren.';
-    const igra = [g.challenges?.run, g.igrice?.run, g.zima?.run].some((r) => r && r.phase !== 'done');
+    const igra = [g.challenges?.run, g.igrice?.run, g.zima?.run, g.sklonista?.run].some((r) => r && r.phase !== 'done');
     return igra ? 'Prvo završi igru ili izazov.' : null;
   }
 

@@ -1,12 +1,12 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES } from './content.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal'];
-const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES };
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'sklonistaModal'];
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
 function freeMouse() {
@@ -1375,7 +1375,7 @@ export class UI {
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
-    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk']) {
+    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'sklonista']) {
       const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
       const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
       html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;

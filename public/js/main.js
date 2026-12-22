@@ -7,6 +7,7 @@ import { createVinogorjeWorld } from './vinogorje.js';
 import { createDiljWorld } from './dilj.js';
 import { createPapukWorld } from './papuk.js';
 import { createDivljinaWorld } from './divljina-svijet.js';
+import { createSklonistaWorld, addSklonistaEntrance } from './sklonista-svijet.js';
 import { addPapukEntrance } from './zima.js';
 import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
@@ -79,7 +80,11 @@ addPapukEntrance(diljWorld);
 addNoveRazine({ papuk: papukWorld }); // ulaz u Ledenu špilju
 const divljinaWorld = createDivljinaWorld(scene);
 divljinaWorld.root.visible = false;
-for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld]) shareMaterials(w.root);
+const sklonistaWorld = createSklonistaWorld(scene);
+sklonistaWorld.root.visible = false;
+addSklonistaEntrance(world);
+sklonistaWorld.spoji();
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld]) shareMaterials(w.root);
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
@@ -200,6 +205,9 @@ async function ucitajMojPasSRacuna(odaberi = false) {
   const iz = await mojPanel.ucitaj();
   if (iz && JSON.stringify(iz) !== JSON.stringify(DOG_BY_ID.moj.izgled || null)) primijeniMojPas(iz, odaberi);
 }
+
+// udomljen pas iz skloništa (kod upisan u igri) postaje „Moj pas”
+net.on('mojpas_nov', (iz) => primijeniMojPas(iz));
 
 function refreshLobby() {
   // server bez računa (Node s RACUNI=0) → staro upisivanje imena
@@ -360,7 +368,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld },
     ui,
     audio,
     net,
@@ -371,6 +379,7 @@ net.on('joined', (m) => {
     selfId: m.you.id,
     players: m.players,
     rewards: dev ? [] : viaRacun ? racun.bridge.pending : m.rewards || [],
+    cloudBase: mode === 'cloud' ? '' : CONFIG.cloudUrl || CONFIG.racunUrl || '',
     linked: dev ? false : viaRacun ? racun.bridge.linked : !!m.linked,
   });
   devZnak(dev);

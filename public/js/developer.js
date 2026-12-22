@@ -164,9 +164,10 @@ const SVE_ZONE = [
 // zastavice koje se postavljaju u kodu, a ne u podacima questova
 const ZASTAVICE_U_KODU = [
   'ship', 'visitedPoloj', 'visitedRamarin', 'ramarinUnlocked', 'visitedVinogorje', 'visitedDilj', 'visitedPapuk',
-  'visitedDivljina', 'trainingDone', 'mrvicaFound', 'mrvicaHome', 'mrvicaPet',
+  'visitedDivljina', 'visitedSklonista', 'trainingDone', 'mrvicaFound', 'mrvicaHome', 'mrvicaPet',
   'kat_usao', 'kat_d1', 'kat_d3', 'kat_izbocina', 'kat_kanal', 'kat_skrinja',
   'lab_usao', 'lab_g1', 'lab_g2', 'lab_klip', 'lab_kroz', 'papuk_zicara', 'dilj_skrinja', 'zi_medalja', 'zi_sudjelovao',
+  'sk_upoznao', 'sk_nahranio', 'sk_ohrabrio', 'sk_setao', 'sk_loptao', 'sk_srce',
 ];
 // zastavice koje znače „već je iskorišteno” ili jednokratnu poruku: dev lik ih ne dobiva
 const NE_ZASTAVICE = new Set(['treeRefund', 'treeRespecUsed', 'craftRespecUsed', 'attrRespecUsed']);
