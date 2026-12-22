@@ -371,6 +371,10 @@ Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan z
 ## Oprema, poslastice, skillovi
 
 - **27 predmeta** u 6 slotova: ogrlica, prsluk, kapa, naočale, cipelice i privjesak. Trajni efekti, 3D prikaz na psu. Boja imena pokazuje rijetkost: obična, rijetka, epska, legendarna.
+- **Razine i rijetkosti opreme:** nađeni predmeti imaju razinu i jednu od osam rijetkosti (otrcano, obično, neobično, rijetko, epsko, legendarno, mitsko, pradavno). Viša rijetkost nosi više nasumičnih dodataka, a od legendarnog i posebnu moć. Pas nosi predmet kad doraste njegovoj razini, a najjači traže i riješene questove. Nagrade iz questova i zbirki te sve što je pas imao prije nose se odmah.
+- **Plijen** daju rupe s blagom, škrinje, questovi, tajne, medalje, tamnice i pohodi. Šanse i jamstva pišu u igri: radionica (J) → 📖 Rijetkosti. Nakon najviše 8 predmeta dolazi rijedak, nakon najviše 60 legendaran.
+- **4 kompleta** (Vučji čopor, Savska vidra, Mudra sova, Tragač blaga) daju bonus za 2, 4 i 6 dijelova.
+- **Kovačnica (J):** promijeni dodatak, podigni predmet na razinu psa, skuj novi ili spoji tri ista u jedan bolji. Cico svaki dan nudi tri nova predmeta.
 - **6 poslastica**: buffovi 5–30 min (brzina, njuh, skok, lavež, XP, sve). Spremaju se u torbu i jedu kasnije.
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
 - **Razine 1–50**: prvih 20 traži isti XP kao prije, a nakon 50. svakih 4.000 XP daje zvijezdu za trajne male bonuse. Odmoran pas dobiva +50 % XP-a, a uz prijatelja u blizini svi dobivaju +10 %.

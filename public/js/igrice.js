@@ -273,6 +273,7 @@ export class Igrice {
       g.ui.toast({ icon: def.icon, title: `Pobjeda: ${def.name}!`, text: `${text} Vrati se liku po nagradu.`, kind: 'quest' });
       g.setFlag(def.flag);
     } else {
+      g.oprema?.nagradi('igra');
       g.rewardSimple({ bones: 15, xp: 20, icon: def.icon, title: `Revanš: ${def.name}`, text: `${text}${rekord ? ` Novi rekord: ${fmt(st.best)}!` : ''}` });
     }
     g.unlock('igrac');

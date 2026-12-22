@@ -1,4 +1,5 @@
 // Proceduralni 3D modeli: psi, likovi, sjene, predmeti, imenske pločice.
+import { OSNOVE, citajIzgled } from './oprema-podaci.js';
 import * as THREE from 'three';
 import { dodajKameru } from './izgled.js';
 import { DOG_BY_ID } from './content.js';
@@ -1112,9 +1113,21 @@ const EQUIP_COLORS = {
   charm_putokaz: 0xfff0a0, boots_munja: 0xffd23f, vest_zvjezdani: 0x3b3f8f, hat_kruna: 0xffc62e, collar_cuvar: 0x38c7d6,
 };
 
-export function updateDogEquipment(root, equipped = {}) {
+export function updateDogEquipment(root, oprema = {}) {
   const p = root.userData.parts;
   if (!p || !p.equipBody) return;
+  // nađeni predmet: oblik i boja osnove, a od epskog naviše i sjaj u boji rijetkosti
+  const equipped = {};
+  const boje = {};
+  const sjaj = {};
+  for (const [slot, v] of Object.entries(oprema)) {
+    if (!v) continue;
+    const { id, sjaj: s, jacina } = citajIzgled(v);
+    const o = Object.hasOwn(OSNOVE, id) ? OSNOVE[id] : null;
+    equipped[slot] = o ? o.oblik : id;
+    boje[slot] = o ? o.boja : EQUIP_COLORS[id];
+    if (s) sjaj[slot] = { emissive: s, emissiveIntensity: jacina };
+  }
   p.equipBody.clear();
   p.equipHead.clear();
   for (const leg of p.legs) {
@@ -1125,8 +1138,8 @@ export function updateDogEquipment(root, equipped = {}) {
   }
 
   if (equipped.collar) {
-    const color = EQUIP_COLORS[equipped.collar] || 0xc4553f;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.045, 6, 16), mat(color));
+    const color = boje.collar || 0xc4553f;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.045, 6, 16), mat(color, sjaj.collar));
     ring.position.set(0, 0.77, 0.355);
     ring.rotation.x = -0.3;
     p.equipBody.add(ring);
@@ -1146,15 +1159,15 @@ export function updateDogEquipment(root, equipped = {}) {
 
   if (equipped.charm) {
     // privjesak visi ispod ogrlice i lagano svijetli
-    const color = EQUIP_COLORS[equipped.charm] || 0xffd36b;
-    const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat(color, { emissive: color, emissiveIntensity: 0.35 }));
+    const color = boje.charm || 0xffd36b;
+    const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat(color, sjaj.charm || { emissive: color, emissiveIntensity: 0.35 }));
     charm.position.set(0, 0.56, 0.52);
     p.equipBody.add(charm);
   }
 
   if (equipped.vest) {
-    const color = EQUIP_COLORS[equipped.vest] || 0x8a6b45;
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.62), mat(color));
+    const color = boje.vest || 0x8a6b45;
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.62), mat(color, sjaj.vest));
     vest.position.set(0, 0.63, 0.02);
     vest.castShadow = true;
     p.equipBody.add(vest);
@@ -1173,36 +1186,36 @@ export function updateDogEquipment(root, equipped = {}) {
   }
 
   if (equipped.hat) {
-    const color = EQUIP_COLORS[equipped.hat] || 0x5c6f4a;
+    const color = boje.hat || 0x5c6f4a;
     if (equipped.hat === 'hat_fisher') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), mat(color));
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), mat(color, sjaj.hat));
       brim.position.set(0, 0.26, 0.0);
       p.equipHead.add(brim);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 12), mat(color));
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 12), mat(color, sjaj.hat));
       crown.position.set(0, 0.36, 0);
       p.equipHead.add(crown);
     } else if (equipped.hat === 'hat_straw') {
       // široki slamnati šešir s trakom
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 16), mat(color));
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 16), mat(color, sjaj.hat));
       brim.position.set(0, 0.25, 0);
       p.equipHead.add(brim);
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.16, 14), mat(color));
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.16, 14), mat(color, sjaj.hat));
       crown.position.set(0, 0.34, 0);
       p.equipHead.add(crown);
       const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.04, 14), mat(0xc4553f));
       band.position.set(0, 0.29, 0);
       p.equipHead.add(band);
     } else if (equipped.hat === 'hat_helmet') {
-      const helm = new THREE.Mesh(GEO.sphere, mat(color));
+      const helm = new THREE.Mesh(GEO.sphere, mat(color, sjaj.hat));
       helm.scale.set(0.26, 0.18, 0.26);
       helm.position.set(0, 0.24, 0);
       p.equipHead.add(helm);
       const strap = box(0.02, 0.16, 0.02, mat(0x3a3028), -0.22, 0.1, 0.12);
       p.equipHead.add(strap);
     } else {
-      const visor = box(0.38, 0.03, 0.24, mat(color), 0, 0.19, 0.12);
+      const visor = box(0.38, 0.03, 0.24, mat(color, sjaj.hat), 0, 0.19, 0.12);
       p.equipHead.add(visor);
-      const crown = new THREE.Mesh(GEO.sphere, mat(color));
+      const crown = new THREE.Mesh(GEO.sphere, mat(color, sjaj.hat));
       crown.scale.set(0.21, 0.14, 0.21);
       crown.position.set(0, 0.25, 0);
       p.equipHead.add(crown);
@@ -1210,23 +1223,24 @@ export function updateDogEquipment(root, equipped = {}) {
   }
 
   if (equipped.glasses) {
-    const lensColor = equipped.glasses === 'glasses_magnify' ? 0xbfeaf5 : 0x26323a;
+    const lensColor = Object.hasOwn(OSNOVE, citajIzgled(oprema.glasses).id) ? boje.glasses : equipped.glasses === 'glasses_magnify' ? 0xbfeaf5 : 0x26323a;
+    const okvir = sjaj.glasses || {};
     for (const x of [-0.09, 0.09]) {
-      const frame = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 14), mat(0x24201b));
+      const frame = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 14), mat(0x24201b, okvir));
       frame.position.set(x, 0.065, 0.195);
       p.equipHead.add(frame);
       const lens = new THREE.Mesh(new THREE.CircleGeometry(0.066, 14), new THREE.MeshLambertMaterial({ color: lensColor, transparent: true, opacity: 0.55 }));
       lens.position.set(x, 0.065, 0.196);
       p.equipHead.add(lens);
     }
-    const bridge = box(0.06, 0.012, 0.012, mat(0x24201b), 0, 0.065, 0.2);
+    const bridge = box(0.06, 0.012, 0.012, mat(0x24201b, okvir), 0, 0.065, 0.2);
     p.equipHead.add(bridge);
   }
 
   if (equipped.boots) {
-    const color = EQUIP_COLORS[equipped.boots] || 0x2f6f4a;
+    const color = boje.boots || 0x2f6f4a;
     for (const leg of p.legs) {
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.23), mat(color));
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.23), mat(color, sjaj.boots));
       boot.position.set(0, -0.46, 0.03);
       boot.castShadow = true;
       leg.pivot.add(boot);

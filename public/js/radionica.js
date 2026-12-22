@@ -13,7 +13,7 @@ import { TREE, BRANCHES, DOG_HOME, homeOf, startNode, canAllocate, canRemove, tr
 import { fxLines, fxAttrs, sumFx, PCT_STATS } from './fx.js';
 import { TreeView } from './stablopanel.js';
 import { cistiStavku, neMozeSeDati } from './razmjena-podaci.js';
-import { smijeNositi } from './oprema-logika.js';
+import { opremaFx, smijeNositi } from './oprema-logika.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KIND_NAMES = { item: 'oprema', treat: 'poslastica', piece: 'dio zbirke', mat: 'materijal', gem: 'dragulj', rune: 'runa' };
@@ -98,6 +98,7 @@ export class Radionica {
   statSources(equipped = this.p.equipped || {}) {
     const out = [];
     for (const fx of treeFx(this.p.tree.n, this.g.dogId)) out.push({ src: 'stablo', fx });
+    for (const fx of opremaFx(equipped)) out.push({ src: 'oprema', fx });
     const craft = this.craft;
     for (const id of Object.values(equipped)) {
       for (const fx of itemExtraFx(id, this.p.itemMods[id], craft)) out.push({ src: 'ukrasi', fx });
@@ -151,6 +152,10 @@ export class Radionica {
     const inv = this.p.inventory;
     let got = 0;
     if (kind === 'item') {
+      if (this.g.oprema?.zakljucan(id)) {
+        this.fail('Predmet je zaključan. Otključaj ga u torbi (I).');
+        return 0;
+      }
       while (got < n && (inv.spare[id] || 0) > 0) {
         inv.spare[id] -= 1;
         got++;
@@ -307,18 +312,39 @@ export class Radionica {
   // ---------------------------------------------------------------- davanje drugom igraču
   // Stavka { k, id, n, m? } izlazi iz torbe (null ako je nema dovoljno). Isto koristi razmjena.js.
   izvadi(s) {
-    if (s.k === 'item' && this.g.oprema) {
+    if (s.k === 'item') {
       const x = this.g.oprema.uzmi(s.id); // cijeli predmet, s draguljima i runama u njemu
-      return x ? cistiStavku({ k: 'item', n: 1, ...x }) : null;
+      if (!x) return null;
+      const st = cistiStavku({ k: 'item', n: 1, ...x });
+      // predmet se u međuvremenu promijenio (izvađen dragulj, novo ojačanje): to nije ono što je ponuđeno
+      if (JSON.stringify(st) !== JSON.stringify(cistiStavku(s))) {
+        this.g.oprema.primi(x);
+        return null;
+      }
+      return st;
     }
     if (this.count(s.k, s.id) < s.n) return null;
     this.take(s.k, s.id, s.n);
     return s;
   }
 
+  // Stavka kakva bi stvarno otišla: ako ima višak, ide običan komad, a ukrašeni ostaje.
+  zaDati(kind, id, n = 1) {
+    const m = kind === 'item' && !(this.p.inventory.spare[id] > 0) ? this.p.itemMods[id] : null;
+    return cistiStavku({ k: kind, id, n, ...(m ? { m } : {}) });
+  }
+
+  // ime s ojačanjem i dodatkom te popis onoga što je u utorima
+  imeStavke(s) {
+    return s.k === 'item' ? displayName(s.id, s.m) : this.label(s.k, s.id);
+  }
+  utoriStavke(s) {
+    return (s.m?.s || []).filter(Boolean).map((v) => (v[0] === 'g' ? `💎 ${gemName(v.slice(2))}` : `🔣 Runa ${v.slice(2)}`)).join(', ');
+  }
+
   // Primljena ili vraćena stavka ide u torbu. Vrati napomenu za poruku igraču.
   primi(s) {
-    if (s.k === 'item' && this.g.oprema) {
+    if (s.k === 'item') {
       this.g.oprema.primi({ id: s.id, m: s.m || {} });
       return '';
     }
@@ -361,7 +387,7 @@ export class Radionica {
     if (why) return this.fail(why);
     const r = this.g.remotes.get(to);
     if (!r) return this.fail('Taj igrač više nije u igri.');
-    const s = cistiStavku({ k: kind, id, n, m: kind === 'item' ? this.p.itemMods[id] : undefined });
+    const s = this.zaDati(kind, id, n);
     const st = s && this.izvadi(s);
     if (!st) return;
     if (!this.count(kind, id)) this.sel = null;
@@ -393,7 +419,7 @@ export class Radionica {
     if (!pg) return;
     this.pendingGifts.delete(m.nonce);
     this.g.audio.success();
-    this.g.ui.toast({ icon: '🎁', title: `Poklonjeno: ${m.name}`, text: `${this.label(pg.st.k, pg.st.id)} ×${pg.st.n}` });
+    this.g.ui.toast({ icon: '🎁', title: `Poklonjeno: ${m.name}`, text: `${this.imeStavke(pg.st)} ×${pg.st.n}` });
     if (this.craft.giftXp) {
       this.g.addXp(15);
       this.addZanatXp(5);
@@ -410,7 +436,7 @@ export class Radionica {
   onGift(m) {
     const s = cistiStavku({ k: m.kind, id: m.id, n: m.n ?? 1, m: m.m });
     if (!s || s.k === 'kosti' || s.k === 'res') return; // to ide samo razmjenom
-    const text = `${this.label(s.k, s.id)} ×${s.n}${this.primi(s)}`;
+    const text = `${this.imeStavke(s)} ×${s.n}${this.primi(s)}`;
     this.g.audio.success();
     this.g.ui.toast({ icon: '🎁', title: `${m.name || 'Prijatelj'} ti je poklonio/la`, text, kind: 'quest' });
     this.g.saveSoon();
@@ -753,7 +779,7 @@ export class Radionica {
     const pts = craftPoints(this.p.zanat.xp, this.p.zanat.n);
     if (this.lvlEl) this.lvlEl.innerHTML = `<span>🔨 Zanat <b>${z.level}</b></span><span class="zBar"><i style="width:${Math.round(z.pct * 100)}%"></i></span>${pts > 0 ? `<span class="zPts">${pts} bod(a)</span>` : ''}<span>🦴 <b>${this.p.bones || 0}</b></span>`;
     if (this.tabsEl) {
-      const tabs = [['stvari', '🎒 Višak i materijali'], ['recepti', '📜 Recepti'], ['ukrasi', '💎 Ukrasi opreme'], ['zanat', '🌳 Stablo zanata']];
+      const tabs = [['stvari', '🎒 Višak i materijali'], ['recepti', '📜 Recepti'], ['ukrasi', '💎 Ukrasi opreme'], ['kovacnica', '⚒️ Kovačnica'], ['rijetkosti', '📖 Rijetkosti'], ['zanat', '🌳 Stablo zanata']];
       this.tabsEl.innerHTML = tabs.map(([id, n]) => `<button type="button" class="zTab ${this.tab === id ? 'on' : ''}" data-tab="${id}">${n}${id === 'zanat' && pts > 0 ? ' •' : ''}</button>`).join('');
     }
   }
@@ -764,6 +790,8 @@ export class Radionica {
     if (this.tab === 'stvari') this.renderStash();
     else if (this.tab === 'recepti') this.renderRecipes();
     else if (this.tab === 'ukrasi') this.renderSockets();
+    else if (this.tab === 'kovacnica') this.g.oprema.crtajKovacnicu(this.body);
+    else if (this.tab === 'rijetkosti') this.g.oprema.crtajVodic(this.body);
     else if (this.tab === 'zanat') this.renderCraftTree();
   }
 

@@ -315,6 +315,7 @@ export class Exploration {
       g.addXp(Math.round(10 * st.xp));
     }
     g.zanat.digBonus(region);
+    g.oprema.nagradi('kopanje');
     g.updateHud(true);
     g.saveSoon();
     this.updateVisibility(true);

@@ -38,6 +38,16 @@ test('vezana oprema ne može se dati', () => {
   }
 });
 
+test('nađeni predmet putuje cijeli, a prejak ili s previše ukrasa ne prolazi', async () => {
+  const { noviPredmet } = await js('oprema-podaci.js');
+  const id = noviPredmet({ razina: 20, rarity: 'legendary', slot: 'hat' });
+  const s = R.cistiStavku({ k: 'item', id, n: 1, m: { u: 2, s: ['g:rubin_2'] } });
+  assert.deepEqual(s, { k: 'item', id, n: 1, m: { u: 2, s: ['g:rubin_2'] } });
+  assert.deepEqual(R.cistiStavku(JSON.parse(JSON.stringify(s))), s);
+  for (const m of [{ u: 99 }, { s: Array(9).fill('g:rubin_2') }, { s: ['g:laz_9'] }]) assert.equal(R.cistiStavku({ k: 'item', id, n: 1, m }), null);
+  assert.equal(R.cistiStavku({ k: 'item', id, n: 1, v: 1 }), null);
+});
+
 test('ponuda: jedna loša stavka ili duplikat ruši cijelu', () => {
   assert.equal(R.cistiPonudu([{ k: 'mat', id: 'metal', n: 1 }, { k: 'item', id: 'nema', n: 1 }]), null);
   assert.equal(R.cistiPonudu([{ k: 'mat', id: 'metal', n: 1 }, { k: 'mat', id: 'metal', n: 1 }]), null);

@@ -5,6 +5,7 @@
 // nego što server javi drugoj strani, pa pukla veza ili zatvorena kartica ništa ne izgubi.
 import { RARITY } from './content.js';
 import { RESURSI } from './gradnja-podaci.js';
+import { razinaPredmeta, snagaPredmeta } from './oprema-logika.js';
 import { VRSTE, MJESTA, PROMJENA_MS, POVRAT_MS, cistiPonudu, cistiStavku, kljucStavke, neMozeSeDati, procjena } from './razmjena-podaci.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -243,8 +244,7 @@ export class Razmjena {
       this.moje = bez;
       this.sel = '';
     } else {
-      const m = k === 'item' ? this.g.progress.itemMods[id] : null;
-      const nova = cistiStavku({ k, id, n, ...(m ? { m } : {}) });
+      const nova = k === 'kosti' || k === 'res' ? cistiStavku({ k, id, n }) : this.g.zanat.zaDati(k, id, n);
       if (!nova) return this.obavijest('Ovo se ne može dati.');
       const i = this.moje.findIndex((x) => kljucStavke(x) === kljuc);
       if (i < 0) this.moje.push(nova);
@@ -369,7 +369,7 @@ export class Razmjena {
   ime(s) {
     if (s.k === 'kosti') return 'Kosti';
     if (s.k === 'res') return RESURSI[s.id].name.replace(/^./, (c) => c.toUpperCase());
-    return this.g.zanat.label(s.k, s.id);
+    return this.g.zanat.imeStavke(s);
   }
   ikona(s) {
     if (s.k === 'kosti') return '🦴';
@@ -397,11 +397,13 @@ export class Razmjena {
     if (!s) return '<div class="rzDetalj muted">Dodirni svoju stvar dolje da je ponudiš. Dodirni ponuđenu stvar da vidiš što je.</div>';
     const rar = s.k === 'kosti' || s.k === 'res' ? '' : RARITY[this.g.zanat.rarityOf(s.k, s.id)]?.name || '';
     const opis = s.k === 'kosti' ? 'Za kupnju i izradu.' : s.k === 'res' ? 'Materijal za gradnju i izradu u Divljini.' : this.g.zanat.opisStvari(s.k, s.id, s.m);
+    const utori = s.k === 'item' ? this.g.zanat.utoriStavke(s) : '';
+    const jacina = s.k === 'item' ? `razina ${razinaPredmeta(s.id)} · snaga ${snagaPredmeta(s.id)}` : '';
     const nosi = tudja && s.k === 'item' ? this.g.zanat.zastoNeNosi(s.id) : '';
     const imam = tudja ? this.koliko(s.k, s.id) : 0;
     const b = (v, t) => `<button type="button" class="dlgBtn small" data-r="kol" data-v="${v}" data-f="kol:${v}">${t}</button>`;
     const kol = moja && this.r.faza === 'ponuda' ? `<div class="rzKol">${VRSTE[s.k].max > 1 ? `${b('-10', '−10')}${b('-1', '−1')}<b>×${s.n}</b>${b('1', '+1')}${b('10', '+10')}${b('sve', 'Sve')}` : ''}${b('0', '✕ Makni')}</div>` : '';
-    return `<div class="rzDetalj"><span class="zIcon">${this.ikona(s)}</span><div class="rzTekst"><b style="color:${this.boja(s)}">${esc(this.opis(s))}</b> <small>${esc([VRSTE[s.k].name, rar, imam ? `već imaš ×${imam}` : ''].filter(Boolean).join(' · '))}</small><div>${esc(opis)}</div>${nosi ? `<div class="rzUpoz">${esc(nosi)}</div>` : ''}</div>${kol}</div>`;
+    return `<div class="rzDetalj"><span class="zIcon">${this.ikona(s)}</span><div class="rzTekst"><b style="color:${this.boja(s)}">${esc(this.opis(s))}</b> <small>${esc([VRSTE[s.k].name, rar, jacina, imam ? `već imaš ×${imam}` : ''].filter(Boolean).join(' · '))}</small><div>${esc(opis)}</div>${utori ? `<div>${esc(utori)}</div>` : ''}${nosi ? `<div class="rzUpoz">${esc(nosi)}</div>` : ''}</div>${kol}</div>`;
   }
 
   crtaj() {
