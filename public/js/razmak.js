@@ -91,7 +91,7 @@ export function staticEntities() {
 export function uPrepreci(world, e) {
   // visina stopala: tlo (rampa, vrh vidikovca) + vlastiti y (mačka na klupi)
   const footY = Math.max(0, world.groundHeight?.(e.x, e.z) || 0) + (e.y || 0);
-  const c = blockedAt(world.colliders || [], e.x, e.z, e.r, footY);
+  const c = blockedAt(world.kolideriOko?.(e.x, e.z) || world.colliders || [], e.x, e.z, e.r, footY);
   if (!c) return null;
   // cilj „dođi do” smije biti na vrhu nečega na što se pas može popeti (vidikovac)
   if (e.soft && c.top) return null;
@@ -120,7 +120,7 @@ export function slobodnoMjesto(world, x, z, r, zauzeto = [], footY = 0) {
   const b = world.bounds;
   const ok = (px, pz) => {
     if (b && !(px > b.minX + 1 && px < b.maxX - 1 && pz > b.minZ + 1 && pz < b.maxZ - 1)) return false;
-    if (blockedAt(world.colliders || [], px, pz, r + RAZMAK, footY)) return false;
+    if (blockedAt(world.kolideriOko?.(px, pz) || world.colliders || [], px, pz, r + RAZMAK, footY)) return false;
     if (world.isWater?.(px, pz)) return false;
     for (const o of zauzeto) if (Math.hypot(o.x - px, o.z - pz) < o.r + r + RAZMAK) return false;
     return true;

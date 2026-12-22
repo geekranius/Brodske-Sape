@@ -2,13 +2,21 @@
 // Čista matematika bez Three.js: dijele je svijet (divljina-svijet.js), gradnja (gradnja.js),
 // sadržaj i testovi. Teren je mreža od 2 m (ista kao mreža gradnje), pa lopata mijenja točno
 // jedan vrh mreže, a pas uvijek hoda po istoj plohi koja se crta.
-// Koordinate: -z je sjever (Hrastova šuma), +z jug (Jezero Zrcalo), +x istok (Kameni brijeg),
-// -x zapad (Maglene močvare). Visina je uvijek između -2 i 34 m (server pamti visinu do 40 m).
+// Koordinate: -z je sjever, +z jug, +x istok, -x zapad.
+//
+// Svijet je 1600 × 1600 m. U sredini je prvotna Divljina (od -200 do 200), a oko nje osam novih
+// krajeva iz divljina-krajevi.js. Ništa se ne računa unaprijed za cijeli svijet: visine se pune
+// kad ih netko prvi put zatraži, a stabla i ukrasi po komadima od 64 m (komad(kx, kz)).
+import {
+  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE,
+} from './divljina-krajevi.js';
 
-export const DV_BOUNDS = { minX: -196, maxX: 196, minZ: -196, maxZ: 196 };
+export const DV_BOUNDS = { minX: -796, maxX: 796, minZ: -796, maxZ: 796 };
 export const CELL = 2; // mreža gradnje i terena
-export const MREZA = { size: 400, seg: 200 }; // 201 × 201 vrhova
+export const MREZA = { size: SVIJET, seg: SVIJET / CELL }; // 801 × 801 vrhova
 export const N = MREZA.seg + 1;
+export const KOMAD = 64; // komad svijeta koji se učitava odjednom
+export const KOMADA = SVIJET / KOMAD; // 25 × 25
 export const VODA_Y = 0; // razina jezera i potoka
 
 export const DV_SPAWN = { x: 0, z: 18, ry: Math.PI };
@@ -32,9 +40,10 @@ export const PREDJELI = [
   { id: 'brijeg', name: 'Kameni brijeg', color: '#8d8572' },
   { id: 'jezero', name: 'Jezero Zrcalo', color: '#d9c58f' },
   { id: 'mocvara', name: 'Maglene močvare', color: '#5a6b52' },
+  ...KRAJEVI.map((k) => ({ id: k.id, name: k.name, color: k.color, opasnost: k.opasnost })),
 ];
 
-export function predjelAt(x, z) {
+function stariPredjel(x, z) {
   const J = MJESTA.jezero;
   if (((x - J.x) / (J.rx + 22)) ** 2 + ((z - J.z) / (J.rz + 26)) ** 2 < 1) return 'jezero';
   if (x > 86 && Math.abs(z) < 150) return 'brijeg';
@@ -43,15 +52,74 @@ export function predjelAt(x, z) {
   return 'dol';
 }
 
-// potok: izvire ispod Kamenog brijega, teče pokraj mlina u jezero
-export const POTOK = [
-  [96, -20], [84, -6], [70, 8], [60, 22], [50, 36], [42, 52], [36, 62], [30, 76], [24, 92], [18, 110],
-];
-
+// ---------------------------------------------------------------- novi krajevi: podjela zemlje
 function smooth(e0, e1, x) {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 }
+function kocka(ix, iz) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/** Meki šum 0–1 (vrijednosti u cijelim točkama, glatko između). */
+export function sum2(x, z) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  let u = x - ix;
+  let v = z - iz;
+  u = u * u * (3 - 2 * u);
+  v = v * v * (3 - 2 * v);
+  const a = kocka(ix, iz);
+  const b = kocka(ix + 1, iz);
+  const c = kocka(ix, iz + 1);
+  const d = kocka(ix + 1, iz + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/** 0 = prvotna Divljina, 1 = novi krajevi. Unutar 184 m od sredine uvijek je točno 0. */
+export function novost(x, z) {
+  const m = Math.max(Math.abs(x), Math.abs(z));
+  if (m <= 184) return 0;
+  if (m >= 238) return 1;
+  return smooth(184, 214, m - 24 * sum2(x * 0.03 + 7, z * 0.03 + 3));
+}
+
+const tez = new Float64Array(KRAJEVI.length);
+/** Udjeli novih krajeva na (x, z), zbroj 1. Granice su valovite. Niz se dijeli među pozivima. */
+export function udjeli(x, z) {
+  const wx = x + 28 * Math.sin(z * 0.013 + 1.3) + 10 * Math.sin(z * 0.041);
+  const wz = z + 28 * Math.sin(x * 0.012 + 0.4) + 10 * Math.sin(x * 0.037 + 2);
+  let min = Infinity;
+  for (let i = 0; i < KRAJEVI.length; i++) {
+    const d = (wx - KRAJEVI[i].x) ** 2 + (wz - KRAJEVI[i].z) ** 2 + 1;
+    tez[i] = d;
+    if (d < min) min = d;
+  }
+  let s = 0;
+  for (let i = 0; i < KRAJEVI.length; i++) {
+    const q = min / tez[i];
+    const w = q ** 12;
+    tez[i] = w < 0.02 ? 0 : w;
+    s += tez[i];
+  }
+  for (let i = 0; i < KRAJEVI.length; i++) tez[i] /= s;
+  return tez;
+}
+
+/** Predjel na (x, z): dol, suma, brijeg, jezero, mocvara ili jedan od novih krajeva. */
+export function predjelAt(x, z) {
+  if (novost(x, z) < 0.5) return stariPredjel(x, z);
+  const w = udjeli(x, z);
+  let b = 0;
+  for (let i = 1; i < w.length; i++) if (w[i] > w[b]) b = i;
+  return KRAJEVI[b].id;
+}
+
+// potok: izvire ispod Kamenog brijega, teče pokraj mlina u jezero
+export const POTOK = [
+  [96, -20], [84, -6], [70, 8], [60, 22], [50, 36], [42, 52], [36, 62], [30, 76], [24, 92], [18, 110],
+];
 
 export function distPolyline(pts, x, z) {
   let best = Infinity;
@@ -69,7 +137,7 @@ export function distPolyline(pts, x, z) {
 }
 
 // ---------------------------------------------------------------- parcele
-// 24 parcele od 32 × 32 m (16 × 16 polja). Središta su na mreži od 2 m, pa rubovi padaju na vrhove.
+// 48 parcela (24 prvotne i 24 u novim krajevima) od 32 × 32 m (16 × 16 polja). Središta su na mreži od 2 m, pa rubovi padaju na vrhove.
 export const PARCELA = { size: 32, cells: 16 };
 export const PARCELE = [
   // Livadski dol, oko Vatrišta
@@ -83,11 +151,12 @@ export const PARCELE = [
   { x: 104, z: -54 }, { x: 112, z: 70 }, { x: 168, z: 60 }, { x: 170, z: -96 },
   // Maglene močvare
   { x: -112, z: -40 }, { x: -116, z: 26 }, { x: -166, z: 70 }, { x: -160, z: -6 },
+  ...NOVE_PARCELE,
 ].map((o, i) => ({ id: i, ...o, p: predjelAt(o.x, o.z), x0: o.x - PARCELA.size / 2, z0: o.z - PARCELA.size / 2 }));
 
 /** Parcela na (x, z) ili null. */
 export function parcelaAt(x, z) {
-  for (const p of PARCELE) if (x >= p.x0 && x < p.x0 + PARCELA.size && z >= p.z0 && z < p.z0 + PARCELA.size) return p;
+  for (const p of blizuKomada(x, z).parcele) if (x >= p.x0 && x < p.x0 + PARCELA.size && z >= p.z0 && z < p.z0 + PARCELA.size) return p;
   return null;
 }
 
@@ -103,7 +172,7 @@ const BRDA = [
   [100, -150, 8, 24],
 ];
 
-function prirodno(x, z) {
+function staroTlo(x, z) {
   let h = 2;
   for (const [bx, bz, bh, bs] of BRDA) {
     const d2 = (x - bx) ** 2 + (z - bz) ** 2;
@@ -133,29 +202,180 @@ function prirodno(x, z) {
   const pd = distPolyline(POTOK, x, z);
   if (pd < 5) h = Math.min(h, h - 1.6 * smooth(5, 1.2, pd) + 0.0) ;
   if (pd < 1.6) h = Math.min(h, -0.5);
-  // rub svijeta se diže (dolina zatvorena brdima)
-  const edge = Math.max(Math.abs(x) - 178, Math.abs(z) - 178, 0);
+  // ivica prvotne doline (parcele uz rub su izmjerene s njom, pa visina mora ostati ista)
+  const edge = Math.min(4, Math.max(Math.abs(x) - 178, Math.abs(z) - 178, 0));
   h += edge * edge * 0.05;
   return Math.max(-1.9, Math.min(h, 34));
 }
 
-// ravna mjesta: parcele, Vatrište, mlin, vrata (gradi se i stoji na ravnom)
-function ravnaj(x, z, h) {
-  for (const p of PARCELE) {
-    const dx = Math.max(p.x0 - x, 0, x - (p.x0 + PARCELA.size));
-    const dz = Math.max(p.z0 - z, 0, z - (p.z0 + PARCELA.size));
-    const d = Math.hypot(dx, dz);
-    if (d < 6) {
-      const k = smooth(6, 0, d);
-      h = h * (1 - k) + visinaParcele(p) * k;
+// brda novih krajeva: [x, z, visina, širina]
+const BRDA2 = [
+  [40, -650, 58, 62], [-150, -700, 44, 52], [210, -660, 40, 48], [-230, -560, 24, 46], [250, -520, 20, 44],
+  [670, 60, 30, 24], // Orlovo gnijezdo
+];
+const greben = (x, z) => 1 - Math.abs(2 * sum2(x, z) - 1);
+
+const TLO = {
+  snijeg(x, z) {
+    let h = 7;
+    for (const [bx, bz, bh, bs] of BRDA2) h += bh * Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / (2 * bs * bs));
+    const v = smooth(-300, -440, z);
+    return h + v * (9 * greben(x * 0.021, z * 0.021) + 3 * greben(x * 0.06 + 5, z * 0.06)) + 1.5 * sum2(x * 0.03, z * 0.03);
+  },
+  prasuma: (x, z) => 3 + 5 * sum2(x * 0.016 + 3, z * 0.016) + 1.4 * sum2(x * 0.06, z * 0.06 + 9),
+  kristal(x, z) {
+    const n = 0.62 * (1 - Math.hypot(x - 560, z + 560) / 270) + 0.45 * sum2(x * 0.014, z * 0.014);
+    let h = 4 + 13 * smooth(0.3, 0.44, n) + 9 * smooth(0.58, 0.68, n) + 1.6 * sum2(x * 0.05, z * 0.05);
+    const d = Math.hypot(x - 450, z + 660); // Zvjezdani krater
+    if (d < 70) h += 6 * Math.exp(-((d - 33) ** 2) / 90) - 9 * smooth(32, 8, d);
+    return h;
+  },
+  kanjon(x, z) {
+    const n = 0.72 * sum2(x * 0.017 + 2, z * 0.017) + 0.28 * sum2(x * 0.055, z * 0.055);
+    // staze, tabor i znamenitosti su na dnu kanjona
+    let m = smooth(8, 20, putUdaljenost(x, z));
+    for (const p of blizuKomada(x, z).parcele) m *= smooth(3, 20, doParcele(p, x, z));
+    for (const c of blizuKomada(x, z).krugovi) m *= smooth(c.r + 4, c.r + 20, Math.hypot(x - c.x, z - c.z));
+    let h = 3 + m * (12 * smooth(0.46, 0.52, n) + 9 * smooth(0.6, 0.65, n)) + 1.2 * sum2(x * 0.08, z * 0.08);
+    const [bx, bz, bh, bs] = BRDA2[BRDA2.length - 1];
+    h += bh * Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / (2 * bs * bs));
+    return h;
+  },
+  dine(x, z) {
+    const s = x * 0.04 + 1.6 * Math.sin(z * 0.013) + 3 * sum2(x * 0.01, z * 0.01);
+    let h = 3 + 6.5 * (0.5 + 0.5 * Math.sin(s)) ** 1.7 + 2.2 * sum2(x * 0.045, z * 0.03);
+    const d = Math.hypot(x - OAZA.x, z - OAZA.z);
+    if (d < 70) {
+      h += (1 - h) * smooth(66, 26, d);
+      const e = Math.sqrt(((x - OAZA.x) / OAZA.rx) ** 2 + ((z - OAZA.z) / OAZA.rz) ** 2);
+      if (e < 1.3) h += (-1.4 - h) * smooth(1.25, 0.7, e);
+    }
+    return h;
+  },
+  more: (x, z) => 2.6 + 2 * sum2(x * 0.02, z * 0.02),
+  cvijet: (x, z) => 2.4 + 5 * sum2(x * 0.012 + 4, z * 0.012) + 1.2 * Math.sin(x * 0.03) * Math.cos(z * 0.028),
+  gljive(x, z) {
+    let h = 1.8 + 3.6 * sum2(x * 0.022, z * 0.022 + 6) + 1.2 * sum2(x * 0.08, z * 0.08);
+    const d = Math.hypot(x - BARA.x, z - BARA.z);
+    if (d < 60) h += (-1.1 - h) * smooth(52, 18, d);
+    return h;
+  },
+};
+export const BARA = { x: -660, z: 90, r: 40 }; // Crna bara
+const TLO_REDOM = KRAJEVI.map((k) => TLO[k.id]);
+
+function novoTlo(x, z) {
+  const w = udjeli(x, z);
+  let h = 0;
+  // kopija udjela nije potrebna: funkcije tla ne zovu udjeli()
+  for (let i = 0; i < w.length; i++) if (w[i] > 0) h += w[i] * TLO_REDOM[i](x, z);
+  // Veliko jezero: zdjela, pješčana obala i otoci
+  const e = Math.sqrt(((x - JEZERO2.x) / JEZERO2.rx) ** 2 + ((z - JEZERO2.z) / JEZERO2.rz) ** 2);
+  if (e < 1.25) {
+    const k = smooth(1.22, 0.9, e);
+    h = h * (1 - k) + (-3.4 + 2 * e) * k;
+    if (e > 0.9 && e < 1.2) h = Math.min(h, 0.7 + (e - 0.94) * 10);
+    for (const o of OTOCI) {
+      const d = Math.hypot(x - o.x, z - o.z);
+      if (d < o.r + 9) h = Math.max(h, -2 + 4.2 * smooth(o.r + 9, o.r - 7, d));
     }
   }
-  for (const m of [MJESTA.vatriste, MJESTA.mlin, MJESTA.vrata, MJESTA.vidikovac, MJESTA.kula]) {
-    const r = m === MJESTA.vatriste ? 16 : 9;
-    const d = Math.hypot(x - m.x, z - m.z);
-    if (d < r + 6) {
-      const k = smooth(r + 6, r, d);
-      h = h * (1 - k) + prirodno(m.x, m.z) * k;
+  // rub svijeta zatvaraju visoka brda
+  const rub = Math.max(Math.abs(x), Math.abs(z)) - 748;
+  if (rub > 0) h += rub * rub * 0.022;
+  return h;
+}
+
+function prirodno(x, z) {
+  const k = novost(x, z);
+  if (k <= 0) return staroTlo(x, z);
+  if (k >= 1) return novoTlo(x, z);
+  return staroTlo(x, z) * (1 - k) + novoTlo(x, z) * k;
+}
+
+// ---------------------------------------------------------------- što je blizu (po komadima)
+// Parcele, ravni krugovi i dijelovi puteva popisani su po komadima, pa se za svaku točku
+// provjerava samo nekoliko njih, a ne svi u svijetu.
+const NOVI_KRUGOVI = [
+  ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r - 6 })),
+  ...ZNAMENITOSTI.filter((t) => t.r > 0),
+  ...ULAZI,
+  ...KIPOVI,
+  ...SKRINJE,
+];
+const ODSJECCI = PUTEVI.flatMap((p) => p.slice(1).map((b, i) => [p[i][0], p[i][1], b[0], b[1]]));
+const blizuCache = new Map();
+export const komadNa = (v) => Math.max(0, Math.min(KOMADA - 1, Math.floor((v + SVIJET / 2) / KOMAD)));
+function blizuKomada(x, z) {
+  const kx = komadNa(x);
+  const kz = komadNa(z);
+  const kljuc = kz * KOMADA + kx;
+  let b = blizuCache.get(kljuc);
+  if (b) return b;
+  const x0 = -SVIJET / 2 + kx * KOMAD;
+  const z0 = -SVIJET / 2 + kz * KOMAD;
+  const x1 = x0 + KOMAD;
+  const z1 = z0 + KOMAD;
+  const M = 48; // dokle se utjecaj može osjetiti
+  const kutija = (ax, az, bx, bz, m) => bx > x0 - m && ax < x1 + m && bz > z0 - m && az < z1 + m;
+  b = {
+    parcele: PARCELE.filter((p) => kutija(p.x0, p.z0, p.x0 + PARCELA.size, p.z0 + PARCELA.size, M)),
+    krugovi: NOVI_KRUGOVI.filter((c) => kutija(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r, M)),
+    putevi: ODSJECCI.filter(([ax, az, bx, bz]) => kutija(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), M)),
+  };
+  blizuCache.set(kljuc, b);
+  return b;
+}
+/** Udaljenost do najbliže utabane staze (najviše 40). */
+export function putUdaljenost(x, z) {
+  let best = 1600;
+  for (const [ax, az, bx, bz] of blizuKomada(x, z).putevi) {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2;
+    if (d < best) best = d;
+  }
+  return Math.min(40, Math.sqrt(best));
+}
+
+// ravna mjesta: parcele, Vatrište, mlin, tabori, znamenitosti i ulazi (gradi se i stoji na ravnom)
+const PRVE_PARCELE = 24;
+function doParcele(p, x, z) {
+  const dx = Math.max(p.x0 - x, 0, x - (p.x0 + PARCELA.size));
+  const dz = Math.max(p.z0 - z, 0, z - (p.z0 + PARCELA.size));
+  return Math.hypot(dx, dz);
+}
+const krugH = new Map();
+const visinaKruga = (c) => {
+  if (!krugH.has(c)) krugH.set(c, Math.max(1.2, prirodno(c.x, c.z)));
+  return krugH.get(c);
+};
+function ravnaj(x, z, h) {
+  const { parcele, krugovi } = blizuKomada(x, z);
+  // novi krajevi: širi, blaži prijelaz; unutar ravnog mjesta ništa drugo ne mijenja visinu
+  for (const c of krugovi) {
+    const d = Math.hypot(x - c.x, z - c.z) - c.r;
+    if (d <= 0) return visinaKruga(c);
+    if (d < 14) h += (visinaKruga(c) - h) * smooth(14, 0, d);
+  }
+  for (const p of parcele) {
+    const d = doParcele(p, x, z);
+    if (p.id < PRVE_PARCELE) {
+      if (d < 6) h += (visinaParcele(p) - h) * smooth(6, 0, d);
+    } else {
+      if (d <= 0) return visinaParcele(p);
+      if (d < 12) h += (visinaParcele(p) - h) * smooth(12, 0, d);
+    }
+  }
+  if (Math.abs(x) < STARI_RUB && Math.abs(z) < STARI_RUB) {
+    for (const m of [MJESTA.vatriste, MJESTA.mlin, MJESTA.vrata, MJESTA.vidikovac, MJESTA.kula]) {
+      const r = m === MJESTA.vatriste ? 16 : 9;
+      const d = Math.hypot(x - m.x, z - m.z);
+      if (d < r + 6) {
+        const k = smooth(r + 6, r, d);
+        h = h * (1 - k) + prirodno(m.x, m.z) * k;
+      }
     }
   }
   return h;
@@ -172,37 +392,28 @@ export function visinaParcele(p) {
   return parcelH.get(p.id);
 }
 
-let osnova = null;
-/** Visine osnovnog terena (bez lopate) u vrhovima mreže, red po red od sjevera (z = -200). */
-export function osnovnaMreza() {
-  if (osnova) return osnova;
-  osnova = new Float32Array(N * N);
-  const half = MREZA.size / 2;
-  for (let iz = 0; iz < N; iz++) {
-    for (let ix = 0; ix < N; ix++) {
-      const x = -half + ix * CELL;
-      const z = -half + iz * CELL;
-      osnova[iz * N + ix] = ravnaj(x, z, prirodno(x, z));
-    }
-  }
-  return osnova;
+/** Visina vrha mreže bez lopate (uvijek ista, za sve igrače). */
+export function osnovaVrha(ix, iz) {
+  const x = -MREZA.size / 2 + ix * CELL;
+  const z = -MREZA.size / 2 + iz * CELL;
+  return ravnaj(x, z, prirodno(x, z));
 }
 
-export const vrhIndeks = (ix, iz) => iz * N + ix;
-export function vrhNa(x, z) {
-  const half = MREZA.size / 2;
-  return [Math.round((x + half) / CELL), Math.round((z + half) / CELL)];
-}
-export function vrhPoz(ix, iz) {
-  const half = MREZA.size / 2;
-  return [-half + ix * CELL, -half + iz * CELL];
+// Visine u vrhovima mreže, red po red od sjevera. NaN = još nije izračunato (visinaVrha to napravi).
+// Jedan niz za cijelu igru: lopata (postaviVrh u svijetu) piše u njega, a osnovaVrha() ostaje čista.
+export const VISINE = new Float32Array(N * N).fill(NaN);
+export function visinaVrha(ix, iz) {
+  const i = iz * N + ix;
+  const h = VISINE[i];
+  if (h === h) return h;
+  return (VISINE[i] = osnovaVrha(ix, iz));
 }
 
 /**
- * Visina na (x, z) iz mreže visina h (Float32Array N×N), ista triangulacija kao mesh tla:
+ * Visina tla na (x, z), ista triangulacija kao mesh tla:
  * dijagonala svakog polja ide od (ix, iz+1) do (ix+1, iz).
  */
-export function visinaIz(h, x, z) {
+export function visinaTla(x, z) {
   const half = MREZA.size / 2;
   const fx = Math.min(MREZA.seg - 1e-6, Math.max(0, (x + half) / CELL));
   const fz = Math.min(MREZA.seg - 1e-6, Math.max(0, (z + half) / CELL));
@@ -210,23 +421,31 @@ export function visinaIz(h, x, z) {
   const iz = Math.floor(fz);
   const u = fx - ix;
   const v = fz - iz;
-  const ha = h[iz * N + ix];
-  const hb = h[(iz + 1) * N + ix];
-  const hc = h[(iz + 1) * N + ix + 1];
-  const hd = h[iz * N + ix + 1];
-  if (u + v <= 1) return ha + (hd - ha) * u + (hb - ha) * v;
+  const hb = visinaVrha(ix, iz + 1);
+  const hd = visinaVrha(ix + 1, iz);
+  if (u + v <= 1) {
+    const ha = visinaVrha(ix, iz);
+    return ha + (hd - ha) * u + (hb - ha) * v;
+  }
+  const hc = visinaVrha(ix + 1, iz + 1);
   return hc + (hb - hc) * (1 - u) + (hd - hc) * (1 - v);
 }
 
-export function osnovnaVisina(x, z) {
-  return visinaIz(osnovnaMreza(), x, z);
-}
+/** Isto što i visinaTla (stari naziv, koriste ga drugi moduli i testovi). */
+export const osnovnaVisina = visinaTla;
 
 export function uJezeru(x, z) {
   const J = MJESTA.jezero;
   return ((x - J.x) / J.rx) ** 2 + ((z - J.z) / J.rz) ** 2 < 0.86 && Math.hypot(x - MJESTA.otok.x, z - MJESTA.otok.z) > MJESTA.otok.r;
 }
+const uElipsi = (e, x, z, k = 1) => ((x - e.x) / e.rx) ** 2 + ((z - e.z) / e.rz) ** 2 < k;
+/** Je li (x, z) unutar nove vode (Veliko jezero, oaza, Crna bara). Dubinu provjerava svijet. */
+export function uNovojVodi(x, z) {
+  if (Math.max(Math.abs(x), Math.abs(z)) < STARI_RUB) return false;
+  return uElipsi(JEZERO2, x, z, 1.1) || uElipsi(OAZA, x, z, 1.4) || Math.hypot(x - BARA.x, z - BARA.z) < BARA.r;
+}
 export function uPotoku(x, z) {
+  if (x < 14 || x > 100 || z < -24 || z > 114) return false;
   return distPolyline(POTOK, x, z) < 1.3;
 }
 
@@ -258,21 +477,25 @@ const RASPORED = [
 const SLOBODNO_OD = [
   { ...MJESTA.vatriste, r: 18 }, { ...MJESTA.mlin, r: 11 }, { ...MJESTA.vrata, r: 7 }, { ...MJESTA.vidikovac, r: 8 },
   { ...MJESTA.kula, r: 10 }, { ...MJESTA.spilja, r: 6 }, { ...DV_SPAWN, r: 6 },
+  ...ULAZI.map((u) => ({ x: u.x, z: u.z, r: u.r + 1 })),
 ];
 
 let izvoriCache = null;
+const STARO = { minX: -196, maxX: 196, minZ: -196, maxZ: 196 };
+/** Izvori prvotne Divljine (indeksi 0–311). Novi krajevi: komad(kx, kz).izvori. */
 export function izvori() {
   if (izvoriCache) return izvoriCache;
   const out = [];
   const r = rng(20261221);
   const free = (x, z, rad) => {
-    if (x < DV_BOUNDS.minX + 14 || x > DV_BOUNDS.maxX - 14 || z < DV_BOUNDS.minZ + 14 || z > DV_BOUNDS.maxZ - 14) return false;
+    if (x < STARO.minX + 14 || x > STARO.maxX - 14 || z < STARO.minZ + 14 || z > STARO.maxZ - 14) return false;
     for (const p of PARCELE) {
       if (x > p.x0 - 4 && x < p.x0 + PARCELA.size + 4 && z > p.z0 - 4 && z < p.z0 + PARCELA.size + 4) return false;
     }
     for (const m of SLOBODNO_OD) if (Math.hypot(x - m.x, z - m.z) < m.r + rad) return false;
+    if (putUdaljenost(x, z) < 2 + rad) return false;
     if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.6 + rad) return false;
-    if (osnovnaVisina(x, z) < 0.4) return false;
+    if (visinaTla(x, z) < 0.4) return false;
     for (const o of out) if (Math.hypot(o.x - x, o.z - z) < o.rad + rad + 1.2) return false;
     return true;
   };
@@ -308,8 +531,8 @@ export function izvori() {
         x = R.blizu.x + Math.cos(a) * d;
         z = R.blizu.z + Math.sin(a) * d;
       } else {
-        x = DV_BOUNDS.minX + r() * (DV_BOUNDS.maxX - DV_BOUNDS.minX);
-        z = DV_BOUNDS.minZ + r() * (DV_BOUNDS.maxZ - DV_BOUNDS.minZ);
+        x = STARO.minX + r() * (STARO.maxX - STARO.minX);
+        z = STARO.minZ + r() * (STARO.maxZ - STARO.minZ);
       }
       if (R.predjeli && !R.predjeli.includes(predjelAt(x, z))) continue;
       const rad = R.tip === 'hrast' ? 1.0 : R.tip === 'stijena' || R.tip === 'ruda' ? 1.1 : R.tip === 'breza' ? 0.6 : 0.7;
@@ -320,6 +543,129 @@ export function izvori() {
   }
   izvoriCache = out;
   return out;
+}
+
+// ---------------------------------------------------------------- komadi svijeta (64 × 64 m)
+// Što raste u kojem predjelu: [vrsta, prosječan broj po komadu]. `izvori` se grebu šapicama,
+// `ukrasi` samo stoje (i pas ih zaobilazi ako imaju polumjer u UKRASI).
+const RASTE = {
+  dol: { izvori: [['grm', 2], ['breza', 2], ['pamuk', 0.8]], ukrasi: [['cvijet', 10]] },
+  suma: { izvori: [['hrast', 4], ['grm', 2]], ukrasi: [['paprat', 6], ['gljivica', 2]] },
+  brijeg: { izvori: [['stijena', 3], ['grm', 1]], ukrasi: [['kamen', 3]] },
+  jezero: { izvori: [['breza', 2], ['grm', 1.5], ['glina', 1]], ukrasi: [['trska', 4]] },
+  mocvara: { izvori: [['mahovina', 2]], ukrasi: [['trska', 6], ['suho', 2]] },
+  snijeg: { izvori: [['stijena', 1.6], ['ruda', 0.7]], ukrasi: [['jela', 9], ['kamen_s', 3]] },
+  prasuma: { izvori: [['hrast', 4], ['mahovina', 1.6], ['grm', 2]], ukrasi: [['div', 3], ['paprat', 14], ['gljivica', 3]] },
+  kristal: { izvori: [['ruda', 2], ['stijena', 1.6]], ukrasi: [['kristal', 7], ['suho', 2.5], ['kamen', 2]] },
+  kanjon: { izvori: [['stijena', 2.2], ['ruda', 1.1], ['glina', 0.8]], ukrasi: [['stup', 2], ['kamen_c', 5], ['kaktus', 1.5], ['suho', 1.5]] },
+  dine: { izvori: [['glina', 0.8], ['stijena', 0.6]], ukrasi: [['kaktus', 3], ['trava_s', 9], ['kamen_c', 1]] },
+  more: { izvori: [['breza', 3], ['grm', 2], ['glina', 1.6]], ukrasi: [['trska', 5], ['cvijet', 5], ['kamen', 1.5]] },
+  cvijet: { izvori: [['pamuk', 2.4], ['grm', 1.4], ['breza', 1.3]], ukrasi: [['cvijet', 34], ['suncokret', 7]] },
+  gljive: { izvori: [['mahovina', 2.6], ['hrast', 1]], ukrasi: [['gljiva', 6], ['gljivica', 12], ['paprat', 4]] },
+};
+// ukrasi: r = polumjer sudara (0 = prolazi se kroz njih), h = visina, m = razmak od drugih
+export const UKRASI = {
+  cvijet: { r: 0, h: 0.4, m: 0.3 }, suncokret: { r: 0, h: 1.6, m: 0.5 }, paprat: { r: 0, h: 0.8, m: 0.6 }, gljivica: { r: 0, h: 0.4, m: 0.4 },
+  trska: { r: 0, h: 1.5, m: 0.4 }, trava_s: { r: 0, h: 0.6, m: 0.4 },
+  kamen: { r: 0.9, h: 1.1, m: 1.2 }, kamen_s: { r: 1.0, h: 1.3, m: 1.3 }, kamen_c: { r: 1.0, h: 1.3, m: 1.3 },
+  jela: { r: 0.45, h: 8, m: 1.8 }, div: { r: 1.5, h: 18, m: 5 }, suho: { r: 0.3, h: 4, m: 1.2 }, stup: { r: 1.9, h: 11, m: 3.4 },
+  kaktus: { r: 0.4, h: 2.8, m: 1 }, kristal: { r: 0.8, h: 3.4, m: 1.4 }, gljiva: { r: 0.55, h: 5, m: 2.6 },
+};
+const IZVOR_R = { hrast: 1.0, stijena: 1.1, ruda: 1.1, breza: 0.6 };
+export const IZVOR_BAZA = 1000; // indeks izvora u novim krajevima = 1000 + komad × 32 + redni broj
+
+/** Je li mjesto slobodno za nešto polumjera rad (nije na parceli, stazi, taboru, ulazu ni u vodi). */
+export function slobodnoTlo(x, z, rad = 1) {
+  if (Math.max(Math.abs(x), Math.abs(z)) > 756) return false;
+  const { parcele, krugovi } = blizuKomada(x, z);
+  for (const p of parcele) if (doParcele(p, x, z) < 3 + rad) return false;
+  for (const c of krugovi) if (Math.hypot(x - c.x, z - c.z) < c.r + 2 + rad) return false;
+  if (putUdaljenost(x, z) < 2 + rad) return false;
+  if (Math.max(Math.abs(x), Math.abs(z)) < STARI_RUB) {
+    for (const m of SLOBODNO_OD) if (Math.hypot(x - m.x, z - m.z) < m.r + rad) return false;
+    if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.6 + rad) return false;
+  }
+  return visinaTla(x, z) > 0.35;
+}
+
+const komadi = new Map();
+/** Sadržaj komada svijeta: { izvori, ukrasi }. Isti za sve igrače, računa se kad zatreba. */
+export function komad(kx, kz) {
+  const kljuc = kz * KOMADA + kx;
+  let K = komadi.get(kljuc);
+  if (K) return K;
+  K = { kx, kz, izvori: [], ukrasi: [] };
+  komadi.set(kljuc, K);
+  const x0 = -SVIJET / 2 + kx * KOMAD;
+  const z0 = -SVIJET / 2 + kz * KOMAD;
+  if (x0 < STARI_RUB && x0 + KOMAD > -STARI_RUB && z0 < STARI_RUB && z0 + KOMAD > -STARI_RUB) {
+    for (const s of izvori()) if (s.x >= x0 && s.x < x0 + KOMAD && s.z >= z0 && s.z < z0 + KOMAD) K.izvori.push(s);
+  }
+  const stari = [...K.izvori];
+  const r = rng(kljuc * 7349 + 90210);
+  const uzeto = stari.map((s) => ({ x: s.x, z: s.z, m: s.rad + 0.6 }));
+  const slobodno = (x, z, m) => {
+    for (const o of uzeto) if ((o.x - x) ** 2 + (o.z - z) ** 2 < (o.m + m) ** 2) return false;
+    return true;
+  };
+  // koliko čega: predjeli u komadu se miješaju po uzorku točaka
+  const dodaj = (kojih, POKUSAJA) => {
+    const zeli = new Map();
+    for (let i = 0; i < 9; i++) {
+      const px = x0 + ((i % 3) + 0.5) * (KOMAD / 3);
+      const pz = z0 + (Math.floor(i / 3) + 0.5) * (KOMAD / 3);
+      if (Math.max(Math.abs(px), Math.abs(pz)) < 196) continue;
+      const pr = predjelAt(px, pz);
+      for (const [tip, n] of RASTE[pr][kojih]) {
+        const k = `${pr}|${tip}`;
+        zeli.set(k, (zeli.get(k) || 0) + n / 9);
+      }
+    }
+    for (const [k, n] of zeli) {
+      const [pr, tip] = k.split('|');
+      const kom = Math.floor(n + r());
+      for (let i = 0; i < kom; i++) {
+        for (let p = 0; p < POKUSAJA; p++) {
+          const x = Math.round((x0 + 1 + r() * (KOMAD - 2)) * 10) / 10;
+          const z = Math.round((z0 + 1 + r() * (KOMAD - 2)) * 10) / 10;
+          if (Math.max(Math.abs(x), Math.abs(z)) < 197 || predjelAt(x, z) !== pr) continue;
+          const rad = kojih === 'izvori' ? IZVOR_R[tip] || 0.7 : UKRASI[tip].r;
+          const m = kojih === 'izvori' ? rad + 0.9 : UKRASI[tip].m;
+          if (!slobodno(x, z, m) || !slobodnoTlo(x, z, rad + 0.4)) continue;
+          if (tip === 'trska' && visinaTla(x, z) > 1.6) continue;
+          uzeto.push({ x, z, m });
+          const o = { tip, x, z, s: 0.85 + r() * 0.35, ry: r() * Math.PI * 2 };
+          if (kojih === 'izvori') {
+            if (K.izvori.length - stari.length >= 32) break;
+            K.izvori.push({ i: IZVOR_BAZA + kljuc * 32 + K.izvori.length - stari.length, ...o, rad });
+          } else K.ukrasi.push({ ...o, v: r() });
+          break;
+        }
+      }
+    }
+  };
+  dodaj('izvori', 8);
+  dodaj('ukrasi', 5);
+  return K;
+}
+/** Izvori najviše r metara od (x, z), iz stare Divljine i novih krajeva. */
+export function izvoriOko(x, z, r) {
+  const out = [];
+  for (let kz = komadNa(z - r); kz <= komadNa(z + r); kz++) {
+    for (let kx = komadNa(x - r); kx <= komadNa(x + r); kx++) {
+      for (const s of komad(kx, kz).izvori) if (Math.hypot(s.x - x, s.z - z) <= r) out.push(s);
+    }
+  }
+  return out;
+}
+/** Komad u kojem je izvor s indeksom i (ili null ako takvog indeksa nema). */
+export function komadIzvora(i) {
+  if (i >= 0 && i < IZVOR_BAZA) {
+    const s = izvori()[i];
+    return s ? [komadNa(s.x), komadNa(s.z)] : null;
+  }
+  const k = Math.floor((i - IZVOR_BAZA) / 32);
+  return k >= 0 && k < KOMADA * KOMADA ? [k % KOMADA, Math.floor(k / KOMADA)] : null;
 }
 
 // ---------------------------------------------------------------- sitnice (grančice, travke, kamenčići…)
@@ -345,7 +691,7 @@ export function sitnice(slot) {
     if (uJezeru(x, z) || distPolyline(POTOK, x, z) < 2.2) continue;
     if (parcelaAt(x, z)) continue;
     const pr = predjelAt(x, z);
-    const list = SITNICE_PO_PREDJELU[pr];
+    const list = SITNICE_PO_PREDJELU[pr] || SITNICE_PO_PREDJELU.dol;
     const id = list[Math.floor(r() * list.length)];
     let ok = true;
     for (const s of izvori()) if (Math.abs(s.x - x) < 2.4 && Math.abs(s.z - z) < 2.4) ok = false;

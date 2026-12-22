@@ -404,7 +404,7 @@ export const TRZ_QUESTS = [
       { type: 'talk', title: 'Pozovi Pavu s Ramarina', npc: 'trz_pavo', option: 'Vidimo se na sajmu', lines: ['Dolazim! I ovaj put nosim hladnjak koji radi. Dva, za svaki slučaj.'] },
       { type: 'talk', title: 'Pozovi Ljubicu iz Vinogorja', npc: 'trz_ljubica', option: 'Vidimo se na sajmu', lines: ['Đuro već pali traktor! Nosimo sok za cijeli Brod.'] },
       { type: 'spots', title: 'Objesi lampione oko Trga', count: 5, how: 'Vrati se u Brod. Idi do žutih krugova oko Trga i kod svakoga pritisni [E] da objesiš lampion.',
-        spots: [{ x: -18.7, z: 30.2, label: 'lampion' }, { x: -21, z: 9, label: 'lampion' }, { x: 21, z: 8, label: 'lampion' }, { x: 20.5, z: 29.8, label: 'lampion' }, { x: 2, z: 36, label: 'lampion' }] },
+        spots: [{ x: -18.7, z: 30.2, label: 'lampion' }, { x: -21, z: 9, label: 'lampion' }, { x: 21, z: 8, label: 'lampion' }, { x: 20.5, z: 30.6, label: 'lampion' }, { x: 2, z: 36, label: 'lampion' }] },
       { type: 'izbor', title: 'Odaberi čime sajam počinje', npc: 'trz_manda', how: 'Razgovaraj s Mandom ([E]) i odaberi kako će sajam početi. Tvoj izbor ostaje!',
         lines: ['Trg izgleda kao u snu! Još samo jedno: čime otvaramo sajam?'],
         opcije: [

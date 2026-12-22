@@ -43,6 +43,7 @@ import { Radionica } from './radionica.js';
 import { Koraci } from './koraci.js';
 import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
+import { Istrazivanje } from './divljina-istrazivanje.js';
 import { Sklonista } from './sklonista.js';
 import { Igraci } from './igraci.js';
 import { Pohod } from './pohod.js';
@@ -655,6 +656,10 @@ export class Game {
     this.interactionProviders.push(() => this.gradnja.interactions());
     this.trackerProviders.push(() => this.gradnja.trackerItem());
     if (this.region === 'divljina') this.gradnja.onRegion(null, 'divljina');
+    // Divljina: kameni psi, tragačke škrinje i tabori u novim krajevima
+    this.istraga = new Istrazivanje(this);
+    this.interactionProviders.push(() => this.istraga.interactions());
+    this.trackerProviders.push(() => this.istraga.trackerItem());
     // Dolina skloništa: psi iz stvarnih skloništa, briga, udomljavanje i donacije
     this.sklonista = new Sklonista(this);
     this.interactionProviders.push(() => this.sklonista.interactions());
@@ -2858,6 +2863,7 @@ export class Game {
     this.igrice?.onRegion(prevRegion, region);
     this.zima?.onRegion(prevRegion, region);
     this.gradnja?.onRegion(prevRegion, region);
+    this.istraga?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
     this.koraci?.onRegion();
     this.pohod?.onRegion(prevRegion, region);
@@ -4356,6 +4362,7 @@ export class Game {
   // Navigacijska mreža regije (gradi se jednom, kad zatreba). U katakombama nema prečaca.
   navFor(world) {
     if (!world || world.mood === 'cave' || world.noNav || !world.colliders || !world.bounds) return null;
+    if (world.navProzor) return world.navProzor(this.pos.x, this.pos.z);
     if (!world._nav) {
       try {
         world._nav = new NavGrid(world);
@@ -4512,6 +4519,7 @@ export class Game {
     if (this.igrice?.onSniff()) return; // mini-igra u tijeku (skrivača, kovanice, utrka)
     if (this.tajne?.onSniff()) return; // zakopana tajna u blizini
     this.gradnja?.onSniff();
+    this.istraga?.onSniff();
     if (this.divljina?.onSniff()) return; // događaj u blizini (pala zvijezda, duga…)
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
@@ -4638,6 +4646,7 @@ export class Game {
     this.ui.setZone(zone.name);
     if (!this.progress.visited.includes(zone.id)) {
       this.progress.visited.push(zone.id);
+      if (this.region === 'divljina') this.istraga?.provjeri();
       if (!force) {
         const pool = ZONES_BY_REGION[this.region] || ZONES;
         if (zone.fact) {
@@ -5329,7 +5338,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : [])],
       course: this.minimapCourse(),
     });
   }
