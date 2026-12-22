@@ -304,11 +304,11 @@ export function createDivljinaWorld(scene) {
       const L = Math.hypot(dx, dz) || 1;
       dx /= L;
       dz /= L;
-      const w = 1.7;
+      const w = 2.3; // širi od korita, pa rub vode leži na obali
       pts.push(x - dz * w, VODA_Y - 0.08, z + dx * w, x + dz * w, VODA_Y - 0.08, z - dx * w);
       if (i > 0) {
         const a = (i - 1) * 2;
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); // lice prema gore, inače se voda ne vidi
       }
     }
     const g = new THREE.BufferGeometry();

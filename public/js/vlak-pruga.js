@@ -296,12 +296,25 @@ export function najblizaPruga(x, z) {
 /** Udaljenost do najbliže pruge (najviše 20). */
 export const prugaUdaljenost = (x, z) => najblizaPruga(x, z)?.d ?? DOSEG;
 
+/** Koliko je (x, z) izvan najbližeg perona: ispod njega je nasip iste visine kao pod šinama. */
+function izvanPerona(x, z) {
+  let naj = Infinity;
+  for (const { mjestoPerona: M } of Object.values(POSTAJA)) {
+    const dx = x - M.x;
+    const dz = z - M.z;
+    if (dx * dx + dz * dz > 676) continue;
+    const u = Math.max(0, Math.abs(dx * M.sx + dz * M.sz) - 11.6);
+    const b = Math.max(0, Math.abs(dx * M.sz - dz * M.sx) - 2.6);
+    naj = Math.min(naj, Math.hypot(u, b));
+  }
+  return naj;
+}
 /** Visina tla uz prugu: usjek kroz brijeg, nasip preko udubine. Mostu tlo samo ne smije viriti kroz daske. */
 export function tloUzPrugu(x, z, h) {
   const p = najblizaPruga(x, z);
   if (!p) return h;
   const y = p.y - 0.32;
-  const van = Math.max(0, p.d - 3.2);
+  const van = p.d <= 3.2 ? 0 : Math.min(p.d - 3.2, izvanPerona(x, z));
   if (p.most) return Math.min(y + van * 1.5, h);
   return Math.max(y - van * 0.6, Math.min(y + van * 1.5, h));
 }

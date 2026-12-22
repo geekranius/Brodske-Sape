@@ -800,7 +800,7 @@ export class Vlak {
         <div class="vlStanje"><b>🚂 ${V.ime}</b><span class="vlKmh"></span><span class="vlPoruka">${poruka}</span></div>
         <div class="vlRed">
           ${vozim ? `${gumb('sporije', '▼', 'sporije')}
-          <div class="vlGas" aria-hidden="true">${STUPNJEVI.map((_, i) => `<i class="${i === v.g && !v.a ? 'sel' : ''} ${i === 0 ? 'natrag' : i === STOJ ? 'stoj' : ''}"></i>`).join('')}<small>${['natrag', 'stoj', 'polako', 'brzo', 'najbrže'][v.g]}</small></div>
+          <div class="vlGas" aria-hidden="true">${STUPNJEVI.map((_, i) => `<i class="${i === v.g && !v.a ? 'sel' : ''} ${i === 0 ? 'natrag' : i === STOJ ? 'stoj' : ''}"></i>`).join('')}<small>${v.a ? 'sam' : ['natrag', 'stoj', 'polako', 'brzo', 'najbrže'][v.g]}</small></div>
           ${gumb('brze', '▲', 'brže', 'class="gGo"')}
           ${gumb('stoj', '🛑', 'stani')}` : ''}
           ${gumb('truba', '📯', 'zatrubi')}

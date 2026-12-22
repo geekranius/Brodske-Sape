@@ -228,9 +228,9 @@ test('i po vijaduktu preko jezera se može hodati, a na peron se popeti', () => 
   }
   for (const p of W.vlak.postaje) {
     const { sx, sz } = P.POSTAJA[p.id].mjestoPerona;
-    const kraj = [11.5, -11.5].map((u) => ({ x: p.x + sx * u + sz * 0.9, z: p.z + sz * u - sx * 0.9 }));
+    const kraj = [11.5, -11.5].map((u) => ({ x: p.x + sx * u + sz * 0.7, z: p.z + sz * u - sx * 0.7 }));
     if (kraj.some((k) => W.isWater(k.x, k.z))) continue;
-    const g = hodaj([kraj[0], { x: p.x + sz * 0.9, z: p.z - sx * 0.9 }], W.groundHeight(kraj[0].x, kraj[0].z));
+    const g = hodaj([kraj[0], { x: p.x + sz * 0.7, z: p.z - sx * 0.7 }], W.groundHeight(kraj[0].x, kraj[0].z));
     assert.equal(g, '', `peron ${p.id}`);
   }
 });

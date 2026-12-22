@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { boxCollider, circleCollider } from './physics.js';
 import { textBoard } from './papuk.js';
-import { DIONICE, POSTAJA, CVOR_KRAKOVI, izlazi, natpisIzlaza, prugaUdaljenost, tockaNa } from './vlak-pruga.js';
+import { DIONICE, POSTAJA, CVOR_KRAKOVI, izlazi, najblizaPruga, natpisIzlaza, prugaUdaljenost, tockaNa } from './vlak-pruga.js';
 import { KRAJ } from './divljina-krajevi.js';
 import { MOSTOVI, MOST_SIRINA, tockeMosta } from './mostovi.js';
 
@@ -146,13 +146,30 @@ export function dodajPrugu({ mjesto, stalniSudar, gy }) {
   for (const P of Object.values(POSTAJA)) {
     const M = P.mjestoPerona;
     const ry = kutOd(M.sx, M.sz);
-    const vrh = M.y - 0.02;
+    // peron prati nagib pruge: ploče od dva metra, svaka na visini šina pokraj sebe
+    const visina = (uzduz) => (najblizaPruga(M.x + M.sx * uzduz, M.z + M.sz * uzduz)?.y ?? M.y) - 0.02;
+    const vrh = visina(0);
+    const ploce = [];
+    for (let u = -9; u < 10; u += 2) ploce.push([u, 2, visina(u)]);
+    // stube na krajevima kad je peron visoko iznad tla
+    for (const o of [-1, 1]) {
+      let y = visina(o * 9) - 0.28;
+      for (let n = 0; n < 9; n++) {
+        const u = o * (10.3 + n * 0.6);
+        const [x, z] = [M.x + M.sx * u, M.z + M.sz * u];
+        if (y - gy(x, z) < 0.05 || gy(x, z) < 0.1) break;
+        ploce.push([u, 0.6, y]);
+        y -= 0.28;
+      }
+    }
     const na = (bok, uzduz) => [M.x + M.sx * uzduz + M.sz * bok, M.z + M.sz * uzduz - M.sx * bok];
-    sudarKutija(M.x, M.z, PERON.sirina, PERON.duljina, ry, vrh, vrh - 0.7, { top: true, kind: 'peron' });
+    for (const [u, l, y] of ploce) sudarKutija(...na(0, u), PERON.sirina, l + 0.04, ry, y, y - 0.7, { top: true, kind: 'peron' });
     // nadstrešnica je na jednom kraju, ploča s imenom na drugom, zvono u sredini
     const stupovi = [[-1.3, -8.5], [1.3, -8.5], [-1.3, -4], [1.3, -4]];
-    for (const [b, u] of stupovi) stup(...na(b, u), 0.12, vrh + 2.6, vrh);
-    stup(...na(0, 8.6), 0.14, vrh + 2.4, vrh);
+    const vKraj = visina(8.6);
+    const vKrov = visina(-6.25);
+    for (const [b, u] of stupovi) stup(...na(b, u), 0.12, vKrov + 2.6, visina(u));
+    stup(...na(0, 8.6), 0.14, vKraj + 2.4, vKraj);
     stup(...na(0, 2.4), 0.14, vrh + 1.9, vrh);
     const [zx, zz] = na(0, 2.4);
     postaje.push({ id: P.id, x: M.x, z: M.z, y: vrh, zvono: { x: zx, z: zz } });
@@ -163,22 +180,24 @@ export function dodajPrugu({ mjesto, stalniSudar, gy }) {
         const [x, z] = na(b, u);
         S.kutija(w, h, l, boja, x, y, z, ry, rz);
       };
-      K(PERON.sirina, 0.5, PERON.duljina, BOJA.kamen, 0, vrh - 0.25, 0);
-      for (const b of [-1.55, 1.55]) K(0.18, 0.03, PERON.duljina - 0.3, BOJA.rub, b, vrh + 0.01, 0);
-      for (const [b, u] of stupovi) K(0.16, 2.7, 0.16, BOJA.greda, b, vrh + 1.35, u);
-      K(3.3, 0.14, 6.2, krov, 0, vrh + 2.78, -6.25);
-      K(2.3, 0.14, 5.6, krov, 0, vrh + 2.92, -6.25);
-      K(1.2, 0.14, 5, krov, 0, vrh + 3.06, -6.25);
-      K(0.5, 0.1, 3.2, BOJA.daska, 0, vrh + 0.42, -6.25);
-      for (const u of [-7.5, -5]) K(0.4, 0.4, 0.14, BOJA.greda, 0, vrh + 0.2, u);
-      K(0.14, 2.5, 0.14, BOJA.greda, 0, vrh + 1.25, 8.6);
+      for (const [u, l, y] of ploce) {
+        K(PERON.sirina, 0.5, l + 0.01, BOJA.kamen, 0, y - 0.25, u);
+        for (const b of [-1.55, 1.55]) K(0.18, 0.03, l, BOJA.rub, b, y + 0.01, u);
+      }
+      for (const [b, u] of stupovi) K(0.16, 3.1, 0.16, BOJA.greda, b, vKrov + 1.15, u);
+      K(3.3, 0.14, 6.2, krov, 0, vKrov + 2.78, -6.25);
+      K(2.3, 0.14, 5.6, krov, 0, vKrov + 2.92, -6.25);
+      K(1.2, 0.14, 5, krov, 0, vKrov + 3.06, -6.25);
+      K(0.5, 0.1, 3.2, BOJA.daska, 0, vKrov + 0.42, -6.25);
+      for (const u of [-7.5, -5]) K(0.4, 0.4, 0.14, BOJA.greda, 0, vKrov + 0.2, u);
+      K(0.14, 2.5, 0.14, BOJA.greda, 0, vKraj + 1.25, 8.6);
       K(0.14, 1.9, 0.14, BOJA.greda, 0, vrh + 0.95, 2.4);
       K(0.1, 0.1, 0.7, BOJA.greda, 0, vrh + 1.86, 2.6);
       // na vodi i strmini peron stoji na nogarima
       for (const u of [-9.5, -5, 0, 5, 9.5]) for (const b of [-1.4, 1.4]) {
         const [x, z] = na(b, u);
-        const h = vrh - 0.4 - gy(x, z);
-        if (h > 0.3) S.kutija(0.24, h + 0.4, 0.24, BOJA.stup, x, vrh - 0.4 - (h + 0.4) / 2, z, ry);
+        const h = visina(u) - 0.4 - gy(x, z);
+        if (h > 0.3) S.kutija(0.24, h + 0.4, 0.24, BOJA.stup, x, visina(u) - 0.4 - (h + 0.4) / 2, z, ry);
       }
       const g = new THREE.Group();
       g.name = `postaja_${P.id}`;
@@ -191,7 +210,7 @@ export function dodajPrugu({ mjesto, stalniSudar, gy }) {
       for (const o of [-1, 1]) {
         const t = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.95), plo);
         const [x, z] = na(0, 8.6 + o * 0.09);
-        t.position.set(x, vrh + 2.1, z);
+        t.position.set(x, vKraj + 2.1, z);
         t.rotation.y = ry + (o > 0 ? 0 : Math.PI);
         t.userData.razmakIgnore = true;
         g.add(t);
