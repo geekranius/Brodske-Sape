@@ -230,7 +230,8 @@ export class Racun {
           g.lost = true;
           store(PENDING, null);
           this.net?.emit('racun_drugdje', { text: err.message });
-        } else if (!closing) {
+        } else {
+          // (i kad je igra samo otišla u pozadinu: po povratku se šalje opet)
           // bez interneta: pokušaj ponovno
           g.dirty = true;
           if (!this.firstDirty) this.firstDirty = Date.now();

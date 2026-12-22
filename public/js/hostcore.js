@@ -233,7 +233,16 @@ export class GameHost {
     for (const [key, p] of [...this.players]) if (p.away && p.away < now) this.dropPlayer(key, p);
   }
 
+  // Neispravna poruka jednog igrača ne smije srušiti server ostalima.
   receive(client, msg) {
+    try {
+      this.obradi(client, msg);
+    } catch (err) {
+      console.error('[igra] greška u poruci', String(msg?.t).slice(0, 20), err);
+    }
+  }
+
+  obradi(client, msg) {
     if (!msg || typeof msg !== 'object' || client.closed) return;
     // osnovna zaštita od poplave poruka
     const now = Date.now();
