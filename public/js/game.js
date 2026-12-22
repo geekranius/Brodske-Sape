@@ -5363,6 +5363,12 @@ export class Game {
     let cy = py + 1.9 + Math.sin(pitch) * d + ride;
     const camGround = this.world.groundHeight(cx, cz);
     cy = Math.max(cy, camGround + 0.7);
+    if (this.world.strmo) {
+      // na strmini se kamera digne toliko da brijeg ne stane između nje i psa
+      let treba = cy;
+      for (const u of [0.3, 0.55, 0.8]) treba = Math.max(treba, targetY + (this.world.groundHeight(this.pos.x + ox * d * u, this.pos.z + oz * d * u) + 0.45 - targetY) / u);
+      cy = Math.min(treba, Math.max(cy, targetY + d * 1.5));
+    }
     // pogled s vidikovca (labirint): kamera se glatko podigne iznad cijelog polja
     const vista = this.maze?.vistaCam?.();
     if (vista) this.vistaLast = vista;

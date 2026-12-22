@@ -958,6 +958,7 @@ export function createDivljinaWorld(scene) {
   const world = {
     id: 'divljina',
     hilly: true,
+    strmo: true, // litice i krateri: kamera pazi na brijeg iza psa
     root,
     colliders, // samo stalni sudari stare doline i gradnja; za sve oko točke: kolideriOko(x, z, r)
     kolideriOko,
