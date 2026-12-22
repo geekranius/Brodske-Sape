@@ -2,7 +2,7 @@
 // zelene kugle i stošce lisnatim krošnjama, a tlu doda prirodne razlike u boji.
 // Položaji, veličine i sudari ostaju isti, pa radi i za svjetove koji se tek dodaju.
 import * as THREE from 'three';
-import { SUM_GLSL } from './izgled.js';
+import { SUM_GLSL, dodajKameru } from './izgled.js';
 
 export const VJETAR = { value: 0 };
 
@@ -73,8 +73,8 @@ function tekstura() {
 // Krošnja polumjera 1: tamna jezgra + kartice s lišćem okrenute prema van.
 // Normale idu iz središta, pa se cijela krošnja sjenča kao jedan oblak.
 const krosnje = new Map();
-export function krosnjaGeo(sjeme = 1, kartica = 46) {
-  const kljuc = `${sjeme}|${kartica}`;
+export function krosnjaGeo(sjeme = 1, kartica = 46, detalj = 1) {
+  const kljuc = `${sjeme}|${kartica}|${detalj}`;
   if (krosnje.has(kljuc)) return krosnje.get(kljuc);
   const r = slucaj(sjeme * 971 + 5);
   const pos = [];
@@ -84,7 +84,7 @@ export function krosnjaGeo(sjeme = 1, kartica = 46) {
   const idx = [];
   const n = new THREE.Vector3();
   const svj = (y, van) => (0.6 + 0.24 * (y + 1) * 0.9) * (0.78 + 0.22 * van);
-  const jezgra = new THREE.IcosahedronGeometry(0.78, 1);
+  const jezgra = new THREE.IcosahedronGeometry(detalj ? 0.78 : 0.88, detalj);
   const jp = jezgra.attributes.position;
   for (let i = 0; i < jp.count; i++) {
     n.fromBufferAttribute(jp, i);
@@ -107,7 +107,7 @@ export function krosnjaGeo(sjeme = 1, kartica = 46) {
     const q = Math.sqrt(1 - y * y);
     n.set(Math.cos(a) * q, y, Math.sin(a) * q).normalize();
     const d = 0.76 + r() * 0.2;
-    const s = 0.4 + r() * 0.16;
+    const s = (0.4 + r() * 0.16) * (detalj ? 1 : 1.35);
     o.set((r() - 0.5) * 1.1, (r() - 0.5) * 1.1, (r() - 0.5) * 1.1).add(n).normalize();
     U.set(0, 1, 0).cross(o);
     if (U.lengthSq() < 0.01) U.set(1, 0, 0);
@@ -146,10 +146,10 @@ export function krosnjaGeo(sjeme = 1, kartica = 46) {
 
 // Kat jele: suknja s nazubljenim, malo podignutim rubom (polumjer 1, visina 1, sredina u 0)
 const jele = new Map();
-export function jelaGeo(sjeme = 1) {
-  if (jele.has(sjeme)) return jele.get(sjeme);
+export function jelaGeo(sjeme = 1, N = 22) {
+  const kljuc = `${sjeme}|${N}`;
+  if (jele.has(kljuc)) return jele.get(kljuc);
   const r = slucaj(sjeme * 313 + 9);
-  const N = 22;
   const pos = [];
   const nor = [];
   const col = [];
@@ -187,16 +187,17 @@ export function jelaGeo(sjeme = 1) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
-  jele.set(sjeme, g);
+  jele.set(kljuc, g);
   return g;
 }
 
 const listMat = new Map();
-function lisnati(boja, lisce) {
-  const kljuc = `${boja}|${lisce}`;
+function lisnati(boja, lisce, bijela = false) {
+  const kljuc = bijela ? `bijela|${lisce}` : `${boja}|${lisce}`;
   if (listMat.has(kljuc)) return listMat.get(kljuc);
   const c = new THREE.Color(boja);
-  if (lisce) {
+  if (bijela) c.setRGB(1, 1, 1); // boju tada nosi svaka krošnja za sebe
+  else if (lisce) {
     // malo življe i svjetlije od starih kugli, jer lišće samo sebi baca sjenu
     const h = {};
     c.getHSL(h);
@@ -209,6 +210,7 @@ function lisnati(boja, lisce) {
   }
   m.userData.unique = true;
   m.onBeforeCompile = (sh) => {
+    dodajKameru(sh);
     sh.uniforms.uVjetar = VJETAR;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uVjetar;')
@@ -253,6 +255,7 @@ function doradiTlo(m) {
   m.userData.doradeno = true;
   m.userData.unique = true;
   m.onBeforeCompile = (sh) => {
+    dodajKameru(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBsSv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBsSv = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -334,6 +337,13 @@ export function uljepsajPrirodu(root) {
     if (!geo) {
       geo = vrsta === 'jela' ? jelaGeo(oblik).clone().scale(R, H, R) : krosnjaGeo(oblik + 1, o.isInstancedMesh ? 34 : 40).clone().scale(R * 1.06, R * 1.06, R * 1.06);
       geo.computeBoundingSphere();
+      if (o.isInstancedMesh) {
+        // jednostavniji oblik za šumu u daljini (bira ga dalje.js)
+        const d = vrsta === 'jela' ? jelaGeo(oblik, 10).clone().scale(R, H, R) : krosnjaGeo(oblik + 1, 13, 0).clone().scale(R * 1.06, R * 1.06, R * 1.06);
+        d.computeBoundingSphere();
+        geo.userData = { daleko: d };
+        d.userData = { blizu: geo };
+      }
       gotove.set(kljuc, geo);
     }
     const boja = o.material.color.getHex();
@@ -343,10 +353,54 @@ export function uljepsajPrirodu(root) {
     if (o.isInstancedMesh) o.boundingSphere = null;
   }
   // velike šume: razdijeli na komade, da se ne crta ono što kamera ne vidi
-  for (const o of [...zamjene.map((z) => z[0]).filter((x) => x.isInstancedMesh && !x.name && x.count > 60), ...debla]) razdijeli(o);
+  spojiSume(root, zamjene.filter(([x]) => x.isInstancedMesh && !x.name && x.count > 60));
+  for (const o of debla) razdijeli(o);
 }
 
-const KOMAD = 48;
+// Sve krošnje istog oblika u istom komadu zemlje idu u jedan crtež, svaka sa svojom bojom.
+function spojiSume(root, popis) {
+  const grupe = new Map();
+  const c = new THREE.Color();
+  const mj = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  const natrag = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  popis.forEach(([o, vrsta, R, H], red) => {
+    const jela = vrsta === 'jela';
+    if (jela) mj.set(R, H, R);
+    else mj.setScalar(R * 1.06);
+    const sjena = o.castShadow;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, tM);
+      const m = new THREE.Matrix4().multiplyMatrices(natrag, o.matrixWorld).multiply(tM).scale(mj);
+      c.copy(o.material.color);
+      if (o.instanceColor) c.multiply(new THREE.Color().fromBufferAttribute(o.instanceColor, i));
+      const kljuc = `${jela ? 'jela' : 'krosnja'}|${red % 2}|${sjena}|${Math.floor(m.elements[12] / KOMAD)}|${Math.floor(m.elements[14] / KOMAD)}`;
+      if (!grupe.has(kljuc)) grupe.set(kljuc, { jela, oblik: red % 2, sjena, list: [] });
+      grupe.get(kljuc).list.push([m, c.clone()]);
+    }
+    o.parent.remove(o);
+  });
+  for (const { jela, oblik, sjena, list } of grupe.values()) {
+    const geo = jela ? jelaGeo(oblik) : krosnjaGeo(oblik + 1, 34);
+    if (!geo.userData.daleko) {
+      const d = jela ? jelaGeo(oblik, 10) : krosnjaGeo(oblik + 1, 13, 0);
+      geo.userData = { daleko: d };
+      d.userData = { blizu: geo };
+    }
+    const im = new THREE.InstancedMesh(geo, lisnati(0, !jela, true), list.length);
+    list.forEach(([m, b], i) => {
+      im.setMatrixAt(i, m);
+      im.setColorAt(i, b);
+    });
+    im.castShadow = sjena;
+    im.receiveShadow = true;
+    im.userData = { krosnja: true, komad: true };
+    im.computeBoundingSphere();
+    root.add(im);
+  }
+}
+
+const KOMAD = 64;
 function razdijeli(im) {
   const grupe = new Map();
   for (let i = 0; i < im.count; i++) {

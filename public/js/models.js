@@ -1,5 +1,6 @@
 // Proceduralni 3D modeli: psi, likovi, sjene, predmeti, imenske pločice.
 import * as THREE from 'three';
+import { dodajKameru } from './izgled.js';
 import { DOG_BY_ID } from './content.js';
 import { createHuman, createHorse, obliKvadar } from './likovi.js';
 export { createHuman, createHorse } from './likovi.js';
@@ -38,6 +39,7 @@ function krzno(color) {
   const m = new THREE.MeshLambertMaterial({ color });
   m.userData.unique = true;
   m.onBeforeCompile = (sh) => {
+    dodajKameru(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKrz;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>

@@ -5,15 +5,16 @@
 import * as THREE from 'three';
 import { DAN, doba } from './divljina-teren.js';
 import { SUM_GLSL } from './izgled.js';
+import { WATER_SKY } from './water.js';
 
 const B = (h) => new THREE.Color(h);
 // ključne točke dana: k = udio dnevnog dijela kruga (0 = zora, 1 = početak sumraka)
 const DAN_KLJUC = [
-  { k: 0.0, vrh: B(0x4f86c6), sred: B(0xa8c8e4), sunce: B(0xffd0a2), jac: 2.6, hemi: 1.35, topl: 0.75, vis: 0.34 },
+  { k: 0.0, vrh: B(0x4f86c6), sred: B(0xa8c8e4), sunce: B(0xffdcb8), jac: 2.6, hemi: 1.4, topl: 0.6, vis: 0.34 },
   { k: 0.16, vrh: B(0x2f78cf), sred: B(0x8cc0ec), sunce: B(0xffe6c2), jac: 3.1, hemi: 1.55, topl: 0.2, vis: 0.7 },
   { k: 0.5, vrh: B(0x2b74d0), sred: B(0x86bdee), sunce: B(0xfff4e2), jac: 3.3, hemi: 1.6, topl: 0.0, vis: 1.0 },
   { k: 0.8, vrh: B(0x3a78c4), sred: B(0x9cc3e6), sunce: B(0xffe0b0), jac: 3.1, hemi: 1.5, topl: 0.3, vis: 0.66 },
-  { k: 1.0, vrh: B(0x3f6cb8), sred: B(0xd9b5ae), sunce: B(0xffb981), jac: 2.6, hemi: 1.3, topl: 0.85, vis: 0.27 },
+  { k: 1.0, vrh: B(0x3f6cb8), sred: B(0xd9b5ae), sunce: B(0xffcb9e), jac: 2.5, hemi: 1.35, topl: 0.7, vis: 0.27 },
 ];
 const NOC = { vrh: B(0x0d1a40), sred: B(0x24386e), dno: B(0x3b4a80), sunce: B(0x9db8ff), hemi: B(0x7f98d8), hemiTlo: B(0x2c3450) };
 const TOPLO = B(0xffb27a);
@@ -225,6 +226,7 @@ export function stvoriNebo(scene) {
       uni.topColor.value.copy(K.vrh).lerp(NOC.vrh, mrak);
       uni.midColor.value.copy(K.sred).lerp(NOC.sred, mrak);
       const dno = uni.bottomColor.value.copy(maglaDan).lerp(TOPLO, K.topl * 0.42).lerp(NOC.dno, mrak);
+      WATER_SKY.value.copy(uni.midColor.value).lerp(dno, 0.45);
       uni.uSunceBoja.value.copy(K.sunce);
       uni.uTama.value = Math.min(1, tama * 1.35);
       // dok sunce prelazi u mjesec svjetlo nakratko oslabi, pa se skok sjene ne vidi

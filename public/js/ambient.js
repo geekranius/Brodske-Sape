@@ -2,6 +2,7 @@
 // sitni zlatni pelud u zraku. Sve se crta samo oko igrača (nekoliko tisuća
 // trokuta), pa radi i na slabijim računalima.
 import * as THREE from 'three';
+import { dodajKameru } from './izgled.js';
 import { kartaTla } from './tlo.js';
 import { VJETAR } from './priroda.js';
 
@@ -110,6 +111,7 @@ export class Ambient {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.uPas = { value: new THREE.Vector4(0, -99, 0, 0) };
     mat.onBeforeCompile = (sh) => {
+    dodajKameru(sh);
       sh.uniforms.uTime = this.uTime;
       sh.uniforms.uPas = this.uPas;
       sh.vertexShader = sh.vertexShader
@@ -304,8 +306,11 @@ export class Ambient {
       if (rx > 16) m.x -= 32; else if (rx < -16) m.x += 32;
       if (rz > 16) m.z -= 32; else if (rz < -16) m.z += 32;
       rx = m.x; rz = m.z;
+      const cam = g.camera.position;
+      const preblizu = Math.hypot(rx - cam.x, rz - cam.z) < 3;
       arr[i * 3] = rx;
-      arr[i * 3 + 1] = g.world.groundHeight(rx, rz) + m.y + Math.sin(t * 0.7 + m.ph) * 0.2;
+      // pred samom kamerom bi točkica bila velika kao lopta
+      arr[i * 3 + 1] = preblizu ? -999 : g.world.groundHeight(rx, rz) + m.y + Math.sin(t * 0.7 + m.ph) * 0.2;
       arr[i * 3 + 2] = rz;
     }
     this.points.geometry.attributes.position.needsUpdate = true;

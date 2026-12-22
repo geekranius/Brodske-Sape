@@ -301,7 +301,9 @@ export class Platform {
       <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>
       <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Mrmljanje kao u Nintendo igrama ili pravo čitanje naglas na hrvatskom.' : 'Mrmljanje kao u Nintendo igrama. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Mrmljanje'], ['citaj', 'Čitaj naglas']])}</div>
       <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
-      <div class="setRow"><div><b>🌿 Grafika</b><small>Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
+      <div class="setRow"><div><b>🌿 Grafika</b><small>Visoka ima mekane sjene, sjaj i gustu travu. Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
+      <div class="setRow"><div><b>⚡ Automatska brzina</b><small>Ako igra zapinje, grafika se sama malo smanji.</small></div>${seg('gfxAuto', s.gfxAuto ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
+      <div class="setRow"><div><b>🌗 Doba dana</b><small>Dan, zalazak i noć se izmjenjuju ili je uvijek dan. U Divljini noć uvijek dolazi.</small></div>${seg('doba', s.doba, [['mijenja', 'Mijenja se'], ['dan', 'Uvijek dan']])}</div>
       <div class="setRow"><div><b>👆 Dodirne kontrole</b><small>Palica i gumbi na ekranu za mobitel i tablet.</small></div>${seg('touch', s.touch, [['auto', 'Auto'], ['on', 'Uvijek'], ['off', 'Nikad']])}</div>
       <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
@@ -326,9 +328,10 @@ export class Platform {
           if (raw === 'citaj' && !hrGlas()) this.game?.ui.toast({ icon: '🗣️', title: 'Nema hrvatskog glasa', text: 'Ovaj uređaj nema hrvatski glas za čitanje, pa likovi mrmljaju.' });
         } else if (name === 'sens') this.settings.sens = Number(raw);
         else if (name === 'invertY') this.settings.invertY = raw === '1';
+        else if (name === 'gfxAuto') this.settings.gfxAuto = raw === '1';
         else this.settings[name] = raw;
         this.save();
-        if (name === 'gfx') this.applyGfx();
+        if (name === 'gfx' || name === 'gfxAuto' || name === 'doba') this.applyGfx();
         if (name === 'touch') this.applyTouchVisibility();
         this.renderSettings(true);
       }),

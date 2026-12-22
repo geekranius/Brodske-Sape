@@ -316,12 +316,16 @@ export class Game {
     }
     this.worlds.brod?.setShipVisible?.(!!this.progress.flags.ship);
     this.skyRig = this.worlds.brod?.skyRig || null;
+    this._kamCilj = new THREE.Vector3();
     this.applyFog();
     this.ambient = new Ambient(this);
     // zvukovi svijeta, govor likova i glazba po regiji i trenutku
     this.zvuk = new ZvukSvijeta(this);
     this.ui.onDialogueLine = (npc, text) => this.zvuk.govori(npc, text);
-    this.ui.onDialogueClose = () => this.zvuk.utisajGovor();
+    this.ui.onDialogueClose = () => {
+      this.zvuk.utisajGovor();
+      this.sugovornik = null;
+    };
     const badge = document.getElementById('dogBadge');
     if (badge) {
       badge.style.cursor = 'pointer';
@@ -1813,7 +1817,7 @@ export class Game {
       const npc = entry.npc;
       const active = entry.region === this.region && this.npcVisible(npc);
       entry.mesh.visible = active;
-      entry.wrap.visible = active;
+      entry.wrap.visible = entry.imaOznaku = active;
       if (!active) {
         entry.markerKind = null;
         for (const s of Object.values(entry.sprites)) s.visible = false;
@@ -2181,6 +2185,7 @@ export class Game {
     const npc = entry.npc;
     // okreni lika prema psu
     entry.mesh.rotation.y = Math.atan2(this.pos.x - npc.x, this.pos.z - npc.z);
+    this.sugovornik = entry.mesh;
     const self = this;
     // pas nosi stvar koju je ovaj lik izgubio
     if (this.explore?.handleTalk(npc)) return;
@@ -4910,6 +4915,8 @@ export class Game {
       entry.wrap.position.y = entry.baseY + bob;
       const sp = entry.markerKind ? entry.sprites[entry.markerKind] : null;
       if (sp) sp.rotation.z = Math.sin(this.time * 2) * 0.08;
+      // dok pas razgovara s likom, njegov uskličnik ne smeta u kadru
+      entry.wrap.visible = entry.imaOznaku !== false && !(this.sugovornik === entry.mesh && this.ui.dialogueOpen);
     }
 
     // ---- animacije ciljeva
@@ -5065,6 +5072,36 @@ export class Game {
   maxPitch() {
     return this.gradnja?.uDivljini ? this.gradnja.maxPitch() : 0.95;
   }
+  // Kadar razgovora (null = nitko ne priča ili nema mjesta za kameru).
+  kadarRazgovora() {
+    const lik = this.sugovornik;
+    if (!lik || !this.ui.dialogueOpen || this.mounted) return null;
+    const dx = lik.position.x - this.pos.x;
+    const dz = lik.position.z - this.pos.z;
+    const r = Math.hypot(dx, dz);
+    if (r < 0.6 || r > 7) return null;
+    const nx = dx / r;
+    const nz = dz / r;
+    const py = this.pos.y;
+    // strana bliža sadašnjoj kameri ima prednost
+    const strana = (this.camera.position.x - this.pos.x) * -nz + (this.camera.position.z - this.pos.z) * nx >= 0 ? 1 : -1;
+    for (const s of [this.stranaKadra || strana, -(this.stranaKadra || strana)]) {
+      const x = this.pos.x - nx * 2.5 - nz * 1.9 * s;
+      const z = this.pos.z - nz * 2.5 + nx * 1.9 * s;
+      if (this.world.isBlocked(x, z, 0.35, py + 1.6)) continue;
+      this.stranaKadra = s;
+      const y = Math.max(py + 1.95, this.world.groundHeight(x, z) + 1.1);
+      // pogled je spušten jer donji dio zaslona zauzima tekst razgovora
+      return { x, y, z, lx: this.pos.x + dx * 0.75, ly: (py + lik.position.y) / 2 + 0.75, lz: this.pos.z + dz * 0.75 };
+    }
+    return null;
+  }
+
+  // točka na psu prema kojoj gleda kamera (null = pogled s vidikovca ili odozgo)
+  kameraCilj() {
+    if (this.vistaT > 0.02 || this.pitch > 1) return null;
+    return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0), this.pos.z);
+  }
   updateCamera(dt) {
     // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
     if (this.pitchCilj != null) {
@@ -5122,6 +5159,21 @@ export class Game {
       lx += (tx - lx) * v;
       ly += (ty - ly) * v;
       lz += (tz - lz) * v;
+    }
+    // razgovor: kamera stane psu iza ramena pa se u kadru vide i pas i lik
+    const kadar = this.kadarRazgovora();
+    this.razgovorT = THREE.MathUtils.lerp(this.razgovorT || 0, kadar ? 1 : 0, 1 - Math.exp(-dt * 4));
+    if (this.razgovorT < 0.01) this.razgovorT = 0;
+    if (kadar) this.zadnjiKadar = kadar;
+    if (this.razgovorT > 0 && this.zadnjiKadar) {
+      const v = this.razgovorT;
+      const k = this.zadnjiKadar;
+      fx += (k.x - fx) * v;
+      fy += (k.y - fy) * v;
+      fz += (k.z - fz) * v;
+      lx += (k.lx - lx) * v;
+      ly += (k.ly - ly) * v;
+      lz += (k.lz - lz) * v;
     }
     if (this.snapCamera) {
       this.snapCamera = false;

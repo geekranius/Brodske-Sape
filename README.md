@@ -194,6 +194,8 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 - **⛶** u lobbyju ili gore desno u igri prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
 - **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
 - **Grafika** (visoka, srednja, niska) u postavkama: niska gasi sjene i travu za slabije uređaje.
+- **Automatska brzina**: ako igra zapinje, grafika se sama malo smanji (može se isključiti).
+- **Doba dana**: dan, zalazak i noć izmjenjuju se svakih 16 minuta, a noću svijetle prozori i lampe. Tko želi, može birati „Uvijek dan”.
 
 **Minimapa** se okreće s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. Na izazovima i mini-igrama minimapa crta stazu: ▶ start, brojevi bova ili obruča i 🏁 cilj.
 

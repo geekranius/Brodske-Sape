@@ -612,7 +612,11 @@ export class UI {
     lines = (lines || []).map((l) => keyText(this.rod(l)));
     this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, optionsShown: false };
     const emoji = npc ? npc.emoji || '💬' : '🐾';
-    this.el.dlgPortrait.textContent = emoji;
+    const slika = this.portretLika?.(npc);
+    this.el.dlgPortrait.textContent = slika ? '' : emoji;
+    this.el.dlgPortrait.style.backgroundImage = slika ? `url(${slika}), radial-gradient(circle at 40% 25%, #8fb7c9, #3d5a52)` : '';
+    this.el.dlgPortrait.classList.toggle('lik', !!slika);
+    document.body.classList.add('razgovor');
     this.el.dlgName.textContent = npc ? npc.name : 'Brod';
     this.el.dlgRole.textContent = npc ? npc.role : '';
     if (questTag) {
@@ -624,6 +628,11 @@ export class UI {
     this.el.dlgActions.innerHTML = '';
     this.el.dialogue.classList.remove('hidden');
     this.showLine(0);
+  }
+
+  // na mobitelu nema tipki, pa uputa govori o dodiru
+  dodir(naDodir, naTipke) {
+    return document.body.classList.contains('touchMode') ? naDodir : naTipke;
   }
 
   showLine(i) {
@@ -638,7 +647,7 @@ export class UI {
     this.el.dlgActions.innerHTML = '';
     this.typeText(d.lines[i]);
     this.onDialogueLine?.(d.npc, d.lines[i]);
-    this.el.dlgHint.textContent = d.options.length ? 'E / Space za nastavak' : 'E / Space za nastavak';
+    this.el.dlgHint.textContent = this.dodir('Dodirni za nastavak', 'E / Space za nastavak');
   }
 
   typeText(text) {
@@ -663,7 +672,7 @@ export class UI {
     const last = d.index >= d.lines.length - 1;
     if (last && d.options.length) this.showOptions();
     else if (last) {
-      this.el.dlgHint.textContent = 'E / Space za zatvaranje';
+      this.el.dlgHint.textContent = this.dodir('Dodirni za kraj razgovora', 'E / Space za zatvaranje');
     }
   }
 
@@ -683,7 +692,7 @@ export class UI {
       });
       this.el.dlgActions.appendChild(b);
     });
-    this.el.dlgHint.textContent = 'Klikni ili pritisni broj (E = istaknuti odgovor)';
+    this.el.dlgHint.textContent = this.dodir('Dodirni odgovor', 'Klikni ili pritisni broj (E = istaknuti odgovor)');
   }
 
   chooseOption(i) {
@@ -725,6 +734,7 @@ export class UI {
     this.typing = null;
     const d = this.dlg;
     this.dlg = null;
+    document.body.classList.remove('razgovor');
     this.el.dialogue.classList.add('hidden');
     this.el.dlgActions.innerHTML = '';
     this.el.dlgText.textContent = '';
