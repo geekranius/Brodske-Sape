@@ -46,6 +46,7 @@ import { Radionica } from './radionica.js';
 import { Koraci } from './koraci.js';
 import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
+import { Hrana } from './hrana.js';
 import { Cuda } from './cuda.js';
 import { Vlak } from './vlak.js';
 import { Istrazivanje } from './divljina-istrazivanje.js';
@@ -687,6 +688,7 @@ export class Game {
     this.trackerProviders.push(() => this.zima.trackerItem());
     if (this.region === 'papuk') this.zima.onRegion(null, 'papuk');
     // Divljina: otvoreni svijet s grebanjem, izradom, gradnjom, farmom i noćnim sjenama
+    this.hrana = new Hrana(this);
     this.gradnja = new Gradnja(this);
     this.interactionProviders.push(() => this.gradnja.interactions());
     this.trackerProviders.push(() => this.gradnja.trackerItem());
@@ -1656,23 +1658,25 @@ export class Game {
     this.openInventory(true);
   }
 
-  consumeTreat(id) {
+  consumeTreat(id, torba = true) {
     const inv = this.progress.inventory;
     if (!inv.treats[id]) return;
     const tr = TREATS[id];
     const saved = Math.random() < (this.zanat?.craft.treatSave || 0);
     if (!saved) inv.treats[id] -= 1;
     if (inv.treats[id] <= 0) delete inv.treats[id];
-    this.progress.buffs = (this.progress.buffs || []).filter((b) => b.id !== id);
-    this.progress.buffs.push({ id, until: Date.now() + tr.duration * 1000 * this.getStats().buff });
+    // getStats() zamijeni progress.buffs novim nizom, pa se trajanje računa prije upisa
+    const until = Date.now() + tr.duration * 1000 * this.getStats().buff;
+    this.progress.buffs = [...(this.progress.buffs || []).filter((b) => b.id !== id), { id, until }];
     this.progress.stats.treats = (this.progress.stats.treats || 0) + 1;
     this.dailyEvent('treat');
+    const energija = this.izdrzljivost?.pojedi?.(`t:${id}`) || '';
     this.audio.success();
-    this.ui.toast({ icon: tr.icon, title: `${tr.name} pojedena`, text: `${tr.desc}${saved ? ' Kuhar Broda: ova ti je ostala u torbi!' : ''}` });
+    this.ui.toast({ icon: tr.icon, title: `${tr.name} pojedena`, text: `${tr.desc}${energija ? ` · ${energija}` : ''}${saved ? ' Kuhar Broda: ova ti je ostala u torbi!' : ''}` });
     this.checkAchievements();
     this.updateHud(true);
     this.saveSoon();
-    this.openInventory(true);
+    if (torba) this.openInventory(true);
   }
 
   openInventory(force = false) {
