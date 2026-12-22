@@ -11,11 +11,13 @@ import {
   TREAT_SPAWNS, RAMARIN_TREAT_SPAWNS, RAMARIN_HORSES, RAMARIN_GOATS, VINOGORJE_CHICKENS, TRAINING, SPORTS_FIELD,
   FAST_TRAVEL, SPAWN, POLOJ_SPAWN, RAMARIN_SPAWN, VINOGORJE_SPAWN, KATAKOMBE_SPAWN, LABIRINT_SPAWN, TRAVEL,
   LOZNICA_SPAWN, MARSONIJA_SPAWN, JELAS_SPAWN, LOZNICA_ENTRANCE, MARSONIJA_ENTRANCE, JELAS_ENTRANCE,
-  DILJ_BONES, DILJ_SPAWN, PAPUK_BONES, PAPUK_SPAWN, LEDENA_SPAWN, LEDENA_ENTRANCE, DV_SPAWN, SK_SPAWN,
-  PREDVORJE_SPAWN, POHOD_ULAZ,
+  DILJ_BONES, DILJ_SPAWN, PAPUK_BONES, PAPUK_SPAWN, LEDENA_SPAWN, LEDENA_ENTRANCE, DVT_SPAWNS, DV_SPAWN, SK_SPAWN,
+  PREDVORJE_SPAWN, POHOD_ULAZ, GJ_SPAWN, GJ_BONES, ST_SPAWN, ST_BONES,
 } from './content.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { IGRE } from './igrice-sadrzaj.js';
+import { ZABAVA } from './zabava-sadrzaj.js';
+import { rupe, hrpe } from './zabava-logika.js';
 
 // polumjer lika u tlocrtu (koliko mjesta zauzima) i visina oznake !/?/★ iznad njega
 export const NPC_R = { human: 0.45, cat: 0.3, parrot: 0.3, rabbit: 0.3, horse: 1.1, owl: 0.3, dog: 0.4, biker: 0.6 };
@@ -41,7 +43,7 @@ export function staticEntities() {
     out.push(e);
   };
   for (const n of ALL_NPCS) add(n.region || 'brod', 'lik', n.id, n, NPC_R[n.kind] || 0.45, { y: n.y || 0, npc: n });
-  for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES], ['papuk', PAPUK_BONES]]) {
+  for (const [region, list] of [['brod', BONES], ['poloj', POLOJ_BONES], ['ramarin', RAMARIN_BONES], ['vinogorje', VINOGORJE_BONES], ['dilj', DILJ_BONES], ['papuk', PAPUK_BONES], ['gajna', GJ_BONES], ['stribor', ST_BONES]]) {
     list.forEach((p, i) => add(region, 'kost', `${region}:${i}`, p, 0.3));
   }
   for (const c of [...CHESTS, ...RAMARIN_CHESTS]) add(c.region, 'škrinja', c.id, c, 0.55);
@@ -52,7 +54,7 @@ export function staticEntities() {
   TRAINING.hoops.forEach((h, i) => add(TRAINING.region, 'obruč', `trening:${i}`, h, 0.8));
   SPORTS_FIELD.hoops.forEach((h, i) => add('poloj', 'obruč', `arena:${i}`, h, 0.8));
   // mjesta dolaska (početak, brzo putovanje, brod): pas se ne smije pojaviti na liku ili škrinji
-  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN };
+  const spawns = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, ...DVT_SPAWNS, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN, gajna: GJ_SPAWN, stribor: ST_SPAWN };
   for (const [region, sp] of Object.entries(spawns)) add(region, 'dolazak', `početak:${region}`, sp, 0.42);
   // izlaz iz tamnice: pas se pojavi ispred ulaza
   for (const [id, e] of Object.entries({ loznica: LOZNICA_ENTRANCE, marsonija: MARSONIJA_ENTRANCE, jelas: JELAS_ENTRANCE, ledena: LEDENA_ENTRANCE, predvorja: POHOD_ULAZ })) add(e.region, 'dolazak', `izlaz iz ${id}`, e.out, 0.42);
@@ -66,6 +68,16 @@ export function staticEntities() {
     (g.obruci || []).forEach((p, i) => add(g.region, 'igra', `${id}:obruc${i}`, p, 1.5, { soft: true }));
     (g.lopoci || []).forEach((p, i) => add(g.region, 'igra', `${id}:lopoc${i}`, p, 0.9));
     (g.panjevi || []).forEach((p, i) => add(g.region, 'igra', `${id}:panj${i}`, p, p.r, { soft: true }));
+  }
+  // mini igre na otvorenom: početne ploče, kaca, krtičnjaci i hrpe; igralište kao mekana točka u sredini
+  for (const [id, g] of Object.entries(ZABAVA)) {
+    add(g.region, 'igra', `${id}:start`, g.start, 0.9);
+    // cijelo igralište mora biti bez prepreka (nogomet je pravokutan: dva kruga)
+    const polja = g.l ? [-1, 1].map((s) => ({ x: g.c.x, z: g.c.z + s * (g.l - g.w) / 2 })) : id === 'pecanje' ? [] : [g.c];
+    polja.forEach((p, i) => add(g.region, 'igra', `${id}:polje${i}`, p, g.w ? g.w / 2 : g.r, { soft: true }));
+    if (g.kaca) add(g.region, 'igra', `${id}:kaca`, { x: g.kaca.x, z: g.kaca.z - 1.5 }, 0.4);
+    if (id === 'krtice') rupe(g).forEach((p, i) => add(g.region, 'igra', `${id}:rupa${i}`, p, 0.9));
+    if (id === 'rukavice') hrpe(g).forEach((p, i) => add(g.region, 'igra', `${id}:hrpa${i}`, p, 0.7));
   }
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`
@@ -91,7 +103,7 @@ export function staticEntities() {
 export function uPrepreci(world, e) {
   // visina stopala: tlo (rampa, vrh vidikovca) + vlastiti y (mačka na klupi)
   const footY = Math.max(0, world.groundHeight?.(e.x, e.z) || 0) + (e.y || 0);
-  const c = blockedAt(world.colliders || [], e.x, e.z, e.r, footY);
+  const c = blockedAt(world.kolideriOko?.(e.x, e.z) || world.colliders || [], e.x, e.z, e.r, footY);
   if (!c) return null;
   // cilj „dođi do” smije biti na vrhu nečega na što se pas može popeti (vidikovac)
   if (e.soft && c.top) return null;
@@ -120,7 +132,7 @@ export function slobodnoMjesto(world, x, z, r, zauzeto = [], footY = 0) {
   const b = world.bounds;
   const ok = (px, pz) => {
     if (b && !(px > b.minX + 1 && px < b.maxX - 1 && pz > b.minZ + 1 && pz < b.maxZ - 1)) return false;
-    if (blockedAt(world.colliders || [], px, pz, r + RAZMAK, footY)) return false;
+    if (blockedAt(world.kolideriOko?.(px, pz) || world.colliders || [], px, pz, r + RAZMAK, footY)) return false;
     if (world.isWater?.(px, pz)) return false;
     for (const o of zauzeto) if (Math.hypot(o.x - px, o.z - pz) < o.r + r + RAZMAK) return false;
     return true;

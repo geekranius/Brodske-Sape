@@ -9,6 +9,7 @@ import {
   DILJ_BOUNDS, MJESTA, POTOK, STAZE, MOST, MOL, MOL_Y, JEZERO_Y,
   teren, diljTlo, tloMreze, uJezeru, distPolyline, naStazi, MREZA,
 } from './dilj-teren.js';
+import { naIgralistu } from './zabava-logika.js';
 import { DILJ_ZONES, DILJ_SPAWN, DILJ_KAMENJE, DILJ_SKRINJA, DILJ_PLOCE, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
 
 // sve stvari s fiksnim mjestom na Dilju: šuma i kamenje ne rastu na njima (pravilo razmaka)
@@ -395,6 +396,9 @@ export function createDiljWorld(scene) {
     if (z > 150 && Math.abs(x) < 40) continue; // pogled prema jugu ostaje otvoren
     outer.push({ x, z, s: 1 + rand() * 0.6, type: rand() < 0.6 ? 0 : rand() < 0.5 ? 1 : 2, m: Math.floor(rand() * 3), r: rand() * 6 });
   }
+  // igralište s krticama ostaje čisto (miče se tek ovdje, da raspored ostale šume ostane isti)
+  const zaMaknuti = trees.filter((t) => naIgralistu('dilj', t.x, t.z, 3));
+  for (const t of zaMaknuti) trees.splice(trees.indexOf(t), 1);
   const allTrees = [...trees, ...outer];
   const trunkMat = lam(0x5b4430);
   const beechTrunkMat = lam(0x9a968a);
@@ -467,7 +471,7 @@ export function createDiljWorld(scene) {
   for (let i = 0; i < 3000 && rocks.length < 260; i++) {
     const x = B.minX + rand() * (B.maxX - B.minX);
     const z = B.minZ + rand() * (B.maxZ - B.minZ);
-    if (naStazi(x, z, 0.8) || uJezeru(x, z) || !slobodno(x, z, 2.5) || CIST.some((c) => Math.hypot(c.x - x, c.z - z) < c.r * 0.8) || near(x, z, 1.8)) continue;
+    if (naStazi(x, z, 0.8) || uJezeru(x, z) || !slobodno(x, z, 2.5) || naIgralistu('dilj', x, z, 1.5) || CIST.some((c) => Math.hypot(c.x - x, c.z - z) < c.r * 0.8) || near(x, z, 1.8)) continue;
     const big = rand() < 0.18;
     rocks.push({ x, z, s: big ? 1.1 + rand() * 0.9 : 0.25 + rand() * 0.4, r: rand() * 6, big });
   }

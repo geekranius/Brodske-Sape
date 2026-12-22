@@ -2,13 +2,14 @@
 // Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
 import { Ekipe } from './pohod-ekipe.js';
+import { POKRET_IDS } from './pokreti.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
-export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod'];
+export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
-const LIMITS = {
+export const LIMITS = {
   brod: { minX: -125, maxX: 125, minZ: -125, maxZ: 160 },
   poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
   ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
@@ -18,21 +19,23 @@ const LIMITS = {
   ...TAMNICE_LIMITS,
   dilj: { minX: -142, maxX: 142, minZ: -142, maxZ: 140 },
   papuk: { minX: -120, maxX: 120, minZ: -126, maxZ: 132 },
-  divljina: { minX: -200, maxX: 200, minZ: -200, maxZ: 200, maxY: 100 }, // brda + 16 katova
+  divljina: { minX: -800, maxX: 800, minZ: -800, maxZ: 800, maxY: 160 }, // planine (do 85 m) + 16 katova
   sklonista: { minX: -66, maxX: 66, minZ: -168, maxZ: 174 },
+  gajna: { minX: -121, maxX: 121, minZ: -103, maxZ: 101 },
+  stribor: { minX: -109, maxX: 109, minZ: -105, maxZ: 103 },
   predvorje: { minX: -45, maxX: 45, minZ: -45, maxZ: 45 },
   pohod: { minX: -420, maxX: 420, minZ: -420, maxZ: 420 }, // raspored se svaki put mijenja
 };
 // zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
 const OBJ_MAX = 64;
 // u Divljini su zajednički objekti i srušena stabla, izgrebene stijene i grmlje (sve raste natrag)
-const OBJ_MAX_REGIJA = { divljina: 420 };
+const OBJ_MAX_REGIJA = { divljina: 1500 };
 // Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
-const PARCELA_BROJ = 24;
+const PARCELA_BROJ = 48;
 const GRADNJA_MAX = 40000;
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
-const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'sit', 'lie', 'paw', 'howl', 'roll', 'dig'];
+const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'dig', ...POKRET_IDS];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
 const GIFT_KINDS = ['item', 'treat', 'mat', 'gem', 'rune', 'piece'];
@@ -94,7 +97,7 @@ export function progressSummary(dogId, row) {
     achievements: d.achievements || [],
     skills: d.skills || {},
     equipped: d.equipped || {},
-    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao) || (TAMNICE_FLAGS[r] && d.flags?.[TAMNICE_FLAGS[r]]) || (r === 'dilj' && d.flags?.visitedDilj) || (r === 'papuk' && d.flags?.visitedPapuk) || (r === 'divljina' && d.flags?.visitedDivljina) || (r === 'sklonista' && d.flags?.visitedSklonista)),
+    regions: REGIONS.filter((r) => r === 'brod' || (r === 'poloj' && d.flags?.visitedPoloj) || (r === 'ramarin' && d.flags?.visitedRamarin) || (r === 'vinogorje' && d.flags?.visitedVinogorje) || (r === 'katakombe' && d.flags?.kat_usao) || (r === 'labirint' && d.flags?.lab_usao) || (TAMNICE_FLAGS[r] && d.flags?.[TAMNICE_FLAGS[r]]) || (r === 'dilj' && d.flags?.visitedDilj) || (r === 'papuk' && d.flags?.visitedPapuk) || (r === 'gajna' && d.flags?.visitedGajna) || (r === 'stribor' && d.flags?.visitedStribor) || (r === 'divljina' && d.flags?.visitedDivljina) || (r === 'sklonista' && d.flags?.visitedSklonista)),
     lastRegion: d.lastPos?.region || 'brod',
     stats: { barks: d.stats?.barks || 0, sprintMeters: Math.round(d.stats?.sprint || 0), sportWins: d.stats?.sportWins || 0, realWalkKm: d.stats?.realWalkKm || 0, igraSec: Math.round(d.stats?.igraSec || 0), igraOd: d.stats?.igraOd || 0 },
     // medalje izazova: -1 nema, 0 bronca, 1 srebro, 2 zlato
