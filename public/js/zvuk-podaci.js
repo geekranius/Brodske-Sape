@@ -24,6 +24,8 @@ export const ZVUK_REGIJA = {
   ledena: R({ spilja: 0.75, vjetar: 0.08 }, { kapljica: 5, kamencic: 0.6 }),
   sklonista: R({ vjetar: 0.2, cvrcci: 0.3 }, { ptica: 7, pasDaleko: 2.2, bumbar: 1 }),
   divljina: R({ vjetar: 0.32, lisce: 0.3, cvrcci: 0.2 }, { ptica: 8, djetlic: 1, kukavica: 0.8, zaba: 1.5 }),
+  gajna: R({ vjetar: 0.3, cvrcci: 0.35 }, { ptica: 7, zaba: 2.5, caplja: 0.8, patka: 1, konjDaleko: 0.5 }),
+  stribor: R({ lisce: 0.4, vjetar: 0.2, cvrcci: 0.3 }, { ptica: 3, kukavica: 1.2, djetlic: 0.6, zvono: 0.3 }),
   predvorje: R({ vjetar: 0.3 }, { zvono: 0.6, ptica: 1.5 }),
   pohod: R({ spilja: 0.45, vjetar: 0.15 }, { kapljica: 2.5, kamencic: 0.8 }),
 };
@@ -73,6 +75,19 @@ export const ZVUK_ZONA = {
   dilj_pecina: R({ spilja: 0.6, lisce: 0.1 }, { kapljica: 6 }),
   dilj_paprat: R({ lisce: 0.6 }, { ptica: 6 }),
   dilj_cistina: R({ cvrcci: 0.3 }, { ptica: 7 }),
+  // Gajna
+  gj_skela: R({}, { galeb: 1.5, riba: 2 }),
+  gj_konji: R({}, { konjDaleko: 4 }),
+  gj_velika: R({}, { zaba: 7, patka: 2, caplja: 2 }),
+  gj_zabnjak: R({}, { zaba: 9, caplja: 3 }),
+  gj_mrijest: R({}, { riba: 4, zaba: 4 }),
+  gj_hrastik: R({ lisce: 0.5 }, { djetlic: 2, ptica: 7 }),
+  gj_nasip: R({ vjetar: 0.55 }, { ptica: 5 }),
+  // Šuma Striborova
+  st_uvala: R({ vjetar: 0.35 }, { riba: 3, galeb: 1 }),
+  st_zdenac: R({ vjetar: 0.6 }, { kapljica: 2, sokol: 0.6 }),
+  st_legen: R({ vjetar: 0.6 }, { kamencic: 1.5, vrana: 1 }),
+  st_polja: R({ cvrcci: 0.6 }, { ptica: 5, bumbar: 1.5 }),
   // Labirint
   lab_strasila: R({}, { vrana: 3 }),
 };
@@ -269,7 +284,7 @@ export const TEME = {
 
 export const TEMA_REGIJE = {
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'dilj', sklonista: 'ramarin',
-  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'dilj', pohod: 'podzemlje',
+  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'dilj', pohod: 'podzemlje', gajna: 'poloj', stribor: 'dilj',
 };
 
 // koja glazba sada: izazov > tema regije; noću (stvarni sat) ista melodija, ali kao uspavanka
