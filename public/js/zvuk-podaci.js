@@ -32,6 +32,15 @@ export const ZVUK_REGIJA = {
 
 // zone mijenjaju ili dodaju na zvuk regije
 export const ZVUK_ZONA = {
+  // Divljina: osam velikih krajeva
+  dv_snijeg: R({ vjetar: 0.6, lisce: 0, cvrcci: 0 }, { ptica: 1, zaba: 0, kukavica: 0, vrana: 1 }),
+  dv_prasuma: R({ lisce: 0.6 }, { ptica: 10, djetlic: 2.5, kukavica: 1.5 }),
+  dv_kristal: R({ vjetar: 0.45, lisce: 0, cvrcci: 0 }, { ptica: 1, zaba: 0, djetlic: 0, kapljica: 3 }),
+  dv_kanjon: R({ vjetar: 0.5, lisce: 0 }, { ptica: 2, zaba: 0, djetlic: 0, kukavica: 0, vrana: 1.5, kamencic: 1 }),
+  dv_dine: R({ vjetar: 0.6, lisce: 0, cvrcci: 0.1 }, { ptica: 0.5, zaba: 0, djetlic: 0, kukavica: 0 }),
+  dv_more: R({ vjetar: 0.4, lisce: 0.1 }, { galeb: 4, riba: 2, patka: 2, djetlic: 0 }),
+  dv_cvijet: R({ cvrcci: 0.5, vjetar: 0.2 }, { bumbar: 4, ptica: 8, djetlic: 0 }),
+  dv_gljive: R({ lisce: 0.4, cvrcci: 0.35 }, { zaba: 5, kapljica: 1.5, ptica: 3 }),
   // Brod
   trg: R({ grad: 0.55 }, { golub: 6, ptica: 3, zvono: 0.8 }),
   korzo: R({ grad: 0.65 }, { golub: 5, bicikl: 1.5 }),
@@ -154,6 +163,7 @@ export function prostorno(sx, sz, px, pz, yaw, r) {
 export const PODLOGE = ['trava', 'kamen', 'staza', 'drvo', 'blato', 'lisce', 'kukuruz', 'spilja', 'voda', 'snijeg'];
 
 const SUME = new Set(['poloj_suma', 'vino_suma', 'dilj_paprat', 'dilj_bukva', 'dilj_lugarnica']);
+const DV_PODLOGA = { dv_suma: 'lisce', dv_brezik: 'lisce', dv_prasuma: 'lisce', dv_gljive: 'lisce', dv_snijeg: 'snijeg', dv_vrh: 'snijeg', dv_led: 'snijeg', dv_kristal: 'kamen', dv_kanjon: 'kamen', dv_bara: 'drvo' };
 const DASKE = new Set(['poloj_dock', 'dilj_most']);
 
 export function podloga({ region, zoneId = '', cesta = null, blato = false, voda = false, daske = false }) {
@@ -168,7 +178,7 @@ export function podloga({ region, zoneId = '', cesta = null, blato = false, voda
   if (region === 'labirint' || zoneId === 'ramarin_kukuruz') return 'kukuruz';
   if (zoneId === 'most') return 'kamen';
   if (SUME.has(zoneId) || region === 'dilj') return 'lisce';
-  if (region === 'divljina' && (zoneId === 'dv_suma' || zoneId === 'dv_brezik')) return 'lisce';
+  if (region === 'divljina' && DV_PODLOGA[zoneId]) return DV_PODLOGA[zoneId];
   if (region === 'papuk') return 'snijeg';
   return 'trava';
 }

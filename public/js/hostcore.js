@@ -9,7 +9,7 @@ export const DOG_IDS = DOGS.map((d) => d.id);
 export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor'];
 const SPAWN = { x: 0, y: 0, z: 20, ry: Math.PI };
 // granice po regiji (malo šire od granica svijeta u klijentu)
-const LIMITS = {
+export const LIMITS = {
   brod: { minX: -125, maxX: 125, minZ: -125, maxZ: 160 },
   poloj: { minX: -95, maxX: 95, minZ: -75, maxZ: 80 },
   ramarin: { minX: -105, maxX: 295, minZ: -95, maxZ: 97 },
@@ -19,7 +19,7 @@ const LIMITS = {
   ...TAMNICE_LIMITS,
   dilj: { minX: -142, maxX: 142, minZ: -142, maxZ: 140 },
   papuk: { minX: -120, maxX: 120, minZ: -126, maxZ: 132 },
-  divljina: { minX: -200, maxX: 200, minZ: -200, maxZ: 200, maxY: 100 }, // brda + 16 katova
+  divljina: { minX: -800, maxX: 800, minZ: -800, maxZ: 800, maxY: 160 }, // planine (do 85 m) + 16 katova
   sklonista: { minX: -66, maxX: 66, minZ: -168, maxZ: 174 },
   gajna: { minX: -121, maxX: 121, minZ: -103, maxZ: 101 },
   stribor: { minX: -109, maxX: 109, minZ: -105, maxZ: 103 },
@@ -29,9 +29,9 @@ const LIMITS = {
 // zajednički objekti po regiji (sanduci, vrata, urne u katakombama): ograničenja
 const OBJ_MAX = 64;
 // u Divljini su zajednički objekti i srušena stabla, izgrebene stijene i grmlje (sve raste natrag)
-const OBJ_MAX_REGIJA = { divljina: 420 };
+const OBJ_MAX_REGIJA = { divljina: 1500 };
 // Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
-const PARCELA_BROJ = 24;
+const PARCELA_BROJ = 48;
 const GRADNJA_MAX = 40000;
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;

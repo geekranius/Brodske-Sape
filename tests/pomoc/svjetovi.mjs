@@ -73,5 +73,6 @@ export async function sviSvjetovi() {
   addKrajevi(worlds);
   addPohodPortal(worlds.brod);
   addZabavaProps(worlds);
+  worlds.divljina.izgradiSve(); // inače se tabori i znamenitosti grade tek kad pas dođe blizu
   return { THREE, worlds, js };
 }

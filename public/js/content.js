@@ -2413,7 +2413,7 @@ export const DIG = {
   seeDist: 10,
   sniffDist: 34,
   sniffShow: 45,
-  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30, papuk: 18, gajna: 22, stribor: 22 },
+  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30, papuk: 18, gajna: 22, stribor: 22, divljina: 90 },
   // poslastice koje se mogu iskopati, po regiji
   treats: {
     brod: ['kolacic', 'buhtla', 'medenjak'],

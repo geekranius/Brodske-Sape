@@ -15,7 +15,7 @@ import {
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, kolikoDijelova, zakljucanDio, zidIza, rubZida, bezZida,
 } from './gradnja-logika.js';
 import {
-  PARCELE, PARCELA, MREZA, N, CELL, MJESTA, osnovnaMreza, visinaParcele, parcelaAt, sitnice, SITNICE_SLOT, doba, tama, DAN,
+  PARCELE, PARCELA, MREZA, CELL, MJESTA, osnovaVrha, visinaVrha, visinaParcele, parcelaAt, komadIzvora, sitnice, SITNICE_SLOT, doba, tama, DAN,
 } from './divljina-teren.js';
 import { dioModel, obrisModel, okvirPolja, mat } from './gradnja-modeli.js';
 import { BEZ_UKRASA } from './physics.js';
@@ -62,7 +62,6 @@ export class Gradnja {
     this.zadnjiTab = 'izrada';
     this.prozor = null;
     this.svjetlaPool = [];
-    this.osnova = osnovnaMreza();
     this.uiInit();
     if (this.w) {
       this.root = new THREE.Group();
@@ -211,8 +210,9 @@ export class Gradnja {
     const x = p.x0 + cx * CELL + CELL / 2;
     const z = p.z0 + cz * CELL + CELL / 2;
     const [ix0, iz0] = [Math.round((p.x0 + HALF) / CELL), Math.round((p.z0 + HALF) / CELL)];
-    const H = this.w.H;
-    const y = Math.max(H[(iz0 + cz) * N + ix0 + cx], H[(iz0 + cz) * N + ix0 + cx + 1], H[(iz0 + cz + 1) * N + ix0 + cx], H[(iz0 + cz + 1) * N + ix0 + cx + 1]);
+    const ix = ix0 + cx;
+    const iz = iz0 + cz;
+    const y = Math.max(visinaVrha(ix, iz), visinaVrha(ix + 1, iz), visinaVrha(ix, iz + 1), visinaVrha(ix + 1, iz + 1));
     return { x, z, y };
   }
   // faze za mrežu i modele (rast usjeva, nahranjene kokoši)
@@ -249,9 +249,8 @@ export class Gradnja {
       const i = Number(k);
       const vx = i % W;
       const vz = Math.floor(i / W);
-      const gi = (iz0 + vz) * N + ix0 + vx;
-      this.w.postaviVrh(ix0 + vx, iz0 + vz, this.osnova[gi] + v * 0.5, v);
-      P.vrhovi.push([ix0 + vx, iz0 + vz, gi]);
+      this.w.postaviVrh(ix0 + vx, iz0 + vz, osnovaVrha(ix0 + vx, iz0 + vz) + v * 0.5, v);
+      P.vrhovi.push([ix0 + vx, iz0 + vz]);
     }
     // voda u iskopanim rupama
     const razina = visinaParcele(p) - 0.25;
@@ -301,7 +300,7 @@ export class Gradnja {
     const set = new Set(P.cols);
     const list = this.w.colliders;
     for (let i = list.length - 1; i >= 0; i--) if (set.has(list[i])) list.splice(i, 1);
-    for (const [ix, iz, gi] of P.vrhovi) this.w.postaviVrh(ix, iz, this.osnova[gi], 0);
+    for (const [ix, iz] of P.vrhovi) this.w.postaviVrh(ix, iz, osnovaVrha(ix, iz), 0);
     this.w.oznaciParcelu(P.id, null);
     this.parcele.delete(P.id);
   }
@@ -375,7 +374,7 @@ export class Gradnja {
     const m = /^dv(\d+)$/.exec(String(id));
     if (!m || !this.w) return;
     const i = Number(m[1]);
-    if (!this.w.izvori[i]) return;
+    if (!komadIzvora(i)) return; // može biti i u kraju koji još nije učitan
     if (s && Number.isFinite(s.u) && s.u > Date.now()) {
       this.srusen.set(i, s.u);
       if (this.grebe?.i === i) this.zavrsiGrebanje(true);
@@ -595,7 +594,7 @@ export class Gradnja {
     }
     // izvori
     let best = null;
-    for (const s of this.w.izvori) {
+    for (const s of this.w.izvoriBlizu(px, pz, 4)) {
       if (!s.vidljiv) continue;
       const dx = s.x - px;
       const dz = s.z - pz;
@@ -648,7 +647,7 @@ export class Gradnja {
   // ------------------------------------------------------------ grebanje
   pocniGrebanje(i) {
     const g = this.g;
-    const s = this.w.izvori[i];
+    const s = this.w.izvor(i);
     if (!s?.vidljiv) return;
     const iz = IZVORI[s.tip];
     const sap = sapiceZa(this.st, s.tip);
