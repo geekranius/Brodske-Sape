@@ -424,23 +424,43 @@ export class Platform {
       if (pm && pm.size >= 2) {
         const [a, b] = [...pm.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (this.touch.pinchD) this.game.dist = Math.min(13, Math.max(4.2, this.game.dist - (d - this.touch.pinchD) * 0.02));
+        // u gradnji se može odmaknuti puno dalje (zum brži kad si daleko)
+        const md = this.game.maxDist?.() ?? 13;
+        if (this.touch.pinchD) this.game.dist = Math.min(md, Math.max(4.2, this.game.dist - (d - this.touch.pinchD) * (this.game.dist > 13 ? 0.06 : 0.02)));
         this.touch.pinchD = d;
+        // u gradnji dva prsta i okreću pogled (kao na karti)
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        if (this.game.gradnja?.build && this.touch.pinchA != null) {
+          let da = ang - this.touch.pinchA;
+          if (da > Math.PI) da -= Math.PI * 2;
+          if (da < -Math.PI) da += Math.PI * 2;
+          this.game.yaw -= da;
+        }
+        this.touch.pinchA = ang;
         return;
       }
       const l = this.touch.look;
       if (!l || l.id !== e.pointerId) return;
+      // prst vuče obris gradnje: kamera stoji
+      if (this.game.gradnja?.vuce === e.pointerId) {
+        l.x = e.clientX;
+        l.y = e.clientY;
+        return;
+      }
       const dx = e.clientX - l.x;
       const dy = e.clientY - l.y;
       l.x = e.clientX;
       l.y = e.clientY;
       const s = this.settings.sens;
       this.game.yaw -= dx * 0.0062 * s;
-      this.game.pitch = Math.min(0.95, Math.max(-0.06, this.game.pitch + dy * 0.0048 * s * (this.settings.invertY ? -1 : 1)));
+      this.game.pitch = Math.min(this.game.maxPitch?.() ?? 0.95, Math.max(-0.06, this.game.pitch + dy * 0.0048 * s * (this.settings.invertY ? -1 : 1)));
     });
     const endLook = (e) => {
       this.touch.pinch?.delete(e.pointerId);
-      if ((this.touch.pinch?.size || 0) < 2) this.touch.pinchD = null;
+      if ((this.touch.pinch?.size || 0) < 2) {
+        this.touch.pinchD = null;
+        this.touch.pinchA = null;
+      }
       if (this.touch.look?.id === e.pointerId) this.touch.look = null;
     };
     canvas.addEventListener('pointerup', endLook);
@@ -497,7 +517,7 @@ export class Platform {
     if (!busy && (rx || ry)) {
       const s = this.settings.sens;
       game.yaw -= rx * dt * 2.8 * s;
-      game.pitch = Math.min(0.95, Math.max(-0.06, game.pitch + ry * dt * 1.9 * s * (this.settings.invertY ? -1 : 1)));
+      game.pitch = Math.min(game.maxPitch?.() ?? 0.95, Math.max(-0.06, game.pitch + ry * dt * 1.9 * s * (this.settings.invertY ? -1 : 1)));
     }
     // L3 mijenja hod → trk → šuljanje → hod
     if (b(10) && !this.pad.prev[10]) {
