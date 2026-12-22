@@ -24,3 +24,13 @@ test('igračke Divljine ne stoje na pruzi ni na mostovima', () => {
   }
   assert.deepEqual(lose, []);
 });
+
+test('igračke su slobodne dok pas ne sjedi u vlakiću', async () => {
+  const { Cuda } = await js('cuda.js');
+  const { Vlak } = await js('vlak.js');
+  const vlak = Object.create(Vlak.prototype);
+  const smeta = () => Cuda.prototype.smeta.call({ g: { vlak } });
+  assert.equal(smeta(), '');
+  vlak.sjedim = { v: 0, m: 1 };
+  assert.match(smeta(), /siđi s vlaka/);
+});
