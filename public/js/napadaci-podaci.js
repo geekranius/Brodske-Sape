@@ -219,9 +219,12 @@ export const PRIJATELJ_OD = 3; // toliko podijeljenih užina i više ne otima, n
 export const jePrijatelj = (n, tip) => (n?.prijatelj?.[tip] || 0) >= PRIJATELJ_OD;
 
 /** Koji otimač dolazi u ovom kraju. Isti ne dolazi dvaput zaredom ako ima drugih. */
-export function odaberiOtimaca(predjel, zadnji, r = Math.random) {
-  const l = PO_PREDJELU[predjel] || ZADANI;
-  if (!l.length) return null;
+/** nov = vrsta koju pas još nije obranio dolazi prva (dok traje quest „Lopovi s njuškom”). */
+export function odaberiOtimaca(predjel, zadnji, r = Math.random, nov = null) {
+  const svi = PO_PREDJELU[predjel] || ZADANI;
+  if (!svi.length) return null;
+  const novi = nov ? svi.filter(nov) : [];
+  const l = novi.length ? novi : svi;
   const drugi = l.filter((t) => t !== zadnji);
   const iz = drugi.length ? drugi : l;
   return iz[Math.floor(r() * iz.length)];

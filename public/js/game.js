@@ -2404,8 +2404,9 @@ export class Game {
       out.push({ d: near(obj.x, obj.z) - 0.01, prompt: `${verb} · ${obj.label}`, run: () => this.collectObjective(obj) });
     }
     const npcEntry = this.nearestNpc();
-    // lik koji baš sada čeka psa (upitnik) ide prije ploče mini igre ili bunara pokraj njega
-    if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z) - (npcEntry.markerKind === '?' ? 2.5 : 0), prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
+    // lik koji baš sada čeka psa (upitnik) ide prije ploče mini igre ili bunara pokraj njega,
+    // a lik s novim questom (uskličnik) kad pas stoji bliže njemu nego sredini ploče
+    if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z) - ({ '?': 2.5, '!': 1.2 }[npcEntry.markerKind] || 0), prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
     for (const it of this.extraInteractions()) out.push(it);
     out.sort((a, b) => a.d - b.d);
     return out;

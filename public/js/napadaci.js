@@ -819,9 +819,12 @@ export class Napadaci {
       this.korakVrecica();
       if (!this.susret && !this.vrecice.length && !this.gosti.length && !this.gr.build && !this.gr.noc.aktivna && this.spreman && !this.jeSigurno(pas.x, pas.z)) {
         const op = opasnostKraja(predjelAt(pas.x, pas.z));
+        const quest = g.progress.quests?.dv_lopovi;
+        const trazi = quest?.status === 'active' && quest.step < 3; // tko traži lopove, ne čeka ih minutama
+        if (trazi) this.doSljedeceg = Math.min(this.doSljedeceg, 14);
         if (op > 0) this.doSljedeceg -= dt;
         if (this.doSljedeceg <= 0 && op > 0 && !this.gr.grebe && !g.swimming && g.grounded) {
-          const tip = odaberiOtimaca(predjelAt(pas.x, pas.z), this.zadnji);
+          const tip = odaberiOtimaca(predjelAt(pas.x, pas.z), this.zadnji, Math.random, trazi && quest.step < 2 ? (t) => !this.n.obrana[t] : null);
           if (!tip || !this.pokreni(tip)) this.doSljedeceg = 8;
         }
       }

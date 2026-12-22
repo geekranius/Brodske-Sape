@@ -699,6 +699,7 @@ export class Challenges {
   finish(ch, t) {
     const g = this.game;
     this.run = null;
+    this.unarmedAt = g.time + 40; // natrag na start se ide istom stazom, tada ne podsjećaj
     this.showGates(null);
     this.lastText = '';
     setTimeout(() => !this.run && this.el.classList.add('hidden'), 2500);

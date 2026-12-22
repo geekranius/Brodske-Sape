@@ -111,7 +111,7 @@ export const ZABAVA_NPCS = [
       'Tražimo napadača! Na golu je jarac Branko, a ti imaš jednu minutu.',
       'Guraj loptu tijelom, a kad si uz nju, zalaj ([B]): lopta poleti kamo gledaš. Treba nam tri gola! Kreni s okrugle ploče ([E]).',
     ],
-    thanks: ['Goool! Branko je pojeo mrežu od muke. Primljen si u momčad, {majstore|majstorice}.'],
+    thanks: ['Goool! Branko je pojeo mrežu od muke. {Primljen|Primljena} si u momčad, {majstore|majstorice}.'],
     busy: ['Stani na okruglu ploču i pritisni [E]. Tri gola u minuti i {primljen|primljena} si.'],
   },
   {

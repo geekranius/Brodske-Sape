@@ -279,7 +279,7 @@ export const JELAS = {
     } else if (m.gateOpen('g1')) {
       // tiho kroz koloniju: trk preplaši ptice
       const inQ = g.pos.x > QUIET.x1 && g.pos.x < QUIET.x2 && g.pos.z > QUIET.z1 && g.pos.z < QUIET.z2;
-      if (inQ && g.anim === 'run') m.spec.scare(m, 'Trčao si!');
+      if (inQ && g.anim === 'run') m.spec.scare(m, '{Trčao|Trčala} si!');
       else if (g.pos.z < QUIET.z1) m.tiho = true;
     }
   },
@@ -302,7 +302,7 @@ export const JELAS = {
     const g = m.game;
     if (m.scared > 0 || !m.gateOpen('g1')) return;
     const inQ = g.pos.x > QUIET.x1 && g.pos.x < QUIET.x2 && g.pos.z > QUIET.z1 && g.pos.z < QUIET.z2;
-    if (inQ) m.spec.scare(m, 'Zalajao si!');
+    if (inQ) m.spec.scare(m, '{Zalajao|Zalajala} si!');
   },
   onSniff: (m) => {
     const g = m.game;

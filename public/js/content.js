@@ -1839,7 +1839,7 @@ export const CHALLENGES = {
     start: { x: -78, z: 74 },
     finish: { x: 5, z: 74 },
     gates: [{ x: -55, z: 74 }, { x: -32, z: 74 }, { x: -9, z: 74 }],
-    times: [9.5, 7.1, 6.5], maxTime: 30,
+    times: [10.5, 7.1, 6.5], maxTime: 30,
     rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
   },
   skok: {
@@ -1849,11 +1849,11 @@ export const CHALLENGES = {
     help: 'Skok dižu Spretnost (C), planinarske čizme, kaciga, potkova i medenjak. Vještina Akrobat daje dvostruki skok (Space u zraku).',
     // platforme: x, z, visina vrha; zvono na trećoj (bronca), četvrtoj (srebro) i petoj (zlato)
     platforms: [
-      { x: 65, z: 19.6, h: 1.0 },
-      { x: 65, z: 17.0, h: 2.2 },
-      { x: 65, z: 14.4, h: 3.95, medal: 0 },
-      { x: 67.6, z: 14.4, h: 6.1, medal: 1 },
-      { x: 70.2, z: 14.4, h: 8.8, medal: 2 },
+      { x: 65, z: 19.6, h: 1.15 },
+      { x: 65, z: 17.0, h: 2.4 },
+      { x: 65, z: 14.4, h: 3.65, medal: 0 }, // stepenice do bronce najviše 1,25 m: dosegne ih svaka pasmina bez bodova (Mo 1,35 m)
+      { x: 67.6, z: 14.4, h: 5.8, medal: 1 },
+      { x: 70.2, z: 14.4, h: 8.5, medal: 2 },
     ],
     size: 2.6,
     rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
@@ -1866,7 +1866,7 @@ export const CHALLENGES = {
     start: { x: 38, z: 79.3 },
     finish: { x: 17, z: 79.3 },
     gates: [{ x: 38, z: 100 }, { x: 18, z: 111 }, { x: 12, z: 95 }],
-    times: [27, 20, 17], maxTime: 70,
+    times: [29, 20, 17], maxTime: 70,
     rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
   },
 };
@@ -1894,10 +1894,10 @@ export const CHALLENGE_QUESTS = [
   {
     id: 'izazov_trk', region: 'brod', title: 'Sprint po Rivi', giver: 'ana',
     require: { level: 3 },
-    text: 'Istrči Rivu uz Savu kroz tri obruča brže od 9,5 sekundi.',
-    intro: ['Sprint po Rivi: ▶ START je na zapadnom kraju šetnice uz Savu, 🏁 CILJ kod klupa u sredini. Strelice na tlu pokazuju put. Za broncu treba ispod 9,5 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
+    text: 'Istrči Rivu uz Savu kroz tri obruča brže od 10,5 sekundi.',
+    intro: ['Sprint po Rivi: ▶ START je na zapadnom kraju šetnice uz Savu, 🏁 CILJ kod klupa u sredini. Strelice na tlu pokazuju put. Za broncu treba ispod 10,5 sekundi.', 'Sprint (Shift) je obavezan. Ako ne stigneš, digni Spretnost ili nabavi teniserke.'],
     steps: [
-      { type: 'flag', title: 'Istrči Rivu od ▶ START do 🏁 CILJ za manje od 9,5 s', how: 'Stani u zeleni krug ispod slavoluka ▶ START i pritisni [E]. Vrijeme kreće kad izađeš iz kruga. Trči ([Shift]) kroz 3 obruča do slavoluka 🏁 CILJ.', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
+      { type: 'flag', title: 'Istrči Rivu od ▶ START do 🏁 CILJ za manje od 10,5 s', how: 'Stani u zeleni krug ispod slavoluka ▶ START i pritisni [E]. Vrijeme kreće kad izađeš iz kruga. Trči ([Shift]) kroz 3 obruča do slavoluka 🏁 CILJ.', flag: 'iz_trk_bronca', region: 'brod', x: -78, z: 74 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
@@ -1918,10 +1918,10 @@ export const CHALLENGE_QUESTS = [
   {
     id: 'izazov_plivanje', region: 'brod', title: 'Savski maraton', giver: 'ana',
     require: { level: 3 },
-    text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 27 sekundi.',
+    text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 29 sekundi.',
     intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 27 sekundi. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
     steps: [
-      { type: 'flag', title: 'Otplivaj Savski maraton za manje od 27 s', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Plivaj do 3 bove redom (prate te strelice na vodi), pa se vrati na obalu u krug 🏁 CILJ.', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
+      { type: 'flag', title: 'Otplivaj Savski maraton za manje od 29 s', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Plivaj do 3 bove redom (prate te strelice na vodi), pa se vrati na obalu u krug 🏁 CILJ. Presporo? Potroši bodove na Izdržljivost (C).', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
@@ -2292,7 +2292,7 @@ export const TAMNICE_QUESTS = [
       { type: 'reach', title: 'Pogledaj dabrovu kućicu', how: 'Kućica od granja i blata je na kraju traga, uz samu vodu. Priđi polako.', x: 60, z: 64, r: 4 },
       { type: 'riddle', title: 'Ispričaj Roki o dabrovima', how: 'Vrati se ribaru Roki kod pristaništa i odgovori na tri pitanja.', riddles: [
         { q: 'Što dabar najradije jede?', options: ['Koru i grančice drveća', 'Ribu', 'Kukuruz'], answer: 0, hint: 'Ima jake zube i obara drveće.' },
-        { q: 'Od čega dabar gradi kućicu?', options: ['Od granja i blata', 'Od kamenja', 'Od slame'], answer: 0, hint: 'Vidio si je na kraju traga.' },
+        { q: 'Od čega dabar gradi kućicu?', options: ['Od granja i blata', 'Od kamenja', 'Od slame'], answer: 0, hint: '{Vidio|Vidjela} si je na kraju traga.' },
         { q: 'Čime dabar kormilari kad pliva?', options: ['Ravnim širokim repom', 'Ušima', 'Brkovima'], answer: 0, hint: 'Rep mu izgleda kao veslo.' },
       ], count: 3 },
     ],

@@ -128,11 +128,11 @@
   const g = () => B.game;
 
   // igra sa strelicom: dođi na start, [E], pa prati ciljeve koje igra sama pokazuje
-  const strelica = (cilj, traje) => async (q, s, gotov) => {
+  const strelica = (cilj, traje, pokusaja = 4) => async (q, s, gotov) => {
     const G = g();
     const t = G.questTarget(q, false);
     if (G.region !== t.region || Math.hypot(t.x - G.pos.x, t.z - G.pos.z) > 120) await bot.kraj(t.region, t);
-    for (let k = 0; k < 4 && !gotov(); k++) {
+    for (let k = 0; k < pokusaja && !gotov(); k++) {
       await bot.idi({ x: s.x ?? t.x, z: s.z ?? t.z }, { r: 0.7, dok: () => gotov() || !!cilj(G) });
       if (!cilj(G)) { G.interact(); await bot.tik(5); }
       const od = G.time;
@@ -147,7 +147,7 @@
       if (B.ui.dialogueOpen) await bot.razgovor();
     }
   };
-  const izazov = strelica((G) => G.challenges.run && G.challenges.nextPoint(), 90);
-  for (const f of ['iz_trk_bronca', 'iz_plivanje_bronca', 'iz_trk_srebro', 'iz_plivanje_srebro']) bot.posebno[f] = izazov;
+  const izazov = strelica((G) => G.challenges.run && G.challenges.nextPoint(), 90, 1);
+  for (const f of ['iz_plivanje_bronca', 'iz_plivanje_srebro']) bot.posebno[f] = izazov;
   for (const f of ['ig_kovanice', 'ig_utrka', 'ig_skrivaca']) bot.posebno[f] = strelica((G) => G.igrice.run && G.igrice.cilj(), 150);
 })();
