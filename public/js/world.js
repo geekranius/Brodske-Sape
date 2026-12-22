@@ -1003,6 +1003,7 @@ export function createWorld(scene) {
     const dz = z2 - z1;
     const len = Math.hypot(dx, dz);
     const g = new THREE.Group();
+    g.userData.nepomicno = true;
     const n = Math.round(len / 1.4);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;

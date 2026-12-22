@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { ITEMS, QUEST_BY_ID } from './content.js';
+import { rastSRazinom } from './nagrade.js';
 
 const OFF = -50; // visina "isključenog" sudara (otvorena vrata)
 
@@ -1400,9 +1401,10 @@ export class Tamnica {
     if (!rec.firstDone || rec.lastDay !== day) {
       const first = !rec.firstDone;
       const r = first ? S.rewards.first : S.rewards.daily;
+      const rast = first ? 1 : rastSRazinom(g.levelInfo.level); // ponovljena tamnica prati razinu psa
       const stats = g.getStats();
-      const bones = Math.round(r.bones * mult * stats.bones);
-      const xp = Math.round(r.xp * mult * stats.xp);
+      const bones = Math.round(r.bones * mult * rast * stats.bones);
+      const xp = Math.round(r.xp * mult * rast * stats.xp);
       p.bones = (p.bones || 0) + bones;
       g.addXp(xp);
       let itemText = '';

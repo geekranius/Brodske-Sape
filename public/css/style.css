@@ -1095,3 +1095,4 @@ body.touchMode:not(.chatOpen) #chatLog .chatLine:nth-last-child(n+2){display:non
 body.touchMode:not(.chatOpen) #chatLog .chatLine{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 /* na niskom zaslonu jedna obavijest odjednom, da ne prekrije psa */
 @media (max-height:520px){ body.touchMode #toasts .toast:nth-last-child(n+2){display:none} }
+.stoSada .dailyItem .qFollow{margin:0; flex:none; min-height:36px}

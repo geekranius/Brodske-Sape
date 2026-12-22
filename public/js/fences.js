@@ -49,6 +49,7 @@ export function buildFence(root, addSegment, o) {
     }
   }
   const g = new THREE.Group();
+  g.userData.nepomicno = true; // vratnice su uvijek otvorene, pa se cijela ograda spaja u par mreža
   const at = (t) => [x1 + dx * t, z1 + dz * t];
   // dijelovi bez vrata
   const parts = gap ? [[0, gap[0]], [gap[1], 1]].filter(([a, b]) => (b - a) * len > 0.2) : [[0, 1]];

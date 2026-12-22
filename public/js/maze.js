@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { LABIRINT_ZONES, LABIRINT_SPAWN, LABIRINT_RULES, ITEMS } from './content.js';
+import { rastSRazinom } from './nagrade.js';
 
 // ------------------------------------------------------------------ raspored
 export const MAZE = { cols: 8, rows: 7, cell: 4.5, x0: -18, z0: 28 };
@@ -1352,9 +1353,10 @@ export class Maze {
     if (!p.labirint.firstDone || p.labirint.lastDay !== day) {
       const first = !p.labirint.firstDone;
       const r = first ? LABIRINT_RULES.firstReward : LABIRINT_RULES.dailyReward;
+      const rast = first ? 1 : rastSRazinom(g.levelInfo.level); // ponovljena tamnica prati razinu psa
       const stats = g.getStats();
-      const bones = Math.round(r.bones * mult * stats.bones);
-      const xp = Math.round(r.xp * mult * stats.xp);
+      const bones = Math.round(r.bones * mult * rast * stats.bones);
+      const xp = Math.round(r.xp * mult * rast * stats.xp);
       p.bones = (p.bones || 0) + bones;
       g.addXp(xp);
       let itemText = '';

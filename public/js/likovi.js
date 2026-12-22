@@ -176,7 +176,7 @@ export function createHuman(npc) {
     head.add(dio(new THREE.CylinderGeometry(0.217, 0.227, 0.045, 20), mat(traka.multiplyScalar(0.5).getHex()), 0, 0.19, -0.004, 1, 1, 1, false));
   }
 
-  root.userData.parts = { body, head, armL, armR };
+  root.userData.parts = { body, head, armL, armR, oci };
   root.userData.covjek = npc; // ultra grafika po ovome slaže pravo tijelo (ljudi.js)
   // game.js svaki okvir upiše kut prema psu (gledaj) kad je pas blizu
   root.userData.gledaj = null;

@@ -25,6 +25,7 @@ import { createLabirintWorld, addMazeEntrance } from './maze.js';
 import { addChallengeProps } from './challenges.js';
 import { createTamniceWorlds, addNoveRazine } from './razine.js';
 import { shareMaterials } from './optimize.js';
+import { spojiPoMaterijalu } from './spoji.js';
 import { ukljuciIzgled, javiKameru } from './izgled.js';
 import { uljepsajPrirodu } from './priroda.js';
 import { postaviRendererTla } from './tlo.js';
@@ -114,13 +115,18 @@ addZabavaProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorj
 // svijet pohoda gradi se iznova za svaku ekipu, pa se njegovi materijali ne dijele ovdje
 const pohodWorld = createPohodWorld(scene);
 pohodWorld.root.visible = false;
+const nepomicne = [];
 for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, predvorjeWorld]) {
   uljepsajPrirodu(w.root);
   if (w === sklonistaWorld) w.spoji(); // tek kad su krošnje zamijenjene, da ne ostanu stare kugle u spojenoj mreži
   shareMaterials(w.root);
+  // tržnice i kuće s mnogo sitnih dijelova: manje poziva crtanja (važno za mobitel)
+  w.root.traverse((o) => { if (o.userData.nepomicno) nepomicne.push(o); });
 }
+for (const g of nepomicne) spojiPoMaterijalu(g);
 const daljina = new Daljina();
 let zadnjaSlika = performance.now();
+let rednaSlika = false;
 const slika = Slika.podrzano(renderer) ? new Slika(renderer) : null;
 const ultra = new Ultra({ renderer, scene, skyRig: world.skyRig, gradovi: [world] });
 
@@ -683,6 +689,10 @@ function crtaj() {
   daljina.update((sad - zadnjaSlika) / 1000, game?.world?.root, camera);
   ultra.update((sad - zadnjaSlika) / 1000, game ? game.world : world, camera);
   zadnjaSlika = sad;
+  // srednja grafika (mobitel): sjene se osvježe svaku drugu sliku, to je u gradu trećina posla
+  const stedi = platform.gfx === 'medium';
+  renderer.shadowMap.autoUpdate = !stedi;
+  if (stedi && (rednaSlika = !rednaSlika)) renderer.shadowMap.needsUpdate = true;
   if (slika && platform.slojSlike) slika.crtaj(scene, camera, world.skyRig);
   else renderer.render(scene, camera);
 }

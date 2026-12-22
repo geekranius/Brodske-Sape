@@ -19,10 +19,11 @@ import {
 } from './zabava-modeli.js';
 import { createGoat, createBirdFlock } from './models.js';
 import { keyText } from './ui.js';
+import { udioZaDanas, napomenaUdjela } from './nagrade.js';
 
 export { addZabavaProps };
 
-const NAGRADA = [{ bones: 5, xp: 8 }, { bones: 15, xp: 20 }, { bones: 20, xp: 26 }, { bones: 25, xp: 32 }];
+const NAGRADA = [{ bones: 5, xp: 8 }, { bones: 30, xp: 35 }, { bones: 45, xp: 48 }, { bones: 60, xp: 62 }]; // prve tri na dan, poslije trećina
 const NOVA_ZVJEZDICA = { bones: 40, xp: 45 }; // jednom po zvjezdici i igri
 const IGRA_DANA = { bones: 80, xp: 90 };
 const SMJER = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -193,11 +194,12 @@ export class Zabava {
     st.m = Math.max(st.m || 0, n);
     this.ocisti();
     this.opet = { id, do: g.time + 15 };
-    const bones = NAGRADA[n].bones + novih * NOVA_ZVJEZDICA.bones;
-    const xp = NAGRADA[n].xp + novih * NOVA_ZVJEZDICA.xp;
+    const udio = n ? udioZaDanas(g.progress, `zb_${id}`) : 1;
+    const bones = Math.round(NAGRADA[n].bones * udio) + novih * NOVA_ZVJEZDICA.bones;
+    const xp = Math.round(NAGRADA[n].xp * udio) + novih * NOVA_ZVJEZDICA.xp;
     if (n) {
       const dalje = n < 3 ? ` Za ${ZV(n + 1)} treba ${def.manje ? 'najviše ' : ''}${def.prag[n]} ${def.jed}.` : '';
-      g.rewardSimple({ bones, xp, icon: def.icon, title: `${def.name}: ${ZV(n)}`, text: `${opis}${rekord && prije != null ? ' Novi rekord!' : ''}${dalje}` });
+      g.rewardSimple({ bones, xp, icon: def.icon, title: `${def.name}: ${ZV(n)}`, text: `${opis}${rekord && prije != null ? ' Novi rekord!' : ''}${dalje}${napomenaUdjela(udio)}` });
       g.oprema?.nagradi(novih ? 'medalja' : 'igra', { min: novih && n === 3 ? 'rare' : null });
       this.igraDanaNagrada(id);
       if (!g.progress.flags?.[def.flag]) g.setFlag(def.flag);
