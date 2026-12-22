@@ -4,79 +4,8 @@
 import * as THREE from 'three';
 import { updateDogEquipment } from './models.js';
 import { DUGA, slikaLeptir, slikaMarama } from './ukrasi-slike.js';
-
-const G = new Map();
-const geo = (key, make) => {
-  if (!G.has(key)) G.set(key, make());
-  return G.get(key);
-};
-const M = new Map();
-function mat(color, extra = {}) {
-  const key = `${color}|${JSON.stringify(extra)}`;
-  if (!M.has(key)) M.set(key, new THREE.MeshLambertMaterial({ color, ...extra }));
-  return M.get(key);
-}
-const matSlika = (key, tex, extra) => {
-  if (!M.has(key)) M.set(key, new THREE.MeshLambertMaterial({ map: tex(), side: THREE.DoubleSide, ...extra }));
-  return M.get(key);
-};
-const kugla = (r) => geo(`s${r}`, () => new THREE.SphereGeometry(r, 12, 9));
-const stozac = (r, h, s = 14) => geo(`k${r}|${h}|${s}`, () => new THREE.ConeGeometry(r, h, s));
-const valjak = (a, b, h, s = 16) => geo(`v${a}|${b}|${h}|${s}`, () => new THREE.CylinderGeometry(a, b, h, s));
-const obruc = (R, r, luk = Math.PI * 2) => geo(`t${R}|${r}|${luk}`, () => new THREE.TorusGeometry(R, r, 8, 24, luk));
-const kutija = (x, y, z) => geo(`b${x}|${y}|${z}`, () => new THREE.BoxGeometry(x, y, z));
-
-function dodaj(g, geometrija, materijal, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-  const m = new THREE.Mesh(geometrija, materijal);
-  m.position.set(x, y, z);
-  m.rotation.set(rx, ry, rz);
-  m.castShadow = true;
-  g.add(m);
-  return m;
-}
-const t0 = () => performance.now() / 1000;
-
-const plocha = (key, tocke) => geo(key, () => {
-  const sh = new THREE.Shape();
-  tocke.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
-  return new THREE.ShapeGeometry(sh);
-});
-
-// obruč oko vrata: nagnut je naprijed da leži preko guste dlake na prsima, a ne kroz nju
-const VRAT = { R: 0.258, y: 0.79, z: 0.365, nagib: -0.95 };
-const okoVrata = (g, r, m) => dodaj(g, obruc(VRAT.R, r), m, 0, VRAT.y, VRAT.z, VRAT.nagib);
-
-// dva krila koja mašu; krilo(strana) vraća model krila s korijenom u ishodištu, prema +x
-function krila(g, krilo, { brzina = 3, mah = 0.35, dizanje = 0.55 } = {}) {
-  for (const s of [-1, 1]) {
-    const zglob = new THREE.Group();
-    zglob.position.set(s * 0.09, 0.86, 0.06);
-    const k = krilo();
-    k.scale.x *= s;
-    zglob.add(k);
-    g.add(zglob);
-    let prvi = null;
-    k.traverse((o) => {
-      if (o.isMesh) prvi ||= o;
-    });
-    zglob.rotation.z = s * dizanje;
-    if (prvi) prvi.onBeforeRender = () => {
-      zglob.rotation.z = s * (dizanje + Math.sin(t0() * brzina) * mah);
-    };
-  }
-}
-function masna(g, m, x, y, z, k = 1) {
-  const b = new THREE.Group();
-  for (const s of [-1, 1]) {
-    const p = dodaj(b, stozac(0.075, 0.13, 10), m, s * 0.07, 0, 0, 0, 0, s * (Math.PI / 2));
-    p.scale.z = 0.55;
-  }
-  dodaj(b, kugla(0.035), m);
-  b.position.set(x, y, z);
-  b.scale.setScalar(k);
-  g.add(b);
-  return b;
-}
+import { dodaj, geo, krila, kugla, kutija, masna, mat, matSlika, obruc, okoVrata, plocha, stozac, t0, valjak, VRAT } from './ukrasi-alati.js';
+import { GRADI_PODRSKA, USI_VAN } from './ukrasi-podrska.js';
 
 // zavrnuti obod gusarskog šešira: najviši je u sredini, a prema stranama se spušta
 function gusarObod(R, dolje, gore) {
@@ -322,7 +251,9 @@ const GRADI = {
   },
 };
 
-const NA = { glava: 'head', vrat: 'body', leda: 'body', rep: 'rep' };
+Object.assign(GRADI, GRADI_PODRSKA);
+
+const NA = { glava: (p) => [p.head], oci: (p) => [p.head], vrat: (p) => [p.body], leda: (p) => [p.body], aura: (p) => [p.body], rep: (p) => [p.tail.children[0] || p.tail], sape: (p) => p.legs.map((l) => l.pivot) };
 
 /** Skini stare i stavi nove ukrase. nosi = { utor: id } */
 export function staviUkrase(root, nosi = {}) {
@@ -334,12 +265,18 @@ export function staviUkrase(root, nosi = {}) {
   for (const [utor, id] of Object.entries(nosi)) {
     const gradi = Object.hasOwn(GRADI, id) ? GRADI[id] : null;
     if (!gradi || !NA[utor]) continue;
-    const g = new THREE.Group();
-    g.name = `ukras_${id}`;
-    gradi(g);
-    const kamo = NA[utor] === 'head' ? p.head : NA[utor] === 'rep' ? p.tail.children[0] || p.tail : p.body;
-    kamo.add(g);
-    root.userData.ukrasi.push(g);
+    NA[utor](p).forEach((kamo, i) => {
+      const g = new THREE.Group();
+      g.name = `ukras_${id}`;
+      gradi(g, i);
+      kamo.add(g);
+      root.userData.ukrasi.push(g);
+    });
+  }
+  // pod kacigom i šeširom uši idu u stranu, da ne probijaju kroz njih
+  for (const [uho, s] of [[p.earL, -1], [p.earR, 1]]) if (uho) {
+    uho.userData.baseZ ??= uho.rotation.z;
+    uho.rotation.z = USI_VAN.has(nosi.glava) ? -s * 1.5 : uho.userData.baseZ;
   }
   // ogrlica s kojom je pas nacrtan viri kroz maramu i šal
   const vrat = !!nosi.vrat;
@@ -355,6 +292,7 @@ export function obuciPsa(root, equipped = {}, nosi = {}) {
     delete e.collar;
     delete e.charm;
   }
+  if (nosi.sape) delete e.boots;
   updateDogEquipment(root, e);
   staviUkrase(root, nosi);
 }

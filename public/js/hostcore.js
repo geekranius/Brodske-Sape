@@ -287,7 +287,7 @@ export class GameHost {
         p.ry = Number.isFinite(Number(msg.ry)) ? Number(msg.ry) : p.ry;
         p.anim = ANIMS.includes(msg.anim) ? msg.anim : 'idle';
         if (typeof msg.eq === 'string') p.eq = msg.eq.slice(0, 160);
-        if (typeof msg.uk === 'string') p.uk = /^[a-z_,]{0,120}$/.test(msg.uk) ? msg.uk : '';
+        if (typeof msg.uk === 'string') p.uk = /^[a-z_,]{0,200}$/.test(msg.uk) ? msg.uk : '';
         p.pet = PETS.includes(msg.pet) ? msg.pet : '';
         if (Number.isInteger(msg.lv)) p.lv = Math.max(0, Math.min(999, msg.lv));
         if (Number.isInteger(msg.sl)) p.sl = Math.max(0, Math.min(99999, msg.sl));
