@@ -59,6 +59,11 @@ body.touchMode #dvTraka button small{font-size:8.5px}
 @media (orientation:portrait){ body.touchMode #dvDno{bottom:calc(env(safe-area-inset-bottom) + 236px)} }
 /* na uskom zaslonu natpis ne stane ispod sličice, a prepolovljen ne pomaže */
 @media (orientation:portrait) and (max-width:520px){ body.touchMode #dvTraka button small{display:none} }
+/* uspravni mobitel: sat stoji ispod karte, inače prekrije gumbe na „Tvoj put” */
+@media (orientation:portrait) and (max-width:600px){
+  body.touchMode #dvSat{top:calc(env(safe-area-inset-top) + 206px); left:auto; right:8px; transform:none; max-width:calc(100vw - 180px); box-sizing:border-box; padding:5px 10px; font-size:12px; line-height:1.3; white-space:normal; text-align:center}
+  body.touchMode.napad #dvSat{display:none}
+}
 /* položeni mobitel: obavijesti idu ispod sata, da se ne preklope */
 @media (orientation:landscape){ body.touchMode.uDivljini #toasts{top:calc(env(safe-area-inset-top) + 98px / var(--hud-scale,1))} }
 @media (orientation:landscape) and (max-height:500px){
