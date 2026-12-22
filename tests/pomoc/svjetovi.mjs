@@ -37,6 +37,9 @@ export async function sviSvjetovi() {
   const { createDivljinaWorld } = await js('divljina-svijet.js');
   const { createSklonistaWorld, addSklonistaEntrance } = await js('sklonista-svijet.js');
   const { addTrznice } = await js('trznice.js');
+  const { createGajnaWorld } = await js('gajna.js');
+  const { createStriborWorld } = await js('stribor.js');
+  const { addKrajevi } = await js('krajevi-mjesta.js');
   const { createPredvorjeWorld, createPohodWorld, addPohodPortal } = await js('pohod-svijet.js');
   const scene = new THREE.Scene();
   // isti redoslijed kao u main.js
@@ -52,6 +55,8 @@ export async function sviSvjetovi() {
     papuk: createPapukWorld(scene),
     divljina: createDivljinaWorld(scene),
     sklonista: createSklonistaWorld(scene),
+    gajna: createGajnaWorld(scene),
+    stribor: createStriborWorld(scene),
     predvorje: createPredvorjeWorld(scene),
     pohod: createPohodWorld(scene),
   };
@@ -64,6 +69,7 @@ export async function sviSvjetovi() {
   addPapukEntrance(worlds.dilj);
   addSklonistaEntrance(worlds.brod);
   addTrznice(worlds);
+  addKrajevi(worlds);
   addPohodPortal(worlds.brod);
   return { THREE, worlds, js };
 }
