@@ -240,6 +240,7 @@ CREATE TABLE IF NOT EXISTS podrska_uplate (
   poslano INTEGER,                  -- kad je bon poslan kupcu
   vraceno INTEGER,                  -- povrat novca: ukras se miče s računa
   kreirano INTEGER NOT NULL,
+  cijena INTEGER,                   -- cijena ukrasa u eurima; bon bez ukrasa (ukras = '') vrijedi za jedan te cijene
   PRIMARY KEY (transakcija, rb)
 );
 CREATE INDEX IF NOT EXISTS podrska_uplate_racun ON podrska_uplate(racun);

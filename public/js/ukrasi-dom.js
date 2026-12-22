@@ -2,6 +2,7 @@
 // postavlja), a zid na kojem slika visi je na -z. Ništa od ovoga ne tjera sjene i ne daje moći.
 import * as THREE from 'three';
 import { UKRASI_KUCA } from './ukrasi-podaci.js';
+import { DOM_PODRSKA, ZIDNI_PODRSKA } from './ukrasi-dom-podrska.js';
 import { DUGA, slikaSape, slikaSava, slikaTepih, slikaTepihSapa, slikaTvrdava } from './ukrasi-slike.js';
 
 export const ZID_MOJ = -0.745; // lice zida koji stoji u istom polju
@@ -316,6 +317,9 @@ const DOM = {
     return { krug: 0.95, h: 1.0 };
   },
 };
+
+Object.assign(ZIDNI, ZIDNI_PODRSKA);
+Object.assign(DOM, DOM_PODRSKA);
 
 /** Ima li ukras model (test: svaki ukras za dom ga mora imati). */
 export const imaModelDoma = (id) => Object.hasOwn(ZIDNI, id) || Object.hasOwn(DOM, id);
