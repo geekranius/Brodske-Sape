@@ -28,6 +28,7 @@ import { GolfGame } from './golf.js';
 import { Exploration } from './explore.js';
 import { Flock } from './flock.js';
 import { Ambient } from './ambient.js';
+import { Oborine } from './oborine.js';
 import { ZvukSvijeta } from './zvuk-svijeta.js';
 import { Dungeon } from './dungeon.js';
 import { Challenges } from './challenges.js';
@@ -351,6 +352,7 @@ export class Game {
     this._kamCilj = new THREE.Vector3();
     this.applyFog();
     this.ambient = new Ambient(this);
+    this.oborine = new Oborine(this);
     // zvukovi svijeta, govor likova i glazba po regiji i trenutku
     this.zvuk = new ZvukSvijeta(this);
     this.ui.onDialogueLine = (npc, text) => this.zvuk.govori(npc, text);
@@ -1085,6 +1087,7 @@ export class Game {
     this.disposed = true;
     this.vrijeme.dispose();
     this.ambient?.dispose();
+    this.oborine?.dispose();
     this.zvuk?.dispose();
     this.ui.onDialogueLine = null;
     this.ui.onDialogueClose = null;
@@ -5426,6 +5429,7 @@ export class Game {
     this.updateTrackerThrottled();
     this.effects.update(dt);
     this.world.update(dt, t);
+    this.oborine?.update(dt);
     if (this.skyRig) {
       const fx = this.pos.x - Math.sin(this.yaw) * 28;
       const fz = this.pos.z - Math.cos(this.yaw) * 28;

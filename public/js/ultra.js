@@ -117,7 +117,7 @@ export class Ultra {
     }
     const spilja = this.rig.mood === 'cave';
     // noću je tlo mokrije, pa se svjetla lijepo zrcale
-    POV.mokro.value = spilja ? 0.2 : 0.36 + this.noc * 0.49;
+    POV.mokro.value = spilja ? 0.2 : Math.min(1.15, 0.36 + this.noc * 0.49 + this.rig.mokro * 0.75);
     const j = spilja ? 0 : Math.max(0, this.noc - 0.15) * 1.18;
     for (const l of this.lampe) l.intensity = (l.userData.ima ? 15 : 0) * j;
   }

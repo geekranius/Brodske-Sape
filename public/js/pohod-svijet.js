@@ -949,7 +949,7 @@ export function createPredvorjeWorld(scene) {
     bounds: { minX: -R, maxX: R, minZ: -R, maxZ: R },
     groundHeight: () => 0, isWater: () => false,
     zones: PREDVORJE_ZONES, zoneAt: (x, z) => PREDVORJE_ZONES.find((q) => x >= q.rect[0] && x <= q.rect[2] && z >= q.rect[1] && z <= q.rect[3]) || PREDVORJE_ZONES.at(-1),
-    spawn: PREDVORJE_SPAWN, fog: { color: 0xa58fd8, near: 60, far: 240 }, mood: 'day', noAmbient: true, noExplore: true, noNav: true,
+    spawn: PREDVORJE_SPAWN, fog: { color: 0xa58fd8, near: 60, far: 240 }, mood: 'day', brda: 0, noAmbient: true, noExplore: true, noNav: true,
     waterY: -60, swimYAt: () => -60, waterSurfaceAt: () => -60,
     map: { water: [], ponds: [], bg: '#4a3f78' }, name: 'Predvorje čopora', updaters,
     update: (dt, t) => {

@@ -183,6 +183,7 @@ export class Platform {
       }
     }
     game?.ambient?.setQuality?.(this.gfx);
+    game?.oborine?.setQuality?.(this.gfx);
     game?.ambient?.setEnabled?.(g !== 'low');
   }
 

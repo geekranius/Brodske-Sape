@@ -3,6 +3,7 @@
 // skijaški dom, planinarska kuća na vrhu, vrh Papuk (953 m), Rupnica, smrznuti slap na Jankovcu
 // i ulaz u Ledenu špilju. Snijeg pada oko psa. Teren i staze su u papuk-teren.js.
 import * as THREE from 'three';
+import { povrsina } from './povrsine.js';
 import { naIgralistu } from './zabava-logika.js';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import {
@@ -176,14 +177,14 @@ export function createPapukWorld(scene) {
     }
   });
   snowTex.repeat.set(60, 60);
-  const ground = new THREE.Mesh(tGeo, new THREE.MeshLambertMaterial({ map: snowTex, vertexColors: true }));
+  const ground = new THREE.Mesh(tGeo, povrsina(new THREE.MeshLambertMaterial({ map: snowTex, vertexColors: true }), 'snijeg'));
   ground.receiveShadow = true;
   ground.name = 'papukTeren';
   root.add(ground);
 
   // ---------------- utabane staze za hodanje (za kartu i kopanje: pravokutnici)
   const roads = [];
-  const pathMat = lam(0xdfe5ec, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const pathMat = povrsina(lam(0xd0dae8, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'snijeg');
   function trakaPo(pts, w, mat, lift = 0.08) {
     const verts = [];
     const idx = [];
@@ -398,7 +399,7 @@ export function createPapukWorld(scene) {
     const roof = gableRoof(7.4, 6.4, 1.4, roofMat);
     roof.position.y = 4.2;
     g.add(roof);
-    const snowRoof = gableRoof(7.6, 6.6, 1.42, lam(0xf6f9fc));
+    const snowRoof = gableRoof(7.6, 6.6, 1.42, povrsina(lam(0xf6f9fc), 'snijeg'));
     snowRoof.position.y = 4.32;
     snowRoof.scale.set(1, 0.6, 1);
     g.add(snowRoof);
@@ -509,7 +510,7 @@ export function createPapukWorld(scene) {
     const roof = gableRoof(w + 1, d + 1.2, 2.4, lam(0x6b3a22));
     roof.position.y = h;
     g.add(roof);
-    const snow = gableRoof(w + 1.1, d + 1.3, 2.45, lam(0xf6f9fc));
+    const snow = gableRoof(w + 1.1, d + 1.3, 2.45, povrsina(lam(0xf6f9fc), 'snijeg'));
     snow.position.y = h + 0.12;
     snow.scale.set(1, 0.85, 1);
     g.add(snow);
