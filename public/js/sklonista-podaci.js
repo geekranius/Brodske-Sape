@@ -82,13 +82,17 @@ export function cistiSkloniste(raw) {
     iban: cistiIban(raw.iban),
     primatelj: tekst(raw.primatelj, 90), // ime na računu za uplatu
     donirajUrl: cistiUrl(raw.donirajUrl),
+    bonMail: cistiMail(raw.bonMail), // kamo roditelj pošalje kod poklon bona (inače javni mail)
     boja: /^#[0-9a-f]{6}$/i.test(raw.boja || '') ? raw.boja.toLowerCase() : '#5f8f5a',
     donacije: don
-      .map((d) => ({ naziv: tekst(d?.naziv, 50), url: cistiUrl(d?.url), opis: tekst(d?.opis, 120) }))
+      .map((d) => ({ naziv: tekst(d?.naziv, 50), url: cistiUrl(d?.url), opis: tekst(d?.opis, 120), ...(d?.bon ? { bon: true } : {}) }))
       .filter((d) => d.naziv && d.url)
       .slice(0, 6),
   };
 }
+
+/** Trgovine čiji poklon bon sklonište prima. Samo ono što je sklonište samo potvrdilo, i ako ima kamo poslati kod. */
+export const bonovi = (s) => (s?.bonMail || s?.mail ? (s.donacije || []).map((d, i) => ({ ...d, i })).filter((d) => d.bon) : []);
 
 /** Jedan pas. godina = godina rođenja (procjena), slika se šalje odvojeno. */
 export function cistiPsa(raw, godinaSad = new Date().getFullYear()) {
@@ -260,9 +264,8 @@ export const KOD_RE = /^[A-HJKMNP-Z2-9]{8}$/;
 export const cistiKod = (k) => String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const PAKETI = {
   udomljen: { bones: 500, xp: 400, item: 'collar_udomljen', ach: 'sk_udomitelj', ime: 'Paket dobrodošlice za udomljenog psa' },
-  donacija: { bones: 300, xp: 250, item: 'charm_dobro_srce', ach: 'sk_donator', ime: 'Zahvala za donaciju', res: 12 },
-  // bez koda: odrasla osoba potvrdi da su donirali (jednom u 30 dana po skloništu)
-  rijec: { bones: 120, xp: 120, ime: 'Paket dobrog srca', res: 6 },
+  // donacija je čist dar: samo zahvala i značka, nikad kosti, XP ili oprema
+  donacija: { ach: 'sk_donator', ime: 'Zahvala za donaciju' },
 };
 
 // ------------------------------------------------------------------ ogledno sklonište

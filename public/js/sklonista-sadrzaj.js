@@ -145,7 +145,7 @@ export const SK_ACHIEVEMENTS = [
   { id: 'sk_dosao', icon: '🏠', name: 'Posjet skloništu', desc: 'Dođi u Dolinu skloništa.' },
   { id: 'sk_srce5', icon: '💛', name: 'Najbolji prijatelj', desc: 'Skupi svih pet srca povjerenja s jednim psom iz skloništa.' },
   { id: 'sk_pet', icon: '🐾', name: 'Prijatelj svih', desc: 'Osvoji srce pet različitih pasa iz skloništa.' },
-  { id: 'sk_donator', icon: '🎁', name: 'Dobro srce', desc: 'Upiši kod zahvale koji je sklonište dalo za stvarnu donaciju.' },
+  { id: 'sk_donator', icon: '🎁', name: 'Dobro srce', desc: 'Tvoja obitelj je stvarno pomogla skloništu.' },
   { id: 'sk_udomitelj', icon: '❤️', name: 'Udomljen pas', desc: 'Udomi stvarnog psa iz skloništa i upiši kod udomljenja.' },
 ];
 
