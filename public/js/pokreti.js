@@ -8,7 +8,8 @@
 //   zvuk    [[sekunda, što], …] (vidi ZVUKOVI u pokretiui.js) · ritam: razmak udaraca glazbe
 //   f(t)    kretnja: kutovi tijela i nogu t sekundi od početka. Bez f vrijedi mirna poza iz models.js.
 // f vraća samo ono što nije 0: rx/ry/rz nagib, okret i valjanje tijela, x/y/z pomak, fl/fr/bl/br
-// noge, h/hy/hz glava, rep (brzina mahanja), repx (koliko se rep makne od tla), jezik, piv (točka oko koje se tijelo okreće).
+// noge, kf/kb lakat i koljeno, sf/sb zapešće i skočni zglob (ili po nozi: kfl, sbr…), h/hy/hz glava, rep (brzina mahanja), repx (koliko se rep makne od tla), jezik, piv (točka oko koje se tijelo okreće),
+// tlo (najniža šapa uvijek točno na tlu).
 
 const S = Math.sin;
 const PI2 = Math.PI * 2;
@@ -19,8 +20,8 @@ const od = (t, a, b) => {
   return u * u * (3 - 2 * u);
 };
 
-const sjedi = (jos) => ({ rx: -0.6, y: -0.2, fl: 0.6, fr: 0.6, bl: -0.85, br: -0.85, h: 0.2, rep: 7, repx: 0.6, jezik: true, ...jos });
-const uspravno = (jos) => ({ rx: -1.22, bl: 1.22, br: 1.22, fl: 0.1, fr: 0.1, h: 1.05, rep: 7, repx: 1, ...jos });
+const sjedi = (jos) => ({ rx: -0.6, y: -0.2, fl: 0.6, fr: 0.6, bl: -0.35, br: -0.35, kb: 1.7, sb: -2.1, h: 0.2, rep: 7, repx: 0.6, jezik: true, ...jos });
+const uspravno = (jos) => ({ rx: -1.22, bl: 1.22, br: 1.22, fl: 0.1, fr: 0.1, kf: -0.95, sf: 0.9, h: 1.05, rep: 7, repx: 1, ...jos });
 
 export const PIVOT = {
   bok: [0, 0.5, -0.3],
@@ -36,7 +37,7 @@ export const POKRETI = [
   { id: 'roll', icon: '🌀', name: 'Prevrni se', traje: 2.6 },
   {
     id: 'pozdrav', icon: '👋', name: 'Pozdravi', traje: 2.6, oblak: '👋', zvuk: [[0.2, 'veselo']],
-    f: (t) => sjedi({ fr: -1.95 + S(t * 12) * 0.45, h: 0.1, hz: S(t * 3) * 0.14, rep: 12 }),
+    f: (t) => sjedi({ fr: -1.25 + S(t * 12) * 0.12, kfr: -0.9 + S(t * 12) * 0.5, sfr: 0.35 + S(t * 12 - 0.8) * 0.4, h: 0.1, hz: S(t * 3) * 0.14, rep: 12 }),
   },
   {
     id: 'dvije', icon: '🧍', name: 'Stani na dvije noge', visina: 0.45, zvuk: [[0.05, 'skok']],
@@ -103,7 +104,7 @@ export const POKRETI = [
   },
   {
     id: 'moli', icon: '🙏', name: 'Moli za keks', traje: 3.5, oblak: '🍪', visina: 0.2, zvuk: [[0.3, 'cvil'], [1.6, 'cvil']],
-    f: (t) => uspravno({ rx: -1.02, y: -0.24, bl: -0.42, br: -0.42, fl: -0.55 + S(t * 9) * 0.22, fr: -0.55 + S(t * 9) * 0.22, repx: 1.35, h: 0.75, hz: S(t * 2.4) * 0.16, rep: 10 }),
+    f: (t) => uspravno({ rx: -1.02, y: -0.24, tlo: true, bl: 0.07, br: 0.07, kb: 1.7, sb: -2.1, fl: -0.3 + S(t * 9) * 0.16, fr: -0.3 + S(t * 9) * 0.16, kf: -1.1, sf: 1.1, repx: 1.35, h: 0.75, hz: S(t * 2.4) * 0.16, rep: 10 }),
   },
   {
     id: 'srce', icon: '❤️', name: 'Pošalji srce', traje: 3, oblak: '❤️', srca: true, zvuk: [[0.15, 'srce'], [1.4, 'srce']],

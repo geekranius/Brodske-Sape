@@ -178,6 +178,7 @@ export function spojiLik(root, zglobovi) {
 }
 export function spojiPsa(root) {
   const p = root.userData.parts;
+  p.kruto = true; // cijela noga je jedna mreža, bez koljena
   const rep = [];
   p.tail.traverse((o) => o.isGroup && rep.push(o));
   spojiLik(root, [p.body, p.head, p.earL, p.earR, ...rep, ...p.legs.map((l) => l.pivot)]);

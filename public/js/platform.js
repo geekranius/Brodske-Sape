@@ -167,6 +167,7 @@ export class Platform {
     }
     // stvarna razina (automatika ili uređaj je mogu spustiti ispod odabrane)
     this.gfx = g === 'ultra' && !this.ultra?.radi ? 'high' : g;
+    if (this.ultra) this.ultra.kvaliteta = this.gfx;
     const game = this.game;
     const rig = this.skyRig || game?.skyRig;
     if (rig && rig.nacin !== this.settings.doba) {

@@ -196,7 +196,7 @@ export class Oprema {
     const savjet = !s.ok ? `Treba: ${s.razlozi.join(', ')}.` : razlika > 0 ? '▲ Jače od onoga što pas nosi! Otvori torbu (I).' : 'Spremljeno u torbu (I).';
     g.ui.toast({ icon: it.icon, title: it.name, text: `${R.name.toUpperCase()} · razina ${it.lvl} · snaga ${snagaPredmeta(id)}. ${savjet}`, kind: `plijen r_${it.rarity}`, ms: R.red >= 5 ? 10000 : R.red >= 3 ? 6500 : 4200 });
     const at = new THREE.Vector3(g.pos.x, g.pos.y + 1.1, g.pos.z);
-    if (R.red >= 3) g.effects.burst(at, parseInt(R.color.slice(1), 16), 8 + R.red * 6, 2 + R.red * 0.4);
+    g.trenuci.plijen(R.red, parseInt(R.color.slice(1), 16));
     if (R.red >= 5) {
       g.audio.achievement();
       g.effects.fireworks(at);
