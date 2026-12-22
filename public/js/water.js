@@ -2,15 +2,18 @@
 // Bez tekstura i bez dodatnih prolaza crtanja: MeshPhongMaterial s nekoliko
 // redaka u shaderu, pa radi i na mobitelu. Sve vode dijele isto vrijeme.
 import * as THREE from 'three';
+import { dodajKameru } from './izgled.js';
 
 export const WATER_TIME = { value: 0 };
+// boja neba za odsjaj: nebo.js je mijenja s dobom dana
+export const WATER_SKY = { value: new THREE.Color(0x9cc8dc) };
 
 // shore: { kind: 'band', axis: 'z', lines: [82.4] } — obala je pravac (rijeka)
 //        { kind: 'circle', x, z, r } — obala je rub kruga (jezero, bara)
+//        { kind: 'elipsa', x, z, rx, rz } — obala je rub elipse
 export function makeWaterMaterial({
   shallow = 0x3f8c94,
   deep = 0x235a6b,
-  sky = 0x9cc8dc,
   opacity = 0.93,
   shore = null,
   flow = [0.35, 0.05],
@@ -29,20 +32,22 @@ export function makeWaterMaterial({
     uTime: WATER_TIME,
     uShallow: { value: new THREE.Color(shallow) },
     uDeep: { value: new THREE.Color(deep) },
-    uSky: { value: new THREE.Color(sky) },
+    uSky: WATER_SKY,
     uFlow: { value: new THREE.Vector2(flow[0], flow[1]) },
     uScale: { value: scale },
     uFoam: { value: foam },
-    uShoreKind: { value: shore ? (shore.kind === 'circle' ? 2 : 1) : 0 },
+    uShoreKind: { value: shore ? { band: 1, circle: 2, elipsa: 3 }[shore.kind] : 0 },
     uShoreA: { value: new THREE.Vector4(0, 0, 0, 0) },
   };
   if (shore?.kind === 'circle') uni.uShoreA.value.set(shore.x, shore.z, shore.r, 0);
+  else if (shore?.kind === 'elipsa') uni.uShoreA.value.set(shore.x, shore.z, shore.rx, shore.rz);
   else if (shore?.kind === 'band') {
     const l = shore.lines;
     uni.uShoreA.value.set(l[0] ?? 1e5, l[1] ?? 1e5, shore.axis === 'x' ? 1 : 0, 0);
   }
   mat.userData.waterUniforms = uni;
   mat.onBeforeCompile = (sh) => {
+    dodajKameru(sh);
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
@@ -75,6 +80,7 @@ float shoreDist(vec2 p) {
     return min(abs(c - uShoreA.x), abs(c - uShoreA.y));
   }
   if (uShoreKind == 2) return uShoreA.z - length(p - uShoreA.xy);
+  if (uShoreKind == 3) return (1.0 - length((p - uShoreA.xy) / uShoreA.zw)) * min(uShoreA.z, uShoreA.w);
   return 1e4;
 }`,
       )
@@ -88,7 +94,7 @@ float depthMix = smoothstep(0.0, 9.0, sd);
 vec3 wcol = mix(uShallow, uDeep, depthMix * 0.75 + 0.25 * (0.5 + 0.5 * sin(wp.x * 0.07 + wp.y * 0.05)));
 wcol += vec3(0.05, 0.07, 0.06) * smoothstep(0.55, 1.0, wh);
 float fl = sin(sd * 3.2 - uTime * 2.2 + wh * 1.5) * 0.5 + 0.5;
-float foamAmt = uFoam * (smoothstep(1.15, 0.0, sd + wh * 0.2) * (0.35 + 0.65 * fl) * 0.8 + smoothstep(0.3, 0.0, sd));
+float foamAmt = uFoam * (smoothstep(0.75, 0.0, abs(sd + wh * 0.16)) * (0.2 + 0.8 * fl) * 0.6 + smoothstep(0.16, 0.0, abs(sd)) * 0.55);
 float camD = length(cameraPosition - vWPos);
 float near = 1.0 - smoothstep(25.0, 110.0, camD);
 float streak = smoothstep(0.96, 0.995, sin(wp.y * 1.1 + sin(wp.x * 0.3) * 1.6 + wh * 0.6)) * 0.05 * near;
@@ -114,11 +120,11 @@ diffuseColor.a = mix(diffuseColor.a, 1.0, clamp(foamAmt, 0.0, 1.0) * 0.6);`,
   vec3 vd = normalize(cameraPosition - vWPos);
   vec3 nW2 = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
   float fr = pow(1.0 - clamp(dot(vd, nW2), 0.0, 1.0), 4.0);
-  outgoingLight = mix(outgoingLight, uSky, fr * 0.38);
+  outgoingLight = mix(outgoingLight, uSky, fr * 0.62);
 }
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'brodWater1';
+  mat.customProgramCacheKey = () => 'brodWater3';
   return mat;
 }

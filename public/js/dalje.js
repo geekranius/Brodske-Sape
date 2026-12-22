@@ -1,0 +1,68 @@
+// Sitnice u daljini: predmet koji bi na zaslonu bio velik tek nekoliko piksela ne crta se.
+// Radi preko slojeva (layers), pa se ne miješa s `visible` koji pali i gasi igra.
+import * as THREE from 'three';
+
+const PO_SLICI = 500; // koliko predmeta provjeri u jednoj slici
+const OSVJEZI = 4; // svakih koliko sekundi ponovno popiše svijet (novi likovi, gradnja)
+
+export class Daljina {
+  constructor() {
+    this.lista = [];
+    this.sume = [];
+    this.korijen = null;
+    this.i = 0;
+    this.sat = 0;
+    this.omjer = 130; // vidi se do udaljenosti polumjer × omjer
+    this.sumaDo = 55; // metara do ruba komada šume
+    this.p = new THREE.Vector3();
+  }
+
+  setKvaliteta(gfx) {
+    this.omjer = gfx === 'high' ? 130 : gfx === 'medium' ? 85 : 60;
+    this.sumaDo = gfx === 'high' ? 55 : gfx === 'medium' ? 28 : 10;
+  }
+
+  popisi(korijen) {
+    this.korijen = korijen;
+    this.sat = 0;
+    this.lista.length = 0;
+    this.sume.length = 0;
+    korijen.traverse((o) => {
+      if (o.isInstancedMesh && (o.geometry.userData.daleko || o.geometry.userData.blizu)) this.sume.push(o);
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled) return;
+      const g = o.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (g.boundingSphere.radius > 0) this.lista.push(o);
+    });
+  }
+
+  update(dt, korijen, kamera) {
+    if (!korijen) return;
+    this.sat += dt;
+    if (korijen !== this.korijen || this.sat > OSVJEZI) this.popisi(korijen);
+    // komadi šume: izbliza bujne krošnje, izdaleka isti oblik s trećinom trokuta
+    for (const o of this.sume) {
+      if (!o.boundingSphere) o.computeBoundingSphere();
+      const s = o.boundingSphere;
+      const d = this.p.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(kamera.position) - s.radius;
+      const u = o.geometry.userData;
+      if (u.daleko && d > this.sumaDo * 1.08) o.geometry = u.daleko;
+      else if (u.blizu && d < this.sumaDo) o.geometry = u.blizu;
+    }
+    const n = Math.min(PO_SLICI, this.lista.length);
+    for (let k = 0; k < n; k++) {
+      if (this.i >= this.lista.length) this.i = 0;
+      const o = this.lista[this.i++];
+      const s = o.geometry.boundingSphere;
+      const d = this.p.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(kamera.position);
+      const doseg = s.radius * o.matrixWorld.getMaxScaleOnAxis() * this.omjer;
+      // mali razmak između paljenja i gašenja, da predmet na granici ne treperi
+      if (o.layers.mask === 0) {
+        if (d < doseg) o.layers.mask = o.userData.sloj ?? 1;
+      } else if (d > doseg * 1.06 && d > 14) {
+        o.userData.sloj = o.layers.mask;
+        o.layers.mask = 0;
+      }
+    }
+  }
+}

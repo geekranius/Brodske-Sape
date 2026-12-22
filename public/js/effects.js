@@ -80,8 +80,8 @@ export class Effects {
     this.rings.push({ mesh, life, maxLife: life, radius });
   }
 
-  dust(pos) {
-    this.burst(pos, 0xc7b299, 12, 2.4, { up: 0.4, gravity: 3, life: 0.7, size: 0.12 });
+  dust(pos, boja = 0xc7b299) {
+    this.burst(pos, boja, 12, 2.4, { up: 0.4, gravity: 3, life: 0.7, size: 0.12, floor: pos.y - 0.07 });
   }
 
   splash(pos) {
@@ -189,4 +189,26 @@ export class Effects {
       }
     }
   }
+}
+
+// Mekani stup svjetla za rupe s blagom i tragove: blijedi prema vrhu i rubovima,
+// pa izgleda kao sjaj, a ne kao stožac od plastike. Jačina je u uniforms.uJako.
+export function snopSvjetla(boja, jako = 0.35) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uBoja: { value: new THREE.Color(boja) }, uJako: { value: jako } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `uniform vec3 uBoja; uniform float uJako; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+void main() {
+  float rub = pow(abs(dot(normalize(vN), normalize(-vP))), 1.6);
+  float a = uJako * rub * pow(1.0 - vUv.y, 1.4) * smoothstep(1.2, 4.0, -vP.z);
+  gl_FragColor = vec4(uBoja, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
 }

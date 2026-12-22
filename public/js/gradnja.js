@@ -74,7 +74,6 @@ export class Gradnja {
         this.w.root.add(l);
         this.svjetlaPool.push(l);
       }
-      this.zvijezde = this.napraviZvijezde();
     }
     const on = (type, fn) => {
       game.net.on?.(type, fn);
@@ -564,7 +563,6 @@ export class Gradnja {
     for (const m of this.sitMeshes.values()) m.removeFromParent();
     this.root?.removeFromParent();
     for (const l of this.svjetlaPool) l.removeFromParent();
-    this.zvijezde?.removeFromParent();
     this.w?.setVodaParcela(null);
     for (const [i] of this.srusen) this.w?.izvorVidljiv(i, true);
     this.satEl.remove();
@@ -1792,75 +1790,22 @@ export class Gradnja {
   }
 
   // ------------------------------------------------------------ noć i sjene
-  napraviZvijezde() {
-    const n = 500;
-    const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const e = 0.15 + Math.random() * 1.3;
-      pos[i * 3] = Math.cos(a) * Math.cos(e) * 380;
-      pos[i * 3 + 1] = Math.sin(e) * 380;
-      pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 380;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const p = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
-    p.frustumCulled = false;
-    p.visible = false;
-    return p;
-  }
+  // boje neba, sunce i magla su u nebo.js; ovdje se samo zadaje koliko je mračno
   nebo(k) {
-    const rig = this.g.skyRig;
-    if (!rig) return;
-    if (!this.sky0) {
-      const sky = rig.group.children.find((o) => o.material?.uniforms?.topColor);
-      const sprite = rig.group.children.find((o) => o.isSprite);
-      if (!sky) return;
-      this.sky0 = {
-        u: sky.material.uniforms,
-        top: sky.material.uniforms.topColor.value.clone(),
-        mid: sky.material.uniforms.midColor.value.clone(),
-        bot: sky.material.uniforms.bottomColor.value.clone(),
-        sprite,
-      };
-      rig.group.add(this.zvijezde);
-    }
-    const S = this.sky0;
-    if (this.zadnjaTama === k && this.nebom) return;
-    this.zadnjaTama = k;
     this.nebom = true;
-    S.u.topColor.value.copy(S.top).lerp(new THREE.Color(0x0b1430), k);
-    S.u.midColor.value.copy(S.mid).lerp(new THREE.Color(0x1c2a52), k);
-    S.u.bottomColor.value.copy(S.bot).lerp(new THREE.Color(0x3a3060), k);
-    if (S.sprite) S.sprite.visible = k < 0.5;
-    rig.sun.intensity = 1.75 - 1.5 * k;
-    rig.hemi.intensity = 0.85 - 0.45 * k;
-    rig.hemi.color.setHex(0xcfe0f5).lerp(new THREE.Color(0x6a7ab8), k);
-    this.zvijezde.visible = k > 0.05;
-    this.zvijezde.material.opacity = k;
-    const fog = this.g.scene?.fog;
-    if (fog && this.w.fog) fog.color.setHex(this.w.fog.color).lerp(new THREE.Color(0x141c34), k);
+    this.g.skyRig?.setTama(k);
     this.w.noc = k;
   }
   vratiNebo() {
     if (!this.nebom) return;
     this.nebom = false;
-    const S = this.sky0;
+    // natrag na doba dana po satu
     const rig = this.g.skyRig;
-    if (S) {
-      S.u.topColor.value.copy(S.top);
-      S.u.midColor.value.copy(S.mid);
-      S.u.bottomColor.value.copy(S.bot);
-      if (S.sprite) S.sprite.visible = true;
-    }
-    if (this.zvijezde) this.zvijezde.visible = false;
     if (rig) {
-      rig.mood = '';
-      rig.setMood(this.g.world?.mood === 'cave' ? 'cave' : 'day');
-      rig.setHorizon((this.g.world?.fog || { color: 0xf0c79c }).color);
+      rig.zadanaTama = null;
+      rig.osvjezi(true);
     }
     for (const l of this.svjetlaPool) l.visible = false;
-    this.zadnjaTama = -1;
   }
   sviIzvoriSvjetla() {
     const out = [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, y: 1.5, r: 6 }];

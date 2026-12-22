@@ -539,7 +539,7 @@ export function createVinogorjeWorld(scene) {
     update,
     spawn: VINOGORJE_SPAWN,
     bounds,
-    fog: { color: 0xe9d9b0, near: 110, far: 380 },
+    fog: { color: 0xe4e6d0, near: 110, far: 380 },
     waterY: -0.4,
     swimYAt: (x, z) => (isWater(x, z) ? 0.12 : -0.45),
     waterSurfaceAt: () => 0.05,

@@ -24,6 +24,8 @@ export const ZVUK_REGIJA = {
   ledena: R({ spilja: 0.75, vjetar: 0.08 }, { kapljica: 5, kamencic: 0.6 }),
   sklonista: R({ vjetar: 0.2, cvrcci: 0.3 }, { ptica: 7, pasDaleko: 2.2, bumbar: 1 }),
   divljina: R({ vjetar: 0.32, lisce: 0.3, cvrcci: 0.2 }, { ptica: 8, djetlic: 1, kukavica: 0.8, zaba: 1.5 }),
+  predvorje: R({ vjetar: 0.3 }, { zvono: 0.6, ptica: 1.5 }),
+  pohod: R({ spilja: 0.45, vjetar: 0.15 }, { kapljica: 2.5, kamencic: 0.8 }),
 };
 
 // zone mijenjaju ili dodaju na zvuk regije
@@ -80,7 +82,7 @@ export function jeNoc(sat) {
   return sat >= 21 || sat < 5;
 }
 
-const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija', 'ledena']);
+const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija', 'ledena', 'pohod']);
 export const jePodzemlje = (region) => PODZEMLJE.has(region);
 
 // konačni recept za mjesto: regija + zona + doba dana
@@ -267,7 +269,7 @@ export const TEME = {
 
 export const TEMA_REGIJE = {
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'dilj', sklonista: 'ramarin',
-  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint',
+  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'dilj', pohod: 'podzemlje',
 };
 
 // koja glazba sada: izazov > tema regije; noću (stvarni sat) ista melodija, ali kao uspavanka

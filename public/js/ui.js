@@ -1,13 +1,14 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
-import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES } from './content.js';
+import { ROBA } from './trznice-sadrzaj.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { uzPoruku } from './greske.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal'];
-const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES };
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal'];
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
 function freeMouse() {
@@ -496,7 +497,7 @@ export class UI {
     if (refresh && (modal.classList.contains('hidden') || this.questDetailId !== d.id)) return;
     this.questDetailId = d.id;
     const r = d.reward || {};
-    const reward = [r.bones ? `🦴 ${r.bones}` : '', r.xp ? `⭐ ${r.xp} XP` : '', r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : ''].filter(Boolean).join(' · ');
+    const reward = [r.bones ? `🦴 ${r.bones}` : '', r.xp ? `⭐ ${r.xp} XP` : '', r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : '', ...Object.entries(r.roba || {}).map(([id, n]) => `${ROBA[id].icon} ${ROBA[id].name} ×${n}`), r.ugled ? '🤝 ugled na tržnici' : ''].filter(Boolean).join(' · ');
     const shown = d.steps.filter((s) => s.done || s.current);
     const ahead = d.steps.length - shown.length;
     const steps = shown.map((s) => `<div class="qdStep${s.done ? ' ok' : ''}${s.current ? ' cur' : ''}"><span>${s.done ? '✓' : '▸'}</span><div>${escapeHtml(s.text)}${s.current && d.progress ? `<div class="trackProgress"><i style="width:${Math.round(d.progress * 100)}%"></i></div>` : ''}</div></div>`).join('')
@@ -611,11 +612,16 @@ export class UI {
   }
 
   // ------------------------------------------------------------ dijalozi
-  openDialogue({ npc, questTag = null, lines, options = [], onClose }) {
+  // odluka: kratko nakon što se pokažu odgovori, E/Space ne bira (da brzo listanje ne odluči umjesto igrača)
+  openDialogue({ npc, questTag = null, lines, options = [], onClose, odluka = false }) {
     lines = (lines || []).map((l) => keyText(this.rod(l)));
-    this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, optionsShown: false };
+    this.dlg = { npc, lines: lines.slice(), index: 0, options, onClose, odluka, optionsShown: false };
     const emoji = npc ? npc.emoji || '💬' : '🐾';
-    this.el.dlgPortrait.textContent = emoji;
+    const slika = this.portretLika?.(npc);
+    this.el.dlgPortrait.textContent = slika ? '' : emoji;
+    this.el.dlgPortrait.style.backgroundImage = slika ? `url(${slika}), radial-gradient(circle at 40% 25%, #8fb7c9, #3d5a52)` : '';
+    this.el.dlgPortrait.classList.toggle('lik', !!slika);
+    document.body.classList.add('razgovor');
     this.el.dlgName.textContent = npc ? npc.name : 'Brod';
     this.el.dlgRole.textContent = npc ? npc.role : '';
     if (questTag) {
@@ -627,6 +633,11 @@ export class UI {
     this.el.dlgActions.innerHTML = '';
     this.el.dialogue.classList.remove('hidden');
     this.showLine(0);
+  }
+
+  // na mobitelu nema tipki, pa uputa govori o dodiru
+  dodir(naDodir, naTipke) {
+    return document.body.classList.contains('touchMode') ? naDodir : naTipke;
   }
 
   showLine(i) {
@@ -641,7 +652,7 @@ export class UI {
     this.el.dlgActions.innerHTML = '';
     this.typeText(d.lines[i]);
     this.onDialogueLine?.(d.npc, d.lines[i]);
-    this.el.dlgHint.textContent = d.options.length ? 'E / Space za nastavak' : 'E / Space za nastavak';
+    this.el.dlgHint.textContent = this.dodir('Dodirni za nastavak', 'E / Space za nastavak');
   }
 
   typeText(text) {
@@ -666,7 +677,7 @@ export class UI {
     const last = d.index >= d.lines.length - 1;
     if (last && d.options.length) this.showOptions();
     else if (last) {
-      this.el.dlgHint.textContent = 'E / Space za zatvaranje';
+      this.el.dlgHint.textContent = this.dodir('Dodirni za kraj razgovora', 'E / Space za zatvaranje');
     }
   }
 
@@ -674,6 +685,7 @@ export class UI {
     const d = this.dlg;
     if (!d || d.optionsShown) return;
     d.optionsShown = true;
+    d.optionsAt = performance.now();
     this.el.dlgActions.innerHTML = '';
     freeMouse();
     d.options.forEach((opt, i) => {
@@ -686,7 +698,7 @@ export class UI {
       });
       this.el.dlgActions.appendChild(b);
     });
-    this.el.dlgHint.textContent = 'Klikni ili pritisni broj (E = istaknuti odgovor)';
+    this.el.dlgHint.textContent = this.dodir('Dodirni odgovor', 'Klikni ili pritisni broj (E = istaknuti odgovor)');
   }
 
   chooseOption(i) {
@@ -717,6 +729,7 @@ export class UI {
       return;
     }
     if (d.options.length) {
+      if (d.odluka && performance.now() - (d.optionsAt || 0) < 900) return;
       this.chooseOption('primary');
       return;
     }
@@ -728,6 +741,7 @@ export class UI {
     this.typing = null;
     const d = this.dlg;
     this.dlg = null;
+    document.body.classList.remove('razgovor');
     this.el.dialogue.classList.add('hidden');
     this.el.dlgActions.innerHTML = '';
     this.el.dlgText.textContent = '';
@@ -1334,7 +1348,7 @@ export class UI {
           .join('')
         : '';
       const r = q.reward;
-      const reward = [`🦴 ${r.bones}`, `⭐ ${r.xp} XP`, r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : ''].filter(Boolean).join(' · ');
+      const reward = [`🦴 ${r.bones}`, `⭐ ${r.xp} XP`, r.skillPoint ? `🎓 +${r.skillPoint} skill` : '', r.item && ITEMS[r.item] ? `${ITEMS[r.item].icon} ${ITEMS[r.item].name}` : '', r.treat && TREATS[r.treat] ? `${TREATS[r.treat].icon} ×${r.qty || 1}` : '', ...Object.entries(r.roba || {}).map(([id, n]) => `${ROBA[id].icon} ${ROBA[id].name} ×${n}`), r.ugled ? '🤝 ugled na tržnici' : ''].filter(Boolean).join(' · ');
       return `
         <div class="questItem ${cls}${q.story ? ' story' : ''}${progress.selectedQuest === q.id ? ' followed' : ''}">
           <div class="qTop">
@@ -1380,7 +1394,7 @@ export class UI {
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
-    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'sklonista']) {
+    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'sklonista', 'predvorje']) {
       const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
       const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
       html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;
@@ -1647,6 +1661,15 @@ export function stepHow(quest, index) {
   switch (step.type) {
     case 'talk':
       t = `Idi do lika ${npcName(step.npc || quest.giver)} (ima ❓ iznad glave) i pritisni [E]. 🧭 strelica i [F] pokazuju put.`;
+      break;
+    case 'izbor':
+      t = `Razgovaraj s likom ${npcName(step.npc || quest.giver)} ([E]) i odaberi odgovor.`;
+      break;
+    case 'donesi':
+      t = `Nabavi što piše, pa razgovaraj s likom ${npcName(step.npc || quest.giver)} ([E]).`;
+      break;
+    case 'dostava':
+      t = 'Uzmi paket kod oznake ([E]) i trči ([Shift]) do zelenog svjetla prije nego vrijeme istekne. Ako ne stigneš, uzmi novi.';
       break;
     case 'talkMany':
       t = `Priđi svakom liku s ❓ iznad glave i pritisni [E]: ${step.targets.map(npcName).join(', ')}.`;

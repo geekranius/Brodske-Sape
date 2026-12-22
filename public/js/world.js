@@ -5,6 +5,7 @@ import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './p
 import { buildFence } from './fences.js';
 import { createTractor } from './models.js';
 import { makeWaterMaterial } from './water.js';
+import { stvoriNebo } from './nebo.js';
 import { blizuStvari } from './razmak.js';
 
 const COL = {
@@ -125,7 +126,13 @@ function plankTexture() {
 }
 
 function facadeTexture(baseHex, floors, cols, opts = {}) {
-  return makeCanvas(256, (ctx, s) => {
+  // druga slika: samo prozori u kojima gori svjetlo (noću zasjaje)
+  const svj = document.createElement('canvas');
+  svj.width = svj.height = 256;
+  const sc = svj.getContext('2d');
+  sc.fillStyle = '#000';
+  sc.fillRect(0, 0, 256, 256);
+  const tex = makeCanvas(256, (ctx, s) => {
     const base = new THREE.Color(baseHex);
     ctx.fillStyle = `#${base.getHexString()}`;
     ctx.fillRect(0, 0, s, s);
@@ -156,6 +163,16 @@ function facadeTexture(baseHex, floors, cols, opts = {}) {
         g.addColorStop(1, warm ? '#c98f4e' : '#22343d');
         ctx.fillStyle = g;
         ctx.fillRect(x, y, w, h);
+        if (warm || Math.random() < 0.3) {
+          const zg = sc.createLinearGradient(x, y, x, y + h);
+          zg.addColorStop(0, warm ? '#ffd48a' : '#ffbe6a');
+          zg.addColorStop(1, '#c97a30');
+          sc.fillStyle = zg;
+          sc.fillRect(x, y, w, h);
+          sc.fillStyle = 'rgba(0,0,0,0.45)';
+          sc.fillRect(x + w / 2 - 1, y, 2, h);
+          sc.fillRect(x, y + h / 2 - 1, w, 2);
+        }
         if (warm || Math.random() < 0.35) {
           const cur = ['rgba(255,250,240,0.55)', 'rgba(214,96,86,0.55)', 'rgba(120,160,190,0.5)', 'rgba(240,200,120,0.55)'][Math.floor(Math.random() * 4)];
           ctx.fillStyle = cur;
@@ -194,6 +211,9 @@ function facadeTexture(baseHex, floors, cols, opts = {}) {
     ctx.fillStyle = 'rgba(80,70,55,0.25)';
     ctx.fillRect(0, s - 8, s, 8);
   });
+  tex.userData.svjetla = new THREE.CanvasTexture(svj);
+  tex.userData.svjetla.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 // ---------------------------------------------------------------- pomoćne
@@ -359,154 +379,17 @@ export function createWorld(scene) {
     { x: 0, z: 72, w: 200, d: 20, kind: 'riva' }
   );
 
-  // ------------------------------------------------ nebo (na razini scene: vidi se u svim regijama i prati kameru)
-  const skyGroup = new THREE.Group();
-  skyGroup.name = 'skyRig';
-  scene.add(skyGroup);
-  const skyUpdaters = [];
-  const skyGeo = new THREE.SphereGeometry(420, 32, 20);
-  const skyMat = new THREE.ShaderMaterial({
-    uniforms: {
-      topColor: { value: new THREE.Color(0x437cb8) },
-      midColor: { value: new THREE.Color(0x9dc0d8) },
-      bottomColor: { value: new THREE.Color(0xffc78f) },
-    },
-    vertexShader: `varying vec3 vWorld; void main(){ vWorld = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `
-      uniform vec3 topColor; uniform vec3 midColor; uniform vec3 bottomColor; varying vec3 vWorld;
-      void main(){
-        float h = normalize(vWorld).y;
-        vec3 col = mix(bottomColor, midColor, smoothstep(-0.02, 0.28, h));
-        col = mix(col, topColor, smoothstep(0.22, 0.85, h));
-        gl_FragColor = vec4(col, 1.0);
-      }`,
-    side: THREE.BackSide,
-    depthWrite: false,
-  });
-  const sky = new THREE.Mesh(skyGeo, skyMat);
-  sky.frustumCulled = false;
-  sky.renderOrder = -10;
-  skyGroup.add(sky);
-
-  // sunce
-  const sunCanvas = document.createElement('canvas');
-  sunCanvas.width = sunCanvas.height = 128;
-  const sctx = sunCanvas.getContext('2d');
-  const sg = sctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-  sg.addColorStop(0, 'rgba(255,248,225,1)');
-  sg.addColorStop(0.25, 'rgba(255,225,160,0.85)');
-  sg.addColorStop(1, 'rgba(255,200,120,0)');
-  sctx.fillStyle = sg;
-  sctx.fillRect(0, 0, 128, 128);
-  const sunTex = new THREE.CanvasTexture(sunCanvas);
-  sunTex.colorSpace = THREE.SRGBColorSpace;
-  const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false }));
-  sun.scale.set(110, 110, 1);
-  sun.position.set(180, 120, 240);
-  skyGroup.add(sun);
-
-  // oblaci
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff1e0, transparent: true, opacity: 0.55, fog: false, depthWrite: false });
-  const cloudGeo = new THREE.SphereGeometry(1, 8, 6);
-  for (let i = 0; i < 14; i++) {
-    const g = new THREE.Group();
-    const n = 3 + Math.floor(Math.random() * 3);
-    for (let j = 0; j < n; j++) {
-      const p = new THREE.Mesh(cloudGeo, cloudMat);
-      p.scale.set(18 + Math.random() * 16, 6 + Math.random() * 5, 12 + Math.random() * 10);
-      p.position.set((Math.random() - 0.5) * 40, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 20);
-      g.add(p);
-    }
-    const a = Math.random() * Math.PI * 2;
-    const r = 180 + Math.random() * 160;
-    g.position.set(Math.cos(a) * r, 75 + Math.random() * 50, Math.sin(a) * r + 40);
-    skyGroup.add(g);
-    skyUpdaters.push((dt) => {
-      g.position.x += dt * 1.2;
-      if (g.position.x > 380) g.position.x = -380;
-    });
-  }
-
-  // ------------------------------------------------ rasvjeta
-  const hemi = new THREE.HemisphereLight(0xcfe0f5, 0x4d402c, 0.85);
-  scene.add(hemi);
-  const amb = new THREE.AmbientLight(0xffe2c0, 0.22);
-  scene.add(amb);
-  const dir = new THREE.DirectionalLight(0xffd9a8, 1.75);
-  dir.position.set(70, 95, 60);
-  dir.castShadow = true;
-  dir.shadow.mapSize.set(2048, 2048);
-  const cam = dir.shadow.camera;
-  cam.left = -110;
-  cam.right = 110;
-  cam.top = 110;
-  cam.bottom = -110;
-  cam.near = 10;
-  cam.far = 320;
-  dir.shadow.bias = -0.0004;
-  dir.shadow.normalBias = 0.08;
-  scene.add(dir);
-  scene.add(dir.target);
-  dir.target.position.set(0, 0, 20);
-
-  // Sjene prate igrača: manji okvir sjene = oštrije sjene, i to u svakoj regiji.
-  // Središte se poravnava na teksele mape sjena da sjene ne trepere dok pas hoda.
-  const SUN_OFF = new THREE.Vector3(70, 95, 60);
-  const SHADOW_HALF = 60;
-  cam.left = -SHADOW_HALF;
-  cam.right = SHADOW_HALF;
-  cam.top = SHADOW_HALF;
-  cam.bottom = -SHADOW_HALF;
-  cam.near = 20;
-  cam.far = 300;
-  cam.updateProjectionMatrix();
-  const lightFwd = SUN_OFF.clone().normalize().negate();
-  const lightRight = new THREE.Vector3().crossVectors(lightFwd, new THREE.Vector3(0, 1, 0)).normalize();
-  const lightUp = new THREE.Vector3().crossVectors(lightRight, lightFwd).normalize();
-  const tmpC = new THREE.Vector3();
-  const skyRig = {
-    group: skyGroup,
-    sun: dir,
-    hemi,
-    setHorizon(color) {
-      skyMat.uniforms.bottomColor.value.set(color).lerp(new THREE.Color(0xffc78f), 0.35);
-    },
-    // 'cave' = katakombe: bez neba, prigušeno toplo svjetlo; 'day' = vani
-    mood: 'day',
-    setMood(mood) {
-      if (mood === this.mood) return;
-      this.mood = mood;
-      const cave = mood === 'cave';
-      skyGroup.visible = !cave;
-      dir.intensity = cave ? 0.55 : 1.75;
-      dir.color.setHex(cave ? 0xffc48a : 0xffd9a8);
-      hemi.intensity = cave ? 0.75 : 0.85;
-      hemi.color.setHex(cave ? 0xd8c2a0 : 0xcfe0f5);
-      hemi.groundColor.setHex(cave ? 0x3a2c1c : 0x4d402c);
-      amb.intensity = cave ? 0.38 : 0.22;
-    },
-    update(dt, camPos, focus) {
-      for (const u of skyUpdaters) u(dt);
-      skyGroup.position.set(camPos.x, 0, camPos.z);
-      // središte okvira sjene: malo ispred psa, u smjeru pogleda
-      tmpC.set(focus.x, focus.y || 0, focus.z);
-      const texel = (SHADOW_HALF * 2) / dir.shadow.mapSize.x;
-      const r = tmpC.dot(lightRight);
-      const u = tmpC.dot(lightUp);
-      const f = tmpC.dot(lightFwd);
-      const rs = Math.round(r / texel) * texel;
-      const us = Math.round(u / texel) * texel;
-      tmpC.copy(lightRight).multiplyScalar(rs).addScaledVector(lightUp, us).addScaledVector(lightFwd, f);
-      dir.target.position.copy(tmpC);
-      dir.position.copy(tmpC).add(SUN_OFF);
-      dir.target.updateMatrixWorld();
-    },
-  };
-
-  scene.fog = new THREE.Fog(0xf0c79c, 120, 360);
-  scene.background = new THREE.Color(0x9fc0d6);
+  // ------------------------------------------------ nebo i rasvjeta (na razini scene: vrijede u svim regijama)
+  const skyRig = stvoriNebo(scene);
+  scene.fog = new THREE.Fog(0xdfe6e4, 110, 380);
+  scene.background = new THREE.Color(0xdfe6e4);
 
   // ------------------------------------------------ zgrada
+  // prozori se pale malo po malo, kuća po kuća
+  const prozori = [];
+  skyRig.slusaci.push((noc) => {
+    prozori.forEach((m, i) => { m.emissiveIntensity = Math.min(1, Math.max(0, noc * 1.6 - (i % 7) * 0.1)) * 1.5; });
+  });
   function building(o) {
     const {
       x, z, w, d, h, rotY = 0,
@@ -520,7 +403,9 @@ export function createWorld(scene) {
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
     const tex = facadeTexture(wall, floors, cols, { door });
-    const side = new THREE.MeshLambertMaterial({ map: tex });
+    const side = new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex.userData.svjetla, emissiveIntensity: 0 });
+    side.userData.unique = true;
+    prozori.push(side);
     const plain = new THREE.MeshLambertMaterial({ color: wall });
     const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, plain, plain, side, side]);
     walls.position.y = h / 2;
@@ -875,15 +760,18 @@ export function createWorld(scene) {
   }
 
   // ------------------------------------------------ elementi
+  const lampHead = new THREE.MeshBasicMaterial({ color: 0xffe8b0 });
+  lampHead.userData.unique = true;
+  const lampHalo = new THREE.MeshBasicMaterial({ color: 0xffd07a, transparent: true, opacity: 0.18, depthWrite: false });
   function lamp(x, z, baseY = 0) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 4.2, 8), new THREE.MeshLambertMaterial({ color: 0x3f4144 }));
     pole.position.set(x, baseY + 2.1, z);
     pole.castShadow = true;
     root.add(pole);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe8b0 }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), lampHead);
     head.position.set(x, baseY + 4.3, z);
     root.add(head);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd07a, transparent: true, opacity: 0.18, depthWrite: false }));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), lampHalo);
     halo.position.copy(head.position);
     root.add(halo);
     addCircle(x, z, 0.2, 5);
@@ -911,6 +799,12 @@ export function createWorld(scene) {
     mesh.renderOrder = 1;
     mesh.userData.uniqueMaterial = true;
     root.add(mesh);
+    // danju se krug svjetla jedva vidi, u sumrak se lampe upale
+    skyRig.slusaci.push((noc) => {
+      mat.opacity = 0.06 + noc * 0.9;
+      lampHead.color.setRGB(1, 0.93, 0.76).multiplyScalar(0.8 + noc * 3.2);
+      lampHalo.opacity = 0.05 + noc * 0.3;
+    });
   }
 
   function tree(x, z, scale = 1) {
@@ -1645,7 +1539,7 @@ export function createWorld(scene) {
     },
     setShipVisible,
     ship: shipGroup,
-    fog: { color: 0xf0c79c, near: 120, far: 360 },
+    fog: { color: 0xdfe6e4, near: 110, far: 380 },
     skyRig,
     name: 'Brod',
   });

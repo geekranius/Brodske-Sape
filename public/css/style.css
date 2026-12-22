@@ -1074,3 +1074,23 @@ body.touchMode .qdBtns .qFollow{padding:10px 12px; font-size:13px}
 .ranoBox{display:flex; flex-direction:column; align-items:center; gap:8px; padding:0 24px; text-align:center; font-size:14px; color:var(--cream)}
 .ranoBox p{margin:0}
 .ranoBox small{opacity:.6}
+
+/* ---------- razgovor: portret lika i čist zaslon ---------- */
+.dlgPortrait.lik{background-size:cover; background-position:center; width:112px; height:112px}
+body.razgovor #mociBar, body.razgovor #chatWrap, body.razgovor #helpHint, body.razgovor #interactPrompt, body.razgovor #camHint{visibility:hidden}
+body.razgovor.chatOpen #chatWrap{visibility:visible}
+body.touchMode.razgovor #touchUI, body.touchMode.razgovor #toasts{visibility:hidden}
+body.touchMode .dlgHint{font-size:12px; color:rgba(255,206,122,.75)}
+@media (max-height:520px){
+  #dialogue{bottom:10px; padding:12px 14px; gap:12px}
+  .dlgPortrait, .dlgPortrait.lik{width:76px; height:76px; border-radius:12px}
+  #dlgName{font-size:16px}
+  .dlgText{font-size:14px; margin:6px 0 8px; min-height:40px; line-height:1.45}
+  .dlgHint{margin-top:4px}
+}
+/* poruke se na mobitelu ne smiju rezati po pola retka */
+body.touchMode #chatLog{max-height:none; justify-content:flex-end}
+body.touchMode:not(.chatOpen) #chatLog .chatLine:nth-last-child(n+2){display:none}
+body.touchMode:not(.chatOpen) #chatLog .chatLine{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* na niskom zaslonu jedna obavijest odjednom, da ne prekrije psa */
+@media (max-height:520px){ body.touchMode #toasts .toast:nth-last-child(n+2){display:none} }

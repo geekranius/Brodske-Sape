@@ -1,6 +1,7 @@
 // Istraživanje bez borbe: pas njuši (F), kopa rupe s blagom (E) i vraća izgubljene stvari vlasnicima.
 // Rupe se pune ponovno nakon nekoliko minuta, pa se isplati vraćati i "grindati" po svijetu.
 import * as THREE from 'three';
+import { snopSvjetla } from './effects.js';
 import { DIG, COLLECTIONS, COLLECTIONS_ALL_REWARD, LOST_ITEMS, LOST, ITEMS, RARITY, TREATS, ALL_NPCS } from './content.js';
 import { zauzetaMjesta } from './razmak.js';
 
@@ -53,15 +54,15 @@ export class Exploration {
       mound: new THREE.MeshLambertMaterial({ color: 0x9a6b3e }),
       moundTop: new THREE.MeshLambertMaterial({ color: 0xc8a06a }),
       hole: new THREE.MeshBasicMaterial({ color: 0x2a1d12 }),
-      wisp: new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
-      lostWisp: new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }),
+      wisp: snopSvjetla(0xbfe8ff, 0.7),
+      lostWisp: snopSvjetla(0xffd36b, 0.8),
       spark: new THREE.MeshBasicMaterial({ color: 0xfff2b0 }),
     };
     this.geo = {
       mound: new THREE.SphereGeometry(0.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
       pebble: new THREE.DodecahedronGeometry(0.09, 0),
       hole: new THREE.CircleGeometry(0.5, 14),
-      wisp: new THREE.CylinderGeometry(0.05, 0.35, 2.6, 10, 1, true),
+      wisp: new THREE.CylinderGeometry(0.42, 0.34, 2.6, 16, 1, true),
       spark: new THREE.SphereGeometry(0.05, 6, 4),
     };
     this.spots = {};
@@ -212,7 +213,7 @@ export class Exploration {
       s.parts.spark.position.y = 0.35 + Math.abs(Math.sin(t * 2.4 + s.x)) * 0.35;
       if (s.parts.wisp.visible) {
         s.parts.wisp.rotation.y += dt * 0.8;
-        s.parts.wisp.material.opacity = 0.22 + Math.sin(t * 2 + s.z) * 0.08;
+        s.parts.wisp.material.uniforms.uJako.value = 0.62 + Math.sin(t * 2 + s.z) * 0.16;
       }
     }
     for (const l of this.lost) {

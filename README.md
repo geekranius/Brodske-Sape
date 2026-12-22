@@ -196,6 +196,8 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 - **⛶** u lobbyju ili gore desno u igri prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
 - **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
 - **Grafika** (visoka, srednja, niska) u postavkama: niska gasi sjene i travu za slabije uređaje.
+- **Automatska brzina**: ako igra zapinje, grafika se sama malo smanji (može se isključiti).
+- **Doba dana**: dan, zalazak i noć izmjenjuju se svakih 16 minuta, a noću svijetle prozori i lampe. Tko želi, može birati „Uvijek dan”.
 
 **Minimapa** se okreće s kamerom, tako da je gore uvijek smjer kamo gledaš. Crveni **S** pokazuje sjever, a zlatna zvijezda cilj questa koji pratiš. Klik na minimapu otvara veliku kartu. Na izazovima i mini-igrama minimapa crta stazu: ▶ start, brojevi bova ili obruča i 🏁 cilj.
 
@@ -287,7 +289,6 @@ Traktorist **Đuro** kod Tvrđave vozi te gore traktorom. Vinogradi, stara klije
 
 Questovi: upoznaj vinogorce, **kokoši u kokošinjac** (natjeraj ih kroz vrata pa nanjuši jaja), **tajna tartufara** (trag u šumu i kopanje tartufa), **čvorci u vinogradu** (otjeraj jata lavežom) i **košara za azil** (vidikovac pa košara Vesni u Brod, nagrada: Čizmice vinogradara).
 
-
 ### 5. Katakombe Tvrđave (co-op tamnica, bez borbe)
 Od razine 4, nakon questa „Ključevi Tvrđave”: **Arheologinja Iva** u dvorištu Tvrđave pušta te niz stube ispod Tvrđave. Pet dvorana sa zagonetkama, za jednog ili više pasa (do 4 psa dobiju dodatak od 25 % po psu):
 
@@ -306,6 +307,18 @@ Od razine 6: **Ratarica Kata** kod kukuruzišta na Ramarinu pušta te u labirint
 2. **Gumno:** dvije ploče moraju biti pritisnute istodobno. Dva psa, ili pas i bala sijena koju pas gura (brže sa **Snagom**, a još brže kad gura više pasa).
 3. **Pjevajuća strašila:** pozvoni zvonom, zapamti redoslijed šešira i zalaj (**B**) kod strašila istim redom. S **Pameti 7** iznad šešira pišu brojevi. Psi mogu lajati naizmjence.
 4. **Zlatni klip:** nagrada za sve pse u sobi (+25 % po dodatnom psu), prvi put epski **Kukuruzni šešir**, poslije dnevna nagrada. Prečac vodi natrag do ulaza.
+
+### Pohodi čopora (co-op, od razine 2)
+
+Portal kod kujice Bure u Brodu, zapadno od Trga pobjede, vodi u **Predvorje čopora**. Tamo (ili tipkom **Z** bilo gdje) igrači naprave ekipu od 2 do 6 pasa. Kad su svi spremni, odbroji se i svi kreću zajedno.
+
+- **Promjenjive tamnice**: svaki ulazak složi novu tamnicu iz deset vrsta zagonetki i pet tema, s drugim čuvarom na kraju.
+- **Oblačni otoci** i **Divovski vrt**: dva svijeta koja se ne mogu prijeći bez drugog psa.
+- **Težina** prati prosječnu razinu ekipe i **izazov** (0 do 15) koji bira vođa. Od izazova 1 dolaze mijene: magla, tama, žurba i druge.
+- Zagonetke se prilagode broju pasa. Tko izgubi vezu, vrati se u isti pohod. Nema borbe: na kraju se razveseli tužni čuvar.
+- Prva tri pohoda u danu daju punu nagradu, kasniji manju.
+
+Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena slože isti raspored), ekipe u `pohod-ekipe.js`, 3D u `pohod-svijet.js` i `pohod-zagonetke.js`, a prozor ekipe, HUD i nagrade u `pohod.js`.
 
 ### Divljina (otvoreni svijet s gradnjom, od prve razine)
 **Vodič Tin** na Livadi u Brodu vodi kroz kamena vrata u Divljinu: 400 × 400 m brda, Hrastova šuma, Kameni brijeg, Jezero Zrcalo s otočićem, potok sa starim mlinom i Maglene močvare s ruševnom kulom.
@@ -330,6 +343,18 @@ Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u nj
 4. **Udomljavanje:** ❤️ vodi na stranicu tog psa i kontakt skloništa. Kod udomljenja pretvara psa u „Moj pas”, uz paket i značku.
 5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Tko donira dobije paket.
 6. **Nova skloništa:** prijava je na `/skloniste.html`. Nakon odobrenja sklonište svojim linkom upisuje pse, fotografije i kodove. Autor igre odobrava na `/sklonista-admin.html`.
+
+### Tržnice (sedam krajeva)
+
+U Brodu, na Poloju, Ramarinu, u Vinogorju, na Dilju, Papuku i u Divljini stoji tržnica s tri štanda, dva trgovca i pločom s narudžbama. Na karti je 🧺, a do nje vodi i brzo putovanje (T).
+
+- **Roba:** svaki kraj ima dvije svoje robe koje su tamo jeftine, a drugdje vrijede više. Kupi, odnesi u drugi kraj i prodaj. Kartica „Gdje prodati” pokazuje najbolje cijene tog dana, a 🔥 označava robu koju danas svi traže. Kolica se mogu povećati (8 → 26 mjesta).
+- **Oprema i materijal:** ponuda se mijenja svaki dan i ista je za sve igrače. Svaka tržnica ima i jedan predmet kojeg nema drugdje (otključava se ugledom).
+- **Cjenkanje:** jednom na dan kod svakog trgovca. Zaustavi kazaljku u zelenom ili zlatnom polju. Šarm širi polje.
+- **Narudžbe:** tri na dan po tržnici. Za sve tri dobivaš i zvjezdanu kuglicu.
+- **Ugled:** raste trgovanjem i narudžbama, donosi popust do 12%.
+
+Questovi s tržnica (9) vode do Velikog sajma na Savi. Novi koraci u questovima: **odluka** (likovi je kasnije pamte), **donesi** (predaješ stvari koje stvarno imaš) i **dostava na vrijeme**. Dodani su i u deset starijih questova.
 
 ### Izazovi s medaljama (Brod, od razine 3)
 **Trenerica Ana** na livadi (pokraj Tornja spretnosti) mjeri vrijeme u tri discipline. Obični pas ne stigne ni do bronce: treba mu bolja osobina, oprema, vještina ili poslastica. Uđi u svijetleći startni krug i pritisni **E**. Vrijeme kreće čim izađeš iz kruga.

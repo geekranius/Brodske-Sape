@@ -12,6 +12,7 @@ import {
   DILJ_ZONES, DILJ_SPAWN, DILJ_BONES,
   PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, LEDENA_ZONES, LEDENA_SPAWN,
   DV_ZONES, DV_SPAWN, SK_ZONES, SK_SPAWN,
+  PREDVORJE_ZONES, PREDVORJE_SPAWN, POHOD_ZONES, POHOD_SPAWN,
 } from './content.js';
 import {
   createDog, createNPC, makeMarker, createBone,
@@ -39,9 +40,12 @@ import { Tajne } from './tajne.js';
 import { Igrice } from './igrice.js';
 import { Zima } from './zima.js';
 import { Radionica } from './radionica.js';
+import { Koraci } from './koraci.js';
+import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
 import { Sklonista } from './sklonista.js';
 import { Igraci } from './igraci.js';
+import { Pohod } from './pohod.js';
 import { Moci } from './moci.js';
 import { Napredak } from './napredak.js';
 import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
@@ -57,10 +61,10 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk', 'divljina', 'sklonista'];
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina', sklonista: 'Dolina skloništa' };
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod'];
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN, pohod: POHOD_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina', sklonista: 'Dolina skloništa', predvorje: 'Predvorje čopora', pohod: 'Pohod čopora' };
 const FAST_TRAVEL_COOLDOWN = 4;
 const SULJANJE_BRZINA = 1.6; // m/s
 
@@ -108,7 +112,7 @@ for (const q of ALL_QUESTS) (QUESTS_BY_GIVER[q.giver] = QUESTS_BY_GIVER[q.giver]
 // Lik s kojim se razgovara u koraku (ili null).
 function stepNpcId(q, step) {
   if (!step) return null;
-  if (step.type === 'talk') return step.npc || q.giver;
+  if (step.type === 'talk' || step.type === 'izbor' || step.type === 'donesi') return step.npc || q.giver;
   if (step.type === 'riddle' || step.type === 'memory' || step.type === 'sports') return q.giver;
   return null;
 }
@@ -323,12 +327,16 @@ export class Game {
     }
     this.worlds.brod?.setShipVisible?.(!!this.progress.flags.ship);
     this.skyRig = this.worlds.brod?.skyRig || null;
+    this._kamCilj = new THREE.Vector3();
     this.applyFog();
     this.ambient = new Ambient(this);
     // zvukovi svijeta, govor likova i glazba po regiji i trenutku
     this.zvuk = new ZvukSvijeta(this);
     this.ui.onDialogueLine = (npc, text) => this.zvuk.govori(npc, text);
-    this.ui.onDialogueClose = () => this.zvuk.utisajGovor();
+    this.ui.onDialogueClose = () => {
+      this.zvuk.utisajGovor();
+      this.sugovornik = null;
+    };
     const badge = document.getElementById('dogBadge');
     if (badge) {
       badge.style.cursor = 'pointer';
@@ -522,6 +530,9 @@ export class Game {
     // ---- quest vizuali
     this.objectiveGroups = [];
     this.objectives = [];
+    this.koraci = new Koraci(this); // koraci izbor, donesi i dostava
+    this.interactionProviders.push(() => this.koraci.interactions());
+    this.trackerProviders.push(() => this.koraci.trackerItem());
     this.refreshQuestVisuals();
 
     // ---- HUD
@@ -649,6 +660,9 @@ export class Game {
     this.interactionProviders.push(() => this.sklonista.interactions());
     this.trackerProviders.push(() => this.sklonista.trackerItem());
     if (this.region === 'sklonista') this.sklonista.onRegion(null, 'sklonista');
+    // tržnice u sedam krajeva: roba, oprema, narudžbe i cjenkanje
+    this.trznice = new Trznice(this);
+    this.interactionProviders.push(() => this.trznice.interactions());
     // izazovi s medaljama (trk, toranj, Sava)
     if (this.worlds.brod?.challengeProps) {
       this.challenges = new Challenges(this);
@@ -663,6 +677,9 @@ export class Game {
 
     // popis igrača na serveru i teleport do njih
     this.igraci = new Igraci(this);
+    // Pohodi čopora: ekipe u predvorju, nasumične tamnice i co-op svjetovi
+    this.pohod = new Pohod(this);
+    this.interactionProviders.push(() => this.pohod.interactions());
 
     this.lastStateSend = 0;
     this.lastHud = 0;
@@ -730,7 +747,7 @@ export class Game {
         if (e.code === 'KeyC' || e.code === 'KeyX') this.ui.closeAllModals();
         if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
         if (e.code === 'KeyH') this.ui.closeAllModals();
-        if (e.key?.toLowerCase() === 'y') this.ui.closeAllModals();
+        if (e.key?.toLowerCase() === 'y' || e.key?.toLowerCase() === 'z') this.ui.closeAllModals();
         return;
       }
 
@@ -833,6 +850,7 @@ export class Game {
         default:
           // po slovu, ne po mjestu: na hrvatskoj tipkovnici su Y i Z zamijenjeni
           if (e.key?.toLowerCase() === 'y') this.igraci?.toggle();
+          else if (e.key?.toLowerCase() === 'z') this.pohod?.toggle();
           break;
       }
       this.keys.add(e.code);
@@ -988,7 +1006,9 @@ export class Game {
     this.zima?.dispose();
     this.gradnja?.dispose();
     this.sklonista?.dispose();
+    this.trznice?.dispose();
     this.igraci?.dispose();
+    this.pohod?.dispose();
     this.moci?.dispose();
     this.put?.dispose();
     this.challenges?.dispose();
@@ -1007,7 +1027,7 @@ export class Game {
       if (p.id === this.selfId) continue;
       let r = this.remotes.get(p.id);
       if (!r) r = this.addRemote(p);
-      const reg = REGIONS.includes(p.region) ? p.region : 'brod';
+      const reg = this.regijaIgraca(p);
       if (r.region !== reg) {
         r.region = reg;
         r.mesh.position.set(p.x, p.y, p.z);
@@ -1046,6 +1066,12 @@ export class Game {
       this.unlock('copor');
     }
     this.updateOnline();
+  }
+
+  // svaka ekipa ima svoj primjerak pohoda: pas iz tuđeg pohoda se ovdje ne vidi
+  regijaIgraca(p) {
+    if (p.region === 'pohod' && p.inst !== this.pohod?.inst) return 'pohod_drugi';
+    return REGIONS.includes(p.region) ? p.region : 'brod';
   }
 
   onPeerJoin(m) {
@@ -1087,7 +1113,7 @@ export class Game {
     if (p.moj) this.mojiPsi.set(p.id, p.moj);
     const def = remoteDef(p, this.mojiPsi.get(p.id));
     const dog = createDog(def, { name: (def.izgled?.udomljen ? '❤️ ' : '') + p.name, accent: def.accent || '#ffce7a' });
-    const region = REGIONS.includes(p.region) ? p.region : 'brod';
+    const region = this.regijaIgraca(p);
     const gy = (this.worlds[region] || this.world).groundHeight(p.x, p.z);
     dog.position.set(p.x, gy, p.z);
     dog.visible = region === this.region;
@@ -1142,13 +1168,16 @@ export class Game {
 
   // ------------------------------------------------------------ regije / pomoćno
   applyFog() {
-    const f = this.world.fog || { color: 0xf0c79c, near: 120, far: 360 };
+    const f = this.world.fog || { color: 0xdfe6e4, near: 110, far: 380 };
     this.scene.fog = new THREE.Fog(f.color, f.near, f.far);
     const cave = this.world.mood === 'cave';
-    this.scene.background = cave ? new THREE.Color(f.color) : new THREE.Color(f.color).lerp(new THREE.Color(0x8fb6cf), 0.35);
+    this.scene.background = new THREE.Color(f.color);
     // nebo je zajedničko svim regijama; horizont poprimi boju magle regije
-    this.skyRig?.setHorizon(f.color);
-    this.skyRig?.setMood?.(cave ? 'cave' : 'day');
+    if (this.skyRig) {
+      this.skyRig.zadanaTama = null;
+      this.skyRig.setMood(cave ? 'cave' : 'day');
+      this.skyRig.setHorizon(f.color);
+    }
   }
 
   npcVisible(npc) {
@@ -1739,6 +1768,8 @@ export class Game {
           this.objectiveGroups.push(g);
           this.objectives.push({ kind: step.type, questId: q.id, index: i, x: spot.x, z: spot.z, label: spot.label, group: g, stepIndex, hidden });
         });
+      } else if (step.type === 'dostava') {
+        this.koraci.vizuali(q, step, stepIndex);
       } else if (step.type === 'bark') {
         step.targets.forEach((t, i) => {
           if (collected[i]) return;
@@ -1834,6 +1865,11 @@ export class Game {
           const n = NPC_BY_ID[id];
           if (n) out.push({ x: n.x, z: n.z });
         }
+      } else if (step.type === 'dostava') {
+        out.push(this.koraci.cilj(q, step));
+      } else if (step.type === 'izbor' || step.type === 'donesi') {
+        const n = NPC_BY_ID[step.npc || q.giver];
+        if (n) out.push({ x: n.x, z: n.z });
       } else if (step.type === 'riddle' || step.type === 'memory' || step.type === 'sports') {
         const n = NPC_BY_ID[q.giver];
         if (n) out.push({ x: n.x, z: n.z });
@@ -1855,7 +1891,7 @@ export class Game {
       const npc = entry.npc;
       const active = entry.region === this.region && this.npcVisible(npc);
       entry.mesh.visible = active;
-      entry.wrap.visible = active;
+      entry.wrap.visible = entry.imaOznaku = active;
       if (!active) {
         entry.markerKind = null;
         for (const s of Object.values(entry.sprites)) s.visible = false;
@@ -1867,7 +1903,7 @@ export class Game {
         const st = this.progress.quests[q.id];
         const step = q.steps[st.step];
         if (!step) continue;
-        if ((step.type === 'talk' || step.type === 'riddle' || step.type === 'memory') && (stepNpcId(q, step) === npc.id || (step.type === 'talk' && step.alt?.includes(npc.id)))) kind = '?';
+        if (['talk', 'riddle', 'memory', 'izbor', 'donesi'].includes(step.type) && (stepNpcId(q, step) === npc.id || (step.type === 'talk' && step.alt?.includes(npc.id)))) kind = '?';
         else if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) kind = '?';
         if (kind) break;
       }
@@ -2223,6 +2259,7 @@ export class Game {
     const npc = entry.npc;
     // okreni lika prema psu
     entry.mesh.rotation.y = Math.atan2(this.pos.x - npc.x, this.pos.z - npc.z);
+    this.sugovornik = entry.mesh;
     const self = this;
     // pas nosi stvar koju je ovaj lik izgubio
     if (this.explore?.handleTalk(npc)) return;
@@ -2256,6 +2293,7 @@ export class Game {
         this.startMemoryPuzzle(q);
         return;
       }
+      if (this.koraci.razgovor(npc, q, st, step)) return;
       // alt: isti lik stoji i na drugom mjestu (Iva gore u Tvrđavi i dolje na ulazu u katakombe)
       if (step.type === 'talk' && ((step.npc || q.giver) === npc.id || step.alt?.includes(npc.id))) {
         const last = st.step >= q.steps.length - 1;
@@ -2302,9 +2340,18 @@ export class Game {
         lines,
         options: [
           { label: available.story ? 'Pomoći ću' : 'Prihvati quest', primary: true, action: () => { self.ui.closeDialogue(); self.startQuest(available); } },
+          ...(npc.trznica ? [{ label: '🧺 Otvori tržnicu', action: () => { self.ui.closeDialogue(); self.trznice.razgovor(npc); } }] : []),
           { label: 'Kasnije', action: () => self.ui.closeDialogue() },
         ],
       });
+      return;
+    }
+
+    // trgovac na tržnici: prozor s robom (uz podsjetnik na njegov quest)
+    if (npc.trznica) {
+      const own = actives.find((q) => q.giver === npc.id);
+      const locked = candidates.find((q) => !this.progress.quests[q.id]);
+      this.trznice.razgovor(npc, own ? `Sljedeće: ${stepText(own, this.progress.quests[own.id].step, this.progress.quests[own.id])}.` : locked?.lockedLines?.[0]);
       return;
     }
 
@@ -2357,7 +2404,7 @@ export class Game {
 
     // običan razgovor
     const idle = npc.idle || ['...'];
-    const lines = [idle[Math.floor(Math.random() * idle.length)]];
+    const lines = [this.koraci.sjecanje(npc), idle[Math.floor(Math.random() * idle.length)]].filter(Boolean);
     if (npc.story) lines.push(npc.story);
     if (this.tajne?.idleTalk(npc, lines)) return; // lik zna glasinu o skrivenoj tajni
     this.ui.openDialogue({ npc, lines });
@@ -2812,6 +2859,8 @@ export class Game {
     this.zima?.onRegion(prevRegion, region);
     this.gradnja?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
+    this.koraci?.onRegion();
+    this.pohod?.onRegion(prevRegion, region);
     this.net.state(this.pos.x, this.pos.y, this.pos.z, this.ry, 'idle', this.region, eqString(this.progress.equipped), this.petWanted() && this.pet?.mesh.visible ? 'mrvica' : '', this.levelInfo.level, this.put?.slava || 0);
     this.spawnedAt = this.time;
     this.rememberPosition(true);
@@ -2834,9 +2883,10 @@ export class Game {
       papuk: 'Snijeg, žičara, staze od zelene do crne, skakaonica, Ledena arena i Zimske igre s prijateljima!',
       divljina: 'Skupljaj grančice i travke, izradi šapice (G), grebi drvo i kamen, nađi svoju parcelu i gradi. Noću pazi na sjene!',
       sklonista: 'Uđi u dvorište, priđi psu i pritisni [E]: nahrani ga, ohrabri, prošeći ili se poigraj s njim.',
+      predvorje: 'Tri portala vode u pohode. Nasred trga je ploča: napravi ekipu ili se pridruži nečijoj.',
     };
     this.ui.toast({
-      icon: region === 'sklonista' ? '🏠' : region === 'divljina' ? '🌲' : region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      icon: region === 'sklonista' ? '🏠' : region === 'predvorje' ? '🌀' : region === 'divljina' ? '🌲' : region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
       title: this.tamnice?.byId[region] && REGION_INFO[region]?.loc ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].loc}` : `{Dobrodošao|Dobrodošla} ${region === 'poloj' || region === 'ramarin' || region === 'dilj' ? 'na' : 'u'} ${region === 'dilj' ? 'Dilj goru' : region === 'sklonista' ? 'Dolinu skloništa' : names[region] || region}`,
       text: tips[region] || '',
     });
@@ -3591,6 +3641,7 @@ export class Game {
     const doneStep = q.steps[st.step];
     st.step += 1;
     if (doneStep?.setFlag) this.setFlag(doneStep.setFlag);
+    if (doneStep?.daj) this.koraci.daj(doneStep.daj);
     if (doneStep?.travel) {
       const tr = doneStep.travel;
       setTimeout(() => this.travelTo(tr.region, { x: tr.x, z: tr.z, ry: tr.ry ?? Math.PI, text: tr.text || 'Letimo preko Dilja i Save prema Brodu…', icon: tr.icon || '✈️' }), 500);
@@ -3609,6 +3660,8 @@ export class Game {
       this.refreshNpcMarkers();
       this.updateTracker();
       this.saveSoon();
+      // zastavica je možda postavljena i prije ovog koraka (npr. već je nešto kupljeno na tržnici)
+      if (next.type === 'flag') setTimeout(() => !this.disposed && this.checkFlagSteps(), 300);
     }
   }
 
@@ -3624,6 +3677,7 @@ export class Game {
     if (q.reward.skillPoint) this.progress.skillPoints = (this.progress.skillPoints || 0) + q.reward.skillPoint;
     if (q.reward.treat) this.addTreat(q.reward.treat, q.reward.qty || 1);
     if (q.reward.item) this.addEquipment(q.reward.item, { force: true });
+    if (q.reward.roba || q.reward.ugled) this.koraci.daj({ roba: q.reward.roba, ugled: q.reward.ugled });
     this.audio.success();
     this.ui.toast({
       icon: '🏆',
@@ -3901,6 +3955,7 @@ export class Game {
     if (region === 'dilj') return !!f.visitedDilj;
     if (region === 'papuk') return !!f.visitedPapuk;
     if (region === 'sklonista') return true; // psima u posjet smije svatko, od prve razine
+    if (region === 'predvorje') return !!f.poh_predvorje;
     if (region === 'divljina') return true; // otvorena svakom psu, od prve razine
     return false;
   }
@@ -3943,6 +3998,11 @@ export class Game {
     const lp = this.progress.lastPos;
     const moved = !lp || lp.region !== this.region || Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) > 0.6 || Math.abs((lp.ry || 0) - this.ry) > 0.3;
     if (!moved && !force) return;
+    if (this.region === 'pohod') {
+      // pohod postoji samo dok ga ekipa igra: povratak je u predvorje (ili ravno u pohod ako još traje)
+      this.progress.lastPos = { region: 'predvorje', x: PREDVORJE_SPAWN.x, y: 0, z: PREDVORJE_SPAWN.z, ry: PREDVORJE_SPAWN.ry, yaw: PREDVORJE_SPAWN.ry + Math.PI, pitch: 0.26 };
+      return;
+    }
     if (this.region === 'katakombe') {
       this.progress.lastPos = { region: 'katakombe', x: KATAKOMBE_SPAWN.x, y: 0, z: KATAKOMBE_SPAWN.z, ry: KATAKOMBE_SPAWN.ry, yaw: KATAKOMBE_SPAWN.ry + Math.PI, pitch: 0.26 };
       return;
@@ -3975,7 +4035,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'dv_vatriste' && !!this.progress.flags?.visitedDivljina));
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || (p.id === 'dv_vatriste' && !!this.progress.flags?.visitedDivljina));
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     });
   }
@@ -4122,6 +4182,12 @@ export class Game {
       case 'talk':
         t = npcT(step.npc || q.giver);
         break;
+      case 'dostava':
+        t = this.koraci.cilj(q, step);
+        break;
+      case 'donesi': // dok nešto fali, vodi do onoga tko to prodaje
+        t = npcT(step.izvor && this.koraci.fali(step).length ? step.izvor : step.npc || q.giver);
+        break;
       case 'talkMany':
         t = near(step.targets.filter((id) => !(st.talked || []).includes(id)).map((id) => npcT(id)).filter(Boolean));
         break;
@@ -4167,6 +4233,7 @@ export class Game {
     // dok traje izazov ili mini-igra, cilj je sljedeća točka staze (bova, obruč, cilj)
     const run = this.challenges?.runTarget?.();
     if (run) return { ...run, questTitle: 'Izazov' };
+    if (this.region === 'pohod') return this.pohod?.cilj() || null;
     if (this.activity && this.region === 'poloj') {
       const st = this.sportTarget(this.activity);
       if (st) return { x: st.x, z: st.z, region: 'poloj', label: 'sljedeći cilj', questTitle: 'Mini-igra' };
@@ -4566,6 +4633,7 @@ export class Game {
 
   // ------------------------------------------------------------ voda / zone / kosti
   checkZone(force = false) {
+    if (this.region === 'pohod') return this.ui.setZone(this.world.name);
     const zone = this.world.zoneAt(this.pos.x, this.pos.z);
     this.ui.setZone(zone.name);
     if (!this.progress.visited.includes(zone.id)) {
@@ -4577,7 +4645,8 @@ export class Game {
           const places = pool.filter((z) => z.fact);
           const got = places.filter((z) => this.progress.visited.includes(z.id)).length;
           this.rewardSimple({ bones: 15, xp: 35, icon: '📍', title: `Otkriveno: ${zone.name} (${got}/${places.length})`, text: `Znaš li? ${zone.fact}` });
-          if (got >= places.length) this.unlock(this.region === 'papuk' ? 'papuk_sve' : 'dilj_sve');
+          const sve = { papuk: 'papuk_sve', dilj: 'dilj_sve' }[this.region];
+          if (sve && got >= places.length) this.unlock(sve);
         } else {
           const total = pool.length;
           const got = pool.filter((z) => this.progress.visited.includes(z.id)).length;
@@ -4688,10 +4757,11 @@ export class Game {
     if (this.world.isMud && this.world.isMud(this.pos.x, this.pos.z) && !stats.flags.has('mud')) speed *= 0.38;
     if (this.zima) speed *= this.zima.speedMul(running);
     if (this.gradnja) speed *= this.gradnja.brzinaMul();
+    if (this.pohod) speed *= this.pohod.speedMul();
     // šuljanje: uvijek vrlo sporo, koliko god je pas brz (oprema, stablo, dev lik)
     if (this.suljanje) speed = Math.min(speed, this.mounted ? SULJANJE_BRZINA * 2 : SULJANJE_BRZINA);
     // Papuk: sanjke, skakaonica i led preuzimaju vodoravno kretanje
-    const ride = this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats);
+    const ride = this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats) || this.pohod?.ride();
     if (ride) {
       this.vel.x = ride.vx;
       this.vel.z = ride.vz;
@@ -4869,7 +4939,8 @@ export class Game {
       this.dustTimer -= dt;
       if (this.dustTimer <= 0) {
         this.dustTimer = 0.28;
-        this.effects.dust(new THREE.Vector3(this.pos.x, 0.1, this.pos.z));
+        // na visini tla: na brdima je prašina prije ostajala ispod zemlje
+        this.effects.dust(new THREE.Vector3(this.pos.x, this.pos.y + 0.1, this.pos.z), this.region === 'papuk' ? 0xf4f8ff : 0xc7b299);
       }
     }
     const stepDist = blocked ? 0 : Math.hypot(this.vel.x, this.vel.z) * dt;
@@ -4953,11 +5024,21 @@ export class Game {
     // ---- NPC animacije i markeri
     for (const entry of this.npcs) {
       if (!entry.mesh.visible) continue;
+      // lik pogleda psa koji mu priđe
+      if (entry.mesh.userData.gledaj !== undefined) {
+        const gx = this.pos.x - entry.mesh.position.x;
+        const gz = this.pos.z - entry.mesh.position.z;
+        const kut = Math.atan2(gx, gz) - entry.mesh.rotation.y;
+        const rel = Math.atan2(Math.sin(kut), Math.cos(kut));
+        entry.mesh.userData.gledaj = gx * gx + gz * gz < 42 && Math.abs(rel) < 2 ? rel : null;
+      }
       entry.mesh.userData.update?.(dt, this.time);
       const bob = Math.sin(this.time * 2 + entry.npc.x) * 0.09;
       entry.wrap.position.y = entry.baseY + bob;
       const sp = entry.markerKind ? entry.sprites[entry.markerKind] : null;
       if (sp) sp.rotation.z = Math.sin(this.time * 2) * 0.08;
+      // dok pas razgovara s likom, njegov uskličnik ne smeta u kadru
+      entry.wrap.visible = entry.imaOznaku !== false && !(this.sugovornik === entry.mesh && this.ui.dialogueOpen);
     }
 
     // ---- animacije ciljeva
@@ -5001,7 +5082,10 @@ export class Game {
     this.zima?.update(dt);
     this.gradnja?.update(dt);
     this.sklonista?.update(dt);
+    this.koraci?.update(dt);
+    this.trznice?.update();
     this.igraci?.update(dt);
+    this.pohod?.update(dt);
     this.moci?.update(dt);
     this.put?.update(dt);
     this.challenges?.update(dt);
@@ -5116,6 +5200,36 @@ export class Game {
   maxPitch() {
     return this.gradnja?.uDivljini ? this.gradnja.maxPitch() : 0.95;
   }
+  // Kadar razgovora (null = nitko ne priča ili nema mjesta za kameru).
+  kadarRazgovora() {
+    const lik = this.sugovornik;
+    if (!lik || !this.ui.dialogueOpen || this.mounted) return null;
+    const dx = lik.position.x - this.pos.x;
+    const dz = lik.position.z - this.pos.z;
+    const r = Math.hypot(dx, dz);
+    if (r < 0.6 || r > 7) return null;
+    const nx = dx / r;
+    const nz = dz / r;
+    const py = this.pos.y;
+    // strana bliža sadašnjoj kameri ima prednost
+    const strana = (this.camera.position.x - this.pos.x) * -nz + (this.camera.position.z - this.pos.z) * nx >= 0 ? 1 : -1;
+    for (const s of [this.stranaKadra || strana, -(this.stranaKadra || strana)]) {
+      const x = this.pos.x - nx * 2.5 - nz * 1.9 * s;
+      const z = this.pos.z - nz * 2.5 + nx * 1.9 * s;
+      if (this.world.isBlocked(x, z, 0.35, py + 1.6)) continue;
+      this.stranaKadra = s;
+      const y = Math.max(py + 1.95, this.world.groundHeight(x, z) + 1.1);
+      // pogled je spušten jer donji dio zaslona zauzima tekst razgovora
+      return { x, y, z, lx: this.pos.x + dx * 0.75, ly: (py + lik.position.y) / 2 + 0.75, lz: this.pos.z + dz * 0.75 };
+    }
+    return null;
+  }
+
+  // točka na psu prema kojoj gleda kamera (null = pogled s vidikovca ili odozgo)
+  kameraCilj() {
+    if (this.vistaT > 0.02 || this.pitch > 1) return null;
+    return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0), this.pos.z);
+  }
   updateCamera(dt) {
     // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
     if (this.pitchCilj != null) {
@@ -5174,6 +5288,21 @@ export class Game {
       ly += (ty - ly) * v;
       lz += (tz - lz) * v;
     }
+    // razgovor: kamera stane psu iza ramena pa se u kadru vide i pas i lik
+    const kadar = this.kadarRazgovora();
+    this.razgovorT = THREE.MathUtils.lerp(this.razgovorT || 0, kadar ? 1 : 0, 1 - Math.exp(-dt * 4));
+    if (this.razgovorT < 0.01) this.razgovorT = 0;
+    if (kadar) this.zadnjiKadar = kadar;
+    if (this.razgovorT > 0 && this.zadnjiKadar) {
+      const v = this.razgovorT;
+      const k = this.zadnjiKadar;
+      fx += (k.x - fx) * v;
+      fy += (k.y - fy) * v;
+      fz += (k.z - fz) * v;
+      lx += (k.lx - lx) * v;
+      ly += (k.ly - ly) * v;
+      lz += (k.lz - lz) * v;
+    }
     if (this.snapCamera) {
       this.snapCamera = false;
       this.camera.position.set(fx, fy, fz);
@@ -5200,7 +5329,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : [])],
       course: this.minimapCourse(),
     });
   }

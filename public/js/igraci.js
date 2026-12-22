@@ -17,6 +17,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * Vraća { stanje: 'moze' | 'ulaz' | 'tu' | 'zakljucano', hint }.
  */
 export function teleportStanje(ja, on, otkljucano) {
+  // u tuđi pohod se ne skače s popisa: ekipa se bira u prozoru pohoda (Z)
+  if (on.region === 'pohod' || on.region === 'pohod_drugi') return { stanje: 'zakljucano', hint: REGION_INFO.pohod.lockHint };
   if (!otkljucano(on.region)) return { stanje: 'zakljucano', hint: REGION_INFO[on.region]?.lockHint || 'Ovaj kraj još nisi {otključao|otključala}.' };
   const isti = ja.region === on.region;
   if (S_ULAZA.includes(on.region)) return isti ? { stanje: 'tu', hint: '' } : { stanje: 'ulaz', hint: 'Stižeš na ulaz.' };
@@ -89,7 +91,7 @@ export class Igraci {
   pozdravi() {
     const drugi = this.popis().filter((p) => !p.ja);
     if (!drugi.length) return;
-    const tko = drugi.slice(0, 4).map((p) => `${p.name} (${REGION_INFO[p.region]?.short || p.region})`).join(', ');
+    const tko = drugi.slice(0, 4).map((p) => `${p.name} (${REGION_INFO[p.region === 'pohod_drugi' ? 'pohod' : p.region]?.short || p.region})`).join(', ');
     this.g.ui.toast({
       icon: '👥',
       title: `Na serveru: ${tko}${drugi.length > 4 ? ` i još ${drugi.length - 4}` : ''}`,

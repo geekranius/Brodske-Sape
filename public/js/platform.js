@@ -45,11 +45,15 @@ const PAD_BUTTONS = {
 };
 
 export class Platform {
-  constructor({ renderer, ui }) {
+  constructor({ renderer, ui, slika = null, skyRig = null }) {
     this.renderer = renderer;
+    this.slika = slika;
+    this.skyRig = skyRig;
+    this.slojSlike = false;
+    this.brzina = { faktor: 1, n: 0, od: 0, lose: 0, bezAo: false };
     this.ui = ui;
     this.game = null;
-    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, ...this.load() };
+    this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, gfxAuto: true, doba: 'mijenja', ...this.load() };
     this.installEvt = null;
     this.pad = { index: null, prev: [], sprint: false, toast: false };
     this.touch = { stick: null, look: null, active: false };
@@ -121,12 +125,24 @@ export class Platform {
   // ------------------------------------------------------------ grafika
   applyGfx() {
     const g = this.settings.gfx;
+    const B = this.brzina;
     const dpr = window.devicePixelRatio || 1;
-    const pr = g === 'high' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85;
+    const pr = (g === 'high' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85) * (this.settings.gfxAuto ? B.faktor : 1);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    // sloj slike (blještanje, meke sjene u kutovima) samo na visokoj grafici
+    this.slojSlike = g === 'high' && !!this.slika;
+    if (this.slika) {
+      this.slika.ao = !(this.settings.gfxAuto && B.bezAo);
+      if (!this.slojSlike) this.slika.oslobodi();
+    }
     const game = this.game;
-    const sun = game?.skyRig?.sun;
+    const rig = this.skyRig || game?.skyRig;
+    if (rig && rig.nacin !== this.settings.doba) {
+      rig.nacin = this.settings.doba;
+      rig.osvjezi?.(true);
+    }
+    const sun = rig?.sun;
     if (sun) {
       const size = g === 'high' ? 2048 : 1024;
       sun.castShadow = g !== 'low';
@@ -136,7 +152,39 @@ export class Platform {
         sun.shadow.map = null;
       }
     }
+    game?.ambient?.setQuality?.(g);
     game?.ambient?.setEnabled?.(g !== 'low');
+  }
+
+  // Ako igra dulje vrijeme zapinje, sama smanji oštrinu slike (i makne meke sjene u
+  // kutovima), umjesto da igrač mora tražiti postavke. Nikad ne diže natrag usred igre.
+  mjeriBrzinu(now) {
+    const B = this.brzina;
+    if (!this.settings.gfxAuto || !this.game || document.hidden) {
+      B.od = 0;
+      return;
+    }
+    if (!B.od || now - B.zadnje > 400) {
+      // početak mjerenja ili stanka (druga kartica, učitavanje regije)
+      B.od = now;
+      B.n = 0;
+      B.zadnje = now;
+      return;
+    }
+    B.zadnje = now;
+    B.n++;
+    if (now - B.od < 2500) return;
+    const fps = (B.n * 1000) / (now - B.od);
+    B.od = now;
+    B.n = 0;
+    B.fps = fps;
+    B.lose = fps < 40 ? B.lose + 1 : 0;
+    if (B.lose < 2) return;
+    B.lose = 0;
+    if (this.slojSlike && !B.bezAo) B.bezAo = true;
+    else if (B.faktor > 0.6) B.faktor = Math.max(0.6, B.faktor * 0.85);
+    else return;
+    this.applyGfx();
   }
 
   // ------------------------------------------------------------ cijeli zaslon
@@ -255,7 +303,9 @@ export class Platform {
       <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>
       <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Mrmljanje kao u Nintendo igrama ili pravo čitanje naglas na hrvatskom.' : 'Mrmljanje kao u Nintendo igrama. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Mrmljanje'], ['citaj', 'Čitaj naglas']])}</div>
       <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
-      <div class="setRow"><div><b>🌿 Grafika</b><small>Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
+      <div class="setRow"><div><b>🌿 Grafika</b><small>Visoka ima mekane sjene, sjaj i gustu travu. Niska isključuje sjene i travu (za slabije uređaje).</small></div>${seg('gfx', s.gfx, [['high', 'Visoka'], ['medium', 'Srednja'], ['low', 'Niska']])}</div>
+      <div class="setRow"><div><b>⚡ Automatska brzina</b><small>Ako igra zapinje, grafika se sama malo smanji.</small></div>${seg('gfxAuto', s.gfxAuto ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
+      <div class="setRow"><div><b>🌗 Doba dana</b><small>Dan, zalazak i noć se izmjenjuju ili je uvijek dan. U Divljini noć uvijek dolazi.</small></div>${seg('doba', s.doba, [['mijenja', 'Mijenja se'], ['dan', 'Uvijek dan']])}</div>
       <div class="setRow"><div><b>👆 Dodirne kontrole</b><small>Palica i gumbi na ekranu za mobitel i tablet.</small></div>${seg('touch', s.touch, [['auto', 'Auto'], ['on', 'Uvijek'], ['off', 'Nikad']])}</div>
       <div class="setRow"><div><b>🎥 Osjetljivost kamere</b><small>Za miš, palicu i dodir.</small></div>${seg('sens', s.sens, [[0.6, 'Sporo'], [1, 'Normalno'], [1.5, 'Brzo']])}</div>
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
@@ -285,9 +335,10 @@ export class Platform {
           return;
         } else if (name === 'sens') this.settings.sens = Number(raw);
         else if (name === 'invertY') this.settings.invertY = raw === '1';
+        else if (name === 'gfxAuto') this.settings.gfxAuto = raw === '1';
         else this.settings[name] = raw;
         this.save();
-        if (name === 'gfx') this.applyGfx();
+        if (name === 'gfx' || name === 'gfxAuto' || name === 'doba') this.applyGfx();
         if (name === 'touch') this.applyTouchVisibility();
         this.renderSettings(true);
       }),
@@ -333,6 +384,7 @@ export class Platform {
         <button type="button" data-code="KeyG" title="Divljina: izrada i gradnja" class="tDv">🏗️</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
         <button type="button" data-code="KeyY" title="Igrači na serveru">👥</button>
+        <button type="button" data-code="KeyZ" class="tPohod" title="Pohodi čopora: ekipa">🐾</button>
         <button type="button" data-code="Enter" title="Chat">💬</button>
         <button type="button" data-code="KeyV" title="Sakrij ili vrati sučelje">👁</button>
         <button type="button" data-code="KeyO" title="Postavke">⚙️</button>

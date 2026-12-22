@@ -15,7 +15,9 @@ import {
 } from './content.js';
 import { DILJ_ZONES } from './dilj-sadrzaj.js';
 import { PAPUK_ZONES } from './papuk-sadrzaj.js';
+import { PREDVORJE_ZONES } from './pohod-sadrzaj.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
+import { TRZNICE_IDS, UGLED, KOLICA } from './trznice-sadrzaj.js';
 import { TREE_NODES, DOG_HOME, startNode } from './stablo.js';
 import { MOCI, MAJSTORSTVA, popraviPut } from './napredak-podaci.js';
 import { MATERIALS, GEMS, GEM_TIERS, RUNES, CRAFT_TREE, ZANAT_LEVELS, UPG_RULES, gemKey } from './zanat.js';
@@ -159,7 +161,7 @@ export function devUlaz(dogId) {
 // ---------------------------------------------------------------- sve na maksimum
 const SVE_ZONE = [
   ZONES, POLOJ_ZONES, RAMARIN_ZONES, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES,
-  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, DILJ_ZONES, PAPUK_ZONES, DV_ZONES,
+  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, DILJ_ZONES, PAPUK_ZONES, DV_ZONES, PREDVORJE_ZONES,
 ];
 
 // zastavice koje se postavljaju u kodu, a ne u podacima questova
@@ -169,6 +171,7 @@ const ZASTAVICE_U_KODU = [
   'kat_usao', 'kat_d1', 'kat_d3', 'kat_izbocina', 'kat_kanal', 'kat_skrinja',
   'lab_usao', 'lab_g1', 'lab_g2', 'lab_klip', 'lab_kroz', 'papuk_zicara', 'dilj_skrinja', 'zi_medalja', 'zi_sudjelovao',
   'sk_upoznao', 'sk_nahranio', 'sk_ohrabrio', 'sk_setao', 'sk_loptao', 'sk_srce',
+  'poh_predvorje', 'poh_ekipa', 'poh_tamnica', 'poh_oblaci', 'poh_vrt', 'poh_izazov3', 'poh_zvjezdice',
 ];
 // zastavice koje znače „već je iskorišteno” ili jednokratnu poruku: dev lik ih ne dobiva
 const NE_ZASTAVICE = new Set(['treeRefund', 'treeRespecUsed', 'craftRespecUsed', 'attrRespecUsed']);
@@ -183,6 +186,7 @@ export function sveZastavice() {
     for (const s of q.steps || []) {
       if (s.setFlag) out.add(s.setFlag);
       if (s.flag) out.add(s.flag);
+      for (const o of s.opcije || []) if (o.setFlag) out.add(o.setFlag);
     }
   }
   for (const n of ALL_NPCS) {
@@ -220,6 +224,8 @@ export function maksimalniNapredak(dogId, stari = null) {
   // razina, kosti, bodovi
   p.xp = Math.max(p.xp || 0, LEVELS[LEVELS.length - 1].xp);
   p.levelsSeen = LEVELS.length;
+  // tržnice: najviši ugled svugdje i najveća kolica
+  p.trznica = { ...(p.trznica || {}), kolica: KOLICA.cijene.length, ugled: Object.fromEntries(TRZNICE_IDS.map((r) => [r, UGLED[UGLED.length - 1].od])) };
   // sve moći na najvišem rangu, sve nagrade preuzete (moći na traci ostaju kako ih je lik složio)
   const put = (p.put = popraviPut(p.put));
   put.moci = Object.fromEntries(MOCI.map((m) => [m.id, 3]));
