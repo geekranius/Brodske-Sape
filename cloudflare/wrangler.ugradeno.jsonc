@@ -24,7 +24,7 @@
     }
   ],
   // Svaki dan u 3:17 UTC briše nepotvrđene prijave starije od 7 dana.
-  "triggers": { "crons": ["17 3 * * *"] },
+  "triggers": { "crons": ["17 3 * * *", "*/20 * * * *"] }, // isto kao u wrangler.jsonc
   "vars": {
     // Javna adresa igre (za linkove u mailovima).
     "JAVNI_URL": "https://brodske-sape.paw-to-paw.com",
