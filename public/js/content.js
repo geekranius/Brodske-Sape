@@ -27,6 +27,7 @@ import { SK_NPCS, SK_QUESTS, SK_ACHIEVEMENTS, SK_ITEMS, SK_FAST_TRAVEL, SK_REGIO
 export { SK_ZONES, SK_SPAWN, SK_NPCS, SK_QUESTS } from './sklonista-sadrzaj.js';
 // Tržnice u sedam krajeva (trznice-sadrzaj.js) i dodatni koraci starijih questova (questovi-dodatak.js)
 import { TRZ_NPCS, TRZ_QUESTS, TRZ_ACHIEVEMENTS, TRZ_ITEMS, TRZ_FAST_TRAVEL } from './trznice-sadrzaj.js';
+import { DOG_ITEMS } from './trgovci-podaci.js';
 import { razradiQuestove, dodajPamti } from './questovi-dodatak.js';
 // Gajna (poplavni pašnjak uz Savu), Šuma Striborova (svijet iz knjige) i priča „Izgubljene stranice”
 import { GJ_NPCS, GJ_QUESTS } from './gajna-sadrzaj.js';
@@ -710,7 +711,7 @@ Object.assign(ITEMS, {
   hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
   collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
 });
-Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, DOG_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),

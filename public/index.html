@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="css/izbornik.css" />
 <link rel="stylesheet" href="css/karta.css" />
 <link rel="stylesheet" href="css/cuda.css" />
+<link rel="stylesheet" href="css/dogadanja.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -522,6 +523,20 @@
   <div class="modalCard cudaCard">
     <div class="modalHead"><h2>🎪 Osam čuda Divljine</h2><button class="closeBtn" data-close="cudaModal">✕</button></div>
     <div id="cudaBody"></div>
+  </div>
+</div>
+
+<div id="dogModal" class="modal hidden">
+  <div class="modalCard dogCard">
+    <div class="modalHead"><h2>📯 Što se događa?</h2><button class="closeBtn" data-close="dogModal">✕</button></div>
+    <div id="dogBody"></div>
+  </div>
+</div>
+
+<div id="trgovciModal" class="modal hidden">
+  <div class="modalCard trgCard">
+    <div class="modalHead"><h2 id="trgovciNaslov">🛒 Štand</h2><button class="closeBtn" data-close="trgovciModal">✕</button></div>
+    <div id="trgovciBody"></div>
   </div>
 </div>
 

@@ -48,6 +48,8 @@ import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
 import { Hrana } from './hrana.js';
 import { Cuda } from './cuda.js';
+import { Dogadanja } from './dogadanja.js';
+import { Trgovci } from './trgovci.js';
 import { Vlak } from './vlak.js';
 import { Istrazivanje } from './divljina-istrazivanje.js';
 import { Sklonista } from './sklonista.js';
@@ -703,6 +705,11 @@ export class Game {
     this.cuda = new Cuda(this);
     this.interactionProviders.push(() => this.cuda.interactions());
     this.trackerProviders.push(() => this.cuda.trackerItem());
+    // Divljina: zajednička događanja, štandovi u taborima i putujući trgovac
+    this.dogadanja = new Dogadanja(this);
+    this.interactionProviders.push(() => this.dogadanja.interactions());
+    this.trackerProviders.push(() => this.dogadanja.trackerItem());
+    this.trgovci = new Trgovci(this);
     // Divljina: vlakići koji povezuju sve krajeve
     this.vlak = new Vlak(this);
     this.interactionProviders.push(() => this.vlak.interactions());
@@ -902,6 +909,7 @@ export class Game {
           break;
         case 'KeyT':
         case 'KeyN':
+          if (e.code === 'KeyN' && this.dogadanja?.tipka()) break;
           this.openMap();
           break;
         case 'KeyR':
@@ -1185,6 +1193,8 @@ export class Game {
     this.zima?.dispose();
     this.gradnja?.dispose();
     this.cuda?.dispose();
+    this.dogadanja?.dispose();
+    this.trgovci?.dispose();
     this.vlak?.dispose();
     this.sklonista?.dispose();
     this.krajevi?.dispose();
@@ -1263,6 +1273,7 @@ export class Game {
     for (const id of [...this.remotes.keys()]) if (!tu.has(id)) this.removeRemote(id);
     for (const p of m.players) if (!this.remotes.has(p.id)) this.addRemote(p);
     this.gradnja?.povratak(m);
+    this.dogadanja?.povratak();
     this.serverPlayers = m.players;
     this.updateOnline();
     // napredak koji je nastao dok veze nije bilo
@@ -2617,6 +2628,21 @@ export class Game {
       return;
     }
 
+    // Divljina: štandovi u taborima, glasnica s pločom događanja i psi skitnice
+    if (npc.trgovina && this.trgovci?.otvori(npc)) return;
+    if (npc.skitnica != null && this.dogadanja?.skitnica(npc)) return;
+    if (npc.dogadanja && !actives.some((q) => q.giver === npc.id)) {
+      this.ui.openDialogue({
+        npc,
+        lines: [npc.idle[Math.floor(Math.random() * npc.idle.length)]],
+        options: [
+          { label: '📯 Što se događa?', primary: true, action: () => { self.ui.closeDialogue(); self.dogadanja.otvoriPlocu(); } },
+          { label: 'Bok!', action: () => self.ui.closeDialogue() },
+        ],
+      });
+      return;
+    }
+
     // Mlinar Stipe u Divljini: trgovina sjemenom, zemljom i nacrtima
     if (npc.gradnjaMeni && this.gradnja?.npcDialogue(npc, actives)) return;
 
@@ -3131,6 +3157,7 @@ export class Game {
     this.vlak?.onRegion(prevRegion, region);
     this.istraga?.onRegion(prevRegion, region);
     this.cuda?.onRegion(prevRegion, region);
+    this.dogadanja?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
     this.krajevi?.onRegion(prevRegion, region);
     this.trenuci.naKraj();
@@ -4557,6 +4584,8 @@ export class Game {
     if (this.region === 'pohod') return this.pohod?.cilj() || null;
     const cudo = this.cuda?.odabraniCilj();
     if (cudo) return cudo;
+    const dog = this.dogadanja?.cilj();
+    if (dog) return dog;
     if (this.activity && this.region === 'poloj') {
       const st = this.sportTarget(this.activity);
       if (st) return { x: st.x, z: st.z, region: 'poloj', label: 'sljedeći cilj', questTitle: 'Mini-igra' };
@@ -4621,6 +4650,7 @@ export class Game {
     this.tamnice?.onBark();
     this.divljina?.onBark();
     this.zabava?.onBark();
+    this.dogadanja?.onBark();
     this.gradnja?.onBark(this.pos.x, this.pos.z, radius);
     this.sklonista?.onBark(this.pos.x, this.pos.z);
     this.checkAchievements();
@@ -5350,8 +5380,8 @@ export class Game {
     const airborne = !this.grounded && !this.swimming;
     if (this.emote && (moving || airborne || this.swimming || this.mounted || this.time > this.emote.until)) this.emote = null;
     const zPose = uVlaku ? 'sit' : this.cuda?.poza || this.zima?.ridePose();
-    const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging ? 'dig' : this.emote ? this.emote.kind : null;
-    this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
+    const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging || this.dogadanja?.kopa ? 'dig' : this.emote ? this.emote.kind : null;
+    this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet || this.dogadanja?.kopa ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
     this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
     this.updatePet(dt);
     this.updateHorses(dt);
@@ -5514,6 +5544,8 @@ export class Game {
     cuvar.korak('zima', () => this.zima?.update(dt));
     cuvar.korak('gradnja', () => this.gradnja?.update(dt));
     cuvar.korak('cuda', () => this.cuda?.update(dt));
+    cuvar.korak('dogadanja', () => this.dogadanja?.update(dt));
+    cuvar.korak('trgovci', () => this.trgovci?.update());
     cuvar.korak('vlak', () => this.vlak?.update(dt));
     cuvar.korak('sklonista', () => this.sklonista?.update(dt));
     cuvar.korak('krajevi', () => this.krajevi?.update(dt));
@@ -5789,7 +5821,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])],
       course: this.minimapCourse(),
     });
   }

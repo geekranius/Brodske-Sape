@@ -2,6 +2,7 @@
 // DOM-a i bez THREE-a (tests/trznice.test.mjs). Isti dan i isti kraj = ista ponuda za sve igrače.
 import { ITEMS, TREATS, REGION_INFO } from './content.js';
 import { MATERIALS, GEMS, RUNES, gemKey, gemName, itemValue } from './zanat.js';
+import { RESURSI } from './gradnja-podaci.js';
 import { TRZNICE, TRZNICE_IDS, ROBA, ROBA_IDS, DOMA, KOLICA, UGLED, POSEBNO_OD, TRZ_ITEMS } from './trznice-sadrzaj.js';
 
 function hash(s) {
@@ -126,6 +127,7 @@ export function opisStvari(kind, id) {
   if (kind === 'gem') return { name: gemName(id), icon: '💎', desc: 'Ukrasi opremu u radionici (J).', rarity: 'rare' };
   if (kind === 'rune') return { name: `Runa ${id} (${RUNES[id].name})`, icon: '🔣', desc: 'Za runske riječi u radionici (J).', rarity: 'epic' };
   if (kind === 'treat') return { name: TREATS[id].name, icon: TREATS[id].icon, desc: TREATS[id].desc, rarity: 'common' };
+  if (kind === 'dv') return { name: RESURSI[id].name, icon: RESURSI[id].icon, desc: `Nađeš: ${RESURSI[id].g}.`, rarity: 'common' };
   if (kind === 'roba') return { name: ROBA[id].name, icon: ROBA[id].icon, desc: ROBA[id].desc, rarity: 'common' };
   return { name: ITEMS[id].name, icon: ITEMS[id].icon, desc: ITEMS[id].desc, rarity: ITEMS[id].rarity || 'common' };
 }
@@ -164,6 +166,7 @@ export function narudzbe(region, dan, otkljucane = [region]) {
   });
 }
 export const gdjeNabaviti = (kind, id) => kind === 'roba' ? `${ROBA[id].name} kupuješ na: ${TRZNICE[DOMA[id]].name} (${REGION_INFO[DOMA[id]].short}).`
+  : kind === 'dv' ? `${RESURSI[id].name[0].toUpperCase()}${RESURSI[id].name.slice(1)}: ${RESURSI[id].g}.`
   : kind === 'mat' ? 'Materijal nađeš kopanjem (F pa E), rastavljanjem u radionici (J) ili kod zanatlija.'
     : 'Poslastice kupiš na tržnici, iskopaš ili napraviš u radionici (J).';
 
