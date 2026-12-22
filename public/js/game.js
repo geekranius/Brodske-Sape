@@ -745,6 +745,38 @@ export class Game {
   }
 
   // ------------------------------------------------------------ događaji
+  /** Otvori prozor iz izbornika. Vraća false ako za taj kod nema prozora. */
+  otvori(kod) {
+    const radnja = {
+      KeyI: () => this.openInventory(),
+      KeyQ: () => {
+        this.ensureDaily();
+        this.ui.toggleQuests(this.progress);
+      },
+      KeyM: () => this.openMap(),
+      KeyC: () => this.openCharacter(),
+      KeyK: () => this.openSkills(),
+      KeyX: () => this.put?.toggle(),
+      KeyJ: () => this.openWorkshop(),
+      Comma: () => this.ukrasi?.otvori(),
+      KeyG: () => this.gradnja?.tipkaG(),
+      Tab: () => this.ui.toggleAchievements(this.progress),
+      KeyY: () => this.igraci?.toggle(),
+      KeyZ: () => this.pohod?.toggle(),
+      Enter: () => (this.ui.chatOpen ? this.submitChat() : this.ui.openChat()),
+      KeyL: () => this.togglePet(),
+      KeyP: () => this.openPawLink(),
+      KeyH: () => this.ui.toggleHelp(),
+      KeyV: () => this.platform?.hud?.toggleAll(),
+    }[kod];
+    if (!radnja) return false;
+    if (this.ui.dialogueOpen) return true;
+    if (this.pokreti?.otvoren) this.pokreti.zatvori();
+    if (this.ui.chatOpen && kod !== 'Enter') this.ui.closeChat();
+    radnja();
+    return true;
+  }
+
   bindEvents() {
     this.onKeyDown = (e) => {
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
