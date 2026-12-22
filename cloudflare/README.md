@@ -154,3 +154,9 @@ npm run dev
 ```
 
 Otvori <http://localhost:8787>. S `DEV=1` odgovor na prijavu sadrži link za potvrdu (mail se lokalno ne šalje), a ispisuje se i u konzoli preglednika.
+
+## Greške igrača (v1.27)
+
+Prije objave jednom napravi tablicu: `npx wrangler d1 execute brodske-sape --remote --file=migracije/2026-12-22-greske.sql`. Bez nje igra i prijave rade, samo se greške ne zapisuju.
+
+Popis je na `https://<adresa>/greske.html`. Upiši `ADMIN_KLJUC`; iz popisa se greška jednim gumbom otvara kao issue ili briše. Zapisi se brišu 90 dana nakon zadnjeg pojavljivanja.

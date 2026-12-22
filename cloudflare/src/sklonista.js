@@ -495,7 +495,8 @@ export async function prepoznajPse(env, H, koliko) {
 /** Svakih 20 minuta: ili pročitaj popis koji je na redu, ili prepoznaj nekoliko novih pasa. */
 export async function osvjeziSklonista(env, H) {
   await upisiIzvore(env);
-  const s = await env.DB.prepare("SELECT * FROM sklonista WHERE izvor IS NOT NULL AND stanje = 'odobreno' AND COALESCE(izvor_u, 0) < ? ORDER BY COALESCE(izvor_u, 0) + (izvor_greska IS NOT NULL) * 1e12 LIMIT 1").bind(Date.now() - IZVOR_SVAKIH).first();
+  const s = await env.DB.prepare("SELECT * FROM sklonista WHERE izvor IS NOT NULL AND stanje = 'odobreno' AND COALESCE(izvor_u, 0) < ? AND (izvor_greska IS NULL OR substr(izvor_greska, 1, 16) < ?) ORDER BY COALESCE(izvor_u, 0) LIMIT 1")
+    .bind(Date.now() - IZVOR_SVAKIH, new Date(Date.now() - 3600000).toISOString().slice(0, 16)).first(); // stranica koja ne radi čeka sat vremena
   if (s && IZVORI[s.izvor]?.popis) await osvjeziIzvor(env, s).catch((e) => console.error('izvor', s.id, e?.message || e));
   else await prepoznajPse(env, H, 6);
 }

@@ -2,6 +2,7 @@
 // koji je sprema i otvara issue na GitHubu (geekranius/brodske-sape).
 // Ako server nije dostupan, igrač može istu prijavu otvoriti izravno na GitHubu.
 import { QUEST_BY_ID, DOGS } from './content.js';
+import { redact, uredaj, zadnje, zadnjeGreske } from './greske.js';
 
 const REPO_URL = 'https://github.com/geekranius/brodske-sape';
 const SLUZBENI = 'https://brodske-sape.paw-to-paw.com';
@@ -22,51 +23,6 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-// Osobni podaci ne idu na javni GitHub: mail i brojevi telefona se skrivaju već u igri (i još jednom na serveru).
-export function redact(s) {
-  return String(s || '')
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[mail skriven]')
-    .replace(/(?:\+|00)?\d[\d\s/().-]{7,}\d/g, (m) => (m.replace(/\D/g, '').length >= 8 ? '[broj skriven]' : m));
-}
-
-// Zadnje greške iz igre (bez osobnih podataka) idu uz prijavu buga, da autor vidi što je puklo.
-const LOG = [];
-function zapisi(vrsta, poruka) {
-  const t = redact(String(poruka || '').replace(/https?:\/\/[^\s)]+\/(?=[^/\s)]+\.js)/g, '')).replace(/\s+/g, ' ').trim().slice(0, 160);
-  if (!t) return;
-  const zadnja = LOG[LOG.length - 1];
-  if (zadnja && zadnja.t === t) {
-    zadnja.n++;
-    return;
-  }
-  const d = new Date();
-  LOG.push({ vrsta, t, n: 1, kad: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` });
-  if (LOG.length > 12) LOG.shift();
-}
-if (typeof window !== 'undefined' && !window.__bsLog) {
-  window.__bsLog = LOG;
-  window.addEventListener('error', (e) => zapisi('greška', `${e.message || e.error?.message || 'greška'}${e.filename ? ` @${e.filename.split('/').pop()}:${e.lineno}` : ''}`));
-  window.addEventListener('unhandledrejection', (e) => zapisi('promise', e.reason?.message || e.reason));
-  const orig = console.error.bind(console);
-  console.error = (...a) => {
-    try {
-      zapisi('console', a.map((x) => (x instanceof Error ? x.message : typeof x === 'string' ? x : '')).join(' '));
-    } catch {}
-    orig(...a);
-  };
-}
-export function zadnjeGreske() {
-  return LOG.map((l) => `[${l.kad}] ${l.t}${l.n > 1 ? ` (×${l.n})` : ''}`).join(' | ').slice(-1500);
-}
-
-function device() {
-  const ua = navigator.userAgent || '';
-  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS/iPadOS' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? (/SteamOS|Steam Deck/i.test(ua) ? 'SteamOS' : 'Linux') : 'nepoznato';
-  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'nepoznat';
-  const ver = (ua.match(/(?:Edg|OPR|Firefox|Chrome|Version)\/(\d+)/) || [])[1] || '';
-  return `${br} ${ver} · ${os} · ekran ${screen.width}×${screen.height} @${(devicePixelRatio || 1).toFixed(2)}x · prozor ${innerWidth}×${innerHeight}`;
-}
-
 export class Report {
   constructor({ ui, getGame, getPlatform, base, version, mode }) {
     this.ui = ui;
@@ -76,13 +32,76 @@ export class Report {
     this.version = version || '';
     this.mode = mode || '';
     this.kind = 'bug';
+    this.greska = null; // greška koju igrač prijavljuje jednim gumbom
     this.sending = false;
+    this.zadnjaObavijest = 0;
+    this.gumbiUProzorima();
+    window.addEventListener('bs-prijava', (e) => this.open('bug', e.detail?.greska));
+    window.addEventListener('bs-greska', (e) => this.ponudi(e.detail.greska));
+    // F2 radi na svakom ekranu, i dok se nešto upisuje
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'F2') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.isOpen) this.close();
+      else this.open('bug');
+    }, true);
+  }
+
+  get isOpen() {
+    const m = $('reportModal');
+    return !!m && !m.classList.contains('hidden');
+  }
+
+  // 🐞 u zaglavlju svakog prozora (i onih koji nastanu kasnije) i u razgovoru s likom
+  gumbiUProzorima() {
+    const dodaj = (gdje, prije) => {
+      if (!gdje || gdje.querySelector('.bugBtn') || gdje.closest('#reportModal')) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bugBtn';
+      b.title = 'Prijavi grešku (F2)';
+      b.setAttribute('aria-label', 'Prijavi grešku');
+      b.textContent = '🐞';
+      b.addEventListener('mousedown', (e) => e.stopPropagation()); // u razgovoru dodir inače ide na sljedeću rečenicu
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.open('bug');
+      });
+      gdje.insertBefore(b, prije);
+    };
+    const sve = () => {
+      document.querySelectorAll('.modalHead').forEach((h) => dodaj(h, h.querySelector('.closeBtn')));
+      dodaj(document.querySelector('#dialogue .dlgTop'), null);
+      dodaj($('minimapWrap'), null);
+    };
+    sve();
+    new MutationObserver(sve).observe(document.body, { childList: true });
+  }
+
+  // igra je pukla u pozadini: ponudi prijavu, ali ne češće od jednom u 5 minuta
+  ponudi(greska) {
+    if (this.isOpen || Date.now() - this.zadnjaObavijest < 5 * 60 * 1000) return;
+    this.zadnjaObavijest = Date.now();
+    document.querySelector('.greskaTraka')?.remove();
+    const t = document.createElement('div');
+    t.className = 'greskaTraka';
+    t.setAttribute('role', 'status');
+    t.innerHTML = '<span>🐞 Nešto je puklo u igri.</span><button type="button" class="repSendBtn" data-da>Prijavi</button><button type="button" class="bugX" data-ne aria-label="Zatvori">✕</button>';
+    t.querySelector('[data-da]').addEventListener('click', () => {
+      t.remove();
+      this.open('bug', greska);
+    });
+    t.querySelector('[data-ne]').addEventListener('click', () => t.remove());
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 15000);
   }
 
   context() {
     const g = this.getGame?.();
     const p = this.getPlatform?.();
-    const c = { verzija: this.version || '?', nacin: { cloud: 'preglednik (Cloudflare)', node: 'Node server', static: 'statični hosting' }[this.mode] || this.mode || '?', uredaj: device() };
+    const prozori = [...document.querySelectorAll('.modal:not(.hidden):not(#reportModal) .modalHead h2')].map((h) => h.textContent.trim());
+    const c = { verzija: this.version || '?', nacin: { cloud: 'preglednik (Cloudflare)', node: 'Node server', static: 'statični hosting' }[this.mode] || this.mode || '?', uredaj: uredaj() };
     if (p) {
       c.grafika = p.settings?.gfx;
       c.kontrole = [p.touchEnabled?.() ? 'dodir' : 'tipkovnica/miš', p.pad?.index != null ? 'gamepad' : ''].filter(Boolean).join(' + ');
@@ -99,7 +118,8 @@ export class Report {
       c.igraca = 1 + (g.remotes?.size || 0);
       const ui = g.ui || {};
       c.stanje = [ui.chatOpen && 'chat', ui.dialogueOpen && 'razgovor', ui.modalOpen && 'prozor', g.traveling && 'putovanje', g.mounted && 'jahanje', g.swimming && 'plivanje', g.challenges?.run && `izazov ${g.challenges.run.id}`].filter(Boolean).join(', ') || 'ništa';
-    }
+    } else c.stanje = 'početni ekran';
+    if (prozori.length) c.stanje = `${prozori.join(', ')} (${c.stanje})`;
     const gr = zadnjeGreske();
     if (gr) c.greske = gr;
     return c;
@@ -127,19 +147,30 @@ export class Report {
       if (e.target === m) this.close();
     });
     m.querySelector('[data-close]').addEventListener('click', () => this.close());
-    this.ui.registerModal?.('reportModal');
+    // tipke iz ovog prozora ne idu igri; Esc zatvara samo njega
+    m.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') this.close();
+    });
   }
 
-  open(kind) {
+  // Otvara se iznad svega što je već otvoreno, pa se igrač poslije vrati točno gdje je bio.
+  open(kind, greska = null) {
     this.ensureModal();
     if (kind && KIND[kind]) this.kind = kind;
-    this.ui.closeAllModals();
+    this.greska = greska;
+    const g = this.getGame?.();
+    g?.keys?.clear?.();
+    if (g) g.analog = null;
     this.render();
     this.ui.showModal('reportModal');
-    setTimeout(() => $('repTitle')?.focus(), 50);
+    // na mobitelu tipkovnica ne iskače sama preko gumba za slanje
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => (this.greska ? $('repSend') : $('repTitle'))?.focus(), 50);
   }
 
   close() {
+    // fokus u skrivenom polju bi igri „pojeo” tipke
+    if ($('reportModal')?.contains(document.activeElement)) document.activeElement.blur();
     this.ui.closeModal('reportModal');
   }
 
@@ -148,22 +179,31 @@ export class Report {
     if (!body) return;
     if (done) {
       body.innerHTML = done.url
-        ? `<div class="repDone"><div class="repBig">🎉</div><h3>Hvala! Prijava #${done.broj} je na GitHubu.</h3>
+        ? `<div class="repDone"><div class="repBig">🎉</div><h3>${done.postojeca ? `Hvala! Tvoja prijava je dodana uz #${done.broj}.` : `Hvala! Prijava #${done.broj} je na GitHubu.`}</h3>
            <p>Autor igre i ostali igrači sada je vide. Tamo možeš pratiti odgovore i kad bude riješena.</p>
            <p><a href="${esc(done.url)}" target="_blank" rel="noopener">Otvori prijavu #${done.broj} ↗</a></p>
            <button type="button" class="ghostBtn" data-new>Pošalji još jednu</button></div>`
         : `<div class="repDone"><div class="repBig">📬</div><h3>Hvala! Prijava je spremljena.</h3>
            <p>${esc(done.napomena || 'Autor igre će je vidjeti i prebaciti na GitHub.')}</p>
            <button type="button" class="ghostBtn" data-new>Pošalji još jednu</button></div>`;
-      body.querySelector('[data-new]').addEventListener('click', () => this.render());
+      body.querySelector('[data-new]').addEventListener('click', () => {
+        this.greska = null;
+        this.render();
+      });
       return;
     }
+    if (this.greska) return this.renderGreska(body);
+    const pamti = zadnje().slice(-3).reverse();
     const k = KIND[this.kind];
     const ctx = this.context();
     const g = this.getGame?.();
     const ime = g?.playerName || '';
+    const zapamceno = this.kind === 'bug' && pamti.length
+      ? `<div class="repPamti"><b>Igra je zapamtila grešku. Je li to ta?</b>${pamti.map((x, i) => `<button type="button" data-pamti="${i}"><span>${esc(x.mjesto ? `${x.mjesto}: ` : '')}${esc(x.poruka)}</span><i>Prijavi ovu</i></button>`).join('')}</div>`
+      : '';
     body.innerHTML = `
       <div class="repKinds">${REPORT_KINDS.map((x) => `<button type="button" class="${x.id === this.kind ? 'on' : ''}" data-kind="${x.id}"><span>${x.icon}</span>${x.label}</button>`).join('')}</div>
+      ${zapamceno}
       <label class="repLbl" for="repTitle">Naslov</label>
       <input id="repTitle" maxlength="90" autocomplete="off" placeholder="${this.kind === 'bug' ? 'npr. Pas propada kroz most na Poloju' : this.kind === 'svijet' ? 'npr. Tamnica ispod Tvrđave sa zagonetkama' : 'Kratko, u jednoj rečenici'}">
       <label class="repLbl" for="repText">Opis</label>
@@ -179,6 +219,7 @@ export class Report {
         <a class="ghostBtn" id="repGh" target="_blank" rel="noopener">Otvori na GitHubu ↗</a>
         <a class="repAll" href="${REPO_URL}/issues" target="_blank" rel="noopener">Sve prijave i ideje ↗</a>
       </div>`;
+    body.querySelectorAll('[data-pamti]').forEach((b) => b.addEventListener('click', () => this.open('bug', pamti[Number(b.dataset.pamti)])));
     body.querySelectorAll('[data-kind]').forEach((b) =>
       b.addEventListener('click', () => {
         const t = $('repTitle').value;
@@ -196,7 +237,31 @@ export class Report {
     $('repSend').addEventListener('click', () => this.send());
   }
 
+  // Kratki obrazac: greška je već poznata, dovoljno je pritisnuti Pošalji.
+  renderGreska(body) {
+    const g = this.greska;
+    const ctx = this.context();
+    body.innerHTML = `
+      <div class="repGreska"><small>${esc(g.mjesto || 'Greška u igri')}</small><b>${esc(g.poruka)}</b>${g.detalji ? `<small>${esc(g.detalji)}</small>` : ''}</div>
+      <label class="repLbl" for="repText">Što si radio/la? (nije obavezno)</label>
+      <textarea id="repText" maxlength="2000" rows="3" placeholder="npr. Odabrao/la sam fotografiju iz galerije"></textarea>
+      <input id="repWeb" class="repHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <details class="repCtxBox"><summary>Što se šalje?</summary><pre>${esc([g.stog, this.contextText(ctx)].filter(Boolean).join('\n\n'))}</pre></details>
+      <div class="repNote">🔒 Prijava je <b>javna</b> na GitHubu. Ne upisuj ime i prezime, adresu, mail ni broj telefona.</div>
+      <div id="repMsg" class="repMsg"></div>
+      <div class="repBtns">
+        <button type="button" class="repSendBtn" id="repSend">📨 Pošalji prijavu</button>
+        <button type="button" class="ghostBtn" data-drugo>Prijavi nešto drugo</button>
+      </div>`;
+    body.querySelector('[data-drugo]').addEventListener('click', () => this.open('bug'));
+    $('repSend').addEventListener('click', () => this.send());
+  }
+
   collect() {
+    if (this.greska) {
+      const { vrsta, mjesto, poruka, detalji, stog, n } = this.greska;
+      return { vrsta: 'bug', naslov: `Greška: ${poruka}`.slice(0, 90), opis: redact($('repText').value.trim()), greska: { vrsta, mjesto, poruka, detalji, stog, n }, kontekst: this.context(), web: $('repWeb').value };
+    }
     const naslov = redact($('repTitle').value.trim());
     const opis = redact($('repText').value.trim());
     const ctx = $('repCtx').checked ? this.context() : null;
@@ -224,8 +289,8 @@ export class Report {
   async send() {
     if (this.sending) return;
     const d = this.collect();
-    if (d.naslov.length < 4) return this.msg('Napiši naslov (barem 4 slova).');
-    if (d.opis.length < 10) return this.msg('Opiši malo više (barem 10 znakova), da autor zna što misliš.');
+    if (!d.greska && d.naslov.length < 4) return this.msg('Napiši naslov (barem 4 slova).');
+    if (!d.greska && d.opis.length < 10) return this.msg('Opiši malo više (barem 10 znakova), da autor zna što misliš.');
     this.sending = true;
     $('repSend').disabled = true;
     this.msg('Šaljem…', false);
@@ -236,7 +301,8 @@ export class Report {
       this.render(j);
       this.getGame?.()?.ui?.toast?.({ icon: '🐞', title: 'Hvala na prijavi!', text: j.url ? `Prijava #${j.broj} je na GitHubu.` : 'Prijava je spremljena.' });
     } catch (err) {
-      this.msg(`${err.message || 'Slanje nije uspjelo.'} Možeš je poslati i izravno: „Otvori na GitHubu” (treba GitHub račun).`);
+      const poruka = err instanceof TypeError ? 'Nema veze sa serverom. Provjeri internet pa pokušaj ponovno.' : err.message || 'Slanje nije uspjelo.';
+      this.msg(d.greska ? poruka : `${poruka} Možeš je poslati i izravno: „Otvori na GitHubu” (treba GitHub račun).`);
     } finally {
       this.sending = false;
       const b = $('repSend');

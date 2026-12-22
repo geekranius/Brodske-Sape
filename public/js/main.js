@@ -1,4 +1,5 @@
 // Ulazna točka: renderer, lobby, spajanje i glavna petlja.
+import { ukljuciSlanje } from './greske.js'; // prvi: hvata greške svih ostalih
 import * as THREE from 'three';
 import { createWorld } from './world.js';
 import { createPolojWorld } from './poloj.js';
@@ -293,7 +294,7 @@ async function tryJoin() {
     if (seq !== joinSeq) return;
     racun.game = null;
     resetJoinBtn();
-    ui.showError(err.message || 'Ne mogu učitati napredak s računa.');
+    ui.showError(err.message || 'Ne mogu učitati napredak s računa.', err);
     audio.error();
   }
 }
@@ -323,7 +324,7 @@ net.on('join_error', (m) => {
   if (m.racun) racunPanel?.refresh();
   joining = false;
   ui.el.joinBtn.textContent = 'Uđi u Brod 🐾';
-  ui.showError(m.reason || 'Ne mogu ući u igru.');
+  ui.showError(m.reason || 'Ne mogu ući u igru.', m.reason && /lozink|zauzet|već igra|pun/i.test(m.reason) ? null : new Error(m.reason || 'join_error'));
   ui.refreshJoinState();
   audio.error();
 });
@@ -523,6 +524,7 @@ function goToLobby(m) {
 }
 
 const platform = new Platform({ renderer, ui });
+platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -578,8 +580,11 @@ async function boot() {
   }
   refreshLobby();
 
+  Object.assign(platform.report, { base: cloudBase || CONFIG.reportUrl, version, mode });
+  // autoru igre, a kod Node servera i onome tko ga je pokrenuo (data/greske.log)
+  ukljuciSlanje({ baze: [...new Set([platform.report.base, mode === 'node' ? location.origin : ''])].filter(Boolean), kontekst: () => platform.report.context() });
+
   new Zajednica({ base: cloudBase, ui, getGame: () => game }).init();
-  platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform, base: cloudBase || CONFIG.reportUrl, version, mode });
 
   if (mode === 'node') {
     try {

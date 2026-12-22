@@ -139,6 +139,9 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     body.add(blob(mDark, 0.16, 0.08, 0.3, 0, 0.83, 0.02));
   } else if (pat === 'patch') {
     body.add(blob(mLight, 0.13, 0.15, 0.16, 0.12, 0.66, 0.3));
+  } else if (pat === 'mrlja') {
+    // „Moj pas”: samo svijetla mrlja sprijeda na prsima (trbuh i šape ostaju u boji tijela)
+    body.add(blob(mLight, 0.15, 0.17, 0.09, 0, 0.64, 0.51));
   }
 
   // vrat

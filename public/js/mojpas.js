@@ -10,8 +10,8 @@ export const UZORCI = {
   saddle: 'tamno sedlo na leđima',
   husky: 'haski (svijetla maska i trbuh)',
   malinois: 'tamna maska i njuška',
-  patch: 'svijetla mrlja na prsima',
-  tuxedo: 'svijetla prsa i šape',
+  mrlja: 'samo svijetla mrlja na prsima',
+  tuxedo: 'svijetla prsa, trbuh i šape',
 };
 export const USI = { erect: 'stoje', big: 'velike, stoje', semi: 'napola stoje', fold: 'preklopljene pri vrhu', floppy: 'klempave' };
 export const REPOVI = { saber: 'ravan', curl: 'zavijen preko leđa', bushy: 'gust, pahuljast', short: 'kratak' };
@@ -66,7 +66,8 @@ export function cistiMojPas(raw) {
       tail: b.tail == null ? null : boja(b.tail, null),
       edge: b.edge == null ? null : boja(b.edge, null),
     },
-    uzorak: izbor(raw.uzorak, UZORCI, z.uzorak),
+    // „patch” je uzorak Kode (svijetla prsa, trbuh i šape); za „Moj pas” je to sad „mrlja” (samo prsa)
+    uzorak: izbor(raw.uzorak === 'patch' ? 'mrlja' : raw.uzorak, UZORCI, z.uzorak),
     usi: izbor(raw.usi, USI, z.usi),
     rep: izbor(raw.rep, REPOVI, z.rep),
     velicina: Math.round(clamp(raw.velicina, 0.78, 1.18, 1) * 100) / 100,
@@ -257,7 +258,7 @@ export const AI_UPIT = `You see a photo that should show a dog. Describe ONLY th
 const MAP = {
   usi: { stoje: 'erect', velike: 'big', napola: 'semi', preklopljene: 'fold', klempave: 'floppy' },
   rep: { ravan: 'saber', zavijen: 'curl', pahuljast: 'bushy', kratak: 'short' },
-  uzorak: { jednobojan: 'plain', sedlo: 'saddle', haski: 'husky', maska: 'malinois', mrlja_na_prsima: 'patch', svijetla_prsa_i_sape: 'tuxedo' },
+  uzorak: { jednobojan: 'plain', sedlo: 'saddle', haski: 'husky', maska: 'malinois', mrlja_na_prsima: 'mrlja', svijetla_prsa_i_sape: 'tuxedo' },
   velicina: { mali: 0.84, srednji: 1, veliki: 1.12 },
   dlaka: { kratka: 0.95, srednja: 1.02, duga: 1.1, kovrcava: 1.1 },
   njuska: { kratka: 0.8, srednja: 1, duga: 1.22 },

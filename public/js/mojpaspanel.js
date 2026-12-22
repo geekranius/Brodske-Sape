@@ -1,6 +1,7 @@
 // Lobby: „📸 Moj pas”. Igrač doda fotografije svog psa, igra prepozna izgled (Workers AI + boje
 // izravno s fotografija) i napravi lika u stilu ostalih pasa. Sve se može ručno popraviti.
 // Fotografije ostaju u pregledniku; za prepoznavanje se samo pošalju na Worker i ne spremaju se.
+import { uzPoruku } from './greske.js';
 import * as THREE from 'three';
 import { createDog } from './models.js';
 import { DOG_BY_ID } from './content.js';
@@ -40,31 +41,105 @@ const SLOTOVI = [
   ['eye', 'Oči'],
 ];
 
+// Fotografije s mobitela znaju biti ogromne (50+ MP) ili u formatu HEIC, koji većina preglednika
+// ne zna otvoriti. Zato redom: smanjeno dekodiranje (malo memorije), obična slika, data URL,
+// a za HEIC pretvorba u JPG na uređaju (heic2any, MIT, s jsDelivr, samo kad zatreba).
+const HEIC_JS = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+let heicLib = null;
+function ucitajHeicLib() {
+  if (!heicLib) {
+    heicLib = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = HEIC_JS;
+      sc.onload = () => (window.heic2any ? res(window.heic2any) : rej(new Error('heic2any')));
+      sc.onerror = () => rej(new Error('Ne mogu preuzeti pretvarač za HEIC fotografije. Provjeri internet.'));
+      document.head.appendChild(sc);
+    });
+    heicLib.catch(() => (heicLib = null));
+  }
+  return heicLib;
+}
+async function jeHeic(file) {
+  if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name || '')) return true;
+  try {
+    const t = new TextDecoder('latin1').decode(await file.slice(4, 12).arrayBuffer());
+    return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t);
+  } catch {
+    return false;
+  }
+}
+function slikaIzUrla(url) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('slika'));
+    i.src = url;
+  });
+}
+async function dekodiraj(blob) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: 1024, resizeQuality: 'high' });
+    } catch {
+      /* stariji preglednik ili ne zna format */
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    return await slikaIzUrla(url);
+  } catch {
+    /* neki preglednici ne vole blob: adrese */
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const dataUrl = await new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(new Error('citanje'));
+    fr.readAsDataURL(blob);
+  });
+  return slikaIzUrla(dataUrl);
+}
+async function otvoriSliku(file) {
+  try {
+    return await dekodiraj(file);
+  } catch {
+    /* probaj HEIC */
+  }
+  const mb = (file.size / 1048576).toFixed(1);
+  const nastavak = (/\.([a-z0-9]{1,5})$/i.exec(file.name || '') || [])[1] || '-';
+  // detalji (bez imena datoteke) idu u zapis grešaka na serveru
+  const greska = (poruka, heic) => Object.assign(new Error(poruka), { detalji: `vrsta=${file.type || '-'} velicina=${Math.round(file.size / 1024)}kB nastavak=${nastavak} heic=${heic ? 1 : 0}` });
+  if (await jeHeic(file)) {
+    try {
+      const h = await ucitajHeicLib();
+      const jpg = await h({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+      return await dekodiraj(Array.isArray(jpg) ? jpg[0] : jpg);
+    } catch (e) {
+      throw greska(`Fotografija je u formatu HEIC (${mb} MB) i ne mogu je pretvoriti: ${e.message || e}. U kameri uključi spremanje kao JPG ili pošalji snimku zaslona fotografije.`, true);
+    }
+  }
+  throw greska(`Ne mogu otvoriti fotografiju (${file.type || 'nepoznata vrsta'}, ${mb} MB). Ako je fotografija u oblaku (Google Foto i sl.), prvo je preuzmi na mobitel, ili probaj drugu fotografiju ili snimku zaslona.`, false);
+}
+
 // Učitaj fotografiju: smanjena kopija za model (JPEG) i mala za boje.
 async function ucitajSliku(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = () => rej(new Error('Ne mogu otvoriti fotografiju.'));
-      i.src = url;
-    });
-    const crtaj = (max) => {
-      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.naturalWidth * s));
-      c.height = Math.max(1, Math.round(img.naturalHeight * s));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return c;
-    };
-    const velika = crtaj(AI_PX);
-    const mala = crtaj(PAL_PX);
-    const px = mala.getContext('2d').getImageData(0, 0, mala.width, mala.height);
-    return { dataUrl: velika.toDataURL('image/jpeg', 0.82), canvas: velika, paleta: paletaSlike(px.data, mala.width, mala.height) };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const img = await otvoriSliku(file);
+  const w0 = img.naturalWidth || img.width;
+  const h0 = img.naturalHeight || img.height;
+  const crtaj = (max) => {
+    const s = Math.min(1, max / Math.max(w0, h0));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * s));
+    c.height = Math.max(1, Math.round(h0 * s));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  };
+  const velika = crtaj(AI_PX);
+  const mala = crtaj(PAL_PX);
+  img.close?.();
+  const px = mala.getContext('2d').getImageData(0, 0, mala.width, mala.height);
+  return { dataUrl: velika.toDataURL('image/jpeg', 0.82), canvas: velika, paleta: paletaSlike(px.data, mala.width, mala.height) };
 }
 
 export class MojPasPanel {
@@ -196,10 +271,12 @@ export class MojPasPanel {
     q('[data-velika]').addEventListener('click', (e) => this.pipeta(e));
   }
 
-  status(t, bad = false) {
+  // err + detalji: pravi kvar, zapisuje se i dobije gumb „🐞 Prijavi grešku”
+  status(t, bad = false, err = null, detalji = '') {
     const s = this.el.querySelector('[data-status]');
     s.textContent = t;
     s.classList.toggle('badText', !!bad);
+    if (err) uzPoruku(s, 'Moj pas', err, detalji);
   }
 
   fillForm() {
@@ -267,14 +344,17 @@ export class MojPasPanel {
     if (!files.length) return;
     if (slobodno <= 0) return this.status(`Najviše ${MAX_SLIKA} fotografije. Makni jednu pa dodaj novu.`, true);
     this.status('Učitavam fotografije…');
-    try {
-      for (const f of files.slice(0, slobodno)) {
-        if (!/^image\//.test(f.type)) continue;
+    let greska = null;
+    for (const f of files.slice(0, slobodno)) {
+      if (f.type && !/^image\//.test(f.type) && !/\.hei[cf]$/i.test(f.name || '')) continue;
+      try {
         this.slike.push(await ucitajSliku(f));
+      } catch (e) {
+        greska = e; // ostale fotografije ipak učitaj
+        console.warn('Moj pas: fotografija se nije otvorila', e.detalji || '', e);
       }
-    } catch (e) {
-      return this.status(e.message || 'Ne mogu učitati fotografiju.', true);
     }
+    if (greska && !this.slike.length) return this.status(greska.message || 'Ne mogu učitati fotografiju.', true, greska, greska.detalji);
     this.aktivna = this.slike.length - 1;
     this.renderPhotos();
     // boje odmah s fotografija, bez čekanja na prepoznavanje
@@ -282,6 +362,7 @@ export class MojPasPanel {
     this.fillForm();
     this.rebuildDog();
     this.status(this.gdje() ? 'Boje su uzete s fotografija. Klikni ✨ Prepoznaj psa za uši, rep i šare.' : 'Boje su uzete s fotografija. Uši, rep i šare odaberi desno.');
+    if (greska) this.status(`Jedna fotografija se nije otvorila: ${greska.message} Ostale su učitane.`, true, greska, greska.detalji);
   }
 
   paleta() {
@@ -378,7 +459,7 @@ export class MojPasPanel {
       this.status(`Gotovo (${gdjeTxt})! Prepoznato: ${r.ai.pasmina || 'pas'}. Pogledaj psa gore i popravi što ne valja, pa klikni Spremi.`);
     } catch (e) {
       const savjet = gdje === 'uredaj' && this.mozeAi() ? ' Probaj „Na serveru”.' : '';
-      this.status((e.message || 'Prepoznavanje nije uspjelo.') + savjet + ' Boje s fotografija su ostale, ostalo odaberi ručno.', true);
+      this.status((e.message || 'Prepoznavanje nije uspjelo.') + savjet + ' Boje s fotografija su ostale, ostalo odaberi ručno.', true, e, gdje === 'uredaj' ? 'na uređaju' : 'na serveru');
     } finally {
       this.radi = false;
       this.renderPhotos();
@@ -398,7 +479,7 @@ export class MojPasPanel {
       try {
         await this.racun.spremiMojPas(iz);
       } catch (e) {
-        this.status(`Spremljeno u ovom pregledniku, ali ne i na račun: ${e.message}`, true);
+        this.status(`Spremljeno u ovom pregledniku, ali ne i na račun: ${e.message}`, true, e);
         this.onSaved(iz);
         return;
       }

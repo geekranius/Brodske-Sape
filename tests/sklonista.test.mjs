@@ -127,6 +127,8 @@ test('izvor: novi psi dođu, udomljeni nestanu, kvar stranice ne briše pse', { 
     const s = await env.DB.prepare("SELECT * FROM sklonista WHERE id = 'azil-dumovec'").first();
     await osvjeziIzvor(env, s);
     assert.equal((await javno()).length, 0, 'dok nema izgleda, pas se ne prikazuje krivo');
+    await osvjeziSklonista(env, H);
+    assert.equal((await javno()).length, 6, 'izvor koji ne radi ne zaustavlja prepoznavanje pasa');
     await prepoznajPse(env, H, 20);
     const psi = await javno();
     assert.equal(psi.length, 10);
