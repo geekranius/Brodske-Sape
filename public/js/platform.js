@@ -2,6 +2,7 @@
 // za mobitel i tablet te instalacija igre iz preglednika (PWA).
 // Sve tipke idu kroz iste događaje kao tipkovnica, pa dijalozi i prozori rade jednako.
 
+import { postaviSlanje, saljeSe } from './greske.js';
 import { HudSettings } from './hud.js';
 
 const LS_KEY = 'bs_settings';
@@ -216,9 +217,11 @@ export class Platform {
     wrap.className = 'hudBtns';
     wrap.innerHTML = `<button type="button" class="hudBtn" data-hudoff title="Sakrij sučelje (V)">👁</button>
       <button type="button" class="hudBtn" data-fs title="Cijeli zaslon">⛶</button>
+      <button type="button" class="hudBtn" data-bug title="Prijavi grešku ili pošalji ideju (F2)">🐞</button>
       <button type="button" class="hudBtn" data-settings title="Postavke (O)">⚙️</button>`;
     cur.appendChild(wrap);
     wrap.querySelector('[data-fs]').addEventListener('click', () => this.toggleFullscreen());
+    wrap.querySelector('[data-bug]').addEventListener('click', () => this.report?.open());
     wrap.querySelector('[data-settings]').addEventListener('click', () => this.openSettings());
     wrap.querySelector('[data-hudoff]').addEventListener('click', () => this.hud.toggleAll());
   }
@@ -259,7 +262,8 @@ export class Platform {
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
       ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>RB: ljubimac · drži RB + A/B/X/Y: moći 1–4, RB + LB: velika moć</span><span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera</span></div>` : ''}
       <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
-      <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
+      <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet. Tipka F2 radi bilo gdje.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
+      <div class="setRow"><div><b>📡 Greške šalji autoru</b><small>Kad nešto pukne, igra sama javi što je puklo, bez imena i osobnih podataka.</small></div>${seg('greske', saljeSe() ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
       ${this.hud.settingsHtml()}`;
     this.hud.bindSettings(body, () => this.renderSettings(true));
     body.querySelectorAll('[data-set]').forEach((b) =>
@@ -275,6 +279,10 @@ export class Platform {
         } else if (name === 'govor') {
           this.game?.audio.setGovor(raw);
           if (raw === 'citaj' && !hrGlas()) this.game?.ui.toast({ icon: '🗣️', title: 'Nema hrvatskog glasa', text: 'Ovaj uređaj nema hrvatski glas za čitanje, pa likovi mrmljaju.' });
+        } else if (name === 'greske') {
+          postaviSlanje(raw === '1');
+          this.renderSettings(true);
+          return;
         } else if (name === 'sens') this.settings.sens = Number(raw);
         else if (name === 'invertY') this.settings.invertY = raw === '1';
         else this.settings[name] = raw;

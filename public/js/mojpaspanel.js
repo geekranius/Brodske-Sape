@@ -1,6 +1,7 @@
 // Lobby: „📸 Moj pas”. Igrač doda fotografije svog psa, igra prepozna izgled (Workers AI + boje
 // izravno s fotografija) i napravi lika u stilu ostalih pasa. Sve se može ručno popraviti.
 // Fotografije ostaju u pregledniku; za prepoznavanje se samo pošalju na Worker i ne spremaju se.
+import { uzPoruku } from './greske.js';
 import * as THREE from 'three';
 import { createDog } from './models.js';
 import { DOG_BY_ID } from './content.js';
@@ -270,10 +271,12 @@ export class MojPasPanel {
     q('[data-velika]').addEventListener('click', (e) => this.pipeta(e));
   }
 
-  status(t, bad = false) {
+  // err + detalji: pravi kvar, zapisuje se i dobije gumb „🐞 Prijavi grešku”
+  status(t, bad = false, err = null, detalji = '') {
     const s = this.el.querySelector('[data-status]');
     s.textContent = t;
     s.classList.toggle('badText', !!bad);
+    if (err) uzPoruku(s, 'Moj pas', err, detalji);
   }
 
   fillForm() {
@@ -351,7 +354,7 @@ export class MojPasPanel {
         console.warn('Moj pas: fotografija se nije otvorila', e.detalji || '', e);
       }
     }
-    if (greska && !this.slike.length) return this.status(greska.message || 'Ne mogu učitati fotografiju.', true);
+    if (greska && !this.slike.length) return this.status(greska.message || 'Ne mogu učitati fotografiju.', true, greska, greska.detalji);
     this.aktivna = this.slike.length - 1;
     this.renderPhotos();
     // boje odmah s fotografija, bez čekanja na prepoznavanje
@@ -359,7 +362,7 @@ export class MojPasPanel {
     this.fillForm();
     this.rebuildDog();
     this.status(this.gdje() ? 'Boje su uzete s fotografija. Klikni ✨ Prepoznaj psa za uši, rep i šare.' : 'Boje su uzete s fotografija. Uši, rep i šare odaberi desno.');
-    if (greska) this.status(`Jedna fotografija se nije otvorila: ${greska.message} Ostale su učitane.`, true);
+    if (greska) this.status(`Jedna fotografija se nije otvorila: ${greska.message} Ostale su učitane.`, true, greska, greska.detalji);
   }
 
   paleta() {
@@ -456,7 +459,7 @@ export class MojPasPanel {
       this.status(`Gotovo (${gdjeTxt})! Prepoznato: ${r.ai.pasmina || 'pas'}. Pogledaj psa gore i popravi što ne valja, pa klikni Spremi.`);
     } catch (e) {
       const savjet = gdje === 'uredaj' && this.mozeAi() ? ' Probaj „Na serveru”.' : '';
-      this.status((e.message || 'Prepoznavanje nije uspjelo.') + savjet + ' Boje s fotografija su ostale, ostalo odaberi ručno.', true);
+      this.status((e.message || 'Prepoznavanje nije uspjelo.') + savjet + ' Boje s fotografija su ostale, ostalo odaberi ručno.', true, e, gdje === 'uredaj' ? 'na uređaju' : 'na serveru');
     } finally {
       this.radi = false;
       this.renderPhotos();
@@ -476,7 +479,7 @@ export class MojPasPanel {
       try {
         await this.racun.spremiMojPas(iz);
       } catch (e) {
-        this.status(`Spremljeno u ovom pregledniku, ali ne i na račun: ${e.message}`, true);
+        this.status(`Spremljeno u ovom pregledniku, ali ne i na račun: ${e.message}`, true, e);
         this.onSaved(iz);
         return;
       }
