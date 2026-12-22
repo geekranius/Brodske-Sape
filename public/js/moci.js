@@ -122,6 +122,7 @@ export class Moci {
     if (this.natjecanje()) return 'U izazovima i igrama svi psi trče bez moći kretanja.';
     if (this.zagonetke()) return 'Ovdje moći kretanja spavaju, inače bi preskočile zagonetke.';
     if (g.mounted) return 'Prvo sjaši s konja.';
+    if (g.vlak?.sjedim) return 'Prvo siđi s vlakića.';
     return '';
   }
 
