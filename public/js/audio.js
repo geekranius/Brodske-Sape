@@ -1,4 +1,4 @@
-// Zvukovi generirani WebAudio API-jem (bez .mp3 datoteka).
+// Zvukovi generirani WebAudio API-jem; lavež, zavijanje i podloge pod šapama su snimke (snimke.js).
 //
 // Tri sabirnice idu u glavnu glasnoću:
 //   sfx    — kratki zvukovi igre (kost, uspjeh, lavež)
@@ -9,6 +9,7 @@
 // i budi tek na prvi dodir, klik ili tipku (otkljucajNaDodir).
 
 import { SR, lavez, zavijanje, sapa } from './zvuk-sinteza.js';
+import { SNIMKE, glasPsa, izrezi } from './snimke.js';
 
 const LS_KEY = 'bs_zvuk';
 const MASTER = 0.62;
@@ -74,6 +75,7 @@ export class Audio {
     this.glazbaBus.gain.value = RAZINE[this.razina.glazba] * 1.2;
     this.glazbaDuck = c.createGain();
     this.glazbaDuck.connect(this.glazbaBus).connect(this.master);
+    this.ucitajSnimke();
     this.noiseBuf = this.makeNoise();
     this.brownBuf = this.makeBrown();
   }
@@ -115,6 +117,39 @@ export class Audio {
       }
     }
     return buf;
+  }
+
+  // prave snimke laveža i podloga; dok ne stignu (ili bez mreže) vrijede izračunati zvukovi
+  async ucitajSnimke() {
+    try {
+      const res = await fetch(new URL('../zvuk/pas.mp3', import.meta.url));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const svi = await this.ctx.decodeAudioData(await res.arrayBuffer());
+      const d = svi.getChannelData(0);
+      const gotovo = {};
+      for (const [ime, isjecci] of Object.entries(SNIMKE)) {
+        gotovo[ime] = isjecci.map((x) => {
+          const dio = izrezi(d, svi.sampleRate, x);
+          const b = this.ctx.createBuffer(1, dio.length, svi.sampleRate);
+          b.getChannelData(0).set(dio);
+          return b;
+        });
+      }
+      this.snimke = gotovo;
+    } catch {
+      this.snimke = null;
+      this.bezSnimki = true;
+    }
+  }
+
+  // slučajna snimka te vrste, nikad ista dvaput zaredom; null ako je nema
+  snimka(ime) {
+    const l = this.snimke?.[ime];
+    if (!l) return null;
+    this._zadnja ??= {};
+    const n = l.length < 2 ? 0 : ((this._zadnja[ime] ?? -1) + 1 + Math.floor(Math.random() * (l.length - 1))) % l.length;
+    this._zadnja[ime] = n;
+    return l[n];
   }
 
   // zvuk izračunat u zvuk-sinteza.js: računa se jednom, poslije se samo pušta
@@ -320,6 +355,12 @@ export class Audio {
   bark(vol = 0.35, velicina = 1, { dest = null, delay = 0, rez = 0 } = {}) {
     if (!this.ctx || this.muted) return;
     const v = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 10) / 10;
+    const pas = glasPsa(velicina);
+    const prava = this.snimka(pas.ime);
+    if (prava) {
+      this.pusti(prava, { vol: vol * 1.5, brzina: pas.brzina * (0.97 + Math.random() * 0.06), delay, dest, rez });
+      return;
+    }
     // nikad dvaput zaredom isti lavež
     this._lavez = ((this._lavez || 0) + 1 + Math.floor(Math.random() * 4)) % 6;
     const n = this._lavez;
@@ -329,6 +370,11 @@ export class Audio {
   howl(vol = 0.3, velicina = 1) {
     if (!this.ctx || this.muted) return;
     const v = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 5) / 5;
+    const prava = this.snimka('zavijanje');
+    if (prava) {
+      this.pusti(prava, { vol, brzina: Math.max(0.8, Math.min(1.25, v ** -0.4)) * (0.97 + Math.random() * 0.06) });
+      return;
+    }
     const n = Math.floor(Math.random() * 2);
     this.pusti(this.uzorak(`zavijanje:${v}:${n}`, () => zavijanje(v, n)), { vol, brzina: 0.97 + Math.random() * 0.06 });
   }
@@ -336,7 +382,7 @@ export class Audio {
   // glas ovog psa izračunaj unaprijed, po jedan zvuk kad preglednik nema posla,
   // da prvi lavež ne zaustavi sliku na slabijem mobitelu
   pripremiGlas(velicina = 1) {
-    if (!this.ctx || this._glas === velicina) return;
+    if (!this.ctx || !this.bezSnimki || this._glas === velicina) return; // snimke ne treba računati
     this._glas = velicina;
     const v = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 10) / 10;
     const vz = Math.round(Math.max(0.4, Math.min(1.6, velicina)) * 5) / 5;
@@ -353,6 +399,11 @@ export class Audio {
 
   sapa(podloga, vol, { dest = null, delay = 0 } = {}) {
     if (!this.ctx || this.muted) return;
+    const prava = this.snimka(`sapa_${podloga}`);
+    if (prava) {
+      this.pusti(prava, { vol, brzina: 0.92 + Math.random() * 0.16, delay, dest });
+      return;
+    }
     this._sapa = ((this._sapa || 0) + 1 + Math.floor(Math.random() * 5)) % 7;
     const n = this._sapa;
     this.pusti(this.uzorak(`sapa:${podloga}:${n}`, () => sapa(podloga, n)), { vol, brzina: 0.94 + Math.random() * 0.12, delay, dest });
