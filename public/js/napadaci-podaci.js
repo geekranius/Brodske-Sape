@@ -123,6 +123,20 @@ export const IMENA_SKROVISTA = {
   dol: 'Lisičja rupa', suma: 'Šuplji panj', brijeg: 'Svračje gnijezdo', jezero: 'Guščja trska', mocvara: 'Blatna jama',
   snijeg: 'Snježna špiljica', prasuma: 'Šuplje korijenje', kristal: 'Pukotina odjeka', kanjon: 'Rupa u stijeni', dine: 'Pješčana rupa', more: 'Guščja trska', gljive: 'Jama pod gljivom',
 };
+/** Veliki ukras (jela, kristal, gljiva…) preblizu točki; postoji samo u velikoj Divljini. */
+function ukrasSmeta(x, z) {
+  const { komad, komadNa, UKRASI } = TEREN;
+  if (!komad || !komadNa || !UKRASI) return false;
+  for (let kz = komadNa(z - 6); kz <= komadNa(z + 6); kz++) {
+    for (let kx = komadNa(x - 6); kx <= komadNa(x + 6); kx++) {
+      for (const u of komad(kx, kz).ukrasi) {
+        const r = UKRASI[u.tip]?.r;
+        if (r && Math.hypot(u.x - x, u.z - z) < r * u.s + 2.6) return true;
+      }
+    }
+  }
+  return false;
+}
 /** Ima li na (x, z) dovoljno slobodnog mjesta za skrovište. */
 export function slobodnoZaSkroviste(x, z) {
   if (parcelaAt(x, z) || uJezeru(x, z) || distPolyline(POTOK, x, z) < 6 || osnovnaVisina(x, z) < 0.5) return false;
@@ -131,6 +145,7 @@ export function slobodnoZaSkroviste(x, z) {
   // velika Divljina ima svoju provjeru (staze, tabori, ulazi u tamnice) i izvore po komadima
   if (TEREN.slobodnoTlo && Math.max(Math.abs(x), Math.abs(z)) > 200 && !TEREN.slobodnoTlo(x, z, 4)) return false;
   for (const s of TEREN.izvoriOko ? TEREN.izvoriOko(x, z, 8) : izvori()) if (Math.hypot(s.x - x, s.z - z) < s.rad * s.s + 2.6) return false;
+  if (ukrasSmeta(x, z)) return false;
   const h = osnovnaVisina(x, z);
   for (let a = 0; a < 8; a++) if (Math.abs(osnovnaVisina(x + Math.cos(a * 0.785) * 2.5, z + Math.sin(a * 0.785) * 2.5) - h) > 1) return false;
   return true;
