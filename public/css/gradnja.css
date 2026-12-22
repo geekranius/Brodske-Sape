@@ -57,6 +57,10 @@ body.touchMode #dvDno{--dvs:min(46px, calc((100vw - 58px) / 10)); width:auto; ma
 body.touchMode #dvTraka button{font-size:20px}
 body.touchMode #dvTraka button small{font-size:8.5px}
 @media (orientation:portrait){ body.touchMode #dvDno{bottom:calc(env(safe-area-inset-bottom) + 236px)} }
+/* na uskom zaslonu natpis ne stane ispod sličice, a prepolovljen ne pomaže */
+@media (orientation:portrait) and (max-width:520px){ body.touchMode #dvTraka button small{display:none} }
+/* položeni mobitel: obavijesti idu ispod sata, da se ne preklope */
+@media (orientation:landscape){ body.touchMode.uDivljini #toasts{top:calc(env(safe-area-inset-top) + 98px / var(--hud-scale,1))} }
 @media (orientation:landscape) and (max-height:500px){
   body.touchMode #dvDno{--dvs:min(44px, calc((100vw - 300px) / 10)); gap:4px}
   body.touchMode #dvAkcije button{height:44px; width:50px}

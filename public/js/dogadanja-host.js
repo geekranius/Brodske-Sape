@@ -129,7 +129,11 @@ export class DogadanjaHost {
       if (uzeto.set.has(i) || t < i * KISA.razmak || t > i * KISA.razmak + KISA.pada + KISA.traje + 2) return;
       uzeto.set.add(i);
     } else if (e.v === 'kanjon') {
-      if (i !== uzeto.red) return;
+      if (i !== uzeto.red) {
+        // pas se vratio na start usred kruga: krug kreće ispočetka, ali ista vrata ne broje dvaput
+        if (i === 0) uzeto.red = 1;
+        return;
+      }
       uzeto.red = (i + 1) % STAZA.length;
     } else if (e.v === 'dine') {
       // hrpe se pune u valovima: idući val tek kad je pas iskopao sve svoje

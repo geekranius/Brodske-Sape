@@ -324,3 +324,23 @@ test('putujući trgovac: svaka stanka je slobodna, na suhom i mijenja se svakih 
   }
   assert.notEqual(T.stankaNa(0), T.stankaNa(T.STANKA_MS));
 });
+
+test('utrka: tko se usred kruga vrati na start, trči dalje, a ista vrata ne broje dvaput', () => {
+  const s = server('Ana');
+  s.pocni('kanjon');
+  const ana = s.psi[0];
+  const vrata = (i) => {
+    Object.assign(ana.player, P.STAZA[i]);
+    s.teci(1500);
+    s.korak(ana, i);
+  };
+  [0, 1, 2].forEach(vrata);
+  assert.equal(s.h.e.n, 3);
+  vrata(0); // skok na start: krug ispočetka
+  assert.equal(s.h.e.n, 3, 'start opet ne donosi bod');
+  [1, 2, 3].forEach(vrata);
+  assert.equal(s.h.e.n, 6, 'ostala vrata opet broje');
+  vrata(0);
+  vrata(0);
+  assert.equal(s.h.e.n, 6, 'stajanje na startu ne donosi bodove');
+});

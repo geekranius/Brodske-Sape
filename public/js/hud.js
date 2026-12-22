@@ -173,7 +173,9 @@ export class HudSettings {
     const compact = mode === 'compact' || (mode === 'auto' && Date.now() > this.flashUntil);
     if (!compact || !items?.length) return { items, foot: true };
     const sel = items.find((i) => i.selected) || items[0];
-    return { items: [sel], foot: false };
+    // praćeni quest je u drugom kraju: pokaži i što se može raditi ovdje
+    const ovdje = sel.far ? items.find((i) => i !== sel && !i.far) : null;
+    return { items: ovdje ? [ovdje, sel] : [sel], foot: false };
   }
 
   // u načinu Auto tracker se nakratko raširi kad se nešto promijeni (novi korak, novi quest)

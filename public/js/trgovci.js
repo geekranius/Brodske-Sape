@@ -7,6 +7,7 @@ import { dodaj, kapacitetTorbe, ukupno } from './gradnja-logika.js';
 import { ITEMS, TREATS } from './content.js';
 import { boxCollider } from './physics.js';
 import { danasnjiDan } from './nagrade.js';
+import { energijaPoslastice } from './energija.js';
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -123,7 +124,7 @@ export class Trgovci {
       const o = p.v === 'res' ? RESURSI[p.id] : p.v === 'treat' ? TREATS[p.id] : ITEMS[p.id];
       const u = this.imam(p, i);
       const ne = zastoNe(p, u);
-      const opis = p.v === 'res' ? `Imaš ih ${st[p.id] || 0}.` : p.v === 'item' ? `${o.desc} (${SLOT_IME[o.slot] || 'oprema'})` : o.desc;
+      const opis = p.v === 'res' ? `Imaš ih ${st[p.id] || 0}.` : p.v === 'item' ? `${o.desc} (${SLOT_IME[o.slot] || 'oprema'})` : `${o.desc}${energijaPoslastice(p.id)}`;
       const zaSto = p.c.res ? `Daješ: ${Object.entries(p.c.res).map(([id, n]) => `${RESURSI[id].icon} ${RESURSI[id].name} ×${n} (imaš ${st[id] || 0})`).join(', ')}` : '';
       return `<div class="trgP${p.c.zetoni ? ' zet' : ''}"><b>${o.icon} ${veliko(escapeHtml(o.name))}${p.n > 1 ? ` ×${p.n}` : ''}</b><small>${escapeHtml(opis)}${zaSto ? `<br>${zaSto}` : ''}</small><button type="button" class="dogGumb" data-trg="${i}" ${ne ? 'disabled' : ''}>${p.c.res ? 'Zamijeni' : `Kupi · ${cijena(p.c)}`}</button><em>${ne || (p.dan ? `danas još ${p.dan - u.danas}` : 'jednom zauvijek')}</em></div>`;
     }).join('');
