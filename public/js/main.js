@@ -26,6 +26,7 @@ import { uljepsajPrirodu } from './priroda.js';
 import { postaviRendererTla } from './tlo.js';
 import { Slika } from './slika.js';
 import { Daljina } from './dalje.js';
+import { Ultra } from './ultra.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
 import { Audio } from './audio.js';
@@ -109,6 +110,7 @@ for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld
 const daljina = new Daljina();
 let zadnjaSlika = performance.now();
 const slika = Slika.podrzano(renderer) ? new Slika(renderer) : null;
+const ultra = new Ultra({ renderer, scene, skyRig: world.skyRig, gradovi: [world] });
 
 // Portreti pasa za lobby: svaki 3D model se jednom iscrta u sliku.
 function makeDogPortraits(list = DOGS) {
@@ -556,7 +558,7 @@ function goToLobby(m) {
   }
 }
 
-const platform = new Platform({ renderer, ui, slika, skyRig: world.skyRig });
+const platform = new Platform({ renderer, ui, slika, ultra, skyRig: world.skyRig });
 platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform });
 
 window.addEventListener('resize', () => {
@@ -663,10 +665,11 @@ async function boot() {
 function crtaj() {
   javiKameru(renderer, camera, game ? game.kameraCilj() : null);
   const sad = performance.now();
-  daljina.setKvaliteta(platform.settings.gfx);
+  daljina.setKvaliteta(platform.gfx || platform.settings.gfx);
   daljina.update((sad - zadnjaSlika) / 1000, game?.world?.root, camera);
+  ultra.update((sad - zadnjaSlika) / 1000, game ? game.world : world, camera);
   zadnjaSlika = sad;
-  if (slika && platform.slojSlike) slika.crtaj(scene, camera);
+  if (slika && platform.slojSlike) slika.crtaj(scene, camera, world.skyRig);
   else renderer.render(scene, camera);
 }
 
@@ -707,4 +710,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { crtaj, slika, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { crtaj, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

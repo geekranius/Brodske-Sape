@@ -278,6 +278,8 @@ export function createTamnicaWorld(scene, spec) {
   const zMin = spec.zMin;
   const wallTex = theme.wall();
   const floorTex = theme.floor();
+  // ultra: fuge su već naslikane, pa se dodaje samo hrapavost
+  wallTex.userData.razred = floorTex.userData.razred = 'beton';
   const WALL_H = theme.wallH;
 
   const box = (w, h, d, mat, x, y, z, { shadow = true, receive = true } = {}) => {

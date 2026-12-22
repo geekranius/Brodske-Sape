@@ -210,7 +210,7 @@ function lisnati(boja, lisce, bijela = false) {
   }
   m.userData.unique = true;
   m.onBeforeCompile = (sh) => {
-    dodajKameru(sh);
+    dodajKameru(sh, m);
     sh.uniforms.uVjetar = VJETAR;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uVjetar;')
@@ -255,7 +255,7 @@ function doradiTlo(m) {
   m.userData.doradeno = true;
   m.userData.unique = true;
   m.onBeforeCompile = (sh) => {
-    dodajKameru(sh);
+    dodajKameru(sh, m);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBsSv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBsSv = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');

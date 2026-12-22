@@ -1,6 +1,7 @@
 // Zaobljeni likovi: ljudi i konji. Isti raspored dijelova i isti obris kao prije
 // (visina, mjesto glave i nogu), pa oznake iznad glave, jahanje i sudari ostaju isti.
 import * as THREE from 'three';
+import { povrsina } from './povrsine.js';
 
 const mats = new Map();
 function mat(color, opts = {}) {
@@ -74,6 +75,10 @@ export function createHuman(npc) {
   const hlace = mat(l.pants || 0x3a3833);
   const kosa = mat(l.hair || 0x3a2a1e);
   const cipele = mat(0x4a382c);
+  // ultra: tkanje na odjeći, a koža bez teksture
+  for (const m of [majica, hlace]) povrsina(m, 'tkanina');
+  povrsina(koza, 'koza');
+  povrsina(kosa, 'koza');
   body.scale.setScalar(0.95 + (id.length % 4) * 0.03);
 
   for (const x of [-0.105, 0.105]) {

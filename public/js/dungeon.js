@@ -155,8 +155,10 @@ export function createKatakombeWorld(scene) {
   const colliders = [];
   const updaters = [];
   const wallTex = wallTexture();
+  wallTex.userData.razred = 'beton'; // ultra: fuge su već naslikane
   const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
   const floorTex = floorTexture();
+  floorTex.userData.razred = 'beton';
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   const WALL_H = 8;
 
