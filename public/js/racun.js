@@ -245,6 +245,14 @@ export class Racun {
     return this.saving;
   }
 
+  // spremi bez čekanja; true samo ako je račun stvarno primio najnoviji napredak
+  async spremiSada(ms = 8000) {
+    const g = this.game;
+    if (!g) return false;
+    await Promise.race([this.flush(), new Promise((ok) => setTimeout(ok, ms))]);
+    return !g.dirty && !g.lost && !this.saving;
+  }
+
   async endGame() {
     const had = !!this.game;
     await this.flush();

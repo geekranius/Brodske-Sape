@@ -192,7 +192,7 @@ export function jelaGeo(sjeme = 1, N = 22) {
 }
 
 const listMat = new Map();
-function lisnati(boja, lisce, bijela = false) {
+export function lisnati(boja, lisce, bijela = false) {
   const kljuc = bijela ? `bijela|${lisce}` : `${boja}|${lisce}`;
   if (listMat.has(kljuc)) return listMat.get(kljuc);
   const c = new THREE.Color(boja);
@@ -250,7 +250,7 @@ function lisnati(boja, lisce, bijela = false) {
 
 // ------------------------------------------------------------------ tlo
 const TLO_IMENA = /ground|teren|tlo/i;
-function doradiTlo(m) {
+export function doradiTlo(m) {
   if (!m || m.userData.doradeno || m.type !== 'MeshLambertMaterial' || m.transparent) return;
   m.userData.doradeno = true;
   m.userData.unique = true;

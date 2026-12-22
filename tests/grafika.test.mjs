@@ -105,3 +105,50 @@ test('pas s krznom: zatvoreno tijelo, ispravne težine, a skidanje vrati stari i
     assert.equal(k.tijelo.parent, null);
   }
 });
+
+test('svaki čovjek u igri dobije pravo tijelo i natrag se vrati u jednostavno', async () => {
+  const { createHuman } = await js('likovi.js');
+  const { obuciCovjeka, podesiCovjeka, skiniCovjeka, pripremiCovjeka, zensko } = await js('ljudi.js');
+  const { ALL_NPCS } = await js('content.js');
+  const ljudi = ALL_NPCS.filter((n) => (n.kind || 'human') === 'human');
+  // po jedan lik za svaku vrstu odjeće i kape
+  const uzorak = ['ruza', 'stjepan', 'marko', 'kapetan', 'ig_ivo', 'papuk_lana', 'trz_manda'].map((id) => ljudi.find((n) => n.id === id));
+  for (const npc of uzorak) {
+    const lik = createHuman(npc);
+    const prije = lik.userData.parts.armL.position.clone();
+    let koraka = 1;
+    while (!pripremiCovjeka(lik)) koraka++;
+    assert.ok(koraka > 5, 'slaganje je podijeljeno na više slika');
+    const L = obuciCovjeka(lik);
+    podesiCovjeka(lik, 3);
+    lik.updateMatrixWorld(true);
+    const mreze = L.novo.filter((m) => m.isSkinnedMesh);
+    let trokuta = 0;
+    const kutija = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (const m of mreze) {
+      trokuta += m.geometry.index.count / 3;
+      const p = m.geometry.attributes.position;
+      const w = m.geometry.attributes.skinWeight;
+      for (let i = 0; i < p.count; i += 7) {
+        assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < 1e-3);
+        m.getVertexPosition(i, v);
+        assert.ok(Number.isFinite(v.x + v.y + v.z), `${npc.id}: točka bez položaja`);
+        kutija.expandByPoint(v);
+      }
+    }
+    assert.ok(trokuta < 140000, `${npc.id}: ${trokuta} trokuta`);
+    // stoji na tlu i jednako je visok kao prije, pa oznake iznad glave ostaju na mjestu
+    assert.ok(kutija.min.y > -0.02 && kutija.min.y < 0.04, `${npc.id}: stopala na ${kutija.min.y}`);
+    assert.ok(kutija.max.y > 1.72 && kutija.max.y < 1.95, `${npc.id}: tjeme na ${kutija.max.y}`);
+    assert.ok(L.stari.every((m) => !m.visible));
+    lik.userData.gledaj = 0.3;
+    for (let i = 0; i < 40; i++) lik.userData.update(0.05, i * 0.05);
+    podesiCovjeka(lik, 200);
+    assert.ok(L.stari.every((m) => m.visible) && L.novo.every((m) => !m.visible));
+    skiniCovjeka(lik);
+    assert.ok(lik.userData.parts.armL.position.equals(prije));
+    assert.equal(lik.userData.ljudski, undefined);
+  }
+  assert.ok(zensko({ name: 'Teta Bara' }) && !zensko({ name: 'Djed Luka' }) && !zensko({ name: 'Domar Joza' }));
+});

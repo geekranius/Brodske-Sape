@@ -750,6 +750,7 @@ export class Challenges {
     const M = MEDALS[medal];
     const timeText = t != null ? `${num(t, 1)} s · ` : '';
     if (medal > prev) {
+      g.oprema?.nagradi('medalja', { min: medal === 2 ? 'rare' : null });
       g.audio?.success?.();
       g.ui.toast({
         icon: M.icon,

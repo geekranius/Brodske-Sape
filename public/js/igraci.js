@@ -79,9 +79,15 @@ export class Igraci {
     this.onClick = (e) => {
       const b = e.target.closest('[data-tp]');
       if (b) this.teleport(b.dataset.tp);
+      const z = e.target.closest('[data-rz]');
+      if (z && !z.disabled) this.g.razmjena?.[z.dataset.rz === 'zovi' ? 'pozovi' : 'radnja'](z.dataset.rz === 'zovi' ? z.dataset.id : z.dataset.rz);
+      if (z) this.crtaj();
     };
     this.onOtvori = () => this.toggle();
     this.body?.addEventListener('click', this.onClick);
+    this.tiho = document.getElementById('razmjenaTiho');
+    this.onTiho = () => { if (this.g.razmjena) this.g.razmjena.tiho = this.tiho.checked; };
+    this.tiho?.addEventListener('change', this.onTiho);
     this.gumbi = ['onlinePanel', 'mapIgraci'].map((id) => document.getElementById(id)).filter(Boolean);
     for (const el of this.gumbi) el.addEventListener('click', this.onOtvori);
     this.pozdrav = setTimeout(() => this.pozdravi(), 3500);
@@ -103,6 +109,7 @@ export class Igraci {
   dispose() {
     clearTimeout(this.pozdrav);
     this.body?.removeEventListener('click', this.onClick);
+    this.tiho?.removeEventListener('change', this.onTiho);
     for (const el of this.gumbi) el.removeEventListener('click', this.onOtvori);
     this.g.ui.closeModal('igraciModal');
   }
@@ -145,6 +152,7 @@ export class Igraci {
     if (this.otvoren) return ui.closeModal('igraciModal');
     ui.closeAllModals();
     this.sig = '';
+    if (this.tiho) this.tiho.checked = !!this.g.razmjena?.tiho;
     this.crtaj();
     ui.showModal('igraciModal');
   }
@@ -162,7 +170,7 @@ export class Igraci {
     if (!this.body) return;
     const list = this.popis().map((p) => ({ p, s: p.ja ? null : this.stanje(p) }));
     // gumbi se ponovno crtaju samo kad se nešto bitno promijeni, da klik ne „pobjegne”
-    const sig = JSON.stringify(list.map(({ p, s }) => [p.id, p.name, p.dogName, p.lv, p.sl, p.region, p.away, s?.stanje]));
+    const sig = JSON.stringify(list.map(({ p, s }) => [p.id, p.name, p.dogName, p.lv, p.sl, p.region, p.away, s?.stanje, this.razmjenaStanje(p)]));
     if (sig !== this.sig) {
       this.sig = sig;
       const rod = (t) => this.g.ui.rod(t);
@@ -180,7 +188,7 @@ export class Igraci {
             <span class="igBoja" style="background:${esc(DOG_BY_ID[p.dogId]?.accent || '#6fc3ff')}"></span>
             <div class="igTko"><b>${esc(p.name)}</b> <small>${esc(p.dogName)}${p.lv ? ` · razina ${p.lv}` : ''}${p.sl ? ` · ${ligaZa(p.sl).icon} ${p.sl} slave` : ''}${p.away ? ' · 💤 nakratko odsutan' : ''}</small>
               <div class="igGdje" data-gdje="${esc(p.id)}"></div>${hint}</div>
-            ${gumb}</div>`;
+            <div class="igGumbi">${gumb}${p.ja ? '' : this.razmjenaGumb(p)}</div></div>`;
         })
         .join('') + (list.length < 2 ? '<div class="muted igSam">Trenutno si jedini igrač ovdje. Pozovi prijatelje kodom sobe!</div>' : '');
     }
@@ -190,6 +198,21 @@ export class Igraci {
       const t = this.gdje(p);
       if (el && el.textContent !== t) el.textContent = t;
     }
+  }
+
+  // poziv na razmjenu: 'zove' (on mene), 'cekam' (ja njega), 'traje', '' (može se pozvati)
+  razmjenaStanje(p) {
+    const r = this.g.razmjena;
+    if (p.ja || !r) return '';
+    return r.poziv?.od === p.id ? 'zove' : r.zovem?.za === p.id ? 'cekam' : r.r?.on.id === p.id ? 'traje' : '';
+  }
+
+  razmjenaGumb(p) {
+    const b = (rz, t, k = '') => `<button type="button" class="dlgBtn small ${k}" data-rz="${rz}" data-id="${esc(p.id)}" ${p.away ? 'disabled' : ''}>${t}</button>`;
+    const s = this.razmjenaStanje(p);
+    if (s === 'zove') return b('prihvati', '🤝 Prihvati', 'primary') + b('odbij', 'Ne sada');
+    if (s === 'cekam') return b('opozovi', '⏳ Odustani');
+    return b('zovi', s === 'traje' ? '🤝 Otvori' : '🤝 Razmjena');
   }
 
   update(dt) {
@@ -211,7 +234,7 @@ export class Igraci {
     const why = g.canFastTravel();
     if (why) return why;
     if (g.time - this.zadnji < COOLDOWN) return 'Šape se još odmaraju. Pričekaj tren.';
-    const igra = [g.challenges?.run, g.igrice?.run, g.zima?.run, g.sklonista?.run].some((r) => r && r.phase !== 'done');
+    const igra = [g.challenges?.run, g.igrice?.run, g.zabava?.run, g.zima?.run, g.sklonista?.run].some((r) => r && r.phase !== 'done');
     return igra ? 'Prvo završi igru ili izazov.' : null;
   }
 

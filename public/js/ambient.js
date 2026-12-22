@@ -213,6 +213,7 @@ export class Ambient {
     const key = `${region}|${cx}|${cz}`;
     let list = this.cache.get(key);
     if (list) return list;
+    if (this.cache.size > 9000) this.cache.clear(); // velik svijet: ne pamti svu travu kojom je pas prošao
     list = [];
     const w = this.game.worlds[region];
     // bez karte tla (npr. slab grafički upravljač) vrijedi samo popis cesta

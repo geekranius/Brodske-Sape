@@ -184,7 +184,8 @@ export function stvoriNebo(scene) {
       this.zadanaTama = k;
       this.osvjezi(true);
     },
-    setMood(mood) {
+    // svjetlo: {sunce, nebo, tlo} mijenja topla svjetla špilje (npr. hladna za led)
+    setMood(mood, svjetlo = null) {
       this.mood = mood || 'day';
       const spilja = this.mood === 'cave';
       POV.odsjaj.value = spilja ? 0.12 : 1;
@@ -193,10 +194,10 @@ export function stvoriNebo(scene) {
         smjer.set(0.53, 0.72, 0.45).normalize();
         this.tama = 0;
         sunce.intensity = 1.0;
-        sunce.color.setHex(0xffd0a0);
+        sunce.color.setHex(svjetlo?.sunce ?? 0xffd0a0);
         hemi.intensity = 1.7;
-        hemi.color.setHex(0xe2d2bc);
-        hemi.groundColor.setHex(0x5a4a3a);
+        hemi.color.setHex(svjetlo?.nebo ?? 0xe2d2bc);
+        hemi.groundColor.setHex(svjetlo?.tlo ?? 0x5a4a3a);
         amb.intensity = 0.55;
       } else this.osvjezi(true);
     },

@@ -92,7 +92,7 @@ export const AFFIXES = {
 };
 
 // ---------------------------------------------------------------- PREDMETI
-export const BASE_SOCKETS = { common: 1, rare: 1, epic: 2, legendary: 3 };
+export const BASE_SOCKETS = { trash: 0, common: 1, uncommon: 1, rare: 1, epic: 2, legendary: 3, mythic: 3, ancient: 3 };
 export const SOCKET_RULES = { maxExtra: 1, maxTotal: 4 };
 export const UPG_RULES = { max: 5, perLevel: 0.12 };
 export const itemRarity = (id) => ITEMS[id]?.rarity || 'common';
@@ -100,11 +100,11 @@ export const itemRarity = (id) => ITEMS[id]?.rarity || 'common';
 export function itemValue(id) {
   const it = ITEMS[id];
   if (!it) return 0;
-  return it.price || { common: 150, rare: 260, epic: 480, legendary: 1000 }[itemRarity(id)];
+  return it.vrijednost || it.price || { common: 150, rare: 260, epic: 480, legendary: 1000 }[itemRarity(id)];
 }
 
 export function socketCount(id, mods, craft = {}) {
-  const base = BASE_SOCKETS[itemRarity(id)] || 1;
+  const base = BASE_SOCKETS[itemRarity(id)] ?? 1;
   return Math.min(SOCKET_RULES.maxTotal, base + Math.min(mods?.x || 0, SOCKET_RULES.maxExtra + (craft.socketMax || 0)));
 }
 
@@ -175,10 +175,14 @@ export function itemExtraFx(id, mods, craft = {}) {
 
 // ---------------------------------------------------------------- RASTAVLJANJE I PRODAJA
 const SALVAGE = {
+  trash: [['vlakna', 0, 1], ['drvo', 0, 1]],
   common: [['vlakna', 1, 2], ['koza', 1, 2], ['drvo', 0, 1], ['metal', 0, 1, 0.35]],
+  uncommon: [['vlakna', 1, 2], ['koza', 1, 2], ['metal', 1, 1], ['kristal', 1, 1, 0.2]],
   rare: [['vlakna', 1, 2], ['koza', 1, 3], ['metal', 1, 2], ['kristal', 1, 1, 0.5], ['gem', 1, 1, 0.25]],
   epic: [['koza', 2, 3], ['metal', 2, 3], ['kristal', 1, 2], ['zvjezdana', 1, 1, 0.4], ['gem', 1, 1, 0.45], ['rune', 1, 1, 0.15], ['zlatna', 1, 1, 0.05]],
   legendary: [['metal', 3, 4], ['kristal', 2, 3], ['zvjezdana', 2, 2], ['zlatna', 1, 1], ['gem', 1, 2], ['rune', 1, 1, 0.5]],
+  mythic: [['metal', 4, 5], ['kristal', 3, 4], ['zvjezdana', 3, 4], ['zlatna', 1, 2], ['gem', 1, 2], ['rune', 1, 1]],
+  ancient: [['metal', 5, 6], ['kristal', 4, 6], ['zvjezdana', 4, 5], ['zlatna', 2, 3], ['gem', 2, 3], ['rune', 1, 2]],
 };
 const SLOT_MAT = { collar: 'vlakna', vest: 'koza', hat: 'vlakna', glasses: 'kristal', boots: 'koza', charm: 'metal' };
 
@@ -206,7 +210,7 @@ export function salvageYield(kind, id, craft = {}, rng = Math.random) {
       if (rng() > p) continue;
       const n = randInt(rng, a, b) * dbl();
       if (m === 'gem') {
-        const k = randomGemKey(rng, r === 'legendary' ? 2 : 1);
+        const k = randomGemKey(rng, ['legendary', 'mythic', 'ancient'].includes(r) ? 2 : 1);
         out.gems[k] = (out.gems[k] || 0) + n;
       }
       else if (m === 'rune') {
@@ -421,6 +425,8 @@ export const DIG_MATS = {
   papuk: ['drvo', 'vlakna', 'metal'],
   divljina: ['drvo', 'vlakna', 'zrnje'],
   sklonista: ['vlakna', 'zrnje'],
+  gajna: ['zrnje', 'vlakna', 'koza'],
+  stribor: ['drvo', 'med', 'vlakna'],
 };
 // Što još izađe iz rupe uz glavni nalaz
 export function digExtras(region, craft = {}, luck = 1, rng = Math.random) {
@@ -441,7 +447,7 @@ export function digExtras(region, craft = {}, luck = 1, rng = Math.random) {
 }
 
 // ---------------------------------------------------------------- PROVJERE ZA POKLONE
-const ID_RE = /^[a-zA-Z0-9_:]{1,40}$/;
+const ID_RE = /^[a-zA-Z0-9_:]{1,48}$/;
 export function validGift(kind, id) {
   if (!ID_RE.test(String(id || ''))) return false;
   if (kind === 'item') return !!ITEMS[id];

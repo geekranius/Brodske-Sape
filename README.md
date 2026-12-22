@@ -170,7 +170,8 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
 | **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini na numeričkoj tipkovnici, jer 1–9 biraju dijelove) |
-| **6–0** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
+| **Drži B** (🎭 na mobitelu) | kotačić pokreta: pozdravi, salto, ples, stani na dvije noge i još 17 (vide ih i drugi); **E** u kotačiću otvara sve pokrete i uređivanje |
+| **6–0** | prvih pet pokreta s kotačića |
 | **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |
 | **L** | ljubimica Mrvica: pozovi je ili je pošalji na odmor (nakon glavne priče) |
 | **P** | poveži sa Šapa po šapa |
@@ -195,7 +196,7 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 - Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: dnevnik, torba, osobine, skillovi, karta, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
 - **⛶** u lobbyju ili gore desno u igri prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
 - **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
-- **Kvaliteta slike** (niska, srednja, visoka, ultra) u postavkama, sa ⭐ prijedlogom za taj uređaj: niska gasi sjene i travu za slabije uređaje, ultra je za računala s jačom grafičkom karticom (krzno, reljef kamena i crijepa, odrazi, sunčeve zrake). **Oštrina slike** ubrzava igru na velikim zaslonima.
+- **Kvaliteta slike** (niska, srednja, visoka, ultra) u postavkama, sa ⭐ prijedlogom za taj uređaj: niska gasi sjene i travu za slabije uređaje, ultra je za računala s jačom grafičkom karticom (krzno, ljudi s pravim licem, kosom i odjećom, reljef kamena i crijepa, odrazi, sunčeve zrake). **Oštrina slike** ubrzava igru na velikim zaslonima.
 - **Automatska brzina**: ako igra zapinje, grafika se sama malo smanji (može se isključiti).
 - **Doba dana**: dan, zalazak i noć izmjenjuju se svakih 16 minuta, a noću svijetle prozori i lampe. Tko želi, može birati „Uvijek dan”.
 
@@ -334,6 +335,23 @@ Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena sl
 
 Questovi: **Šape u divljini** i **Čuvar parcele** kod Tina na Vatrištu, **Moj dom** i **Mala farma** kod Mlinara Stipe uz stari mlin (on prodaje i sjeme, zemlju i nacrte).
 
+#### Deset tamnica u Divljini (bez borbe)
+
+Ulazi su raspoređeni po krajevima Divljine, a na kartu ih ucrtava Istraživač Vid uz Vatrište. Svaka ima tri dvorane i škrinju, može se proći sam ili u društvu, a dio rasporeda mijenja se svaki dan. Pogreška samo vrati psa na početak dvorane.
+
+- **Krijesnička špilja**: krijesnice i lampioni, put u mraku, zvijezde po veličini
+- **Medvjeđi brlog**: tiho dok medvjed hrče, kotrljajući balvani, špiljski crteži
+- **Korijenje starog hrasta**: ježeva šetnica, pjesma šupljih panjeva, stepenice od sanduka
+- **Dvorana zrcala**: zrake svjetla i zrcala, dvije zrake odjednom, dugine ploče
+- **Zaboravljeni rudnik**: vagoneti, jureća kolica, rudarske svjetiljke
+- **Potopljeni hram**: kameni blokovi, plima i oseka, četiri kipa
+- **Vjetrena kula**: naleti vjetra, vjetrokazi i strane svijeta, pera u zraku
+- **Vilinske gljive**: mekana močvara, vilinsko kolo, iskre i ježevi
+- **Ledenica**: klizni blokovi, dva bloka odjednom, zraka kroz led
+- **Srce Divljine**: otvara se svjetlom iz pet škrinja, a na kraju čeka usamljeni Mrak kojem treba svjetlo
+
+Nova tamnica je opis u `tamnice-divljine.js` složen od mehanika iz `tamnica-mehanike.js`, uz podatke u `tamnice-divljine-podaci.js`.
+
 ### Dolina skloništa (stvarni psi koji traže dom)
 Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u njemu žive psi koji su stvarno u tom skloništu.
 
@@ -371,6 +389,10 @@ Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan z
 ## Oprema, poslastice, skillovi
 
 - **27 predmeta** u 6 slotova: ogrlica, prsluk, kapa, naočale, cipelice i privjesak. Trajni efekti, 3D prikaz na psu. Boja imena pokazuje rijetkost: obična, rijetka, epska, legendarna.
+- **Razine i rijetkosti opreme:** nađeni predmeti imaju razinu i jednu od osam rijetkosti (otrcano, obično, neobično, rijetko, epsko, legendarno, mitsko, pradavno). Viša rijetkost nosi više nasumičnih dodataka, a od legendarnog i posebnu moć. Pas nosi predmet kad doraste njegovoj razini, a najjači traže i riješene questove. Nagrade iz questova i zbirki te sve što je pas imao prije nose se odmah.
+- **Plijen** daju rupe s blagom, škrinje, questovi, tajne, medalje, tamnice i pohodi. Šanse i jamstva pišu u igri: radionica (J) → 📖 Rijetkosti. Nakon najviše 8 predmeta dolazi rijedak, nakon najviše 60 legendaran.
+- **4 kompleta** (Vučji čopor, Savska vidra, Mudra sova, Tragač blaga) daju bonus za 2, 4 i 6 dijelova.
+- **Kovačnica (J):** promijeni dodatak, podigni predmet na razinu psa, skuj novi ili spoji tri ista u jedan bolji. Cico svaki dan nudi tri nova predmeta.
 - **6 poslastica**: buffovi 5–30 min (brzina, njuh, skok, lavež, XP, sve). Spremaju se u torbu i jedu kasnije.
 - **Torba**: 12 mjesta + proširenja kod Cice u Polju.
 - **Razine 1–50**: prvih 20 traži isti XP kao prije, a nakon 50. svakih 4.000 XP daje zvijezdu za trajne male bonuse. Odmoran pas dobiva +50 % XP-a, a uz prijatelja u blizini svi dobivaju +10 %.
@@ -381,7 +403,7 @@ Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan z
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
 - **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina do 20. daje **2 boda**, a poslije po jedan, koje sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
 - U osobinama vidiš svaki stat i **odakle dolazi**: pasmina, oprema, vještine, osobine, poslastice.
-- **38 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
+- **38 postignuća**, uključujući heroja azila, glumca (pokreti), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
 

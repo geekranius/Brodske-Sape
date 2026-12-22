@@ -101,10 +101,11 @@ export function createPolojWorld(scene) {
   const addCircle = (cx, cz, r, h = 6, opts = {}) => colliders.push(circleCollider(cx, cz, r, h, opts));
 
   const grassTex = marshTexture();
-  grassTex.repeat.set(36, 36);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(230, 190), new THREE.MeshLambertMaterial({ map: grassTex }));
+  grassTex.repeat.set(36, 34.5);
+  // tlo završava na obali (z = 72): dalje je Sava, u kojoj pas pliva
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(230, 182), new THREE.MeshLambertMaterial({ map: grassTex }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, 0, -15);
+  ground.position.set(0, 0, -19);
   ground.receiveShadow = true;
   ground.name = 'polojGround';
   root.add(ground);
@@ -132,6 +133,8 @@ export function createPolojWorld(scene) {
   }
 
   // ---------------- voda
+  const obala = box(230, 1.2, 0.3, 0x6b5a3c, 0, -0.62, 71.86, { castShadow: false });
+  obala.userData.razmakIgnore = true;
   const river = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 120),
     makeWaterMaterial({ shore: { kind: 'band', axis: 'z', lines: [71.5] }, shallow: 0x4a9088, deep: 0x2a6068, flow: [0.4, 0.05], opacity: 0.95 })

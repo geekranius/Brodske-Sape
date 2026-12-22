@@ -1,7 +1,9 @@
 // Proceduralni 3D modeli: psi, likovi, sjene, predmeti, imenske pločice.
+import { OSNOVE, citajIzgled } from './oprema-podaci.js';
 import * as THREE from 'three';
 import { dodajKameru } from './izgled.js';
 import { DOG_BY_ID } from './content.js';
+import { POKRET_BY_ID, PIVOT } from './pokreti.js';
 import { createHuman, createHorse, obliKvadar } from './likovi.js';
 export { createHuman, createHorse } from './likovi.js';
 
@@ -114,7 +116,7 @@ function blob(m, sx, sy, sz, x, y, z, shadow = false) {
   return mesh;
 }
 
-// Poze za emocije psa (tipke 6–0). Kutovi nogu su u prostoru tijela; tijelo se okreće oko kukova.
+// Mirne poze psa; pokreti s kretnjom (salto, ples…) su u pokreti.js. Kutovi nogu su u prostoru tijela; tijelo se okreće oko kukova.
 const POSES = {
   sit: { rx: -0.6, y: -0.2, legs: { fl: 0.6, fr: 0.6, bl: -0.85, br: -0.85 }, head: 0.2 },
   paw: { rx: -0.6, y: -0.2, legs: { fl: 0.6, fr: -0.95, bl: -0.85, br: -0.85 }, head: 0.05 },
@@ -139,6 +141,8 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   body.scale.setScalar(look.size);
+  // prvo valjanje i nagib, pa okret oko uspravne osi (ples na dvije noge)
+  body.rotation.order = 'YXZ';
   root.add(body);
 
   const mCoat = krzno(c.coat);
@@ -372,9 +376,88 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   root.userData.dogId = dog.id;
   root.userData.size = look.size || 1;
   let rollT = 0;
+  let pokret = null; // pokret koji pas upravo izvodi
+  let pokretT = 0;
+  let podigni = 0; // koliko je tijelo podignuto da šape u pokretu ne propadnu u tlo
+  let izlaz = 0; // sekundi mekog povratka u stajanje nakon pokreta
+  const vPiv = new THREE.Vector3();
+
+  function trepni(dt) {
+    blink -= dt;
+    for (const e of eyes) e.scale.y = blink < 0.12 ? 0.15 : 1;
+    if (blink < 0) blink = 2.5 + Math.random() * 3.5;
+  }
+
+  // nakon salta ili vrtnje kut može biti pun krug: svedi ga da se pas ne odmotava natrag
+  function krajPokreta() {
+    pokret = null;
+    podigni = 0;
+    izlaz = 0.4;
+    const r = body.rotation;
+    const svedi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    r.set(svedi(r.x), svedi(r.y), svedi(r.z), 'YXZ');
+  }
+
+  function pokretUpdate(dt, def) {
+    if (pokret !== def) {
+      if (pokret) krajPokreta();
+      pokret = def;
+      pokretT = 0;
+    }
+    pokretT += dt;
+    const p = def.f(pokretT);
+    const k = 1 - Math.exp(-dt * (pokretT < 0.2 ? 14 : 26));
+    const prema = (o, kljuc, v) => (o[kljuc] += ((v || 0) - o[kljuc]) * k);
+    for (const { pivot, key } of legs) prema(pivot.rotation, 'x', p[key]);
+    prema(body.rotation, 'x', p.rx);
+    prema(body.rotation, 'y', p.ry);
+    prema(body.rotation, 'z', p.rz);
+    // tijelo se okreće oko zadane točke (kukovi, sredina ili prednje šape), pa ona ostaje na mjestu
+    const c = PIVOT[p.piv || 'bok'];
+    vPiv.set(c[0], c[1], c[2]).applyEuler(body.rotation);
+    const s = look.size;
+    prema(body.position, 'x', (c[0] - vPiv.x + (p.x || 0)) * s);
+    body.position.y -= podigni;
+    prema(body.position, 'y', (c[1] - vPiv.y + (p.y || 0)) * s);
+    prema(body.position, 'z', (c[2] - vPiv.z + (p.z || 0)) * s);
+    // najniža šapa smije najniže do tla
+    let dno = 0;
+    for (const { pivot } of legs) {
+      const l = pivot.rotation.x;
+      vPiv.set(pivot.position.x, pivot.position.y - 0.53 * Math.cos(l), pivot.position.z - 0.53 * Math.sin(l)).applyEuler(body.rotation);
+      dno = Math.min(dno, vPiv.y * s + body.position.y);
+    }
+    podigni = -dno;
+    body.position.y += podigni;
+    prema(headGroup.rotation, 'x', p.h);
+    prema(headGroup.rotation, 'y', p.hy);
+    prema(headGroup.rotation, 'z', p.hz);
+    tongue.visible = !!p.jezik;
+    trepni(dt);
+    earL.rotation.x = earL.userData.baseX - (p.hz || 0) * 0.4;
+    earR.rotation.x = earR.userData.baseX + (p.hz || 0) * 0.4;
+    // faza se zbraja, pa promjena brzine mahanja ne trgne rep
+    phase += dt * (p.rep ?? 4.5);
+    tail.rotation.y = Math.sin(phase) * (look.tail === 'curl' ? 0.25 : 0.45);
+    tailSegs[1].rotation.y = Math.sin(phase - 0.6) * 0.25;
+    prema(tail.rotation, 'x', (p.repx || 0) * (look.tail === 'curl' ? 1 : -1));
+  }
 
   function update(dt, state = {}) {
     const { moving = false, running = false, airborne = false, wag = 1, swimming = false } = state;
+    const def = !moving && !airborne && !swimming ? POKRET_BY_ID[state.pose] : null;
+    const tagS = root.userData.tag;
+    if (tagS) tagS.position.y += (1.5 + (def?.visina || 0) * look.size - tagS.position.y) * Math.min(1, dt * 8);
+    if (def?.f) {
+      pokretUpdate(dt, def);
+      return;
+    }
+    if (pokret) krajPokreta();
+    izlaz = Math.max(0, izlaz - dt);
+    const kv = Math.min(1, dt * 10);
+    body.rotation.y -= body.rotation.y * kv;
+    body.position.x -= body.position.x * kv;
+    headGroup.rotation.z -= headGroup.rotation.z * kv;
     if (swimming) {
       swimUpdate(dt, moving);
       return;
@@ -405,7 +488,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     const hz = -0.3 * s;
     const yT = (P ? hy - (hy * Math.cos(a) - hz * Math.sin(a)) + P.y * s : 0) + bob;
     const zT = P ? hz - (hy * Math.sin(a) + hz * Math.cos(a)) : 0;
-    body.position.y += (yT - body.position.y) * (P ? k : 1);
+    body.position.y += (yT - body.position.y) * (P || izlaz ? k : 1);
     body.position.z += (zT - body.position.z) * k;
     if (P && P.roll) {
       rollT += dt;
@@ -415,14 +498,11 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
       body.rotation.z += (0 - body.rotation.z) * k;
     }
     const headT = P ? P.head : Math.sin(phase * 0.5) * (moving ? 0.05 : 0.025) + (running ? 0.12 : 0);
-    headGroup.rotation.x += (headT - headGroup.rotation.x) * (P ? k : 1);
+    headGroup.rotation.x += (headT - headGroup.rotation.x) * (P || izlaz ? k : 1);
     headGroup.rotation.y += ((moving || P ? 0 : Math.sin(breath * 0.21) * 0.25) - headGroup.rotation.y) * Math.min(1, dt * 2);
     tongue.visible = running || state.pose === 'paw' || state.pose === 'sit' || (!moving && Math.sin(breath * 0.13) > 0.6);
     // treptanje
-    blink -= dt;
-    const closed = blink < 0.12;
-    for (const e of eyes) e.scale.y = closed ? 0.15 : 1;
-    if (blink < 0) blink = 2.5 + Math.random() * 3.5;
+    trepni(dt);
     // uši se trznu
     earTwitch -= dt;
     const tw = earTwitch < 0.18 ? Math.sin((earTwitch / 0.18) * Math.PI) * 0.35 : 0;
@@ -458,9 +538,7 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     headGroup.rotation.x += (-0.28 + Math.sin(phase * 2) * 0.03 - headGroup.rotation.x) * k;
     headGroup.rotation.y += (0 - headGroup.rotation.y) * k;
     tongue.visible = false;
-    blink -= dt;
-    for (const e of eyes) e.scale.y = blink < 0.12 ? 0.15 : 1;
-    if (blink < 0) blink = 2.5 + Math.random() * 3.5;
+    trepni(dt);
     earL.rotation.x = earL.userData.baseX + 0.3;
     earR.rotation.x = earR.userData.baseX + 0.3;
     const t = performance.now() / 1000;
@@ -1109,13 +1187,27 @@ const EQUIP_COLORS = {
   collar_pletena: 0xc98d63, boots_cavlici: 0x4a4038, vest_kozni: 0x8a5a32, hat_vjetar: 0x5fb3a5,
   glasses_kristal: 0x9fe3ff, charm_zvoncic: 0xffe27a, collar_majstor: 0xffb02e,
   hat_oblak: 0xf4f8ff, boots_vrt: 0x5f9a3a, collar_copor: 0x7a5cff, vest_cuvar: 0x5f6fd0, glasses_magla: 0xa9c4ff, charm_srce: 0xffd23f,
+  charm_krijesnica: 0xc8f58a, vest_medvjed: 0x8a5f3e, hat_list: 0x6f9a3a, glasses_duga: 0xe05ab0, hat_rudar: 0xf0b030,
+  collar_skoljka: 0xf4d6c8, boots_vjetar: 0x9fd8e8, charm_vila: 0xe05ab0, boots_led: 0xbfe9f7, hat_srce: 0xb070ff,
   hat_strojovoda: 0x1f2a3a, charm_marsonija: 0xe3b84a, glasses_dalekozor: 0x2f5d7a,
   charm_putokaz: 0xfff0a0, boots_munja: 0xffd23f, vest_zvjezdani: 0x3b3f8f, hat_kruna: 0xffc62e, collar_cuvar: 0x38c7d6,
 };
 
-export function updateDogEquipment(root, equipped = {}) {
+export function updateDogEquipment(root, oprema = {}) {
   const p = root.userData.parts;
   if (!p || !p.equipBody) return;
+  // nađeni predmet: oblik i boja osnove, a od epskog naviše i sjaj u boji rijetkosti
+  const equipped = {};
+  const boje = {};
+  const sjaj = {};
+  for (const [slot, v] of Object.entries(oprema)) {
+    if (!v) continue;
+    const { id, sjaj: s, jacina } = citajIzgled(v);
+    const o = Object.hasOwn(OSNOVE, id) ? OSNOVE[id] : null;
+    equipped[slot] = o ? o.oblik : id;
+    boje[slot] = o ? o.boja : EQUIP_COLORS[id];
+    if (s) sjaj[slot] = { emissive: s, emissiveIntensity: jacina };
+  }
   p.equipBody.clear();
   p.equipHead.clear();
   for (const leg of p.legs) {
@@ -1126,8 +1218,8 @@ export function updateDogEquipment(root, equipped = {}) {
   }
 
   if (equipped.collar) {
-    const color = EQUIP_COLORS[equipped.collar] || 0xc4553f;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.045, 6, 16), mat(color));
+    const color = boje.collar || 0xc4553f;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.045, 6, 16), mat(color, sjaj.collar));
     ring.position.set(0, 0.77, 0.355);
     ring.rotation.x = -0.3;
     p.equipBody.add(ring);
@@ -1147,15 +1239,15 @@ export function updateDogEquipment(root, equipped = {}) {
 
   if (equipped.charm) {
     // privjesak visi ispod ogrlice i lagano svijetli
-    const color = EQUIP_COLORS[equipped.charm] || 0xffd36b;
-    const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat(color, { emissive: color, emissiveIntensity: 0.35 }));
+    const color = boje.charm || 0xffd36b;
+    const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat(color, sjaj.charm || { emissive: color, emissiveIntensity: 0.35 }));
     charm.position.set(0, 0.56, 0.52);
     p.equipBody.add(charm);
   }
 
   if (equipped.vest) {
-    const color = EQUIP_COLORS[equipped.vest] || 0x8a6b45;
-    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.62), mat(color));
+    const color = boje.vest || 0x8a6b45;
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.62), mat(color, sjaj.vest));
     vest.position.set(0, 0.63, 0.02);
     vest.castShadow = true;
     p.equipBody.add(vest);
@@ -1174,36 +1266,36 @@ export function updateDogEquipment(root, equipped = {}) {
   }
 
   if (equipped.hat) {
-    const color = EQUIP_COLORS[equipped.hat] || 0x5c6f4a;
+    const color = boje.hat || 0x5c6f4a;
     if (equipped.hat === 'hat_fisher') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), mat(color));
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), mat(color, sjaj.hat));
       brim.position.set(0, 0.26, 0.0);
       p.equipHead.add(brim);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 12), mat(color));
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.22, 12), mat(color, sjaj.hat));
       crown.position.set(0, 0.36, 0);
       p.equipHead.add(crown);
     } else if (equipped.hat === 'hat_straw') {
       // široki slamnati šešir s trakom
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 16), mat(color));
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 16), mat(color, sjaj.hat));
       brim.position.set(0, 0.25, 0);
       p.equipHead.add(brim);
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.16, 14), mat(color));
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.16, 14), mat(color, sjaj.hat));
       crown.position.set(0, 0.34, 0);
       p.equipHead.add(crown);
       const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.04, 14), mat(0xc4553f));
       band.position.set(0, 0.29, 0);
       p.equipHead.add(band);
     } else if (equipped.hat === 'hat_helmet') {
-      const helm = new THREE.Mesh(GEO.sphere, mat(color));
+      const helm = new THREE.Mesh(GEO.sphere, mat(color, sjaj.hat));
       helm.scale.set(0.26, 0.18, 0.26);
       helm.position.set(0, 0.24, 0);
       p.equipHead.add(helm);
       const strap = box(0.02, 0.16, 0.02, mat(0x3a3028), -0.22, 0.1, 0.12);
       p.equipHead.add(strap);
     } else {
-      const visor = box(0.38, 0.03, 0.24, mat(color), 0, 0.19, 0.12);
+      const visor = box(0.38, 0.03, 0.24, mat(color, sjaj.hat), 0, 0.19, 0.12);
       p.equipHead.add(visor);
-      const crown = new THREE.Mesh(GEO.sphere, mat(color));
+      const crown = new THREE.Mesh(GEO.sphere, mat(color, sjaj.hat));
       crown.scale.set(0.21, 0.14, 0.21);
       crown.position.set(0, 0.25, 0);
       p.equipHead.add(crown);
@@ -1211,23 +1303,24 @@ export function updateDogEquipment(root, equipped = {}) {
   }
 
   if (equipped.glasses) {
-    const lensColor = equipped.glasses === 'glasses_magnify' ? 0xbfeaf5 : 0x26323a;
+    const lensColor = Object.hasOwn(OSNOVE, citajIzgled(oprema.glasses).id) ? boje.glasses : equipped.glasses === 'glasses_magnify' ? 0xbfeaf5 : 0x26323a;
+    const okvir = sjaj.glasses || {};
     for (const x of [-0.09, 0.09]) {
-      const frame = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 14), mat(0x24201b));
+      const frame = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 14), mat(0x24201b, okvir));
       frame.position.set(x, 0.065, 0.195);
       p.equipHead.add(frame);
       const lens = new THREE.Mesh(new THREE.CircleGeometry(0.066, 14), new THREE.MeshLambertMaterial({ color: lensColor, transparent: true, opacity: 0.55 }));
       lens.position.set(x, 0.065, 0.196);
       p.equipHead.add(lens);
     }
-    const bridge = box(0.06, 0.012, 0.012, mat(0x24201b), 0, 0.065, 0.2);
+    const bridge = box(0.06, 0.012, 0.012, mat(0x24201b, okvir), 0, 0.065, 0.2);
     p.equipHead.add(bridge);
   }
 
   if (equipped.boots) {
-    const color = EQUIP_COLORS[equipped.boots] || 0x2f6f4a;
+    const color = boje.boots || 0x2f6f4a;
     for (const leg of p.legs) {
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.23), mat(color));
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.23), mat(color, sjaj.boots));
       boot.position.set(0, -0.46, 0.03);
       boot.castShadow = true;
       leg.pivot.add(boot);

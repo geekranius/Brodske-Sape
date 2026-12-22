@@ -320,6 +320,7 @@ export class GolfGame {
     const good = a.card.filter((x, i) => x <= GOLF_HOLES[i].par).length;
     const bones = 40 + good * 20 + (total <= par ? 30 : 0);
     const xp = 50 + good * 15;
+    g.oprema?.nagradi('igra');
     g.rewardSimple({ bones, xp, icon: '⛳', title: `Pas-golf: ${total} udaraca (par ${par})`, text: good === 4 ? 'Sve rupe u paru ili bolje. Pravi golfer!' : 'Odlična igra. Probaj stići par na svakoj rupi.' });
     g.progress.stats.golfBest = Math.min(g.progress.stats.golfBest || 99, total);
     g.progress.stats.golfRounds = (g.progress.stats.golfRounds || 0) + 1;

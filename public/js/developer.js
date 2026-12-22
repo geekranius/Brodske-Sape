@@ -11,11 +11,13 @@ import {
   ALL_QUESTS, ALL_NPCS, ACHIEVEMENTS, LEVELS, ITEMS, TREATS, ATTRS, ATTR_RULES, EQUIP_SLOTS, BAG, SPORTS,
   COLLECTIONS, TAMNICE_FLAGS, MEDALS, CHALLENGES, DOG_BY_ID,
   ZONES, POLOJ_ZONES, RAMARIN_ZONES, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES,
-  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES,
+  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, DVT_ZONES,
 } from './content.js';
 import { DILJ_ZONES } from './dilj-sadrzaj.js';
 import { PAPUK_ZONES } from './papuk-sadrzaj.js';
 import { PREDVORJE_ZONES } from './pohod-sadrzaj.js';
+import { GJ_ZONES } from './gajna-sadrzaj.js';
+import { ST_ZONES } from './stribor-sadrzaj.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
 import { TRZNICE_IDS, UGLED, KOLICA } from './trznice-sadrzaj.js';
 import { TREE_NODES, DOG_HOME, startNode } from './stablo.js';
@@ -161,16 +163,17 @@ export function devUlaz(dogId) {
 // ---------------------------------------------------------------- sve na maksimum
 const SVE_ZONE = [
   ZONES, POLOJ_ZONES, RAMARIN_ZONES, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES,
-  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, DILJ_ZONES, PAPUK_ZONES, DV_ZONES, PREDVORJE_ZONES,
+  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, ...Object.values(DVT_ZONES), DILJ_ZONES, PAPUK_ZONES, DV_ZONES, PREDVORJE_ZONES, GJ_ZONES, ST_ZONES,
 ];
 
 // zastavice koje se postavljaju u kodu, a ne u podacima questova
 const ZASTAVICE_U_KODU = [
   'ship', 'visitedPoloj', 'visitedRamarin', 'ramarinUnlocked', 'visitedVinogorje', 'visitedDilj', 'visitedPapuk',
-  'visitedDivljina', 'visitedSklonista', 'trainingDone', 'mrvicaFound', 'mrvicaHome', 'mrvicaPet',
+  'visitedDivljina', 'visitedSklonista', 'visitedGajna', 'visitedStribor', 'trainingDone', 'mrvicaFound', 'mrvicaHome', 'mrvicaPet',
   'kat_usao', 'kat_d1', 'kat_d3', 'kat_izbocina', 'kat_kanal', 'kat_skrinja',
   'lab_usao', 'lab_g1', 'lab_g2', 'lab_klip', 'lab_kroz', 'papuk_zicara', 'dilj_skrinja', 'zi_medalja', 'zi_sudjelovao',
-  'sk_upoznao', 'sk_nahranio', 'sk_ohrabrio', 'sk_setao', 'sk_loptao', 'sk_srce',
+  'dt_prva', 'dt_tri', 'dt_kljuc', 'sk_upoznao', 'sk_nahranio', 'sk_ohrabrio', 'sk_setao', 'sk_loptao', 'sk_srce',
+  'zb_prvak',
   'poh_predvorje', 'poh_ekipa', 'poh_tamnica', 'poh_oblaci', 'poh_vrt', 'poh_izazov3', 'poh_zvjezdice',
 ];
 // zastavice koje znače „već je iskorišteno” ili jednokratnu poruku: dev lik ih ne dobiva
@@ -203,6 +206,7 @@ export function sveZastavice() {
   return [...out];
 }
 
+import { RIJ_REDOM, UTORI, jeNaden, noviPredmet } from './oprema-podaci.js';
 const RANG = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 export function maksimalniNapredak(dogId, stari = null) {
@@ -241,7 +245,10 @@ export function maksimalniNapredak(dogId, stari = null) {
 
   // oprema: sve, a na psu najbolja po utoru, nadograđena do kraja
   const inv = (p.inventory = { equipment: [], treats: {}, spare: {}, pieces: {}, mats: {}, gems: {}, runes: {}, ...(p.inventory || {}) });
-  inv.equipment = Object.keys(ITEMS);
+  const nadeno = (inv.equipment || []).filter(jeNaden);
+  // po jedan nađeni predmet svake rijetkosti, da se sve može isprobati
+  if (!nadeno.length) RIJ_REDOM.forEach((rarity, i) => nadeno.push(noviPredmet({ razina: 50, rarity, slot: UTORI[i % UTORI.length] })));
+  inv.equipment = [...Object.keys(ITEMS), ...nadeno];
   inv.treats = Object.fromEntries(Object.keys(TREATS).map((id) => [id, 99]));
   inv.mats = Object.fromEntries(Object.keys(MATERIALS).map((id) => [id, 999]));
   inv.gems = Object.fromEntries(Object.keys(GEMS).map((g) => [gemKey(g, GEM_TIERS.length), 20]));
