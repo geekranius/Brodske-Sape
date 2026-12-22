@@ -1081,14 +1081,15 @@ export function createSpotMarker(kind, radiusColor = 0xffce7a, { kopa = false } 
   }
   const p = stvoriPredmet(kind);
   if (p?.tlo) {
+    if (!/^(lampion|plakat)/.test(kind)) p.grupa.scale.setScalar(1.3);
     g.add(p.grupa);
     return g;
   }
   const itemWrap = new THREE.Group();
   const item = p ? p.grupa : createItem(kind);
-  item.scale.setScalar(p ? 1.45 : 1.8);
+  item.scale.setScalar(p ? 1.8 : 2.3);
   itemWrap.add(item);
-  itemWrap.position.y = 0.7;
+  itemWrap.position.y = 1.15; // iznad psa, da ga ne zakloni kad stane u krug
   g.add(itemWrap);
   g.userData.spin = itemWrap;
   return g;

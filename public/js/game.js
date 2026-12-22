@@ -5354,7 +5354,7 @@ export class Game {
       if (o.hidden) o.group.visible = this.isRevealed();
       if (o.group.userData.spin) {
         o.group.userData.spin.rotation.y += dt * 1.6;
-        o.group.userData.spin.position.y = 0.7 + Math.sin(this.time * 2 + o.x) * 0.08;
+        o.group.userData.spin.position.y = 1.15 + Math.sin(this.time * 2 + o.x) * 0.08;
       }
       if (o.group.userData.ring) o.group.userData.ring.scale.setScalar(1 + Math.sin(this.time * 3 + o.z) * 0.07);
       o.group.userData.update?.(dt, this.time);
