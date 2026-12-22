@@ -10,6 +10,7 @@ import { PadProzor } from './padprozor.js';
 import { krivulja } from './kretanje.js';
 import { KVALITETE, nazivGrafike, predloziKvalitetu } from './uredaj.js';
 import { Izbornik } from './izbornik.js';
+import { Automatika, koraciKvalitete } from './automatika.js';
 
 const LS_KEY = 'bs_settings';
 const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
@@ -57,12 +58,13 @@ export class Platform {
     this.ultra = ultra;
     this.skyRig = skyRig;
     this.slojSlike = false;
-    this.brzina = { faktor: 1, n: 0, od: 0, lose: 0, bezAo: false };
+    this.brzina = { n: 0, od: 0, zadnje: 0, rad: 0, kraj: null }; // mjerenje slika u sekundi
     this.ui = ui;
     this.game = null;
     this.settings = { gfx: isCoarse() ? 'medium' : 'high', touch: 'auto', sens: 1, invertY: false, prati: 'auto', gumbi: 1, ruka: 'desna', vibra: true, gfxAuto: true, ostrina: 1, doba: 'mijenja', ...this.load() };
     this.grafika = nazivGrafike(renderer.getContext());
     this.predlog = predloziKvalitetu({ grafika: this.grafika, dodir: isCoarse(), memorija: navigator.deviceMemory });
+    this.automatika = new Automatika(koraciKvalitete(this.settings.gfx, window.devicePixelRatio || 1));
     this.installEvt = null;
     this.padProzor = new PadProzor();
     this.pad = { index: null, prev: [], sprint: false, toast: false };
@@ -149,12 +151,9 @@ export class Platform {
 
   // ------------------------------------------------------------ grafika
   applyGfx() {
-    const B = this.brzina;
-    // B.stedi: ni manja oštrina nije pomogla, pa se ugase i sjene i trava
-    const zeljena = this.settings.gfxAuto && B.bezUltre && this.settings.gfx === 'ultra' ? 'high' : this.settings.gfx;
-    const g = this.settings.gfxAuto && B.stedi ? 'low' : zeljena;
-    const dpr = window.devicePixelRatio || 1;
-    const pr = (g === 'high' || g === 'ultra' ? Math.min(dpr, 2) : g === 'medium' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.85) * (this.settings.gfxAuto ? B.faktor : 1) * (this.settings.ostrina || 1);
+    const k = this.settings.gfxAuto ? this.automatika.korak : koraciKvalitete(this.settings.gfx, window.devicePixelRatio || 1)[0];
+    const g = k.gfx;
+    const pr = k.ostrina * (this.settings.ostrina || 1);
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     // sloj slike (blještanje, meke sjene u kutovima) samo na visokoj grafici
@@ -162,7 +161,7 @@ export class Platform {
     this.ultra?.postavi(this.slojSlike ? (g === 'ultra' ? 2 : 1) : 0);
     if (this.slika) {
       this.slika.ultra = !!this.ultra?.radi;
-      this.slika.ao = !(this.settings.gfxAuto && B.bezAo);
+      this.slika.ao = !k.bezAo;
       if (!this.slojSlike) this.slika.oslobodi();
     }
     // stvarna razina (automatika ili uređaj je mogu spustiti ispod odabrane)
@@ -189,44 +188,48 @@ export class Platform {
     game?.ambient?.setEnabled?.(g !== 'low');
   }
 
-  // Ako igra dulje vrijeme zapinje, sama smanji oštrinu slike (i makne meke sjene u
-  // kutovima), umjesto da igrač mora tražiti postavke. Nikad ne diže natrag usred igre.
-  mjeriBrzinu(now) {
+  // Dok traje zastor putovanja, grafika već prevodi materijale novog kraja, da prva slika ne zastane.
+  pripremiKraj(svijet) {
+    if (!svijet?.root || !this.game) return;
+    const { scene, camera } = this.game;
+    this.renderer.compile(svijet.root, camera, scene);
+  }
+
+  // Svake 2,5 s izmjeri koliko igra teče glatko; što s tim, odlučuje automatika.js.
+  // rad = koliko je milisekundi procesor potrošio na ovu sliku
+  mjeriBrzinu(now, rad = 0) {
     const B = this.brzina;
     if (!this.settings.gfxAuto || !this.game || document.hidden) {
       B.od = 0;
       return;
     }
-    if (!B.od || now - B.zadnje > 400) {
-      // početak mjerenja ili stanka (druga kartica, učitavanje regije)
-      B.od = now;
-      B.n = 0;
-      B.zadnje = now;
+    if (B.kraj !== this.game.region) {
+      // novi kraj: prve sekunde se učitava, pa se ne mjere
+      B.kraj = this.game.region;
+      B.cekaj = now + 4000;
+      this.automatika.noviKraj();
+    }
+    if (now < B.cekaj || !B.od || now - B.zadnje > 400) {
+      // početak mjerenja ili stanka (druga kartica, učitavanje)
+      B.od = B.zadnje = now;
+      B.n = B.rad = 0;
       return;
     }
     B.zadnje = now;
     B.n++;
-    if (now - B.od < 2500) return;
-    const fps = (B.n * 1000) / (now - B.od);
+    B.rad += rad;
+    const trajalo = now - B.od;
+    if (trajalo < 2500) return;
+    B.fps = (B.n * 1000) / trajalo;
+    B.udio = B.rad / trajalo;
     B.od = now;
-    B.n = 0;
-    B.fps = fps;
-    B.lose = fps < 40 ? B.lose + 1 : 0;
-    if (B.lose < 2) return;
-    B.lose = 0;
-    if (this.gfx === 'ultra') {
-      // prvo malo manja oštrina, a ako ni to ne pomogne, visoka grafika u punoj oštrini
-      if (B.faktor > 0.8 && fps > 22) B.faktor *= 0.85;
-      else {
-        B.bezUltre = true;
-        B.faktor = 1;
-        this.game.ui.toast({ icon: '🌿', title: 'Slika je sada na Visokoj', text: 'Ultra je na ovom uređaju zapinjala.' });
-      }
-    } else if (this.slojSlike && !B.bezAo) B.bezAo = true;
-    else if (B.faktor > 0.6) B.faktor = Math.max(0.6, B.faktor * 0.85);
-    else if (!B.stedi && fps < 30 && this.settings.gfx !== 'low') B.stedi = true;
-    else return;
-    this.applyGfx();
+    B.n = B.rad = 0;
+    if (this.automatika.mjera(B.fps, B.udio)) this.applyGfx();
+    // javi tek kad je sigurno da je niža slika pomogla i da ostaje
+    if (this.settings.gfx === 'ultra' && this.gfx !== 'ultra' && !this.automatika.proba && !B.javljeno) {
+      B.javljeno = true;
+      this.game.ui.toast({ icon: '🌿', title: 'Slika je sada na Visokoj', text: 'Ultra je na ovom uređaju zapinjala.' });
+    }
   }
 
   // ------------------------------------------------------------ cijeli zaslon
@@ -391,8 +394,9 @@ export class Platform {
         else if (name === 'gfxAuto') this.settings.gfxAuto = raw === '1';
         else if (name === 'gfx') {
           // igrač je sam birao: automatika kreće ispočetka
-          Object.assign(this.brzina, { faktor: 1, bezAo: false, stedi: false, bezUltre: false, lose: 0 });
           this.settings.gfx = raw;
+          this.automatika.postavi(koraciKvalitete(raw, window.devicePixelRatio || 1));
+          this.brzina.javljeno = false;
         }
         else this.settings[name] = raw;
         this.save();
