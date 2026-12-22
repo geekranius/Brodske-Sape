@@ -117,14 +117,17 @@
         const c = D().zal();
         const m = D().najboljiMat();
         if (!c.plan(kosnica.cijenaZa(D().st, dio, m) || {}).ok) { if (!(await nabavi({ d: dio, m: '' }))) return false; }
+        D().zalihaC = null; // zaliha se pamti pola stvarne sekunde, a bot u toj sekundi prijeđe pola karte
         const p = mjesta ? mjesta[i] : [((D().st.dijelovi.length * 3) % 9) - 4, ((D().st.dijelovi.length * 5) % 9) - 4];
         await uParcelu(p[0] + k, p[1]);
         while (await otimac());
         G.ry = (p[2] ?? 0);
         D().otvori('gradnja');
+        D().zalihaC = null;
         await bot.tik(2);
         if (!(await bot.klik(`#gradnjaModal [data-a="gradi"][data-v="${dio}"]`))) { bot.nalaz('gradnja', `u izborniku nema gumba za ${dio}`); return false; }
         for (let q = 0; q < 8 && !ok; q++) {
+          D().zalihaC = null;
           await bot.tik(2);
           if (!D().build.razlog) { G.gradnja.onKey('KeyE'); await bot.tik(2); ok = D().st.dijelovi.length > imao; } else if (q === 7) bot.nalaz('gradnja', `${dio}: ${D().build.razlog}`, { info: k < 3 });
           else G.ry += 0.8;

@@ -1849,11 +1849,11 @@ export const CHALLENGES = {
     help: 'Skok dižu Spretnost (C), planinarske čizme, kaciga, potkova i medenjak. Vještina Akrobat daje dvostruki skok (Space u zraku).',
     // platforme: x, z, visina vrha; zvono na trećoj (bronca), četvrtoj (srebro) i petoj (zlato)
     platforms: [
-      { x: 65, z: 19.6, h: 1.15 },
-      { x: 65, z: 17.0, h: 2.4 },
-      { x: 65, z: 14.4, h: 3.65, medal: 0 }, // stepenice do bronce najviše 1,25 m: dosegne ih svaka pasmina bez bodova (Mo 1,35 m)
-      { x: 67.6, z: 14.4, h: 5.8, medal: 1 },
-      { x: 70.2, z: 14.4, h: 8.5, medal: 2 },
+      { x: 65, z: 19.6, h: 1 },
+      { x: 65, z: 17.0, h: 2 },
+      { x: 65, z: 14.4, h: 3, medal: 0 }, // stepenice do bronce najviše 1 m: dosegne ih svaka pasmina bez bodova (najslabiji skok ima Mo, oko 1,03 m)
+      { x: 67.6, z: 14.4, h: 5.15, medal: 1 },
+      { x: 70.2, z: 14.4, h: 7.85, medal: 2 },
     ],
     size: 2.6,
     rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }],
@@ -1919,7 +1919,7 @@ export const CHALLENGE_QUESTS = [
     id: 'izazov_plivanje', region: 'brod', title: 'Savski maraton', giver: 'ana',
     require: { level: 3 },
     text: 'Oplivaj tri bove u Savi i vrati se na šetnicu brže od 29 sekundi.',
-    intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 27 sekundi. Obični pas pliva presporo, pa digni Izdržljivost ili nađi savsku školjku.'],
+    intro: ['Savski maraton kreće iz zelenog kruga ▶ START na šetnici. Plivaš do tri bove redom, pa natrag na obalu u krug 🏁 CILJ. Strelice na vodi i svjetlosni stup pokazuju kamo.', 'Za broncu treba ispod 29 sekundi. Stigne je svaki pas ako pliva ravno od bove do bove. S više Izdržljivosti ili savskom školjkom ide lakše.'],
     steps: [
       { type: 'flag', title: 'Otplivaj Savski maraton za manje od 29 s', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Plivaj do 3 bove redom (prate te strelice na vodi), pa se vrati na obalu u krug 🏁 CILJ. Presporo? Potroši bodove na Izdržljivost (C).', flag: 'iz_plivanje_bronca', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },

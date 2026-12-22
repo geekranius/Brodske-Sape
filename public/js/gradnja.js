@@ -1589,7 +1589,13 @@ export class Gradnja {
     this.bar.innerHTML = `
       <div class="gSel"><b>${D.icon} ${ESC(D.name)}</b>${D.mat ? ` <button type="button" data-g="mat" class="gMat" title="M ili ponovni dodir na dio">${ESC(MATERIJALI[b.mat].name)} ⟳</button>` : ''}${visina ? ` <span class="gKat">${visina}${b.kat != null ? ' <button type="button" data-g="auto">auto</button>' : ''}</span>` : ''}
         <span class="gCijena">${Object.entries(cijena).map(([k, v]) => chip(k, v)).join('')}${D.voda ? `<span class="gChip ${this.st.kanta ? 'ok' : 'no'}">💧 ${this.st.kanta ? 'puna' : 'prazna'}</span>` : ''}</span></div>
-      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(b.razlog)}` : (document.body.classList.contains('touchMode') ? (this.odozgo ? '🔭 Povuci prstom gdje želiš i pusti · dva prsta zumiraju i okreću' : '👆 Dodir gradi · povuci zeleni obris prstom · drži prst na dijelu = sruši · 🔭 pogled odozgo') : '✅ Može! Klik postavi, desni klik sruši.')}</div>${b.oznacen ? `<div class="gOzn">🧹 ruši: ${ESC(DIJELOVI[b.oznacen.id].name)} (${b.oznacen.l + 1}. kat, crveni okvir)</div>` : ''}`;
+      <div class="gRazlog ${b.razlog ? 'no' : 'ok'}">${b.razlog ? `⚠️ ${ESC(this.g.ui.rod(b.razlog))}` : (document.body.classList.contains('touchMode') ? (this.odozgo ? '🔭 Povuci prstom gdje želiš i pusti · dva prsta zumiraju i okreću' : '👆 Dodir gradi · povuci zeleni obris prstom · drži prst na dijelu = sruši · 🔭 pogled odozgo') : '✅ Može! Klik postavi, desni klik sruši.')}</div>${b.oznacen ? `<div class="gOzn">🧹 ruši: ${ESC(DIJELOVI[b.oznacen.id].name)} (${b.oznacen.l + 1}. kat, crveni okvir)</div>` : ''}`;
+  }
+  /** Radno mjesto koje pas već ima, a predaleko je, ne treba graditi drugi put. */
+  razlogStanice(stanice) {
+    const ime = (l) => l.map((x) => STANICE[x].name.toLowerCase()).join(', ');
+    const nema = stanice.filter((x) => !this.najblizaStanica(x));
+    return nema.length ? `Prvo treba radno mjesto: ${ime(nema)}. Sagradi ga na parceli.` : `Predaleko je radno mjesto: ${ime(stanice)}. Vrati se na svoju parcelu ili mu priđi.`;
   }
   updateGradnja() {
     const b = this.build;
@@ -1623,7 +1629,7 @@ export class Gradnja {
           const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat, s: t.s || 0 }, { level: this.level, imaUkras: this.imaUkras });
           if (r === 'nema') {
             const f = Object.keys(plan.fali)[0];
-            razlog = f ? `${tekstFali(plan.fali)} ${RESURSI[f]?.g || ''}` : `Prvo treba radno mjesto: ${plan.stanice.map((x) => STANICE[x].name.toLowerCase()).join(', ')}. Sagradi ga na parceli.`;
+            razlog = f ? `${tekstFali(plan.fali)} ${RESURSI[f]?.g || ''}` : this.razlogStanice(plan.stanice);
           } else if (r) razlog = r;
           else if (this.psaNaPolju(t)) razlog = 'Na tom mjestu stoji pas. Pomakni se.';
         }

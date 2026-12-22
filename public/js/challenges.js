@@ -330,7 +330,7 @@ export function towerRises() {
 export function jumpReach(jump, doubleJump = false) {
   const first = (6.6 * jump) ** 2 / 38;
   const second = doubleJump ? (6.0 * jump) ** 2 / 38 : 0;
-  return first + second + 0.32;
+  return first + second + 0.2; // korak je 0,32 m, ali pas na vrhu skoka stigne iskoristiti samo dio
 }
 
 export class Challenges {
