@@ -30,7 +30,7 @@ function tap(code, key) {
 // Gamepad (standardni raspored: Xbox, PlayStation, Steam Deck)
 const PAD_BUTTONS = {
   0: { code: 'Space', key: ' ', hold: true, label: 'A: skok / dalje' },
-  1: { code: 'KeyB', key: 'b', label: 'B: laj / zatvori' },
+  1: { code: 'KeyB', key: 'b', label: 'B: laj / zatvori, drži B + palica: pokreti' },
   2: { code: 'KeyE', key: 'e', label: 'X: razgovor, kopanje' },
   3: { code: 'KeyF', key: 'f', label: 'Y: njuškaj' },
   4: { code: 'KeyR', key: 'r', label: 'LB: sljedeći quest' },
@@ -371,6 +371,7 @@ export class Platform {
         <button type="button" class="tBtn tAct" data-code="KeyE">E<small>radnja</small></button>
         <button type="button" class="tBtn tSniff" data-code="KeyF">👃<small>njuh</small></button>
         <button type="button" class="tBtn tBark" data-code="KeyB">📣<small>laj</small></button>
+        <button type="button" class="tBtn tPokret" data-pokreti title="Pokreti psa">🎭<small>pokreti</small></button>
         <button type="button" class="tBtn tRun" data-code="ShiftLeft" data-toggle="1">🏃<small>trk</small></button>
         <button type="button" class="tBtn tSulj" data-code="CapsLock">🐢<small>šuljaj</small></button>
       </div>
@@ -394,6 +395,13 @@ export class Platform {
 
     // gumbi
     el.querySelectorAll('.tBtn, .tMenu button').forEach((b) => {
+      if ('pokreti' in b.dataset) {
+        b.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.game?.pokreti?.otvori();
+        });
+        return;
+      }
       const code = b.dataset.code;
       const key = code === 'Space' ? ' ' : code === 'Enter' ? 'Enter' : code.replace('Key', '').toLowerCase();
       if (b.dataset.toggle) {
@@ -572,7 +580,10 @@ export class Platform {
     const rt = (pad.buttons[7]?.value || 0) > 0.4;
     const m = Math.hypot(lx, ly);
     // u prozorima i dijalogu palica ne pomiče psa
-    const busy = game.ui.dialogueOpen || game.ui.modalOpen || game.ui.chatOpen;
+    const kotac = !!game.pokreti?.otvoren;
+    const busy = game.ui.dialogueOpen || game.ui.modalOpen || game.ui.chatOpen || kotac;
+    // držan B: bilo koja palica bira pokret na kotačiću
+    if (kotac && (lx || ly || rx || ry)) game.pokreti.smjer(rx || ry ? rx : lx, rx || ry ? ry : ly, 0.3);
     if (!busy && m > 0) game.analog = { x: lx, z: -ly, run: rt || this.pad.sprint, pad: true };
     else if (game.analog?.pad) game.analog = null;
     if (!busy && (rx || ry)) {

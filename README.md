@@ -170,7 +170,8 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
 | **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini na numeričkoj tipkovnici, jer 1–9 biraju dijelove) |
-| **6–0** | emocije psa: sjedni, lezi, daj šapu, zavijaj, prevrni se (vide ih i drugi) |
+| **Drži B** (🎭 na mobitelu) | kotačić pokreta: pozdravi, salto, ples, stani na dvije noge i još 17 (vide ih i drugi); **E** u kotačiću otvara sve pokrete i uređivanje |
+| **6–0** | prvih pet pokreta s kotačića |
 | **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |
 | **L** | ljubimica Mrvica: pozovi je ili je pošalji na odmor (nakon glavne priče) |
 | **P** | poveži sa Šapa po šapa |
@@ -381,7 +382,7 @@ Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan z
 - **Bodovi** kroz razine i trening kod Borisa na livadi.
 - **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina do 20. daje **2 boda**, a poslije po jedan, koje sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
 - U osobinama vidiš svaki stat i **odakle dolazi**: pasmina, oprema, vještine, osobine, poslastice.
-- **38 postignuća**, uključujući heroja azila, glumca (emocije), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
+- **38 postignuća**, uključujući heroja azila, glumca (pokreti), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).
 
 **Jahanje:** priđi konju u paddocku i pritisni **E**. Dok jašeš, brži si i vidiš dalje; **E** ponovno za sjahati.
 
