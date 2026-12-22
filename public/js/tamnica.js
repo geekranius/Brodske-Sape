@@ -10,7 +10,7 @@
 // server ga zaboravi kad zadnji pas izađe, pa svaki ulazak počinje ispočetka.
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
-import { ITEMS } from './content.js';
+import { ITEMS, QUEST_BY_ID } from './content.js';
 
 const OFF = -50; // visina "isključenog" sudara (otvorena vrata)
 
@@ -238,6 +238,9 @@ const THEMES = {
   reeds: { wall: reedTex, floor: grassTex, wallH: 2.6, fog: { color: 0xcfe0e0, near: 50, far: 170 }, bg: '#5d7a3c', lintel: null, torch: false, outdoor: true },
 };
 
+// Tema je ime iz THEMES ili cijeli opis teme (tamnice u Divljini imaju svoje, tamnice-divljine.js).
+const temaZa = (spec) => (spec.theme && typeof spec.theme === 'object' ? spec.theme : THEMES[spec.theme]) || THEMES.brick;
+
 // natpis na zidu (upute za klince)
 function plaqueMesh(text, w = 3.4, h = 1.05, colors = ['#3b3125', '#c9a86a', '#f3dfb4']) {
   const c = document.createElement('canvas');
@@ -267,7 +270,7 @@ function plaqueMesh(text, w = 3.4, h = 1.05, colors = ['#3b3125', '#c9a86a', '#f
 
 // ------------------------------------------------------------------ svijet
 export function createTamnicaWorld(scene, spec) {
-  const theme = THEMES[spec.theme] || THEMES.brick;
+  const theme = temaZa(spec);
   const root = new THREE.Group();
   root.name = `${spec.id}World`;
   scene.add(root);
@@ -365,12 +368,12 @@ export function createTamnicaWorld(scene, spec) {
   if (waterMats.length) updaters.push((dt, t) => { for (const m of waterMats) m.opacity = 0.82 + Math.sin(t * 1.4) * 0.04; });
 
   // ulazne stube
-  const stairMat = lam(spec.theme === 'reeds' ? 0x8a6b45 : spec.theme === 'marble' ? 0xbcae92 : spec.theme === 'ice' ? 0xbfd8e6 : 0x6a5a4c);
+  const stairMat = lam(theme.stairs ?? (spec.theme === 'reeds' ? 0x8a6b45 : spec.theme === 'marble' ? 0xbcae92 : spec.theme === 'ice' ? 0xbfd8e6 : 0x6a5a4c));
   for (let i = 0; i < 6; i++) box(5, 0.35, 0.7, stairMat, 0, 0.17 + i * 0.35, zMax - 0.45 - i * 0.05, { shadow: false }).userData.razmakIgnore = true;
 
   // baklje (bez pravih svjetala: plamen + sjaj)
   if (theme.torch) {
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+    const flameMat = new THREE.MeshBasicMaterial({ color: theme.flame ?? 0xffb347 });
     const haloTex = canvasTex(64, (ctx, s) => {
       const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
       g.addColorStop(0, 'rgba(255,200,120,0.9)');
@@ -457,6 +460,7 @@ export function createTamnicaWorld(scene, spec) {
     fog: spec.fog || theme.fog,
     mood: theme.outdoor ? 'day' : 'cave',
     noAmbient: !theme.outdoor,
+    svjetlo: spec.svjetlo || theme.svjetlo || null,
     noExplore: true,
     noNav: true,
     waterY: -5,
@@ -498,7 +502,9 @@ export function addTamnicaEntrance(world, spec) {
   const sign = spriteOf(glyphTexture(spec.icon, '#ffffff', 'rgba(40,30,20,0.8)'), 1.1);
   sign.position.set(0, spec.entranceSignY || 4.4, 0);
   g.add(sign);
-  world.root.add(g);
+  // u velikoj Divljini ulaz se crta samo kad je pas blizu
+  if (world.mjesto) world.mjesto(e.x, e.z, g);
+  else world.root.add(g);
   // sudari (lokalne koordinate ulaza → svijet)
   const cos = Math.cos(e.ry || 0);
   const sin = Math.sin(e.ry || 0);
@@ -794,8 +800,9 @@ export class Tamnica {
     ex.add(exIc);
     root.add(ex);
     // svjetlo uz psa (samo u zatvorenim tamnicama)
-    if (!THEMES[S.theme]?.outdoor) {
-      this.lamp = new THREE.PointLight(0xffc27a, 9, 13, 1.2);
+    const tema = temaZa(S);
+    if (!tema.outdoor) {
+      this.lamp = new THREE.PointLight(S.lampa ?? tema.lamp ?? 0xffc27a, tema.lampI ?? 9, tema.lampR ?? 13, 1.2);
       this.lamp.castShadow = false;
       root.add(this.lamp);
     }
@@ -887,6 +894,7 @@ export class Tamnica {
 
   switchMesh(sw, g) {
     const k = sw.kind;
+    if (sw.mesh) sw.mesh(g, sw); // vlastiti izgled (zrcala, zvona, gljive)
     if (k === 'lever') {
       const lb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.5), lam(0x4a4440));
       lb.position.y = 0.25;
@@ -1226,10 +1234,13 @@ export class Tamnica {
   enter() {
     const g = this.game;
     const q = g.progress.quests[this.spec.quest];
-    if (!q) {
-      g.ui.toast({ icon: this.spec.icon, title: `${this.spec.name}: zatvoreno`, text: this.spec.lockedText });
+    const brava = this.spec.locked?.(g);
+    if (brava || (!q && !this.spec.open)) {
+      g.ui.toast({ icon: this.spec.icon, title: `${this.spec.name}: zatvoreno`, text: brava || this.spec.lockedText });
       return;
     }
+    // tamnice u Divljini su otvorene svima: ulazak sam pokrene njezin quest
+    if (!q) g.startQuest(QUEST_BY_ID[this.spec.quest]);
     const sp = this.spec.spawn;
     g.travelTo(this.id, { x: sp.x, z: sp.z, ry: sp.ry, text: this.spec.enterText, icon: this.spec.icon });
   }
@@ -1404,6 +1415,7 @@ export class Tamnica {
       if (S.ach?.done) g.unlock(S.ach.done);
       if (n >= 2 && S.ach?.coop) g.unlock(S.ach.coop);
       if (S.ach?.all && S.ach.all.every((id) => p.tamnice[id]?.firstDone)) g.unlock(S.ach.allId);
+      S.onReward?.(this, first);
       g.audio?.success?.();
       g.ui.toast({
         icon: '🗝️',
@@ -1704,6 +1716,10 @@ export class Tamnice {
   }
   update(dt) {
     this.byId[this.game.region]?.update(dt);
+  }
+  // vjetar i slično: dodatni guraj psa (zove ga game.js nakon brzine)
+  guraj(vel, dt) {
+    this.byId[this.game.region]?.spec.guraj?.(vel, dt, this.byId[this.game.region]);
   }
   onSniff() {
     this.byId[this.game.region]?.onSniff();

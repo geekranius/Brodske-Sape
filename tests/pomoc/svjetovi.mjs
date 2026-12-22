@@ -32,11 +32,15 @@ export async function sviSvjetovi() {
   const { createDiljWorld } = await js('dilj.js');
   const { addDiljEntrance } = await js('divljina.js');
   const { addIgriceProps } = await js('igrice.js');
+  const { addZabavaProps } = await js('zabava-modeli.js');
   const { createPapukWorld } = await js('papuk.js');
   const { addPapukEntrance } = await js('zima.js');
   const { createDivljinaWorld } = await js('divljina-svijet.js');
   const { createSklonistaWorld, addSklonistaEntrance } = await js('sklonista-svijet.js');
   const { addTrznice } = await js('trznice.js');
+  const { createGajnaWorld } = await js('gajna.js');
+  const { createStriborWorld } = await js('stribor.js');
+  const { addKrajevi } = await js('krajevi-mjesta.js');
   const { createPredvorjeWorld, createPohodWorld, addPohodPortal } = await js('pohod-svijet.js');
   const scene = new THREE.Scene();
   // isti redoslijed kao u main.js
@@ -52,6 +56,8 @@ export async function sviSvjetovi() {
     papuk: createPapukWorld(scene),
     divljina: createDivljinaWorld(scene),
     sklonista: createSklonistaWorld(scene),
+    gajna: createGajnaWorld(scene),
+    stribor: createStriborWorld(scene),
     predvorje: createPredvorjeWorld(scene),
     pohod: createPohodWorld(scene),
   };
@@ -64,6 +70,9 @@ export async function sviSvjetovi() {
   addPapukEntrance(worlds.dilj);
   addSklonistaEntrance(worlds.brod);
   addTrznice(worlds);
+  addKrajevi(worlds);
   addPohodPortal(worlds.brod);
+  addZabavaProps(worlds);
+  worlds.divljina.izgradiSve(); // inače se tabori i znamenitosti grade tek kad pas dođe blizu
   return { THREE, worlds, js };
 }

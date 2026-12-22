@@ -318,6 +318,7 @@ export const IZVORI = {
   dnevni: { name: 'Svi dnevni zadaci', icon: '🌟', p: 1, min: 'uncommon', sreca: 2 },
   tamnica: { name: 'Tamnice', icon: '🗝️', p: 1, min: 'uncommon', sreca: 2.5 },
   tamnica_prva: { name: 'Tamnica prvi put', icon: '🗝️', p: 1, min: 'rare', sreca: 3 },
+  otimac: { name: 'Otjerani otimači', icon: '🛡️', p: 0.25, sreca: 1, dan: 6 },
   pohod: { name: 'Pohodi čopora', icon: '🌀', p: 1, min: 'uncommon', sreca: 2.5, dan: 6 },
 };
 

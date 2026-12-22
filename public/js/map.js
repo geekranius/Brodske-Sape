@@ -16,6 +16,19 @@ const COLORS = {
 
 function drawWorldLayer(ctx, world, toScreen, scale) {
   const map = world.map || {};
+  // svijet s gotovom slikom terena (Divljina)
+  if (map.slika) {
+    const rub = map.rub;
+    const [ax, ay] = toScreen(rub.minX, rub.minZ);
+    const [bx, by] = toScreen(rub.maxX, rub.minZ);
+    const [cx, cy] = toScreen(rub.minX, rub.maxZ);
+    const w = map.slika.width;
+    const h = map.slika.height;
+    ctx.save();
+    ctx.transform((bx - ax) / w, (by - ay) / w, (cx - ax) / h, (cy - ay) / h, ax, ay);
+    ctx.drawImage(map.slika, 0, 0);
+    ctx.restore();
+  }
   // voda
   ctx.fillStyle = COLORS.water;
   for (const r of map.water || []) {
@@ -398,20 +411,27 @@ export function drawFullMap(ctx, W, H, opts) {
   for (const z of opts.zones || []) {
     const [x1, z1, x2, z2] = z.rect;
     if ((x2 - x1) * (z2 - z1) > spanX * spanZ * 0.6) continue; // preskoči "cijeli svijet"
+    // na karti velikog svijeta neotkrivena mjesta samo su upitnik, a krajevi imaju veći natpis
     const [sx, sy] = toScreen((x1 + x2) / 2, (z1 + z2) / 2);
-    ctx.font = '800 11px "Segoe UI", sans-serif';
+    if (spanX > 1000 && !z.velika && !z.visited) {
+      if (z.kraj) dot(ctx, sx, sy, 2.5, 'rgba(255,244,220,0.6)', 'rgba(0,0,0,0.5)');
+      continue;
+    }
+    if (spanX > 1000 && !z.kraj) continue; // stara dolina je na velikoj karti premala za natpise
+    const ty = sy + (z.kraj && !z.velika ? 21 : 0); // ispod kružića brzog putovanja
+    ctx.font = z.velika ? '900 14px "Segoe UI", sans-serif' : '800 11px "Segoe UI", sans-serif';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0,0,0,0.65)';
-    ctx.strokeText(z.visited ? z.name : '???', sx, sy);
+    ctx.strokeText(z.visited ? z.name : '???', sx, ty);
     ctx.fillStyle = z.visited ? 'rgba(255,244,220,0.95)' : 'rgba(255,244,220,0.45)';
-    ctx.fillText(z.visited ? z.name : '???', sx, sy);
+    ctx.fillText(z.visited ? z.name : '???', sx, ty);
   }
 
   const hits = [];
   for (const p of opts.points || []) {
     const [x, y] = toScreen(p.x, p.z);
     ctx.beginPath();
-    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.arc(x, y, spanX > 1000 ? 11 : 13, 0, Math.PI * 2);
     ctx.fillStyle = p.unlocked ? 'rgba(255,206,122,0.95)' : 'rgba(80,80,80,0.75)';
     ctx.fill();
     ctx.strokeStyle = p.unlocked ? '#5a3a10' : '#222';

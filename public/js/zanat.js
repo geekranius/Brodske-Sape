@@ -425,6 +425,8 @@ export const DIG_MATS = {
   papuk: ['drvo', 'vlakna', 'metal'],
   divljina: ['drvo', 'vlakna', 'zrnje'],
   sklonista: ['vlakna', 'zrnje'],
+  gajna: ['zrnje', 'vlakna', 'koza'],
+  stribor: ['drvo', 'med', 'vlakna'],
 };
 // Što još izađe iz rupe uz glavni nalaz
 export function digExtras(region, craft = {}, luck = 1, rng = Math.random) {
