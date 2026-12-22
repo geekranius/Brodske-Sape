@@ -1,4 +1,5 @@
 // Lobby: pokreni svoj server u pregledniku ili se spoji kodom sobe na prijateljev.
+import { uzPoruku } from './greske.js';
 import { BrowserHost } from './browserhost.js';
 import { spojiNaSobu, cistiKod, ispravanKod } from './rtc.js';
 import { listWorlds, createWorld, getWorld, putWorld, downloadWorld, importWorld, exportJson } from './worldstore.js';
@@ -167,10 +168,11 @@ export class PlayPanel {
     this.renderRecent();
   }
 
-  msg(text, bad = false) {
+  msg(text, bad = false, err = null) {
     const el = $('playMsg');
     el.textContent = text || '';
     el.classList.toggle('bad', !!bad);
+    if (err) uzPoruku(el, 'Server i soba', err);
   }
 
   tab(which) {
@@ -226,7 +228,7 @@ export class PlayPanel {
       await this.refreshWorlds(w.id);
       this.msg(`Učitan svijet „${w.name}”.`);
     } catch (err) {
-      this.msg(err.message, true);
+      this.msg(err.message, true, err);
     }
   }
 
@@ -267,7 +269,7 @@ export class PlayPanel {
         /* privatni način rada */
       }
     } catch (err) {
-      this.msg('Server se ne može pokrenuti: ' + err.message, true);
+      this.msg('Server se ne može pokrenuti: ' + err.message, true, err);
       this.bh = null;
     } finally {
       this.busy = false;
@@ -295,7 +297,7 @@ export class PlayPanel {
             await this.drive.signIn();
             await this.bh?.syncDrive();
           } catch (err) {
-            this.msg(err.message, true);
+            this.msg(err.message, true, err);
           }
         };
       } else if (a === 'ok') {
@@ -373,7 +375,7 @@ export class PlayPanel {
       this.msg(`Spojen/a na sobu ${kod}. Odaberi psa i uđi.`);
     } catch (err) {
       this.ui.setServerState('bad', 'nije spojeno');
-      this.msg(err.message, true);
+      this.msg(err.message, true, err);
     } finally {
       this.busy = false;
       $('roomJoin').disabled = false;

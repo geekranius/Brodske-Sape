@@ -14,6 +14,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const PROGRESS_FILE = path.join(DATA_DIR, 'progress.json');
 const BRIDGE_FILE = path.join(DATA_DIR, 'bridge.json');
+const GRESKE_FILE = path.join(DATA_DIR, 'greske.log');
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 
@@ -283,6 +284,27 @@ async function handleApi(req, res, url) {
       mode: 'node',
       racunUrl: RACUNI ? RACUN_URL : '',
     });
+  }
+  // greške iz igre: onaj tko drži server vidi ih u konzoli i u data/greske.log (jedan JSON po retku)
+  if (p === '/api/greske' && req.method === 'POST') {
+    if (rateLimited('greske:' + clientIp(req), 30, 60 * 60 * 1000)) return json(req, res, 429, { error: 'Previše grešaka odjednom.' });
+    let b;
+    try {
+      b = await readBody(req, 32 * 1024);
+    } catch {
+      return json(req, res, 400, { error: 'Neispravan zahtjev.' });
+    }
+    const s = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, n);
+    const redci = (Array.isArray(b?.greske) ? b.greske.slice(0, 10) : [])
+      .filter((g) => g?.poruka)
+      .map((g) => ({ vrijeme: new Date().toISOString(), verzija: VERSION, mjesto: s(g.mjesto, 60), poruka: s(g.poruka, 240), detalji: s(g.detalji, 240), stog: s(g.stog, 900), uredaj: s(b.kontekst?.uredaj, 200), kraj: s(b.kontekst?.kraj, 60) }));
+    for (const g of redci) console.error(`[greška] ${g.mjesto ? g.mjesto + ': ' : ''}${g.poruka}${g.detalji ? ` (${g.detalji})` : ''}`);
+    if (redci.length) {
+      const st = await fsp.stat(GRESKE_FILE).catch(() => null);
+      if (st?.size > 1024 * 1024) await fsp.rename(GRESKE_FILE, GRESKE_FILE + '.stari').catch(() => {});
+      await fsp.appendFile(GRESKE_FILE, redci.map((g) => JSON.stringify(g)).join('\n') + '\n').catch((e) => console.error('[greška] zapis nije uspio:', e.message));
+    }
+    return json(req, res, 200, { ok: true, zapisano: redci.length });
   }
   if (p === '/api/link' && req.method === 'POST') {
     if (rateLimited('link:' + clientIp(req), 10, 10 * 60 * 1000)) return json(req, res, 429, { error: 'Previše pokušaja. Pokušaj za 10 minuta.' });

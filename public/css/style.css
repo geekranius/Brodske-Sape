@@ -734,9 +734,37 @@ body.touchMode .hudBtns{display:none}
   .setRow{flex-direction:column; align-items:flex-start}
 }
 
+/* ---------- 🐞 prijava greške na svakom ekranu ---------- */
+.bugBtn{width:34px; height:34px; flex:none; padding:0; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream); font-size:15px; cursor:pointer}
+.bugBtn:hover{border-color:rgba(242,165,65,.5)}
+.modalHead .bugBtn{margin:0 8px 0 auto}
+.dlgTop .bugBtn{pointer-events:auto; margin-left:auto}
+.dlgTop .dlgQuestTag:not(.hidden) + .bugBtn{margin-left:0}
+/* uski zaslon: 🐞 i ✕ su uvijek u kutu prozora, ostatak zaglavlja se prelama */
+@media (max-width:700px){
+  .modalHead:has(.bugBtn){position:relative; flex-wrap:wrap; justify-content:flex-start; gap:8px; padding-right:84px; min-height:34px}
+  .modalHead:has(.bugBtn) .bugBtn{position:absolute; top:0; right:42px; margin:0}
+  .modalHead:has(.bugBtn) .closeBtn{position:absolute; top:0; right:0}
+}
+/* u igri na dodir: uz rub karte, izvan nje. Na računalu je gumb u gornjoj traci. */
+#minimapWrap .bugBtn{display:none}
+body.touchMode #minimapWrap .bugBtn{display:block; position:absolute; right:100%; margin-right:6px; top:calc(var(--mm,112px) - 34px); pointer-events:auto; background:rgba(24,20,16,.72)}
+.prijaviGresku{border:1px solid rgba(255,206,122,.45); background:rgba(255,206,122,.12); color:var(--amber2); border-radius:999px; padding:5px 12px; margin:4px 0; font:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap}
+.greskaTraka{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 90px); transform:translateX(-50%); z-index:80; display:flex; align-items:center; gap:10px; max-width:94vw; padding:8px 10px 8px 16px; border-radius:999px; border:1px solid var(--line); background:rgba(24,20,16,.95); color:var(--cream); font-size:13.5px; white-space:nowrap}
+@media (orientation:portrait){ body.touchMode .greskaTraka{bottom:calc(env(safe-area-inset-bottom) + 205px)} }
+.greskaTraka .repSendBtn{padding:7px 14px; font-size:13px}
+.bugX{border:0; background:none; color:var(--cream); opacity:.7; font-size:14px; padding:6px; cursor:pointer}
+.repPamti{display:flex; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid rgba(255,206,122,.35); border-radius:12px; background:rgba(255,206,122,.07); font-size:13px}
+.repPamti button{display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; border:1px solid var(--line); border-radius:10px; background:rgba(0,0,0,.25); color:var(--cream); font:inherit; font-size:12.5px; padding:8px 10px; cursor:pointer}
+.repPamti span{overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere}
+.repPamti i{flex:none; font-style:normal; font-weight:800; color:var(--amber2)}
+.repGreska{display:flex; flex-direction:column; gap:3px; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,157,138,.4); background:rgba(255,157,138,.08); overflow-wrap:anywhere}
+.repGreska small{opacity:.7; font-size:12px}
+.reportBody #repText[rows="3"]{min-height:74px}
+
 /* ---------- prijava buga / ideje (v1.5) ---------- */
 .reportCard{max-width:640px}
-#reportModal{z-index:70}
+#reportModal{z-index:90}
 .reportBody{display:flex; flex-direction:column; gap:8px; padding:4px 2px 2px}
 .repKinds{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px}
 .repKinds button{display:flex; align-items:center; gap:6px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); border-radius:12px; padding:8px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer}
@@ -1043,3 +1071,6 @@ body.touchMode .qdBtns .qFollow{padding:10px 12px; font-size:13px}
 .igOznaka{font-size:11.5px; opacity:.65; white-space:nowrap}
 .igRed .dlgBtn{white-space:nowrap; flex:0 0 auto}
 .igSam{font-size:12px; margin-top:8px}
+.ranoBox{display:flex; flex-direction:column; align-items:center; gap:8px; padding:0 24px; text-align:center; font-size:14px; color:var(--cream)}
+.ranoBox p{margin:0}
+.ranoBox small{opacity:.6}
