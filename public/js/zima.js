@@ -373,7 +373,7 @@ export class Zima {
         if (du != null) out.push({ d: du, prompt: 'sjedni na žičaru ⬇ (dolina)', run: () => this.zicara(false) });
       }
     } else if (this.run.phase !== 'done') {
-      out.push({ d: 0.1, prompt: 'odustani od utrke', run: () => this.stopRun(true, 'Odustao si. Vrati se u startni krug kad budeš {spreman|spremna}.') });
+      out.push({ d: 0.1, prompt: 'odustani od utrke', run: () => this.stopRun(true, '{Odustao|Odustala} si. Vrati se u startni krug kad budeš {spreman|spremna}.') });
     }
     const dp = near(IGRE.ploca.x, IGRE.ploca.z, 2.8);
     if (dp != null) out.push({ d: dp, prompt: 'ploča Zimskih igara', run: () => this.igreDialogue(null) });
@@ -628,7 +628,7 @@ export class Zima {
       r.miss += left;
       return this.finish(r, r.t + r.pen);
     }
-    if (distPolyline(p.pts, g.pos.x, g.pos.z) > p.sirina / 2 + 22) this.stopRun(true, 'Izletio si sa staze. Vrati se žičarom na start.');
+    if (distPolyline(p.pts, g.pos.x, g.pos.z) > p.sirina / 2 + 22) this.stopRun(true, '{Izletio|Izletjela} si sa staze. Vrati se žičarom na start.');
   }
 
   tickSkok(r, dt) {
@@ -1052,7 +1052,7 @@ export class Zima {
     const d = ZIMSKI_SPORTOVI[K.e];
     if (this.prijavljen(K)) {
       const st = this.olimp.ja.st;
-      const step = K.faza === 'prijave' || K.faza === 'priprema' ? `Prijavljen si · start za ${fmt(K.pocetak + IGRE.start - Date.now())}` : st === 'f' ? 'Stigao si! Čekaj proglašenje pobjednika.' : K.faza === 'rezultati' ? 'Proglašenje pobjednika' : 'Natjecanje je u tijeku';
+      const step = K.faza === 'prijave' || K.faza === 'priprema' ? `{Prijavljen|Prijavljena} si · start za ${fmt(K.pocetak + IGRE.start - Date.now())}` : st === 'f' ? '{Stigao|Stigla} si! Čekaj proglašenje pobjednika.' : K.faza === 'rezultati' ? 'Proglašenje pobjednika' : 'Natjecanje je u tijeku';
       return { title: `🏟️ Zimske igre: ${d.name}`, step, progress: Math.min(1, K.t / IGRE.krug) };
     }
     const dist = Math.round(Math.hypot(IGRE.ploca.x - g.pos.x, IGRE.ploca.z - g.pos.z));

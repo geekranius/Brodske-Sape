@@ -1342,8 +1342,8 @@ export class Tamnica {
       this.revealCount = nj >= need ? q.items.length : this.st.seq[q.id] + 1;
       this.revealUntil = g.time + 9;
       g.ui.toast(nj >= need
-        ? { icon: '👃', title: 'Nanjušio si cijeli redoslijed!', text: 'Brojevi iznad pokazuju kojim redom.' }
-        : { icon: '👃', title: 'Nanjušio si sljedeći korak', text: `Za cijeli redoslijed treba Njuh ${need} (tvoj: ${nj}). Pomoći će i natpis.` });
+        ? { icon: '👃', title: '{Nanjušio|Nanjušila} si cijeli redoslijed!', text: 'Brojevi iznad pokazuju kojim redom.' }
+        : { icon: '👃', title: '{Nanjušio|Nanjušila} si sljedeći korak', text: `Za cijeli redoslijed treba Njuh ${need} (tvoj: ${nj}). Pomoći će i natpis.` });
       return;
     }
     this.spec.onSniff?.(this);

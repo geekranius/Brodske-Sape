@@ -285,7 +285,7 @@ export class Zabava {
     const g = this.game;
     r.i += 1;
     if (r.i >= r.def.bacanja) {
-      this.kraj('disk', r.v, `Skupio si ${r.v} bodova iz ${r.def.bacanja} bacanja.`.replace('Skupio', '{Skupio|Skupila}'));
+      this.kraj('disk', r.v, `{Skupio|Skupila} si ${r.v} bodova iz ${r.def.bacanja} bacanja.`);
       return;
     }
     const zlatni = r.def.zlatna.includes(r.i);

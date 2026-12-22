@@ -296,7 +296,7 @@ export const DV_QUESTS = [
     text: 'Napravi gredicu, uberi mrkvu i sagradi kokošinjac.',
     steps: [
       { type: 'flag', title: 'Posadi sjeme u gredicu', flag: 'dv_sadnja', region: 'divljina', x: 35, z: 69.5,
-        how: '🎒 na traci → Gradnja → Farma → Gredica, i gredica ide na traku. Pa stani uz gredicu i pritisni [E] da posadiš sjeme (sjeme daju grmovi, a prodaje ga i Stipe).' },
+        how: '🎒 na traci → Gradnja → Farma → Gredica, i gredica ide na traku (treba 2 daske i 2 zemlje, zemlju prodaje Stipe). Pa stani uz gredicu i pritisni [E] da posadiš sjeme (sjeme daju grmovi, a prodaje ga i Stipe).' },
       { type: 'flag', title: 'Uberi prvi urod', flag: 'dv_berba', region: 'divljina', x: 35, z: 69.5,
         how: 'Mrkva raste 6 minuta (uz vodu dvostruko brže). Kad gredica zazeleni i pokaže mrkve, pritisni [E].' },
       { type: 'flag', title: 'Sagradi kokošinjac', flag: 'dv_kokosi', region: 'divljina', x: 35, z: 69.5,

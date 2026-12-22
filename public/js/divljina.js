@@ -685,7 +685,7 @@ export class Divljina {
         const running = Math.hypot(g.vel.x, g.vel.z) > 6;
         if (d < 12 && running) {
           ev.fled = true;
-          g.ui.toast({ icon: '🦌', title: 'Srna se preplašila!', text: 'Trčao si prebrzo pa je odskakutala u šumu. Sljedeći put hodaj polako.' });
+          g.ui.toast({ icon: '🦌', title: 'Srna se preplašila!', text: '{Trčao|Trčala} si prebrzo pa je odskakutala u šumu. Sljedeći put hodaj polako.' });
         }
       } else if (ev.deer.visible) {
         ev.flee = (ev.flee || 0) + dt;

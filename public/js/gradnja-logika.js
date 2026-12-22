@@ -506,6 +506,9 @@ export function cijenaZa(st, id, mat) {
   return c;
 }
 
+/** Dijelovi kojima pas prilazi i pritisne [E], pa moraju stajati na tlu ili podu. */
+const naTlu = (d) => !!(d && (d.gredica || d.zivotinja || d.stanica || d.spremiste || d.krevet));
+
 /**
  * Može li pas postaviti dio? ctx = { level, nemaParcelu }.
  * Vrati null (može) ili poruku za dijete što treba napraviti.
@@ -533,6 +536,11 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   const z = zauzetaMjesta(st.dijelovi);
   if (d.mini && (!Number.isInteger(s) || s < 0 || s > 15 || (s >> 2) + d.mini > 4)) return 'Tu sitni dio ne stane.';
   if (!slobodno(z, id, c, l, r, s)) return d.mini ? 'To mjesto je zauzeto. Podigni ili spusti visinu (▲▼).' : 'To mjesto je zauzeto. Odaberi drugi kat (▲▼) ili drugo polje.';
+  // gredica na radnom panju ili sanduk na gredici: pas do toga više ne dosegne
+  if (l > 0 && naTlu(d)) {
+    const ispod = st.dijelovi.find((x) => x.c === c && x.l === l - 1 && (naTlu(DIJELOVI[x.id]) || DIJELOVI[x.id]?.dom));
+    if (ispod) return `Ispod je ${DIJELOVI[ispod.id].name.toLowerCase()}, pa ne bi {mogao|mogla} do toga. Odmakni se korak i odaberi prazno polje.`;
+  }
   const cijena = cijenaZa(st, id, m);
   if (!ima(st.res, cijena)) return 'nema';
   return null;
