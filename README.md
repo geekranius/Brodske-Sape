@@ -222,7 +222,7 @@ Glazba i većina zvukova stvaraju se u pregledniku (Web Audio). Lavež, zavijanj
 - **Svijet zvuči po mjestu:** na Korzu žamor i golubovi, uz Savu voda (s lijeve ili desne strane, ovisno gdje je rijeka), kod fontane žubor, na Poloju žabe i mlin, na Ramarinu konji, koze i avion na pisti, u Vinogorju cvrčci i traktor, na Dilju djetlić, kukavica i slap, u podzemlju kapljice s odjekom, u Ložionici para i zviždaljka. Noću po stvarnom satu (21–5 h) ptice utihnu, a čuju se cvrčci i sova.
 - **Koraci po podlozi:** mekani jastučići šapa, četiri noge u hodu i galop u trku, na travi, kamenu, šljunku, daskama, blatu, lišću, kukuruzu, snijegu, pijesku, u špilji i vodi; na kamenu se jedva čuju nokti. Na konju kopita.
 - **Lavež po veličini psa:** štene, mali, srednji i veliki pas imaju svaki svoju snimku pravog psa, a dva laveža zaredom nikad nisu ista.
-- **Likovi govore šapski:** izmišljeni jezik koji potiho mrmljaju dok čitaš. Svaka prava riječ ima svoju izmišljenu, uvijek istu, a pitanje, uskličnik i zarez se čuju. Svaki lik ima svoj glas: bake, djedovi, djeca, div i vila zvuče drukčije, a životinje prvo kažu nešto svoje. Kad prihvatiš quest, lik se kratko zahvali. Ako uređaj ima hrvatski glas, „Čitaj naglas” stvarno pročita rečenicu. Lik s questom za tebe zazvoni kad prođeš blizu.
+- **Likovi govore šapski:** tečan izmišljeni jezik koji potiho govore dok čitaš. Isti tekst uvijek zvuči isto, a pitanje, uskličnik i zarez se čuju. Svaki lik ima svoj glas: bake, djedovi, djeca, div i vila zvuče drukčije, a životinje prvo kažu nešto svoje. Kad prihvatiš quest, lik se kratko zahvali. Ako uređaj ima hrvatski glas, „Čitaj naglas” stvarno pročita rečenicu. Lik s questom za tebe zazvoni kad prođeš blizu.
 - **Glazba:** svaka regija ima svoju melodiju (Brod tamburica i bugarija, Poloj frula, Ramarin trzalice, Vinogorje valcer na harmonici, Dilj frula i bordun, Jelas zvončići, Gajna, Šuma Striborova, Dolina skloništa i predvorje svoje pjesme, podzemlje tajanstveni zvončići, labirint zaigrani pizzicato). U Divljini stara dolina i svih osam krajeva imaju svoju pjesmu i svoje glazbalo (prašuma marimbu i bubnjeve, dine saz, kanjon zvižduk, snijeg staklo…). Dok istražuješ, svira fraza ili dvije pa utihne; u izazovima i igrama svira brzo kolo bez prestanka; noću ista melodija svira kao uspavanka.
 - Na mobitelu zvuk krene tek nakon prvog dodira. Postavke glasnoće pamte se na uređaju.
 
@@ -478,7 +478,7 @@ Brodske-Sape/
       ├─ net.js / effects.js
       ├─ audio.js          zvučni motor: glasnoće, trzalica (Karplus-Strong), kratki zvukovi
       ├─ zvuk-podaci.js    zvučna karta (zona → ambijent), podloge, glazbene teme
-      ├─ govor.js          šapski, izmišljeni jezik likova: riječi, glasovi i izgovor
+      ├─ govor.js          šapski, izmišljeni jezik likova: glasovi likova i karta rečenica u zvuk/glas-*.mp3
       ├─ zvuk-svijeta.js   ambijent, izvori, životinje, koraci, govor likova
       ├─ glazba.js         glazba po regiji i trenutku; frazu složi unaprijed u jednu snimku
       ├─ melodije.js       napisane melodije za svaki kraj svijeta

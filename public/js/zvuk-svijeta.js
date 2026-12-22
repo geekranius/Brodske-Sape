@@ -5,8 +5,8 @@ import {
   zvukMjesta, IZVORI, prostorno, podloga, cestaNa,   tekstZaCitanje, jeNoc, odaberiTemu, jePodzemlje,
 } from './zvuk-podaci.js';
 import { Glazba } from './glazba.js';
-import { HOD, SR } from './zvuk-sinteza.js';
-import { naSapski, glasGovora, izgovorPlan, izgovori } from './govor.js';
+import { HOD } from './zvuk-sinteza.js';
+import { naDijelove, glasGovora, izgovorPlan } from './govor.js';
 
 const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa'];
 const GLASNOCA_GOVORA = 0.5; // potiho, ispod teksta
@@ -831,7 +831,7 @@ export class ZvukSvijeta {
   }
 
   // ---------------------------------------------------------------- govor likova
-  // Šapski, izmišljeni jezik (govor.js): potiho mrmljanje koje prati tekst na ekranu.
+  // Šapski, izmišljeni jezik (govor.js): potiho govorenje koje prati tekst na ekranu.
   // Ako igrač u postavkama odabere „Čitaj naglas” i uređaj ima hrvatski glas, lik
   // stvarno izgovori rečenicu (speechSynthesis, bez interneta i bez plaćanja).
   govori(npc, text, { jacina = 1 } = {}) {
@@ -839,41 +839,38 @@ export class ZvukSvijeta {
     this.usuti();
     if (!a.ctx || a.muted || a.razina.svijet === 0) return;
     if (a.govor === 'citaj' && this.citaj(npc, text)) return;
-    const rijeci = naSapski(text);
-    if (!rijeci.length) return;
-    const c = a.ctx;
+    const dijelovi = naDijelove(text);
     const glas = glasGovora(npc);
+    const snimke = a.recenice?.[glas.skup];
+    if (!dijelovi.length || !snimke) return;
+    const c = a.ctx;
     // životinje prvo kažu nešto svoje, pa nastave na šapskom
     const ZIV = { cat: 'macka', parrot: 'papiga', owl: 'sova', horse: 'konj', dog: 'lavez' };
     const ziv = ZIV[npc?.kind];
     if (ziv) this.zvuk(ziv, 0, 0.7);
-    const sjeme = Math.floor(Math.random() * 1e6);
-    const slijed = izgovori(izgovorPlan(rijeci, glas, sjeme), glas, sjeme);
+    const plan = izgovorPlan(dijelovi, glas);
     const out = a.out('svijet', 0, GLASNOCA_GOVORA * jacina);
-    const g = { out, izvori: [], gotovo: false };
+    // povišen glas nosi i oštre visine: zaobli ih, da ostane mekan
+    const mek = c.createBiquadFilter();
+    mek.type = 'lowpass';
+    mek.frequency.value = 6000;
+    mek.Q.value = 0.5;
+    mek.connect(out);
+    const g = { out, izvori: [] };
     this.govornik = g;
-    let t = c.currentTime + (ziv ? 0.4 : 0.06);
-    // riječ po riječ: svaka se izračuna tek kad zatreba, pa slika ne zapne ni na mobitelu
-    const dalje = () => {
-      if (g.gotovo) return;
-      const { value, done } = slijed.next();
-      if (done) {
-        setTimeout(() => out.disconnect(), Math.max(0, t - c.currentTime) * 1000 + 300);
-        return;
-      }
-      const b = c.createBuffer(1, value.length, SR);
-      b.getChannelData(0).set(value);
+    const t0 = c.currentTime + (ziv ? 0.4 : 0.06);
+    for (const { znak, n, t, brzina } of plan) {
       const src = c.createBufferSource();
-      src.buffer = b;
-      src.connect(out);
-      // zapne li igra na trenutak, govor se nastavi malo kasnije umjesto da se riječi preklope
-      t = Math.max(t, c.currentTime + 0.02);
-      src.start(t);
-      t += value.length / SR;
+      src.buffer = snimke[znak][n];
+      src.playbackRate.value = brzina;
+      src.connect(mek);
+      src.start(t0 + t);
       g.izvori.push(src);
-      setTimeout(dalje, Math.max(0, (t - c.currentTime - 0.6) * 1000));
+    }
+    g.izvori.at(-1).onended = () => {
+      if (this.govornik === g) this.govornik = null;
+      out.disconnect();
     };
-    dalje();
   }
 
   // sljedeća rečenica ili kraj razgovora: lik utihne usred riječi, ali meko
@@ -881,7 +878,6 @@ export class ZvukSvijeta {
     const g = this.govornik;
     if (!g) return;
     this.govornik = null;
-    g.gotovo = true;
     const now = this.ctx.currentTime;
     g.out.gain.setTargetAtTime(0, now, 0.03);
     for (const s of g.izvori) {
@@ -912,7 +908,7 @@ export class ZvukSvijeta {
     u.voice = v;
     u.lang = v.lang;
     const gl = glasGovora(npc);
-    u.pitch = Math.max(0.6, Math.min(1.8, gl.f0 / 210));
+    u.pitch = Math.max(0.6, Math.min(1.8, gl.visina / 1.35));
     u.rate = 1;
     u.volume = Math.min(1, 0.4 + this.a.razina.svijet * 0.2);
     speechSynthesis.cancel();

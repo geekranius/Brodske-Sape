@@ -16,3 +16,10 @@ Skraćene su, očišćene od tutnjave i ujednačene po glasnoći.
 
 Pod svaku podlogu dodan je mekani jastučić šape izračunat u `js/zvuk-sinteza.js`.
 Kamen, daske, špilja, kukuruz i voda izračunati su u cijelosti.
+
+# Izvor govora u glas-niski.mp3, glas-zenski.mp3 i glas-djecji.mp3
+
+Izmišljene rečenice likova (karta je u `js/govor.js`) izgovorene su računalnim glasom
+[Piper en_US-ljspeech-high](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/high).
+Glas je naučen na snimkama [LJ Speech](https://keithito.com/LJ-Speech-Dataset/), koje su javno dobro.
+Provjereno 22.12.2026.
