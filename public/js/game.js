@@ -3891,7 +3891,9 @@ export class Game {
     }
     this.audio.success();
     const how = stepHow(q, 0);
-    if (this.nastaviRazgovor(q)) this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: q.title, kind: 'quest' });
+    const nastavlja = this.nastaviRazgovor(q);
+    if (!nastavlja) this.zvuk?.zahvali(NPC_BY_ID[q.giver]);
+    if (nastavlja) this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: q.title, kind: 'quest' });
     else this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: `${q.title}: ${stepText(q, 0, st)}.${how ? ` ${how}` : ''}`, kind: 'quest', ms: 9000 });
     if (q.id === 'bikerska_kolona') this.startConvoy(q.steps[0]);
     if (q.id === 'olimpijada' && st.sportsDone.length >= q.steps[0].count) {
