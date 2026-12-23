@@ -4536,7 +4536,7 @@ export class Game {
         if (step.cilj === 'tamnica') {
           const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
           if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
-        }
+        } else if (step.cilj === 'stand') t = { ...t, ...this.trgovci?.sljedeciStand(region === this.region ? this.pos : null) };
         break;
       case 'coopPlates':
         t = near(step.plates.map((p) => ({ x: p.x, z: p.z, label: 'daska' })));
@@ -4551,7 +4551,7 @@ export class Game {
         t = this.koraci.cilj(q, step);
         break;
       case 'donesi': // dok nešto fali, vodi do onoga tko to prodaje
-        t = npcT(step.izvor && this.koraci.fali(step).length ? step.izvor : step.npc || q.giver);
+        t = (region === this.region && this.koraci.gdjeSkupiti(step)) || npcT(step.izvor && this.koraci.fali(step).length ? step.izvor : step.npc || q.giver);
         break;
       case 'talkMany':
         t = near(step.targets.filter((id) => !(st.talked || []).includes(id)).map((id) => npcT(id)).filter(Boolean));

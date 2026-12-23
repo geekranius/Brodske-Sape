@@ -145,6 +145,12 @@ export function dolazak(v) {
 }
 /** Gdje stoji škrinja na kraju (prema sredini igrališta). */
 export const SKRINJA = { snijeg: [0, 9], prasuma: [0, 6], kristal: [0, 8], kanjon: [0, 0], dine: [0, 3.5], jezero: [4, -2], krijes: [0, 8.5], cvijet: [0, 6], gljive: [0, 12] };
+/** Utrka: škrinja kod startne ploče ili kod vrata staze, što god je psu bliže (prema sredini igrališta). */
+export function skrinjaUtrke(p) {
+  const a = IGRALISTE.kanjon;
+  const m = [a, ...STAZA].reduce((naj, s) => (Math.hypot(p.x - s.x, p.z - s.z) < Math.hypot(p.x - naj.x, p.z - naj.z) ? s : naj));
+  return [m.x - a.x, m.z - a.z];
+}
 
 // ------------------------------------------------------------------ nagrada
 /**

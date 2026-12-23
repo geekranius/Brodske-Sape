@@ -141,6 +141,37 @@
   };
   bot.sagradi = sagradi;
 
+  /** Skupi ono što lik traži, idući za strelicom questa kao igrač. */
+  bot.skupi = async (q, s) => {
+    await uDiv();
+    const G = g();
+    const od = G.time;
+    let stoji = 0;
+    while (G.koraci.fali(s).length && G.time - od < 900) {
+      if (await otimac()) continue;
+      const f = G.koraci.fali(s)[0];
+      const t = G.questTarget(q, false);
+      if (!t.questId || /^(razgovor|Vatrog|Pastir|Čuvar)/.test(t.label)) {
+        if (!(await nabavi({ r: f.id }, 200))) return false; // sastojci su tu: izradi u torbi
+        D().otvori('izrada');
+        await bot.tik(3);
+        await bot.klik(`#gradnjaModal [data-a="izradi"][data-v="${f.id}"]`);
+        await bot.tik(60);
+        B.ui.closeAllModals();
+        if (++stoji > 6) { bot.nalaz('izrada', `ne mogu izraditi ${f.id}`); return false; }
+        continue;
+      }
+      const n0 = JSON.stringify(D().st.res);
+      const lezi = /leži na tlu/.test(t.label);
+      await bot.idi({ x: t.x, z: t.z }, { r: lezi ? 0.7 : 1.3, max: 90, dok: () => !lezi && G.interactionCandidates()[0]?.prompt.startsWith('grebi') });
+      if (!lezi) await grebi();
+      await bot.tik(50);
+      if (JSON.stringify(D().st.res) === n0 && ++stoji > 12) { bot.nalaz('skupljanje', `strelica vodi na „${t.label}”, a ništa se ne skupi`); return false; }
+    }
+    bot.nalaz('skupljanje', `${s.title}: ${(G.time - od).toFixed(0)} s`, { info: true });
+    return !G.koraci.fali(s).length;
+  };
+
   const uDiv = async () => { await mod(); if (g().region !== 'divljina') await bot.kraj('divljina', { x: 0, z: 0 }); };
   const P = bot.posebno;
   P.dv_sitnice = async (q, s, gotov) => { await uDiv(); const od = g().time; while (!gotov() && g().time - od < 400) { await nabavi({ r: 'sap_pruce' }, 200); await bot.tik(10); } bot.nalaz('igra', `grančice i travke: ${(g().time - od).toFixed(0)} s`, { info: true }); };
