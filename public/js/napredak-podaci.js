@@ -1,5 +1,6 @@
 // Napredovanje (v1.23): razine 1–50, zvjezdane razine, moći, staza nagrada, majstorstva i slava.
 // Samo podaci i čiste funkcije (bez Three.js i DOM-a), da ih koriste igra, server i testovi.
+import { ZAREZ } from './jezik.js';
 
 // ---------------------------------------------------------------- razine
 // Pragovi 1–20 su isti kao prije v1.23: nitko ne gubi razinu. 21–50 nastavljaju istu krivulju.
@@ -147,7 +148,7 @@ const POST = { speed: 'brzina', swim: 'plivanje', jump: 'skok', xp: 'XP', bones:
 export function mocRedci(b) {
   const out = [];
   if (b.d) out.push(`zalet ${b.d} m`);
-  if (b.x) out.push(`doseg laveža ×${String(b.x).replace('.', ',')}`);
+  if (b.x) out.push(`doseg laveža ×${String(b.x).replace('.', ZAREZ)}`);
   if (b.v) out.push(`visina oko ${Math.round((b.v * b.v) / 38)} m`);
   if (b.m) out.push(`krug ${b.m} m`);
   if (b.n) out.push(`do ${b.n} rupa`);

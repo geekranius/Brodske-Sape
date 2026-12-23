@@ -1,5 +1,6 @@
 // Zadnji serveri (sobe) na koje se igrač spajao, pamte se u ovom pregledniku.
 import { ispravanKod } from './rtc.js';
+import { LOKALNO } from './jezik.js';
 
 const KEY = 'bs_zadnje_sobe';
 const MAX = 8;
@@ -46,5 +47,5 @@ export function prijeKoliko(ts) {
   const dana = Math.floor(s / 86400);
   if (dana === 1) return 'jučer';
   if (dana < 7) return `prije ${dana} dana`;
-  return new Date(ts).toLocaleDateString('hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return new Date(ts).toLocaleDateString(LOKALNO, { day: 'numeric', month: 'numeric', year: 'numeric' });
 }

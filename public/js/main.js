@@ -733,7 +733,7 @@ async function boot() {
     if (usporedi(zadnja, version) > 0) javi();
     pratiVerziju({
       moja: zadnja,
-      dohvati: async () => (await (await fetch('api/status', { cache: 'no-store' })).json()).version,
+      dohvati: async () => (await (await fetch('/api/status', { cache: 'no-store' })).json()).version,
       javi,
     });
   }

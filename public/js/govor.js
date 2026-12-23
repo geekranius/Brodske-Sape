@@ -5,6 +5,7 @@
 // Ovdje su glas lika (glasGovora), izbor rečenica (izgovorPlan) i karta snimki zvuk/glas-*.mp3
 // (izvor je u public/zvuk/IZVORI.md). Pušta ih zvuk-svijeta.js.
 import { slucajno } from './zvuk-sinteza.js';
+import { izvorno } from './jezik.js';
 
 /** Snimke po glasu (~200–280 KB svaka) i znaku na kraju: [slogova, početak s, trajanje s]. */
 export const RECENICE = {
@@ -81,9 +82,10 @@ const ZIVOTINJE = { cat: 1.75, parrot: 1.85, owl: 1.02, horse: 0.8, rabbit: 1.8,
 
 /** Spol iz imena: hrvatska ženska imena završavaju na -a, muške iznimke su popisane. */
 export function jeZenski(npc) {
-  const ime = String(npc?.name || '').trim().toLowerCase().split(/\s+/).at(-1) || '';
-  if (/^(baka|teta|kumica)\b/i.test(npc?.name || '')) return true;
-  if (/^(djed|kapetan|div|dječak)\b/i.test(npc?.name || '')) return false;
+  const puno = izvorno(npc?.name || '');
+  const ime = String(puno).trim().toLowerCase().split(/\s+/).at(-1) || '';
+  if (/^(baka|teta|kumica)\b/i.test(puno)) return true;
+  if (/^(djed|kapetan|div|dječak)\b/i.test(puno)) return false;
   return ime.endsWith('a') && !MUSKA_NA_A.has(ime);
 }
 
@@ -94,9 +96,9 @@ export function jeZenski(npc) {
 export function glasGovora(npc) {
   const glas = (visina) => ({ skup: visina < 1.12 ? 'niski' : visina < 1.55 ? 'zenski' : 'djecji', visina });
   if (!npc) return glas(1.35);
-  const r = slucajno(hash(npc.name || npc.id || ''));
+  const r = slucajno(hash(izvorno(npc.name) || npc.id || ''));
   r();
-  const opis = `${npc.name || ''} ${npc.role || ''}`.toLowerCase();
+  const opis = `${izvorno(npc.name) || ''} ${izvorno(npc.role) || ''}`.toLowerCase();
   const ziv = ZIVOTINJE[npc.kind];
   const malo = 0.93 + r() * 0.14;
   if (ziv) return glas(ziv * malo);

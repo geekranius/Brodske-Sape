@@ -13,13 +13,14 @@ import {
 } from './oprema-logika.js';
 import { upgradeCost, salvageYield, itemValue, displayName } from './zanat.js';
 import { fxLines, STAT_NAMES, ATTR_NAMES } from './fx.js';
+import { LOKALNO, ZAREZ } from './jezik.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const danas = () => {
   const d = new Date();
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
-const posto = (v) => `${(v * 100).toLocaleString('hr-HR', { maximumFractionDigits: v < 0.01 ? 2 : 1 })} %`;
+const posto = (v) => `${(v * 100).toLocaleString(LOKALNO, { maximumFractionDigits: v < 0.01 ? 2 : 1 })} %`;
 const boja = (id) => (RARITY[ITEMS[id]?.rarity || 'common'] || RARITY.common).color;
 
 /** Redak dodatka: „👃 njuh +6%”, uz oznaku koliko je kvalitetan. */
@@ -27,7 +28,7 @@ function dodatakTekst(d) {
   const D = DODACI[d.s];
   if (D.a) return `${ATTR_NAMES[D.a]} +${d.v}`;
   if (D.k === 'bag') return `${STAT_NAMES.bag} +${d.v}`;
-  return `${STAT_NAMES[D.k]} ${D.k === 'cdr' ? '−' : '+'}${(d.v * 100).toFixed(1).replace('.', ',')}%`;
+  return `${STAT_NAMES[D.k]} ${D.k === 'cdr' ? '−' : '+'}${(d.v * 100).toFixed(1).replace('.', ZAREZ)}%`;
 }
 
 export class Oprema {

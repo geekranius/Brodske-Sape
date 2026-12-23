@@ -7,6 +7,7 @@ import { POSTAJA, najblizaPruga, natpisIzlaza } from './vlak-pruga.js';
 import { KRAJ } from './divljina-krajevi.js';
 import { tipke } from './tipke.js';
 import { napraviVlak, VOZILA, SJEDALA } from './vlak-model.js';
+import { T } from './jezik.js';
 
 const MOJE_MS = 450; // toliko dugo vrijedi moj zadnji pritisak prije nego što ga server potvrdi
 const KAMERE = ['iza', 'kabina', 'bok', 'zrak'];
@@ -893,8 +894,8 @@ export class Vlak {
       this.hud.innerHTML = `${kamo}${smjerovi}
         <div class="vlStanje"><b>🚂 ${V.ime}</b><span class="vlKmh"></span><span class="vlPoruka">${poruka}</span></div>
         <div class="vlRed">
-          ${vozim ? `${gumb('sporije', '▼', 'sporije')}
-          <div class="vlGas" aria-hidden="true">${STUPNJEVI.map((_, i) => `<i class="${i === v.g && !v.a ? 'sel' : ''} ${i === 0 ? 'natrag' : i === STOJ ? 'stoj' : ''}"></i>`).join('')}<small>${v.a ? 'sam' : ['natrag', 'stoj', 'polako', 'brzo', 'najbrže'][v.g]}</small></div>
+          ${vozim ? `${gumb('sporije', '▼', T('sporije'))}
+          <div class="vlGas" aria-hidden="true">${STUPNJEVI.map((_, i) => `<i class="${i === v.g && !v.a ? 'sel' : ''} ${i === 0 ? 'natrag' : i === STOJ ? 'stoj' : ''}"></i>`).join('')}<small>${v.a ? 'sam' : [T('natrag'), T('stoj'), T('polako'), T('brzo'), T('najbrže')][v.g]}</small></div>
           ${gumb('brze', '▲', 'brže', 'class="gGo"')}
           ${gumb('stoj', '🛑', 'stani')}` : ''}
           ${gumb('truba', '📯', 'zatrubi')}

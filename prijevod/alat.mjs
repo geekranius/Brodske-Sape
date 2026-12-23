@@ -181,7 +181,7 @@ const spoji = (n) => n.dijelovi.map((d, i) => (i ? `\${${i - 1}}` : '') + d).joi
 
 // Nizovi koji nikad nisu tekst: imena polja, usporedbe, putanje do modula.
 const NIJE_TEKST = new Set(['===', '!==', '==', '!=', 'case', 'from', 'import', 'in']);
-const OZNAKA_POLJA = new Set(['id', 'kind', 'type', 't', 'v', 'k', 'kljuc', 'region', 'flag', 'setFlag', 'npc', 'giver', 'quest', 'mode', 'cls', 'className', 'class', 'method', 'font', 'color', 'zone']);
+const OZNAKA_POLJA = new Set(['id', 'kind', 'type', 't', 'v', 'k', 'kljuc', 'region', 'flag', 'setFlag', 'npc', 'giver', 'quest', 'mode', 'cls', 'className', 'class', 'method', 'sex', 'spol', 'font', 'color', 'zone']);
 
 /** Smije li se niz uopće prevoditi (po mjestu u kodu). */
 export const smijeSe = (n) => !n.polje && !NIJE_TEKST.has(n.prije) && !OZNAKA_POLJA.has(n.kljuc);
@@ -202,8 +202,8 @@ export function tekstoviSkripte(src) {
   return van;
 }
 
-/** Engleska inačica skripte. nadji(tekst) vraća prijevod ili undefined. */
-export function prevediSkriptu(src, nadji) {
+/** Izmjene za englesku inačicu skripte. nadji(tekst, niz) vraća prijevod ili undefined. */
+export function izmjeneSkripte(src, nadji) {
   const izmjene = [];
   const izraz = (e) => {
     const m = [];
@@ -217,7 +217,7 @@ export function prevediSkriptu(src, nadji) {
     let ista = true;
     if (smijeSe(n)) {
       for (const [a, b] of odsjecci(t)) {
-        const p = nadji(t.slice(a, b));
+        const p = nadji(t.slice(a, b), n);
         if (p === undefined || p === t.slice(a, b)) continue;
         ista = false;
         novi += t.slice(kraj, a) + p;
@@ -240,8 +240,9 @@ export function prevediSkriptu(src, nadji) {
     u.push([n.od, n.do, q + kod + q]);
   };
   for (const n of nizovi(src)) niz(n, izmjene);
-  return primijeni(src, izmjene, 0, src.length);
+  return izmjene;
 }
+export const prevediSkriptu = (src, nadji) => primijeni(src, izmjeneSkripte(src, nadji));
 
 /** Izmjene [od, do, novo] (redom, bez preklapanja) → novi tekst. */
 export function primijeni(src, izmjene, od = 0, kraj = src.length) {
@@ -260,11 +261,19 @@ export function rasponiHtml(html) {
   const cisto = html.replace(/<(script|style)\b[^]*?<\/\1>|<!--[^]*?-->/gi, (m) => ' '.repeat(m.length));
   return odsjecci(cisto);
 }
-export function prevediHtml(html, nadji) {
+/** Umetnute skripte se prevode kao skripte; `lang` i jezik stranice postaju engleski. */
+export function izmjeneHtml(html, nadji) {
   const izmjene = [];
   for (const [a, b] of rasponiHtml(html)) {
-    const p = nadji(html.slice(a, b).replace(/\s+/g, ' '));
-    if (p !== undefined) izmjene.push([a, b, p]);
+    const t = html.slice(a, b);
+    const p = nadji(t.replace(/\s+/g, ' '));
+    if (p !== undefined && p !== t) izmjene.push([a, b, p]);
   }
-  return primijeni(html, izmjene);
+  for (const m of html.matchAll(/<script>([^]*?)<\/script>/g)) {
+    const od = m.index + 8;
+    for (const [a, b, t] of izmjeneSkripte(m[1], nadji)) izmjene.push([od + a, od + b, t]);
+  }
+  const lang = html.indexOf('lang="hr"');
+  if (lang > 0) izmjene.push([lang, lang + 9, 'lang="en"']);
+  return izmjene.sort((x, y) => x[0] - y[0]);
 }

@@ -9,6 +9,7 @@ import { ozivi, NOGA } from './pas-zivot.js';
 export { DOG_POSES } from './pas-zivot.js';
 import { createHuman, createHorse, obliKvadar } from './likovi.js';
 import { stvoriPredmet, stvoriHumak, stvoriSnop } from './predmeti.js';
+import { izvorno } from './jezik.js';
 export { createHuman, createHorse } from './likovi.js';
 
 const GEO = {
@@ -865,6 +866,7 @@ export function createBone() {
 }
 
 export function createItem(kind) {
+  kind = izvorno(kind);
   const g = new THREE.Group();
   const gold = mat(0xffd166, { emissive: 0x4a3200, emissiveIntensity: 0.5 });
   switch (kind) {
@@ -973,6 +975,7 @@ export function createItem(kind) {
 // Mjesto questa: krug na tlu, snop svjetla i sam predmet (predmeti.js). Veći predmeti stoje
 // na tlu, manji lebde i vrte se. `kopa`: predmet je još u zemlji, vidi se samo humak.
 export function createSpotMarker(kind, radiusColor = 0xffce7a, { kopa = false } = {}) {
+  kind = izvorno(kind);
   const g = new THREE.Group();
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.62, 0.76, 28),

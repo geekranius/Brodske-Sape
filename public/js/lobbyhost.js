@@ -6,6 +6,7 @@ import { listWorlds, createWorld, getWorld, putWorld, downloadWorld, importWorld
 import { Drive } from './drive.js';
 import { DOG_BY_ID } from './content.js';
 import { zadnjeSobe, zapamtiSobu, zaboraviSobu, prijeKoliko } from './zadnjesobe.js';
+import { LOKALNO } from './jezik.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,7 +24,7 @@ function zadnjiNacin() {
 
 function vrijeme(ts) {
   if (!ts) return 'nikad';
-  return new Date(ts).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleString(LOKALNO, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export class PlayPanel {

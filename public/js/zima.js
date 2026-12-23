@@ -18,9 +18,10 @@ import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
 import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
+import { ZAREZ } from './jezik.js';
 
 const PAD_R = 2.2;
-const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ZAREZ);
 const fmt = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { boxCollider } from './physics.js';
 import { createHoop, makeNameTag, createBeacon } from './models.js';
 import { CHALLENGES, MEDALS, graniceMedalja } from './content.js';
+import { ZAREZ } from './jezik.js';
 
 const MEDAL_COLORS = [0xcd7f32, 0xd7dde3, 0xffc83d];
 const PAD_R = 2.2;
@@ -307,7 +308,7 @@ export function addChallengeProps(world) {
 
 // brojevi na hrvatski način (decimalni zarez)
 export function num(n, d = 1) {
-  return Number(n).toFixed(d).replace('.', ',');
+  return Number(n).toFixed(d).replace('.', ZAREZ);
 }
 
 export function medalFor(ch, t, dogId) {

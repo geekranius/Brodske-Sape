@@ -10,9 +10,10 @@ import {
   ODMOR, odmorNajvise, skupiOdmor, ZVIJEZDE, ZVIJEZDA_XP, zvijezdePotroseno,
 } from './napredak-podaci.js';
 import { fxLines } from './fx.js';
+import { LOKALNO, ZAREZ } from './jezik.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const br = (n) => Math.round(n).toLocaleString('hr-HR');
+const br = (n) => Math.round(n).toLocaleString(LOKALNO);
 const GRANE = Object.fromEntries(BRANCHES.map((b) => [b.id, b]));
 
 export class Napredak {
@@ -374,7 +375,7 @@ export class Napredak {
     return `<div class="mocVrh"><div>${vrh ? `Slobodne zvijezde: <b>${zvSlob}</b>` : `Zvijezde se otvaraju na ${LEVELS.length}. razini.`}</div></div>
       <div class="majMreza">${ZVIJEZDE.map((z) => {
         const n = put.zv[z.id] || 0;
-        return `<div class="majKart ${vrh ? '' : 'zaklj'}" style="--c:#ffce4a"><div class="majGore"><i>${z.icon}</i><div><b>${esc(z.name)}</b><small>${n}/${z.max} · po zvijezdi ${esc(fxLines(Object.fromEntries(Object.entries(z.fx).map(([k, v]) => [k, v * 10]))).join(', ').replace(/(\d+)%/, (_, x) => `${String(x / 10).replace('.', ',')} %`))}</small></div>
+        return `<div class="majKart ${vrh ? '' : 'zaklj'}" style="--c:#ffce4a"><div class="majGore"><i>${z.icon}</i><div><b>${esc(z.name)}</b><small>${n}/${z.max} · po zvijezdi ${esc(fxLines(Object.fromEntries(Object.entries(z.fx).map(([k, v]) => [k, v * 10]))).join(', ').replace(/(\d+)%/, (_, x) => `${String(x / 10).replace('.', ZAREZ)} %`))}</small></div>
           <button type="button" class="tvAlloc" data-akc="zv:${z.id}" ${vrh && zvSlob > 0 && n < z.max ? '' : 'disabled'}>+</button></div><div class="zBar"><i style="width:${(n / z.max) * 100}%"></i></div></div>`;
       }).join('')}</div>
       <div class="zNote">Kad stigneš do vrha, XP se i dalje isplati: svakih ${br(ZVIJEZDA_XP)} XP daje jednu zvijezdu za mali trajni bonus.</div>`;

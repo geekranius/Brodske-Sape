@@ -458,7 +458,7 @@ const CRTAJ = {
         o.position.y = 0.98 + Math.sin(t * 2 + s.x) * 0.06;
       });
       const ry = Math.atan2(s.x, s.z);
-      A.ploca([`${n.icon} ${n.ime.replace(/[ -]napitak/i, '')}`], s.x * 1.145, 0.5, s.z * 1.145, ry, 1.3, 0.42, '#5a3b1e');
+      A.ploca([`${n.icon} ${n.ime.replace(/[ -](napitak|potion)/i, '')}`], s.x * 1.145, 0.5, s.z * 1.145, ry, 1.3, 0.42, '#5a3b1e');
     }
     // vesele svijeće gljive oko čistine
     for (let i = 0; i < 9; i++) {

@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { GameHost, DOG_IDS, progressSummary as summarize, provjeriUlaznicu } from './public/js/hostcore.js';
+import { engleski, OTISAK_PRIJEVODA } from './prijevod/rjecnik.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -394,9 +395,29 @@ async function popisOtisaka(dir = PUBLIC_DIR, out = {}) {
   for (const e of await fsp.readdir(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) await popisOtisaka(p, out);
-    else out['/' + path.relative(PUBLIC_DIR, p).split(path.sep).join('/')] = otisakDatoteke(await fsp.stat(p));
+    else {
+      const ime = '/' + path.relative(PUBLIC_DIR, p).split(path.sep).join('/');
+      out[ime] = otisakDatoteke(await fsp.stat(p));
+      if (IMA_ENGLESKI.test(ime)) out['/en' + ime] = `${out[ime]}-${OTISAK_PRIJEVODA}`;
+    }
   }
   return out;
+}
+
+// Engleska igra je ista igra pod /en/: skripte i stranice prevede prijevod/, a sve ostalo (slike, zvuk,
+// stilovi) su iste datoteke.
+const IMA_ENGLESKI = /^\/(js\/[^/]+\.js|[^/]+\.html|manifest\.webmanifest)$/;
+const engleske = new Map(); // putanja → { otisak, tijelo }
+function engleskaDatoteka(putanja, otisak, filePath) {
+  let e = engleske.get(putanja);
+  if (e?.otisak !== otisak) {
+    const js = path.join(PUBLIC_DIR, 'js');
+    const sve = () => fs.readdirSync(js).filter((f) => f.endsWith('.js')).map((f) => [f, fs.readFileSync(path.join(js, f), 'utf8')]);
+    const tekst = fs.readFileSync(filePath, 'utf8');
+    e = { otisak, tijelo: Buffer.from(engleski(putanja, tekst, sve) ?? tekst) };
+    engleske.set(putanja, e);
+  }
+  return e.tijelo;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -408,6 +429,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     let pathname = decodeURIComponent(url.pathname);
+    if (pathname === '/en') return res.writeHead(301, { location: '/en/' + url.search }).end();
+    const naEngleskom = pathname.startsWith('/en/');
+    if (naEngleskom) pathname = pathname.slice(3);
     if (pathname === '/') pathname = '/index.html';
     if (pathname === '/popis.json') return json(req, res, 200, await popisOtisaka());
     const filePath = path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^([/\\])+/, ''));
@@ -421,10 +445,16 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    const otisak = otisakDatoteke(stat);
+    const prevedi = naEngleskom && IMA_ENGLESKI.test(pathname);
+    const otisak = otisakDatoteke(stat) + (prevedi ? `-${OTISAK_PRIJEVODA}` : '');
     const zaglavlja = { 'cache-control': 'no-cache', etag: `"${otisak}"`, 'x-otisak': otisak };
     if ((req.headers['if-none-match'] || '').includes(zaglavlja.etag)) {
       res.writeHead(304, zaglavlja).end();
+      return;
+    }
+    if (prevedi) {
+      const tijelo = engleskaDatoteka(pathname, otisak, filePath);
+      res.writeHead(200, { ...zaglavlja, 'content-type': MIME[ext] || 'application/octet-stream', 'content-length': tijelo.length }).end(tijelo);
       return;
     }
     res.writeHead(200, { ...zaglavlja, 'content-type': MIME[ext] || 'application/octet-stream', 'content-length': stat.size });

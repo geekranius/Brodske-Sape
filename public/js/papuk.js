@@ -12,6 +12,7 @@ import {
   STAZE, teren, papukTlo, distPolyline, naStazi, naLedu, MREZA,
 } from './papuk-teren.js';
 import { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_PLOCE, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS, SNJEGOVIC, IGRE, ZIMSKI_SPORTOVI, startSporta } from './papuk-sadrzaj.js';
+import { ZAREZ } from './jezik.js';
 
 function makeCanvas(size, draw, h = size) {
   const c = document.createElement('canvas');
@@ -446,7 +447,7 @@ export function createPapukWorld(scene) {
     line.position.set(SKOK.x, papukTlo(SKOK.x, z) + 0.06, z);
     line.userData.razmakIgnore = true;
     root.add(line);
-    const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), textBoard([`${String(d).replace('.', ',')} m`], { w: 1.4, h: 0.7, bg: col, color: '#1d1d1d', size: 60 }));
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), textBoard([`${String(d).replace('.', ZAREZ)} m`], { w: 1.4, h: 0.7, bg: col, color: '#1d1d1d', size: 60 }));
     tag.position.set(SKOK.x - SKOK.w / 2 - 1.6, papukTlo(SKOK.x - SKOK.w / 2 - 1.6, z) + 0.8, z);
     tag.rotation.y = -Math.PI / 2;
     root.add(tag);

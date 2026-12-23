@@ -28,6 +28,7 @@ import { Sakupljanje } from './sakupljanje.js';
 import { keyText } from './ui.js';
 import { Napadaci } from './napadaci.js';
 import { modelNapadaca, MODELI_IDS } from './napadaci-modeli.js';
+import { ZAREZ } from './jezik.js';
 
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -1624,7 +1625,7 @@ export class Gradnja {
       return `<span class="gChip ${imam >= n || usput ? 'ok' : 'no'}" title="${ESC(RESURSI[id]?.g || '')}">${RESURSI[id]?.icon || ''} ${n} <small>${usput ? '🛠️' : `(${imam})`}</small></span>`;
     };
     const visina = D.teren || D.voda ? '' : D.mini
-      ? `${String(((b.kat ?? this.miniVisina()) * 0.5).toFixed(1)).replace('.', ',')} m`
+      ? `${String(((b.kat ?? this.miniVisina()) * 0.5).toFixed(1)).replace('.', ZAREZ)} m`
       : `${(b.kat ?? b.cilj?.l ?? 0) + 1}. kat`;
     if (b.rusenje) {
       this.bar.innerHTML = `<div class="gSel"><b>🧹 Rušenje</b></div><div class="gRazlog no">Dodirni dio koji želiš srušiti (dobiješ sav materijal natrag). 🧹 opet za gradnju.</div>`;
@@ -2268,7 +2269,7 @@ export class Gradnja {
     this.st.noc = { zadnja: this.noc.n, ukradeno: this.noc.ukradeno, ocjena: o };
     if (o === 'zlatna') g.unlock('dv_zlatna_noc');
     g.audio.success?.();
-    g.ui.toast({ icon: o === 'zlatna' ? '🥇' : o === 'srebrna' ? '🥈' : '🥉', title: `Svanulo je! ${o[0].toUpperCase()}${o.slice(1)} noć`, text: `Otjerano sjena: ${this.noc.otjerano}, ukradeno: ${this.noc.ukradeno}. Nagrada: ${nagrada.krhotina} 🌑, ${nagrada.kosti} 🦴.`, kind: 'quest', ms: 9000 });
+    g.ui.toast({ icon: o === 'zlatna' ? '🥇' : o === 'srebrna' ? '🥈' : '🥉', title: `Svanulo je! ${{ zlatna: 'Zlatna', srebrna: 'Srebrna', broncana: 'Brončana' }[o]} noć`, text: `Otjerano sjena: ${this.noc.otjerano}, ukradeno: ${this.noc.ukradeno}. Nagrada: ${nagrada.krhotina} 🌑, ${nagrada.kosti} 🦴.`, kind: 'quest', ms: 9000 });
     g.updateHud?.(true);
     this.provjeri();
     this.spremi();

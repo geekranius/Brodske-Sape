@@ -3,6 +3,7 @@
 // ili je u STOJI_U_SVIJETU (kip, ptica… već stoji ondje, pa iznad lebdi samo zvjezdica).
 // tests/predmeti.test.mjs javi ako nova oznaka nema ni jedno ni drugo.
 import * as THREE from 'three';
+import { izvorno } from './jezik.js';
 
 const G = {
   kugla: new THREE.SphereGeometry(1, 12, 9),
@@ -468,7 +469,7 @@ export const STOJI_U_SVIJETU = /^(kip:|(crveni|bijeli|plavi) kotač|svjetiljka|r
 /** Oznake koje crta createItem u models.js. */
 export const STARI_OBLICI = ['naočale', 'zvonce', 'čvor', 'ključ', 'jabuka', 'mrkva', 'tartuf', 'grozd', 'jaje'];
 
-export const nadiOblik = (oznaka) => OBLICI.find(([re]) => re.test(oznaka)) || null;
+export const nadiOblik = (oznaka) => OBLICI.find(([re]) => re.test(izvorno(oznaka))) || null;
 
 const predlosci = new Map();
 /**

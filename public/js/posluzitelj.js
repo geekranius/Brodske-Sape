@@ -15,7 +15,7 @@ const ROK_MS = 6000;
  * Tko poslužuje igru. Kad poslužitelj odbija ili šuti, vrijedi zadnji odgovor s ove adrese.
  * @returns {Promise<{status: object|null, odmaraSe: boolean}>} status null = obični statični hosting
  */
-export async function stanjePosluzitelja({ dohvati = (o) => fetch('api/status', { cache: 'no-store', ...o }), spremnik = globalThis.localStorage } = {}) {
+export async function stanjePosluzitelja({ dohvati = (o) => fetch('/api/status', { cache: 'no-store', ...o }), spremnik = globalThis.localStorage } = {}) {
   const prekid = new AbortController();
   const rok = setTimeout(() => prekid.abort(), ROK_MS);
   let odbija = false;

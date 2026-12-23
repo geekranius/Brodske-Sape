@@ -1,0 +1,485 @@
+{
+ "bozic-podaci.js": {
+  "ime:crvenu": "red",
+  "ime:plavu": "blue",
+  "ime:zelenu": "green"
+ },
+ "bozic.js": {
+  "zvjezdicu": "star",
+  "zvjezdice": "stars",
+  "zvjezdica": "stars"
+ },
+ "challenges.js": {
+  "bova ${0}": "buoy ${0}",
+  "bova": "buoy",
+  "bove": "buoys",
+  "obruč": "hoop",
+  "obruča": "hoops"
+ },
+ "citanje.js": {
+  "njuh": "sniff",
+  "laj": "bark",
+  "trk": "run",
+  "šuljaj": "sneak",
+  "karta": "map",
+  "torba": "bag",
+  "munja": "lightning",
+  "izbornik": "menu",
+  "skok": "jump",
+  "pokreti": "moves"
+ },
+ "content.js": {
+  "label:zvonce": "bell",
+  "label:mrkva": "carrot",
+  "label:jabuka": "apple",
+  "label:patkica": "duckling",
+  "label:daska": "plank",
+  "label:sijeno": "hay",
+  "label:prepreka": "obstacle",
+  "label:kamen": "stone",
+  "label:jaje": "egg",
+  "label:tartuf": "truffle",
+  "label:grozd": "bunch of grapes",
+  "name:Pas-golfer": "Dog Golfer",
+  "name:Legen-grad": "Legen Town",
+  "name:bronca": "bronze",
+  "name:srebro": "silver",
+  "name:zlato": "gold",
+  "short:SNA": "STR",
+  "short:SPR": "AGI",
+  "short:IZD": "END",
+  "short:NJU": "SCE",
+  "short:PAM": "SMA",
+  "statName:skok": "jump"
+ },
+ "stribor-sadrzaj.js": {
+  "name:Legen-grad": "Legen Town",
+  "label:biser": "pearl",
+  "label:stopice": "little footprints"
+ },
+ "cuda.js": {
+  "odsviraj: ${0}": "play: ${0}",
+  "popij: ${0} ${1}": "drink: ${0} ${1}",
+  "[Skok]: Dinko se propne": "[Skok]: Dinko rears up"
+ },
+ "dilj-sadrzaj.js": {
+  "MARKACIJE": "TRAIL MARKS",
+  "label:markacija": "trail mark",
+  "label:granje": "branches",
+  "label:vrganj": "porcini",
+  "label:plovak": "float"
+ },
+ "dilj.js": {
+  "LUGARNICA": "FORESTER'S LODGE"
+ },
+ "divljina-krajevi.js": {
+  "name:Div-hrast": "Giant Oak"
+ },
+ "vlak-trasa.js": {
+  "ime:Div-hrast": "Giant Oak"
+ },
+ "divljina-sadrzaj.js": {
+  "label:svrake": "magpies"
+ },
+ "divljina-svijet.js": {
+  "PARCELA ${0}": "PLOT ${0}",
+  "slobodna": "free",
+  "parcela ${0}": "plot ${0}",
+  "crna bara": "crna bara"
+ },
+ "divljina.js": {
+  "ZANIMLJIVOST": "DID YOU KNOW",
+  "ZAGONETKA": "RIDDLE",
+  "ZAGONETKA ${0}": "RIDDLE ${0}",
+  "U": "In",
+  "Na": "On"
+ },
+ "dogadanja-podaci.js": {
+  "jedinica:smijeh": "laugh",
+  "jedinica:vjedro": "bucket",
+  "jedinica:vrata": "doors",
+  "jedinica:nalaz": "find",
+  "jedinica:cjepanica": "log",
+  "jedinica:korak": "step",
+  "jedinica:kuglica": "bauble",
+  "ime:CRVENO": "RED",
+  "ime:ZELENO": "GREEN",
+  "ime:PLAVO": "BLUE"
+ },
+ "dogadanja.js": {
+  "taborima": "the camps",
+  "${0}. ${1} i odmah si tamo": "${0}. ${1} and you’re there at once"
+ },
+ "dungeon.js": {
+  "dotakni ${0} ${1}": "touch ${0} ${1}"
+ },
+ "explore.js": {
+  "rupa": "hole",
+  "rupe": "holes"
+ },
+ "gajna-sadrzaj.js": {
+  "GAJNA": "GAJNA",
+  "label:roda": "stork"
+ },
+ "gajna.js": {
+  "SKELA": "RAFT"
+ },
+ "game.js": {
+  "sjeverno": "north",
+  "sjeveroistočno": "northeast",
+  "istočno": "east",
+  "jugoistočno": "southeast",
+  "južno": "south",
+  "jugozapadno": "southwest",
+  "zapadno": "west",
+  "sjeverozapadno": "northwest",
+  "spremna": "ready",
+  "spreman": "ready",
+  "${0} pojedena": "${0} eaten",
+  "label:sjena": "shadow",
+  "label:zvono": "bell",
+  "label:poslastica": "treat",
+  "konj ${0}": "horse ${0}",
+  "sjenu": "shadow",
+  "su": "are",
+  "je": "is",
+  "POGLAVLJE ${0}": "CHAPTER ${0}",
+  "CILJ": "GOAL",
+  "QUEST": "QUEST",
+  "IZAZOVI": "CHALLENGES",
+  "DOSTAVA": "DELIVERY",
+  "PITANJE": "QUESTION",
+  "TRENING": "TRAINING",
+  "LABIRINT": "MAZE",
+  "IZLAZ": "EXIT",
+  "KATAKOMBE": "CATACOMBS",
+  "PUTOVANJE": "TRAVEL",
+  "dana": "days",
+  "dan": "day",
+  "Mini-igra": "Mini game",
+  "trag": "trail"
+ },
+ "golf.js": {
+  "name:Cik-cak": "Zigzag",
+  "PAS-GOLF": "DOG GOLF",
+  "Pas-golf": "Dog golf",
+  "udarac": "shot",
+  "udarca": "shots",
+  "udaraca": "shots"
+ },
+ "gradnja-podaci.js": {
+  "name:treset": "peat",
+  "name:cigla": "brick",
+  "name:platno": "canvas",
+  "name:bundeva": "pumpkin",
+  "name:drvo": "wood",
+  "name:kukuruz": "corn",
+  "name:sjenica": "little shadow",
+  "opis:ukras": "decoration",
+  "name:Zastava": "Flag"
+ },
+ "gradnja.js": {
+  "DIVLJINA": "THE WILDS",
+  "MLIN": "MILL",
+  "treba ${0}": "needs ${0}",
+  "${0} raste": "${0} is growing",
+  "${0}. kat": "storey ${0}",
+  "besplatno": "free",
+  "puna": "full",
+  "prazna": "empty"
+ },
+ "gradska-podaci.js": {
+  "jedinica:vrana": "crow",
+  "jedinica:potez": "pull"
+ },
+ "gradska.js": {
+  "konop": "rope"
+ },
+ "igrice-sadrzaj.js": {
+  "crveni": "red",
+  "plavi": "blue",
+  "zeleni": "green"
+ },
+ "igrice.js": {
+  "prekini: ${0}": "stop: ${0}",
+  "kreni: ${0}": "start: ${0}"
+ },
+ "jelas.js": {
+  "off:zatvorena": "closed"
+ },
+ "knjiga-sadrzaj.js": {
+  "PROLJEĆE": "SPRING",
+  "LJETO": "SUMMER",
+  "JESEN": "AUTUMN",
+  "ZIMA": "WINTER",
+  "pero": "feather",
+  "kip: ${0}": "statue: ${0}",
+  "stranica": "page",
+  "perje": "feathers",
+  "bijes": "imp",
+  "label:stranica": "page"
+ },
+ "ledena.js": {
+  "svirala ${0}": "pipe ${0}",
+  "ventil": "valve",
+  "ventile": "valves"
+ },
+ "lobbyhost.js": {
+  "nikad": "never",
+  "radi": "running",
+  "pas": "dog",
+  "psa": "dogs",
+  "novi": "new"
+ },
+ "map.js": {
+  "S": "N"
+ },
+ "marsonija.js": {
+  "vuk": "wolf",
+  "orao": "eagle",
+  "pas": "dog",
+  "lijevo": "left",
+  "desno": "right"
+ },
+ "maze.js": {
+  "crveno": "red",
+  "plavo": "blue",
+  "zeleno": "green",
+  "VIDIKOVAC": "LOOKOUT",
+  "prijatelj": "a friend",
+  "polja": "squares"
+ },
+ "mojpas.js": {
+  "jednobojan": "one colour",
+  "stoje": "upright",
+  "klempave": "floppy",
+  "short:kratak": "short",
+  "saber:ravan": "straight",
+  "stigla": "arrived",
+  "stigao": "arrived",
+  "ona": "she",
+  "on": "he",
+  "solidna": "solid",
+  "solidan": "solid"
+ },
+ "mojpaspanel.js": {
+  "fotografija ${3}": "photo ${3}"
+ },
+ "napadaci.js": {
+  "${0} odustaje": "${0} gives up",
+  "${0}${1} voli ${2}": "${0}${1} likes ${2}",
+  "ili": "or"
+ },
+ "napredak-podaci.js": {
+  "bod": "point",
+  "boda": "points"
+ },
+ "napredak.js": {
+  "${11} slave${12}": "${11} glory${12}",
+  "${0}. razine": "level ${0}",
+  "${0} kostiju": "${0} bones"
+ },
+ "oprema-podaci.js": {
+  "name:otrcano": "worn",
+  "name:epsko": "epic",
+  "name:legendarno": "legendary",
+  "name:mitsko": "mythic",
+  "name:pradavno": "ancient"
+ },
+ "oprema.js": {
+  "najnovije": "newest"
+ },
+ "papuk-sadrzaj.js": {
+  "label:kvarc": "quartz",
+  "label:granit": "granite",
+  "label:rukavica": "mitten",
+  "label:kapa": "cap"
+ },
+ "pohod-sadrzaj.js": {
+  "loc:pohodu": "expedition"
+ },
+ "pohod.js": {
+  "cilj ${3}": "goal ${3}",
+  "zlatnih": "golden"
+ },
+ "poloj.js": {
+  "TORANJ": "TOWER",
+  "BLATO": "MUD",
+  "MLIN": "MILL"
+ },
+ "predmeti.js": {
+  "ZOB": "OATS",
+  "GLINA": "CLAY"
+ },
+ "racunpanel.js": {
+  "netko": "someone",
+  "datoteka ${0}": "file ${0}"
+ },
+ "ramarin.js": {
+  "RESTORAN": "RESTAURANT",
+  "VINARIJA": "WINERY",
+  "STAJE": "STABLES",
+  "KOZE": "GOATS"
+ },
+ "razmjena.js": {
+  "${0} daje": "${0} gives"
+ },
+ "report.js": {
+  "razgovor": "conversation",
+  "putovanje": "travelling",
+  "izazov ${0}": "challenge ${0}"
+ },
+ "sklonista-podaci.js": {
+  "ime:rezerviran": "reserved",
+  "ime:udomljen": "adopted",
+  "m:razigran": "playful",
+  "z:razigrana": "playful",
+  "m:miran": "calm",
+  "z:mirna": "calm",
+  "mali:mali": "small",
+  "srednji:srednji": "medium",
+  "veliki:veliki": "large",
+  "oko ${0} ${1}": "about ${0} ${1}",
+  "godinu": "year",
+  "godine": "years",
+  "godina": "years"
+ },
+ "sklonista-svijet.js": {
+  "POMOZI": "HELP"
+ },
+ "sklonista.js": {
+  "pas": "dog",
+  "psa": "dogs",
+  "pasa": "dogs",
+  "${0} ${1} dom": "${0} ${1} home"
+ },
+ "tajne.js": {
+  "GLASINA": "RUMOUR",
+  "iskopaj: ${0}": "dig up: ${0}",
+  "${0}. · ${1} m do kruga na karti": "${0} · ${1} m to the circle on the map"
+ },
+ "tamnica-mehanike.js": {
+  "bijeli": "white",
+  "crveni": "red",
+  "plavi": "blue",
+  "zeleni": "green",
+  "žuti": "yellow"
+ },
+ "tamnica.js": {
+  "NATPIS": "INSCRIPTION"
+ },
+ "tamnice-divljine.js": {
+  "zvijezda ${0}": "star ${0}",
+  "najmanja": "smallest",
+  "mala": "small",
+  "srednja": "middle",
+  "velika": "large",
+  "svijetli": "lit",
+  "S": "N",
+  "J": "S",
+  "I": "E",
+  "Z": "W",
+  "sjever": "north",
+  "jug": "south",
+  "istok": "east",
+  "zapad": "west"
+ },
+ "tipke.js": {
+  "razmaknica": "Space"
+ },
+ "trgovci.js": {
+  "hat:kapa": "cap",
+  "vest:prsluk": "vest",
+  "collar:ogrlica": "collar",
+  "charm:privjesak": "charm"
+ },
+ "trznice.js": {
+  "${0} zahvaljuje.": "${0} says thank you."
+ },
+ "trznice-sadrzaj.js": {
+  "label:lampion": "lantern"
+ },
+ "ui.js": {
+  "pasmina ${0}": "breed ${0}",
+  "pasmina:pasmina": "breed",
+  "oprema": "gear",
+  "${0}raz. ${1}": "${0}lvl ${1}",
+  "koraka": "steps",
+  "korak": "step",
+  "razlika": "difference"
+ },
+ "vinogorje.js": {
+  "VINOGRAD": "VINEYARD"
+ },
+ "vlak.js": {
+  "ravno": "straight",
+  "lijevo": "left",
+  "desno": "right",
+  "stani": "stop",
+  "zatrubi": "toot",
+  "pogled": "view",
+  "brže": "faster",
+  "siđi": "get off",
+  "T:sporije": "slower",
+  "T:natrag": "reverse",
+  "T:stoj": "stop",
+  "T:polako": "slow",
+  "T:brzo": "fast",
+  "T:najbrže": "fastest",
+  "sam": "auto"
+ },
+ "world.js": {
+  "TISAK": "NEWSSTAND",
+  "SLADOLED": "ICE CREAM",
+  "VRT": "GARDEN",
+  "LIVADA": "MEADOW"
+ },
+ "zabava-sadrzaj.js": {
+  "jed:bodova": "points",
+  "jed:rundi": "rounds",
+  "jed:golova": "goals",
+  "jed:grozdova": "bunches"
+ },
+ "zabava.js": {
+  "pravila: ${0}": "rules: ${0}",
+  "igraj: ${0}": "play: ${0}"
+ },
+ "zima.js": {
+  "MEDALJE": "MEDALS",
+  "${0}. mjesto.": "Place ${0}.",
+  "PRIJAVE ${0}": "SIGN-UP ${0}",
+  "POBJEDNICI": "WINNERS"
+ },
+ "zvijezde.js": {
+  "prijatelju": "a friend",
+  "${0}. val sjena": "Shadow wave ${0}"
+ },
+ "zadnjesobe.js": {
+  "upravo": "just now"
+ },
+ "igraci.js": {
+  "ti": "you"
+ },
+ "krzno.js": {
+  "Kosa": "Kosa",
+  "Glatko": "Glatko"
+ },
+ "koraci.js": {
+  "RAZMISLI": "THINK",
+  "TREBA": "NEEDED",
+  "PREDAJA": "HAND-OVER",
+  "uzmi: ${0}": "take: ${0}"
+ },
+ "jezik.js": {
+  "T:hr": "en",
+  "T:muško": "male",
+  "T:ženka": "female"
+ },
+ "skloniste-portal.js": {
+  "muško:muško": "male",
+  "ženka:ženka": "female"
+ },
+ "zvijezde-logika.js": {
+  "tvoj red": "tvoj red"
+ }
+}

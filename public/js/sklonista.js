@@ -16,6 +16,7 @@ import {
   cistiKod, danas, dobPsa, naravPsa, popraviStanje, raspored, srca, svjeze, uDvoristu, upisiBrigu, zaPrikaz,
 } from './sklonista-podaci.js';
 import { PARCELE, PSI_MJESTA, PLOCA, POMOC, SK_INFO, SK_POVRATAK_BROD, krugSetnje, naParceli, parcelaAt, smjer } from './sklonista-sadrzaj.js';
+import { LOKALNO, jednina, spolPsa } from './jezik.js';
 
 const PSI_CRTAJ = { mob: 14, pc: 26 }; // najviše 3D pasa odjednom
 const BLIZU = 66; // m od dvorišta: psi se tek tada crtaju
@@ -27,7 +28,7 @@ const HRABRI_S = 4;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const dan = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const datum = (ms) => new Date(ms).toLocaleDateString('hr-HR');
+const datum = (ms) => new Date(ms).toLocaleDateString(LOKALNO);
 const slucajno = (a, b) => a + Math.random() * (b - a);
 function kut(a, b, t) {
   let d = (b - a + Math.PI) % (Math.PI * 2);
@@ -35,7 +36,7 @@ function kut(a, b, t) {
   return a + (d - Math.PI) * Math.min(1, t);
 }
 const rasa = (p) => (p.nep?.includes('pasmina') ? `izgleda kao ${p.pasmina}` : p.pasmina);
-const hrN = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+const hrN = (n, a, b, c) => (jednina(n) ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 
 // ------------------------------------------------------------------ jedan pas u dvorištu
 class Stanar {
@@ -449,7 +450,7 @@ export class Sklonista {
     if (!a) return;
     const { pas: p, skloniste: s } = a;
     el.innerHTML = `${this.slika(p)}<div><b>${esc(p.ime)}</b> <span>${'❤️'.repeat(srca(this.st.psi[p.id]?.p))}</span><br>
-      ${esc(rasa(p))}${p.nep?.includes('spol') ? '' : ` · ${esc(p.spol)}`}<br>${esc(dobPsa(p))}<br>🏠 ${esc(s.ime)}${s.ogledno ? '<br><i>izmišljen pas, za primjer</i>' : ''}</div>
+      ${esc(rasa(p))}${p.nep?.includes('spol') ? '' : ` · ${esc(spolPsa(p.spol))}`}<br>${esc(dobPsa(p))}<br>🏠 ${esc(s.ime)}${s.ogledno ? '<br><i>izmišljen pas, za primjer</i>' : ''}</div>
       <button type="button" class="dlgBtn small" data-sk="udomi" data-id="${esc(p.id)}" aria-label="Udomi: ${esc(p.ime)}">❤️<span> Udomi me</span></button>`;
   }
 
@@ -810,7 +811,7 @@ export class Sklonista {
     if (s.ogledno) return '<span class="skOzn izm">izmišljeno, za primjer</span>';
     if (s.izvor) {
       const u = new Date(s.izvor.u);
-      return `<span class="skOzn ${Date.now() - s.izvor.u < 3 * 86400000 ? 'ok' : 'staro'}">popis s javne stranice skloništa, pročitan ${esc(u.toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>`;
+      return `<span class="skOzn ${Date.now() - s.izvor.u < 3 * 86400000 ? 'ok' : 'staro'}">popis s javne stranice skloništa, pročitan ${esc(u.toLocaleString(LOKALNO, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>`;
     }
     return svjeze(s.potvrdjeno)
       ? `<span class="skOzn ok">✔ stvarno stanje, potvrđeno ${datum(s.potvrdjeno)}</span>`
@@ -849,7 +850,7 @@ export class Sklonista {
       <div class="skPas">
         ${this.slika(p, true)}
         <div class="skPodaci">
-          <div class="skIme"><b>${esc(p.ime)}</b> <small>${esc(rasa(p))}${ne('spol') ? '' : ` · ${esc(p.spol)}`}</small></div>
+          <div class="skIme"><b>${esc(p.ime)}</b> <small>${esc(rasa(p))}${ne('spol') ? '' : ` · ${esc(spolPsa(p.spol))}`}</small></div>
           <div class="skStatus">${st.icon} ${st.ime} · ${esc(s.ime)}</div>
           <div class="skSrca" title="Povjerenje ${n}/100">${'❤️'.repeat(srca(n))}${'🤍'.repeat(5 - srca(n))} <small>povjerenje ${n}/100</small></div>
           <div class="skZn">${zn}</div>

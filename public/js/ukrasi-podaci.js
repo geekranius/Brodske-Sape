@@ -9,6 +9,7 @@
 //   kosti  — kupuje se kostima iz igre
 //   uvjet  — osvaja se igrom: { razina }, { questovi } ili { bozic } (božićne zvjezdice)
 //   eur    — „Podrži igru”: cijena u eurima, kupuje odrasla osoba izvan igre (Ko-fi)
+import { ZAREZ } from './jezik.js';
 
 export const UTORI = [
   { id: 'glava', name: 'Glava', icon: '🎩' },
@@ -190,7 +191,7 @@ export const PODRSKA_IDS = UKRAS_IDS.filter((id) => UKRASI[id].eur);
 export const PODRSKA_CIJENE = [...new Set(PODRSKA_IDS.map((id) => UKRASI[id].eur))].sort((a, b) => a - b);
 /** Ukrasi se ne mogu dati ni zamijeniti: kupljeni su vezani uz račun, ostali uz psa. */
 export const smijeSeDati = (id) => !Object.hasOwn(UKRASI, id);
-export const eurTekst = (n) => `${Number(n).toFixed(2).replace('.', ',')} €`;
+export const eurTekst = (n) => `${Number(n).toFixed(2).replace('.', ZAREZ)} €`;
 
 // dijelovi gradnje iz ukrasa za dom (dodaju se na kraj DIJELOVI)
 export const dijeloviUkrasa = () => Object.fromEntries(Object.entries(UKRASI_KUCA).map(([id, u]) => [id, {
