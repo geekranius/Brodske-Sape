@@ -8,6 +8,10 @@ import {
   VRSTE, TEME, MIJENE, ZAGONETKE, NAJMANJE, NAJVISE, IZAZOV_MAX, JAMA_Y, KAMEN_R, VALJAK_R, TEME_TAMNICA,
   slozi, mjestoUlaska, lokalno, globalno, tlo, valjakX, sobaNa, nagrada, tezina, SMJER,
 } from './pohod-logika.js';
+import { KLASE, KLASE_IDS, RANG_MAX, klasaZa, rangKlase, doRanga, srecaKlasa } from './klase.js';
+import { POMOCNICI, POMOCNICI_IDS, NAJAM_MS, NAJVISE_POMOCNIKA, cijenaNajma, vrijediJos, pasPomocnik } from './pomocnici.js';
+import { PomocniciUPredvorju } from './pomocnici-svijet.js';
+import { ATTR_IDS } from './fx.js';
 import { keyText } from './ui.js';
 import { today } from './tamnica.js';
 
@@ -17,6 +21,10 @@ const mmss = (ms) => {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+// ime pomoćnika je u rječniku, ime igrača nije
+const imePsa = (c) => POMOCNICI[c.bot]?.ime || c.ime;
+// „još 5 h” na kartici unajmljenog psa
+const jos = (ms) => (ms >= 3600000 ? `još ${Math.ceil(ms / 3600000)} h` : `još ${Math.max(1, Math.ceil(ms / 60000))} min`);
 const TEZINA = [[0.2, 'Lagano', '#7fdc6a'], [0.4, 'Srednje', '#ffd23f'], [0.65, 'Teško', '#ff9d4a'], [2, 'Vrlo teško', '#ff6b5c']];
 const opisTezine = (razina, izazov) => TEZINA.find(([d]) => tezina(razina, izazov) < d);
 const CUVAR_IGRE = {
@@ -28,7 +36,7 @@ const CUVAR_IGRE = {
 };
 
 export function noviPohodi() {
-  return { izazov: 0, n: 0, dan: '', danas: 0, teme: [], rek: {} };
+  return { izazov: 0, n: 0, dan: '', danas: 0, teme: [], rek: {}, kl: '', kn: {}, najam: {} }; // kl: odabrana klasa, kn: pohodi po klasi, najam: { grom: kad istječe }
 }
 
 export class Pohod {
@@ -78,10 +86,12 @@ export class Pohod {
       game.scene.add(m);
       return m;
     });
+    this.uPredvorju = new PomocniciUPredvorju(game);
     this.salji('popis');
   }
 
   dispose() {
+    this.uPredvorju.dispose();
     this.body?.removeEventListener('click', this.onClick);
     this.body?.removeEventListener('pointerdown', this.onDolje);
     window.removeEventListener('pointerup', this.onGore);
@@ -109,6 +119,69 @@ export class Pohod {
 
   get moja() {
     return this.lista.find((e) => e.clanovi.some((c) => c.id === this.g.selfId)) || null;
+  }
+
+  // ---------------------------------------------------------------- klasa i pomoćnici
+  /** Klasa mog psa; dok je igrač ne odabere, ona kojoj pripada najjača osobina. */
+  get klasa() {
+    const g = this.g;
+    return KLASE[this.p.kl] ? this.p.kl : klasaZa(Object.fromEntries(ATTR_IDS.map((a) => [a, g.attrTotal(a)])));
+  }
+
+  lik() {
+    return { kl: this.klasa, r: rangKlase(this.p.kn[this.klasa]), at: ATTR_IDS.map((a) => this.g.attrTotal(a)) };
+  }
+
+  klasaOpis() {
+    const K = KLASE[this.klasa];
+    return { ...K, rang: rangKlase(this.p.kn[K.id]) };
+  }
+
+  unajmljen(id) {
+    return vrijediJos(this.p.najam, id);
+  }
+
+  /** Povedi pomoćnika: po potrebi prvo napravi ekipu, pa ga unajmi i dodaj. */
+  povedi(id) {
+    const g = this.g;
+    const P = POMOCNICI[id];
+    const e = this.moja;
+    if (!P || g.levelInfo.level < P.od || e?.stanje === 'igra') return;
+    const cijena = cijenaNajma(id, g.levelInfo.level);
+    if (!this.unajmljen(id) && (g.progress.bones || 0) < cijena) {
+      g.audio.error();
+      return g.ui.toast({ icon: '🦴', title: `${P.ime} traži ${cijena} kostiju`, text: `Imaš ${g.progress.bones || 0}. Zaradi ih questovima, događanjima i igrama, pa se vrati.` });
+    }
+    if (!e) {
+      this.cekaPomocnika = { id, do: Date.now() + 6000 };
+      return this.salji('stvori', { ...this.izbor, zeli: NAJMANJE, ...this.lik() });
+    }
+    // domaćin sa starijom igrom ne zna za pomoćnike: ne naplati ništa
+    if (!e.clanovi.some((c) => c.r)) return g.ui.toast({ icon: '🌙', title: 'Pomoćnici ovdje još ne rade', text: 'Domaćin sobe ima stariju igru. Neka osvježi stranicu, pa probajte ponovno.' });
+    if (e.clanovi.some((c) => c.bot === id)) return;
+    if (e.clanovi.length >= NAJVISE) return g.ui.toast({ icon: '🐾', title: 'Ekipa je puna', text: `U pohod ide najviše ${NAJVISE} pasa.` });
+    if (e.clanovi.filter((c) => c.bot && c.vlasnik === g.selfId).length >= NAJVISE_POMOCNIKA) return g.ui.toast({ icon: '🐾', title: 'Dosta pomoćnika', text: `Možeš povesti najviše ${NAJVISE_POMOCNIKA}. Prvo nekoga ostavi.` });
+    if (!this.unajmljen(id)) {
+      g.progress.bones -= cijena;
+      const p = this.p;
+      p.najam = { ...p.najam, [id]: Date.now() + NAJAM_MS };
+      g.updateHud(true);
+      g.saveSoon();
+      g.ui.toast({ icon: KLASE[P.kl[0]].icon, title: `${P.ime} ide s tobom!`, text: `${g.ui.rod(P.pozdrav)} Vrijedi 24 sata, za koliko god pohoda želiš.`, ms: 7000 });
+    }
+    this.salji('pomocnik', { id, v: 1, ...this.lik() });
+  }
+
+  // istekao najam: započeti pohod se dovrši, a prije novoga pas ide kući
+  provjeriNajam() {
+    const e = this.moja;
+    if (!e || e.stanje !== 'ceka') return;
+    for (const c of e.clanovi) {
+      if (!c.bot || c.vlasnik !== this.g.selfId || this.unajmljen(c.bot) || this.otpusten === c.id + this.p.najam[c.bot]) continue;
+      this.otpusten = c.id + this.p.najam[c.bot];
+      this.salji('pomocnik', { id: c.bot, v: 0 });
+      this.g.ui.toast({ icon: '👋', title: `${imePsa(c)} ide kući na počinak`, text: 'Prošla su 24 sata najma. Za novi pohod pritisni „Unajmi”.' });
+    }
   }
 
   get uPohodu() {
@@ -142,6 +215,12 @@ export class Pohod {
     this.lista = Array.isArray(m.list) ? m.list : [];
     const e = this.moja;
     if (e && e.clanovi.length >= NAJMANJE) this.g.setFlag('poh_ekipa');
+    if (e && this.cekaPomocnika) {
+      const c = this.cekaPomocnika;
+      this.cekaPomocnika = null;
+      if (Date.now() < c.do) this.povedi(c.id);
+    }
+    this.provjeriNajam();
     // netko skuplja ekipu: javi i onima koji nisu u predvorju
     if (!prvi && !e && this.g.regionUnlocked('predvorje')) {
       const nova = this.lista.find((q) => !prije.has(q.id) && q.stanje === 'ceka');
@@ -216,6 +295,10 @@ export class Pohod {
       if (f.v === 'krug') g.effects.burst(sred, 0x7fdc6a, 26, 5);
     } else if (f.v === 'zvono') a.tone(520 + (f.i || 0) * 70, 0.9, 'sine', 0.22);
     else if (f.v === 'krivo') a.error();
+    else if (f.v === 'oprost') {
+      a.tone(700, 0.16, 'sine', 0.14);
+      g.ui.toast({ icon: KLASE.mudrac.icon, title: 'Mudrac je primijetio pogrešku', text: 'Prva pogreška u sobi se ne broji. Probajte ponovno.' });
+    }
     else if (f.v === 'put') a.tone(1200, 0.25, 'sine', 0.12, 0, -300);
     else if (f.v === 'soba') {
       a.success();
@@ -260,6 +343,10 @@ export class Pohod {
     const manje = p.danas >= 3;
     p.danas += 1;
     p.n += 1;
+    const kl = this.klasa;
+    const rangPrije = rangKlase(p.kn[kl]);
+    p.kn = { ...p.kn, [kl]: (p.kn[kl] || 0) + 1 };
+    const rang = rangKlase(p.kn[kl]);
     const novi = L.izazov >= p.izazov && p.izazov < IZAZOV_MAX;
     if (novi) p.izazov = L.izazov + 1;
     const rek = p.rek[L.vrsta];
@@ -279,7 +366,7 @@ export class Pohod {
       else if (Math.random() < 0.1 + 0.03 * L.izazov) nalaz = POHOD_NALAZI[Math.floor(Math.random() * POHOD_NALAZI.length)];
     }
     if (nalaz) g.addEquipment(nalaz, { force: true });
-    g.oprema?.nagradi('pohod', { min: k.zvj === 3 ? 'rare' : null, sreca: 0.12 * L.izazov });
+    g.oprema?.nagradi('pohod', { min: k.zvj === 3 ? 'rare' : null, sreca: 0.12 * L.izazov + srecaKlasa(k.tim || {}) });
     // questovi i postignuća
     g.setFlag({ tamnica: 'poh_tamnica', oblaci: 'poh_oblaci', vrt: 'poh_vrt' }[L.vrsta]);
     if (L.izazov >= 3) g.setFlag('poh_izazov3');
@@ -291,7 +378,7 @@ export class Pohod {
     if (L.izazov >= 5) g.unlock('poh_izazov5');
     if (L.izazov >= 10) g.unlock('poh_izazov10');
     if (p.teme.length >= TEME_TAMNICA.length) g.unlock('poh_teme');
-    this.rezultat = { ...k, bones, xp, nalaz, manje, novi: novi ? p.izazov : 0, L };
+    this.rezultat = { ...k, bones, xp, nalaz, manje, novi: novi ? p.izazov : 0, L, kl, rang: rang > rangPrije ? rang : 0 };
     g.updateHud(true);
     g.checkAchievements?.();
     g.saveSoon();
@@ -346,6 +433,7 @@ export class Pohod {
       for (const P of PORTALI) blizu(P.x, P.z, 4.2, `${VRSTE[P.vrsta].icon} ${VRSTE[P.vrsta].ime} · skupi ekipu`, () => this.otvori(P.vrsta));
       blizu(PREDVORJE_PLOCA.x, PREDVORJE_PLOCA.z, 3.2, 'ploča ekipa · napravi ekipu ili se pridruži', () => this.otvori());
       blizu(PREDVORJE_IZLAZ.x, PREDVORJE_IZLAZ.z, 3.6, 'natrag u Brod', () => g.travelTo('brod', { ...POHOD_ULAZ.out, text: 'Portal vodi natrag u Brod…', icon: '🌀', name: 'Brod' }));
+      for (const q of this.uPredvorju.mjesta()) blizu(q.x, q.z, 2.3, `${POMOCNICI[q.id].ime} · ${POMOCNICI[q.id].kl.map((k) => KLASE[k].ime).join(' i ')} · unajmi psa pomoćnika`, () => this.otvori(null, q.id));
     } else if (this.uPohodu) {
       if (this.kraj) {
         const c = this.L.sobe.at(-1);
@@ -384,7 +472,9 @@ export class Pohod {
     this.otvori();
   }
 
-  otvori(vrsta = null) {
+  otvori(vrsta = null, pomocnik = null) {
+    this.istakni = pomocnik;
+    this.potvrda = null;
     if (vrsta) {
       this.izbor.vrsta = vrsta;
       const e = this.moja;
@@ -397,6 +487,7 @@ export class Pohod {
     this.sig = '';
     this.crtaj(true);
     this.g.ui.showModal('pohodModal');
+    if (pomocnik) this.body?.querySelector(`[data-pas="${pomocnik}"]`)?.scrollIntoView({ block: 'center' });
   }
 
   klik(a, v) {
@@ -410,9 +501,23 @@ export class Pohod {
     if (a === 'vrsta') mijenjaj('vrsta', v);
     else if (a === 'izazov') mijenjaj('izazov', Math.max(0, Math.min(this.p.izazov, sad.izazov + Number(v))));
     else if (a === 'zeli') mijenjaj('zeli', Number(v));
-    else if (a === 'stvori') this.salji('stvori', this.izbor);
-    else if (a === 'udi') this.salji('udi', { id: v });
-    else if (a === 'spreman') this.salji('spreman', { v: v === '1' });
+    else if (a === 'stvori') this.salji('stvori', { ...this.izbor, ...this.lik() });
+    else if (a === 'udi') this.salji('udi', { id: v, ...this.lik() });
+    else if (a === 'klasa') {
+      this.p.kl = v;
+      this.g.saveSoon();
+      if (e) this.salji('lik', this.lik());
+    } else if (a === 'povedi') {
+      // plaćanje traži drugi dodir, da dijete ne potroši kosti slučajno
+      if (this.unajmljen(v) || this.potvrda === v) {
+        this.potvrda = null;
+        this.povedi(v);
+      } else this.potvrda = v;
+    } else if (a === 'ostavi') this.salji('pomocnik', { id: v, v: 0 });
+    else if (a === 'spreman') {
+      this.provjeriNajam();
+      this.salji('spreman', { v: v === '1', ...this.lik() });
+    }
     else if (a === 'kreni') this.salji('kreni');
     else if (a === 'izbaci') this.salji('izbaci', { id: v });
     else if (a === 'izadi') {
@@ -447,7 +552,7 @@ export class Pohod {
     if (!sila && this.pritisnuto && performance.now() - this.pritisnuto < 1500) return; // update() pokuša opet
     const e = this.moja;
     const nema = !this.imaDomacin && Date.now() - (this.otvorenoOd || 0) > 2500;
-    const sig = JSON.stringify([this.lista, this.izbor, this.p.izazov, !!this.rezultat, nema, this.uPohodu, this.g.remotes.size, this.zadnjiBroj]);
+    const sig = JSON.stringify([this.lista, this.izbor, this.p.izazov, !!this.rezultat, nema, this.uPohodu, this.g.drugiIgraci().length, this.zadnjiBroj, this.klasa, this.p.kn, this.p.najam, this.potvrda, Math.floor(Date.now() / 60000), POMOCNICI_IDS.map((id) => (this.g.progress.bones || 0) >= cijenaNajma(id, this.g.levelInfo.level))]);
     if (sig === this.sig && !sila) return;
     this.sig = sig;
     const h = nema ? '<div class="phPrazno">🌙<br>Ovaj server još nema pohode. Domaćin treba osvježiti stranicu igre, pa uđite ponovno.</div>'
@@ -464,8 +569,46 @@ export class Pohod {
       <div class="phRezRed"><span>⏱️ ${mmss(r.vrijeme)} <small>cilj ${mmss(r.L.rok)}</small></span><span>🙈 ${r.greske} <small>pogrešaka</small></span><span>🐾 ${r.zlatne}/${r.L.zlatne.length} <small>zlatnih</small></span></div>
       <div class="phNagrada">+${r.bones} 🦴 · +${r.xp} XP${r.nalaz ? ` · ${ITEMS[r.nalaz].icon} ${esc(ITEMS[r.nalaz].name)}` : ''}</div>
       ${r.novi ? `<div class="phNovo">🔓 Otključan izazov ${r.novi}</div>` : ''}
+      ${r.rang ? `<div class="phNovo">${KLASE[r.kl].icon} ${KLASE[r.kl].ime}: novi rang ${r.rang}!</div>` : ''}
       ${r.manje ? '<div class="phMalo">Danas si već {prešao|prešla} tri pohoda, pa je nagrada manja. Sutra je opet puna.</div>' : ''}
     </div>`;
+  }
+
+  // klasa pasa: šest gumba i jedna rečenica o odabranoj
+  htmlKlase() {
+    const sel = this.klasa;
+    const K = KLASE[sel];
+    const n = this.p.kn[sel] || 0;
+    const r = rangKlase(n);
+    return `<h3>Tvoja klasa</h3><div class="phKlase">${KLASE_IDS.map((id) => `<button type="button" class="${id === sel ? 'sel' : ''}" style="--k:${KLASE[id].boja}" data-p="klasa" data-v="${id}" aria-pressed="${id === sel}"><span>${KLASE[id].icon}</span>${KLASE[id].ime}</button>`).join('')}</div>
+      <div class="phKlasaOpis" style="--k:${K.boja}"><b>${K.icon} ${K.ime} · rang ${r}</b> ${K.opis}<small>${r >= RANG_MAX ? 'Najviši rang!' : `Do ranga ${r + 1} još pohoda: ${doRanga(n)}.`} Klasa pomaže cijeloj ekipi, a ista klasa se ne zbraja. Zato je najbolji šaren čopor.</small></div>`;
+  }
+
+  htmlPomocnici(e) {
+    const lv = this.g.levelInfo.level;
+    const kosti = this.g.progress.bones || 0;
+    const imaKlase = new Set((e?.clanovi || []).flatMap((c) => [c.kl, c.kl2]).concat(this.klasa).filter(Boolean));
+    const red = POMOCNICI_IDS.map((id) => {
+      const P = POMOCNICI[id];
+      const tu = e?.clanovi.find((c) => c.bot === id);
+      const vrijedi = this.unajmljen(id);
+      const cijena = cijenaNajma(id, lv);
+      const slika = this.g.ui.portretLika?.({ id: `pom_${id}`, kind: 'dog', dogDef: pasPomocnik(id) });
+      let gumb;
+      if (lv < P.od) gumb = `<button type="button" class="dlgBtn small" disabled>🔒 razina ${P.od}</button>`;
+      else if (tu) gumb = tu.vlasnik === this.g.selfId ? `<button type="button" class="dlgBtn small" data-p="ostavi" data-v="${id}">✔ Ide s tobom · ostavi</button>` : '<button type="button" class="dlgBtn small" disabled>✔ U ekipi</button>';
+      else if (vrijedi) gumb = `<button type="button" class="dlgBtn primary small" data-p="povedi" data-v="${id}">🐾 Povedi</button>`;
+      else gumb = `<button type="button" class="dlgBtn small${kosti >= cijena ? ' primary' : ' phSkupo'}" data-p="povedi" data-v="${id}">${this.potvrda === id ? `Sigurno? ${cijena} 🦴` : `Unajmi · ${cijena} 🦴`}</button>`;
+      return `<div class="phPom${tu ? ' tu' : ''}${lv < P.od ? ' zaklj' : ''}${this.istakni === id ? ' ist' : ''}" data-pas="${id}" style="--k:${KLASE[P.kl[0]].boja}">
+        <span class="phPomSl">${slika ? `<img src="${slika}" alt="">` : KLASE[P.kl[0]].icon}</span>
+        <div class="phPomTx"><b>${esc(P.ime)}</b> <small>${esc(P.pasmina)}</small>
+          <div class="phPomKl">${P.kl.map((k) => `<span style="--k:${KLASE[k].boja}">${KLASE[k].icon} ${KLASE[k].ime}</span>`).join('')}${!tu && !P.kl.some((k) => imaKlase.has(k)) && lv >= P.od ? '<em>dobro te dopunjava</em>' : ''}</div>
+          <p>${esc(P.opis)}</p></div>
+        <div class="phPomGumb">${vrijedi ? `<small>⏳ ${jos(vrijedi)}</small>` : ''}${gumb}</div></div>`;
+    }).join('');
+    return `<h3>Psi pomoćnici <small class="phKosti">imaš ${kosti} 🦴</small></h3>
+      <div class="phMalo">Nemaš s kim? Unajmi psa svoje razine. Platiš jednom, a ide s tobom 24 sata, u koliko god pohoda želiš. Možeš povesti najviše ${NAJVISE_POMOCNIKA}.</div>
+      <div class="phPomocnici">${red}</div>`;
   }
 
   htmlVrste(sel, moze) {
@@ -493,12 +636,12 @@ export class Pohod {
   }
 
   htmlPopis() {
-    const sam = !this.g.remotes.size;
+    const sam = !this.g.drugiIgraci().length;
     const red = this.lista.map((e) => {
       const puno = e.clanovi.length >= NAJVISE;
       return `<div class="phEkipa"><span class="phIk">${VRSTE[e.vrsta].icon}</span>
         <div class="phTko"><b>${esc(VRSTE[e.vrsta].ime)}</b> <small>izazov ${e.izazov} · razina ${e.razina}</small>
-        <div>${e.clanovi.map((c) => `<span class="phCip" style="--b:${css(POHOD_BOJE[c.boja])}">${esc(c.ime)}</span>`).join('')}</div></div>
+        <div>${e.clanovi.map((c) => `<span class="phCip" style="--b:${css(POHOD_BOJE[c.boja])}">${esc(imePsa(c))}</span>`).join('')}</div></div>
         <div class="phBroj">${e.clanovi.length}/${Math.max(e.zeli, e.clanovi.length)}</div>
         <button type="button" class="dlgBtn primary small" data-p="udi" data-v="${esc(e.id)}" ${puno ? 'disabled' : ''}>${puno ? 'Puna' : e.stanje === 'igra' ? 'Uskoči' : 'Pridruži se'}</button></div>`;
     }).join('');
@@ -507,7 +650,9 @@ export class Pohod {
       ${this.htmlVrste(this.izbor.vrsta, true)}
       ${this.htmlPravila(this.izbor, true, this.g.levelInfo.level)}
       <button type="button" class="dlgBtn primary phVeliki" data-p="stvori">🐾 Napravi ekipu</button>
-      ${sam ? '<div class="phMalo">Trenutno si {jedini|jedina} na serveru. Pošalji prijatelju kod sobe: u pohod se ne može {sam|sama}.</div>' : ''}`;
+      <div class="phMalo">${sam ? 'Trenutno si {jedini|jedina} na serveru. ' : ''}U pohod idu barem dva psa: pozovi prijatelja ili povedi psa pomoćnika.</div>
+      ${this.htmlPomocnici(null)}
+      ${this.htmlKlase()}`;
   }
 
   htmlEkipa(e) {
@@ -516,10 +661,11 @@ export class Pohod {
     const ja = e.clanovi.find((c) => c.id === g.selfId);
     const mjesta = Math.max(e.zeli, e.clanovi.length);
     const red = e.clanovi.map((c) => `<div class="phClan${c.spreman ? ' ok' : ''}" style="--b:${css(POHOD_BOJE[c.boja])}">
-        <span class="phBoja"></span><b>${esc(c.ime)}</b>${c.id === e.vodja ? ' <span title="Vođa ekipe">👑</span>' : ''}
-        <small>${esc(DOG_BY_ID[c.dogId]?.name || 'Moj pas')} · razina ${c.lv}</small>
+        <span class="phBoja"></span><b>${esc(imePsa(c))}</b>${c.id === e.vodja ? ' <span title="Vođa ekipe">👑</span>' : ''}
+        ${[c.kl, c.kl2].filter((k) => KLASE[k]).map((k) => `<span class="phKl" style="--k:${KLASE[k].boja}" title="${KLASE[k].ime}">${KLASE[k].icon}</span>`).join('')}
+        <small>${c.bot ? 'pomoćnik' : esc(DOG_BY_ID[c.dogId]?.name || 'Moj pas')} · razina ${c.lv}</small>
         <span class="phSt">${c.away ? '💤 veza' : e.stanje === 'igra' ? '🐾 u pohodu' : c.spreman ? '✔ spreman' : 'čeka'}</span>
-        ${vodja && c.id !== g.selfId && e.stanje !== 'igra' ? `<button type="button" class="phX" data-p="izbaci" data-v="${esc(c.id)}" title="Makni iz ekipe" aria-label="Makni ${esc(c.ime)}">✕</button>` : ''}</div>`).join('');
+        ${(vodja || c.vlasnik === g.selfId) && c.id !== g.selfId && e.stanje !== 'igra' ? `<button type="button" class="phX" data-p="${c.bot ? 'ostavi' : 'izbaci'}" data-v="${esc(c.bot || c.id)}" title="Makni iz ekipe" aria-label="Makni ${esc(imePsa(c))}">✕</button>` : ''}</div>`).join('');
     const prazna = Array.from({ length: mjesta - e.clanovi.length }, () => '<div class="phClan prazno"><span class="phBoja"></span>čekamo još jednog psa…</div>').join('');
     const svi = e.clanovi.length >= NAJMANJE && e.clanovi.every((c) => c.spreman);
     let gumbi = '';
@@ -528,14 +674,14 @@ export class Pohod {
     } else {
       gumbi = `<button type="button" class="dlgBtn ${ja.spreman ? '' : 'primary'} phVeliki" data-p="spreman" data-v="${ja.spreman ? 0 : 1}">${ja.spreman ? '✔ {Spreman|Spremna} si · klikni za čekanje' : this.rezultat ? '🔁 Spremno za novu tamnicu' : '🐾 Spremno!'}</button>
         ${vodja && svi && e.clanovi.length < e.zeli && e.stanje === 'ceka' ? `<button type="button" class="dlgBtn primary" data-p="kreni">Kreni odmah s ${e.clanovi.length} psa</button>` : ''}
-        ${e.clanovi.length < NAJVISE && g.remotes.size ? '<button type="button" class="dlgBtn" data-p="pozovi">📣 Pozovi u chatu</button>' : ''}
+        ${e.clanovi.length < NAJVISE && g.drugiIgraci().length ? '<button type="button" class="dlgBtn" data-p="pozovi">📣 Pozovi u chatu</button>' : ''}
         ${this.uPohodu ? '<button type="button" class="dlgBtn" data-p="predvorje">🌀 U predvorje</button>' : ''}
         <button type="button" class="dlgBtn" data-p="izadi">Napusti ekipu</button>`;
     }
-    const st = e.stanje === 'odbrojava' ? `🚀 Krećemo za ${Math.max(1, Math.ceil((e.kad - this.sada()) / 1000))}…` : e.stanje === 'igra' ? '' : e.clanovi.length < NAJMANJE ? 'Treba barem još jedan pas. Pozovi prijatelja, prozor možeš zatvoriti dok čekaš.' : svi ? (e.clanovi.length < e.zeli ? 'Svi su spremni. Čekamo ostale, ili vođa može krenuti odmah.' : 'Svi su spremni!') : 'Čekamo da svi pritisnu „Spremno”.';
+    const st = e.stanje === 'odbrojava' ? `🚀 Krećemo za ${Math.max(1, Math.ceil((e.kad - this.sada()) / 1000))}…` : e.stanje === 'igra' ? '' : e.clanovi.length < NAJMANJE ? 'Treba barem još jedan pas. Pozovi prijatelja ili ispod odaberi psa pomoćnika.' : svi ? (e.clanovi.length < e.zeli ? 'Svi su spremni. Čekamo ostale, ili vođa može krenuti odmah.' : 'Svi su spremni!') : 'Čekamo da svi pritisnu „Spremno”.';
     return `<div class="phClanovi">${red}${prazna}</div>${st ? `<div class="phStatus">${st}</div>` : ''}
       <div class="phGumbi">${gumbi}</div>
-      ${e.stanje === 'igra' ? '' : `${this.htmlVrste(e.vrsta, vodja)}${this.htmlPravila(e, vodja, e.razina)}${vodja ? '' : '<div class="phMalo">Pravila bira vođa ekipe 👑.</div>'}`}`;
+      ${e.stanje === 'igra' ? '' : `${this.htmlPomocnici(e)}${this.htmlKlase()}<h3>Kamo idemo</h3>${this.htmlVrste(e.vrsta, vodja)}${this.htmlPravila(e, vodja, e.razina)}${vodja ? '' : '<div class="phMalo">Pravila bira vođa ekipe 👑.</div>'}`}`;
   }
 
   // ---------------------------------------------------------------- HUD u pohodu
@@ -738,6 +884,7 @@ export class Pohod {
       this.cekaStart = null;
       this.kreniUPohod(m);
     }
+    this.uPredvorju.update(dt);
     this.odbrojavanje();
     this.hudT -= dt;
     const osvjezi = this.hudT <= 0;

@@ -518,6 +518,9 @@ body.touchMode .chatFraze{background:rgba(9,20,37,.96)}
 .charName{font-weight:900; font-size:17px; color:var(--cream)}
 .charSub{font-size:12px; color:rgba(247,239,226,.6); margin-top:2px}
 .charSub b{color:var(--amber2)}
+.charKlasa{margin-top:8px; padding:7px 10px; border-left:4px solid var(--k); border-radius:8px; background:rgba(255,255,255,.05); font-size:12.5px; line-height:1.45}
+.charKlasa b{color:var(--k)}
+.charKlasa small{color:rgba(247,239,226,.6)}
 .charGrid{display:grid; grid-template-columns:1fr 1.1fr; gap:18px}
 .charCol{min-width:0}
 .attrRow{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; padding:9px 11px; background:rgba(255,255,255,.03); margin-bottom:7px}

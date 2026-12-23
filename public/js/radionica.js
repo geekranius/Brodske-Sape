@@ -877,7 +877,7 @@ export class Radionica {
     const price = sellPrice(kind, id, craft);
     const rar = RARITY[this.rarityOf(kind, id)];
     const desc = this.opisStvari(kind, id);
-    const players = [...this.g.remotes.values()];
+    const players = this.g.drugiIgraci();
     const zasto = this.zastoNeDati(kind, id);
     const giftSel = zasto
       ? `<div class="zNote">🔒 ${esc(zasto)}</div>`

@@ -157,6 +157,13 @@ function blob(m, sx, sy, sz, x, y, z, shadow = false) {
   return mesh;
 }
 
+// x, y, z, polumjer: točke malo vire iz trupa
+const TOCKE = [
+  [0.165, 0.7, 0.12, 0.05], [0.17, 0.62, -0.08, 0.042], [0.155, 0.74, -0.16, 0.048], [0.19, 0.66, -0.33, 0.05], [0.195, 0.72, 0.3, 0.05],
+  [-0.17, 0.66, 0.08, 0.052], [-0.16, 0.73, -0.1, 0.04], [-0.17, 0.6, -0.17, 0.045], [-0.185, 0.73, -0.3, 0.052], [-0.2, 0.64, 0.33, 0.046],
+  [0.05, 0.8, 0.05, 0.045], [-0.07, 0.8, -0.14, 0.05], [0.06, 0.87, -0.32, 0.045], [-0.05, 0.88, 0.26, 0.042],
+];
+
 export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
   // dogId je id psa iz content.js ili gotov opis psa (npr. štene Mrvica)
   const dog = typeof dogId === 'object' && dogId ? dogId : DOG_BY_ID[dogId] || DOG_BY_ID.roxy;
@@ -213,6 +220,9 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
     body.add(blob(mDark, 0.16, 0.08, 0.3, 0, 0.83, 0.02));
   } else if (pat === 'patch') {
     body.add(blob(mLight, 0.13, 0.15, 0.16, 0.12, 0.66, 0.3));
+  } else if (pat === 'tocke') {
+    // dalmatinac: tamne točke po bokovima, leđima i bedrima
+    for (const [x, y, z, r] of TOCKE) body.add(blob(mDark, r, r * 0.95, r, x, y, z));
   } else if (pat === 'mrlja') {
     // „Moj pas”: samo svijetla mrlja sprijeda na prsima (trbuh i šape ostaju u boji tijela)
     body.add(blob(mLight, 0.15, 0.17, 0.09, 0, 0.64, 0.51));

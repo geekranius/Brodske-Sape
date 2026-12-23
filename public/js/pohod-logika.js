@@ -7,6 +7,7 @@
 //
 // Lokalne koordinate sobe: ulaz je na +z, „naprijed” je -z. globalno()/lokalno() okreću sobu.
 import { LEVELS } from './content.js';
+import { klaseEkipe, sKlasama } from './klase.js';
 
 export const NAJMANJE = 2;
 export const NAJVISE = 6;
@@ -209,7 +210,8 @@ export const ZAGONETKE = {
       const { m, s, P } = c;
       const kraj = m.ciljevi[s.k];
       // domet se računa iz broja pasa: jedan pas manje više ne dosegne
-      s.R = Math.round((hyp(kraj.x - m.izvor.x, kraj.z - m.izvor.z) / (c.n + 1)) * 1.16 * 100) / 100;
+      // (s pomoćnikom u ekipi krugovi su malo veći, jer mu igrač ne može reći kamo točno da stane)
+      s.R = Math.round((hyp(kraj.x - m.izvor.x, kraj.z - m.izvor.z) / (c.n + 1)) * (c.bota ? 1.32 : 1.16) * 100) / 100;
       s.ok = lanac(m.izvor, kraj, c.psi, s.R) ? 1 : 0;
       s.h = clamp(s.h + (s.ok ? c.dt / P.drzi : -c.dt * 0.7));
       if (s.h < 1) return false;
@@ -289,7 +291,7 @@ export const ZAGONETKE = {
       const vidi = c.psi.filter((d) => naploci(d, m.blizu, 1.3));
       s.v = vidi.length ? 1 : 0;
       if (!s.f && c.now > s.c && c.laj.some((l) => vidi.some((d) => d.id === l.id))) {
-        s.b = c.now + 1700;
+        s.b = c.now + 1700 + (P.svijetli || 0) * 1000;
         s.c = c.now + P.savjet * 1000;
         c.fx('put');
       }
@@ -322,7 +324,7 @@ export const ZAGONETKE = {
       const vidi = c.psi.filter((d) => naploci(d, m.oko, 1.3));
       s.v = vidi.length ? 1 : 0;
       if (c.now > s.c && c.laj.some((l) => vidi.some((d) => d.id === l.id))) {
-        s.b = c.now + 1500;
+        s.b = c.now + 1500 + (P.svijetli || 0) * 1000;
         s.c = c.now + P.savjet * 1000;
       }
       for (const d of c.psi) {
@@ -341,8 +343,7 @@ export const ZAGONETKE = {
             s.n += 1;
             c.fx('tocno', { i });
           } else if (slijed[s.n] !== i) {
-            if (s.n) c.greska();
-            s.n = 0;
+            if (s.n && !c.greska()) s.n = 0;
             for (const o of Object.values(s.g)) if (o !== g) o.ok = 0; // tko već stoji na prvoj ploči, ne mora silaziti
             c.fx('krivo', { i });
           } else g.ok = 0; // pravo mjesto, ali nitko ne gleda s promatračnice
@@ -370,8 +371,8 @@ export const ZAGONETKE = {
       const { m, s, P } = c;
       s.t = Math.min(3, c.n);
       const iza = c.psi.filter((d) => d.y < 1 && Math.abs(d.x - m.x) < m.pola + 0.9 && d.z > s.z + m.pola - 0.1 && d.z < s.z + m.pola + 1.7 && d.trci && d.naprijed > 0.35);
-      s.g = iza.length;
-      if (iza.length >= s.t) s.z = Math.max(m.do, s.z - 1.9 * c.dt);
+      s.g = iza.reduce((a, d) => a + (d.kl === 'cuvar' ? 2 : 1), 0); // Čuvar gura za dvoje
+      if (s.g >= s.t && c.psi.length >= NAJMANJE) s.z = Math.max(m.do, s.z - 1.9 * c.dt);
       else if (P.klizi && s.z < m.od && !iza.length) s.z = Math.min(m.od, s.z + P.klizi * c.dt);
       return s.z <= m.do + 0.01;
     },
@@ -455,7 +456,7 @@ export const ZAGONETKE = {
       }
       const kraj = (ok, udio = 1) => {
         if (ok) {
-          s.m = Math.min(100, s.m + Math.ceil((100 / P.dogadjaja) * udio));
+          s.m = Math.min(100, s.m + Math.ceil((100 / P.dogadjaja) * udio * (P.radost || 1)));
           c.fx('veseo');
         } else {
           s.h -= 1;
@@ -463,7 +464,7 @@ export const ZAGONETKE = {
           c.fx('tuzan');
           if (s.h <= 0) {
             s.h = s.H;
-            s.m = Math.floor(s.m / 2);
+            s.m = Math.floor(s.m * (P.pad || 0.5));
             c.fx('iznova');
           }
         }
@@ -777,6 +778,29 @@ export class PohodSim {
     this.lajanja.push(id);
   }
 
+  // pravila uz pomoć klasa koje su upravo u ekipi
+  pravila(igraci) {
+    const tim = klaseEkipe(igraci);
+    const kljuc = JSON.stringify(tim);
+    if (kljuc !== this.timKljuc) {
+      this.timKljuc = kljuc;
+      this.tim = tim;
+      this.P = sKlasama(this.L.P, tim);
+    }
+    return this.P;
+  }
+
+  // vrati true ako je pogreška oproštena (Mudrac: prva u svakoj sobi)
+  greska() {
+    if (this.P?.oprost && this.oprosteno !== this.i) {
+      this.oprosteno = this.i;
+      this.fx.push({ v: 'oprost' });
+      return true;
+    }
+    this.greske += 1;
+    return false;
+  }
+
   // uređaj igrača javlja: pao u ponor, zahvatio ga valjak, val ili kamen kod čuvara
   udarac(vrsta) {
     const soba = this.L.sobe[this.i];
@@ -796,7 +820,7 @@ export class PohodSim {
     const [fx, fz] = SMJER[soba.h];
     const psi = igraci.map((p) => {
       const q = lokalno(soba, p.x, p.z);
-      return { id: p.id, x: q.x, z: q.z, y: p.y - soba.y, trci: p.anim === 'walk' || p.anim === 'run', naprijed: Math.sin(p.ry) * fx + Math.cos(p.ry) * fz };
+      return { id: p.id, kl: p.kl, x: q.x, z: q.z, y: p.y - soba.y, trci: p.anim === 'walk' || p.anim === 'run', naprijed: Math.sin(p.ry) * fx + Math.cos(p.ry) * fz };
     });
     this.n = clamp(psi.length, NAJMANJE, NAJVISE);
     // zlatne šape skupi tko god dođe do njih, vrijede za cijelu ekipu
@@ -818,22 +842,22 @@ export class PohodSim {
       if (gotovo) this.pocetak = now;
     } else {
       gotovo = ZAGONETKE[soba.tip].tik({
-        dt, now, psi, n: this.n, P: L.P, m: soba.m, s: this.s,
+        dt, now, psi, n: this.n, P: this.pravila(igraci), m: soba.m, s: this.s, bota: igraci.some((p) => p.bot),
         laj: psi.filter((p) => laj.includes(p.id)),
         fx: (v, o = {}) => this.fx.push({ v, ...o }),
-        greska: () => { this.greske += 1; },
+        greska: () => this.greska(),
       });
     }
     if (!gotovo) return;
     if (this.i >= L.sobe.length - 1) {
       const vrijeme = now - this.pocetak;
-      this.kraj = { vrijeme, greske: this.greske, zlatne: this.zlatne.length, n: this.n, zvj: zvjezdice({ vrijeme, rok: L.rok, greske: this.greske, n: this.n }) };
+      this.kraj = { vrijeme, greske: this.greske, zlatne: this.zlatne.length, n: this.n, zvj: zvjezdice({ vrijeme, rok: L.rok, greske: this.greske, n: this.n }), tim: this.tim || klaseEkipe(igraci) };
       this.fx.push({ v: 'kraj' });
       return;
     }
     this.i += 1;
     const z = ZAGONETKE[L.sobe[this.i].tip];
-    this.s = z.pocetak(L.P);
+    this.s = z.pocetak(this.pravila(igraci));
     this.fx.push({ v: 'soba', i: this.i });
   }
 

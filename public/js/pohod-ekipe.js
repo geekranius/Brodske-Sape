@@ -3,8 +3,13 @@
 //
 // Poruke igrača:  ekipa { a: 'stvori'|'udi'|'izadi'|'spreman'|'postavke'|'kreni'|'izbaci'|'popis', ... }
 //                 pohod { a: 'udar', v }
+//                 ekipa { a: 'lik', kl, r, at }        klasa mog psa (klase.js)
+//                 ekipa { a: 'pomocnik', id, v }       povedi ili ostavi unajmljenog psa (pomocnici.js)
 // Poruke domaćina: ekipe { list }, ekipa_info { text }, pohod_start { inst, seed, … }, pohod { s, fx }
 import { PohodSim, VRSTE, NAJMANJE, NAJVISE, IZAZOV_MAX, razinaEkipe } from './pohod-logika.js';
+import { cistiLik } from './klase.js';
+import { POMOCNICI, NAJVISE_POMOCNIKA, rangPomocnika, osobinePomocnika } from './pomocnici.js';
+import { UmPomocnika } from './pomocnik-um.js';
 
 export const ODBROJ_MS = 5000;
 const PRAZAN_MS = 120000; // napušten pohod se zatvori nakon dvije minute
@@ -14,6 +19,7 @@ export class Ekipe {
   constructor(host) {
     this.host = host;
     this.map = new Map();
+    this.botovi = new Map(); // id → pas pomoćnik (isti oblik kao igrač na serveru, samo bez veze)
     this.br = 0;
     this.zadnji = '';
   }
@@ -25,7 +31,7 @@ export class Ekipe {
 
   igrac(pid) {
     for (const p of this.host.players.values()) if (p.id === pid) return p;
-    return null;
+    return this.botovi.get(pid) || null;
   }
 
   klijent(pid) {
@@ -42,7 +48,7 @@ export class Ekipe {
       id: e.id, vrsta: e.vrsta, izazov: e.izazov, zeli: e.zeli, vodja: e.vodja, stanje: e.stanje, razina: this.razina(e), kad: e.kad || 0,
       clanovi: [...e.clanovi].map(([id, c]) => {
         const p = this.igrac(id);
-        return { id, ime: p?.name || '?', dogId: p?.dogId || '', lv: p?.lv || 1, spreman: c.spreman, boja: c.boja, ...(p?.away ? { away: 1 } : {}) };
+        return { id, ime: p?.name || '?', dogId: p?.dogId || '', lv: p?.lv || 1, spreman: c.spreman, boja: c.boja, kl: p?.kl || '', ...(p?.kl2 ? { kl2: p.kl2 } : {}), r: p?.r || 1, ...(p?.bot ? { bot: p.bot, vlasnik: p.vlasnik } : {}), ...(p?.away ? { away: 1 } : {}) };
       }),
     };
   }
@@ -75,7 +81,15 @@ export class Ekipe {
       return;
     }
     const e = this.ekipaOd(p.id);
+    // klasa stiže uz svaku poruku ekipe koja je zna, pa vrijedi i za onoga tko se tek pridružio
+    if (msg.kl) Object.assign(p, cistiLik(msg));
     switch (msg.a) {
+      case 'lik':
+        break;
+      case 'pomocnik':
+        if (!e) return;
+        this.pomocnik(e, p, client, msg);
+        break;
       case 'popis':
         this.objavi(client);
         return;
@@ -111,12 +125,12 @@ export class Ekipe {
         if (!e || e.vodja !== p.id || e.stanje === 'igra') return;
         this.postavke(e, msg);
         // promijenjena pravila: neka svi ponovno potvrde
-        for (const [id, c] of e.clanovi) if (id !== e.vodja) c.spreman = false;
+        for (const [id, c] of e.clanovi) if (id !== e.vodja && !this.botovi.has(id)) c.spreman = false;
         this.prekini(e);
         break;
       case 'kreni':
         if (!e || e.vodja !== p.id || e.stanje !== 'ceka') return;
-        if (e.clanovi.size < NAJMANJE) return this.info(client, 'Treba barem još jedan pas. Pohod se ne može prijeći sam.');
+        if (e.clanovi.size < NAJMANJE) return this.info(client, 'Treba barem još jedan pas. Pozovi prijatelja ili povedi psa pomoćnika.');
         if (![...e.clanovi.values()].every((c) => c.spreman)) return this.info(client, 'Još nisu svi spremni.');
         this.odbrojavaj(e);
         break;
@@ -157,13 +171,46 @@ export class Ekipe {
     e.clanovi.delete(pid);
     const p = this.igrac(pid);
     if (p) p.inst = '';
+    // pomoćnik ide za onim tko ga je unajmio
+    this.botovi.delete(pid);
+    for (const [id, b] of this.botovi) if (b.vlasnik === pid && e.clanovi.delete(id)) this.botovi.delete(id);
     this.prekini(e);
     if (!e.clanovi.size) this.map.delete(e.id);
     else if (e.vodja === pid) {
-      e.vodja = e.clanovi.keys().next().value;
+      e.vodja = [...e.clanovi.keys()].find((id) => !this.botovi.has(id));
       e.clanovi.get(e.vodja).spreman = true;
     }
     this.objavi();
+  }
+
+  pomocnik(e, p, client, msg) {
+    const P = Object.hasOwn(POMOCNICI, String(msg.id)) ? POMOCNICI[msg.id] : null;
+    if (!P || e.stanje === 'igra') return;
+    const id = `pom-${e.id}-${P.id}`;
+    const ima = this.botovi.get(id);
+    if (!msg.v) {
+      if (ima && (ima.vlasnik === p.id || e.vodja === p.id)) this.izadi(id);
+      return;
+    }
+    if (ima) return this.info(client, `${P.ime} već ide s vašom ekipom.`);
+    if (e.clanovi.size >= NAJVISE) return this.info(client, `Ekipa je puna (najviše ${NAJVISE}).`);
+    if ([...this.botovi.values()].filter((b) => b.vlasnik === p.id).length >= NAJVISE_POMOCNIKA) return this.info(client, `Možeš povesti najviše ${NAJVISE_POMOCNIKA} pomoćnika.`);
+    const lv = p.lv || 1;
+    this.botovi.set(id, {
+      id, bot: P.id, vlasnik: p.id, name: P.ime, dogId: 'moj', eq: P.eq || '', lv, x: 0, y: 0, z: 0, ry: 0, anim: 'idle', region: 'pohod', inst: '',
+      kl: P.kl[0], kl2: P.kl[1] || '', r: rangPomocnika(lv), at: osobinePomocnika(P.id, lv),
+    });
+    const zauzete = [...e.clanovi.values()].map((c) => c.boja);
+    e.clanovi.set(id, { spreman: true, boja: [0, 1, 2, 3, 4, 5].find((b) => !zauzete.includes(b)) });
+    if (e.zeli < e.clanovi.size) e.zeli = e.clanovi.size;
+    // novi pas u ekipi: igrač sam kaže kad kreće
+    this.prekini(e);
+    e.clanovi.get(p.id).spreman = false;
+  }
+
+  /** Pomoćnici koji su upravo u nekom pohodu (samo oni se vide u svijetu). */
+  uSvijetu() {
+    return [...this.botovi.values()].filter((b) => b.inst);
   }
 
   laj(pid) {
@@ -178,6 +225,15 @@ export class Ekipe {
     e.sim = new PohodSim({ ...e.start, ekipa: e.clanovi.size }, now);
     e.zivo = now;
     e.sig = '';
+    e.um = new UmPomocnika(e.sim.L);
+    e.umT = now;
+    let mj = 1;
+    for (const id of e.clanovi.keys()) {
+      const b = this.botovi.get(id);
+      if (!b) continue;
+      b.inst = e.inst;
+      e.um.postavi(b, 0, mj++);
+    }
     for (const id of e.clanovi.keys()) {
       const k = this.klijent(id);
       if (k) this.posaljiStart(e, k);
@@ -196,6 +252,19 @@ export class Ekipe {
     if (e?.sim && !e.sim.kraj) this.posaljiStart(e, client);
   }
 
+  // Pomoćnici se miču samo dok je u pohodu barem jedan pravi igrač. Vraća sve pse za zagonetku.
+  vodiPomocnike(e, ljudi, now) {
+    const botovi = [...e.clanovi.keys()].map((id) => this.botovi.get(id)).filter(Boolean);
+    if (!botovi.length || !ljudi.length) return ljudi;
+    const dt = (now - e.umT) / 1000;
+    e.umT = now;
+    for (const id of e.um.korak(e.sim, botovi, ljudi, dt, now)) {
+      e.sim.laj(id);
+      for (const m of e.clanovi.keys()) this.host.send(this.klijent(m), { t: 'emote', id, name: this.botovi.get(id).name, kind: 'bark' });
+    }
+    return [...ljudi, ...botovi];
+  }
+
   tik(now = Date.now()) {
     for (const e of [...this.map.values()]) {
       if (e.stanje === 'ceka' && e.clanovi.size >= e.zeli && [...e.clanovi.values()].every((c) => c.spreman) && (!e.sim || e.sim.kraj)) this.odbrojavaj(e);
@@ -206,21 +275,23 @@ export class Ekipe {
         const p = this.igrac(id);
         if (p && !p.away && p.region === 'pohod' && p.inst === e.inst && now - (p.vidjen || 0) < TIHO_MS) unutra.push(p);
       }
+      const psi = this.vodiPomocnike(e, unutra, now);
       if (unutra.length) e.zivo = now;
       else if (now - e.zivo > PRAZAN_MS || (e.sim.kraj && now - e.zivo > 3000)) {
         if (e.stanje === 'igra') {
           e.stanje = 'ceka';
-          for (const [id, c] of e.clanovi) c.spreman = id === e.vodja;
+          for (const [id, c] of e.clanovi) c.spreman = id === e.vodja || this.botovi.has(id);
         }
         e.sim = null;
+        for (const id of e.clanovi.keys()) if (this.botovi.has(id)) this.botovi.get(id).inst = '';
         continue;
       }
       const bilo = !!e.sim.kraj;
-      e.sim.tik(now, unutra);
+      e.sim.tik(now, psi);
       if (e.sim.kraj && !bilo) {
         // gotovo: ekipa ostaje zajedno i može odmah po novu tamnicu
         e.stanje = 'ceka';
-        for (const c of e.clanovi.values()) c.spreman = false;
+        for (const [id, c] of e.clanovi) c.spreman = this.botovi.has(id);
       }
       const s = e.sim.stanje();
       const sig = JSON.stringify(s);

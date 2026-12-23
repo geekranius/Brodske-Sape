@@ -1129,6 +1129,7 @@ export class UI {
       <div class="charHead">
         <div class="charName">${escapeHtml(data.name)} · ${escapeHtml(data.dog.name)}</div>
         <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · <b>${data.skillPoints}</b> skill bod(a) čeka u stablu (K)` : ''}</div>
+        ${data.klasa ? `<div class="charKlasa" style="--k:${data.klasa.boja}"><b>${data.klasa.icon} ${data.klasa.ime} · rang ${data.klasa.rang}</b> ${data.klasa.opis} <small>Klasu mijenjaš u prozoru pohoda (Z).</small></div>` : ''}
       </div>
       <div class="charGrid">
         <div class="charCol">

@@ -49,10 +49,10 @@ export const POHOD_NPCS = [
       'Stani, njuško! Ja sam Bura, čuvarica čopora. Vidiš li ovaj portal?',
       'Iza njega su tamnice koje se svaki put slože drukčije, i svjetovi koje nijedan pas ne može prijeći sam.',
       'Unutra nema borbe. Ali treba stajati na pravom mjestu, zalajati u isti tren i držati most jedno drugome.',
-      'Uđi u Predvorje, nađi barem još jednog psa i prijeđite zajedno prvu tamnicu.',
+      'Uđi u Predvorje, povedi prijatelja ili psa pomoćnika i prijeđite zajedno prvu tamnicu.',
     ],
     thanks: ['Čula sam vas čak ovdje! Sad ste pravi čopor.'],
-    busy: ['Prijatelj ti treba biti na istom serveru. Pošalji mu kod sobe, pa otvorite prozor ekipe tipkom Z.'],
+    busy: ['Prijatelj ti treba biti na istom serveru. Nemaš s kim? U Predvorju sjede psi pomoćnici, za nešto kostiju idu s tobom cijeli dan.'],
     lockedLines: ['Portal je za pse koji već znaju osnove. Vrati se kad budeš razina 2.'],
   },
   {
@@ -63,6 +63,8 @@ export const POHOD_NPCS = [
       'Kad ekipa svlada tamnicu, vođa može podići izazov. Teže je, ali je nagrada veća.',
       'Ako netko ispadne, ostali mogu dalje. Zagonetke se prilagode broju pasa.',
       'Ako padneš, ništa strašno. Vratiš se na ulaz sobe.',
+      'Svaki pas ima svoju klasu. Čuvar gura, Mudrac pamti, Srce čopora nasmijava. Šareni čopor je najjači.',
+      'Psi uz rub trga čekaju posao. Plati jednom i idu s tobom 24 sata.',
     ],
     intro: [
       'Tamnicu ste svladali. Sad gledaj lijevi portal: Oblačni otoci.',
@@ -78,10 +80,10 @@ const PRED = { region: 'predvorje' };
 export const POHOD_QUESTS = [
   {
     id: 'copor_zov', region: 'brod', title: 'Zov čopora', giver: 'bura', coop: true, require: { level: 2 },
-    text: 'Bura čuva portal u Predvorje čopora. Nađi barem još jednog psa i prijeđite zajedno tamnicu koja se svaki put složi drukčije.',
+    text: 'Bura čuva portal u Predvorje čopora. Povedi prijatelja ili psa pomoćnika i prijeđite zajedno tamnicu koja se svaki put složi drukčije.',
     steps: [
       { type: 'flag', title: 'Uđi u Predvorje čopora', how: 'Portal je odmah do Bure, zapadno od Trga pobjede. Stani pred njega i pritisni [E].', flag: 'poh_predvorje', region: 'brod', x: POHOD_ULAZ.x + 1.6, z: POHOD_ULAZ.z },
-      { type: 'flag', title: 'Budi u ekipi s još jednim psom', how: 'Priđi ploči nasred trga i pritisni [E]. Napravi svoju ekipu ili se pridruži nečijoj. Prijatelj mora biti na istom serveru.', flag: 'poh_ekipa', ...PRED, x: PREDVORJE_PLOCA.x, z: PREDVORJE_PLOCA.z + 2.4 },
+      { type: 'flag', title: 'Budi u ekipi s još jednim psom', how: 'Priđi ploči nasred trga i pritisni [E]. Pridruži se nečijoj ekipi ili dodirni „Unajmi” kod psa pomoćnika. Prijatelj mora biti na istom serveru.', flag: 'poh_ekipa', ...PRED, x: PREDVORJE_PLOCA.x, z: PREDVORJE_PLOCA.z + 2.4 },
       { type: 'flag', title: 'Prijeđite promjenjivu tamnicu', how: 'U prozoru ekipe odaberi 🌀 Promjenjive tamnice. Kad svi pritisnu „Spremno”, krećete zajedno. Na kraju razveselite čuvara.', flag: 'poh_tamnica', ...PRED, x: 0, z: -15.5 },
       { type: 'talk', title: 'Javi se Buri', npc: 'bura_p', alt: ['bura'] },
     ],

@@ -693,5 +693,11 @@
  },
  "gradnja-logika.js": {
   "nacrt": "blueprint"
+ },
+ "pomocnici.js": {
+  "ime:Grom": "Thunder",
+  "ime:Iskra": "Spark",
+  "pasmina:tornjak": "Tornjak",
+  "pasmina:dalmatinac": "Dalmatian"
  }
 }
