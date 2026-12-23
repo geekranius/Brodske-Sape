@@ -827,6 +827,7 @@ export class Zima {
     this.detachSled();
     setTimeout(() => !this.run && this.el.classList.add('hidden'), 2500);
     const rec = this.rec();
+    if (S_POTEZIMA.has(d.kind)) rec.led = 1; // za „Što je novo”: probao je novi hokej ili klizanje
     const prevBest = rec.best[d.id];
     const newBest = prevBest == null || (d.more ? v > prevBest : v < prevBest);
     if (newBest) rec.best[d.id] = Math.round(v * 100) / 100;

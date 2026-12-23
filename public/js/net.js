@@ -197,4 +197,14 @@ export class Net {
   leave() {
     this.send({ t: 'leave' });
   }
+
+  /** Igrač sam izlazi: server odmah oslobodi psa, a poruke „veza prekinuta” nema. */
+  odlazak() {
+    this.leave();
+    const l = this.link;
+    this.link = null;
+    this.connected = false;
+    // server zatvori vezu čim primi poruku; ako ne stigne, zatvori je igra
+    if (l) setTimeout(() => l.close(), 1500);
+  }
 }

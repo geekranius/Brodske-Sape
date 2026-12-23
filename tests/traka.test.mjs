@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as L from '../public/js/gradnja-logika.js';
 import { TREATS } from '../public/js/content.js';
 import { Hrana, jelo, popisJela, uzalud } from '../public/js/hrana.js';
+import { brojZaMjesto, mjestoZaBroj } from '../public/js/brza-traka.js';
 
 test('šapice: pas sam čuva skuplje, a ručni izbor se poštuje', () => {
   const st = L.popraviStanje({ imaSapice: { pruce: true, kremen: true } });
@@ -91,4 +92,23 @@ test('poslastica: učinak se upiše i kad getStats usput zamijeni popis učinaka
   new Function('TREATS', `return { ${tijelo} }`)(TREATS).consumeTreat.call(g, 'kolacic', false);
   assert.deepEqual(g.progress.buffs.map((b) => b.id), ['kolacic']);
   assert.equal(g.progress.inventory.treats.kolacic, 1);
+});
+
+test('obična traka: stari zapis dobije moći i svoju hranu, a svako mjesto preživi spremanje', () => {
+  const st = L.popraviStanje({ hrana: 'r:kolac', traka: [{ d: 'zid' }, { h: 'r:kolac' }, { h: 't:kolacic' }] });
+  assert.deepEqual(st.brza, [{ p: 0 }, { p: 1 }, { p: 2 }, { p: 3 }, { p: 4 }, { h: 'r:kolac' }, { h: 't:kolacic' }, null]);
+  assert.equal(L.novoStanje().brza.length, L.BRZA_MJESTA);
+  L.staviNaBrzu(st.brza, 0, { h: 't:kolacic' }); // već je na 7. mjestu: zamijene se
+  assert.deepEqual([st.brza[0], st.brza[6]], [{ h: 't:kolacic' }, { p: 0 }]);
+  L.staviNaBrzu(st.brza, 2, null);
+  assert.deepEqual(L.popraviStanje(JSON.parse(JSON.stringify(st))).brza, st.brza);
+  const lose = L.popraviStanje({ brza: [{ p: 9 }, { h: 'r:kamen' }, { p: 1 }, { p: 1 }, 'x', { h: '<b>' }] }).brza;
+  assert.deepEqual(lose, [null, null, { p: 1 }, null, null, null, null, null]);
+});
+
+test('tipke: na obje trake brojevi idu redom kako stoje gumbi', () => {
+  const red = (gradnja) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => mjestoZaBroj(n, gradnja));
+  assert.deepEqual(red(false), [0, 'b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'meni']);
+  assert.deepEqual(red(true), [0, 1, 2, 3, 4, 5, 6, 7, 'hrana', 'meni']);
+  for (const g of [false, true]) assert.deepEqual(red(g).map(brojZaMjesto), [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]);
 });

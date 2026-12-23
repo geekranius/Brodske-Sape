@@ -1000,7 +1000,7 @@ export class NoveIgre {
       return `${n.fi + 1}/${n.figure.length} · ${n.f.ime}${r.stilDo > this.g.time ? ' · stil +1' : ''}`;
     }
     const kratko = r.flashDo > this.g.time ? this.g.ui.rod(r.flash) : TIMOVI[r.tim].ime;
-    return `${kratko} · još ${Math.ceil(r.igra.t)} s`;
+    return `još ${Math.ceil(r.igra.t)} s · ${kratko}`;
   }
   /** Dodatni red ispod štoperice: niz poteza u klizanju, snaga udarca u hokeju. */
   dodatak(r) {

@@ -1006,8 +1006,8 @@ export class Game {
           this.ui.openChat();
           break;
         case 'Escape':
-          if (this.ui.dialogueOpen) this.ui.closeDialogue();
           this.ui.setCamHint(false);
+          if (!e.repeat) this.platform?.izbornik?.otvori();
           break;
         case 'Space':
           e.preventDefault();

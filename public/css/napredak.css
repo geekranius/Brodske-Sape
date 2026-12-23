@@ -19,7 +19,8 @@
 .mocBtn.tresi{animation:mocTresi .25s linear}
 @keyframes mocSpremno{40%{transform:scale(1.14); border-color:#fff}}
 @keyframes mocTresi{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-body.uDivljini #mociBar{bottom:124px}
+/* u Divljini su moći na donjoj traci (gradnja.css) */
+body.uDivljini #mociBar{display:none}
 body.touchMode .mocTipka{display:none}
 /* dodir: moći su uz gumbe za kretanje. Položeno stupac lijevo od njih, uspravno red odmah iznad njih.
    zoom množi i udaljenosti od ruba, zato se dijele s --mz */
@@ -128,9 +129,6 @@ body.hudOff #xpPop{display:none}
   body.touchMode #questTracker{top:calc(env(safe-area-inset-top) + 158px)}
   body.touchMode #dogBadge{flex-wrap:wrap; max-width:100%}
 }
-@media (orientation:landscape) and (max-height:500px){
-  body.touchMode.uDivljini #mociBar{bottom:calc((env(safe-area-inset-bottom) + 64px) / var(--mz))}
-}
 /* čestitka i obavijesti stoje na istom mjestu: na mobitelu se ne crtaju jedna preko druge */
 body.touchMode:has(#lvlBanner:not(.hidden)) #toasts{visibility:hidden}
 /* ---------- v1.71: klizanje i hokej, na istim gumbima su potezi na ledu ---------- */
@@ -152,6 +150,14 @@ body.touchMode #mociBar.led .mocIme{font-size:10px; bottom:2px}
 #zimaTimer .ledNiz i.ok{border-color:#8dff9a; background:rgba(47,160,90,.5)}
 #zimaTimer .ledNiz i.na{border-color:#ffd84a; background:rgba(255,216,74,.28); transform:scale(1.15)}
 body.touchMode #zimaTimer .ledNiz u{display:none}
+/* mobitel: dok traje igra na ledu, zadaci ustupaju mjesto rezultatu i potezima */
+body.touchMode.potezi #questTracker{display:none !important}
+@media (orientation:portrait){
+  body.touchMode.potezi #zimaTimer{top:calc(env(safe-area-inset-top) + 112px); left:8px; transform:none; max-width:calc(100vw - 172px); box-sizing:border-box}
+  body.touchMode.potezi #zimaTimer > span{overflow:hidden; text-overflow:ellipsis}
+  body.touchMode.potezi #zimaTimer :is(.ledNiz,.ledSnaga){left:0; transform:none}
+  body.touchMode.potezi #interactPrompt{bottom:calc((env(safe-area-inset-bottom) + 300px) / var(--hud-scale,1)); max-width:calc(100vw - 32px); white-space:nowrap}
+}
 #zimaTimer .ledSnaga{position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); width:190px; height:14px; border-radius:8px; overflow:hidden; border:2px solid rgba(255,255,255,.7); background:rgba(11,22,39,.8)}
 #zimaTimer .ledSnaga i{display:block; height:100%; background:linear-gradient(90deg,#8dff9a,#ffd84a)}
 #zimaTimer .ledSnaga.puno i{background:#ff7a3d}
