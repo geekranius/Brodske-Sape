@@ -8,6 +8,7 @@ import {
 } from './curling-logika.js';
 import { EKIPE, uSvijet, smjer, stazeMjesta, kamenMesh, metlaMesh, ciljMesh, putMesh, dodajCurling, sudariCurlinga, BOJE_KUCE, LED_Y } from './curling-svijet.js';
 import { BORILISTE, CURLING_SPORT } from './sport-curling-pravila.js';
+import { SportKamera } from './sport-kamera.js';
 import { uz } from './sport-logika.js';
 import { textBoard } from './papuk.js';
 import { boxCollider } from './physics.js';
@@ -36,6 +37,7 @@ export class Curling {
     this.u = u;
     this.g = u.g;
     this.vozi = true;
+    this.kam = new SportKamera();
     this.ploca = true;
     this.bezKrugova = true; // na uskoj stazi bi prekrili led
     this.poza = 'stoji';
@@ -511,6 +513,9 @@ export class Curling {
   }
 
   // ------------------------------------------------------------ kamera
+  kamera(cam, dt) {
+    return this.kam.vodi(cam, dt, this.kadar());
+  }
   kadar() {
     const I = this.igra;
     const F = I.faza;

@@ -1,0 +1,56 @@
+/* utrke: mjesto i krug lijevo, stvar i traka u sredini, staza i vrijeme desno */
+#utrkaHud{position:absolute; inset:0; pointer-events:none; z-index:4; color:#fff; font-variant-numeric:tabular-nums; text-shadow:0 2px 6px rgba(0,0,0,.65)}
+#utrkaHud.hidden, #utrkaPloca.hidden{display:none}
+.utMjesto{position:absolute; left:18px; top:12px; line-height:1}
+.utMjesto b{display:block; font-size:64px; font-weight:900; color:#ffd23f}
+.utMjesto small{display:block; margin-top:4px; font-size:16px; font-weight:700}
+.utSred{position:absolute; left:50%; top:12px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:5px; width:190px}
+.utStvar{min-width:74px; height:60px; padding:0 10px; display:flex; align-items:center; justify-content:center; font-size:36px; background:rgba(18,15,12,.7); border:3px solid #ffd23f; border-radius:16px; box-sizing:border-box}
+#utrkaHud:not([data-vrsta="auto"]) .utStvar{display:none}
+.utStvar:empty{border-color:rgba(255,255,255,.35)}
+.utTraka{width:100%; height:12px; border-radius:7px; background:rgba(18,15,12,.65); overflow:hidden}
+.utTraka s{display:block; height:100%; width:0; border-radius:7px}
+.utSto{font-size:14px; font-weight:700; min-height:18px}
+.utDesno{position:absolute; right:16px; top:12px; display:grid; justify-items:end; gap:4px}
+.utDesno canvas{width:176px; height:128px}
+.utVrijeme{font-size:20px; font-weight:800}
+.utVeliko{position:absolute; left:0; right:0; top:30%; text-align:center; font-size:clamp(44px,11vw,104px); font-weight:900; letter-spacing:.02em}
+#utrkaPloca{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); z-index:6; width:min(380px,92vw); max-height:88vh; overflow:auto; padding:16px 18px; box-sizing:border-box; background:rgba(18,15,12,.93); border:1px solid rgba(255,210,63,.6); border-radius:18px; color:#fff; pointer-events:none; box-shadow:var(--shadow)}
+#utrkaPloca h3{margin:0 0 10px; text-align:center; font-size:24px}
+#utrkaPloca ol{list-style:none; margin:0 0 12px; padding:0; counter-reset:m}
+#utrkaPloca li{display:flex; align-items:center; gap:9px; padding:5px 8px; border-radius:9px; font-size:16px; counter-increment:m}
+#utrkaPloca li::before{content:counter(m) "."; width:22px; font-weight:800}
+#utrkaPloca li i{width:14px; height:14px; border-radius:50%}
+#utrkaPloca li span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#utrkaPloca li.ja{background:rgba(255,210,63,.2)}
+/* odbrojavanje veliko u sredini, izlaz ispod karte staze */
+body.utrkaVozi #sportHud{top:24%; background:none; border:0; box-shadow:none}
+body.utrkaVozi #sportHud b{font-size:clamp(56px,13vw,110px); font-weight:900; text-shadow:0 3px 10px rgba(0,0,0,.6)}
+body.utrkaVozi #sportHud small{font-size:17px; font-weight:700; text-shadow:0 2px 6px rgba(0,0,0,.7)}
+body.utrkaVozi #sportIzlaz{left:auto; right:16px; top:178px}
+body.utrkaVozi #toasts, body.touchMode.utrkaVozi #toasts{top:228px}
+/* na dodir: obavijesti lijevo pod mjestom, da ne zaklone cestu, a stvar iz kutije uz gumb za skok */
+body.touchMode.utrkaVozi #toasts{top:92px; left:10px; right:auto; transform:none; width:200px; align-items:flex-start; zoom:.85}
+body.touchMode.utrkaVozi .tAct{display:none}
+body.touchMode.utrkaVozi #sportTraka{left:auto; right:calc(env(safe-area-inset-right) + 118px); transform:none}
+/* u utrci je na ekranu samo utrka */
+body.utrkaVozi :is(#topbar, #questTracker, #minimapWrap, #buffBar, #helpHint, #dvSat, #dvDno, #mocBar, #chatWrap, .tSniff, .tBark, .tPokret, .tRun, .tSulj, .tMenu){display:none !important}
+@media (max-width:760px),(max-height:520px){
+  .utMjesto{left:12px; top:8px}
+  .utMjesto b{font-size:46px}
+  .utMjesto small{font-size:13px}
+  .utSred{width:140px; top:8px}
+  .utStvar{height:46px; font-size:27px; min-width:60px}
+  .utSto{font-size:12px}
+  .utDesno{right:10px; top:8px}
+  .utDesno canvas{width:118px; height:86px}
+  .utVrijeme{font-size:16px}
+  body.utrkaVozi #sportIzlaz{right:10px; top:142px}
+  #utrkaPloca{padding:10px 14px}
+  #utrkaPloca h3{font-size:19px; margin-bottom:5px}
+  #utrkaPloca li{padding:2px 8px; font-size:14px}
+}
+@media (max-width:600px) and (orientation:portrait){
+  .utSred{top:112px}
+  body.touchMode.utrkaVozi #toasts{top:230px}
+  }

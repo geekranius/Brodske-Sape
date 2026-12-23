@@ -3,6 +3,8 @@
 // Koordinate: -z je sjever (uzbrdo, prema vrhu), +z jug (dolina sa selom i arenom).
 // Visina je uvijek ispod 38 m (server pamti visinu psa samo do 40 m).
 
+import { naStaziDaske, tloStaze } from './staza-daske.js';
+
 export const PAPUK_BOUNDS = { minX: -116, maxX: 116, minZ: -122, maxZ: 128 };
 
 // važna mjesta
@@ -201,8 +203,19 @@ export function rampa(x, z) {
   return 0;
 }
 
+// ograde između rampi: a, b = [x, z, visina]
+const parkOgrada = (x, z1, z2, vrsta) => ({ a: [x, z1, tloMreze(x, z1) + 0.6], b: [x, z2, tloMreze(x, z2) + 0.6], vrsta });
+export const PARK_SINE = [parkOgrada(-78, -48, -37, 'cijev'), parkOgrada(-70, -22, -11, 'trupac'), parkOgrada(-78, 3, 14, 'cijev'), parkOgrada(-74, 26, 34, 'kutija')];
+/** Snowpark za vožnju na dasci (daska-fizika.js); tu je svijet ravan kao i staza. */
+export const SNOWPARK = {
+  vrsta: 'snijeg', visina: (x, z) => tloMreze(x, z) + rampa(x, z), sine: PARK_SINE,
+  granice: { x1: PARK.x - 7.4, x2: PARK.x + 7.4, z1: PARK.zStart - 4, z2: PARK.zCilj + 7 },
+  start: { x: PARK.x, z: PARK.zStart, h: 0 },
+};
+
 /** Visina tla na Papuku: na skakaonici točna formula (glatko zaletište i prag), drugdje mreža. */
 export function papukTlo(x, z) {
+  if (naStaziDaske(x)) return tloStaze(x, z);
   if (Math.abs(x - SKOK.x) < SKOK.w / 2 && z > SKOK.zVrh - 5 && z < SKOK.zDno) return teren(x, z);
   return tloMreze(x, z) + rampa(x, z);
 }

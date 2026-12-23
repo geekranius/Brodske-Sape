@@ -24,12 +24,16 @@
 import { NOGOMET } from './sport-nogomet-pravila.js';
 import { KOSARKA } from './sport-kosarka-pravila.js';
 import { CURLING, CURLING_P } from './sport-curling-pravila.js';
+import { SKATE } from './sport-skate-pravila.js';
+import { UTRKE } from './sport-utrke-pravila.js';
 
 export const SPORTOVI = [
   NOGOMET,
   KOSARKA,
   CURLING,
   CURLING_P,
+  SKATE,
+  ...UTRKE,
 ];
 export const SPORT = Object.fromEntries(SPORTOVI.map((s) => [s.id, s]));
 export const PLOCA = { x: 906, z: -8 }; // ploča sa svim sportovima na Trgu sporta

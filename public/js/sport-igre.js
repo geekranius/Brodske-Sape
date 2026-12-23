@@ -12,12 +12,19 @@ import { trgSporta } from './sport-trg.js';
 import { nogometSvijet, Nogomet } from './sport-nogomet.js';
 import { kosarkaSvijet, Kosarka } from './sport-kosarka.js';
 import { curlingSvijet, Curling } from './sport-curling.js';
+import { skateSvijet, Skate } from './sport-skate.js';
+import { UtrkaIgra, Gledatelji } from './utrke.js';
+import { stazaSvijet } from './utrke-modeli.js';
 
 export const SPORT_IGRE = {
   nogomet: { svijet: nogometSvijet, igra: Nogomet },
   kosarka: { svijet: kosarkaSvijet, igra: Kosarka },
   curling: { svijet: curlingSvijet, igra: Curling },
   curling_papuk: { igra: Curling }, // stazu slaže papuk.js
+  skate: { svijet: skateSvijet, igra: Skate },
+  auti: { svijet: (W, P) => stazaSvijet('auto', W, P), igra: UtrkaIgra, gledatelji: Gledatelji },
+  motori: { svijet: (W, P) => stazaSvijet('motor', W, P), igra: UtrkaIgra },
+  bicikli: { svijet: (W, P) => stazaSvijet('bicikl', W, P), igra: UtrkaIgra },
 };
 
 /** Sva igrališta Sportskog svijeta i stup za prijavu uz svako (zove divljina-svijet.js). */

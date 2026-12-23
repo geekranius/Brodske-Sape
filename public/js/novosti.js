@@ -91,9 +91,15 @@ export const NOVO = [
     kamo: (p, tu) => lik(p.flags?.visitedDilj && (tu.kraj === 'dilj' || !p.flags?.visitedVinogorje) ? 'dilj_neda' : 'vino_rezika'),
   },
   {
+    id: 'trikovi', od: '2026-12-24T00:00:00Z', icon: '🛹', ime: 'Trikovi na dasci',
+    opis: 'Na Papuku te čeka Velika staza za snowboard, a u Sportskom svijetu skate park. Spajaj trikove!',
+    korak: 'Maks te vozi na start', probao: (p) => p.zima?.best?.spust != null || !!p.sport?.skate?.i,
+    treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_maks'),
+  },
+  {
     id: 'zimske', od: '2026-12-23T15:00:00Z', icon: '🏂', ime: 'Nove zimske igre',
     opis: 'Na Papuku vozi bob s prijateljima, skači na snowboardu, pleši na ledu i igraj hokej!',
-    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
+    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'spust', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
     treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_nives'),
   },
   {

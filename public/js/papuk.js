@@ -17,6 +17,8 @@ import { dodajCurling, sudariCurlinga } from './curling-svijet.js';
 import { stupPrijave } from './sport-modeli.js';
 import { alat } from './divljina-mjesta.js';
 import { CURLING_P } from './sport-curling-pravila.js';
+import { velikaStaza } from './daska-svijet.js';
+import { STAZA, STAZA_GRANICE, uSvijet as tockaStaze } from './staza-daske.js';
 import { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_PLOCE, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS, SNJEGOVIC, IGRE, ZIMSKI_SPORTOVI, startSporta } from './papuk-sadrzaj.js';
 import { ZAREZ } from './jezik.js';
 
@@ -255,6 +257,10 @@ export function createPapukWorld(scene) {
   {
     const b = bobStaza().pts;
     for (let i = 0; i + 4 < b.length; i += 4) roads.push({ x: (b[i].x + b[i + 4].x) / 2, z: (b[i].z + b[i + 4].z) / 2, w: 2.6, d: Math.hypot(b[i + 4].x - b[i].x, b[i + 4].z - b[i].z) + 1, rot: Math.atan2(b[i + 4].x - b[i].x, b[i + 4].z - b[i].z), kind: 'piste', color: '#6cc3ea' });
+  }
+  for (let z = 0; z < STAZA.cilj; z += 15) {
+    const p = tockaStaze(0, z + 7.5, 0);
+    roads.push({ x: p.x, z: p.z, w: 12, d: 17, rot: p.h, kind: 'piste', color: '#7a4ab0' });
   }
   dodajBobStazu(root, textBoard);
   dodajPark(root, textBoard);
@@ -1028,6 +1034,19 @@ export function createPapukWorld(scene) {
 
   // ---------------- granice i javne funkcije svijeta
   const bounds = { minX: B.minX, maxX: B.maxX, minZ: B.minZ, maxZ: B.maxZ };
+  // velika staza za snowboard: zaseban brijeg na zapadu, složi se tek kad pas prvi put dođe na nju
+  let staza = null;
+  function naVelikojStazi(da) {
+    if (da && !staza) {
+      staza = velikaStaza(textBoard, snowTex);
+      root.add(staza.g);
+    }
+    if (staza) staza.g.visible = da;
+    Object.assign(bounds, da ? STAZA_GRANICE : { minX: B.minX, maxX: B.maxX, minZ: B.minZ, maxZ: B.maxZ });
+    svijet.noNav = da; // njuška ondje ne traži put
+    svijet.fog.far = da ? 330 : 230;
+    return staza;
+  }
   function zoneAt(x, z) {
     for (const zone of PAPUK_ZONES) {
       const [x1, z1, x2, z2] = zone.rect;
@@ -1039,7 +1058,7 @@ export function createPapukWorld(scene) {
     for (const fn of updaters) fn(dt, t);
   }
 
-  return attachPhysics({
+  const svijet = attachPhysics({
     id: 'papuk',
     hilly: true,
     root,
@@ -1067,5 +1086,7 @@ export function createPapukWorld(scene) {
     setSnjegovic(on) {
       snjegovic.visible = !!on;
     },
+    naVelikojStazi,
   });
+  return svijet;
 }

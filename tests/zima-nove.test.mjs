@@ -61,27 +61,6 @@ test('snowpark: rampe su visoke koliko treba i ne smetaju zelenoj stazi', () => 
   assert.ok(!uzBobStazu(T.PARK.x, 0));
 });
 
-test('snowboard: trikovi nose bodove, ponavljanje manje, a loš doskok ništa', () => {
-  const pi = Math.PI;
-  const pola = N.ocijeniTrik(pi, 0);
-  assert.ok(pola.ok && pola.bodovi > N.ocijeniTrik(0, 0).bodovi);
-  assert.ok(N.ocijeniTrik(2 * pi, 0).bodovi > pola.bodovi);
-  assert.ok(N.ocijeniTrik(pi, 0.5).bodovi > pola.bodovi);
-  assert.ok(N.ocijeniTrik(pi, 0, [pola.ime]).bodovi < pola.bodovi);
-  assert.deepEqual([N.ocijeniTrik(pi / 2, 0).ok, N.ocijeniTrik(pi / 2, 0).bodovi], [false, 0]);
-  // bez palice se daska sama poravna
-  let k = 0.9 * pi;
-  for (let i = 0; i < 30; i++) k = N.okretUZraku(k, 0, dt);
-  assert.ok(Math.abs(k - pi) < 0.01);
-  // pet samih ravnih letova je bronca, pet različitih trikova uz brzu vožnju zlato
-  const zbroj = (trikovi) => trikovi.reduce(({ b, vec }, [kut, hvat]) => {
-    const o = N.ocijeniTrik(kut, hvat, vec);
-    return { b: b + o.bodovi, vec: [...vec, o.ime] };
-  }, { b: 0, vec: [] }).b + N.bodoviVremena(14.5);
-  assert.equal(medalja('daska', zbroj(Array(5).fill([0, 0]))), 0);
-  assert.equal(medalja('daska', zbroj([[pi, 0], [2 * pi, 0], [2 * pi, 0.5], [pi, 0.5], [0, 0.5]])), 2);
-});
-
 test('klizalište je dvostruko veće, a zajedno s tribinama stane do bob staze', () => {
   const L = T.LED;
   assert.ok((L.x2 - L.x1) * (L.z2 - L.z1) >= 2 * 32 * 18);
@@ -283,7 +262,7 @@ test('hokej: botovi popune momčadi, a kad dođe osam pasa, nema ih', () => {
 test('nove igre: start, medalje i quest za svaku, a nova disciplina je i u Zimskim igrama', () => {
   const mjesta = Object.values(S.ZIMSKI_SPORTOVI).map((d) => S.startSporta(d));
   mjesta.forEach((a, i) => mjesta.forEach((b, k) => i < k && assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 4.6, `startovi ${i} i ${k} su preblizu`)));
-  for (const id of ['daska', 'bob', 'ples', 'hokej']) assert.equal(S.ZIMSKI_SPORTOVI[id].rewards.length, 3);
-  for (const id of ['daska', 'bob', 'ples']) assert.ok(S.IGRE.discipline.includes(id));
+  for (const id of ['daska', 'spust', 'bob', 'ples', 'hokej']) assert.equal(S.ZIMSKI_SPORTOVI[id].rewards.length, 3);
+  for (const id of ['spust', 'bob', 'ples']) assert.ok(S.IGRE.discipline.includes(id));
   assert.ok(!S.IGRE.discipline.includes('hokej'), 'hokej je momčadski pa nije u Igrama');
 });

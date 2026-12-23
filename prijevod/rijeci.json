@@ -797,6 +797,22 @@
   "Rune": "Runes",
   "Snaga": "Power"
  },
+ "utrke.js": {
+  "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
+  "KRUG ${0}": "LAP ${0}",
+  "Klizanje…": "Drifting…",
+  "U zavjetrini!": "Slipstream!",
+  "🏁 Cilj!": "🏁 Finish!",
+  "🥇 Pobjeda!": "🥇 Victory!",
+  "vozi…": "racing…"
+ },
+ "utrke-modeli.js": {
+  "${0} PRIJAVA": "${0} SIGN UP"
+ },
+ "trikovi.js": {
+  "ime:Klizanje": "Grind",
+  "ime:Salto": "Flip"
+ },
  "ukrasi-stil-podaci.js": {
   "name:crvena": "red",
   "name:narančasta": "orange",

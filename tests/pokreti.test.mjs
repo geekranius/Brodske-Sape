@@ -75,7 +75,8 @@ test('pas nijednim pokretom ne propadne u tlo ni ne odleti, i na kraju opet stoj
       min = Math.min(min, box.min.y);
       max = Math.max(max, box.max.y);
     }
-    if (min < -0.08 || min > 0.12 || max > 2.8) lose.push(`${p.id}: od ${min.toFixed(2)} do ${max.toFixed(2)} m`);
+    // salta na dasci (zrak) rade se samo u letu, pa se pas vrti oko svoje sredine
+    if (min < (p.zrak ? -0.6 : -0.08) || min > 0.12 || max > 2.8) lose.push(`${p.id}: od ${min.toFixed(2)} do ${max.toFixed(2)} m`);
     for (let i = 0; i < 90; i++) dog.userData.update(dt, {});
     for (const v of [body.rotation.x, body.rotation.y, body.rotation.z, body.position.x, body.position.y, body.position.z, head.rotation.z]) assert.ok(Math.abs(v) < 0.02, `${p.id} ne vrati psa u stajanje`);
     for (const l of legs) assert.ok(Math.abs(l.pivot.rotation.x) < 0.2, `${p.id} ostavi nogu u zraku`);
