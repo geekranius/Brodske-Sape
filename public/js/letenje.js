@@ -166,7 +166,9 @@ export class Letenje {
     if (v || g.mounted || g.gradnja?.build) return [];
     const { x, z } = g.pos;
     const out = [];
+    const visoko = g.pos.y - this.w.groundHeight(x, z) > 4;
     const dodaj = (px, pz, r, prompt, run) => {
+      if (visoko) return; // u skoku iznad aviona nudi se samo sklopivi zmaj
       const d = Math.hypot(x - px, z - pz);
       if (d < r) out.push({ d, prompt, run });
     };
