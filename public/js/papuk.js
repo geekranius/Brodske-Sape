@@ -14,7 +14,9 @@ import {
 import { bobStaza, uzBobStazu } from './bob-staza.js';
 import { dodajBobStazu, dodajPark } from './zima-nove-svijet.js';
 import { dodajCurling, sudariCurlinga } from './curling-svijet.js';
-import { oznakaPrijave } from './sport-oznaka.js';
+import { stupPrijave } from './sport-modeli.js';
+import { alat } from './divljina-mjesta.js';
+import { CURLING_P } from './sport-curling-pravila.js';
 import { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_PLOCE, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS, SNJEGOVIC, IGRE, ZIMSKI_SPORTOVI, startSporta } from './papuk-sadrzaj.js';
 import { ZAREZ } from './jezik.js';
 
@@ -560,7 +562,11 @@ export function createPapukWorld(scene) {
 
   sudariCurlinga(CURLING_PAPUK, addBox);
   root.add(dodajCurling(CURLING_PAPUK, { textBoard, gy }));
-  root.add(oznakaPrijave('CURLING', CURLING_PAPUK.prijava, gy(CURLING_PAPUK.prijava.x, CURLING_PAPUK.prijava.z), Math.PI));
+  // isti stup za prijavu kao u Sportskom svijetu, okrenut da ne stoji između kruga i leda
+  const prijava = alat({ id: 'curling_papuk', ...CURLING_P.prijava }, { gy, stalniSudar: (c) => colliders.push(c) });
+  stupPrijave(prijava, { ...CURLING_P, name: 'Curling' });
+  root.add(prijava.g);
+  updaters.push((dt, t) => prijava.giba.forEach(([o, fn]) => fn(o, dt, t)));
 
   // ---------------- Ledena arena: klizalište, ograda, tribine, semafor, zastave
   const ice = new THREE.Mesh(new THREE.PlaneGeometry(LED.x2 - LED.x1, LED.z2 - LED.z1), new THREE.MeshLambertMaterial({ color: 0xcfeefa, emissive: 0x16323d, transparent: true, opacity: 0.95 }));
@@ -649,7 +655,7 @@ export function createPapukWorld(scene) {
   // natpis iznad ulaza
   {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.1), textBoard(['❄ LEDENA ARENA ❄'], { w: 7, h: 1.1, bg: '#1f4f7a', size: 60 }));
-    s.position.set(ARENA_VAN.x1 + 1, 4.2, 105);
+    s.position.set(ARENA_VAN.x1 + 1, 4.2, (LED.z1 + LED.z2) / 2);
     s.rotation.y = -Math.PI / 2;
     root.add(s);
     for (const z of [100.5, 109.5]) {
@@ -660,7 +666,7 @@ export function createPapukWorld(scene) {
   // zastave Zimskih igara (svaka u drugoj boji) i plamen igara
   const flagCols = [0x2f7fc1, 0xf2a541, 0x1d1d1d, 0x3fb950, 0xd0302a];
   flagCols.forEach((c, i) => {
-    const x = 44 + i * 9;
+    const x = 45 + i * 12;
     const z = ARENA_VAN.z1 - 1.5;
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 6, 6), steel);
     p.position.set(x, 3, z);

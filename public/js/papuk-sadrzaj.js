@@ -16,7 +16,7 @@ export const PAPUK_ZONES = [
     fact: 'Svaka snježna pahulja ima šest krakova, ali ne postoje dvije potpuno iste.' },
   { id: 'papuk_djeca', name: 'Dječje sanjkalište', rect: [16, 84, 34, 100], color: '#f2f6fa',
     fact: 'Snijeg je pun zraka, pa dobro grije. Zato je u iglu puno toplije nego vani na vjetru.' },
-  { id: 'papuk_arena', name: 'Ledena arena', rect: [38, 88, 86, 122], color: '#bfe3f2',
+  { id: 'papuk_arena', name: 'Ledena arena', rect: [38, 84, 99, 126], color: '#bfe3f2',
     fact: 'Led je lakši od vode pa pluta. Zato se jezera smrzavaju odozgo, a ribe mirno prezime ispod leda.' },
   { id: 'papuk_spilja', name: 'Ulaz u Ledenu špilju', rect: [-114, 72, -94, 90], color: '#9fc4d8',
     fact: 'U špiljama kapljice vode tisućama godina grade sige: stalaktite odozgo i stalagmite odozdo.' },
@@ -36,7 +36,7 @@ export const PAPUK_ZONES = [
     fact: 'Dolinu Jankovac otkrio je plemić Josip Janković u 19. stoljeću. Danas je to najposjećeniji dio Parka prirode Papuk.' },
   { id: 'papuk_rupnica', name: 'Rupnica', rect: [-112, -54, -84, -26], color: '#8d8572',
     fact: 'Rupnica ima kamene stupove nastale od ohlađene lave. Bila je prvi zaštićeni geološki spomenik u Hrvatskoj (1948.).' },
-  { id: 'papuk_bob', name: 'Bob staza', rect: [92, 96, 114, 122], color: '#bfe3f2',
+  { id: 'papuk_bob', name: 'Bob staza', rect: [99, 96, 114, 122], color: '#bfe3f2',
     fact: 'Bob je izmišljen u Švicarskoj krajem 19. stoljeća. Na olimpijskim igrama voze se bobovi za jednog, dva i četiri natjecatelja.' },
   { id: 'papuk_snowpark', name: 'Snowpark', rect: [-80, -94, -68, 66], color: '#e3d8f2',
     fact: 'Snowboard je nastao kad je jedan tata spojio dvije skije da se njegova kći može voziti stojeći.' },
@@ -108,11 +108,11 @@ export const ZIMSKI_SPORTOVI = {
     what: 'Duga ledena staza s tri velika kruga, za jednog, dva ili tri psa.',
     times: [29, 24, 21], maxTime: 90, rewards: [{ bones: 80, xp: 100 }, { bones: 120, xp: 150 }, { bones: 170, xp: 210, skillPoint: 1 }] },
   ples: { id: 'ples', kind: 'ples', icon: '💃', name: 'Umjetničko klizanje', short: 'Ples na ledu', level: 6, more: true, jed: 'bod.', boja: 0xff7ab3,
-    what: 'Deset figura na ledu: lukovi, skokovi i piruete. Suci gledaju koliko si u ritmu.',
-    times: [50, 75, 92], maxTime: 150, rewards: [{ bones: 70, xp: 90 }, { bones: 110, xp: 140 }, { bones: 160, xp: 200, skillPoint: 1 }] },
+    what: 'Kliži od kruga do kruga i u svakom odigraj niz poteza. Pritisni gumb koji svijetli: lasta, pirueta, aksel, salto ili pahulja!',
+    times: [45, 75, 100], maxTime: 170, rewards: [{ bones: 70, xp: 90 }, { bones: 110, xp: 140 }, { bones: 160, xp: 200, skillPoint: 1 }] },
   hokej: { id: 'hokej', kind: 'hokej', icon: '🏒', name: 'Hokej na ledu', short: 'Hokej', level: 6, more: true, jed: '🥅', boja: 0xf4f4f4,
-    what: 'Zabij što više golova! Drugi psi se mogu uključiti u bilo koju momčad.',
-    times: [1, 3, 5], maxTime: 120, rewards: [{ bones: 70, xp: 90 }, { bones: 110, xp: 140 }, { bones: 160, xp: 200, skillPoint: 1 }] },
+    what: 'Uzmi pak, dodaj suigraču i pucaj u gol! Drži Pucaj za jači udarac. Drugi psi se mogu uključiti u bilo koju momčad.',
+    times: [1, 3, 5], maxTime: 150, rewards: [{ bones: 70, xp: 90 }, { bones: 110, xp: 140 }, { bones: 160, xp: 200, skillPoint: 1 }] },
 };
 export const ZIMSKI_IDS = Object.keys(ZIMSKI_SPORTOVI);
 export const ZVJEZDICE = 10;
@@ -270,7 +270,7 @@ export const PAPUK_NPCS = [
   },
   {
     id: 'papuk_nives', name: 'Bobistica Nives', role: 'bob staza', kind: 'human', emoji: '🛷',
-    x: 95, z: 104, ry: -0.9, region: 'papuk', quest: 'papuk_bob', zimaIgra: 'bob',
+    x: 96.5, z: 80, ry: -0.9, region: 'papuk', quest: 'papuk_bob', zimaIgra: 'bob',
     look: look(0x2f7fc1, 0x1d2430, 0xe0b48c, 0x4a2e1a, 0xf4f4f4, 0xd0302a),
     idle: ['U bobu nitko ne skreće sam. Slušajte se i skrećite zajedno!', 'Bob može voziti više od sto kilometara na sat. Zato svi nose kacigu.'],
     intro: [

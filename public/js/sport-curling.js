@@ -10,8 +10,6 @@ import { EKIPE, uSvijet, smjer, stazeMjesta, kamenMesh, metlaMesh, ciljMesh, put
 import { BORILISTE, CURLING_SPORT } from './sport-curling-pravila.js';
 import { uz } from './sport-logika.js';
 import { textBoard } from './papuk.js';
-import { oznakaPrijave } from './sport-oznaka.js';
-import { CURLING } from './sport-curling-pravila.js';
 import { boxCollider } from './physics.js';
 import { createDog } from './models.js';
 import { keyText } from './ui.js';
@@ -30,8 +28,6 @@ export function curlingSvijet(W) {
     const base = W.gy(cx, cz);
     W.stalniSudar(Object.assign(boxCollider(cx, cz, w, d, rot, base + h), { base }));
   });
-  const P = CURLING.prijava;
-  W.mjesto(P.x, P.z, () => oznakaPrijave('CURLING', P, W.gy(P.x, P.z), Math.PI), { doseg: 120, r: 3 });
   W.mjesto(m.x, m.z, () => dodajCurling(m, { textBoard, gy: W.gy }), { doseg: 170, r: 26 });
 }
 
