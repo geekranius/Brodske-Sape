@@ -7,6 +7,7 @@ import { CVOROVI, KOLOSIJECI, POSTAJE } from './vlak-trasa.js';
 import { KRAJ } from './divljina-krajevi.js';
 
 export const ODMORISTE = { razmak: 7, ravno: 24, duljina: 46 }; // sporedni kolosijek uz postaju
+const DOL = 'Livadski dol';
 const KORAK = 1; // razmak točaka na dionici (m)
 
 // ---------------------------------------------------------------- krivulje
@@ -197,7 +198,7 @@ export const izlazi = (d, smjer) => DIONICE[d].dalje[smjer > 0 ? 1 : 0];
 /** Što piše na skretnici za kolosijek prema čvoru: { icon, ime, mjesto }. */
 export function natpisCvora(id, izRuba = -1) {
   const C = CVOROVI[id];
-  if (id === 'C') return { icon: '🔥', ime: 'Vatrište', mjesto: 'Livadski dol' };
+  if (id === 'C') return { icon: '🔥', ime: 'Vatrište', mjesto: DOL };
   if (id !== 'Z') return { icon: KRAJ[C.kraj].icon, ime: KRAJ[C.kraj].name, mjesto: C.mjesto };
   // prolazna skretnica: piše kamo se preko nje stiže
   const dalje = RUBOVI.flatMap((r, i) => (i === izRuba ? [] : r.a === id ? [r.b] : r.b === id ? [r.a] : []));
@@ -210,7 +211,7 @@ export function natpisIzlaza(o) {
   // drugi kraj iste regije: tamo pomaže samo ime mjesta (Bijeli vrh), a ne opet ime kraja
   const odavde = CVOROVI[kraj ? RUBOVI[rub].a : RUBOVI[rub].b].kraj;
   const tamo = CVOROVI[kraj ? RUBOVI[rub].b : RUBOVI[rub].a].kraj;
-  return n.mjesto && odavde === tamo && n.mjesto !== 'Livadski dol' ? { ...n, ime: n.mjesto } : n;
+  return n.mjesto && odavde === tamo && n.mjesto !== DOL ? { ...n, ime: n.mjesto } : n;
 }
 
 // ---------------------------------------------------------------- najkraći put (automatska vožnja)

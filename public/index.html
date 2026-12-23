@@ -2,6 +2,25 @@
 <html lang="hr">
 <head>
 <meta charset="utf-8" />
+<script>
+// Jezik: prvo izbor igrača, pa hrvatski onima koji su već igrali, pa jezik preglednika (ili naše vremenske
+// zone). Tražilice i pregledi linkova dobiju stranicu koju su tražili.
+(function () {
+  var en = location.pathname.indexOf('/en/') === 0, u = new URL(location.href), j = u.searchParams.get('jezik'), S = null, star = false, pamti = true;
+  try { S = localStorage; star = S.length > 0; j = j || S.getItem('bs_jezik'); } catch (e) {}
+  if (j !== 'hr' && j !== 'en') {
+    var nas = /^(hr|bs|sr|sh|me|cnr)\b/i, zona = '';
+    try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    j = (star && !en) || (navigator.languages || [navigator.language]).some(function (l) { return nas.test(l); }) || /Zagreb|Sarajevo|Belgrade|Podgorica/.test(zona) ? 'hr' : 'en';
+    if (en && j === 'hr') { j = 'en'; pamti = false; }
+  }
+  if (/bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram|slack/i.test(navigator.userAgent)) return;
+  try { if (pamti) S.setItem('bs_jezik', j); } catch (e) {}
+  document.cookie = 'bs_jezik=' + j + ';path=/;max-age=31536000;samesite=lax';
+  if (u.searchParams.has('jezik')) { u.searchParams.delete('jezik'); history.replaceState(null, '', u); }
+  if ((j === 'en') !== en) location.replace((j === 'en' ? '/en/' : '/') + u.search + u.hash);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0f1d31" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -11,6 +30,21 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <title>Brodske šape — MMO avantura Slavonskog Broda, Poloja i Ramarina</title>
+<meta name="description" content="Vodi psa kroz pravi Slavonski Brod: questovi, tamnice, mini igre i Divljina s prijateljima. Besplatno, u pregledniku." />
+<link rel="canonical" href="https://brodske-sape.paw-to-paw.com/" />
+<link rel="alternate" hreflang="hr" href="https://brodske-sape.paw-to-paw.com/" />
+<link rel="alternate" hreflang="en" href="https://brodske-sape.paw-to-paw.com/en/" />
+<link rel="alternate" hreflang="x-default" href="https://brodske-sape.paw-to-paw.com/en/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Brodske šape" />
+<meta property="og:title" content="Brodske šape: ti si pas, cijeli Brod je tvoj" />
+<meta property="og:description" content="Vodi psa kroz pravi Slavonski Brod: questovi, tamnice, mini igre i Divljina s prijateljima. Besplatno, u pregledniku." />
+<meta property="og:url" content="https://brodske-sape.paw-to-paw.com/" />
+<meta property="og:locale" content="hr_HR" />
+<meta property="og:image" content="https://brodske-sape.paw-to-paw.com/icons/podijeli.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="favicon.svg" />
 <link rel="preload" href="fonts/titan-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="css/slova.css" />

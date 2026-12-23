@@ -3,6 +3,7 @@
 // Server igre od igrača dobiva samo kratku potpisanu ulaznicu, nikad token ni lozinku.
 import { DOG_BY_ID } from './content.js';
 import { DOG_IDS, progressSummary } from './hostcore.js';
+import { naMomJeziku } from './poruke.js';
 
 const KEY = 'bs_racun';
 // Zadnji napredak na ovom uređaju; svaki pas svakog računa ima svoju kopiju. `ceka` = račun ga još nije
@@ -127,7 +128,7 @@ export class Racun {
       this.changed();
     }
     if (!r.ok) {
-      const e = new Error(j.error || `Greška ${r.status}`);
+      const e = new Error(naMomJeziku(j.error) || `Greška ${r.status}`);
       e.status = r.status;
       e.data = j;
       throw e;

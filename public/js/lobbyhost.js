@@ -8,6 +8,7 @@ import { DOG_BY_ID } from './content.js';
 import { procijeniOvdje } from './kapacitet.js';
 import { cistoImeServera, pristojno, IZBOR_IGRACA } from './javno.js';
 import { zadnjeSobe, zapamtiSobu, zaboraviSobu, prijeKoliko } from './zadnjesobe.js';
+import { LOKALNO } from './jezik.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,7 +26,7 @@ function zadnjiNacin() {
 
 function vrijeme(ts) {
   if (!ts) return 'nikad';
-  return new Date(ts).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleString(LOKALNO, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export class PlayPanel {
@@ -191,7 +192,7 @@ export class PlayPanel {
   // „Moj svijet” na popisu ne bi nikome ništa značilo
   zadanoIme(w) {
     const ja = this.env.lokalniRacun?.()?.ime;
-    return cistoImeServera(!w || w.name === 'Moj svijet' ? (ja ? `Server: ${ja}` : 'Brodski čopor') : w.name);
+    return cistoImeServera(!w || /^(Moj svijet|My world)$/.test(w.name) ? (ja ? `Server: ${ja}` : 'Brodski čopor') : w.name);
   }
 
   async spremiPostavke(sto) {
@@ -455,6 +456,7 @@ export class PlayPanel {
     const u = new URL(location.href);
     u.search = '';
     u.hash = '';
+    u.pathname = u.pathname.replace(/^\/en\//, '/'); // prijatelj dobije igru na svom jeziku
     u.searchParams.set('soba', this.bh.world.room);
     return u.toString();
   }

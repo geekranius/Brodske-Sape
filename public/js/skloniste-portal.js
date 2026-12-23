@@ -3,6 +3,8 @@ import { CONFIG } from './config.js';
 import { MojPasPanel } from './mojpaspanel.js';
 import { ZADANI_IZGLED, cistiMojPas } from './mojpas.js';
 import { NARAVI, SLAZE, STATUSI, VELICINE, SLIKA_MAX, dobPsa, svjeze } from './sklonista-podaci.js';
+import { LOKALNO } from './jezik.js';
+import { naMomJeziku } from './poruke.js';
 
 const app = document.getElementById('app');
 const base = String(CONFIG.cloudUrl || '').replace(/\/$/, '');
@@ -24,7 +26,7 @@ async function api(put, tijelo) {
     body: tijelo ? JSON.stringify(tijelo) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Nije uspjelo. Pokušaj ponovno.');
+  if (!r.ok) throw new Error(naMomJeziku(j.error) || 'Nije uspjelo. Pokušaj ponovno.');
   return j;
 }
 // gumb ne može poslati isto dvaput; greška se uvijek vidi
@@ -103,7 +105,7 @@ function prikaz() {
   app.innerHTML = `<h1>🏠 ${esc(s.ime)}</h1>
     ${s.stanje === 'pauzirano' ? '<p class="kutija vazno">Sklonište je trenutno pauzirano i ne vidi se u igri.</p>' : ''}
     ${s.izvor ? '<p class="kutija vazno">Popis pasa se sam čita s vaše web stranice. Izmjene pasa radite tamo, a ovdje uređujete podatke skloništa i kodove.</p>' : `
-    <div class="kutija${sv ? '' : ' vazno'} red"><div class="siri"><b>${sv ? 'Popis je potvrđen' : 'Je li popis točan?'}</b><br><small>${s.potvrdjeno ? `Zadnja potvrda: ${new Date(s.potvrdjeno).toLocaleDateString('hr-HR')}. ` : ''}U igri piše kad ste zadnji put potvrdili stanje. Potvrdite barem svaka tri tjedna.</small></div><button class="miniBtn main" data-r="potvrdi">✔ Stanje je točno</button></div>`}
+    <div class="kutija${sv ? '' : ' vazno'} red"><div class="siri"><b>${sv ? 'Popis je potvrđen' : 'Je li popis točan?'}</b><br><small>${s.potvrdjeno ? `Zadnja potvrda: ${new Date(s.potvrdjeno).toLocaleDateString(LOKALNO)}. ` : ''}U igri piše kad ste zadnji put potvrdili stanje. Potvrdite barem svaka tri tjedna.</small></div><button class="miniBtn main" data-r="potvrdi">✔ Stanje je točno</button></div>`}
     <h2>Psi (${psi.length})</h2>
     ${s.izvor ? '' : '<button class="miniBtn main" data-r="novi">➕ Dodaj psa</button>'}
     ${psi.map((p) => `<div class="kutija red">${foto(p)}<div class="siri"><b>${esc(p.ime)}</b> <small>${esc(p.pasmina)}, ${esc(dobPsa(p))}</small><br>${STATUSI[p.status].icon} ${STATUSI[p.status].ime}${p.srca ? ` · 💛 ${p.srca}` : ''}</div>

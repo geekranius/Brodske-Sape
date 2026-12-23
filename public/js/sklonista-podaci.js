@@ -4,6 +4,7 @@
 // Pravilo projekta: u igri se kao STVARNI prikazuju samo psi koje je unijelo odobreno sklonište.
 // Dok ih nema, tu je ogledno sklonište s izmišljenim psima i to na njemu jasno piše.
 import { cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
+import { jednina } from './jezik.js';
 
 export const MJESTA_BROJ = 12; // parcela za skloništa u svijetu
 export const PSI_MAX = 150; // pasa po skloništu
@@ -153,7 +154,7 @@ export const dobPsa = (p, sad = new Date().getFullYear()) => {
   if (n <= 0) return 'mlađi od godinu dana';
   const d = n % 10;
   const s = n % 100;
-  return `oko ${n} ${d === 1 && s !== 11 ? 'godinu' : d >= 2 && d <= 4 && (s < 12 || s > 14) ? 'godine' : 'godina'}`;
+  return `oko ${n} ${jednina(n) ? 'godinu' : d >= 2 && d <= 4 && (s < 12 || s > 14) ? 'godine' : 'godina'}`;
 };
 export const naravPsa = (p) => NARAVI[p.narav]?.[p.spol === 'ženka' ? 'z' : 'm'] || '';
 export const svjeze = (potvrdjeno, sad = Date.now()) => !!potvrdjeno && sad - potvrdjeno < SVJEZE_DANA * 86400000;

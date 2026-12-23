@@ -161,7 +161,7 @@
     const G = g();
     let l = G.interactionCandidates();
     // otimač se nudi za užinu: počasti ga pa nastavi
-    if (l[0]?.prompt.startsWith('podijeli') && !ocekuj?.test(l[0].prompt)) { G.interact(); await tik(10); l = G.interactionCandidates(); }
+    if (l.length && /^podijeli/.test(l[0].prompt) && !ocekuj?.test(l[0].prompt)) { G.interact(); await tik(10); l = G.interactionCandidates(); }
     if (!l.length) return false;
     if (ocekuj && !ocekuj.test(l[0].prompt)) {
       const i = l.findIndex((x) => ocekuj.test(x.prompt));

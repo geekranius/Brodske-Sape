@@ -14,6 +14,7 @@ import { povecaj, skupineKrajeva, skupineMjesta } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
+import { LOKALNO } from './jezik.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
@@ -1552,7 +1553,7 @@ export class UI {
     const ci = this.onCiljevi?.();
     if (pr.length || ci?.popis.length) {
       html += '<div class="qSection stoSada"><div class="qSectionHead">💡 Što sada?</div>';
-      if (ci?.veliko) html += `<div class="stoVeliko">🎯 ${ci.veliko.razina ? `Na <b>${ci.veliko.razina}. razini</b> dobivaš` : 'Sljedeće'}: ${ci.veliko.sto.map(escapeHtml).join(', ')}. Još <b>${ci.veliko.jos.toLocaleString('hr-HR')} XP</b>.</div>`;
+      if (ci?.veliko) html += `<div class="stoVeliko">🎯 ${ci.veliko.razina ? `Na <b>${ci.veliko.razina}. razini</b> dobivaš` : 'Sljedeće'}: ${ci.veliko.sto.map(escapeHtml).join(', ')}. Još <b>${ci.veliko.jos.toLocaleString(LOKALNO)} XP</b>.</div>`;
       html += '<div class="dailyList">';
       // iskusan pas: dva questa i jedan drugi cilj, a kad questova nema, sve su drugi ciljevi
       const questova = ci?.popis.length ? 2 : 3;

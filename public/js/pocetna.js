@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DOGS, DOG_BY_ID } from './content.js';
 import { createDog } from './models.js';
 import { DAN } from './divljina-teren.js';
+import { spolPsa } from './jezik.js';
 
 const NAPRIJED = { x: 0, z: 18.8 }; // mjesto odabranog psa
 const RED_Z = 15.95; // ostali stoje tik ispred ruba fontane
@@ -251,7 +252,7 @@ export function opisPsa(el, dog, { napredak = null, uIgri = '' } = {}) {
     <dl class="poStat">${red.map(([ime, v]) => `<div><dt>${ime}</dt><dd><i style="width:${POSTOTAK(v ?? 1)}%"></i></dd></div>`).join('')}</dl>
     <p class="poNapredak"></p>`;
   el.querySelector('h2').textContent = dog.name;
-  el.querySelector('.poTko').textContent = dog.id === 'moj' ? dog.breed : `${dog.breed}, ${dog.sex}, ${dog.age}`;
+  el.querySelector('.poTko').textContent = dog.id === 'moj' ? dog.breed : `${dog.breed}, ${spolPsa(dog.sex)}, ${dog.age}`;
   el.querySelector('.poPerk').textContent = dog.perk;
   const dno = [napredak?.started ? `Razina ${napredak.level}, ${napredak.questsDone} od ${napredak.questsTotal} questova` : '', uIgri ? `U igri: ${uIgri}` : ''].filter(Boolean).join(' · ');
   el.querySelector('.poNapredak').textContent = dno;

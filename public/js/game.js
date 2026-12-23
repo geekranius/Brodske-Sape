@@ -89,7 +89,9 @@ import { Oprema } from './oprema.js';
 import { OSNOVE, jeNaden, izgledOpreme, citajIzgled } from './oprema-podaci.js';
 import { hodPoPalici, pratiKamera } from './kretanje.js';
 import { razmakni, markerYOf } from './razmak.js';
+import { izvorno } from './jezik.js';
 import { UVIJEK_DOSTUPNI } from './karta-raspored.js';
+import { naMomJeziku } from './poruke.js';
 
 const INTERACT_NPC = 3.8;
 const INTERACT_SPOT = 2.7;
@@ -2597,7 +2599,7 @@ export class Game {
     }
     const near = this.objectives.find((o) => o.kind === 'bark' && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 9);
     if (near) {
-      this.ui.toast({ icon: '👻', title: `${near.label[0].toUpperCase()}${near.label.slice(1)}: tu ${near.label === 'svrake' ? 'su' : 'je'}!`, text: 'Pritisni B i zalaj iz sve snage.' });
+      this.ui.toast({ icon: '👻', title: `${near.label[0].toUpperCase()}${near.label.slice(1)}: tu ${izvorno(near.label) === 'svrake' ? 'su' : 'je'}!`, text: 'Pritisni B i zalaj iz sve snage.' });
     }
   }
 
@@ -4358,9 +4360,9 @@ export class Game {
     }
     const n = arr.filter(Boolean).length;
     if (obj.kind === 'dig') {
-      const [icon, text] = /tartuf/.test(obj.label) ? ['🍄', 'Miris zemlje i šume — pravi tartuf!']
-        : /stranica/.test(obj.label) ? ['📄', 'Malo zemljana, ali svako se slovo vidi.']
-          : /zvon/.test(obj.label) ? ['🔔', 'Klinc! Ispod blata se sjaji mjed.'] : ['🥕', 'Zeko bi bio ponosan.'];
+      const [icon, text] = /tartuf/.test(izvorno(obj.label)) ? ['🍄', 'Miris zemlje i šume — pravi tartuf!']
+        : /stranica/.test(izvorno(obj.label)) ? ['📄', 'Malo zemljana, ali svako se slovo vidi.']
+          : /zvon/.test(izvorno(obj.label)) ? ['🔔', 'Klinc! Ispod blata se sjaji mjed.'] : ['🥕', 'Zeko bi bio ponosan.'];
       this.ui.toast({ icon, title: `Iskopano (${n}/${step.count})`, text });
     }
     else this.ui.toast({ icon: '🔎', tema: 'brojac', title: `Nađeno (${n}/${step.count})`, text: obj.label });
@@ -4723,8 +4725,8 @@ export class Game {
       this.progress.bones = (this.progress.bones || 0) + bones;
       if (xp) this.addXp(xp, { bonus: false });
       if (r.kind === 'walk' && r.km) this.progress.stats.realWalkKm = Math.round(((this.progress.stats.realWalkKm || 0) + Number(r.km)) * 10) / 10;
-      this.ui.toast({ icon: '🐾', title: 'Nagrada iz Šapa po šapa', text: `${String(r.text || 'Stvarna aktivnost')} · +${bones} 🦴 +${xp} XP`, kind: 'quest' });
-      this.ui.addChat({ sys: true, text: `🐾 ${String(r.text || 'Stvarna aktivnost')}: +${bones} kostiju, +${xp} XP.` });
+      this.ui.toast({ icon: '🐾', title: 'Nagrada iz Šapa po šapa', text: `${String(naMomJeziku(r.text) || 'Stvarna aktivnost')} · +${bones} 🦴 +${xp} XP`, kind: 'quest' });
+      this.ui.addChat({ sys: true, text: `🐾 ${String(naMomJeziku(r.text) || 'Stvarna aktivnost')}: +${bones} kostiju, +${xp} XP.` });
     }
     if (this.progress.bridgeRewards.length > 300) this.progress.bridgeRewards = this.progress.bridgeRewards.slice(-300);
     this.audio.success();
@@ -4791,8 +4793,8 @@ export class Game {
       scared++;
       const step = q.steps[o.stepIndex];
       const n = arr.filter(Boolean).length;
-      if (step.visual === 'birds') this.ui.toast({ icon: '🐦', title: /svrak/.test(step.label || '') ? 'Svrake su odletjele!' : 'Čvorci su odletjeli!', text: `${n}/${step.count} jata otjerano.` });
-      else this.ui.toast({ icon: '👻', title: step.label === 'bijes' ? 'Bijes je pobjegao!' : 'Sjena je pobjegla!', text: `${n}/${step.count} otjerano.` });
+      if (step.visual === 'birds') this.ui.toast({ icon: '🐦', title: /svrak/.test(izvorno(step.label || '')) ? 'Svrake su odletjele!' : 'Čvorci su odletjeli!', text: `${n}/${step.count} jata otjerano.` });
+      else this.ui.toast({ icon: '👻', title: izvorno(step.label) === 'bijes' ? 'Bijes je pobjegao!' : 'Sjena je pobjegla!', text: `${n}/${step.count} otjerano.` });
       if (n >= step.count) {
         this.finishStep(o.questId);
       }

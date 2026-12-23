@@ -81,7 +81,7 @@
       if (/kupi kod/.test(m.tekst)) { if (!(await kupi(Object.keys(S.potraga.fali)))) return false; continue; }
       const n0 = JSON.stringify(D().st.res);
       const lezi = /leži na tlu/.test(m.tekst);
-      await bot.idi({ x: m.x, z: m.z }, { r: lezi ? 0.7 : 1.3, max: 90, dok: () => !!D().nap.susret && !['odlazi', 'jede', 'dar'].includes(D().nap.susret.stanje) || (!lezi && G.interactionCandidates()[0]?.prompt.startsWith('grebi')) });
+      await bot.idi({ x: m.x, z: m.z }, { r: lezi ? 0.7 : 1.3, max: 90, dok: () => !!D().nap.susret && !['odlazi', 'jede', 'dar'].includes(D().nap.susret.stanje) || (!lezi && /^grebi/.test(G.interactionCandidates()[0]?.prompt)) });
       if (!lezi && !D().nap.susret) await grebi();
       await bot.tik(25);
       if (JSON.stringify(D().st.res) === n0) { if (++stoji > 12) { bot.nalaz('potraga', `ne napreduje: ${m.tekst}; [E]: ${G.interactionCandidates().map((x) => x.prompt).join(' | ')}`); return false; } await bot.idi({ x: G.pos.x + Math.sin(stoji) * 5, z: G.pos.z + Math.cos(stoji) * 5 }, { r: 1, max: 4 }); } else stoji = 0;
@@ -95,7 +95,7 @@
     pusti();
     await bot.tik(6);
     const i = G.interactionCandidates();
-    if (!i[0]?.prompt.startsWith('grebi')) return false;
+    if (!/^grebi/.test(i[0]?.prompt)) return false;
     G.interact();
     for (let k = 0; k < 900 && D().grebe; k++) {
       const s = D().nap.susret;
@@ -175,7 +175,7 @@
       }
       const n0 = JSON.stringify(D().st.res);
       const lezi = /leži na tlu/.test(t.label);
-      await bot.idi({ x: t.x, z: t.z }, { r: lezi ? 0.7 : 1.3, max: 90, dok: () => !lezi && G.interactionCandidates()[0]?.prompt.startsWith('grebi') });
+      await bot.idi({ x: t.x, z: t.z }, { r: lezi ? 0.7 : 1.3, max: 90, dok: () => !lezi && /^grebi/.test(G.interactionCandidates()[0]?.prompt) });
       if (!lezi) await grebi();
       await bot.tik(50);
       if (JSON.stringify(D().st.res) === n0 && ++stoji > 12) { bot.nalaz('skupljanje', `strelica vodi na „${t.label}”, a ništa se ne skupi`); return false; }

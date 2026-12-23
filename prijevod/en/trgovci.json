@@ -1,0 +1,19 @@
+{
+ "čizmice": "little boots",
+ "Novi štand (${0}/${1})": "New stall (${0}/${1})",
+ "${0}: sad znaš što se tu kupuje i mijenja.": "${0}: now you know what's bought and swapped here.",
+ "Šapna torba je puna": "The Paw Bag is full",
+ "Spremi resurse u sanduk na svojoj parceli ili nešto izradi.": "Store resources in a crate on your plot or craft something.",
+ "Spremljeno u Šapnu torbu.": "Stored in the Paw Bag.",
+ "Imaš ih ${0}.": "You have ${0}.",
+ "${0} ${1} ×${2} (imaš ${3})": "${0} ${1} ×${2} (you have ${3})",
+ "Zamijeni": "Swap",
+ "Kupi · ${0}": "Buy · ${0}",
+ "danas još ${0}": "${0} left today",
+ "jednom zauvijek": "once and for all",
+ "🦴 <b>${0}</b> kostiju": "🦴 <b>${0}</b> bones",
+ "🎟️ <b>${1}</b> žetona": "🎟️ <b>${1}</b> tokens",
+ "Zvonko odlazi za ${0} min.": "Zvonko leaves in ${0} min.",
+ "🛒 Štandovi u taborima (${0}/${1})": "🛒 Stalls in the camps (${0}/${1})",
+ "🛒 Putujući trgovac Zvonko sada je ${3}.": "🛒 The travelling trader Zvonko is now ${3}."
+}

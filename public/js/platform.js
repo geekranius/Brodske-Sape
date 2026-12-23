@@ -2,6 +2,7 @@
 // za mobitel i tablet te instalacija igre iz preglednika (PWA).
 // Sve tipke idu kroz iste događaje kao tipkovnica, pa dijalozi i prozori rade jednako.
 
+import { izborHtml } from './izborjezika.js';
 import { postaviSlanje, saljeSe } from './greske.js';
 import { HudSettings } from './hud.js';
 import { Ukrasi } from './ukrasi.js';
@@ -96,7 +97,7 @@ export class Platform {
 
     // service worker za instalaciju (i rad bez interneta za već učitane dijelove)
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
     this.hud = new HudSettings(ui);
@@ -294,7 +295,7 @@ export class Platform {
   bindLobbyButtons() {
     const row = document.createElement('div');
     row.className = 'lobbyTools';
-    row.innerHTML = `<button type="button" class="ghostBtn" data-fs>⛶</button>
+    row.innerHTML = `${izborHtml()}<button type="button" class="ghostBtn" data-fs>⛶</button>
       <button type="button" class="ghostBtn hidden" data-install>📲 Instaliraj igru</button>
       <button type="button" class="ghostBtn" data-report title="Prijavi bug ili pošalji ideju">🐞 Bug ili ideja</button>`;
     document.getElementById('lobby')?.appendChild(row);
@@ -347,6 +348,7 @@ export class Platform {
       `<div class="seg">${opts.map(([v, label]) => `<button type="button" class="${String(val) === String(v) ? 'on' : ''}" data-set="${name}" data-val="${v}">${label}</button>`).join('')}</div>`;
     const padName = this.pad.index != null ? navigator.getGamepads?.()[this.pad.index]?.id || 'spojen' : null;
     body.innerHTML = `
+      <div class="setRow"><div><b>🌐 Jezik · Language</b><small>Igra se ponovno otvori na odabranom jeziku. Napredak ostaje.</small></div>${izborHtml()}</div>
       <div class="setRow"><div><b>🔊 Zvuk</b><small>Tipka U uključuje i isključuje zvuk.</small></div>${seg('mute', muted ? 1 : 0, [[0, 'Uključen'], [1, 'Isključen']])}</div>
       <div class="setRow"><div><b>🎵 Glazba</b><small>Svaka regija ima svoju melodiju; u izazovima svira kolo.</small></div>${seg('glazba', au?.razina.glazba ?? 2, RAZINA_OPC)}</div>
       <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>

@@ -7,6 +7,8 @@ import { trajanjeTekst, vrijemeRacuna } from './vrijeme.js';
 import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
 import { Drive } from './drive.js';
 import { pawAppLink } from './ui.js';
+import { LOKALNO } from './jezik.js';
+import { naMomJeziku } from './poruke.js';
 
 const DRIVE_KEY = 'bs_racun_drive';
 
@@ -68,7 +70,7 @@ function esc(s) {
 
 function datum(ts) {
   if (!ts) return '';
-  return new Date(ts).toLocaleString('hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleString(LOKALNO, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function opisNapretka(dogId, row) {
@@ -198,7 +200,7 @@ export class RacunPanel {
     if (!upis || !upis.trim()) return;
     try {
       const r = await this.racun.forgotPassword(upis.trim());
-      this.msg(r.poruka || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
+      this.msg(naMomJeziku(r.poruka) || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
     } catch (err) {
       this.msg(err.message, true, err);
     }
@@ -365,7 +367,7 @@ export class RacunPanel {
       return `<div>${d.emoji || '🐕'} <b>${esc(d.name)}</b>: ${s?.started ? `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova${s.stats?.igraSec ? `, igrano ${trajanjeTekst(s.stats.igraSec)}` : ''}` : '<span class="tiny">još nije igrano</span>'}</div>`;
     }).join('');
     const v = vrijemeRacuna(this.psi);
-    const igrano = v.sec ? `<p id="racunVrijeme">⏱️ Vrijeme igranja: <b>${trajanjeTekst(v.sec)}</b>${v.od ? ` <span class="tiny">(broji se od ${new Date(v.od).toLocaleDateString('hr-HR')})</span>` : ''}</p>` : '';
+    const igrano = v.sec ? `<p id="racunVrijeme">⏱️ Vrijeme igranja: <b>${trajanjeTekst(v.sec)}</b>${v.od ? ` <span class="tiny">(broji se od ${new Date(v.od).toLocaleDateString(LOKALNO)})</span>` : ''}</p>` : '';
     $('racunBody').innerHTML = `
       <p>Prijavljen/a si kao <b>${esc(this.racun.ime)}</b>. Napredak svakog psa čuva se na računu, pa ga imaš na kojem god serveru igraš.</p>
       ${igrano}

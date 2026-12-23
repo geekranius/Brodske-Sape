@@ -4,6 +4,7 @@
 import { QUEST_BY_ID, DOGS } from './content.js';
 import { devKljuc } from './developer.js';
 import { redact, uredaj, zadnje, zadnjeGreske } from './greske.js';
+import { naMomJeziku } from './poruke.js';
 import { gasenja } from './platna.js';
 import { uJpeg } from './snimka.js';
 
@@ -237,7 +238,7 @@ export class Report {
            <p><a href="${esc(done.url)}" target="_blank" rel="noopener">Otvori prijavu #${done.broj} ↗</a></p>
            <button type="button" class="ghostBtn" data-new>Pošalji još jednu</button></div>`
         : `<div class="repDone"><div class="repBig">📬</div><h3>Hvala! Prijava je spremljena.</h3>
-           <p>${esc(done.napomena || 'Autor igre će je vidjeti i prebaciti na GitHub.')}</p>
+           <p>${esc(naMomJeziku(done.napomena) || 'Autor igre će je vidjeti i prebaciti na GitHub.')}</p>
            <button type="button" class="ghostBtn" data-new>Pošalji još jednu</button></div>`;
       body.querySelector('[data-new]').addEventListener('click', () => {
         this.greska = null;
@@ -356,7 +357,7 @@ export class Report {
     try {
       const r = await fetch(this.base + '/api/prijedlozi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'Server ne odgovara.');
+      if (!r.ok) throw new Error(naMomJeziku(j.error) || 'Server ne odgovara.');
       this.saSlikom = false; // iduća prijava opet pita
       this.render(j);
       this.getGame?.()?.ui?.toast?.({ icon: '🐞', title: 'Hvala na prijavi!', text: j.url ? `Prijava #${j.broj} je na GitHubu.` : 'Prijava je spremljena.' });

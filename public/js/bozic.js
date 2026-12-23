@@ -13,9 +13,10 @@ import {
   jeBozic, danBozica, popraviBozic, pokloniZa, sljedeciUkras, BOR_BROD, BOR_DIVLJINA, KUGLICE, VILKO, POKLONA, POKLON_R, DAR, LOV,
 } from './bozic-podaci.js';
 import { napraviBor, napraviLampice, napraviSanduk, napraviIzgubljeni, Snijeg } from './bozic-modeli.js';
+import { jednina } from './jezik.js';
 
 const PAHULJA = { low: 160, medium: 280, high: 420, ultra: 520 };
-const zvjezdica = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'zvjezdicu' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'zvjezdice' : 'zvjezdica');
+const zvjezdica = (n) => (jednina(n) ? 'zvjezdicu' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'zvjezdice' : 'zvjezdica');
 const V = new THREE.Vector3();
 
 export class Bozic {

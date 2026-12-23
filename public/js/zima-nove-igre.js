@@ -15,6 +15,7 @@ import {
 import { bobMesh, daskaMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
 import { createDog } from './models.js';
 import { keyText } from './ui.js';
+import { ZAREZ } from './jezik.js';
 
 export const NOVE_VRSTE = new Set(['bob', 'daska', 'ples', 'hokej']);
 const cist = (id) => String(id ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja';
@@ -532,7 +533,7 @@ export class NoveIgre {
     } else g.audio?.error?.();
     this.toast(FIGURE[f.v].icon, b ? `${FIGURE[f.v].ime}: ${b}/10` : `${FIGURE[f.v].ime}: propušteno`, r.fi < r.figure.length ? `Sljedeće: ${FIGURE[r.figure[r.fi].v].ime}. ${FIGURE[r.figure[r.fi].v].kako}` : 'Naklon publici!');
     if (r.fi >= r.figure.length) {
-      g.ui.addChat({ sys: true, text: `⛸️ Suci: ${suci(r.bodovi).map((x) => x.toFixed(1).replace('.', ',')).join(' · ')}` });
+      g.ui.addChat({ sys: true, text: `⛸️ Suci: ${suci(r.bodovi).map((x) => x.toFixed(1).replace('.', ZAREZ)).join(' · ')}` });
       this.zima.finish(r, r.bodovi);
     }
   }

@@ -1,0 +1,13 @@
+{
+ "${0} više nema nešto iz ponude ili napredak nije spremljen.": "${0} no longer has something from the offer, or the progress wasn't saved.",
+ "${0} je prekinuo/la razmjenu.": "${0} cancelled the trade.",
+ "Taj igrač trenutno nije u igri.": "That player isn't in the game right now.",
+ "Već si u razmjeni.": "You're already trading.",
+ "${0} je već u drugoj razmjeni.": "${0} is already in another trade.",
+ "${0} sada ne želi razmjenu. Pokušaj malo kasnije.": "${0} doesn't want to trade right now. Try a little later.",
+ "Poziv više ne vrijedi.": "The invitation is no longer valid.",
+ "Razmjena se više ne može otvoriti.": "The trade can't be opened any more.",
+ "${0} Svatko je dobio svoje natrag.": "${0} Everyone got their own things back.",
+ "${0} više nije u igri.": "${0} is no longer in the game.",
+ "Razmjena nije uspjela na vrijeme.": "The trade wasn't finished in time."
+}

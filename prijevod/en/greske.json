@@ -1,0 +1,14 @@
+{
+ "Android": "Android",
+ "Windows": "Windows",
+ "Linux": "Linux",
+ "Samsung Internet": "Samsung Internet",
+ "Edge": "Edge",
+ "Opera": "Opera",
+ "Firefox": "Firefox",
+ "Chrome": "Chrome",
+ "Safari": "Safari",
+ "${0} ${1} · ${2} · ekran ${3}×${4} @${5}x · prozor ${6}×${7}": "${0} ${1} · ${2} · screen ${3}×${4} @${5}x · window ${6}×${7}",
+ "🐞 Prijavi grešku": "🐞 Report a bug",
+ "učitavanje": "loading"
+}

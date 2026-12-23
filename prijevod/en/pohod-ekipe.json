@@ -1,0 +1,8 @@
+{
+ "Već si u ekipi. Prvo izađi iz nje.": "You're already in a team. Leave it first.",
+ "Te ekipe više nema.": "That team is gone.",
+ "Ekipa je puna (najviše ${0}).": "The team is full (${0} at most).",
+ "Treba barem još jedan pas. Pohod se ne može prijeći sam.": "You need at least one more dog. An expedition can't be done alone.",
+ "Još nisu svi spremni.": "Not everyone is ready yet.",
+ "Vođa te maknuo iz ekipe.": "The leader removed you from the team."
+}

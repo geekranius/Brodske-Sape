@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ploha, materijaliKose } from './krzno.js';
 import { dodajKameru } from './izgled.js';
 import { povrsina } from './povrsine.js';
+import { izvorno } from './jezik.js';
 
 // visoka grafika: krupnija mreža, bez slojeva vlasi i bliže; ultra: sve
 let puno = true;
@@ -199,7 +200,7 @@ function slozi(komadi) {
 
 // ------------------------------------------------------------------ osobine lika
 export function zensko(npc) {
-  const ime = (npc.name || '').trim().split(' ').pop();
+  const ime = (izvorno(npc.name) || '').trim().split(' ').pop();
   if (!ime) return (parseInt(String(npc.id).match(/\d+/)?.[0] || '0', 10) % 2) === 1;
   return /a$/i.test(ime) && !/^(luka|joža|joza|nikola|jura|ivica|matija)$/i.test(ime);
 }
@@ -208,12 +209,12 @@ function osobine(npc) {
   const id = String(npc.id || 'x');
   let s = 7;
   // isti lik u drugom kraju (npr. tomo i tomo_loz) mora imati isto lice, pa sjeme ide iz imena
-  for (const z of npc.name || id) s = (s * 31 + z.charCodeAt(0)) >>> 0;
+  for (const z of izvorno(npc.name) || id) s = (s * 31 + z.charCodeAt(0)) >>> 0;
   const sl = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const hsl = new THREE.Color(l.hair || 0x3a2a1e).getHSL({}, THREE.SRGBColorSpace);
   const z = zensko(npc);
-  const dijete = (npc.scale && npc.scale < 0.9) || /dijete/.test(id) || /dječak|djevojčica|mali|mala/i.test(npc.name || '');
-  const star = !dijete && (/baka|djed|kumica/i.test(npc.name || '') || (hsl.s < 0.22 && hsl.l > 0.5));
+  const dijete = (npc.scale && npc.scale < 0.9) || /dijete/.test(id) || /dječak|djevojčica|mali|mala/i.test(izvorno(npc.name) || '');
+  const star = !dijete && (/baka|djed|kumica/i.test(izvorno(npc.name) || '') || (hsl.s < 0.22 && hsl.l > 0.5));
   const snijeg = /papuk|led|nevenka|vjeko/.test(id);
   const mlad = !star && !dijete;
   return {

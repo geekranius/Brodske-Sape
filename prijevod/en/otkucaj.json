@@ -1,0 +1,3 @@
+{
+ "setInterval(() => postMessage(0), ${0})": "setInterval(() => postMessage(0), ${0})"
+}

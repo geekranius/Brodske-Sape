@@ -1,0 +1,17 @@
+{
+ "greška": "error",
+ "Igra se nije učitala. Osvježi stranicu ili prijavi grešku.": "The game didn't load. Refresh the page or report the bug.",
+ "Skripta se nije učitala:": "A script didn't load:",
+ "link[rel=\"stylesheet\"]": "link[rel=\"stylesheet\"]",
+ "Učitavanje traje neobično dugo.": "Loading is taking unusually long.",
+ "Šaljem…": "Sending…",
+ "Hvala!": "Thank you!",
+ "Prijava #": "Report #",
+ "je na GitHubu.": "is on GitHub.",
+ "Prijava je spremljena.": "The report has been saved.",
+ "Slanje nije uspjelo. Provjeri internet pa pokušaj ponovno.": "Sending failed. Check your internet connection and try again.",
+ "Prijava je javna. Šalje se samo opis greške i vrsta preglednika.": "The report is public. Only the error description and the browser type are sent.",
+ "Igra se predugo učitava": "The game is taking too long to load",
+ "učitavanje igre": "loading the game",
+ "· ekran": "· screen"
+}

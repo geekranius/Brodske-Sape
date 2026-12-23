@@ -6,6 +6,7 @@ import { putWorld, worldUpdated, exportJson } from './worldstore.js';
 import { HostBridge } from './hostbridge.js';
 import { Opterecenje, procijeniOvdje } from './kapacitet.js';
 import { IGRACA_NAJVISE } from './javno.js';
+import { naMomJeziku } from './poruke.js';
 
 const JAVI_RAZMAK = 16000; // popis javnih servera: promjene najviše jednom u 16 s
 const JAVI_OPET = 120000; // i javljanje da server još radi
@@ -112,7 +113,7 @@ export class BrowserHost {
       this.naPopisu = false;
       this.world.javno = false;
       this.host.postaviJavno(false);
-      this.onJavno('ne', m.razlog);
+      this.onJavno('ne', naMomJeziku(m.razlog));
     }
   }
 

@@ -1,0 +1,8 @@
+{
+ "uređaj": "device",
+ "Nema veze s poslužiteljem računa. Provjeri internet ili pokušaj malo kasnije.": "Can't reach the account server. Check your internet connection or try a little later.",
+ "Poslužitelj računa se odmara. Pokušaj malo kasnije.": "The account server is taking a rest. Try a little later.",
+ "Poslužitelj se odmara, a napredak ovog psa nije na ovom uređaju. Na računu je siguran.": "The server is taking a rest, and this dog's progress isn't on this device. It's safe on your account.",
+ "Dotad možeš igrati s: ${0}.": "Until then you can play with: ${0}.",
+ "Pokušaj malo kasnije.": "Try a little later."
+}

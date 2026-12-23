@@ -1,5 +1,6 @@
 // WebRTC: server u pregledniku (host) i spajanje prijatelja (gost) preko sobe na Cloudflareu.
 // Soba služi samo za upoznavanje; igra zatim ide izravno između preglednika (DataChannel).
+import { naMomJeziku } from './poruke.js';
 
 const KOD_ZNAKOVI = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -188,7 +189,7 @@ export class RoomHost {
       if (m.t === 'spreman') this.onStatus('online');
       else if (m.t === 'greska') {
         this.stopped = true;
-        this.onStatus('greska', m.razlog);
+        this.onStatus('greska', naMomJeziku(m.razlog));
       } else if (m.t === 'zamijenjen') {
         this.stopped = true;
         this.onStatus('greska', 'Ovaj svijet je otvoren u drugoj kartici ili na drugom računalu.');
@@ -356,7 +357,7 @@ export async function spojiNaSobu(base, kod, timeoutMs = 20000) {
         return;
       }
       if (m.t === 'dobrodosao') relej = !!m.relej;
-      if (m.t === 'nema_hosta' || m.t === 'greska') return fail(m.razlog || 'Soba nije dostupna.');
+      if (m.t === 'nema_hosta' || m.t === 'greska') return fail(naMomJeziku(m.razlog) || 'Soba nije dostupna.');
       if (m.t === 'host_otisao') return fail('Prijatelj je ugasio server.');
       if (m.t !== 'signal' || !m.data) return;
       try {

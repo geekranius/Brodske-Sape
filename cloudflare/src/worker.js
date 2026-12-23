@@ -20,8 +20,9 @@ import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { ocistiServere, redServera, samoRelej, serveri, ugasiServer, upisiServer, UPIS_RAZMAK } from './serveri.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
+import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.60.10';
+const VERZIJA = '1.61.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -99,6 +100,9 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
+    const jezik = jezikZahtjeva(req, url);
+    if (jezik) env = { ...env, JEZIK: jezik, JAVNI_URL: baseUrl(req, env) };
+    const stranica = (r) => (jezik === 'en' ? stranicaNaEngleskom(r, baseUrl(req, env)) : r);
     try {
       if (req.method === 'OPTIONS' && p.startsWith('/api/')) return new Response(null, { status: 204, headers: CORS });
 
@@ -137,22 +141,22 @@ export default {
       if (p === '/api/ice' && req.method === 'GET') return json({ iceServers: await iceServers(env) });
 
       if (p.startsWith('/api/zajednica')) return await zajednica(req, env, url);
-      if (p === '/potvrda') return await potvrda(req, env, url);
-      if (p === '/odjava') return await odjava(req, env, url);
+      if (p === '/potvrda') return stranica(await potvrda(req, env, url));
+      if (p === '/odjava') return stranica(await odjava(req, env, url));
       if (p === '/api/admin/igraci.csv') return await adminCsv(req, env, url);
       if (p === '/api/prijedlozi' && req.method === 'POST') return await noviPrijedlog(req, env, ctx);
       if (p === '/api/greske' && req.method === 'POST') return await primiGreske(req, env);
       if (p === '/api/admin/greske') return await adminGreske(req, env);
       if (p === '/api/admin/slike' || p.startsWith('/api/admin/slike/')) return await adminSlike(req, env, p.slice(17));
       if (p === '/api/admin/prijedlozi.json') return await adminPrijedlozi(req, env, url);
-      if (p.startsWith('/api/sklonista') || p === '/api/admin/sklonista' || p === '/api/admin/partneri') return await sklonista(req, env, url, ctx, POMOC);
+      if (p.startsWith('/api/sklonista') || p === '/api/admin/sklonista' || p === '/api/admin/partneri') return stranica(await sklonista(req, env, url, ctx, POMOC));
       if (p.startsWith('/api/podrska') || p.startsWith('/api/racun/podrska') || p === '/api/admin/podrska') return await podrska(req, env, url, POMOC);
       if (p.startsWith('/api/racun')) return await racun(req, env, url, ctx);
-      if (p === '/nova-lozinka') return await novaLozinkaStranica(req, env, url);
-      if (p === '/makni-mail') return await makniMail(req, env, url);
-      if (p === '/bez-tjednog') return await bezTjednog(req, env, url);
-      if (p === '/zajednica-potvrda') return await zajednicaPotvrda(req, env, url);
-      if (p === '/zajednica-odjava') return await zajednicaOdjava(req, env, url);
+      if (p === '/nova-lozinka') return stranica(await novaLozinkaStranica(req, env, url));
+      if (p === '/makni-mail') return stranica(await makniMail(req, env, url));
+      if (p === '/bez-tjednog') return stranica(await bezTjednog(req, env, url));
+      if (p === '/zajednica-potvrda') return stranica(await zajednicaPotvrda(req, env, url));
+      if (p === '/zajednica-odjava') return stranica(await zajednicaOdjava(req, env, url));
       if (p === '/api/admin/racun/lozinka' && req.method === 'POST') return await adminLozinka(req, env);
       if (p.startsWith('/api/most/') || p === '/api/link' || p === '/api/reward' || p === '/api/xp' || p === '/api/aktivnosti' || p === '/api/knjiga' || p.startsWith('/api/progress/')) return await most(req, env, url);
       if (p.startsWith('/api/')) return json({ error: 'Nepoznata API putanja.' }, 404);
@@ -491,6 +495,7 @@ Privatnost: ${base}/privatnost.html`;
 
 // Slanje maila: Google Apps Script (besplatno, s autorovog Gmaila) ili Resend (besplatna razina).
 async function posaljiMail(env, m) {
+  if (env.JEZIK === 'en' && m.jezik !== 'hr') m = engleskiMail(m, env.JAVNI_URL?.replace(/\/$/, ''));
   try {
     if (env.APPS_SCRIPT_URL && env.APPS_SCRIPT_KLJUC) {
       const r = await fetch(env.APPS_SCRIPT_URL, {
@@ -1578,6 +1583,9 @@ async function zajednicaOdjava(req, env, url) {
 // ---- tjedni mail s napretkom
 // Cron radi svaki dan; svaki dan pošalje dio računa kojima je prošlo 7 dana (Gmail ograničenje ~100 mailova dnevno).
 const TJEDNO_DNEVNO = 40;
+// racuni.tjedno: 0 = ne šalji, 1 = na hrvatskom, 2 = na engleskom
+const TJEDNO_EN = 2;
+const tjednoZa = (env) => (env.JEZIK === 'en' ? TJEDNO_EN : 1);
 const DOG_IMENA = { roxy: 'Roxy', mo: 'Mo', koda: 'Koda', rexe: 'Rexe', balto: 'Balto', moj: 'Moj pas' };
 
 async function potpisTjedno(env, id) {
@@ -1587,7 +1595,7 @@ async function potpisTjedno(env, id) {
 async function tjedniMailovi(env) {
   if (!env.TAJNA || !(env.APPS_SCRIPT_URL || env.RESEND_API_KEY)) return;
   const sad = Date.now();
-  const { results } = await env.DB.prepare('SELECT id, ime, email, tjedno_u, tjedno_sazetak FROM racuni WHERE tjedno = 1 AND email IS NOT NULL AND (tjedno_u IS NULL OR tjedno_u < ?) ORDER BY tjedno_u LIMIT ?')
+  const { results } = await env.DB.prepare('SELECT id, ime, email, tjedno, tjedno_u, tjedno_sazetak FROM racuni WHERE tjedno > 0 AND email IS NOT NULL AND (tjedno_u IS NULL OR tjedno_u < ?) ORDER BY tjedno_u LIMIT ?')
     .bind(sad - 7 * DAN + 2 * 60 * 60 * 1000, TJEDNO_DNEVNO)
     .all();
   const base = (env.JAVNI_URL || '').replace(/\/$/, '');
@@ -1626,7 +1634,7 @@ async function tjedniMailovi(env) {
 <p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Nastavi igrati</a></p>
 <p style="color:#666;font-size:13px">Ne želiš ove mailove? <a href="${bez}">Isključi tjedni pregled</a> (ili u igri: ⚙️ Račun).</p>`);
       const text = `${igrao ? 'Napredak ovaj tjedan' : 'Stanje'} za račun ${r.ime} (Brodske šape):\n${redovi.map((x) => `- ${x.pas}: razina ${x.s.level}, ${x.s.questsDone}/${x.s.questsTotal} questova, ${x.s.bones} kostiju${x.razlika.length ? ` (ovaj tjedan: ${x.razlika.join(', ')})` : ''}`).join('\n')}\nIgra: ${base}\nIsključi tjedni pregled: ${bez}`;
-      const ok = await posaljiMail(env, { to: r.email, subject: igrao ? `Tjedan u Brodskim šapama: ${r.ime}` : `Psi te čekaju u Brodskim šapama, ${r.ime}`, html, text });
+      const ok = await posaljiMail({ ...env, JEZIK: r.tjedno === TJEDNO_EN ? 'en' : 'hr' }, { to: r.email, subject: igrao ? `Tjedan u Brodskim šapama: ${r.ime}` : `Psi te čekaju u Brodskim šapama, ${r.ime}`, html, text });
       if (!ok) break; // mail ne radi (npr. dnevno ograničenje): nastavi sutra
     }
     await env.DB.prepare('UPDATE racuni SET tjedno_u = ?, tjedno_sazetak = ? WHERE id = ?').bind(sad, JSON.stringify(sada), r.id).run();
@@ -1672,7 +1680,7 @@ async function racun(req, env, url, ctx) {
     const id = randomToken(15);
     try {
       await env.DB.prepare('INSERT INTO racuni (id, ime, ime_kljuc, lozinka, kreirano, prijava_u, ip_hash, email, tjedno, tjedno_u, zajednica, odrasla) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, ime, kljuc, await hashLozinke(env, b.lozinka, randomToken(12)), Date.now(), Date.now(), ipk, email, b.tjedno === false ? 0 : 1, Date.now(), b.zajednica ? 1 : 0, b.zajednica ? (b.odrasla ? 1 : 0) : null)
+        .bind(id, ime, kljuc, await hashLozinke(env, b.lozinka, randomToken(12)), Date.now(), Date.now(), ipk, email, b.tjedno === false ? 0 : tjednoZa(env), Date.now(), b.zajednica ? 1 : 0, b.zajednica ? (b.odrasla ? 1 : 0) : null)
         .run();
     } catch {
       return json({ error: 'To korisničko ime je zauzeto. Odaberi drugo.', zauzeto: true }, 409);
@@ -1751,7 +1759,7 @@ async function racun(req, env, url, ctx) {
     return json({ ok: true, zajednica: 1 });
   }
   if (p === '/api/racun/tjedno' && req.method === 'POST') {
-    await env.DB.prepare('UPDATE racuni SET tjedno = ? WHERE id = ?').bind(b.da ? 1 : 0, ja.id).run();
+    await env.DB.prepare('UPDATE racuni SET tjedno = ? WHERE id = ?').bind(b.da ? tjednoZa(env) : 0, ja.id).run();
     return json({ ok: true, tjedno: !!b.da });
   }
   if (p === '/api/racun/odjava' && req.method === 'POST') {

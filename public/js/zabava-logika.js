@@ -1,6 +1,7 @@
 // Pravila mini igara iz zabava-sadrzaj.js kao čiste funkcije (bez Three.js i bez igre),
 // da ih test može odigrati botom i da svi psi na serveru izračunaju isto.
 import { ZABAVA, ZABAVA_IDS, BOJE, RIBE } from './zabava-sadrzaj.js';
+import { ZAREZ } from './jezik.js';
 
 /** Ponovljiv niz „slučajnih” brojeva iz sjemena (isti kod svih igrača). */
 export function niz(sjeme) {
@@ -273,7 +274,7 @@ export function korakBorbe(s, dt, drzi, rnd = Math.random) {
 
 // ------------------------------------------------------------------ dnevnik
 export const ZV = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-export const br = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+export const br = (n) => String(Math.round(n * 100) / 100).replace('.', ZAREZ);
 export const danas = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Redci za dnevnik: sve igre sa zvjezdicama i rekordom (ui.js). */

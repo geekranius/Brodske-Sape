@@ -5,6 +5,7 @@
 // od početka i ne smiju se preskočiti.
 import { ligaZa } from './napredak-podaci.js';
 import { DOG_BY_ID, REGION_INFO, FAST_TRAVEL, TAMNICE_IDS } from './content.js';
+import { LOKALNO } from './jezik.js';
 
 export const S_ULAZA = ['katakombe', 'labirint', ...TAMNICE_IDS];
 const BLIZU = 6; // m: ovoliko blizu ste već zajedno
@@ -136,7 +137,7 @@ export class Igraci {
     });
     const ja = red(g.selfId, g.playerName, g.dogId, g.mojiPsi?.get(g.selfId)?.ime, g.levelInfo.level, g.region, { x: g.pos.x, y: g.pos.y, z: g.pos.z, ry: g.ry }, false, g.put?.slava || 0);
     const ostali = [...g.remotes.values()].map((r) => red(r.id, r.name, r.dogId, g.mojiPsi?.get(r.id)?.ime, r.lv || 0, r.region, r.target, !!r.away, r.sl || 0));
-    ostali.sort((a, b) => a.name.localeCompare(b.name, 'hr'));
+    ostali.sort((a, b) => a.name.localeCompare(b.name, LOKALNO));
     return [ja, ...ostali];
   }
 

@@ -3,6 +3,7 @@
 // šalje sažetak napretka na Cloudflare i preuzima nagrade iz stvarnih šetnji i treninga.
 // Aplikacija koristi isti API kao kod Node servera (/api/link, /api/progress/:dogId, /api/reward).
 import { progressSummary } from './hostcore.js';
+import { naMomJeziku } from './poruke.js';
 
 const SYNC_MS = 120_000; // redovito: svake 2 minute
 const FAST_MS = 10_000; // nakon izdanog koda: svakih 10 s dok se aplikacija ne poveže
@@ -56,7 +57,7 @@ export class HostBridge {
       data = await r.json();
     } catch {}
     if (!r.ok) {
-      const e = new Error(data.error || `Greška ${r.status}`);
+      const e = new Error(naMomJeziku(data.error) || `Greška ${r.status}`);
       e.status = r.status;
       e.data = data;
       throw e;

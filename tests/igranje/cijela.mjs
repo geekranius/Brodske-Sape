@@ -7,21 +7,23 @@
 //   BAZA=…      napredak s kojim počinje (ako postoji) i kamo se sprema
 //   PRESKOCI_Q=a,b  ove questove ne uzima; copor_* traže prijatelja (zajedno.mjs)
 //   DAN=2026-12-24T10:00:00+01:00  igra misli da je taj dan (sat.mjs)
+//   JEZIK=en    engleska igra (/en/): na kraju ispiše tekstove s ekrana u kojima je ostalo hrvatskog
 //   MAX_MIN=60  nakon toliko minuta stane i spremi
 // Traži Playwright i Node 22 (node:sqlite). Nikad ne dira pravi save ni pravi poslužitelj.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, dirname, extname, normalize } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as nodeModule from 'node:module';
 import { noviD1 } from '../pomoc/d1.mjs';
+import { datoteka } from '../pomoc/datoteke.mjs';
+import { hrvatskiIzrazi, natrag, ostaciHrvatskog, skupljajTekstove, zaEngleski } from '../pomoc/hrvatski.mjs';
 import { satStranice } from './sat.mjs';
 
 const { chromium } = nodeModule.createRequire(import.meta.url)('playwright');
 const ovdje = dirname(fileURLToPath(import.meta.url));
-const javno = join(ovdje, '../../public');
-const { PAS = 'roxy', BAZA = '', PRESKOCI_Q = '' } = process.env;
+const { JEZIK = 'hr', PAS = 'roxy', BAZA = '', PRESKOCI_Q = '' } = process.env;
+const KORIJEN = JEZIK === 'en' ? '/en/' : '/';
 const SVAKI = Number(process.env.SVAKI ?? 6);
 const rok = Date.now() + Number(process.env.MAX_MIN || 600) * 60_000;
 const preskoci = new Set(PRESKOCI_Q.split(',').filter(Boolean));
@@ -29,14 +31,10 @@ const preskoci = new Set(PRESKOCI_Q.split(',').filter(Boolean));
 // ------------------------------------------------------------ poslužitelj
 nodeModule.registerHooks({ resolve: (s, c, n) => (s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{}', shortCircuit: true } : n(s, c)) });
 const worker = (await import('../../cloudflare/src/worker.js')).default;
-const VRSTE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const env = {
   DB: await noviD1(), TAJNA: 'izmisljena-tajna-za-bota',
   SOBE: { idFromName: (k) => k, get: () => ({ fetch: async () => new Response('bez soba', { status: 503 }) }) }, // igra se bez prijatelja
-  ASSETS: { fetch: async (r) => {
-    const put = normalize(decodeURIComponent(new URL(r.url).pathname)).replace(/\/$/, '/index.html');
-    try { return new Response(await readFile(join(javno, put)), { headers: { 'content-type': VRSTE[extname(put)] || 'application/octet-stream' } }); } catch { return new Response('nema', { status: 404 }); }
-  } },
+  ASSETS: { fetch: async (q) => datoteka(q.url) },
 };
 let odmara = false; // Cloudflare s potrošenom kvotom: 429 bez našeg JSON-a
 const server = createServer(async (q, o) => {
@@ -60,17 +58,24 @@ await satStranice(ctx);
 await ctx.route('**/*', (r) => (r.request().url().startsWith(ADRESA) || /^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
 const novi = await (await fetch(`${ADRESA}/api/racun/novi`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ime: 'Bot Proba', lozinka: 'plavi-bicikl-42', email: 'bot@primjer.hr' }) })).json();
 if (!novi.token) throw new Error('račun: ' + JSON.stringify(novi));
+if (JEZIK === 'en') await ctx.addInitScript(skupljajTekstove);
 await ctx.addInitScript((s) => { localStorage.setItem('bs_gfx', 'low'); if (!localStorage.getItem('bs_racun')) localStorage.setItem('bs_racun', s); }, JSON.stringify({ token: novi.token, id: novi.racun.id, ime: novi.racun.ime }));
+await ctx.addInitScript((j) => localStorage.setItem('bs_jezik', j), JEZIK);
 let p;
 const stranica = async () => {
   p = await ctx.newPage();
   p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
-  await p.goto(`${ADRESA}/`);
+  await p.goto(ADRESA + KORIJEN);
+};
+// bot traži natpise po hrvatskom, a u engleskoj igri ih prije toga vrati na hrvatski
+const skripta = (f) => {
+  const s = readFileSync(join(ovdje, f), 'utf8');
+  return JEZIK === 'en' ? zaEngleski(s) : s;
 };
 /** Uđi u igru kao igrač: odaberi psa i klikni gumb. */
 const udi = async () => {
   await p.waitForFunction(() => window.__brod?.racun?.signedIn && window.__brod.playPanel, null, { timeout: 120000 });
-  if (PAS === 'moj') await p.evaluate(async () => { const C = await import('/js/content.js'); C.DOG_BY_ID.moj.izgled ||= (await import('/js/mojpas.js')).ZADANI_IZGLED; });
+  if (PAS === 'moj') await p.evaluate(async () => { const C = await import(new URL('js/content.js', location.href)); C.DOG_BY_ID.moj.izgled ||= (await import(new URL('js/mojpas.js', location.href))).ZADANI_IZGLED; });
   await p.evaluate((pas) => { window.__brodPause = true; window.__brod.ui.selectDog?.(pas); window.__brod.ui.selectedDog = pas; window.__brod.ui.refreshJoinState(); }, PAS);
   const od = Date.now();
   while (!(await p.evaluate(() => !!window.__brod.game))) {
@@ -78,8 +83,20 @@ const udi = async () => {
     await new Promise((r) => setTimeout(r, 1000));
     if (Date.now() - od > 90000) throw new Error('ne mogu ući u igru: ' + (await p.evaluate(() => document.body.innerText.slice(0, 500))));
   }
-  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js']) await p.addScriptTag({ path: join(ovdje, f) });
-  await p.evaluate(async () => { window.__uvjet = (await import('/js/ui.js')).meetsRequire; });
+  if (JEZIK === 'en') await p.evaluate(hrvatskiIzrazi, natrag());
+  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js']) await p.addScriptTag({ content: skripta(f) });
+  await p.evaluate(async () => { window.__uvjet = (await import(new URL('js/ui.js', location.href))).meetsRequire; });
+};
+// tekstovi u kojima je ostalo hrvatskog
+const vidjeni = new Set();
+const pregledajTekstove = async () => {
+  if (JEZIK !== 'en') return;
+  for (const t of await p.evaluate(() => { const l = [...window.__tekstovi]; window.__tekstovi.clear(); return l; })) {
+    if (vidjeni.has(t)) continue;
+    vidjeni.add(t);
+    const o = ostaciHrvatskog(t);
+    if (o.length) console.log(`   🇭🇷 ${t.slice(0, 160)} [${o.slice(0, 5)}]`);
+  }
 };
 const napredak = () => p.evaluate(() => structuredClone(window.__brod.game.progress));
 
@@ -140,7 +157,7 @@ try {
       if (!izbor.cekaRazinu) { if (izbor.ostalo.length) console.log(`nedostupno: ${izbor.ostalo.join(', ')}`); break; }
       // igrač bi ovdje ponavljao tamnice i igre; bot samo dobije XP do sljedeće priče
       console.log(`📈 razina ${izbor.razina} → ${izbor.cekaRazinu} (preskočeno skupljanje XP-a)`);
-      await p.evaluate(async (l) => { const g = window.__brod.game; const { LEVELS } = await import('/js/content.js'); g.addXp(LEVELS[l - 1].xp - g.progress.xp); }, izbor.cekaRazinu);
+      await p.evaluate(async (l) => { const g = window.__brod.game; const { LEVELS } = await import(new URL('js/content.js', location.href)); g.addXp(LEVELS[l - 1].xp - g.progress.xp); }, izbor.cekaRazinu);
       continue;
     }
     const { id } = izbor;
@@ -163,12 +180,14 @@ try {
     console.log(`${r.ok ? '✅' : '❌'} ${id} ${r.ok ? `r${r.lvl} ${r.s}s` : JSON.stringify(r)} [${((Date.now() - t) / 1000).toFixed(0)} s, ukupno ${((Date.now() - od) / 60000).toFixed(0)} min]`);
     for (const n of nalazi) if (!n.info) console.log(`   ⚠️ ${n.vrsta} @${n.korak} (${n.reg} ${n.x}, ${n.z}): ${n.tekst} ${JSON.stringify({ d: n.d, s: n.s, bezPuta: n.bezPuta, tekst: n.tekst2, prozor: n.prozor, umor: n.umor })}`);
     if (!r.ok) for (const l of log.slice(-8)) console.log('      ' + l);
+    await pregledajTekstove();
     if (BAZA) writeFileSync(BAZA, JSON.stringify(await napredak()));
   }
 } catch (e) {
   console.error(e);
   lose.set('skripta', { n: 1 });
 }
+if (JEZIK === 'en') console.log(`Različitih tekstova na ekranu: ${vidjeni.size}`);
 for (const e of greske) console.log('🐞 ' + e);
 console.log(`Kraj: ${gotovih} questova, prekida ${prekida}, s razlikom ${izgubljeno}, nije prošlo: ${[...lose.keys()].join(', ') || 'ništa'}`);
 await br.close().catch(() => {});

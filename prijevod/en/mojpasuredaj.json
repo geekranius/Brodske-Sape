@@ -1,0 +1,6 @@
+{
+ "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js",
+ "preglednik ne podržava WebAssembly": "the browser doesn't support WebAssembly",
+ "uređaj ima samo ${0} GB memorije": "the device only has ${0} GB of memory",
+ "uređaj je preslab": "the device isn't powerful enough"
+}

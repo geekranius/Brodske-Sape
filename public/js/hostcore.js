@@ -13,6 +13,7 @@ import { POKRET_IDS } from './pokreti.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 import { FRAZE, pristojno } from './javno.js';
 import { VRSTE } from './pohod-logika.js';
+import { izvorno } from './jezik.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
 export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor'];
@@ -330,13 +331,13 @@ export class GameHost {
       case 'chat': {
         const p = client.player;
         if (!p) return;
-        if (this.javno || msg.fraza) {
+        if (this.javno || msg.fraza || msg.poziv) {
           const fraza = String(msg.fraza || '');
           const text = Object.hasOwn(FRAZE, fraza) ? FRAZE[fraza] : msg.poziv ? this.pozivEkipe(p) : '';
           if (!text) this.send(client, { t: 'sys', text: 'Na javnom serveru šalju se samo gotove poruke. Otvori chat i odaberi jednu.' });
           else if (now - (p.pisao || 0) >= 1000) {
             p.pisao = now;
-            this.broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text, ...(msg.poziv ? {} : { fraza }) });
+            this.broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text, ...(msg.poziv ? { poziv: 1 } : { fraza }) });
           }
           return;
         }
@@ -540,7 +541,7 @@ export class GameHost {
   // poziv u ekipu složi domaćin iz svojih podataka, pa u njemu ne može pisati ništa drugo
   pozivEkipe(p) {
     const e = this.ekipe.ekipaOd(p.id);
-    return e ? `🐾 Tražim ekipu: ${VRSTE[e.vrsta].ime}, izazov ${e.izazov} (${e.clanovi.size}/${e.zeli}). Pritisni Z za pridruživanje!` : '';
+    return e ? `🐾 Tražim ekipu: ${izvorno(VRSTE[e.vrsta].ime)}, izazov ${e.izazov} (${e.clanovi.size}/${e.zeli}). Pritisni Z za pridruživanje!` : '';
   }
 
   // ------------------------------------------------------------ javni server i granica igrača

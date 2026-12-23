@@ -1,5 +1,6 @@
 // Dva ili više botova (do šest), svaki u svom pregledniku na istom serveru, prođu questove za više pasa: predvorje, ekipa, pohodi.
 //   NODE_PATH=$(npm root -g) [PSI=roxy,mo] [SAVE=/tmp/x.json] node tests/igranje/zajedno.mjs copor_zov copor_oblaci …
+// JEZICI=hr,en: jezik svakog psa redom; na kraju ispiše što je na engleskom ekranu ostalo hrvatsko.
 // zv_* („Zvijezde Velikog Psa”): psi zajedno rješavaju zvjezdane zadatke.
 // brodska_noc („Brod dolazi”): PRIJATELJ=pomaze (zadano), grad (drugi pas je u gradu) ili stoji (drugi pas samo
 // stoji kod mosta). Prvi pas u sva tri slučaja mora moći dovršiti quest.
@@ -10,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { hrvatskiIzrazi, natrag, ostaciHrvatskog, skupljajTekstove, zaEngleski } from '../pomoc/hrvatski.mjs';
 import { satStranice } from './sat.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -17,6 +19,7 @@ const ovdje = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || String(18000 + (process.pid % 2000));
 const SAVE = process.env.SAVE || '';
 const psi = (process.env.PSI || 'roxy,mo').split(',');
+const jezici = (process.env.JEZICI || '').split(',');
 const VRSTA = { copor_zov: 'tamnica', copor_oblaci: 'oblaci', copor_vrt: 'vrt', copor_izazov: 'tamnica' };
 
 const server = spawn('node', ['server.mjs'], { cwd: join(ovdje, '../..'), env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import ${new URL('./sat.mjs', import.meta.url)}`, RACUNI: '0', PORT, DATA_DIR: mkdtempSync(join(tmpdir(), 'bot-')) }, stdio: 'ignore' });
@@ -33,14 +36,20 @@ try {
     const p = await ctx.newPage();
     await p.route('**/*', (r) => (r.request().url().startsWith(`http://localhost:${PORT}`) || /^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
     p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
-    await p.addInitScript(() => { localStorage.setItem('bs_gfx', 'low'); });
-    await p.goto(`http://localhost:${PORT}/`);
+    const en = jezici[i] === 'en';
+    if (en) await p.addInitScript(skupljajTekstove);
+    await p.addInitScript((j) => { window.__brodPause = true; localStorage.setItem('bs_gfx', 'low'); localStorage.setItem('bs_jezik', j); }, en ? 'en' : 'hr');
+    await p.goto(`http://localhost:${PORT}/${en ? 'en/' : ''}`, { waitUntil: 'commit', timeout: 120000 });
     await p.waitForFunction(() => window.__brod?.net?.connected, null, { timeout: 120000 });
     await p.evaluate(() => { window.__brodPause = true; });
     await p.evaluate(([ime, d]) => window.__brod.net.join(ime, d, '', '', null), [`Bot${i + 1}`, pas]);
     await p.waitForFunction(() => window.__brod.game, null, { timeout: 60000 });
     if (SAVE && existsSync(SAVE)) await p.evaluate((pr) => { const g = window.__brod.game; Object.assign(g.progress, pr); g.refreshNpcMarkers(); g.refreshQuestVisuals(); g.updateHud(true); }, JSON.parse(readFileSync(SAVE, 'utf8')));
-    for (const f of ['bot.js', 'posebno.js', 'pohod.js', 'zvijezde.js', 'divljina.js']) await p.addScriptTag({ path: join(ovdje, f) });
+    if (en) await p.evaluate(hrvatskiIzrazi, natrag());
+    for (const f of ['bot.js', 'posebno.js', 'pohod.js', 'zvijezde.js', 'divljina.js']) {
+      const s = readFileSync(join(ovdje, f), 'utf8');
+      await p.addScriptTag({ content: en ? zaEngleski(s) : s });
+    }
     str.push(p);
   }
   const svi = (f, a) => Promise.all(str.map((p, i) => p.evaluate(f, { i, ...a })));
@@ -183,6 +192,14 @@ try {
 } catch (e) {
   console.error(e);
   lose = 1;
+}
+if (jezici.includes('en') && br) {
+  for (const [i, p] of (br.contexts().map((c) => c.pages()[0])).entries()) {
+    if (jezici[i] !== 'en') continue;
+    const l = await p.evaluate(() => [...window.__tekstovi]).catch(() => []);
+    console.log(`${psi[i]}: ${l.length} engleskih tekstova na ekranu`);
+    for (const t of l) if (ostaciHrvatskog(t).length) console.log(`   🇭🇷 ${t.slice(0, 160)} [${ostaciHrvatskog(t).slice(0, 5)}]`);
+  }
 }
 for (const e of greske) console.log('🐞 ' + e);
 console.log(lose ? 'Nije prošlo.' : 'Sve prođeno.');
