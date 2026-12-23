@@ -118,6 +118,7 @@ export function progressSummary(dogId, row) {
  * @param {(password:string, client) => string|null} [opts.checkPassword]  vrati poruku greške ili null
  * @param {(client, msg) => boolean} [opts.onExtra]  poruke koje jezgra ne zna (most za Šapa po šapa)
  * @param {(dogId) => object} [opts.joinExtra]  dodatna polja u 'joined' poruci
+ * @param {() => ({racun:string, ime:string}|null)} [opts.lokalniRacun] račun igrača koji sjedi za ovim računalom
  * @param {(ulaznica:string, client) => Promise<{racun:string, ime:string}>} [opts.verifyTicket]
  *        korisnički računi: provjeri ulaznicu igrača (baci grešku ako ne valja). Kad je postavljeno,
  *        napredak se ne čuva na serveru nego na računu igrača, a ime iznad psa je ime računa.
@@ -524,10 +525,12 @@ export class GameHost {
     if (!DOG_IDS.includes(dogId)) return this.send(client, { t: 'join_error', reason: 'Nepoznat pas.' });
     if (this.accounts) {
       // ime dolazi s računa (potpisana ulaznica), ne iz onoga što je igrač upisao
-      if (!msg.ulaznica) return this.send(client, { t: 'join_error', reason: 'Prijavi se svojim računom pa uđi u igru.', racun: true });
+      // Igrač za ovim računalom je prijavljen u istoj kartici: njega ne treba pitati poslužitelj.
+      const svoj = client.local ? this.opts.lokalniRacun?.() : null;
+      if (!svoj && !msg.ulaznica) return this.send(client, { t: 'join_error', reason: 'Prijavi se svojim računom pa uđi u igru.', racun: true });
       client.joining = true;
       try {
-        const v = await this.opts.verifyTicket(String(msg.ulaznica), client);
+        const v = svoj || await this.opts.verifyTicket(String(msg.ulaznica), client);
         racun = String(v.racun);
         name = String(v.ime || '').replace(/[<>&\n\r\t]/g, '').trim().slice(0, 16);
       } catch (err) {

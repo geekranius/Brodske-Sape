@@ -19,7 +19,7 @@ function walk(d) {
 walk(pub);
 
 // Preglednik inače sazna za module tek kad pročita one koji ih uvoze, pa čeka krug po krug.
-// Popis svih modula u <head> pušta ga da ih zatraži odjednom.
+// Popis svih modula pušta ga da ih zatraži odjednom.
 const moduli = new Set();
 (function uvozi(p) {
   if (moduli.has(p) || !files[p]) return;
@@ -29,12 +29,33 @@ const moduli = new Set();
   }
 })('/js/main.js');
 const html = Buffer.from(files['/index.html'], 'base64').toString();
-const mjesto = html.indexOf('</script>', html.indexOf('type="importmap"')) + '</script>'.length;
-const veze = [...moduli].map((p) => `<link rel="modulepreload" href="${p.slice(1)}" />`).join('\n');
-files['/index.html'] = Buffer.from(html.slice(0, mjesto) + '\n' + veze + html.slice(mjesto)).toString('base64');
+// Prvi posjet: stranica pričeka service worker (najviše 6 s), pa on skripte uzme jednim zahtjevom
+// (paket.txt). Bez njega preglednik traži svaku skriptu posebno.
+const pokreni = `<script>(function(){
+var m=${JSON.stringify([...moduli].map((p) => p.slice(1)))},s=navigator.serviceWorker,g=0;
+function k(){if(g)return;g=1;m.forEach(function(p){var l=document.createElement('link');l.rel='modulepreload';l.href=p;document.head.appendChild(l)});var j=document.createElement('script');j.type='module';j.src='js/main.js';document.body.appendChild(j)}
+if(!s||s.controller)return k();
+s.addEventListener('controllerchange',k);setTimeout(k,6000);s.register('sw.js').catch(k);
+})()</script>`;
+const GLAVNA = '<script type="module" src="js/main.js"></script>';
+const STILOVI = /(?:<link rel="stylesheet" href="css\/[\w-]+\.css" \/>\s*)+/;
+if (html.split(GLAVNA).length !== 2 || !STILOVI.test(html)) throw new Error('index.html: nema očekivanih oznaka za skripte i stilove');
+// svi stilovi u jednoj datoteci, istim redom
+const stilovi = [...html.match(STILOVI)[0].matchAll(/href="(css\/[\w-]+\.css)"/g)].map((m) => Buffer.from(files['/' + m[1]], 'base64').toString());
+files['/css/sve.css'] = Buffer.from(stilovi.join('\n')).toString('base64');
+files['/index.html'] = Buffer.from(html.replace(STILOVI, '<link rel="stylesheet" href="css/sve.css" />\n').replace(GLAVNA, () => pokreni)).toString('base64');
 
 // otisak sadržaja: po njemu preglednik zna što već ima, pa skida samo ono što se promijenilo
+const otisak = (b) => createHash('sha256').update(b).digest('base64url').slice(0, 16);
 const otisci = {};
-for (const [p, b] of Object.entries(files)) otisci[p] = createHash('sha256').update(b).digest('base64url').slice(0, 16);
-fs.writeFileSync(out, '// Generirano, ne uređivati.\nexport default ' + JSON.stringify(files) + ';\nexport const OTISCI = ' + JSON.stringify(otisci) + ';\n');
-console.log(`Ugrađeno ${Object.keys(files).length} datoteka u ${path.relative(process.cwd(), out)}`);
+for (const [p, b] of Object.entries(files)) otisci[p] = otisak(b);
+
+// Tekstovi idu u jedan niz (paket): prvi red je popis [putanja, duljina, otisak], a iza njega datoteke.
+// Worker ga pošalje kakav jest, a pojedinu datoteku izreže iz njega.
+const tekstovi = Object.keys(files).filter((p) => /\.(js|css|html)$/.test(p) && p !== '/sw.js');
+const sadrzaj = tekstovi.map((p) => Buffer.from(files[p], 'base64').toString());
+const paket = JSON.stringify(tekstovi.map((p, i) => [p, sadrzaj[i].length, otisci[p]])) + '\n' + sadrzaj.join('');
+for (const p of tekstovi) delete files[p];
+otisci['/paket.txt'] = otisak(paket);
+fs.writeFileSync(out, '// Generirano, ne uređivati.\nexport default ' + JSON.stringify(files) + ';\nexport const OTISCI = ' + JSON.stringify(otisci) + ';\nexport const PAKET = ' + JSON.stringify(paket) + ';\n');
+console.log(`Ugrađeno ${Object.keys(otisci).length} datoteka u ${path.relative(process.cwd(), out)}`);

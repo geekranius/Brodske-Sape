@@ -1,15 +1,24 @@
 // Korisnički račun igrača: prijava, napredak psa na računu i veza sa Šapa po šapa.
 // Napredak se sprema na Cloudflare (D1), pa igrač ima svoj napredak na bilo kojem serveru.
 // Server igre od igrača dobiva samo kratku potpisanu ulaznicu, nikad token ni lozinku.
+import { DOG_BY_ID } from './content.js';
 import { DOG_IDS, progressSummary } from './hostcore.js';
 
 const KEY = 'bs_racun';
-// napredak koji još nije stigao na server (zatvorena kartica, bez interneta); svaki pas svakog računa ima svoju kopiju
+// Zadnji napredak na ovom uređaju; svaki pas svakog računa ima svoju kopiju. `ceka` = račun ga još nije
+// primio. Kopija koju je račun primio ostaje, da se može igrati i kad poslužitelj ne odgovara.
 const PENDING = 'bs_racun_cekanje';
 const kljucKopije = (racun, dogId) => `${PENDING}:${racun}:${dogId}`;
-const SAVE_IDLE = 4000;
-const SAVE_MAX = 20000;
+// Na uređaj se sprema često, na račun rjeđe: svaki zahtjev troši dnevnu kvotu poslužitelja. Pri
+// zatvaranju, odlasku u pozadinu, izlasku iz igre i razmjeni na račun ide odmah.
+const KOPIJA_MS = 3000;
+const SAVE_IDLE = 12000;
+const SAVE_MAX = 40000;
+const PONOVI_MS = 8000; // nakon neuspjeha 8, 16, 32… s, najviše 5 min
+const PONOVI_MAX = 5 * 60_000;
+const ROK_MS = 15000; // toliko se čeka odgovor
 const SYNC_MS = 120_000;
+const SYNC_NEPOVEZAN_MS = 10 * 60_000; // pas bez veze sa Šapa po šapa nema što preuzeti
 const FAST_MS = 10_000;
 
 function load(key) {
@@ -23,17 +32,26 @@ function store(key, v) {
   try {
     if (v == null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(v));
+    return true;
   } catch {
-    /* privatni način ili puna memorija */
+    return false; // privatni način ili puna memorija
   }
 }
+function kljuceviKopija() {
+  try {
+    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k) => k?.startsWith(PENDING + ':'));
+  } catch {
+    return [];
+  }
+}
+const ceka = (p) => !!p?.data && p.ceka !== false; // kopije iz 1.55.1 nemaju oznaku, a sve su čekale
 
 /**
  * Je li kopija s uređaja novija od napretka na računu? Sat uređaja zna biti krivo namješten, pa
  * odlučuje račun: kopija vrijedi ako je iz zadnje igre s tim psom ili ako otad nitko nije spremao.
  */
 function kopijaVrijedi(p, r) {
-  if (!p?.data) return false;
+  if (!ceka(p)) return false;
   if (!p.igra) return p.t > (r.azurirano || 0); // kopija iz verzije prije 1.55.1
   return p.igra === r.zadnjaIgra || p.osnova === (r.azurirano || 0);
 }
@@ -56,7 +74,15 @@ export class Racun {
     this.firstDirty = 0;
     this.saving = null;
     this.bridge = { timer: null, fastUntil: 0, last: 0, linked: false, pending: [] };
+    this.kopijaTimer = null;
+    this.neuspjeha = 0;
+    this.opetOd = 0; // prije toga se poslužitelj ne pita ponovno
+    this.pitaj = null; // ({ dogId, ovdje, racun }) => bool: zadržati napredak s uređaja umjesto onog na računu?
     window.addEventListener('pagehide', () => this.flush(true));
+    window.addEventListener('online', () => {
+      this.opetOd = 0;
+      this.flush();
+    });
   }
 
   get available() {
@@ -80,12 +106,21 @@ export class Racun {
     const headers = { 'content-type': 'application/json' };
     if (this.state?.token) headers.authorization = `Bearer ${this.state.token}`;
     let r;
+    let j;
+    const prekid = new AbortController();
+    const rok = opts.keepalive ? null : setTimeout(() => prekid.abort(), ROK_MS);
     try {
-      r = await fetch(this.base + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!opts.keepalive });
+      r = await fetch(this.base + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', keepalive: !!opts.keepalive, signal: prekid.signal });
+      j = await r.json().catch(() => ({}));
     } catch {
-      throw new Error('Nema veze s poslužiteljem računa. Provjeri internet.');
+      throw Object.assign(new Error('Nema veze s poslužiteljem računa. Provjeri internet ili pokušaj malo kasnije.'), { nedostupan: true });
+    } finally {
+      clearTimeout(rok);
     }
-    const j = await r.json().catch(() => ({}));
+    // 5xx, ili 429 koji nije naš nego Cloudflareov (potrošena dnevna kvota, greška 1027)
+    if (r.status >= 500 || (r.status === 429 && !j.error)) {
+      throw Object.assign(new Error('Poslužitelj računa se odmara. Pokušaj malo kasnije.'), { status: r.status, data: j, nedostupan: true });
+    }
     if (r.status === 401 && j.odjava) {
       this.state = null;
       store(KEY, null);
@@ -173,6 +208,8 @@ export class Racun {
       this.state.ime = r.racun.ime;
       store(KEY, this.state);
     }
+    this.uspjelo();
+    this.posaljiZaostale();
     return r;
   }
 
@@ -181,28 +218,101 @@ export class Racun {
   async startGame(dogId, soba) {
     await this.flush();
     this.stopBridge();
-    const r = await this.api('/api/racun/igra', { dogId, soba: soba || '' });
-    let data = r.data || null;
-    // napredak koji prošli put nije stigao na server (zatvorena kartica bez interneta)
-    const kljuc = kljucKopije(this.state.id, dogId);
+    const racun = this.state.id;
+    const kljuc = kljucKopije(racun, dogId);
     let p = load(kljuc);
-    const stara = load(PENDING);
-    if (stara && stara.racun === this.state.id && stara.dogId === dogId) {
-      p ??= stara;
-      store(PENDING, null);
+    let stara = load(PENDING); // jedina kopija iz verzije prije 1.55.1
+    if (stara?.racun !== racun || stara.dogId !== dogId) stara = null;
+    let r;
+    try {
+      r = await this.api('/api/racun/igra', { dogId, soba: soba || '' });
+    } catch (err) {
+      if (!err.nedostupan) throw err;
+      return this.igrajSKopijom(racun, dogId, p);
     }
-    const izKopije = kopijaVrijedi(p, r);
-    if (izKopije) data = p.data;
-    this.game = { dogId, igra: r.igra, osnova: r.azurirano || 0, data, dirty: izKopije };
-    // kopija ostaje, sada kao dio ove igre, dok je račun ne primi
-    if (izKopije) this.ostaviKopiju(this.game);
-    else store(kljuc, null);
+    if (stara) store(PENDING, null);
+    if (stara && !ceka(p)) p = stara;
+    // napredak koji prošli put nije stigao na server (zatvorena kartica, poslužitelj nije odgovarao)
+    let izKopije = kopijaVrijedi(p, r);
+    // u međuvremenu je drugi uređaj spremio svoje, a ovdje je pas dogurao dalje: odlučuje igrač
+    if (!izKopije && ceka(p) && p.igra && (p.data.xp || 0) > (r.data?.xp || 0)) izKopije = !!(await this.pitaj?.({ dogId, ovdje: p.data, racun: r.data }));
+    const data = izKopije ? p.data : r.data || null;
+    this.game = { racun, dogId, igra: r.igra, osnova: r.azurirano || 0, data, dirty: izKopije };
+    this.ostaviKopiju(this.game, izKopije);
+    this.uspjelo();
     if (this.game.dirty) this.saveSoon();
     return { data, ulaznica: r.ulaznica, ime: r.ime };
   }
 
-  ostaviKopiju(g) {
-    if (this.state) store(kljucKopije(this.state.id, g.dogId), { data: g.data, igra: g.igra, osnova: g.osnova, t: Date.now() });
+  // Poslužitelj ne odgovara: igra se s kopijom na uređaju, a na račun odlazi kad se poslužitelj vrati.
+  // Igra zadržava staru oznaku, pa je račun primi samo ako otad nitko drugi nije ušao s tim psom.
+  igrajSKopijom(racun, dogId, p) {
+    if (!p?.igra) {
+      const imam = this.psiNaUredaju().filter((id) => id !== dogId).map((id) => DOG_BY_ID[id]?.name || id);
+      throw Object.assign(new Error('Poslužitelj se odmara, a napredak ovog psa nije na ovom uređaju. Na računu je siguran. ' + (imam.length ? `Dotad možeš igrati s: ${imam.join(', ')}.` : 'Pokušaj malo kasnije.')), { nedostupan: true });
+    }
+    this.game = { racun, dogId, igra: p.igra, osnova: p.osnova || 0, data: p.data || null, dirty: ceka(p) };
+    this.javljeno = true; // poruku pokaže ulazak u igru
+    this.nijeUspjelo();
+    this.saveSoon();
+    return { data: this.game.data, ulaznica: '', ime: this.ime, bezPosluzitelja: true };
+  }
+
+  /** Psi čiji je napredak na ovom uređaju, pa se s njima može igrati i bez poslužitelja. */
+  psiNaUredaju() {
+    return DOG_IDS.filter((id) => load(kljucKopije(this.state?.id, id))?.igra);
+  }
+  sazeciSUredaja() {
+    const out = {};
+    for (const id of this.psiNaUredaju()) {
+      const p = load(kljucKopije(this.state.id, id));
+      if (p.data) out[id] = progressSummary(id, { name: this.ime, data: p.data, updated: p.t });
+    }
+    return out;
+  }
+
+  ostaviKopiju(g, cekaRacun) {
+    clearTimeout(this.kopijaTimer);
+    this.kopijaTimer = null;
+    const kljuc = kljucKopije(g.racun, g.dogId);
+    const v = { data: g.data, igra: g.igra, osnova: g.osnova, t: Date.now(), ceka: cekaRacun };
+    if (store(kljuc, v)) return;
+    // puna memorija: prvo ispadaju kopije koje račun već ima
+    for (const k of kljuceviKopija()) if (k !== kljuc && !ceka(load(k))) store(k, null);
+    if (!store(kljuc, v)) store(kljuc, null); // stara kopija ne smije ostati kao da je zadnja
+  }
+
+  uspjelo() {
+    this.neuspjeha = 0;
+    this.opetOd = 0;
+    this.javljeno = false;
+  }
+  nijeUspjelo() {
+    this.neuspjeha++;
+    this.opetOd = Date.now() + Math.min(PONOVI_MAX, PONOVI_MS * 2 ** (this.neuspjeha - 1));
+  }
+
+  // Napredak drugih pasa koji je ostao na uređaju: pošalji ga čim poslužitelj opet odgovara.
+  async posaljiZaostale() {
+    const racun = this.state?.id;
+    if (!racun || this.salje) return;
+    this.salje = true;
+    try {
+      for (const dogId of DOG_IDS) {
+        const kljuc = kljucKopije(racun, dogId);
+        const p = load(kljuc);
+        if (!ceka(p) || !p.igra || this.game?.dogId === dogId) continue;
+        try {
+          const r = await this.api('/api/racun/napredak', { dogId, igra: p.igra, data: p.data, sazetak: progressSummary(dogId, { name: this.ime, data: p.data, updated: p.t }) });
+          if (load(kljuc)?.t === p.t) store(kljuc, { ...p, osnova: r.azurirano, ceka: false });
+        } catch (err) {
+          if (err.nedostupan) return;
+          // 409: s tim psom se u međuvremenu igralo drugdje, odluka pada pri idućem ulasku
+        }
+      }
+    } finally {
+      this.salje = false;
+    }
   }
 
   async ticket(soba) {
@@ -216,19 +326,22 @@ export class Racun {
     this.game.data = data;
     this.game.dirty = true;
     if (!this.firstDirty) this.firstDirty = Date.now();
-    this.saveSoon();
+    this.kopijaTimer ||= setTimeout(() => this.game && this.ostaviKopiju(this.game, true), KOPIJA_MS);
+    if (!this.game.lost) this.saveSoon();
   }
 
   saveSoon() {
     clearTimeout(this.saveTimer);
-    const wait = Math.max(0, Math.min(SAVE_IDLE, this.firstDirty + SAVE_MAX - Date.now()));
+    const sada = Date.now();
+    const wait = Math.max(0, this.opetOd - sada, Math.min(SAVE_IDLE, (this.firstDirty || sada) + SAVE_MAX - sada));
     this.saveTimer = setTimeout(() => this.flush(), wait);
   }
 
   async flush(closing = false) {
     clearTimeout(this.saveTimer);
     const g = this.game;
-    if (!g || !g.dirty || g.lost) return;
+    if (!g || !g.dirty) return;
+    if (g.lost || (closing && Date.now() < this.opetOd)) return this.ostaviKopiju(g, true);
     if (this.saving && !closing) {
       await this.saving.catch(() => {});
       return this.flush();
@@ -237,31 +350,37 @@ export class Racun {
     this.firstDirty = 0;
     const data = g.data;
     // za svaki slučaj ostavi kopiju dok server ne potvrdi
-    this.ostaviKopiju(g);
-    const kljuc = kljucKopije(this.state?.id, g.dogId);
+    this.ostaviKopiju(g, true);
     const broj = (g.poslano = (g.poslano || 0) + 1);
     const body = { dogId: g.dogId, igra: g.igra, data, sazetak: progressSummary(g.dogId, { name: this.ime, data, updated: Date.now() }) };
     const small = JSON.stringify(body).length < 60000;
     this.saving = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
       .then((r) => {
         g.osnova = r?.azurirano || g.osnova;
-        // samo potvrda zadnjeg slanja briše kopiju (pri zatvaranju dva slanja mogu ići usporedno)
-        if (!g.dirty && broj === g.poslano) store(kljuc, null);
+        // samo je potvrda zadnjeg slanja potvrda kopije (pri zatvaranju dva slanja mogu ići usporedno)
+        if (!g.dirty && broj === g.poslano) this.ostaviKopiju(g, false);
+        const bilo = this.neuspjeha > 0;
+        if (this.javljeno) this.net?.emit('racun_opet', {});
+        this.uspjelo();
+        if (bilo) this.posaljiZaostale();
         this.onSaved?.();
       })
       .catch((err) => {
+        g.dirty = true;
         if (err.status === 409 && err.data?.drugdje) {
+          // kopija ostaje na uređaju: ako je ovdje pas dogurao dalje, igrač pri idućem ulasku bira
           g.lost = true;
-          store(kljuc, null);
           this.net?.emit('racun_drugdje', { text: err.message });
-        } else {
-          // (i kad je igra samo otišla u pozadinu: po povratku se šalje opet)
-          // bez interneta: pokušaj ponovno
-          g.dirty = true;
-          if (!this.firstDirty) this.firstDirty = Date.now();
-          clearTimeout(this.saveTimer);
-          this.saveTimer = setTimeout(() => this.flush(), 8000);
+          return;
         }
+        // (i kad je igra samo otišla u pozadinu: po povratku se šalje opet)
+        if (!this.firstDirty) this.firstDirty = Date.now();
+        this.nijeUspjelo();
+        if (this.neuspjeha >= 2 && !this.javljeno) {
+          this.javljeno = true;
+          this.net?.emit('racun_ceka', {});
+        }
+        if (this.game === g) this.saveSoon();
       })
       .finally(() => {
         this.saving = null;
@@ -292,21 +411,20 @@ export class Racun {
   }
 
   // ------------------------------------------------------------ Šapa po šapa (veza na računu)
+  // (prvo stanje dohvati bridgeState prije ulaska)
   startBridge() {
     this.stopBridge();
     this.bridge.timer = setInterval(() => this.bridgeTick(), 5000);
-    setTimeout(() => this.bridgeTick(true), 1500);
   }
   stopBridge() {
     clearInterval(this.bridge.timer);
     this.bridge.timer = null;
   }
-  async bridgeTick(force = false) {
+  async bridgeTick() {
     const g = this.game;
-    if (!g || g.lost || this.bridge.busy) return;
     const now = Date.now();
-    const since = now - this.bridge.last;
-    if (!force && since < (this.bridge.fastUntil > now ? FAST_MS : SYNC_MS)) return;
+    if (!g || g.lost || this.bridge.busy || now < this.opetOd) return;
+    if (now - this.bridge.last < (this.bridge.fastUntil > now ? FAST_MS : this.bridge.linked ? SYNC_MS : SYNC_NEPOVEZAN_MS)) return;
     this.bridge.busy = true;
     this.bridge.last = now;
     try {
@@ -314,7 +432,7 @@ export class Racun {
       if (this.game !== g) return;
       const was = this.bridge.linked;
       this.bridge.linked = !!r.linked;
-      if (this.bridge.linked !== was && !force) this.net?.emit(this.bridge.linked ? 'linked' : 'unlinked', {});
+      if (this.bridge.linked !== was) this.net?.emit(this.bridge.linked ? 'linked' : 'unlinked', {});
       if (this.bridge.linked) this.bridge.fastUntil = 0;
       const known = new Set(this.bridge.pending.map((x) => String(x.id)));
       const list = Array.isArray(r.rewards) ? r.rewards : [];

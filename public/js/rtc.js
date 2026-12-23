@@ -200,7 +200,8 @@ export class RoomHost {
       clearInterval(this.ping);
       if (this.stopped) return;
       this.onStatus('ponovno');
-      const wait = Math.min(30000, 1000 * 2 ** this.retry++);
+      // nakon nekoliko minuta bez uspjeha sve rjeđe: svaki pokušaj troši kvotu poslužitelja
+      const wait = Math.min(this.retry < 10 ? 30000 : 300000, 1000 * 2 ** this.retry++);
       clearTimeout(this.opet);
       this.opet = setTimeout(() => this.open(), wait);
     };

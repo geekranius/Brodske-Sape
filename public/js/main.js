@@ -55,6 +55,7 @@ import { RacunPanel } from './racunpanel.js';
 import { devAktivan, devUlaz } from './developer.js';
 import { postaviDevPanel } from './devpanel.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
+import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -392,12 +393,13 @@ async function tryJoin() {
     const [start] = await Promise.all([racun.startGame(dogId, lobbyInfo.room || ''), racun.bridgeState(dogId)]);
     if (seq !== joinSeq || !joining) return;
     ui.el.joinBtn.textContent = 'Ulazim u Brod…';
+    lastJoin.bezPosluzitelja = !!start.bezPosluzitelja;
     net.join(start.ime || name, dogId, ui.el.serverPassword?.value || '', start.ulaznica, moj);
   } catch (err) {
     if (seq !== joinSeq) return;
     racun.game = null;
     resetJoinBtn();
-    ui.showError(err.message || 'Ne mogu učitati napredak s računa.', err);
+    ui.showError(err.message || 'Ne mogu učitati napredak s računa.', err.nedostupan ? null : err);
     audio.error();
   }
 }
@@ -440,6 +442,9 @@ net.on('racun_drugdje', (m) => {
   ui.toast({ icon: '⚠️', title: 'Napredak se ovdje više ne sprema', text: m.text || 'S ovim psom tvog računa igra se na drugom mjestu.', ms: 15000 });
   ui.addChat({ sys: true, text: '⚠️ ' + (m.text || 'S ovim psom tvog računa igra se na drugom mjestu.') });
 });
+
+net.on('racun_ceka', () => ui.toast({ icon: '💤', title: 'Poslužitelj se odmara', text: PORUKE_BEZ.ceka, ms: 12000 }));
+net.on('racun_opet', () => ui.toast({ icon: '✅', title: 'Napredak je na računu', text: PORUKE_BEZ.opet, ms: 6000 }));
 
 net.on('joined', (m) => {
   if (lastJoin) lastJoin.nastavak = m.nastavak || '';
@@ -505,6 +510,7 @@ net.on('joined', (m) => {
     // odmah spremi (npr. preneseni stari napredak) i pokreni vezu sa Šapa po šapa
     if (progress) racun.save(game.progress);
     racun.startBridge();
+    if (lastJoin?.bezPosluzitelja) ui.toast({ icon: '💤', title: 'Poslužitelj se odmara', text: PORUKE_BEZ.ceka, ms: 12000 });
   }
   platform.attach(game);
   ui.hideLobby();
@@ -710,13 +716,7 @@ async function boot() {
   requestAnimationFrame(animate);
 
   // Tko poslužuje igru? Node server, Cloudflare Worker ili obični statični hosting.
-  let status = null;
-  try {
-    const r = await fetch('api/status', { cache: 'no-store' });
-    if (r.ok) status = await r.json();
-  } catch {
-    /* statični hosting */
-  }
+  const { status, odmaraSe } = await stanjePosluzitelja();
   if (status?.game === 'brodske-sape' && status.mode !== 'cloud') mode = 'node';
   else mode = status?.mode === 'cloud' ? 'cloud' : 'static';
   const cloudBase = mode === 'cloud' ? location.origin : CONFIG.cloudUrl || '';
@@ -731,10 +731,18 @@ async function boot() {
   }
 
   // korisnički računi: na Cloudflareu isti Worker, inače adresa iz Node servera ili config.js
-  const racunBase = mode === 'cloud' ? location.origin : mode === 'node' ? status?.racunUrl || '' : CONFIG.racunUrl || '';
+  let racunBase = mode === 'cloud' ? location.origin : mode === 'node' ? status?.racunUrl || '' : CONFIG.racunUrl || '';
+  if (racunBase) racun = new Racun(racunBase);
+  // Poslužitelj ne odgovara, a igrač nije prijavljen: igra bez računa. Napredak ostaje u svijetu na
+  // uređaju, a nakon prijave igra ponudi da ga prenese na račun.
+  if (odmaraSe && racun && !racun.signedIn) {
+    racun = null;
+    racunBase = '';
+    ui.showError(PORUKE_BEZ.bezRacuna);
+  }
   accounts = !!racunBase;
   if (accounts) {
-    racun = new Racun(racunBase);
+    racun.pitaj = pitajKojiNapredak;
     net.racun = racun;
     racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true) });
     racunPanel.init();
@@ -766,7 +774,7 @@ async function boot() {
     return;
   }
   ui.el.lanInfo.textContent = 'Igraj na svom serveru ili upiši kod sobe koji ti je poslao prijatelj.';
-  playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, racunBase, googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
+  playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, racunBase, lokalniRacun: () => (racun?.signedIn ? { racun: racun.state.id, ime: racun.ime } : null), googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
   await playPanel.init();
 }
 
