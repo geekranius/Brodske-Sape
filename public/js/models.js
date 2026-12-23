@@ -98,7 +98,20 @@ function box(w, h, d, m, x = 0, y = 0, z = 0) {
 // Zaobljen, "crtićki" pas: tijelo od kapsula i kugli, velike oči s odsjajem,
 // šare po pasmini (dog.look u content.js). Okvir (glava, noge, ogrlica) je isti kao prije,
 // pa oprema iz updateDogEquipment sjeda na isto mjesto.
+/** Tri pandže jedne šape u jednoj mreži. */
+function nokti() {
+  const g = new THREE.BufferGeometry();
+  const kugla = new THREE.SphereGeometry(1, 8, 6);
+  const po = [-0.042, 0, 0.042].map((x) => kugla.clone().scale(0.008, 0.008, 0.016).translate(x, 0, x ? 0.142 : 0.156));
+  const n = kugla.attributes.position.count;
+  for (const [ime, v] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+    g.setAttribute(ime, new THREE.Float32BufferAttribute(po.flatMap((d) => [...d.attributes[ime].array]), v));
+  }
+  g.setIndex(po.flatMap((_, i) => [...kugla.index.array].map((t) => t + i * n)));
+  return g;
+}
 const DG = {
+  nokti: nokti(),
   torso: new THREE.CapsuleGeometry(0.185, 0.46, 6, 14),
   neck: new THREE.CapsuleGeometry(0.13, 0.16, 4, 10),
   snout: new THREE.CapsuleGeometry(0.07, 0.14, 4, 10),
@@ -419,7 +432,9 @@ export function createDog(dogId, { name = null, accent = '#f2a541' } = {}) {
       prst.userData.meko = 0.25;
       saka.add(prst);
     }
-    for (const px of [-0.042, 0, 0.042]) saka.add(blob(mNokat, 0.008, 0.008, 0.016, px, dy + 0.026, dz + (px ? 0.142 : 0.156)));
+    const nokti = new THREE.Mesh(DG.nokti, mNokat);
+    nokti.position.set(0, dy + 0.026, dz);
+    saka.add(nokti);
     body.add(pivot);
     legs.push({ pivot, kolj, saka, key, paw });
   }

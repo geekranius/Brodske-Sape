@@ -1315,12 +1315,15 @@ export function createWorld(scene) {
   // zemljane staze između gredica
   for (const [px, pz, pw, pd] of [[8.5, -66.5, 2.4, 27], [15.5, -63, 2.4, 17], [12, -63, 21, 2.6]]) paved(px, pz, pw, pd, dirtTex, 0.1 + pw * 0.0003);
   // gredice: svaka ima svoje povrće. Kod mrkve je mjesto za kopanje, tu ništa ne raste
+  const gredice = new THREE.Group();
+  gredice.userData.nepomicno = true;
+  root.add(gredice);
   ['mrkva', 'salata', 'rajcica', 'kupus', 'mrkva', 'salata'].forEach((vrsta, n) => {
     const bx = 5 + (n % 3) * 7;
     const bz = -58 - Math.floor(n / 3) * 10;
     const g = gredica(2.4, 3);
     g.position.set(bx, 0, bz);
-    root.add(g);
+    gredice.add(g);
     const mjesta = [];
     for (let a = 0; a < 3; a++) for (let c = 0; c < 6; c++) {
       const x = bx - 0.8 + a * 0.8;

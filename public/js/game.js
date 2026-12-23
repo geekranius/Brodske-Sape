@@ -1405,6 +1405,14 @@ export class Game {
     }
   }
 
+  /** Svi vidljivi likovi u kraju (za dalje.js, koji ih gasi u daljini). */
+  likovi() {
+    const van = [];
+    for (const e of this.npcs) if (e.mesh.visible) van.push(e.mesh);
+    for (const r of this.remotes.values()) if (r.mesh.visible) van.push(r.mesh);
+    return van;
+  }
+
   npcVisible(npc) {
     const f = this.progress.flags || {};
     if (npc.requiresFlag && !f[npc.requiresFlag]) return false;
@@ -5510,7 +5518,8 @@ export class Game {
         const rel = Math.atan2(Math.sin(kut), Math.cos(kut));
         entry.mesh.userData.gledaj = gx * gx + gz * gz < 42 && Math.abs(rel) < 2 ? rel : null;
       }
-      entry.mesh.userData.update?.(dt, this.time);
+      // lik ugašen u daljini (dalje.js) ne treba ni disati
+      if (entry.mesh.userData.dalje?.n !== 2) entry.mesh.userData.update?.(dt, this.time);
       const bob = Math.sin(this.time * 2 + entry.npc.x) * 0.09;
       entry.wrap.position.y = entry.baseY + bob;
       const sp = entry.markerKind ? entry.sprites[entry.markerKind] : null;
