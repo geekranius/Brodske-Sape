@@ -86,7 +86,7 @@ export class Oprema {
     });
     if (!sad.length) return;
     const naj = sad.sort((a, b) => snagaPredmeta(b) - snagaPredmeta(a))[0];
-    this.g.ui.toast({ icon: ITEMS[naj].icon, title: 'Tvoj pas je narastao za novu opremu!', text: `Sad može nositi: ${ITEMS[naj].name}${sad.length > 1 ? ` i još ${sad.length - 1}` : ''}. Otvori torbu (I).`, kind: 'quest' });
+    this.g.ui.toast({ icon: ITEMS[naj].icon, title: 'Tvoj pas je narastao za novu opremu!', text: `Sad može nositi: ${ITEMS[naj].name}${sad.length > 1 ? ` i još ${sad.length - 1}` : ''}. Otvori torbu (I).`, usput: true });
   }
 
   // ---------------------------------------------------------------- zaključavanje, slanje
@@ -193,8 +193,9 @@ export class Oprema {
     const s = this.smije(id);
     const na = this.p.equipped[it.slot];
     const razlika = snagaPredmeta(id) - (na ? snagaPredmeta(na) : 0);
-    const savjet = !s.ok ? `Treba: ${s.razlozi.join(', ')}.` : razlika > 0 ? '▲ Jače od onoga što pas nosi! Otvori torbu (I).' : 'Spremljeno u torbu (I).';
-    g.ui.toast({ icon: it.icon, title: it.name, text: `${R.name.toUpperCase()} · razina ${it.lvl} · snaga ${snagaPredmeta(id)}. ${savjet}`, kind: `plijen r_${it.rarity}`, ms: R.red >= 5 ? 10000 : R.red >= 3 ? 6500 : 4200 });
+    const uci = this.razina < 5; // brojke i rijetkosti dolaze poslije, u torbi ionako sve piše
+    const savjet = !s.ok ? uci ? `Čuvaj za kasnije. Treba: ${s.razlozi.join(', ')}.` : `Treba: ${s.razlozi.join(', ')}.` : razlika > 0 ? '▲ Jače od onoga što pas nosi! Otvori torbu (I).' : 'Spremljeno u torbu (I).';
+    g.ui.toast({ icon: it.icon, title: it.name, text: uci ? savjet : `${R.name.toUpperCase()} · razina ${it.lvl} · snaga ${snagaPredmeta(id)}. ${savjet}`, usput: this.razina < 10 && R.red < 3, kind: `plijen r_${it.rarity}`, ms: R.red >= 5 ? 10000 : R.red >= 3 ? 6500 : 4200 });
     const at = new THREE.Vector3(g.pos.x, g.pos.y + 1.1, g.pos.z);
     g.trenuci.plijen(R.red, parseInt(R.color.slice(1), 16));
     if (R.red >= 5) {

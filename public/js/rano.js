@@ -15,8 +15,10 @@
   }
   window.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t !== window && t.tagName === 'SCRIPT') zabiljezi('Skripta se nije učitala: ' + String(t.src || '').split('/').pop().split('?')[0]);
-    else if (e.message) zabiljezi(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''), e.error, e.filename);
+    if (t && t !== window && t.tagName === 'SCRIPT') {
+      // tuđa skripta (brojač posjeta koji zaustavi blokator oglasa) nije dio igre
+      if (String(t.src || '').indexOf(location.origin + '/') === 0) zabiljezi('Skripta se nije učitala: ' + String(t.src || '').split('/').pop().split('?')[0]);
+    } else if (e.message) zabiljezi(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''), e.error, e.filename);
   }, true);
   window.addEventListener('unhandledrejection', function (e) {
     zabiljezi((e.reason && e.reason.message) || e.reason, e.reason);

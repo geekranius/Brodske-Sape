@@ -1,4 +1,5 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
+import { RedObavijesti } from './obavijesti.js';
 import { fxLines } from './fx.js';
 import { POSEBNE, KOMPLETI } from './oprema-podaci.js';
 import { snagaPredmeta, razinaPredmeta } from './oprema-logika.js';
@@ -598,20 +599,39 @@ export class UI {
     this.el.interactPrompt.classList.remove('hidden');
   }
 
-  toast({ icon = '✨', title, text = '', kind = '', ms = 4800 }) {
+  /** Obavijest. `usput: true` je za sitnice koje mogu pričekati mir (vidi obavijesti.js). */
+  toast(o) {
+    this.obavijesti ||= new RedObavijesti({
+      pokazi: (x) => this.crtajToast(x),
+      ukloni: (el) => {
+        el.style.transition = 'opacity .4s, transform .4s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        // u uskom stupcu poruka koja odlazi ne smije gurati novu
+        el.style.position = 'absolute';
+        setTimeout(() => el.remove(), 420);
+      },
+      najvise: () => (document.body.classList.contains('touchMode') ? (window.innerHeight <= 520 ? 1 : 2) : 3),
+      // na mobitelu ih razgovor sakrije, a čestitka za novu razinu stoji na istom mjestu
+      skriveno: () => document.body.classList.contains('touchMode') && (this.dialogueOpen || document.getElementById('lvlBanner')?.classList.contains('hidden') === false),
+    });
+    this.obavijesti.dodaj(o, performance.now());
+    this._toastSat ||= setInterval(() => {
+      this.obavijesti.otkucaj(performance.now());
+      if (!this.obavijesti.prazno) return;
+      clearInterval(this._toastSat);
+      this._toastSat = null;
+    }, 200);
+  }
+
+  crtajToast({ icon = '✨', title, text = '', kind = '' }) {
     title = this.rod(title);
     text = keyText(this.rod(text));
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.innerHTML = `<div class="toastIcon">${icon}</div><div><b>${escapeHtml(title)}</b>${text ? `<span>${escapeHtml(text)}</span>` : ''}</div>`;
     this.el.toasts.appendChild(el);
-    while (this.el.toasts.children.length > 4) this.el.toasts.firstChild.remove();
-    setTimeout(() => {
-      el.style.transition = 'opacity .4s, transform .4s';
-      el.style.opacity = '0';
-      el.style.transform = 'translateX(20px)';
-      setTimeout(() => el.remove(), 420);
-    }, ms);
+    return el;
   }
 
   // ------------------------------------------------------------ chat
@@ -1838,10 +1858,13 @@ const KEY_NAMES = {
   M: ['M', 'gumb 🗺️'],
   T: ['T', 'gumb 🗺️'],
 };
+const NA_DODIR = { F: '👃', B: '📣', M: '🗺️', T: '🗺️', I: '🎒', C: 'dodirni sliku psa', X: '⚡', J: 'u izborniku ☰', K: 'u izborniku ☰', Y: 'u izborniku ☰', O: 'u izborniku ☰' };
 const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock', M: 'KeyM', T: 'KeyT' };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
-  return String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (_, k) => touch ? KEY_NAMES[k][1] : tipke.naziv(KEY_CODES[k]));
+  const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (_, k) => touch ? KEY_NAMES[k][1] : tipke.naziv(KEY_CODES[k]));
+  // „torba (I)”: na mobitelu nema tipki, pa piše što dodirnuti
+  return touch ? t.replace(/\((E|F|B|M|T|I|C|X|J|K|Y|O)\)/g, (_, k) => `(${NA_DODIR[k] || KEY_NAMES[k][1]})`) : t;
 }
 
 function npcName(id) {

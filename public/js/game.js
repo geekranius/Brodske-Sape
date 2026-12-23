@@ -1909,7 +1909,7 @@ export class Game {
     if (!a) return;
     this.progress.achievements.push(id);
     this.audio.achievement();
-    this.ui.toast({ icon: a.icon, title: `Postignuće: ${a.name}`, text: a.desc, kind: 'ach' });
+    this.ui.toast({ icon: a.icon, title: `Postignuće: ${a.name}`, text: a.desc, kind: 'ach', usput: true });
     this.updateHud(true);
     this.saveSoon();
   }
@@ -2217,6 +2217,7 @@ export class Game {
 
   updateTracker() {
     const items = [];
+    const usput = []; // događaji sa strane stoje iza zadatka koji pas radi
     if (this.activity) {
       const a = this.activity;
       const left = Math.max(0, Math.ceil(a.endsAt - this.time));
@@ -2230,7 +2231,7 @@ export class Game {
     }
     for (const [i, fn] of (this.trackerProviders || []).entries()) {
       const it = cuvar.korak(`tvoj put ${i}`, fn);
-      if (it) items.push(it);
+      if (it) (it.usput ? usput : items).push(it);
     }
     if (this.training) {
       const left = Math.max(0, Math.ceil(this.training.endsAt - this.time));
@@ -2321,7 +2322,7 @@ export class Game {
     const key = (it) => (it.odabran ? -1 : it.dist != null ? it.dist : it.far ? 1e7 : 1e6);
     questItems.sort((a, b) => (sortMode === 'sel' ? (b.selected ? 1 : 0) - (a.selected ? 1 : 0) : 0) || key(a) - key(b));
     const MAX = 6;
-    const shown = [...items, ...questItems].slice(0, Math.max(MAX, items.length + 1));
+    const shown = [...items, ...questItems.slice(0, 1), ...usput, ...questItems.slice(1)].slice(0, Math.max(MAX, items.length + usput.length + 1));
     // praćeni quest se uvijek vidi, i kad je daleko ili u drugom kraju
     const selIt = questItems.find((it) => it.selected);
     if (selIt && !shown.includes(selIt)) shown[shown.length - 1] = selIt;
@@ -2769,7 +2770,7 @@ export class Game {
             self.ui.toast({ icon: '✅', title: q.id === 'buhtle' ? 'Sve dostavljeno!' : 'Svi su pitani!', text: stepText(q, st.step, st) });
             self.finishStep(q.id);
           } else {
-            self.ui.toast({ icon: q.id === 'buhtle' ? '📦' : '💬', title: `${q.id === 'buhtle' ? 'Dostavljeno' : 'Razgovor'} (${n}/${step.count})`, text: 'Nastavi dalje.' });
+            self.ui.toast({ tema: 'brojac', icon: q.id === 'buhtle' ? '📦' : '💬', title: `${q.id === 'buhtle' ? 'Dostavljeno' : 'Razgovor'} (${n}/${step.count})`, text: '' });
             self.updateTracker();
             self.refreshNpcMarkers();
             self.saveSoon();
@@ -3985,8 +3986,8 @@ export class Game {
     const how = stepHow(q, 0);
     const nastavlja = this.nastaviRazgovor(q);
     if (!nastavlja) this.zvuk?.zahvali(NPC_BY_ID[q.giver]);
-    if (nastavlja) this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: q.title, kind: 'quest' });
-    else this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', text: `${q.title}: ${stepText(q, 0, st)}.${how ? ` ${how}` : ''}`, kind: 'quest', ms: 9000 });
+    if (nastavlja) this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', tema: 'cilj', text: q.title, kind: 'quest' });
+    else this.ui.toast({ icon: '📜', title: 'Quest prihvaćen', tema: 'cilj', text: `${q.title}: ${stepText(q, 0, st)}.${how ? ` ${how}` : ''}`, kind: 'quest', ms: 9000 });
     if (q.id === 'bikerska_kolona') this.startConvoy(q.steps[0]);
     if (q.id === 'olimpijada' && st.sportsDone.length >= q.steps[0].count) {
       setTimeout(() => this.finishStep('olimpijada'), 300);
@@ -4040,8 +4041,9 @@ export class Game {
     } else {
       this.audio.pickup();
       const next = q.steps[st.step];
-      const how = stepHow(q, st.step);
-      if (!this.nastaviRazgovor(q)) this.ui.toast({ icon: '➡️', title: 'Novi cilj', text: `${stepText(q, st.step, st) || next.title}${how ? `. ${how}` : ''}`, ms: how ? 9000 : undefined });
+      // „kako” stalno piše na „Tvoj put”; u poruci treba samo onome tko to još uči, ili kad korak ima svoju uputu
+      const how = this.pocetnik || next.how ? stepHow(q, st.step) : '';
+      if (!this.nastaviRazgovor(q)) this.ui.toast({ icon: '➡️', title: 'Novi cilj', tema: 'cilj', text: `${stepText(q, st.step, st) || next.title}${how ? `. ${how}` : ''}`, ms: how ? 9000 : undefined });
       this.refreshQuestVisuals();
       this.refreshNpcMarkers();
       this.updateTracker();
@@ -4061,10 +4063,6 @@ export class Game {
     this.progress.bones = (this.progress.bones || 0) + bones;
     this.addXp(xp);
     if (q.reward.skillPoint) this.progress.skillPoints = (this.progress.skillPoints || 0) + q.reward.skillPoint;
-    if (q.reward.treat) this.addTreat(q.reward.treat, q.reward.qty || 1);
-    if (q.reward.item) this.addEquipment(q.reward.item, { force: true });
-    this.oprema.nagradi('quest', { min: (q.reward.xp || 0) >= 400 ? 'rare' : (q.reward.xp || 0) >= 150 ? 'uncommon' : null });
-    if (q.reward.roba || q.reward.ugled) this.koraci.daj({ roba: q.reward.roba, ugled: q.reward.ugled });
     this.audio.success();
     this.ui.toast({
       icon: '🏆',
@@ -4072,6 +4070,11 @@ export class Game {
       text: `${q.done} (+${bones} 🦴, +${xp} XP${q.reward.skillPoint ? `, +${q.reward.skillPoint} skill bod` : ''})`,
       kind: 'quest',
     });
+    // nagrade se javljaju poslije: prvo se vidi da je quest gotov
+    if (q.reward.treat) this.addTreat(q.reward.treat, q.reward.qty || 1);
+    if (q.reward.item) this.addEquipment(q.reward.item, { force: true });
+    this.oprema.nagradi('quest', { min: (q.reward.xp || 0) >= 400 ? 'rare' : (q.reward.xp || 0) >= 150 ? 'uncommon' : null });
+    if (q.reward.roba || q.reward.ugled) this.koraci.daj({ roba: q.reward.roba, ugled: q.reward.ugled });
     this.trenuci.quest();
     if (q.id === 'zvonce') this.unlock('prijatelj_macaka');
     this.krajevi?.onQuest(q);
@@ -4083,7 +4086,8 @@ export class Game {
         this.ui.addChat({ sys: true, text: '🧡 Mrvica je doma! Glavna priča „Put kući” je dovršena.' });
       } else if (next) {
         const giver = NPC_BY_ID[next.giver];
-        setTimeout(() => this.ui.toast({ icon: '📖', title: `Glavna priča: ${q.story + 1}. poglavlje`, text: `„${next.title}” — ${giver ? giver.name : ''}${meetsRequire(next, this.progress) ? ' te čeka.' : `. ${this.storyBlockHint(next)}`}`, kind: 'quest', ms: 9000 }), 2600);
+        // tko je novo poglavlje već uzeo ne treba poziv
+        setTimeout(() => !this.disposed && !this.progress.quests[next.id] && this.ui.toast({ icon: '📖', title: `Glavna priča: ${q.story + 1}. poglavlje`, text: `„${next.title}” — ${giver ? giver.name : ''}${meetsRequire(next, this.progress) ? ' te čeka.' : `. ${this.storyBlockHint(next)}`}`, kind: 'quest', ms: 9000 }), 2600);
       }
     }
     if (q.id === 'brodska_noc') {
@@ -4214,7 +4218,7 @@ export class Game {
         this.progress.bones = (this.progress.bones || 0) + bones;
         this.addXp(xp);
         this.audio.success();
-        this.ui.toast({ icon: def.icon, title: `Dnevni zadatak: ${def.title}`, text: `+${bones} 🦴, +${xp} XP${bonus > 1 ? ` (niz ×${bonus.toFixed(1)})` : ''}`, kind: 'quest' });
+        this.ui.toast({ icon: def.icon, title: `Dnevni zadatak: ${def.title}`, text: `+${bones} 🦴, +${xp} XP${bonus > 1 ? ` (niz ×${bonus.toFixed(1)})` : ''}`, usput: true });
         if (d.total >= 10) this.unlock('vrijedan');
         if (d.tasks.every((x) => x.done)) {
           const y = new Date();
@@ -4274,7 +4278,7 @@ export class Game {
       this.ui.toast({ icon: '🐾', title: 'Trag je gotov!', text: `${step.title} — nos te nije prevario.` });
       this.finishStep(q.id);
     } else {
-      if (n === 1 || n % 4 === 0) this.ui.toast({ icon: '🐾', title: `Trag (${n}/${step.count})`, text: 'Miris je sve jači. Samo naprijed!' });
+      if (n === 1 || n === Math.ceil(step.count / 2)) this.ui.toast({ icon: '🐾', tema: 'brojac', title: `Trag (${n}/${step.count})`, text: 'Miris je sve jači. Samo naprijed!' });
       this.refreshQuestVisuals();
       this.updateTrackerThrottled();
       this.saveSoon();
@@ -4327,7 +4331,7 @@ export class Game {
           : /zvon/.test(obj.label) ? ['🔔', 'Klinc! Ispod blata se sjaji mjed.'] : ['🥕', 'Zeko bi bio ponosan.'];
       this.ui.toast({ icon, title: `Iskopano (${n}/${step.count})`, text });
     }
-    else this.ui.toast({ icon: '🔎', title: `Nađeno (${n}/${step.count})`, text: `${obj.label} — dobro oko i bolji nos.` });
+    else this.ui.toast({ icon: '🔎', tema: 'brojac', title: `Nađeno (${n}/${step.count})`, text: obj.label });
 
     if (n >= step.count) {
       this.finishStep(q.id);
@@ -4886,6 +4890,11 @@ export class Game {
     return !Object.values(this.progress.quests).some((q) => q.status === 'done');
   }
 
+  // tko još uči osnove: manje poziva sa strane i kraće poruke o razini
+  get pocetnik() {
+    return Object.values(this.progress.quests).filter((q) => q.status === 'done').length < 3;
+  }
+
   prijedlozi() {
     return prijedlozi(ALL_QUESTS, this.progress, {
       razina: this.levelInfo.level, region: this.region, pos: this.pos, sam: !this.remotes.size,
@@ -5180,7 +5189,7 @@ export class Game {
         } else {
           const total = pool.length;
           const got = pool.filter((z) => this.progress.visited.includes(z.id)).length;
-          this.ui.toast({ icon: '📍', title: zone.name, text: `Nova zona otkrivena (${got}/${total}).` });
+          this.ui.toast({ icon: '📍', title: zone.name, text: `Nova zona otkrivena (${got}/${total}).`, usput: true });
         }
       }
       this.checkAchievements();
