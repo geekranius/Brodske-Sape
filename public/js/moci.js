@@ -107,7 +107,7 @@ export class Moci {
   // Izazovi, utrke i mini-igre se mjere pošteno: bez moći kretanja.
   natjecanje() {
     const g = this.g;
-    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.golf?.active);
+    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.utrke?.vozi || g.golf?.active);
   }
 
   zagonetke() {
