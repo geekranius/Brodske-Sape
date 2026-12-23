@@ -581,5 +581,14 @@
  "Dug put pod zemlju: otimači, zagonetke, škrinje i bos koji čuva relikviju. Možeš i {sam|sama}!": "A long way underground: snatchers, puzzles, chests and a boss guarding a relic. You can go alone too!",
  "Uđi u Ledene dubine": "Enter the Icy Depths",
  "Upali svih pet. Svaka ploča promijeni svoju svjetiljku i dvije susjedne. Zapneš li, zalaj ([B]): zasvijetli prava ploča.": "Light all five. Each plate switches its own lamp and the two next to it. If you get stuck, bark ([B]) and the right plate will glow.",
- "Predahni uz vatru. Put je spremljen. Kad želiš dalje, stani uz izlaz.": "Take a break by the fire. Your progress is saved. When you want to go on, stand by the exit."
+ "Predahni uz vatru. Put je spremljen. Kad želiš dalje, stani uz izlaz.": "Take a break by the fire. Your progress is saved. When you want to go on, stand by the exit.",
+ "Tvoj pas je prerastao svoju opremu": "Your dog has outgrown its gear",
+ "${0} daje još samo ${1}% snage. Nađi bolje ili ga podigni u kovačnici (J).": "${0} now gives only ${1}% of its power. Find something better or level it up at the forge (J).",
+ "Tvom psu opet daje svu snagu (prije ${0}%).": "It gives your dog full power again (was ${0}%).",
+ "Još nemaš opreme. Kopaj, rješavaj questove i tamnice, ili skuj prvi komad ovdje.": "No gear yet. Dig, do quests and dungeons, or forge your first piece here.",
+ "⏳ Zastarjelo: tvom psu daje ${0}% snage.": "⏳ Outdated: gives your dog ${0}% of its power.",
+ "⬆️ Podigni na razinu ${8}": "⬆️ Raise to level ${8}",
+ "⬆️ Podigni na razinu ${10}": "⬆️ Raise to level ${10}",
+ "⏳ Zastarjelo: tvom psu daje ${0}% snage. Podigni ga u kovačnici.": "⏳ Outdated: gives your dog ${0}% of its power. Level it up at the forge.",
+ "⏳ Oprema stari: kad je pas više od šest razina iznad nje, svaka iduća razina uzme joj 3% snage. Posebne sposobnosti, dragulji i rune ne slabe. U kovačnici svaki predmet možeš podići na razinu svog psa.": "⏳ Gear ages: once your dog is more than six levels above it, each further level takes away 3% of its power. Special abilities, gems and runes never fade. At the forge you can raise any item to your dog's level."
 }

@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { ITEMS, RARITY, LEVELS, ALL_QUESTS } from '../public/js/content.js';
 import {
-  RIJETKOSTI, RIJ_REDOM, OSNOVE, UTORI, DODACI, POSEBNE, KOMPLETI, IZVORI, JAMSTVO, ID_DULJINA,
+  RIJETKOSTI, RIJ_REDOM, OSNOVE, UTORI, DODACI, POSEBNE, KOMPLETI, IZVORI, JAMSTVO, ID_DULJINA, jeNaden,
   izId, rastaviId, slozi, noviPredmet, sanse, prekuj, podigniRazinu, kompletiNaPsu, izgledOpreme, citajIzgled, redRijetkosti,
 } from '../public/js/oprema-podaci.js';
 import {
-  popraviOpremu, smijeNositi, snagaPredmeta, cistiPredmet, jeVezan, noviBroj, baciPlijen, opremaFx, zaCiscenje, razinaPredmeta, jeZasluzen,
+  popraviOpremu, smijeNositi, snagaPredmeta, cistiPredmet, jeVezan, noviBroj, baciPlijen, opremaFx, zaCiscenje, razinaPredmeta, jeZasluzen, ucinakRazine, oslabi, cijenaRazineKataloga,
 } from '../public/js/oprema-logika.js';
 import { socketCount, itemValue, sellPrice, salvageYield, validGift } from '../public/js/zanat.js';
 
@@ -245,4 +245,41 @@ test('primljeni isti kataloški predmet: ojačanje i ukrasi se ne gube', async (
   o.primi({ id: 'hat_cap', m: { u: 1, s: ['r:M'] } });
   assert.equal(p.itemMods.hat_cap.u, 2);
   assert.deepEqual(put, [['rune', 'M', 1], ['mat', 'metal', 1]]);
+});
+
+test('starenje: do šest razina puna snaga, zatim slabi do 30 %, a sposobnosti i torba ostaju', () => {
+  const id = 'boots_basic' in ITEMS ? 'boots_basic' : Object.keys(ITEMS).find((x) => !jeNaden(x) && razinaPredmeta(x) === 1);
+  const l = razinaPredmeta(id);
+  assert.equal(ucinakRazine(id, null, l + 6), 1);
+  assert.ok(Math.abs(ucinakRazine(id, null, l + 16) - 0.7) < 1e-9);
+  assert.equal(ucinakRazine(id, null, 50), 0.3);
+  let prije = 1;
+  for (let r = 1; r <= 50; r++) { const f = ucinakRazine(id, null, r); assert.ok(f <= prije && f >= 0.3); prije = f; }
+  assert.equal(ucinakRazine(id, { r: 50 }, 50), 1, 'podignut u kovačnici opet vrijedi punu snagu');
+  assert.deepEqual(oslabi({ speed: 0.1, bag: 2, flags: ['mud'], attrs: { snaga: 3 } }, 0.5), { speed: 0.05, bag: 2, flags: ['mud'], attrs: { snaga: 2 } });
+  // nađeni predmet nosi razinu u svom id-ju, pa mu se ne može podmetnuti druga
+  const n = noviPredmet({ razina: 10, rarity: 'epic' });
+  assert.equal(ucinakRazine(n, { r: 50 }, 50), ucinakRazine(n, null, 50));
+  assert.equal(cistiPredmet({ id: n, m: { r: 50 } }).m.r, undefined);
+  assert.equal(cistiPredmet({ id, m: { r: 20 } }).m.r, 20);
+  assert.equal(cistiPredmet({ id, m: { r: 51 } }), null);
+});
+
+test('starenje: stari nalaz slabiji je od novog iste rijetkosti, a jača rijetkost ne vrijedi zauvijek', () => {
+  const st = (raz, rar) => {
+    let n = 0;
+    for (let i = 0; i < 40; i++) {
+      const id = noviPredmet({ razina: raz, rarity: rar, slot: 'boots', rng: rng(i) });
+      n += snagaPredmeta(id) * ucinakRazine(id, null, 50);
+    }
+    return n / 40;
+  };
+  assert.ok(st(10, 'legendary') < st(50, 'rare'), 'legendarno s 10. razine slabije je od rijetkog s 50.');
+  assert.ok(st(45, 'legendary') > st(50, 'rare'));
+});
+
+test('starenje: podizanje u kovačnici plaća se više što je predmet stariji', () => {
+  const a = cijenaRazineKataloga('hat_helmet', 1, 20);
+  const b = cijenaRazineKataloga('hat_helmet', 1, 40);
+  assert.ok(b.bones > a.bones && b.mats.metal >= a.mats.metal && a.bones > 0);
 });
