@@ -58,6 +58,8 @@ export const RAZLOZI = {
   izvan: 'To je izvan vašeg gradilišta.',
   puno: 'Gradilište je puno.',
   zauzeto: 'Netko je upravo tu nešto sagradio.',
+  zrak: 'Dio bi ostao u zraku ili previsoko. Ispod stavi zid ili stup.',
+  nosi: 'Na tom dijelu stoji nešto drugo. Prvo sruši ono gore.',
   stene_dosta: 'Štene prvi dan gradi ograničeno. Sutra gradiš koliko želiš.',
   puno_standova: 'Čopor na ovoj razini nema pravo na još jedan štand.',
   vec_vatra: 'Čopor već ima svoju vatru.',

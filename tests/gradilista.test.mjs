@@ -84,7 +84,7 @@ test('puna gradilišta stanu u napredak od 200 kB', () => {
   st.druga[0] = L.spakiraj({ ...L.novoStanje(), plot: 1, dijelovi: pun(GRANICA_DIJELOVA) });
   st.druga.push(L.spakiraj({ ...L.novoStanje(), plot: 3, dijelovi: pun(1) }));
   st.res = { slama: 99, grancica: 99, daska: 99 };
-  assert.match(L.mozePostaviti(st, { id: 'pod', c: 255, l: 15, r: 0, m: 'slama' }, { level: 50 }), /zajedno/);
+  assert.match(L.mozePostaviti(st, { id: 'pod', c: 255, l: 1, r: 0, m: 'slama' }, { level: 50 }), /zajedno/);
 });
 
 test('server: tuđe gradilište nitko ne može preuzeti, mijenjati ni obrisati', async (t) => {

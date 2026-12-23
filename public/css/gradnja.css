@@ -268,3 +268,16 @@ body.touchMode #dvDno #dvIzlaz.malen small{display:none}
 /* s gumbom za promjenu trake jedan je gumb više u istom prostoru */
 body.touchMode #dvTraka.doma{--dvs:min(46px, calc((100vw - 62px) / 10.7))}
 @media (orientation:landscape) and (max-height:500px){ body.touchMode #dvTraka.doma{--dvs:min(44px, calc((100vw - 304px) / 10.7))} }
+
+/* traka za gradnju: samo dijelovi, dva reda po devet, a desno svi dijelovi i kraj gradnje */
+#dvTraka.dvaReda{display:grid; grid-template-columns:repeat(10,auto)}
+#dvTraka.dvaReda .dvMijenja{width:var(--dvs,58px); background:rgba(155,227,143,.22); border-color:rgba(155,227,143,.6)}
+@media (min-width:641px){ body:not(.touchMode) #dvTraka.dvaReda{--dvs:54px} }
+@media (orientation:landscape) and (max-height:500px){ body.touchMode #dvTraka.dvaReda{--dvs:min(38px, calc((100vw - 300px) / 10)); gap:3px} body.touchMode #dvTraka.dvaReda button{font-size:17px} }
+@media (orientation:portrait){
+  body.touchMode.dvaReda #interactPrompt{bottom:calc((env(safe-area-inset-bottom) + 382px) / var(--hud-scale,1))}
+  body.touchMode.dvaReda:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 364px) !important}
+}
+/* na mobitelu ista uputa već piše u popisu gore, a mjesto treba za psa i gradnju */
+body.touchMode #gradnjaBar .gRazlog.ok{display:none}
+#dvTraka.dvaReda button i{font-size:9px; left:3px}
