@@ -123,3 +123,13 @@ test('svaka poslastica i svaka hrana iz Divljine vraća energiju', () => {
     assert.ok(k[0] === 't' ? TREATS[k.slice(2)] : RESURSI[k.slice(2)], k);
   }
 });
+
+test('prva kućica u Divljini: upola manji trošak, ali samo mladom psu i samo do kraja questa', async () => {
+  const { gradiPrviDom } = await import('../public/js/energija.js');
+  const g = (region, level, status) => ({ region, levelInfo: { level }, progress: { quests: status ? { dv_dom: { status } } : {} } });
+  assert.equal(gradiPrviDom(g('divljina', 1)), true);
+  assert.equal(gradiPrviDom(g('divljina', 3, 'active')), true);
+  assert.equal(gradiPrviDom(g('divljina', 3, 'done')), false);
+  assert.equal(gradiPrviDom(g('divljina', 30)), false);
+  assert.equal(gradiPrviDom(g('brod', 1)), false);
+});

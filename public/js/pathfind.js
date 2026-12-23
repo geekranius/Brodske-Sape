@@ -120,8 +120,37 @@ export class NavGrid {
     return -1;
   }
 
-  /** A* od (fx,fz) do (tx,tz). Vraća niz točaka [x,z] ili null. */
-  findPath(fx, fz, tx, tz) {
+  /**
+   * Put od (fx,fz) do (tx,tz): niz točaka [x,z] ili null. `zapreke` su stvari koje sada stoje na putu,
+   * a sutra možda ne (vlakić u postaji): { x, z, sx, sz, uz, bok } = sredina, smjer i pola mjera.
+   */
+  findPath(fx, fz, tx, tz, zapreke = null) {
+    if (!zapreke?.length) return this.trazi(fx, fz, tx, tz);
+    const prije = [];
+    for (const k of zapreke) {
+      const r = Math.hypot(k.uz, k.bok);
+      if (k.x + r < this.minX || k.z + r < this.minZ || k.x - r > this.minX + this.w * this.cell || k.z - r > this.minZ + this.h * this.cell) continue;
+      const [x0, z0] = this.cellOf(k.x - r, k.z - r);
+      const [x1, z1] = this.cellOf(k.x + r, k.z + r);
+      for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+        const i = this.idx(ix, iz);
+        const [cx, cz] = this.center(i);
+        const dx = cx - k.x;
+        const dz = cz - k.z;
+        if (this.cost[i] === BLOCKED || Math.abs(dx * k.sx + dz * k.sz) > k.uz || Math.abs(dx * k.sz - dz * k.sx) > k.bok) continue;
+        prije.push([i, this.cost[i]]);
+        this.cost[i] = BLOCKED;
+      }
+    }
+    try {
+      return this.trazi(fx, fz, tx, tz);
+    } finally {
+      for (const [i, c] of prije) this.cost[i] = c;
+    }
+  }
+
+  // A* po mreži
+  trazi(fx, fz, tx, tz) {
     const [sx, sz] = this.cellOf(fx, fz);
     const [gx, gz] = this.cellOf(tx, tz);
     const start = this.nearestOpen(sx, sz, 8); // i s vrha vidikovca ili tornja

@@ -60,7 +60,7 @@
       if (G.time - putAt > 1.2) {
         putAt = G.time;
         const nav = G.navFor(G.world);
-        put = nav ? nav.findPath(G.pos.x, G.pos.z, c.x, c.z) : null;
+        put = nav ? nav.findPath(G.pos.x, G.pos.z, c.x, c.z, G.vlak?.naPutu()) : null;
         if (nav && !put) bezPuta++;
       }
       let t = c;

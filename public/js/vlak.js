@@ -575,6 +575,20 @@ export class Vlak {
     }
   }
 
+  /** Vlakići koji stoje: kroz njih pas ne može, pa ih njuška i strelica zaobilaze. */
+  naPutu() {
+    if (!this.ovdje || this.sjedim) return [];
+    const out = [];
+    for (const v of this.vlakovi) {
+      if (!v || Math.abs(v.v) > 0.5 || this.blizu(v) > 170) continue;
+      for (const Z of VOZILA) {
+        const p = tockaVlaka(v, Z.iza, this.p);
+        out.push({ x: p.x, z: p.z, sx: p.sx, sz: p.sz, uz: Z.duljina / 2 + 0.6, bok: 1.8 });
+      }
+    }
+    return out;
+  }
+
   /** Pas na pruzi: vlakić ga nježno odgurne u stranu. */
   guraj() {
     const { pos, vel } = this.g;
