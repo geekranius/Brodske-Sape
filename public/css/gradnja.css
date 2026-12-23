@@ -248,3 +248,11 @@ body.dvMeniOtv #interactPrompt,body.dvMeniOtv #dvZamah,body.dvMeniOtv #dvBrzo,bo
 #dvTraka .dvSapa.puca{border-color:#ff6a4a; animation:dvPuca 1.1s ease-in-out infinite}
 #dvTraka .dvSapa .dvMatCrta{height:4px}
 @keyframes dvPuca{50%{box-shadow:0 0 14px rgba(255,90,60,.85)}}
+
+/* kopanje i dodavanje zemlje: gumb na vlastitoj parceli i svoji gumbi umjesto onih za dijelove */
+#dvKopaj{border:2px solid #e6c08a; background:linear-gradient(#a8743f, #7a5230); border-radius:14px; padding:7px 18px; font-size:16px; font-weight:800;
+  display:flex; flex-direction:column; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#dvKopaj small{font-size:11px; font-weight:600; opacity:.9}
+#dvAkcije:not(.tlo) .gTlo,#dvAkcije.tlo .gDio{display:none}
+#dvAkcije .gTlo.sel{background:rgba(200,130,50,.95); border-color:#ffe28a; box-shadow:0 0 14px rgba(255,200,90,.6)}
+@media (orientation:landscape) and (max-height:500px){ body.touchMode #dvKopaj{padding:4px 14px; font-size:14px} body.touchMode #dvKopaj small{display:none} }

@@ -61,6 +61,8 @@ export const RAZLOZI = {
   stene_dosta: 'Štene prvi dan gradi ograničeno. Sutra gradiš koliko želiš.',
   puno_standova: 'Čopor na ovoj razini nema pravo na još jedan štand.',
   vec_vatra: 'Čopor već ima svoju vatru.',
+  zemlja_uloga: 'Zemlju na gradilištu čopora kopaju samo čuvari i vođa.',
+  zemlja_komad: 'Na proširenom dijelu gradilišta zemlja se ne kopa.',
   nema_dijela: 'Taj dio je već srušen.',
   tude: 'Tuđe dijelove ruše samo čuvari i vođa.',
   nema_povijesti: 'Nema se više što vratiti.',
@@ -288,6 +290,7 @@ export class CoporIgraca {
         break;
       case 'ne':
         gradnja?.odustani(m.b);
+        gradnja?.potvrdiZemlju(m.b);
         this.reci('Ne može', razlog(m.zasto), '🚧');
         this.g.audio.error?.();
         break;
@@ -614,7 +617,7 @@ export class CoporIgraca {
     if (!p) return `${izbor}<p class="cpPrazno">Učitavam…</p>`;
     const opis = (z) => {
       const dio = DIJELOVI[z.id]?.name || 'dio';
-      return z.o === '+' ? `🧱 sagrađeno: ${dio}` : z.o === '-' ? `🧹 srušeno: ${dio}` : '⏪ vraćeno starije stanje';
+      return z.o === '+' ? `🧱 sagrađeno: ${dio}` : z.o === '-' ? `🧹 srušeno: ${dio}` : z.o === 't' ? '⛏️ uređena zemlja' : z.o === 'w' ? '💧 voda' : '⏪ vraćeno starije stanje';
     };
     return `${izbor}<p class="cpUvod">Ako je netko nešto srušio ili pogriješio, ovdje to vraćate. Vide i koriste samo vođa i čuvari.</p>
       ${this.gumb('ponisti', '', `↩️ Poništi zadnje (${p.ima})`, { glavni: true, ne: !p.ima })}

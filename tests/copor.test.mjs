@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { GameHost } from '../public/js/hostcore.js';
 import * as P from '../public/js/copor-podaci.js';
 import * as T from '../public/js/copor-teren.js';
+import * as Z from '../public/js/tlo-parcele.js';
 import { PARCELE } from '../public/js/divljina-teren.js';
 import { cijenaStavke } from '../public/js/cijene.js';
 
@@ -335,4 +336,46 @@ test('svaki razlog koji domaćin javi ima tekst za igrača', async () => {
   const tekst = src('copor.js');
   assert.ok(razlozi.size > 35, String(razlozi.size));
   assert.deepEqual([...razlozi].filter((z) => !new RegExp(`^  ${z}: `, 'm').test(tekst)), []);
+});
+
+test('zemlja: kopaju čuvari i vođa, a povijest vraća i iskopano', () => {
+  const h = server();
+  const { v, c } = copor(h);
+  const a = igrac(h, 'mo', 'Mia');
+  for (const x of [v, a]) x.p.region = 'divljina';
+  uclani(v, a, c);
+  c.blag = 5000;
+  v.s('novo', { plot: 7 });
+  assert.equal(v.ne(), undefined);
+  const rec = h.svijet.gradilista[7];
+  const visina = (i) => Z.citajTlo(rec.z?.[7]?.tlo || '')[i];
+  a.s('kopaj', { g: 7, v: -1, s: [0], b: 'z1' });
+  assert.equal(a.ne(), 'zemlja_uloga');
+  assert.equal(visina(0), 0);
+  // zid na polju 0 ostaje na svojoj visini i kad se ispod njega kopa
+  v.s('gradi', { g: 7, d: { id: 'pod', c: 0, l: 0, r: 0, m: 'drvo' }, b: 'g1' });
+  v.s('kopaj', { g: 7, v: -1, s: [0, 0, 1, 5000, -1, 'x'], b: 'z2' });
+  v.s('kopaj', { g: 7, v: -1, s: [500], b: 'z3' });
+  assert.deepEqual([visina(0), visina(1), visina(500)], [-2, -1, -1]);
+  assert.equal(rec.z[7].baze[0], 0);
+  assert.equal(rec.pov.filter((z) => z.o === 't').length, 1, 'potez bez stanke je jedna promjena');
+  h.copori.tik(Date.now() + 1000);
+  assert.equal(a.van.filter((m) => m.a === 'tlo').at(-1).z.tlo, rec.z[7].tlo);
+  // bazen
+  v.s('voda', { g: 7, c: Z.poljeStupca(500), u: 1, b: 'z4' });
+  assert.equal(rec.z[7].voda.length, 1);
+  v.s('voda', { g: 7, c: 100, u: 1, b: 'z5' });
+  assert.equal(rec.z[7].voda.length, 1, 'na ravnom voda ne ostaje');
+  v.s('ponisti', { g: 7 });
+  assert.equal(rec.z[7].voda.length, 0);
+  const s = h.copori.slika(rec, true);
+  v.s('ponisti', { g: 7 });
+  assert.equal(rec.z[7], undefined, 'tlo je opet ravno');
+  assert.equal(rec.d[7].length, 1);
+  v.s('vrati', { g: 7, id: s });
+  assert.deepEqual([visina(0), visina(500), rec.z[7].baze[0]], [-2, -1, 0]);
+  v.s('ponisti', { g: 7 });
+  assert.equal(visina(0), 0);
+  // sve preživi spremanje, a zapis zemlje dobije i tko tek uđe
+  assert.deepEqual(JSON.parse(JSON.stringify(rec.z)), rec.z);
 });

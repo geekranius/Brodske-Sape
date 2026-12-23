@@ -11,10 +11,13 @@ import { cijenaZa } from './gradnja-logika.js';
 import { PARCELE, PARCELA, CELL, visinaParcele } from './divljina-teren.js';
 import { komad, izKomada, uKomadu, visinaKomada, vrh } from './copor-teren.js';
 import { dioZaCopor, BOJE, ZNAKOVI, STENE_DIJELOVA, pravaRazine } from './copor-podaci.js';
+import { S, STUPACA, citajTlo, zapamtiBazu, ocistiBaze } from './tlo-parcele.js';
 import { mat } from './gradnja-modeli.js';
 
 const RUB = 4; // m oko gradilišta gdje se još smatra da je pas na njemu
 const ODGOVOR_MS = 15000;
+const KOPANJE_MS = 250; // iskopano ide domaćinu u skupinama
+const bezZemlje = () => ({ tlo: '', baze: {}, voda: [] });
 const NE_GRADI_SE = 'Na gradilištu čopora to ne može. Krevet, sanduk, farma i osobni ukrasi idu na tvoju parcelu.';
 
 /** Dio iz mreže: [vrsta, polje, kat, smjer, materijal, s, broj, tko, minuta]. */
@@ -33,6 +36,8 @@ export class CoporGradnja {
     this.mjesta = new Map(); // id gradilišta ili komada → { id, plot, cop, k, dij }
     this.ceka = new Map(); // oznaka radnje → { g, d, cijena, t }
     this.prljavo = new Set();
+    this.redZemlje = []; // iskopano, a još neposlano: { g, v, s: [stupci] }
+    this.cekaZemlju = new Map(); // oznaka poruke → kad je poslana
     this.u = null; // id mjesta dok traje posuđeni poziv
     this.moje = []; // što sam sagradio u ovoj igri, za ↩️
     this.br = 0;
@@ -67,6 +72,7 @@ export class CoporGradnja {
   odaberi(zraka) {
     const { gr, g } = this;
     if (!gr.uDivljini) return null;
+    if (gr.kopanje.potez) return gr.kopanje.potez.cop; // započeti potez ostaje na istom gradilištu
     const { x, z } = g.pos;
     const l = this.mojaMjesta().filter((m) => this.sadrzi(m, x, z, 18));
     if (!l.length) return null;
@@ -108,12 +114,14 @@ export class CoporGradnja {
   uMjestu(id, fn) {
     const { gr } = this;
     const { st } = gr;
-    const iznad = { plot: id, dijelovi: this.mjesta.get(id).dij, teren: {}, voda: [], tlo: '', baze: {}, spremista: {} };
+    const m = this.mjesta.get(id);
+    const iznad = { plot: id, dijelovi: m.dij, ...m.z, spremista: {} };
     this.u = id;
     gr.st = new Proxy(st, {
       get: (t, k) => (Object.hasOwn(iznad, k) ? iznad[k] : t[k]),
       set: (t, k, v) => {
         (Object.hasOwn(iznad, k) ? iznad : t)[k] = v;
+        if (Object.hasOwn(m.z, k)) m.z[k] = v;
         return true;
       },
     });
@@ -129,6 +137,7 @@ export class CoporGradnja {
   razlog(dio, t) {
     if (this.u == null) return '';
     const m = this.mjesta.get(this.u);
+    if (DIJELOVI[dio].voda) return this.razlogZemlje();
     if (!dioZaCopor(dio)) return NE_GRADI_SE;
     if (m.k && t.c != null && !uKomadu(m.k, t.c)) return 'Tu više nije vaše gradilište. Rub je u boji čopora.';
     const cl = this.c.ja;
@@ -138,6 +147,19 @@ export class CoporGradnja {
     if (dio === 'cp_stand' && this.koliko('cp_stand') >= pravaRazine(this.c.moj.xp).standova) return 'Čopor na ovoj razini nema pravo na još jedan štand.';
     if (dio === 'cp_vatra' && this.koliko('cp_vatra')) return 'Čopor već ima svoju vatru okupljanja.';
     return '';
+  }
+  /** Zašto se zemlja na gradilištu čopora ne može mijenjati, ili ''. */
+  razlogZemlje() {
+    if (this.mjesta.get(this.u)?.k) return 'Na proširenom dijelu gradilišta zemlja se ne kopa.';
+    return this.c.smijem('zemlja') ? '' : 'Zemlju na gradilištu čopora kopaju samo čuvari i vođa.';
+  }
+  visinaTla(k, x, z) {
+    return Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => visinaKomada(k, x + a, z + b)));
+  }
+  /** Stoji li pas na gradilištu svojeg čopora na kojem se može kopati? */
+  naKopnu() {
+    const m = this.tu();
+    return !!m && !m.k && m.cop === this.c?.moj?.id && this.c.smijem('zemlja');
   }
   ukupno(plot) {
     let n = 0;
@@ -156,10 +178,61 @@ export class CoporGradnja {
     const g = this.u;
     const b = `g${++this.br}`;
     const x = { ...d, g, tko: this.c.ja?.n, ceka: b };
-    this.mjesta.get(g).dij.push(x);
+    const m = this.mjesta.get(g);
+    zapamtiBazu({ ...m.z, dijelovi: m.dij }, d.c);
+    m.dij.push(x);
     this.ceka.set(b, { g, d: x, cijena, t: Date.now() });
     this.prljavo.add(g);
     this.c.salji('gradi', { g, d: { id: d.id, c: d.c, l: d.l, r: d.r, m: d.m, s: d.s }, b });
+  }
+  /** Stupci su upravo pomaknuti u posuđenom zapisu: zapamti ih za domaćina i nacrta. */
+  poKopanju(popis, v, ispodKuce) {
+    const g = this.u;
+    const q = this.redZemlje.at(-1);
+    if (q && q.g === g && q.v === v && q.s.length + popis.length < 300) q.s.push(...popis);
+    else this.redZemlje.push({ g, v, s: [...popis] });
+    if (ispodKuce) this.crtaj(g);
+    else this.gr.osvjeziTlo(g);
+  }
+  posaljiZemlju() {
+    this.zemljaT = Date.now();
+    for (const q of this.redZemlje.splice(0)) this.saljiZemlju('kopaj', q);
+  }
+  saljiZemlju(a, o) {
+    const b = `z${++this.br}`;
+    this.cekaZemlju.set(b, Date.now());
+    this.c.salji(a, { ...o, b });
+  }
+  potvrdiZemlju(b) {
+    this.cekaZemlju.delete(b);
+  }
+  /** Voda ulivena (ulio) ili pokupljena kantom. */
+  voda(c, ulio) {
+    const g = this.u;
+    this.posaljiZemlju();
+    this.saljiZemlju('voda', { g, c, u: ulio ? 1 : 0 });
+    this.crtaj(g);
+    this.gr.spremi();
+  }
+  /** Potez kopanja je gotov: ↩️ ga može vratiti. prije = tlo prije poteza. */
+  krajPoteza(g, prije) {
+    const m = this.mjesta.get(g);
+    if (!m) return;
+    const a = citajTlo(prije);
+    const b = citajTlo(m.z.tlo);
+    const pomak = {};
+    for (let i = 0; i < STUPACA; i++) if (a[i] !== b[i]) pomak[i] = a[i] - b[i];
+    if (Object.keys(pomak).length) this.moje = [...this.moje.slice(-29), { g, pomak }];
+  }
+  vratiPotez({ g, pomak }) {
+    if (!this.mjesta.has(g)) return false;
+    this.posaljiZemlju();
+    for (const v of [-1, 1]) {
+      const s = [];
+      for (let k = 0; k < S; k++) for (const [i, n] of Object.entries(pomak)) if (n * v > k) s.push(Number(i));
+      for (let k = 0; k < s.length; k += 300) this.saljiZemlju('kopaj', { g, v, s: s.slice(k, k + 300) });
+    }
+    return true;
   }
   imaDio(d) {
     return !!d && this.mjesta.get(d.g)?.dij.includes(d);
@@ -177,6 +250,10 @@ export class CoporGradnja {
   vratiZadnje() {
     while (this.moje.length) {
       const d = this.moje.pop();
+      if (d.pomak) {
+        if (this.vratiPotez(d)) return true;
+        continue;
+      }
       if (this.imaDio(d)) return this.srusi(d);
     }
     this.reci('Nema što vratiti', 'Vraćaš samo ono što si upravo sagradio.', '↩️');
@@ -211,7 +288,10 @@ export class CoporGradnja {
         const d = izMreze(m.g, a);
         const moj = x.dij.find((y) => y.ceka && isti(y, d));
         if (moj) Object.assign(moj, d);
-        else x.dij.push(d);
+        else {
+          zapamtiBazu({ ...x.z, dijelovi: x.dij }, d.c);
+          x.dij.push(d);
+        }
       }
       this.prljavo.add(m.g);
     } else if (m.a === 'gradio') {
@@ -228,9 +308,20 @@ export class CoporGradnja {
       const q = new Set(m.q);
       const pada = x.dij.find((d) => q.has(d.q));
       x.dij = x.dij.filter((d) => !q.has(d.q));
+      ocistiBaze({ ...x.z, dijelovi: x.dij });
       this.prljavo.add(m.g);
       if (pada && this.gr.uDivljini) this.prasina(m.g, pada, 0xb08a5a);
+    } else if (m.a === 'kopao') this.potvrdiZemlju(m.b);
+    else if (m.a === 'tlo') {
+      const x = this.mjesta.get(m.g);
+      // dok moje kopanje još putuje, ovo je starije stanje: novije stiže čim ga domaćin obradi
+      if (!x || this.kopam(m.g)) return;
+      x.z = { ...bezZemlje(), ...m.z };
+      this.prljavo.add(m.g);
     } else if (m.a === 'materijal') this.vratiMaterijal(cijenaZa(this.gr.st, m.d?.id, m.d?.m));
+  }
+  kopam(g) {
+    return this.cekaZemlju.size > 0 || this.redZemlje.some((q) => q.g === g) || this.gr.kopanje.potez?.cop === g;
   }
   prasina(id, d, boja) {
     const s = this.gr.poljeSvijet(id, d.c);
@@ -246,7 +337,7 @@ export class CoporGradnja {
         const dij = (m.d?.[x.id] || []).filter((a) => DIJELOVI[a[0]]).map((a) => izMreze(x.id, a));
         // ono što sam upravo postavio, a domaćin još nije potvrdio, ostaje na mjestu
         for (const z of this.ceka.values()) if (z.g === x.id && !dij.some((d) => isti(d, z.d))) dij.push(z.d);
-        this.mjesta.set(x.id, { ...x, plot: m.plot, cop: m.cop, dij });
+        this.mjesta.set(x.id, { ...x, plot: m.plot, cop: m.cop, dij, z: { ...bezZemlje(), ...m.z?.[x.id] } });
         this.prljavo.add(x.id);
       }
     }
@@ -273,6 +364,8 @@ export class CoporGradnja {
   update() {
     const now = Date.now();
     for (const [b, z] of this.ceka) if (now - z.t > ODGOVOR_MS) this.odustani(b);
+    for (const [b, t] of this.cekaZemlju) if (now - t > ODGOVOR_MS) this.cekaZemlju.delete(b);
+    if (this.redZemlje.length && now - (this.zemljaT || 0) > KOPANJE_MS) this.posaljiZemlju();
     if (!this.gr.w) return;
     for (const id of this.prljavo) this.crtaj(id);
     this.prljavo.clear();
@@ -287,7 +380,7 @@ export class CoporGradnja {
       ime: c ? `${ZNAKOVI[c.znak]} ${this.c.ime(c)}` : 'Čopor',
       izgled: { boja: BOJE[c?.boja] || BOJE[0], znak: ZNAKOVI[c?.znak] || ZNAKOVI[0] },
       komad: m.k,
-      data: { dijelovi: m.dij, teren: {}, voda: [], faze: {} },
+      data: { dijelovi: m.dij, ...m.z, faze: {} },
     });
     this.rub(m, BOJE[c?.boja] || BOJE[0]);
   }

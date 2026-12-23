@@ -14,6 +14,9 @@ import {
 import { PARCELE } from './divljina-teren.js';
 import { DIJELOVI, VJESTINE, NACRTI, GRANICA_DIJELOVA, KAT } from './gradnja-podaci.js';
 import { mozePostaviti, valjanDio, bezZida, cijenaZa } from './gradnja-logika.js';
+import {
+  DNO, VRH, STUPACA, P2, citajTlo, pisiTlo, pomakniStupce, vratiTlo, zapamtiBazu, ocistiBaze, snimiZemlju, mozeVodu, vodaIzKante, otvoriTlo, mokroPolje,
+} from './tlo-parcele.js';
 import { komad, izKomada, uKomadu, razmak, oznakaKomada, zaprekaZemlje, komadiSeSijeku, STRANE } from './copor-teren.js';
 import { cistiStavku } from './razmjena-podaci.js';
 import { cijenaStavke, podijeli, PONUDE } from './cijene.js';
@@ -31,6 +34,10 @@ export const uDio = (a) => {
   if (DIJELOVI[a[0]]?.mini) d.s = a[5];
   return d;
 };
+const TLO_MS = 400; // promjene zemlje idu drugima najviše ovoliko često
+const POTEZ_MS = 6000; // kopanje bez stanke je u povijesti jedna promjena
+const ZAHVAT_NAJVISE = 400; // stupaca u jednoj poruci
+const kopija = (x) => JSON.parse(JSON.stringify(x));
 const minuta = (t) => Math.floor(t / 60000);
 
 export class Copori {
@@ -39,6 +46,7 @@ export class Copori {
     this.pozivi = new Map(); // `${cop}:${kljuc}` → { cop, od, do }
     this.izasao = new Map(); // kljuc → kad smije u drugi čopor
     this.okup = new Map(); // cop → { t, plot, c, krug }
+    this.tloNovo = new Set(); // gradilišta kojima se zemlja promijenila, a drugi to još ne znaju
     const s = this.s;
     if (!s.id) s.id = rnd(12);
     for (const k of ['dostave', 'kljucevi']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
@@ -260,14 +268,14 @@ export class Copori {
     return this.host.gradilista.zauzeta();
   }
   novoGradiliste(c, plot) {
-    this.s.gradilista[plot] = { vl: `c:${c.id}`, cop: c.id, ime: '', k: 0, t: Date.now(), nq: 0, d: {}, pov: [], sl: [], vr: [] };
+    this.s.gradilista[plot] = { vl: `c:${c.id}`, cop: c.id, ime: '', k: 0, t: Date.now(), nq: 0, d: {}, z: {}, pov: [], sl: [], vr: [] };
     c.grad.push(plot);
   }
   saljiGradiliste(plot, client = null) {
     const r = this.rec(plot);
     const c = r && this.copor(r.cop);
     if (!c) return;
-    const o = { plot, cop: c.id, d: r.d, k: c.kom.filter(([id]) => izKomada(id).plot === plot) };
+    const o = { plot, cop: c.id, d: r.d, z: r.z || {}, k: c.kom.filter(([id]) => izKomada(id).plot === plot) };
     if (client) this.salji(client, 'gradiliste', o);
     else this.uDivljini('gradiliste', o);
   }
@@ -279,7 +287,7 @@ export class Copori {
   slika(rec, obavezno = false) {
     const now = Date.now();
     if (!obavezno && rec.sl.length && now - rec.sl.at(-1).t < SLIKA_MS) return null;
-    const s = { id: rnd(8), t: now, n: this.ukupnoDijelova(rec), d: JSON.parse(JSON.stringify(rec.d)) };
+    const s = { id: rnd(8), t: now, n: this.ukupnoDijelova(rec), d: kopija(rec.d), z: kopija(rec.z || {}) };
     rec.sl = prorijediSlike([...rec.sl, s], now);
     return s.id;
   }
@@ -287,12 +295,39 @@ export class Copori {
     rec.pov.push(z);
     if (rec.pov.length > PONISTI_NAJVISE) rec.pov.splice(0, rec.pov.length - PONISTI_NAJVISE);
   }
+  /** Zemlja i dijelovi gradilišta u obliku koji razumiju pravila kopanja (tlo-parcele.js). */
+  zemlja(rec, g) {
+    const z = rec.z?.[g];
+    return { tlo: z?.tlo || '', baze: { ...z?.baze }, voda: [...(z?.voda || [])], dijelovi: (rec.d[g] || []).map(uDio) };
+  }
+  /** Zapamti promijenjenu zemlju i javi je u idućem otkucaju. */
+  spremiZemlju(rec, g, st) {
+    ocistiBaze(st);
+    rec.z ||= {};
+    if (st.tlo || st.voda.length) rec.z[g] = snimiZemlju(st);
+    else if (rec.z[g]) delete rec.z[g];
+    else return;
+    this.tloNovo.add(g);
+  }
+  javiZemlju() {
+    for (const plot of this.tloNovo) {
+      const z = this.rec(plot)?.z?.[plot];
+      if (this.rec(plot)) this.uDivljini('tlo', { g: plot, z: z || null });
+    }
+    this.tloNovo.clear();
+  }
+  /** Smije li igrač mijenjati zemlju na mjestu g? Vrati razlog ili null. */
+  zastoNeZemlja(c, g, m, p) {
+    if (!g) return 'nije_vase';
+    if (!smije(ulogaClana(c.cl[p.kljuc]), 'zemlja')) return 'zemlja_uloga';
+    return g.k ? 'zemlja_komad' : null;
+  }
   /** Zapreka gradnje dijela na komadu id, ili null. */
   zastoNeDio(rec, m, id, d) {
     if (!dioZaCopor(d.id) || !valjanDio(d)) return 'dio_ne';
     if (m.k && !uKomadu(m.k, d.c)) return 'izvan';
     if (this.ukupnoDijelova(rec) >= GRANICA_DIJELOVA) return 'puno';
-    const st = { ...SLOBODNO_SVE, dijelovi: (rec.d[id] || []).map(uDio), voda: [], teren: {}, res: cijenaZa({ vj: {} }, d.id, d.m) || {} };
+    const st = { ...SLOBODNO_SVE, ...this.zemlja(rec, id), res: cijenaZa({ vj: {} }, d.id, d.m) || {} };
     return mozePostaviti(st, d, { level: 999, copor: true }) ? 'zauzeto' : null;
   }
   koliko(c, id) {
@@ -317,6 +352,10 @@ export class Copori {
   // ------------------------------------------------------------ vrijeme
   tik(now = Date.now()) {
     for (const [i, z] of this.pozivi) if (z.do < now) this.pozivi.delete(i);
+    if (this.tloNovo.size && now - (this.tloT || 0) > TLO_MS) {
+      this.tloT = now;
+      this.javiZemlju();
+    }
     if (now - (this.okupT || 0) > 1000) {
       this.okupT = now;
       for (const [id, o] of this.okup) this.tikOkupa(id, o, now);
@@ -550,6 +589,12 @@ const RADNJE = {
     if (z) return z;
     this.slika(rec);
     const now = Date.now();
+    const zem = this.zemlja(rec, m.g);
+    if (zem.tlo) {
+      zapamtiBazu(zem, d.c);
+      zem.dijelovi.push(d);
+      this.spremiZemlju(rec, m.g, zem);
+    }
     const a = [d.id, d.c, d.l, d.r, d.m || '', d.s || 0, ++rec.nq, cl.n, minuta(now)];
     (rec.d[m.g] = rec.d[m.g] || []).push(a);
     this.zapisi(rec, { o: '+', g: m.g, d: [a], n: cl.n, t: now });
@@ -578,10 +623,69 @@ const RADNJE = {
     rec.d[m.g] = ost.filter((x) => !pali.has(x[6]));
     const natrag = a[7] === cl.n && now - a[8] * 60000 < POVRAT_MATERIJALA_MS;
     if (natrag) rec.vr = [...rec.vr.slice(-499), a[6]]; // materijal je vraćen, pa se taj dio više ne može „vratiti”
-    this.zapisi(rec, { o: '-', g: m.g, d: van, n: cl.n, t: now });
+    // visina na kojoj je dio stajao vraća se zajedno s njim
+    const b = rec.z?.[m.g]?.baze?.[a[1]];
+    if (rec.z?.[m.g]) this.spremiZemlju(rec, m.g, this.zemlja(rec, m.g));
+    this.zapisi(rec, { o: '-', g: m.g, d: van, n: cl.n, t: now, ...(b == null ? {} : { b }) });
     this.spremi();
     this.uDivljini('makni', { plot, g: m.g, q: van.map((x) => x[6]) });
     if (natrag) this.salji(client, 'materijal', { d: uDio(a) });
+  },
+
+  // ------------------------------------------------------------ zemlja (vođa i čuvari)
+  kopaj(client, c, m, p) {
+    const g = this.mjesto(c, m.g);
+    const zasto = this.zastoNeZemlja(c, g, m, p);
+    if (zasto) {
+      if (g) this.saljiGradiliste(g.plot, client); // kod igrača je već iskopano: vrati mu pravo stanje
+      return zasto;
+    }
+    const { rec, plot } = g;
+    const smjer = m.v > 0 ? 1 : -1;
+    const popis = (Array.isArray(m.s) ? m.s : []).slice(0, ZAHVAT_NAJVISE).filter((i) => Number.isInteger(i) && i >= 0 && i < STUPACA);
+    this.slika(rec);
+    const st = this.zemlja(rec, plot);
+    const v = [...st.voda];
+    // isti stupac može biti u popisu više puta (ide sve dublje)
+    const gotovo = pomakniStupce(st, popis, smjer);
+    if (gotovo.length) {
+      this.spremiZemlju(rec, plot, st);
+      const { n } = c.cl[p.kljuc];
+      const now = Date.now();
+      let z = rec.pov.at(-1);
+      if (!(z?.o === 't' && z.n === n && now - z.t < POTEZ_MS)) {
+        z = { o: 't', g: plot, n, d: {}, v };
+        this.zapisi(rec, z);
+      }
+      for (const i of gotovo) z.d[i] = (z.d[i] || 0) + smjer;
+      z.p = [...st.voda];
+      z.t = now;
+      this.spremi();
+    }
+    this.tloNovo.add(plot); // i kad ništa nije prošlo, igrač dobije pravo stanje
+    this.salji(client, 'kopao', { b: m.b });
+  },
+  voda(client, c, m, p) {
+    const g = this.mjesto(c, m.g);
+    const zasto = this.zastoNeZemlja(c, g, m, p);
+    if (zasto) {
+      if (g) this.saljiGradiliste(g.plot, client);
+      return zasto;
+    }
+    const { rec, plot } = g;
+    const st = { ...this.zemlja(rec, plot), kanta: !!m.u };
+    if (!Number.isInteger(m.c) || m.c < 0 || m.c >= P2 * P2) return 'izvan';
+    // netko je upravo već ulio ili pokupio vodu: ništa se ne mijenja
+    if (mokroPolje(otvoriTlo(st).mokro, m.c) !== !!m.u && !mozeVodu(st, m.c)) {
+      this.slika(rec);
+      const v = [...st.voda];
+      vodaIzKante(st, m.c);
+      this.spremiZemlju(rec, plot, st);
+      this.zapisi(rec, { o: 'w', g: plot, n: c.cl[p.kljuc].n, t: Date.now(), v });
+      this.spremi();
+    }
+    this.tloNovo.add(plot);
+    this.salji(client, 'kopao', { b: m.b });
   },
 
   // ------------------------------------------------------------ povijest (vođa i čuvari)
@@ -599,11 +703,25 @@ const RADNJE = {
     if (z.o === '+') {
       const q = new Set(z.d.map((a) => a[6]));
       rec.d[z.g] = (rec.d[z.g] || []).filter((a) => !q.has(a[6]));
+      this.spremiZemlju(rec, z.g, this.zemlja(rec, z.g));
+    } else if (z.o === 't' || z.o === 'w') {
+      const st = this.zemlja(rec, z.g);
+      if (z.o === 'w') st.voda = z.v;
+      else {
+        const h = citajTlo(st.tlo);
+        for (const [i, n] of Object.entries(z.d)) h[i] = Math.max(DNO, Math.min(VRH, h[i] - n));
+        vratiTlo(st, { tlo: pisiTlo(h), voda: z.v, poslije: String(z.p) });
+      }
+      this.spremiZemlju(rec, z.g, st);
     } else if (z.o === '-') {
+      if (z.b != null && rec.z?.[z.g] && rec.z[z.g].baze[z.d[0][1]] == null) rec.z[z.g].baze[z.d[0][1]] = z.b;
       for (const a of z.d) if (!rec.vr.includes(a[6]) && !this.zastoNeDio(rec, this.mjesto(c, z.g), z.g, uDio(a))) (rec.d[z.g] = rec.d[z.g] || []).push(a);
     } else {
       const s = rec.sl.find((x) => x.id === z.s);
-      if (s) rec.d = JSON.parse(JSON.stringify(s.d));
+      if (s) {
+        rec.d = kopija(s.d);
+        rec.z = kopija(s.z || {});
+      }
     }
     this.spremi();
     this.saljiGradiliste(plot);
@@ -616,11 +734,13 @@ const RADNJE = {
     const { rec, plot } = g;
     const s = rec.sl.find((x) => x.id === m.id);
     if (!s) return 'nema_povijesti';
-    const d = JSON.parse(JSON.stringify(s.d));
+    const d = kopija(s.d);
     const sada = this.slika(rec, true); // i povratak se može poništiti
     const vr = new Set(rec.vr);
     for (const k of Object.keys(d)) d[k] = d[k].filter((a) => !vr.has(a[6]));
     rec.d = d;
+    rec.z = kopija(s.z || {});
+    for (const k of Object.keys(rec.z)) this.spremiZemlju(rec, Number(k), this.zemlja(rec, k));
     this.zapisi(rec, { o: 'v', s: sada, n: cl.n, t: Date.now() });
     this.spremi();
     this.saljiGradiliste(plot);

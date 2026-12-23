@@ -8,7 +8,7 @@ import { NAJVISE_GRADILISTA, REZERVA_ZA_PRVE, NAPUSTENO_MS } from './gradilista-
 import { pristojno } from './javno.js';
 
 export const PARCELA_BROJ = 48;
-const GRADNJA_MAX = 40000;
+const GRADNJA_MAX = 48000;
 const valjan = (n) => Number.isInteger(n) && n >= 0 && n < PARCELA_BROJ;
 
 export class GradilistaHost {
