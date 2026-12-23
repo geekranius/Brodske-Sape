@@ -8,6 +8,7 @@
 // `baze`: na kojoj visini stoji gradnja u polju 2 × 2 m. Pamti se, pa kuća ne propadne kad se ispod nje kopa.
 import { PARCELA } from './divljina-teren.js';
 import { DIJELOVI } from './gradnja-podaci.js';
+import { padaBezZemlje } from './oslonac.js';
 
 export const S = PARCELA.size; // 32 stupca po strani
 export const STUPACA = S * S;
@@ -231,6 +232,10 @@ export function mozeKocka(t, i, y, smjer) {
     const smeta = !pod && tu.find((d) => d.l === 0 && naZemlji(d));
     if (smeta) return `Tu stoji: ${DIJELOVI[smeta.id].name}. Prvo to sruši pa kopaj.`;
   }
+  if (smjer < 0) {
+    const pada = padaBezZemlje(t, i, y);
+    if (pada) return `Ova zemlja drži gradnju (${DIJELOVI[pada.id].name}). Ostavi je kao stup ili prvo sruši gradnju.`;
+  }
   if (tu && smjer > 0 && y + 1 > bazaPolja(t.h, t.baze, t.mokro, c)) return 'Tu stoji gradnja. Prvo je sruši pa dodaj zemlju.';
   if (!t.voda?.length) return null;
   // voda puni samo rupe otvorene prema nebu: uz tunel bi otekla
@@ -242,7 +247,7 @@ export function mozeKocka(t, i, y, smjer) {
   }
   return null;
 }
-const kopijaTla = (h) => {
+export const kopijaTla = (h) => {
   const k = Int8Array.from(h);
   if (h.sup?.size) k.sup = new Map(h.sup);
   return k;

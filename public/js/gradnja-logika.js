@@ -7,6 +7,7 @@ import {
 import { PARCELA } from './divljina-teren.js';
 import { kakoDo } from './ukrasi-podaci.js';
 import { bazaPolja, cistiBaze, izStarogTerena, mokroPolje, najviseUPolju, otvoriTlo, valjanoTlo, zapamtiBazu } from './tlo-parcele.js';
+import { previsoko, zastoPada } from './oslonac.js';
 import { NAJVISE_GRADILISTA } from './gradilista-podaci.js';
 
 export const SMJER = [
@@ -29,7 +30,6 @@ export function novoStanje() {
     imaSapice: { bose: true },
     sapNacin: 'auto', // 'auto' = pas sam bira najbolje, 'rucno' = grebe onima koje igrač odabere
     sapSkrivene: {}, // šapice koje igrač ne želi u malom izborniku na traci
-    hrana: null, // jelo na gumbu za hranu ('t:kolacic' ili 'r:kolac')
     xp: 0,
     vj: {},
     nacrti: {},
@@ -78,8 +78,9 @@ export function popraviStanje(s) {
   out.sapNacin = s.sapNacin === 'rucno' ? 'rucno' : 'auto';
   out.sapSkrivene = {};
   for (const k of Object.keys(s.sapSkrivene || {})) if (SAPICE[k] && k !== 'bose' && s.sapSkrivene[k]) out.sapSkrivene[k] = true;
-  out.hrana = valjanoJelo(s.hrana) ? s.hrana : null;
   out.brza = popraviBrzu(s.brza, s);
+  preseliHranu(out.brza, s);
+  delete out.hrana;
   out.vj = { ...(s.vj || {}) };
   out.nacrti = { ...(s.nacrti || {}) };
   out.gotovo = { ...(s.gotovo || {}) };
@@ -191,9 +192,14 @@ export const HRANA_RES = ['bobice', ...Object.keys(RESURSI).filter((k) => RESURS
 export function valjanoJelo(k) {
   return typeof k === 'string' && (k.startsWith('r:') ? HRANA_RES.includes(k.slice(2)) : /^t:[a-z_]{1,24}$/.test(k));
 }
-// traka (kao u Minecraftu): 7 mjesta, svako { d: dio, m?: materijal } ili { h: jelo }
-export const TRAKA_MJESTA = 7;
-export const TRAKA_POCETNA = ['zid', 'pod', 'vrata', 'prozor', 'krov', 'baklja', 'sanduk'];
+// traka za gradnju (kao u Minecraftu): dva reda po devet mjesta, svako { d: dio, m?: materijal }; samo dijelovi
+export const TRAKA_RED = 9;
+export const TRAKA_MJESTA = 2 * TRAKA_RED;
+// tko nije ništa birao dobije ovo; prazna mjesta se pune istim redom
+export const TRAKA_POCETNA = [
+  'zid', 'pod', 'vrata', 'prozor', 'krov', 'stepenice', 'stup', 'blok', 'ograda',
+  'pola_zida', 'stepenice_pola', 'krov_strmi', 'kocka', 'ploca', 'baklja', 'sanduk', 'panj', 'krevet',
+];
 // Izvan gradilišta: šapice su na 1, a ovo su mjesta 2–9.
 export const BRZA_MJESTA = 8;
 export const MOCI_MJESTA = 5; // četiri moći i velika moć (moci.js)
@@ -225,16 +231,19 @@ export function popraviTraku(t) {
   if (Array.isArray(t)) {
     for (const x of t) {
       if (out.length >= TRAKA_MJESTA) break;
-      if (x && valjanoJelo(x.h)) {
-        if (!out.some((y) => y.h === x.h)) out.push({ h: x.h });
-        continue;
-      }
       if (!x || !DIJELOVI[x.d] || out.some((y) => y.d === x.d)) continue;
       out.push(x.m && MATERIJALI[x.m] && DIJELOVI[x.d].mat ? { d: x.d, m: x.m } : { d: x.d });
     }
   }
   for (const d of TRAKA_POCETNA) if (out.length < TRAKA_MJESTA && !out.some((y) => y.d === d)) out.push({ d });
   return out;
+}
+/** Hrana sa stare trake za gradnju (do 1.73) preseli se na slobodna mjesta obične trake. */
+function preseliHranu(brza, s) {
+  for (const h of [s.hrana, ...(Array.isArray(s.traka) ? s.traka : []).map((x) => x?.h)]) {
+    const i = brza.indexOf(null);
+    if (i >= 0 && valjanoJelo(h) && !brza.some((x) => x?.h === h)) brza[i] = { h };
+  }
 }
 /** Koliko komada dijela se može napraviti od onoga što je u torbi (null = ne troši ništa). */
 export function kolikoDijelova(st, id, mat) {
@@ -490,7 +499,7 @@ export function mjesta(id, r, s = 0) {
   const d = DIJELOVI[id];
   if (!d) return [];
   if (d.mini) return miniMjesta(id, s);
-  if (id === 'pod') return ['p'];
+  if (id === 'pod' || id === 'krov_ravni') return ['p']; // na terasu idu stol, baklja i ograda kao na pod
   if (['zid', 'prozor', 'vrata', 'ograda'].includes(id) || d.rub) return [`e${r}`];
   if (id === 'blok') return ['f', 'p', 'e0', 'e1', 'e2', 'e3', 't', 'w0', 'w1', 'w2', 'w3'];
   if (d.zidni) return [`w${r}`]; // slika na zidu
@@ -498,7 +507,7 @@ export function mjesta(id, r, s = 0) {
   return ['f'];
 }
 // blok, stepenice i krovovi: ispod njih se ne gradi (gradi se odozdo prema gore)
-export const visokDio = (id) => id === 'blok' || !!DIJELOVI[id]?.stube || !!DIJELOVI[id]?.krov;
+export const visokDio = (id) => id === 'blok' || !!DIJELOVI[id]?.stube || (!!DIJELOVI[id]?.krov && id !== 'krov_ravni');
 
 /** Je li dio zaključan za ovog psa? Vrati razlog (razina, vještina, nacrt ili ukras koji nema) ili ''. */
 export function zakljucanDio(st, id, level = 1, ima = null) {
@@ -635,7 +644,9 @@ export function cijenaZa(st, id, mat) {
 const naTlu = (d) => !!(d && (d.gredica || d.zivotinja || d.stanica || d.spremiste || d.krevet));
 
 /**
- * Može li pas postaviti dio? ctx = { level, nemaParcelu }.
+ * Može li pas postaviti dio? ctx = { level, imaUkras, copor, mjesta }.
+ * mjesta = gradilište i ono što je s njim spojeno (oslonac.js); bez toga samo dijelovi iz st.
+ * bezOslonca = vraćanje onoga što je već stajalo.
  * Vrati null (može) ili poruku za dijete što treba napraviti.
  */
 export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
@@ -668,6 +679,10 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   if (l > 0 && naTlu(d)) {
     const ispod = st.dijelovi.find((x) => x.c === c && x.l === l - 1 && (naTlu(DIJELOVI[x.id]) || DIJELOVI[x.id]?.dom));
     if (ispod) return `Ispod je ${DIJELOVI[ispod.id].name.toLowerCase()}, pa ne bi {mogao|mogla} do toga. Odmakni se korak i odaberi prazno polje.`;
+  }
+  if (!ctx.bezOslonca) {
+    const pada = previsoko(l, tlo ? bazaPolja(tlo.h, tlo.baze, tlo.mokro, c) : 0) || zastoPada(ctx.mjesta || [{ dijelovi: st.dijelovi, t: tlo }], { id, c, l, r, s });
+    if (pada) return pada;
   }
   const cijena = cijenaZa(st, id, m);
   if (!ima(st.res, cijena)) return 'nema';

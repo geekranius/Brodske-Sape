@@ -128,6 +128,13 @@ test('zajednička gradnja: članovi grade, drugi ne mogu ništa, štene ima gran
   v.s('srusi', { g: 6, q: 1 });
   assert.equal(h.svijet.gradilista[6].d[6].length, 1);
   assert.equal(v.zadnje('materijal'), undefined, 'za tuđi dio nema materijala');
+  // u zraku se ne gradi, a dio koji nosi drugi ne ruši se prije njega
+  v.s('gradi', { g: 6, d: { ...zid(80), l: 3 } });
+  assert.equal(v.ne(), 'zrak');
+  v.s('gradi', { g: 6, d: { ...zid(50), l: 1 } });
+  v.s('srusi', { g: 6, q: 2 });
+  assert.equal(v.ne(), 'nosi');
+  assert.equal(h.svijet.gradilista[6].d[6].length, 2);
   c.cl[a.p.kljuc].gradio = P.STENE_DIJELOVA;
   a.s('gradi', { g: 6, d: zid(60) });
   assert.equal(a.ne(), 'stene_dosta');

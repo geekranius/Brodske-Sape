@@ -1,11 +1,11 @@
 // Donja traka u Divljini: dodir, dugo držanje i mali izbornik iznad trake.
 // Dvije su trake, a tipke 1–9 i 0 idu redom kako gumbi stoje:
 // - obična: šapice, pa osam mjesta za moći i hranu ('b0'–'b7'), pa izrada
-// - za gradnju (dok gradiš ili stojiš na svom gradilištu): šapice, sedam dijelova ili hrana (1–7),
-//   odabrano jelo ('hrana'), pa izrada ('meni')
-// Na gradilištu ih 'mijenja' izmjenjuje. Držanje bilo kojeg mjesta otvara izbor za to mjesto.
+// - za gradnju (dok gradiš ili stojiš na svom gradilištu): samo dijelovi, dva reda po devet (1–18; drugi
+//   red je Shift + broj), pa svi dijelovi ('meni')
+// 'mijenja' završi gradnju i vrati običnu, a na gradilištu ih izmjenjuje. Držanje mjesta otvara izbor za njega.
 import { SAPICE, IZVORI, DIJELOVI } from './gradnja-podaci.js';
-import { dostupneSapice, izdrzeJos, MOCI_MJESTA, mozeGrebati, staviNaBrzu, udioSapica } from './gradnja-logika.js';
+import { dostupneSapice, izdrzeJos, MOCI_MJESTA, mozeGrebati, staviNaBrzu, TRAKA_RED, udioSapica } from './gradnja-logika.js';
 import { jelo, koliko, ostatak, popisJela } from './hrana.js';
 import { keyText } from './ui.js';
 import { tipke } from './tipke.js';
@@ -16,15 +16,14 @@ const KRATKE = { bose: 'Bose šape', pruce: 'Od pruća', koza: 'Kožnate', kreme
 const POMAK = 16; // prst koji klizne dalje od ovoga nije dodir
 const BROJ = /^(?:Digit|Numpad)(\d)$/; // brojevi iznad slova; numerička tipkovnica radi isto, ali nije potrebna
 const TIPKA_MIJENJA = 'Minus'; // prva tipka desno od nule
-/** Što je pod brojem n (0–9) na traci za gradnju ili na običnoj. */
-export function mjestoZaBroj(n, gradnja) {
+/** Što je pod brojem n (0–9) na traci za gradnju (shift = drugi red) ili na običnoj. */
+export function mjestoZaBroj(n, gradnja, shift = false) {
   if (n === 0) return 'meni';
-  if (n === 1) return 0;
-  if (!gradnja) return `b${n - 2}`;
-  return n === 9 ? 'hrana' : n - 1;
+  if (gradnja) return shift ? n + TRAKA_RED : n;
+  return n === 1 ? 0 : `b${n - 2}`;
 }
 /** Broj tipke za mjesto trake (obrnuto od mjestoZaBroj). */
-export const brojZaMjesto = (m) => (m === 'meni' ? 0 : m === 'hrana' ? 9 : typeof m === 'string' ? Number(m.slice(1)) + 2 : m + 1);
+export const brojZaMjesto = (m) => (m === 'meni' ? 0 : typeof m === 'string' ? Number(m.slice(1)) + 2 : m === 0 ? 1 : m > TRAKA_RED ? `⇧${m - TRAKA_RED}` : m);
 const obicno = (m) => (/^b\d$/.test(m) ? Number(m.slice(1)) : -1); // 'b3' → 3
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mjestoOd = (el) => {
@@ -36,7 +35,7 @@ export class BrzaTraka {
   constructor(gradnja) {
     this.d = gradnja;
     this.g = gradnja.g;
-    this.meni = null; // { vrsta: 'sapice' | 'hrana' | 'obicno', mjesto, stavke, kljuc }
+    this.meni = null; // { vrsta: 'sapice' | 'obicno', mjesto, stavke, kljuc }
     this.zadnjiPritisak = -Infinity;
     this.drzi = null; // { mjesto, id | code, x, y, timer, gotov }
     this.dno = gradnja.dno;
@@ -116,7 +115,7 @@ export class BrzaTraka {
     if (!d.uDivljini) return;
     if (m === 'meni') {
       this.zatvori();
-      d.otvori(d.build ? 'gradnja' : undefined);
+      d.otvori(d.trakaGradnje ? 'gradnja' : undefined);
       return;
     }
     if (m === 'mijenja') {
@@ -141,9 +140,7 @@ export class BrzaTraka {
       else this.g.moci?.koristi(x.p); // prazno ili zaključano mjesto moći samo kaže što treba
       return;
     }
-    if (m === 'hrana') this.jedi(d.st.hrana, 'hrana');
-    else if (m > 0 && d.st.traka[m - 1]?.h) this.jedi(d.st.traka[m - 1].h, m);
-    else d.odaberiSlot(m);
+    d.odaberiSlot(m);
   }
   jedi(k, m) {
     if (k && koliko(this.g, k) > 0) {
@@ -167,8 +164,8 @@ export class BrzaTraka {
     }
     if (this.drzi?.code === code) return true; // držana tipka se ponavlja
     const n = BROJ.exec(code);
-    if (!n && !(code === TIPKA_MIJENJA && this.d.naGradilistu)) return false;
-    this.pritisni(n ? mjestoZaBroj(Number(n[1]), this.d.trakaGradnje) : 'mijenja', { code });
+    if (!n && !(code === TIPKA_MIJENJA && (this.d.build || this.d.naGradilistu))) return false;
+    this.pritisni(n ? mjestoZaBroj(Number(n[1]), this.d.trakaGradnje, this.g.keys?.has('ShiftLeft') || this.g.keys?.has('ShiftRight')) : 'mijenja', { code });
     return true;
   }
 
@@ -176,13 +173,17 @@ export class BrzaTraka {
   otvoriZa(m) {
     if (m === 'meni' || m === 'mijenja' || !this.d.uDivljini) return;
     this.d.prekiniGrebanje();
+    if (m > 0) { // mjesto na traci za gradnju: biraju se samo dijelovi
+      this.d.otvori('gradnja', m);
+      return;
+    }
     // uhvaćen miš ne može kliknuti izbornik: pusti ga i vrati kad se izbornik zatvori
     const cv = this.g.canvas;
     if (cv && document.pointerLockElement === cv) {
       this.vratiMis = true;
       document.exitPointerLock?.();
     }
-    this.meni = { vrsta: m === 0 ? 'sapice' : obicno(m) >= 0 ? 'obicno' : 'hrana', mjesto: m, stavke: [], kljuc: '' };
+    this.meni = { vrsta: m === 0 ? 'sapice' : 'obicno', mjesto: m, stavke: [], kljuc: '' };
     document.body.classList.add('dvMeniOtv');
     this.el.classList.remove('hidden');
     this.osvjezi();
@@ -219,28 +220,17 @@ export class BrzaTraka {
       };
     }
     const m = this.meni.mjesto;
-    if (this.meni.vrsta === 'obicno') {
-      const x = st.brza[obicno(m)];
-      const moci = [];
-      for (let p = 0; p < MOCI_MJESTA; p++) {
-        const def = g.moci?.mjesto(p)?.def;
-        if (def) moci.push({ v: `p:${p}`, ikona: def.icon, ime: def.name, opis: def.desc, sel: x?.p === p });
-      }
-      const jela = popisJela(g).map((j) => ({ v: `j:${j.k}`, ikona: j.icon, ime: j.ime, opis: j.opis, broj: j.n, sel: j.k === x?.h }));
-      return {
-        naslov: `Što ide na ${brojZaMjesto(m)}. mjesto trake?`,
-        napomena: jela.length ? '' : 'Nemaš hrane. Poslastice su u škrinjama, trgovinama i na tržnicama.',
-        stavke: [...jela, ...moci, { v: 'moci', ikona: '⚡', ime: 'Nauči moći', opis: 'odaberi koje moći pas nosi' }, ...(x ? [{ v: 'prazno', ikona: '✖️', ime: 'Isprazni', opis: 'mjesto ostaje prazno' }] : [])],
-      };
+    const x = st.brza[obicno(m)];
+    const moci = [];
+    for (let p = 0; p < MOCI_MJESTA; p++) {
+      const def = g.moci?.mjesto(p)?.def;
+      if (def) moci.push({ v: `p:${p}`, ikona: def.icon, ime: def.name, opis: def.desc, sel: x?.p === p });
     }
-    const sad = m === 'hrana' ? st.hrana : st.traka[m - 1]?.h;
-    const jela = popisJela(g);
-    const stavke = jela.map((j) => ({ v: `j:${j.k}`, ikona: j.icon, ime: j.ime, opis: j.opis, broj: j.n, sel: j.k === sad }));
-    if (m !== 'hrana') stavke.push({ v: 'dio', ikona: '🧱', ime: 'Dio za gradnju', opis: 'odaberi dio za ovo mjesto' });
+    const jela = popisJela(g).map((j) => ({ v: `j:${j.k}`, ikona: j.icon, ime: j.ime, opis: j.opis, broj: j.n, sel: j.k === x?.h }));
     return {
-      naslov: m === 'hrana' ? '🍪 Što će biti na gumbu za hranu?' : `Što ide na ${m + 1}. mjesto trake?`,
+      naslov: `Što ide na ${brojZaMjesto(m)}. mjesto trake?`,
       napomena: jela.length ? '' : 'Nemaš hrane. Poslastice su u škrinjama, trgovinama i na tržnicama.',
-      stavke,
+      stavke: [...jela, ...moci, { v: 'moci', ikona: '⚡', ime: 'Nauči moći', opis: 'odaberi koje moći pas nosi' }, ...(x ? [{ v: 'prazno', ikona: '✖️', ime: 'Isprazni', opis: 'mjesto ostaje prazno' }] : [])],
     };
   }
   osvjezi() {
@@ -263,10 +253,9 @@ export class BrzaTraka {
     const { d } = this;
     const m = this.meni?.mjesto;
     if (m == null) return;
-    if (v === 'uredi' || v === 'dio' || v === 'moci') this.vratiMis = false; // prozor treba slobodan miš
+    if (v === 'uredi' || v === 'moci') this.vratiMis = false; // prozor treba slobodan miš
     this.zatvori();
     if (v === 'uredi') d.otvori('torba');
-    else if (v === 'dio') d.otvori('gradnja', m);
     else if (v === 'moci') this.g.put?.otvori('moci');
     else if (v === 'prazno' || v.startsWith('p:')) {
       staviNaBrzu(d.st.brza, obicno(m), v === 'prazno' ? null : { p: Number(v.slice(2)) });
@@ -279,14 +268,7 @@ export class BrzaTraka {
   }
   staviJelo(m, k) {
     const { d } = this;
-    if (m === 'hrana') d.st.hrana = k;
-    else if (obicno(m) >= 0) staviNaBrzu(d.st.brza, obicno(m), { h: k });
-    else {
-      const isto = d.st.traka.findIndex((x) => x.h === k);
-      if (d.slot === m) d.izlazIzGradnje();
-      if (isto >= 0) d.st.traka[isto] = d.st.traka[m - 1]; // isto jelo se preseli, ne udvostruči
-      d.st.traka[m - 1] = { h: k };
-    }
+    staviNaBrzu(d.st.brza, obicno(m), { h: k });
     this.g.audio.ui?.();
     d.spremi();
     d.osvjeziTraku(true);
