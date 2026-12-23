@@ -70,7 +70,7 @@ const SNJEGOVIC_STVARI = [
   { x: -21, z: 96, label: 'mrkva za nos' },
   { x: 40, z: 80, label: 'ugljen za oči' },
   { x: -50, z: 112, label: 'stari šal' },
-  { x: 4, z: 118, label: 'gumbi od šišarki' },
+  { x: 14, z: 107, label: 'gumbi od šišarki' },
 ];
 export const SNJEGOVIC = { x: 30, z: 95.5 };
 

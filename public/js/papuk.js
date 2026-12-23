@@ -8,11 +8,13 @@ import { povrsina } from './povrsine.js';
 import { naIgralistu } from './zabava-logika.js';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import {
-  PAPUK_BOUNDS, MJESTA, PISTE, vratasca, startPiste, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, ARENA_VAN,
+  PAPUK_BOUNDS, MJESTA, PISTE, vratasca, startPiste, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, ARENA_VAN, CURLING_PAPUK,
   STAZE, teren, papukTlo, distPolyline, naStazi, naLedu, MREZA, uParku, PARK,
 } from './papuk-teren.js';
 import { bobStaza, uzBobStazu } from './bob-staza.js';
 import { dodajBobStazu, dodajPark } from './zima-nove-svijet.js';
+import { dodajCurling, sudariCurlinga } from './curling-svijet.js';
+import { oznakaPrijave } from './sport-oznaka.js';
 import { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_PLOCE, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS, SNJEGOVIC, IGRE, ZIMSKI_SPORTOVI, startSporta } from './papuk-sadrzaj.js';
 import { ZAREZ } from './jezik.js';
 
@@ -555,6 +557,10 @@ export function createPapukWorld(scene) {
   kuca(26, -107, 8, 6, 3.4, 0, ['PLANINARSKA KUĆA']);
   // štenara zaprege
   kuca(-82, 110, 6, 4, 2.6, 0, ['ŠTENARA'], 0x9a6a3c);
+
+  sudariCurlinga(CURLING_PAPUK, addBox);
+  root.add(dodajCurling(CURLING_PAPUK, { textBoard, gy }));
+  root.add(oznakaPrijave('CURLING', CURLING_PAPUK.prijava, gy(CURLING_PAPUK.prijava.x, CURLING_PAPUK.prijava.z), Math.PI));
 
   // ---------------- Ledena arena: klizalište, ograda, tribine, semafor, zastave
   const ice = new THREE.Mesh(new THREE.PlaneGeometry(LED.x2 - LED.x1, LED.z2 - LED.z1), new THREE.MeshLambertMaterial({ color: 0xcfeefa, emissive: 0x16323d, transparent: true, opacity: 0.95 }));

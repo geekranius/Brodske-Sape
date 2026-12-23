@@ -15,6 +15,10 @@
 //   kretanje(dt, smjer, stats) { vx, vz } kad sport sam određuje brzinu (klizanje, zalet…), inače null
 //   vozi / vodi(dt, ix, iz)    vozi = true: sport sam postavlja g.pos i g.ry u vodi() (auto, čamac…)
 //   poza                       'sit' ili ime pokreta
+//   kret                       kako se pas miče dok ga vodi sport: { moving, running, speed, swimming, airborne, anim }
+//   kadar()                    { x, y, z, lx, ly, lz, rez, brzo } kad sport sam vodi kameru (rez: nova oznaka = rez bez klizanja)
+//   ploca                      true: sport ima svoju ploču s gumbima, pa se ostatak ekrana skloni
+//   bezKrugova                 true: bez krugova u boji ekipe pod psima
 //   cilj()                     { x, z, label } za strelicu
 //   ishod(rez)                 što je rez iz u.zavrsi(rez) meni donio: { pobjeda | mjesto, od | zvjezdice, rezultat, opis }
 //   ugasi()                    makni sve što si dodao
@@ -141,7 +145,7 @@ export class Utakmica {
       b.mesh.rotation.y = b.ry;
       b.mesh.userData.update?.(dt, { moving: v > 0.4 && !b.poza, running: v > 4.6, speed: v, pose: b.poza, airborne: b.cy != null && b.cy > g.world.groundHeight(b.x, b.z) + 0.15 });
     }
-    if (this.def.ekipe === 2) this.crtajKrugove();
+    if (this.def.ekipe === 2 && !this.igra.bezKrugova) this.crtajKrugove();
   }
   // krug u boji ekipe pod svakim psom
   crtajKrugove() {
@@ -300,8 +304,9 @@ export class Sportovi {
     u.igra = new SPORT_IGRE[m.sport].igra(u);
     this.run = u;
     document.body.classList.add('sportIgra');
+    document.body.classList.toggle('sportPloca', !!u.igra.ploca);
     this.izlaz.classList.remove('hidden');
-    this.toast(u.def.icon, u.def.name, u.def.kako.slice(0, 2).join(' '), { ms: 6500 });
+    if (!u.igra.ploca) this.toast(u.def.icon, u.def.name, u.def.kako.slice(0, 2).join(' '), { ms: 6500 });
     this.g.updateTracker();
   }
   /** Makni igru bez rezultata (izlazak, prekid). */
@@ -309,7 +314,7 @@ export class Sportovi {
     if (!this.run) return;
     this.run.ugasi();
     this.run = null;
-    document.body.classList.remove('sportIgra');
+    document.body.classList.remove('sportIgra', 'sportPloca');
     this.izlaz.classList.add('hidden');
     this.g.updateTracker();
   }
@@ -448,6 +453,27 @@ export class Sportovi {
   }
   get poza() {
     return this.run?.igra.poza || null;
+  }
+  get kret() {
+    return this.run?.igra.kret || null;
+  }
+  /** Kamera koju vodi sport. Vraća true ako ju je postavio. */
+  kamera(cam, dt) {
+    const k = this.run?.igra.kadar?.();
+    if (!k) {
+      this.kam = null;
+      return false;
+    }
+    const p = new THREE.Vector3(k.x, k.y, k.z);
+    const l = new THREE.Vector3(k.lx, k.ly, k.lz);
+    if (!this.kam || (k.rez && this.kam.rez !== k.rez)) this.kam = { p, l, rez: k.rez };
+    const q = 1 - Math.exp(-dt * (k.brzo || 5));
+    this.kam.p.lerp(p, q);
+    this.kam.l.lerp(l, q);
+    cam.position.copy(this.kam.p);
+    cam.lookAt(this.kam.l);
+    this.g.snapCamera = false;
+    return true;
   }
   cilj() {
     const c = this.run?.igra.cilj?.();

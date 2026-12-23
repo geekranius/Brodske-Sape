@@ -1,0 +1,37 @@
+/* curling: ploča s rezultatom, kuća odozgo, igla za puštanje i gumbi */
+/* dok igra traje, ostatak ekrana se skloni */
+body.sportPloca #hud>:not(#curlHud):not(#sportIzlaz):not(#toasts):not(#chatWrap):not(.keep){display:none!important}
+body.sportPloca #touchUI,body.sportPloca #dvDno,body.sportPloca #dvTraka{display:none!important}
+#curlHud{position:absolute; inset:0; pointer-events:none; z-index:4; color:var(--cream); font-size:14px}
+.curlGore{position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); left:0; right:0; display:flex; justify-content:center; align-items:flex-start; gap:8px}
+.curlBod{display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:12px; padding:6px 16px; background:rgba(11,22,39,.88); border:1px solid rgba(242,165,65,.5); border-radius:14px; text-align:center}
+.curlBod strong{font-size:25px; line-height:1.1; color:#fff; font-variant-numeric:tabular-nums}
+.curlBod small{grid-column:1/-1; font-size:12.5px}
+.curlKuca{position:absolute; left:calc(12px + env(safe-area-inset-left,0px)); top:50%; transform:translateY(-50%); height:min(46vh,330px); border:2px solid rgba(11,22,39,.7); border-radius:10px; box-shadow:var(--shadow)}
+.curlDolje{position:absolute; left:50%; bottom:calc(18px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:9px; width:min(620px,94vw)}
+.curlTekst{padding:7px 16px; background:rgba(11,22,39,.85); border-radius:12px; text-align:center; line-height:1.4}
+.curlTekst:empty{display:none}
+.curlIgla,.curlDah{display:none; position:relative; width:min(420px,86vw); border-radius:14px; background:rgba(11,22,39,.8)}
+.curlIgla{height:28px; background:linear-gradient(90deg,#d0302a,#e08a00 30%,#1fa34a 46%,#1fa34a 54%,#e08a00 70%,#d0302a)}
+.curlIgla.vidi,.curlDah.vidi{display:block}
+.curlIgla u{position:absolute; top:-5px; bottom:-5px; width:6px; margin-left:-3px; border-radius:3px; background:#fff; box-shadow:0 0 0 2px #15181d}
+.curlDah{height:12px; overflow:hidden}
+.curlDah s{display:block; height:100%; background:#6fc3ff; border-radius:14px}
+.curlDah.umor s{background:#ff7a6b}
+.curlGumbi{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; pointer-events:auto}
+.curlGumb{min-width:54px; height:54px; padding:0 14px; border-radius:15px; border:1px solid rgba(255,255,255,.4); background:rgba(15,29,49,.85); color:#fff; font:700 21px/1 inherit; font-family:inherit; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none}
+.curlGumb:active,.curlGumb.pritisnut{background:rgba(242,165,65,.8); color:#241505}
+.curlGumb.glavni{min-width:120px; font-size:17px; background:var(--amber2); color:#241505}
+.curlCilj.f-pusti .curlGumb:not(.glavni),.curlCilj.f-meti .curlGumb:not(.glavni){display:none}
+.curlCilj.f-nista{display:none}
+@media (max-width:600px) and (orientation:portrait){
+  .curlKuca{top:calc(86px + env(safe-area-inset-top,0px)); transform:none; height:23vh}
+  .curlBod{column-gap:8px; padding:5px 11px}
+  .curlGumb{min-width:48px; padding:0 9px}
+  .curlGumb.glavni{min-width:104px}
+}
+@media (max-height:480px){
+  .curlDolje{bottom:calc(6px + env(safe-area-inset-bottom,0px)); gap:5px}
+  .curlKuca{height:56vh}
+  .curlBod strong{font-size:20px}
+}

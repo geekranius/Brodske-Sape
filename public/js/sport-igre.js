@@ -9,10 +9,13 @@ import { SPORTOVI } from './sport-popis.js';
 import { PROSTOR } from './divljina-krajevi.js';
 import { nogometSvijet, Nogomet } from './sport-nogomet.js';
 import { kosarkaSvijet, Kosarka } from './sport-kosarka.js';
+import { curlingSvijet, Curling } from './sport-curling.js';
 
 export const SPORT_IGRE = {
   nogomet: { svijet: nogometSvijet, igra: Nogomet },
   kosarka: { svijet: kosarkaSvijet, igra: Kosarka },
+  curling: { svijet: curlingSvijet, igra: Curling },
+  curling_papuk: { igra: Curling }, // stazu slaže papuk.js
 };
 
 /** Sva igrališta Sportskog svijeta (zove divljina-svijet.js). */

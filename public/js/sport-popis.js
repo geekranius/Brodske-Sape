@@ -23,9 +23,12 @@
 //  jed                 jedinica rezultata za ispis ('s', 'm', 'bodova')
 import { NOGOMET } from './sport-nogomet-pravila.js';
 import { KOSARKA } from './sport-kosarka-pravila.js';
+import { CURLING, CURLING_P } from './sport-curling-pravila.js';
 
 export const SPORTOVI = [
   NOGOMET,
   KOSARKA,
+  CURLING,
+  CURLING_P,
 ];
 export const SPORT = Object.fromEntries(SPORTOVI.map((s) => [s.id, s]));

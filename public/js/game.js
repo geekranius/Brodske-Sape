@@ -5597,7 +5597,8 @@ export class Game {
     const zPose = uVlaku ? 'sit' : this.cuda?.poza || this.sportovi?.poza || this.zima?.ridePose();
     const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging || this.dogadanja?.kopa || (this.gradnja?.kopanje.kopaSad && !moving) ? 'dig' : this.emote ? this.emote.kind : null;
     this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet || (this.gradnja?.kopanje.kopaSad && !moving) || this.dogadanja?.kopa ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
-    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
+    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt), ...this.sportovi?.kret });
+    if (this.sportovi?.kret?.anim) this.anim = this.sportovi.kret.anim;
     this.updatePet(dt);
     this.updateHorses(dt);
     this.goatFlock.update(dt);
@@ -5931,11 +5932,11 @@ export class Game {
 
   // točka na psu prema kojoj gleda kamera (null = pogled s vidikovca ili odozgo)
   kameraCilj() {
-    if (this.vlak?.sjedim || this.vistaT > 0.02 || this.pitch > 1) return null;
+    if (this.vlak?.sjedim || this.sportovi?.kam || this.vistaT > 0.02 || this.pitch > 1) return null;
     return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0) + (this.cuda?.kamera || 0), this.pos.z);
   }
   updateCamera(dt) {
-    if (this.vlak?.kamera(this.camera, dt)) return;
+    if (this.vlak?.kamera(this.camera, dt) || this.sportovi?.kamera(this.camera, dt)) return;
     // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
     if (this.pitchCilj != null) {
       this.pitch = THREE.MathUtils.lerp(this.pitch, this.pitchCilj, 1 - Math.exp(-dt * 5));
