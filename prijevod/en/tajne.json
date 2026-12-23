@@ -1,0 +1,15 @@
+{
+ "Čuješ li kakve glasine? 👂": "Have you heard any rumours? 👂",
+ "(to je ${0} ${1})": "(that's in ${1})",
+ "Kad dođeš blizu, njuši [F]. Ako je tajna tu, zasvijetlit će, a onda je iskopaj s [E].": "When you get close, sniff [F]. If the secret is there it lights up, then dig it out with [E].",
+ "Zapamti glasinu 📝": "Remember the rumour 📝",
+ "Glasina: ${0}": "Rumour: ${0}",
+ "Mjesto je označeno krugom na karti. Prati ga u traci zadataka.": "The place is marked with a circle on the map. Follow it in the quest tracker.",
+ "Nešto je zakopano ovdje!": "Something is buried here!",
+ "${0}: ${1} m odavde. Priđi svjetlucanju i pritisni [E].": "${0}: ${1} m from here. Go up to the glitter and press [E].",
+ "Tajna: ${0} (${1}/${2})": "Secret: ${0} (${1}/${2})",
+ "${0} Znaš li? ${1}": "${0} Did you know? ${1}",
+ "Priđi svjetlucanju i pritisni [E] da iskopaš.": "Go up to the glitter and press [E] to dig it out.",
+ "Ovdje negdje! Njuši [F].": "Somewhere here! Sniff [F].",
+ "👂 Glasina: ${0}": "👂 Rumour: ${0}"
+}

@@ -1,0 +1,14 @@
+{
+ "Stablo vještina": "Skill tree",
+ "Cijelo stablo": "Whole tree",
+ "tvNode k_${0} s_${1}${2}": "tvNode k_${0} s_${1}${2}",
+ "Dodirni čvor da vidiš što daje. Povuci za pomicanje, kotačić ili dva prsta za zum.": "Tap a node to see what it gives. Drag to move, wheel or two fingers to zoom.",
+ "mali čvor": "small node",
+ "početak": "start",
+ "istaknuti čvor": "notable node",
+ "ključna vještina": "key skill",
+ "duša psa": "dog's soul",
+ "vrh grane": "top of the branch",
+ "Uloži bod": "Spend a point",
+ "Vrati bod${0}": "Take back a point${0}"
+}

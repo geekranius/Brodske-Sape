@@ -1,0 +1,9 @@
+{
+ "IndexedDB nije dostupan.": "IndexedDB isn't available.",
+ "Spremanje prekinuto.": "Saving was interrupted.",
+ "Brodske sape - ${0}.json": "Brodske sape - ${0}.json",
+ "Datoteka nije ispravan JSON.": "The file isn't valid JSON.",
+ "Uvezeno sa servera": "Imported from the server",
+ "Ovo nije spremljeni svijet Brodskih šapa.": "This isn't a saved Brodske šape world.",
+ "Uvezeni svijet": "Imported world"
+}

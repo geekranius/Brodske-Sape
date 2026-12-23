@@ -1,0 +1,6 @@
+{
+ "prije ${0} min": "${0} min ago",
+ "prije ${0} h": "${0} h ago",
+ "jučer": "yesterday",
+ "prije ${0} dana": "${0} days ago"
+}
