@@ -24,6 +24,7 @@ import { TREATS } from './content.js';
 const V = new THREE.Vector3();
 const POZORNICE = { ...GRAD, ...KRAJ }; // događanja koja sama donose svoje igralište
 const PRVI = { bones: 60, xp: 70 }; // dodatno kad se neko događanje isproba prvi put
+const uzvik = (ime) => (/[!?]$/.test(ime) ? ime : `${ime}!`); // „Skok u grožđe!” već ima uskličnik
 const mmss = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -67,7 +68,7 @@ export class Dogadanja {
     };
     na('dog', (m) => this.primi(m));
     na('dog_ne', (m) => this.toast('📯', 'Pričekaj malo', String(m.razlog || '').slice(0, 160)));
-    na('dog_zove', (m) => DOGADANJA[m.v] && this.g.ui.addChat({ sys: true, text: `📯 ${String(m.tko || 'Netko').slice(0, 24)} zove: ${DOGADANJA[m.v].name}!` }));
+    na('dog_zove', (m) => DOGADANJA[m.v] && this.g.ui.addChat({ sys: true, text: `📯 ${String(m.tko || 'Netko').slice(0, 24)} zove: ${uzvik(DOGADANJA[m.v].name)}` }));
     na('dog_ovce', (m) => this.primiOvce(m));
   }
 
@@ -176,7 +177,7 @@ export class Dogadanja {
     if (this.uGradu && this.g.novak) return; // prvo prvi zadatak, a na ploči ionako piše što traje
     this.najavljeno = e.id; // skok na igralište ponovno traži stanje, a truba se čuje samo jednom
     this.truba();
-    this.toast(D.icon, `${D.name}!`, `${D.poziv} Počinje za ${Math.ceil((e.do - Date.now()) / 1000)} s ${this.naIgralistu(10) ? 'baš ovdje' : `${D.gdje}. ${this.naDodir() ? 'Dodirni „Kreni” na vrhu ekrana' : 'Pritisni N'} i odmah si tamo`}.`, 8000);
+    this.toast(D.icon, uzvik(D.name), `${D.poziv} Počinje za ${Math.ceil((e.do - Date.now()) / 1000)} s ${this.naIgralistu(10) ? 'baš ovdje' : `${D.gdje}. ${this.naDodir() ? 'Dodirni „Kreni” na vrhu ekrana' : 'Pritisni N'} i odmah si tamo`}.`, 8000);
     this.g.ui.addChat({ sys: true, text: `📯 ${D.name} počinje ${D.gdje}. Dođite svi!` });
   }
 
@@ -208,7 +209,7 @@ export class Dogadanja {
       for (let i = 0; i < 4; i++) this.g.effects.poslije?.(i * 0.45, () => this.g.effects.fireworks?.(new THREE.Vector3(a.x + (i - 1.5) * 4, y + 4 + (i % 2), a.z)));
     }
     const tko = Object.keys(e.s).length;
-    if (this.st.ceka?.id === e.id) this.toast('🎁', e.uspjeh ? 'Uspjeli ste!' : 'Vrijeme je isteklo', `${e.uspjeh ? (tko > 1 ? `Pomagalo je ${tko} pasa.` : 'Cijeli posao na tvojim šapama!') : 'Skoro! I za trud ide nagrada.'} Tvoja škrinja čeka na igralištu, a ostali imaju svoju.`, 8000);
+    if (this.st.ceka?.id === e.id) this.toast('🎁', e.uspjeh ? (tko > 1 ? 'Uspjeli ste!' : 'Uspjelo je!') : 'Vrijeme je isteklo', `${e.uspjeh ? (tko > 1 ? `Pomagalo je ${tko} pasa.` : 'Cijeli posao na tvojim šapama!') : 'Skoro! I za trud ide nagrada.'} Tvoja škrinja čeka na igralištu, a ostali imaju svoju.`, 8000);
     else if (this.naIgralistu(20)) this.toast(D.icon, e.uspjeh ? 'Gotovo!' : 'Vrijeme je isteklo', `Za škrinju pomozi barem ${MIN_TRUD} puta. Sljedeće događanje počinje za koju minutu.`);
   }
 

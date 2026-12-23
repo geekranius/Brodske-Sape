@@ -54,6 +54,29 @@ test('dok se obavijesti ne vide (razgovor), čekaju', () => {
   assert.deepEqual(s.povijest.map((x) => x[1]), ['A', 'B']);
 });
 
+test('poruka koju prekrije razgovor ne istekne ispod njega', () => {
+  const s = red(1);
+  s.do(60000); // dugo prije toga nije bilo ničega
+  s.dodaj({ title: 'Tvoja škrinja', kind: 'quest', ms: 4800 });
+  s.do(61000);
+  s.skriveno = true;
+  s.do(90000);
+  assert.equal(s.vidi.length, 1);
+  s.skriveno = false;
+  s.do(93000);
+  assert.equal(s.vidi.length, 1, 'ostatak svog vremena još stoji');
+  s.do(95000);
+  assert.equal(s.vidi.length, 0);
+});
+
+test('u najvećoj gužvi prvo otpadne obična poruka, a ne novi cilj', () => {
+  const s = red(1);
+  s.dodaj(q('Quest dovršen'), { title: 'Novi cilj', tema: 'cilj' });
+  for (let i = 0; i < 9; i++) s.dodaj({ title: `obično ${i}` });
+  s.do(60000);
+  assert.ok(s.povijest.some((x) => x[1] === 'Novi cilj'));
+});
+
 test('sitnice: jedna ostaje kakva jest, više njih postane jedna, a u gužvi ne čekaju zauvijek', () => {
   assert.equal(spojiUsput([u('Sama')]).title, 'Sama');
   assert.match(spojiUsput('abcdef'.split('').map(u)).text, /⭐ a · .*⭐ d · i još 2$/);

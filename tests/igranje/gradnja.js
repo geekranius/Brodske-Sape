@@ -53,6 +53,7 @@
   bot.otimac = otimac;
 
   /** Kao gumb „🔍 Pokaži gdje”: idi za znakom i skupljaj ili grebi dok ne bude svega. */
+  let popravljam = false;
   const nabavi = async (cilj, max = 900) => {
     const G = g();
     const S = D().sakupljanje;
@@ -65,6 +66,17 @@
       if (await otimac()) continue;
       const m = S.potraga.meta;
       if (!m) { await bot.tik(5); continue; }
+      if (m.x == null && /trebaš jače šapice/.test(m.tekst) && !popravljam) {
+        // šapice su se istrošile: igra ponudi gumb za nove čim su sastojci u torbi
+        popravljam = true;
+        const ok = (await bot.klik('#dvBrzo:not(.hidden)')) || ((await nabavi({ r: 'sap_pruce' }, 200)) && (await bot.tik(20), await bot.klik('#dvBrzo:not(.hidden)')));
+        popravljam = false;
+        await bot.tik(60);
+        if (!ok) { bot.nalaz('šapice', 'istrošene su, a igra ne nudi nove'); return false; }
+        S.trazi(cilj);
+        await bot.tik(5);
+        continue;
+      }
       if (m.x == null) { bot.nalaz('potraga', `igra ne pokazuje mjesto: ${m.tekst}`); return false; }
       if (/kupi kod/.test(m.tekst)) { if (!(await kupi(Object.keys(S.potraga.fali)))) return false; continue; }
       const n0 = JSON.stringify(D().st.res);

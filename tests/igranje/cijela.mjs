@@ -6,6 +6,7 @@
 //               kartica i poslužitelj koji ne odgovara
 //   BAZA=…      napredak s kojim počinje (ako postoji) i kamo se sprema
 //   PRESKOCI_Q=a,b  ove questove ne uzima; copor_* traže prijatelja (zajedno.mjs)
+//   DAN=2026-12-24T10:00:00+01:00  igra misli da je taj dan (sat.mjs)
 //   MAX_MIN=60  nakon toliko minuta stane i spremi
 // Traži Playwright i Node 22 (node:sqlite). Nikad ne dira pravi save ni pravi poslužitelj.
 import { createServer } from 'node:http';
@@ -15,6 +16,7 @@ import { join, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as nodeModule from 'node:module';
 import { noviD1 } from '../pomoc/d1.mjs';
+import { satStranice } from './sat.mjs';
 
 const { chromium } = nodeModule.createRequire(import.meta.url)('playwright');
 const ovdje = dirname(fileURLToPath(import.meta.url));
@@ -54,6 +56,7 @@ const ADRESA = `http://localhost:${server.address().port}`;
 const greske = new Set();
 const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await br.newContext({ viewport: { width: 960, height: 540 }, serviceWorkers: 'block' });
+await satStranice(ctx);
 await ctx.route('**/*', (r) => (r.request().url().startsWith(ADRESA) || /^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
 const novi = await (await fetch(`${ADRESA}/api/racun/novi`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ime: 'Bot Proba', lozinka: 'plavi-bicikl-42', email: 'bot@primjer.hr' }) })).json();
 if (!novi.token) throw new Error('račun: ' + JSON.stringify(novi));
@@ -158,7 +161,7 @@ try {
       lose.set(id, { n: l.n + 1, od: gotovih + (r.gdje === 'davatelj' ? 5 : 20), uzastopno: l.od > gotovih });
     }
     console.log(`${r.ok ? '✅' : '❌'} ${id} ${r.ok ? `r${r.lvl} ${r.s}s` : JSON.stringify(r)} [${((Date.now() - t) / 1000).toFixed(0)} s, ukupno ${((Date.now() - od) / 60000).toFixed(0)} min]`);
-    for (const n of nalazi) if (!n.info) console.log(`   ⚠️ ${n.vrsta} @${n.korak} (${n.reg} ${n.x}, ${n.z}): ${n.tekst} ${JSON.stringify({ d: n.d, s: n.s, bezPuta: n.bezPuta, tekst: n.tekst2 })}`);
+    for (const n of nalazi) if (!n.info) console.log(`   ⚠️ ${n.vrsta} @${n.korak} (${n.reg} ${n.x}, ${n.z}): ${n.tekst} ${JSON.stringify({ d: n.d, s: n.s, bezPuta: n.bezPuta, tekst: n.tekst2, prozor: n.prozor, umor: n.umor })}`);
     if (!r.ok) for (const l of log.slice(-8)) console.log('      ' + l);
     if (BAZA) writeFileSync(BAZA, JSON.stringify(await napredak()));
   }

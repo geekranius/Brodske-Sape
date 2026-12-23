@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { satStranice } from './sat.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ovdje = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +19,7 @@ const SAVE = process.env.SAVE || '';
 const psi = (process.env.PSI || 'roxy,mo').split(',');
 const VRSTA = { copor_zov: 'tamnica', copor_oblaci: 'oblaci', copor_vrt: 'vrt', copor_izazov: 'tamnica' };
 
-const server = spawn('node', ['server.mjs'], { cwd: join(ovdje, '../..'), env: { ...process.env, RACUNI: '0', PORT, DATA_DIR: mkdtempSync(join(tmpdir(), 'bot-')) }, stdio: 'ignore' });
+const server = spawn('node', ['server.mjs'], { cwd: join(ovdje, '../..'), env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import ${new URL('./sat.mjs', import.meta.url)}`, RACUNI: '0', PORT, DATA_DIR: mkdtempSync(join(tmpdir(), 'bot-')) }, stdio: 'ignore' });
 let br;
 let lose = 0;
 const greske = new Set();
@@ -27,7 +28,9 @@ try {
   br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const str = [];
   for (const [i, pas] of psi.entries()) {
-    const p = await (await br.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+    const ctx = await br.newContext({ viewport: { width: 960, height: 540 } });
+    await satStranice(ctx);
+    const p = await ctx.newPage();
     await p.route('**/*', (r) => (r.request().url().startsWith(`http://localhost:${PORT}`) || /^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
     p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
     await p.addInitScript(() => { localStorage.setItem('bs_gfx', 'low'); });
@@ -37,7 +40,7 @@ try {
     await p.evaluate(([ime, d]) => window.__brod.net.join(ime, d, '', '', null), [`Bot${i + 1}`, pas]);
     await p.waitForFunction(() => window.__brod.game, null, { timeout: 60000 });
     if (SAVE && existsSync(SAVE)) await p.evaluate((pr) => { const g = window.__brod.game; Object.assign(g.progress, pr); g.refreshNpcMarkers(); g.refreshQuestVisuals(); g.updateHud(true); }, JSON.parse(readFileSync(SAVE, 'utf8')));
-    for (const f of ['bot.js', 'posebno.js', 'pohod.js', 'zvijezde.js']) await p.addScriptTag({ path: join(ovdje, f) });
+    for (const f of ['bot.js', 'posebno.js', 'pohod.js', 'zvijezde.js', 'divljina.js']) await p.addScriptTag({ path: join(ovdje, f) });
     str.push(p);
   }
   const svi = (f, a) => Promise.all(str.map((p, i) => p.evaluate(f, { i, ...a })));
@@ -101,6 +104,21 @@ try {
       if (!r.every(Boolean)) lose++;
       console.log(`${r.every(Boolean) ? '✅' : '❌'} brodska_noc (${kako}) ${JSON.stringify(r)} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
       for (const [i, p] of str.entries()) for (const l of await p.evaluate(() => window.__bot.log.filter((x) => /Bundaš|Daske|Zvona|sredini|Brod/.test(x)))) console.log(`      ${psi[i]} ${l}`);
+      continue;
+    }
+    if (id.startsWith('dog_')) {
+      // zajedničko događanje (dog_caplja, dog_kolo…): prvi pas ga pozove, ostali se pridruže; PSI=mo = sam
+      const r = await svi(async ({ i, v }) => {
+        const bot = window.__bot; const G = window.__brod.game;
+        bot.zivo = true;
+        const prije = { xp: G.progress.xp, n: G.dogadanja.st.vrste[v] || 0 };
+        const ok = await bot.dogadanje(v, !i);
+        await bot.uzivo(() => false, 6); // obavijesti nakon škrinje
+        return { ok: ok && (G.dogadanja.st.vrste[v] || 0) === prije.n + 1, xp: G.progress.xp - prije.xp, bio: bot.nalazi.splice(0).map((n) => `${n.info ? '' : '⚠️ '}${n.vrsta}: ${n.tekst}`), log: bot.log.splice(0) };
+      }, { v: id.slice(4) });
+      if (!r.every((x) => x.ok)) lose++;
+      console.log(`${r.every((x) => x.ok) ? '✅' : '❌'} ${id} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
+      for (const [i, x] of r.entries()) { console.log(`      ${psi[i]} +${x.xp} XP ${x.bio.join(' ; ')}`); if (!x.ok || process.env.LOG) for (const l of x.log) console.log(`         ${l}`); }
       continue;
     }
     if (id.startsWith('zv_')) {
