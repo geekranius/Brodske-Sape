@@ -1,0 +1,30 @@
+/* snowboard i skateboard: kombinacija, bodovi koji iskoče, ravnoteža i slova Š A P A */
+#daskaHud{position:absolute; inset:0; pointer-events:none; text-align:center; color:var(--cream)}
+#daskaHud .hidden{display:none}
+body.hudOff #daskaHud{display:none}
+.dsSlova{position:absolute; top:122px; left:50%; transform:translateX(-50%); display:flex; gap:6px}
+.dsSlova i{width:30px; height:30px; line-height:28px; border-radius:9px; font-style:normal; font-weight:900; font-size:18px; color:rgba(255,255,255,.55); background:rgba(11,22,39,.7); border:1px solid rgba(255,255,255,.35)}
+.dsSlova i.ima{color:#3a2408; background:#ffd84a; border-color:#fff}
+.dsVaga{position:absolute; left:50%; top:34%; width:196px; height:16px; margin-left:-98px; border-radius:10px; border:2px solid #fff; background:linear-gradient(90deg,#d0302a,#ffb84a 22%,#3fb950 40%,#3fb950 60%,#ffb84a 78%,#d0302a)}
+.dsVaga i{position:absolute; left:50%; top:-9px; width:8px; height:30px; margin-left:-4px; border-radius:4px; background:#fff; box-shadow:0 0 0 2px #10161d}
+.dsVaga.opasno{box-shadow:0 0 16px #ff5a4a}
+.dsPop{position:absolute; left:0; right:0; top:20%; display:flex; flex-direction:column; align-items:center}
+.dsPop div{font-size:25px; line-height:1.15; font-weight:900; text-shadow:0 2px 8px #000,0 0 2px #000; animation:dsGore 1.3s ease-out forwards}
+.dsPop .ds-poseban,.dsPop .ds-velika{font-size:38px; color:#ffd84a}
+.dsPop .ds-bodovi{color:#8dff9a}
+.dsPop .ds-prijelaz{color:#8fd3ff}
+.dsPop .ds-pad{color:#ff9a8c}
+@keyframes dsGore{0%{opacity:0; transform:scale(.6)}14%{opacity:1; transform:scale(1.12)}24%{transform:none}70%{opacity:1}100%{opacity:0; transform:translateY(-26px)}}
+.dsKombo{position:absolute; left:50%; bottom:158px; transform:translateX(-50%); max-width:min(620px,86vw); padding:6px 18px; border-radius:14px; background:rgba(11,22,39,.78)}
+.dsKombo span{display:block; font-size:15px; font-weight:700}
+.dsKombo b{display:block; font-size:25px; line-height:1.15; font-weight:900; color:#ffd84a; font-variant-numeric:tabular-nums}
+.dsSavjet{position:absolute; left:50%; bottom:134px; transform:translateX(-50%); width:86vw; font-size:14px; font-weight:700; text-shadow:0 1px 4px #000,0 0 2px #000}
+body.touchMode .dsKombo{bottom:34px; max-width:38vw; padding:4px 12px}
+body.touchMode .dsKombo span{font-size:12px}
+body.touchMode .dsKombo b{font-size:20px}
+body.touchMode .dsSavjet{bottom:12px; width:40vw; font-size:12px}
+@media (max-height:520px){ .dsSlova{top:96px} .dsSlova i{width:24px; height:24px; line-height:22px; font-size:14px} .dsPop div{font-size:20px} .dsPop .ds-poseban,.dsPop .ds-velika{font-size:28px} }
+/* uspravan mobitel: gumbi su dolje preko cijele širine, pa kombinacija ide iznad njih */
+@media (max-width:620px) and (orientation:portrait){ body.touchMode .dsKombo{bottom:auto; top:44%; max-width:88vw} body.touchMode .dsSavjet{bottom:auto; top:54%; width:88vw} }
+/* dok pas vozi, ostalo ne smeta */
+body.naDasci #interactPrompt, body.naDasci #questTracker, body.naDasci #helpHint{display:none !important}

@@ -9,7 +9,7 @@
 //    startaju istovremeno, rezultate dijele preko servera (poruke "obj", kao tamnice), a
 //    poredak svatko računa isto. Prva tri mjesta dobiju medalje igara.
 import * as THREE from 'three';
-import { PISTA_BY_ID, vratasca, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, naLedu, distPolyline, PARK } from './papuk-teren.js';
+import { PISTA_BY_ID, vratasca, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, naLedu, distPolyline } from './papuk-teren.js';
 import { uzBobStazu } from './bob-staza.js';
 import {
   ZIMSKI_SPORTOVI, startSporta, medalZaRezultat, IGRE, igreKrug, poredak, PAPUK_PLOCE,
@@ -21,6 +21,7 @@ import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
 import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
+import { tisuce } from './daskanje.js';
 import { ZAREZ } from './jezik.js';
 
 const PAD_R = 2.2;
@@ -33,7 +34,7 @@ const fmt = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 // rezultat s jedinicom: metri i sekunde na desetinku, bodovi i golovi cijeli
-export const rezultat = (d, v) => (d.more ? `${num(v, d.jed ? 0 : 1)} ${d.jed || 'm'}` : `${num(v, 1)} s`);
+export const rezultat = (d, v) => (d.jed ? `${tisuce(v)} ${d.jed}` : d.more ? `${num(v, 1)} m` : `${num(v, 1)} s`);
 
 // ------------------------------------------------------------------ ulaz na Papuk s Dilja
 export function addPapukEntrance(world) {
@@ -331,7 +332,7 @@ export class Zima {
   sportDialogue(npc) {
     const g = this.game;
     if (npc.zimaIgre) return this.igreDialogue(npc);
-    const ids = npc.zimaSport ? ['zelena', 'plava', 'crvena', 'crna'] : npc.zimaSkok ? ['skok'] : npc.zimaIgra ? [npc.zimaIgra] : null;
+    const ids = npc.zimaSport ? ['zelena', 'plava', 'crvena', 'crna'] : npc.zimaSkok ? ['skok'] : npc.zimaIgra ? [].concat(npc.zimaIgra) : null;
     if (!ids) return false;
     const r = this.rec();
     const lines = ids.map((id) => {
@@ -350,10 +351,10 @@ export class Zima {
         g.travelTo('papuk', { x: s.x, z: s.z + 1, ry: 0, text: 'Motorne sanjke brundaju uzbrdo do vrha zaletišta…', icon: '🛷' });
       } });
     }
-    if (npc.zimaIgra) {
-      opts.push({ label: 'Odvezi me na start 🛷', primary: true, action: () => {
+    for (const [i, id] of [].concat(npc.zimaIgra || []).entries()) {
+      opts.push({ label: i ? `${ZIMSKI_SPORTOVI[id].short} 🛷` : 'Odvezi me na start 🛷', primary: !i, action: () => {
         g.ui.closeDialogue();
-        const s = startSporta(ZIMSKI_SPORTOVI[npc.zimaIgra]);
+        const s = startSporta(ZIMSKI_SPORTOVI[id]);
         g.travelTo('papuk', { x: s.x, z: s.z, ry: 0, text: 'Motorne sanjke brundaju uzbrdo do starta…', icon: '🛷' });
       } });
     }
@@ -518,8 +519,6 @@ export class Zima {
     const r = this.run;
     if (!r || this.game.region !== 'papuk') return null;
     if (r.d.kind === 'pista' || r.d.kind === 'skok' || r.d.kind === 'bob') return 'sit';
-    // na dasci pas stoji, noge mu ne trče
-    if (r.d.kind === 'daska') return 'stoji';
     return null;
   }
 
@@ -602,7 +601,6 @@ export class Zima {
       if (!ulaz && r.s.v > 0.5) g.ry = r.s.h;
       return v;
     }
-    if (r?.phase === 'go' && r.d.kind === 'daska') return this.nove.rideDaska(r, dt, ulaz, stats);
     if (r?.phase === 'go') this.nove.prijeLeda(r, dt);
     // na ledu se uvijek kliže (i kad nije utrka)
     if (naLedu(g.pos.x, g.pos.z) && (!r || NA_LEDU.has(r.d.kind))) {
@@ -806,7 +804,7 @@ export class Zima {
     this.el.classList.remove('hidden');
     // svjetlosni stup na sljedećoj točki
     const np = this.nextPoint();
-    if (np && !['skok', 'bob', 'hokej', 'ples'].includes(d.kind)) {
+    if (np && !['skok', 'bob', 'hokej', 'ples', 'daska'].includes(d.kind)) {
       this.beacon.visible = true;
       this.beacon.position.set(np.x, this.gy(np.x, np.z), np.z);
     } else this.beacon.visible = false;
@@ -1155,7 +1153,7 @@ export class Zima {
       const pts = ZAPREGA.pts;
       return { pts: [...pts.map((p, i) => ({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: i < r.cp, next: i === r.cp })), { x: ZAPREGA.cilj.x, z: ZAPREGA.cilj.z, label: '🏁', kind: 'finish', next: r.cp >= pts.length }] };
     }
-    if (d.kind === 'daska') return { pts: PARK.skokovi.map((p, i) => ({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: i < r.si, next: i === r.si })) };
+    if (d.kind === 'daska') return { pts: [{ ...this.nove.tocka(r), label: '🏁', kind: 'finish', next: true }] };
     if (d.kind === 'ples' && r.nastup.f) return { pts: [{ x: r.nastup.f.x, z: r.nastup.f.z, label: '⭐', kind: 'gate', next: true }] };
     if (d.kind === 'hokej') return { pts: [{ x: r.igra.pak.x, z: r.igra.pak.z, label: '🏒', kind: 'gate', next: true }] };
     if (d.kind === 'led' && r.zv?.[r.zi]) return { pts: [{ x: r.zv[r.zi].x, z: r.zv[r.zi].z, label: '⭐', kind: 'gate', next: true }] };

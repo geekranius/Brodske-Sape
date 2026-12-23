@@ -12,6 +12,8 @@
 // noge, kf/kb lakat i koljeno, sf/sb zapešće i skočni zglob (ili po nozi: kfl, sbr…), h/hy/hz glava, rep (brzina mahanja), repx (koliko se rep makne od tla), jezik, piv (točka oko koje se tijelo okreće),
 // tlo (najniža šapa uvijek točno na tlu).
 
+import { POKRETI_DASKE } from './pokreti-daske.js';
+
 const S = Math.sin;
 const PI2 = Math.PI * 2;
 const stegni = (v) => Math.max(0, Math.min(1, v));
@@ -189,6 +191,7 @@ export const POKRETI = [
       return { ry: PI2 * od(t, 0.02, 0.5), rz: 0.35 * v, y: 0.12 * v, fl: -0.6 * v, br: 0.6 * v, rep: 10, jezik: true };
     },
   },
+  ...POKRETI_DASKE,
 ];
 export const POKRET_BY_ID = Object.fromEntries(POKRETI.map((p) => [p.id, p]));
 export const POKRET_IDS = POKRETI.map((p) => p.id);

@@ -5,7 +5,7 @@ const PI = Math.PI;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export const STAZA = { x: -430, z: -300, duljina: 690, cilj: 652, pol: 13, rub: 8, van: 40, zadnjiX: -250 };
-export const STAZA_GRANICE = { minX: -520, maxX: -330, minZ: -312, maxZ: 345 };
+export const STAZA_GRANICE = { minX: -520, maxX: -330, minZ: -316, maxZ: 362 };
 
 // ---------------- središnja crta: blage zavojnice
 const smjerStaze = (s) => 0.5 * Math.sin((s - 30) * 2 * PI / 230) * smooth(20, 80, s) * (1 - smooth(585, 640, s));
@@ -70,11 +70,16 @@ function poprecno(a, z) {
   const c = CIJEV.r - Math.sqrt(CIJEV.r * CIJEV.r - d * d);
   return rub + (c - rub) * w;
 }
-/** Visina snijega (bez ograda) u ravnoj traci. */
-export function visina(x, z) {
+/** Snijeg bez rampi i kolibe: po ovome se crta tlo. */
+export function snijeg(x, z) {
   const a = Math.abs(x);
-  let h = osnova(z) + poprecno(Math.min(a, STAZA.pol + 1), z);
-  if (a > STAZA.pol + 1) h += 0.95 * (a - STAZA.pol - 1) * Math.exp(-(a - STAZA.pol - 1) / 60) + Math.sin(z * 0.09 + x * 0.2) * Math.min(1.2, (a - STAZA.pol - 1) * 0.12);
+  const h = osnova(z) + poprecno(Math.min(a, STAZA.pol + 1), z);
+  if (a <= STAZA.pol + 1) return h;
+  return h + 0.95 * (a - STAZA.pol - 1) * Math.exp(-(a - STAZA.pol - 1) / 60) + Math.sin(z * 0.09 + x * 0.2) * Math.min(1.2, (a - STAZA.pol - 1) * 0.12);
+}
+/** Visina po kojoj daska vozi: snijeg, rampe i krov kolibe. */
+export function visina(x, z) {
+  let h = snijeg(x, z);
   for (const r of RAMPE) {
     const t = (z - r.z + r.dul) / r.dul;
     if (t > 0 && t <= 1 && Math.abs(x - r.x) < r.sir / 2) h += r.vis * t ** 1.6;

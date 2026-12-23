@@ -5,14 +5,15 @@
 //  • hok:ID  pak i rezultat (šalje domaćin)     hokl:ID  popis igrača     hokp:ID  prijava i radnja
 import * as THREE from 'three';
 import { bobStaza, bobTocka } from './bob-staza.js';
-import { PARK, LED, uParku } from './papuk-teren.js';
+import { LED, PARK, SNOWPARK } from './papuk-teren.js';
+import { STAZA, VELIKA_STAZA, uSvijet } from './staza-daske.js';
+import { tisuce } from './daskanje.js';
 import { startSporta, ZIMSKI_SPORTOVI } from './papuk-sadrzaj.js';
-import { korakSanjki } from './zima-fizika.js';
 import {
-  BOB_FIZ, noviBob, korakBoba, skreciZajedno, DASKA, okretUZraku, ocijeniTrik, bodoviVremena,
+  BOB_FIZ, noviBob, korakBoba, skreciZajedno,
   POTEZI, program, Nastup, suci, HOKEJ, TIMOVI, HokejIgra,
 } from './zima-nove.js';
-import { bobMesh, daskaMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
+import { bobMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
 import { createDog } from './models.js';
 import { POKRET_BY_ID } from './pokreti.js';
 import { keyText } from './ui.js';
@@ -44,7 +45,7 @@ export class NoveIgre {
     this.bobovi = new Map(); // tuđi bobovi: host → { s, primljeno }
     this.utakmice = new Map(); // tuđe utakmice: host → { s, igraci, primljeno }
     this.tudjiBob = new Map(); // host → mreža boba koju vide ostali
-    this.daske = new Map();
+    this.povratak = null; // nakon velike staze: { od, gotova, id }
     this.krugovi = new Map();
     this.figura = figuraMesh();
     zima.world?.root.add(this.figura);
@@ -310,10 +311,19 @@ export class NoveIgre {
       this.zima.world?.root.add(r.mreza);
       if (r.host === this.ja && r.posada.length > 1) this.objaviBob(r);
     } else if (k === 'daska') {
-      Object.assign(r, { s: { v: 0, h: 0 }, bodovi: 0, trikovi: [], si: 0, leti: false, kut: 0, hvat: 0 });
-      r.mreza = daskaMesh();
-      r.mreza.scale.setScalar(1 / Math.max(0.6, g.dog.scale?.x || 1));
-      g.dog.add(r.mreza);
+      const velika = r.d.staza === 'velika';
+      const S = this.zima.world?.naVelikojStazi(velika);
+      this.povratak = null;
+      if (velika) for (const m of [...S.slova, ...S.snjegovici]) m.visible = true;
+      r.bodovi = 0;
+      r.vd = g.daska.kreni({
+        teren: velika ? VELIKA_STAZA : SNOWPARK,
+        uSvijet: velika ? uSvijet : undefined,
+        naDogadaj: (q) => {
+          if (velika && q.tip === 'slovo') S.slova[q.i].visible = false;
+          if (velika && q.tip === 'snjegovic') S.snjegovici[q.i].visible = false;
+        },
+      });
     } else if (k === 'ples') {
       r.nastup = new Nastup(program(r.olimp ? 104729 * (r.n + 1) : Math.floor(Math.random() * 1e9)));
       this.kamera(r, 0.42, 9.5);
@@ -359,6 +369,10 @@ export class NoveIgre {
       r.mreza.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     }
     this.figura.visible = false;
+    if (r.d.kind === 'daska') {
+      this.g.daska.ugasi();
+      if (r.d.staza === 'velika') this.povratak = { od: this.g.time, gotova, id: r.d.id, olimp: r.olimp };
+    }
     if (r.d.kind === 'bob' && r.posada.length > 1) {
       const moj = r.host === this.ja;
       if (moj && gotova) {
@@ -382,10 +396,12 @@ export class NoveIgre {
     this.napustiPosadu();
     this.figura.removeFromParent();
     this.hok?.g.removeFromParent();
-    for (const m of [...this.tudjiBob.values(), ...this.daske.values(), ...this.krugovi.values()]) m.removeFromParent();
+    for (const m of [...this.tudjiBob.values(), ...this.krugovi.values()]) m.removeFromParent();
   }
   napustiKraj() {
     this.napustiPosadu();
+    this.povratak = null;
+    this.zima.world?.naVelikojStazi(false);
     this.bobovi.clear();
     this.utakmice.clear();
   }
@@ -458,35 +474,6 @@ export class NoveIgre {
     bobTocka(s0, b.u, P);
     r.mreza.position.set(P.x, P.y + 0.06, P.z);
     r.mreza.rotation.set(Math.atan(P.nagib), P.h, Math.atan(0.64 * b.u), 'YXZ');
-  }
-  /** Snowboard: vožnja po snijegu, odraz s rampe i let. */
-  rideDaska(r, dt, ulaz, stats) {
-    const g = this.g;
-    const brzina = stats?.speed || 1;
-    if (g.jumpQueued != null) {
-      if (g.time - g.jumpQueued < 0.3) r.skokT = g.jumpQueued;
-      g.jumpQueued = null;
-    }
-    if (r.leti) {
-      const h = r.s.h;
-      const desno = ulaz ? -ulaz.x * Math.cos(h) + ulaz.z * Math.sin(h) : 0;
-      r.kut = okretUZraku(r.kut, -desno, dt);
-      if (g.keys.has('Space')) r.hvat += dt;
-      return { vx: Math.sin(h) * r.s.v, vz: Math.cos(h) * r.s.v };
-    }
-    const v = korakSanjki(r.s, g.pos.x, g.pos.z, ulaz, dt, (x, z) => this.zima.gy(x, z), brzina, { polako: !!g.suljanje });
-    if (!ulaz && r.s.v > 0.5) g.ry = r.s.h;
-    const zN = g.pos.z + v.vz * dt;
-    const k = PARK.skokovi.find((q) => g.pos.z < q.z && zN >= q.z && Math.abs(g.pos.x - q.x) < PARK.sir / 2);
-    if (k) {
-      const naVrijeme = r.skokT != null && g.time - r.skokT < 0.5;
-      g.vy = r.s.v * DASKA.odraz + (naVrijeme ? DASKA.naVrijeme : DASKA.bezveze);
-      g.grounded = false;
-      g.lastGrounded = -1;
-      Object.assign(r, { leti: true, letT: 0, kut: 0, hvat: 0, si: PARK.skokovi.indexOf(k) + 1, skokT: null });
-      g.audio?.ui?.();
-    }
-    return v;
   }
   /** Prije koraka po ledu: hokej puni i ispaljuje udarac, klizanje malo koči u krugu. */
   prijeLeda(r, dt) {
@@ -685,7 +672,7 @@ export class NoveIgre {
   tick(r, dt) {
     const k = r.d.kind;
     if (k === 'bob') this.tickBob(r);
-    else if (k === 'daska') this.tickDaska(r, dt);
+    else if (k === 'daska') this.tickDaska(r);
     else if (k === 'ples') this.tickPles(r, dt);
     else this.tickHokej(r, dt);
   }
@@ -694,31 +681,43 @@ export class NoveIgre {
       if (r.cilj) this.zima.finish(r, r.bob.t);
     } else if (this.g.time - r.cuo > 5) this.zima.stopRun(true, 'Veza s pilotom je pukla.');
   }
-  tickDaska(r, dt) {
+  tickDaska(r) {
+    const v = r.vd;
+    this.g.daska.stoji = false;
+    r.bodovi = v.b.ukupno;
+    // tko cilj prijeđe u zraku, još doskoči i dobije bodove za taj let
+    if (v.z >= this.ciljDaske(r) && v.na !== 'zrak') this.zima.finish(r, v.zavrsi());
+  }
+  ciljDaske(r) {
+    return r.d.staza === 'velika' ? STAZA.cilj : PARK.zCilj;
+  }
+  /** Nakon velike staze: još jednom ili natrag u dolinu. Na cilju se ne može zapeti. */
+  poslijeStaze() {
     const g = this.g;
-    if (r.leti) {
-      r.letT += dt;
-      g.dog.rotation.y = r.s.h + r.kut;
-      if (r.letT > 0.15 && g.grounded) {
-        r.leti = false;
-        const o = ocijeniTrik(r.kut, r.hvat, r.trikovi);
-        r.trikovi.push(o.ime);
-        r.bodovi += o.bodovi;
-        const V = new THREE.Vector3(g.pos.x, g.pos.y + 0.2, g.pos.z);
-        g.effects?.burst?.(V, 0xffffff, o.ok ? 18 : 30, 4);
-        if (o.ok) {
-          g.audio?.tone?.(620 + o.bodovi * 14, 0.12, 'triangle', 0.12);
-          this.toast('🏂', `${o.ime}: +${o.bodovi}`, `Ukupno ${r.bodovi} bod.`);
-        } else {
-          r.s.v *= 0.35;
-          g.audio?.error?.();
-          this.toast('❄️', 'Pad u snijeg!', 'Prije doskoka pusti palicu, pa se daska sama poravna.');
-        }
-      }
+    const p = this.povratak;
+    if (!p || this.zima.run || g.traveling) return;
+    const proslo = g.time - p.od;
+    if (p.gotova && !p.olimp && !p.pitao) {
+      if (proslo < 2 || g.ui.modalOpen || g.ui.dialogueOpen) return;
+      p.pitao = true;
+      const d = ZIMSKI_SPORTOVI[p.id];
+      g.ui.openDialogue({
+        npc: { name: d.name, emoji: d.icon }, questTag: 'CILJ', lines: ['Kakav spust! Motorne sanjke već čekaju. Kamo sada?'],
+        options: [
+          { label: 'Još jednom! 🏂', primary: true, action: () => {
+            g.ui.closeDialogue();
+            this.zima.arm(p.id);
+          } },
+          { label: 'Natrag u dolinu 🛷', action: () => g.ui.closeDialogue() },
+        ],
+      });
       return;
     }
-    if (g.pos.z >= PARK.zCilj) return this.zima.finish(r, r.bodovi + bodoviVremena(r.t));
-    if (Math.abs(g.pos.x - PARK.x) > PARK.w / 2 + 14) this.zima.stopRun(true, '{Izletio|Izletjela} si iz snowparka. Vrati se na start.');
+    if (g.ui.dialogueOpen || proslo < (p.gotova ? 3 : 0.1)) return;
+    this.povratak = null;
+    this.zima.world?.naVelikojStazi(false);
+    const s = startSporta(ZIMSKI_SPORTOVI[p.id]);
+    this.zima.teleport(s.x, s.z, s.ry);
   }
   tickPles(r, dt) {
     const g = this.g;
@@ -939,20 +938,7 @@ export class NoveIgre {
     }
     for (const [host] of this.tudjiBob) if (!this.bobovi.has(host)) this.tudji(this.tudjiBob, host, false);
     if (g.region !== 'papuk') return;
-    for (const [id, p] of g.remotes || []) {
-      if (!p.mesh) continue;
-      const { x, z } = p.mesh.position;
-      const v = Math.hypot(x - (p.daskaX ?? x), z - (p.daskaZ ?? z)) / Math.max(dt, 0.001);
-      p.daskaX = x;
-      p.daskaZ = z;
-      p.daskaV = (p.daskaV || 0) + (v - (p.daskaV || 0)) * Math.min(1, dt * 4);
-      const na = p.region === 'papuk' && uParku(x, z, -0.5) && p.target?.anim !== 'run' && p.daskaV > (this.daske.has(id) ? 2.5 : 5.5);
-      this.tudji(this.daske, id, na, daskaMesh, p, (m) => {
-        m.position.copy(p.mesh.position);
-        m.rotation.y = p.mesh.rotation.y;
-      });
-    }
-    for (const id of this.daske.keys()) if (!g.remotes.has(id)) this.tudji(this.daske, id, false);
+    this.poslijeStaze();
   }
   tudji(mapa, id, vidi, napravi, p, postavi) {
     let m = mapa.get(id);
@@ -975,7 +961,7 @@ export class NoveIgre {
   tocka(r) {
     const k = r.d.kind;
     if (k === 'bob') return bobTocka(bobStaza().duljina);
-    if (k === 'daska') return PARK.skokovi[r.si] || { x: PARK.x, z: PARK.zCilj };
+    if (k === 'daska') return r.d.staza === 'velika' ? uSvijet(0, STAZA.cilj, 0, {}) : { x: PARK.x, z: PARK.zCilj };
     if (k === 'ples') return r.nastup.f;
     // tko nosi pak gleda protivnički gol, ostali pak
     return r.igra.ima === this.ja ? { x: HOKEJ.gol[1 - r.tim], z: HOKEJ.z } : r.igra.pak;
@@ -983,7 +969,7 @@ export class NoveIgre {
   brojka(r) {
     const k = r.d.kind;
     if (k === 'hokej') return `${r.igra.gol[0]} : ${r.igra.gol[1]}`;
-    return `${r.bodovi} bod.`;
+    return `${tisuce(r.bodovi)} bod.`;
   }
   stanje(r) {
     const k = r.d.kind;
@@ -993,7 +979,7 @@ export class NoveIgre {
       const svi = r.posada.length > 1 ? ` · zajedno ${strelica(r.volan)}` : '';
       return `${Math.round(r.bob.v * 3.6)} km/h · ${Math.round((r.bob.s / bobStaza().duljina) * 100)} %${svi}`;
     }
-    if (k === 'daska') return r.leti ? keyText('lijevo ili desno: okret · drži [Skok]: hvat') : `rampa ${Math.min(r.si + 1, PARK.skokovi.length)}/${PARK.skokovi.length}`;
+    if (k === 'daska') return `još ${Math.max(0, Math.round(this.ciljDaske(r) - r.vd.z))} m`;
     if (k === 'ples') {
       const n = r.nastup;
       if (!n.f) return 'Naklon!';
@@ -1018,7 +1004,7 @@ export class NoveIgre {
   korakZaPratnju(r) {
     const k = r.d.kind;
     if (k === 'bob') return `Bob staza ${Math.round((r.bob.s / bobStaza().duljina) * 100)} % · skreći prema unutrašnjosti zavoja`;
-    if (k === 'daska') return keyText('Na rubu rampe pritisni [Skok]. U zraku se okreni i dočekaj se ravno.');
+    if (k === 'daska') return 'Spajaj trikove u kombinaciju i dočekaj se ravno.';
     if (k === 'ples') return !r.nastup.f ? 'Naklon!' : r.nastup.u ? 'Pritisni gumb koji svijetli!' : 'Dokliži do kruga. Slobodan potez na putu nosi bod za stil.';
     const h = r.igra;
     if (h.ima === this.ja) return r.tim ? 'Kreni prema plavom golu i drži Pucaj. Ciljaj ugao!' : 'Kreni prema crvenom golu i drži Pucaj. Ciljaj ugao!';
@@ -1033,19 +1019,19 @@ export class NoveIgre {
   napredak(r) {
     const k = r.d.kind;
     if (k === 'bob') return r.bob.s / bobStaza().duljina;
-    if (k === 'daska') return r.si / PARK.skokovi.length;
+    if (k === 'daska') return Math.min(1, r.vd.z > 0 ? r.vd.z / this.ciljDaske(r) : 0.5);
     if (k === 'ples') return r.nastup.fi / r.nastup.figure.length;
     return 1 - r.igra.t / HOKEJ.trajanje;
   }
   poruka(d) {
     if (d.kind === 'bob') return keyText('Guraj! Brzo pritišći [Skok], pa skreći prema unutra.');
-    if (d.kind === 'daska') return keyText('Vozi na rampe i na rubu pritisni [Skok]!');
+    if (d.kind === 'daska') return keyText('Na rubu rampe pritisni [Skok], a u zraku tipke 1 do 5 za trikove!');
     if (d.kind === 'ples') return 'Kliži u krug pa pritišći gumbe koji svijetle!';
     return 'Uzmi pak, dodaj suigraču i drži Pucaj za jak udarac!';
   }
   savjet(d) {
     if (d.kind === 'bob') return 'U svakom zavoju skreći prema unutra, da bob ne struže uz rub.';
-    if (d.kind === 'daska') return 'Svaki put probaj drugi trik, jer isti trik vrijedi manje.';
+    if (d.kind === 'daska') return 'Spoji više različitih trikova prije doskoka, a nakon doskoka pritisni Balans i nastavi niz.';
     if (d.kind === 'ples') return 'Dok je krug zelen, figura nosi svih deset bodova. Tri čiste figure zaredom donose pljesak.';
     return 'Vratar brani sredinu. Priđi bliže i ciljaj u ugao gola.';
   }
