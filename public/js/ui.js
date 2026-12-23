@@ -2024,7 +2024,10 @@ const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLef
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
   const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (m, k, i, sve) => {
-    if (!touch) return tipke.naziv(KEY_CODES[k]);
+    if (!touch) {
+      const ime = tipke.naziv(KEY_CODES[k]);
+      return ime === 'razmaknica' && /(drži|pritisni|stisni|pritišći|pritisneš) $/i.test(sve.slice(0, i)) ? 'razmaknicu' : ime;
+    }
     const ime = KEY_NAMES[k][1];
     return m.length < sve.length && /(^|[.!?] )$/.test(sve.slice(0, i)) ? ime[0].toUpperCase() + ime.slice(1) : ime; // „Gumb 👃 …” na početku rečenice
   });

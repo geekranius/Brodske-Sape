@@ -500,6 +500,8 @@
   "label:lampion": "lantern"
  },
  "ui.js": {
+  "razmaknicu": "Space",
+  "razmaknica": "Space",
   "pasmina ${0}": "breed ${0}",
   "pasmina:pasmina": "breed",
   "oprema": "gear",

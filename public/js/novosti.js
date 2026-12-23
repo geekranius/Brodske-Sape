@@ -23,7 +23,7 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
 export const NOVO = [
   {
     id: 'sport', od: '2026-12-24T00:30:00Z', icon: '🏅', ime: 'Sportski svijet',
-    opis: 'Nogomet i košarka na pravim terenima! Igraj s prijateljima, protiv njih ili protiv botova.',
+    opis: 'Nogomet, košarka, skateboard i utrke auta, motora i bicikala! Igraj s prijateljima ili protiv botova.',
     korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => !!p.flags?.sp_igra,
     treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
   },
