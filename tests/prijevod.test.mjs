@@ -97,3 +97,15 @@ test('tko koristi T(…) ili ZAREZ, uvozi ih iz jezik.js', () => {
   }
   assert.deepEqual(bez, []);
 });
+
+test('i jedna riječ koju kod umetne između oznaka ima prijevod', () => {
+  // <small>${p.here ? 'tu si' : 'putuj'}</small>: takva riječ inače prođe kao oznaka u kodu
+  const fali = [];
+  for (const [ime, src] of skripte()) {
+    if (SAMO_HRVATSKI.test(ime) || DOMACIN.test(ime)) continue;
+    const nadji = zaDatoteku(ime);
+    const umetnute = new Set([...src.matchAll(/>\s*\$\{([^{}`]*)\}/g)].flatMap((m) => [...m[1].matchAll(/[?:] '(\p{L}{3,})'/gu)].map((x) => x[1])));
+    for (const { tekst, niz } of tekstoviSkripte(src)) if (umetnute.has(tekst) && !ISTO.has(tekst) && nadji(tekst, niz) === undefined) fali.push(`${ime}: ${tekst}`);
+  }
+  assert.deepEqual([...new Set(fali)], [], 'Dodaj riječ u prijevod/rijeci.json pod ime datoteke.');
+});

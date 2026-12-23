@@ -246,6 +246,19 @@
         prema({ x: G.pos.x, z: G.pos.z + 5 }, false);
         const { SKOK } = await import('/js/papuk-teren.js');
         if (!zadnjiSkok && SKOK.zPrag - G.pos.z < r.s.v * 0.25) { zadnjiSkok = true; G.jumpQueued = G.time; G.keys.add('Space'); }
+      } else if (d.kind === 'daska') {
+        // sredinom snowparka do svake rampe; u zraku pola okreta uz hvat, pa pusti palicu
+        const { PARK } = await import('/js/papuk-teren.js');
+        const rampa = PARK.skokovi.find((k) => k.z > G.pos.z);
+        if (r.leti) {
+          G.keys.add('Space');
+          if (Math.abs(r.kut) < 2.4) prema({ x: G.pos.x + Math.cos(r.s.h) * 5, z: G.pos.z - Math.sin(r.s.h) * 5 }, false);
+          else for (const t of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) G.keys.delete(t);
+        } else {
+          G.keys.delete('Space');
+          prema(rampa && rampa.z - G.pos.z > 1.5 ? rampa : { x: PARK.x, z: G.pos.z + 6 }, false);
+          if (rampa && rampa.z - G.pos.z < r.s.v * 0.3) G.jumpQueued = G.time;
+        }
       } else if (d.kind === 'zaprega') prema(c, r.snaga > 0.3);
       else {
         // led: ciljaj malo ispred, protiv smjera kojim ga nosi
@@ -277,7 +290,7 @@
       await bot.tik(40);
     }
   };
-  for (const id of ['zelena', 'plava', 'crvena', 'crna', 'skok', 'zaprega', 'klizanje']) bot.posebno[`zs_${id}_0`] = zimski(id);
+  for (const id of ['zelena', 'plava', 'crvena', 'crna', 'skok', 'zaprega', 'klizanje', 'daska']) bot.posebno[`zs_${id}_0`] = zimski(id);
 
   const naIgrama = async (q, s, gotov) => poSatuBota(async () => {
     const G = g();

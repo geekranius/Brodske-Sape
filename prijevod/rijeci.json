@@ -326,7 +326,8 @@
  "mojpaspanel.js": {
   "fotografija ${3}": "photo ${3}",
   "muško": "male",
-  "ženka": "female"
+  "ženka": "female",
+  "pas": "dog"
  },
  "napadaci.js": {
   "${0} odustaje": "${0} gives up",
@@ -469,7 +470,8 @@
   "hat:kapa": "cap",
   "vest:prsluk": "vest",
   "collar:ogrlica": "collar",
-  "charm:privjesak": "charm"
+  "charm:privjesak": "charm",
+  "oprema": "gear"
  },
  "trznice.js": {
   "${0} zahvaljuje.": "${0} says thank you.",
@@ -500,11 +502,13 @@
   "Otključaj": "Unlock",
   "🔓 Otključaj": "🔓 Unlock",
   "prazno": "empty",
-  "kupljeno": "bought"
+  "kupljeno": "bought",
+  "putuj": "travel"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD",
-  "VIDIKOVAC": "LOOKOUT"
+  "VIDIKOVAC": "LOOKOUT",
+  "vrh": "top"
  },
  "vlak.js": {
   "ravno": "straight",
@@ -683,6 +687,11 @@
  "zima-nove-igre.js": {
   "plavi": "blue",
   "crveni": "red",
-  "pas": "dog"
+  "pas": "dog",
+  "crvene": "Red",
+  "plave": "Blue"
+ },
+ "gradnja-logika.js": {
+  "nacrt": "blueprint"
  }
 }
