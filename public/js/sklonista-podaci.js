@@ -10,6 +10,7 @@ export const PSI_MAX = 150; // pasa po skloništu
 export const PSI_U_DVORISTU = 14; // u jednom dvorištu; ostali se pozovu s oglasne ploče
 export const SVJEZE_DANA = 21; // nakon toliko dana bez potvrde piše da podaci možda nisu točni
 export const SLIKA_MAX = 200000; // znakova base64 (oko 150 kB)
+export const SLIKA_PRIJAVE_MAX = 340000; // slika ekrana uz prijavu greške (oko 250 kB)
 
 export const STATUSI = {
   dostupan: { ime: 'traži dom', icon: '🏠' },
@@ -124,9 +125,9 @@ export function cistiPsa(raw, godinaSad = new Date().getFullYear()) {
 }
 
 /** Fotografija kao data URL (jpeg ili webp). Vraća { tip, b64 } ili null. */
-export function cistiSliku(dataUrl) {
+export function cistiSliku(dataUrl, max = SLIKA_MAX) {
   const m = String(dataUrl || '').match(/^data:image\/(jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
-  if (!m || m[2].length > SLIKA_MAX) return null;
+  if (!m || m[2].length > max) return null;
   // početak datoteke mora odgovarati vrsti (jpeg FF D8 FF, webp „RIFF”)
   if (m[1] === 'jpeg' ? !m[2].startsWith('/9j/') : !m[2].startsWith('UklGR')) return null;
   return { tip: `image/${m[1]}`, b64: m[2] };
