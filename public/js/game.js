@@ -89,6 +89,7 @@ import { Oprema } from './oprema.js';
 import { OSNOVE, jeNaden, izgledOpreme, citajIzgled } from './oprema-podaci.js';
 import { hodPoPalici, pratiKamera } from './kretanje.js';
 import { razmakni, markerYOf } from './razmak.js';
+import { UVIJEK_DOSTUPNI } from './karta-raspored.js';
 
 const INTERACT_NPC = 3.8;
 const INTERACT_SPOT = 2.7;
@@ -3090,6 +3091,7 @@ export class Game {
     else if (region === 'poloj') text = this.region === 'ramarin' ? 'Kolona se vraća na Poloj…' : 'Preplovljavamo Savu prema Poloju…';
     else if (region === 'ramarin') text = 'Motori brunde — put za Ramarin…';
     else if (region === 'vinogorje') text = 'Traktor brunda uzbrdo prema Vinogorju…';
+    else if (point?.name && region !== 'brod') text = `Putujemo: ${point.name}…`;
     else if (this.region === 'vinogorje') text = 'Traktor se polako spušta u Brod…';
     else text = 'Vraćamo se u Brod…';
     if (region !== this.region) this.platform?.pripremiKraj(this.worlds[region]);
@@ -4440,7 +4442,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || (p.id === 'dv_vatriste' && !!this.progress.flags?.visitedDivljina));
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste');
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     });
   }
@@ -4471,7 +4473,7 @@ export class Game {
     }
     this.lastFastTravel = this.time;
     this.ui.closeAllModals();
-    this.travelTo(p.region, { x: p.x, z: p.z, ry: p.ry, name: p.name });
+    this.travelTo(p.region, { x: p.x, z: p.z, ry: p.ry, name: p.name, ...(UVIJEK_DOSTUPNI.includes(p.region) && { icon: p.icon }) });
   }
 
   openMap(force = false) {

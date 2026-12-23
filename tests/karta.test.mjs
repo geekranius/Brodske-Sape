@@ -1,7 +1,7 @@
 // Velika karta: nazivi se ne preklapaju, znakovi se skupljaju, pogled ostaje u svijetu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mjeriloCijele, najveceMjerilo, pocetniPogled, povecaj, rasporediNatpise, sijeku, skupine, stegniPogled, kutijaKruga } from '../public/js/karta-raspored.js';
+import { mjeriloCijele, najveceMjerilo, pocetniPogled, povecaj, rasporediNatpise, sijeku, skupine, stegniPogled, kutijaKruga, skupineKrajeva } from '../public/js/karta-raspored.js';
 import { drawFullMap } from '../public/js/map.js';
 import { FAST_TRAVEL, DV_ZONES } from '../public/js/content.js';
 import { DV_BOUNDS } from '../public/js/divljina-teren.js';
@@ -57,4 +57,11 @@ test('naziv koji nema mjesta ne crta se preko drugoga, važniji ima prednost', (
   const n = (tekst, vazno) => ({ tekst, x: 50, y: 20, r: 0, vel: 12, vazno, povrsina: true });
   const out = rasporediNatpise([n('Manjevažno', 1), n('Važno', 9)], [], 100, 30, (t) => t.length * 8);
   assert.deepEqual(out.map((o) => o.tekst), ['Važno']);
+});
+
+test('skloništa i Divljina stoje prvi i odvojeno, a nijedan kraj se ne izgubi', () => {
+  const krajevi = ['brod', 'poloj', 'divljina', 'sklonista', 'gajna'].map((id) => ({ id }));
+  const [uvijek, prica] = skupineKrajeva(krajevi);
+  assert.deepEqual(uvijek.krajevi.map((r) => r.id), ['sklonista', 'divljina']);
+  assert.deepEqual(prica.krajevi.map((r) => r.id), ['brod', 'poloj', 'gajna']);
 });
