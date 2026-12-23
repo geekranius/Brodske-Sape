@@ -89,7 +89,7 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-/** Zvjezdice na ledu: niz mjesta, svako barem 9 m od prethodnog (isto za isti seed). */
+/** Zvjezdice na ledu: niz mjesta, svako 9 do 22 m od prethodnog (isto za isti seed). */
 export function zvjezdice(seed, n = 10) {
   const r = rng(seed);
   const out = [];
@@ -102,7 +102,7 @@ export function zvjezdice(seed, n = 10) {
     do {
       x = LED.x1 + 3 + r() * (LED.x2 - LED.x1 - 6);
       z = LED.z1 + 3 + r() * (LED.z2 - LED.z1 - 6);
-    } while (Math.hypot(x - px, z - pz) < 9 && ++k < 50);
+    } while ((Math.hypot(x - px, z - pz) < 9 || Math.hypot(x - px, z - pz) > 22) && ++k < 200);
     out.push({ x, z });
     px = x;
     pz = z;

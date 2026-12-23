@@ -96,7 +96,7 @@ export function statiDaske(a = {}) {
 
 // ------------------------------------------------------------------ bodovi
 export const PONAVLJANJE = [1, 0.75, 0.5, 0.3, 0.2];
-export const NAJVISE_X = 20;
+export const NAJVISE_X = 15;
 export const MJERAC = 5000; // toliko bodova napuni posebni potez
 
 export class Bodovi {

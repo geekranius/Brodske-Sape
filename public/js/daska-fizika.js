@@ -23,7 +23,7 @@ export const FIZ = {
 };
 export const VRSTE = {
   // staza vuče niz brijeg: pas sam vozi, a palica skreće
-  snijeg: { brzina: 11.5, brzo: 14.5, koci: 5, vuce: 0.55, skreci: 2.1, vrati: 1.7, najviseH: 1.15, najvise: 19 },
+  snijeg: { brzina: 12.5, brzo: 16, koci: 5, vuce: 0.55, skreci: 2.1, vrati: 1.7, najviseH: 1.15, najvise: 21 },
   // park: slobodna vožnja u svim smjerovima
   beton: { brzina: 7.2, brzo: 9.6, koci: 1.2, vuce: 0.8, skreci: 2.9, vrati: 0, najviseH: 0, najvise: 13 },
 };
@@ -149,7 +149,12 @@ export class Voznja {
   }
   nagib(x, z, dx, dz) {
     const e = 0.12;
-    return (this.T.visina(x + dx * e, z + dz * e) - this.T.visina(x - dx * e, z - dz * e)) / (2 * e);
+    const h = this.T.visina(x, z);
+    const iza = (h - this.T.visina(x - dx * e, z - dz * e)) / e;
+    const ispred = (this.T.visina(x + dx * e, z + dz * e) - h) / e;
+    // rub rampe i zid nisu nagib: vrijedi strana na kojoj daska stoji
+    if (Math.abs(ispred) > 3.4) return Math.abs(iza) > 3.4 ? 0 : iza;
+    return Math.abs(iza) > 3.4 ? ispred : (iza + ispred) / 2;
   }
   poTlu(dt, u) {
     const { V, T } = this;
@@ -360,7 +365,7 @@ export class Voznja {
     if (this.balans || this.v < 1.5) return;
     this.zeliBalans = -9;
     this.milost = 0;
-    this.balans = { b: 0, w: 0, t: 0 };
+    this.balans = { b: 0, w: 0, t: 0.7 * this.b.niz.filter((s) => s.id === BALANS.id).length }; // svaki idući u nizu je teži
     this.novi(BALANS);
   }
   krajBalansa(cisto) {

@@ -131,3 +131,25 @@ body.hudOff #xpPop{display:none}
 }
 /* čestitka i obavijesti stoje na istom mjestu: na mobitelu se ne crtaju jedna preko druge */
 body.touchMode:has(#lvlBanner:not(.hidden)) #toasts{visibility:hidden}
+/* ---------- v1.71: klizanje i hokej, na istim gumbima su potezi na ledu ---------- */
+.mocIme{display:none}
+#mociBar.led .mocBtn{--puni:0%; width:62px; height:62px; border-color:rgba(143,211,255,.7); background:linear-gradient(0deg,#ff8a3d var(--puni),transparent 0),linear-gradient(160deg,rgba(30,58,86,.96),rgba(10,20,34,.96)); transition:transform .12s}
+#mociBar.led .mocIkona{display:block; font-size:25px; line-height:42px}
+#mociBar.led .mocIme{display:block; position:absolute; left:0; right:0; bottom:3px; font-size:11px; font-style:normal; font-weight:800; text-align:center; color:#eaf6ff; text-shadow:0 1px 3px #000}
+#mociBar.led .mocTipka{top:2px; bottom:auto; font-size:11px}
+#mociBar.led .mocBtn.sad{border-color:#ffd84a; box-shadow:0 0 0 3px rgba(255,216,74,.45),0 0 20px rgba(255,216,74,.9); transform:scale(1.14); z-index:1}
+#mociBar.led .mocBtn.ne{opacity:.55}
+#mociBar.led .mocBtn.tresi{border-color:#ff7a6b}
+body.touchMode #mociBar.led .mocBtn{width:52px; height:52px; border-radius:16px}
+body.touchMode #mociBar.led .mocIkona{font-size:21px; line-height:34px}
+body.touchMode #mociBar.led .mocIme{font-size:10px; bottom:2px}
+#zimaTimer .ledNiz{position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); display:flex; gap:7px; padding:6px 9px; border-radius:16px; background:rgba(11,22,39,.82); opacity:.75}
+#zimaTimer .ledNiz.sad{opacity:1; box-shadow:0 0 18px rgba(255,216,74,.6)}
+#zimaTimer .ledNiz i{position:relative; width:44px; height:44px; border-radius:12px; border:2px solid rgba(143,211,255,.5); font-style:normal; font-size:23px; line-height:40px; text-align:center}
+#zimaTimer .ledNiz u{position:absolute; right:3px; top:1px; font-size:11px; line-height:12px; font-weight:900; text-decoration:none; color:var(--cream)}
+#zimaTimer .ledNiz i.ok{border-color:#8dff9a; background:rgba(47,160,90,.5)}
+#zimaTimer .ledNiz i.na{border-color:#ffd84a; background:rgba(255,216,74,.28); transform:scale(1.15)}
+body.touchMode #zimaTimer .ledNiz u{display:none}
+#zimaTimer .ledSnaga{position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%); width:190px; height:14px; border-radius:8px; overflow:hidden; border:2px solid rgba(255,255,255,.7); background:rgba(11,22,39,.8)}
+#zimaTimer .ledSnaga i{display:block; height:100%; background:linear-gradient(90deg,#8dff9a,#ffd84a)}
+#zimaTimer .ledSnaga.puno i{background:#ff7a3d}

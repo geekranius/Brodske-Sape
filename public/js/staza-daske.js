@@ -56,7 +56,7 @@ export const RAMPE = [
   { x: 0, z: 606, sir: 11, dul: 10, vis: 2.9 },
 ];
 /** Koliba na koju se može doskočiti; po sljemenu ide ograda. */
-export const KOLIBA = { x: 0, z1: 375, z2: 384, pol: 3.1, vis: 2.3 };
+export const KOLIBA = { x: 0, z1: 372, z2: 383, pol: 3.3, vis: 2.2 };
 export const POTOK = { z1: 128, z2: 135 };
 /** Snježna cijev. */
 export const CIJEV = { z1: 226, z2: 338, dno: 4.4, r: 4.1, sir: 3.85, prijelaz: 12 };
@@ -88,14 +88,14 @@ export const SINE = [
   ograda(0, 150, 0, 164, 0.6, 'kutija'), ograda(0, 168, 0, 181, 0.6, 'kutija'),
   ograda(-4, 200, -4, 215, 0.65, 'trupac'), ograda(4, 200, 4, 215, 0.65, 'cijev'),
   ograda(-5, 346, -5, 362, 0.65, 'cijev'), ograda(5, 346, 5, 362, 0.65, 'cijev'),
-  { a: [0, 375.2, osnova(375) + KOLIBA.vis + 0.55], b: [0, 384, osnova(384) + KOLIBA.vis + 0.55], vrsta: 'sljeme' },
+  { a: [0, 373.5, osnova(373.5) + KOLIBA.vis + 0.55], b: [0, 383, osnova(383) + KOLIBA.vis + 0.55], vrsta: 'sljeme' },
   ograda(0, 424, 0, 440, 0.65, 'kutija'),
   ograda(-5.5, 504, -5.5, 522, 0.6, 'cijev'), ograda(0, 508, 0, 526, 0.6, 'trupac'), ograda(5.5, 504, 5.5, 522, 0.6, 'cijev'),
   ograda(-3, 564, -3, 582, 0.65, 'trupac'), ograda(3, 564, 3, 582, 0.65, 'kutija'),
 ];
 export const PRIJELAZI = [
   { id: 'potok', ime: 'Preko potoka', z1: POTOK.z1, z2: POTOK.z2, b: 400 },
-  { id: 'koliba', ime: 'Preko kolibe', z1: 373, z2: KOLIBA.z2, b: 900 },
+  { id: 'koliba', ime: 'Preko kolibe', z1: 372, z2: KOLIBA.z2, b: 900 },
   { id: 'veliki', ime: 'Veliki let', z1: 606, z2: 626, b: 1000 },
 ];
 export const SLOVA_STAZE = [[0, 48, 2.2], [4, 70, 1.4], [-7.4, 285, 3.4], [0, 462, 3]].map(([x, z, v]) => ({ x, z, y: osnova(z) + v }));
