@@ -1,0 +1,17 @@
+{
+ "Pokreće ga ${0}": "Started by ${0}",
+ "${0} čeka na tebe: razgovaraj i zaigraj": "${0} is waiting for you: talk and play",
+ "Pozovi ga s ploče na Trgu": "Call it from the board on the Trg",
+ "Dođi na Trg pobjede i pozovi događanje s ploče": "Come to Trg pobjede and call the event from the board",
+ "Pozovi ga s ploče na igralištu": "Call it from the board at the play area",
+ "Dođi na igralište i pozovi događanje s ploče": "Come to the play area and call the event from the board",
+ "Ovu tamnicu još nisi do kraja {prošao|prošla}. Na kraju čeka škrinja s opremom.": "You haven't finished this dungeon yet. A chest of gear is waiting at the end.",
+ "Današnja škrinja još te čeka.": "Today's chest is still waiting for you.",
+ "Uđi u tamnicu i otvori škrinju": "Enter the dungeon and open the chest",
+ "Zajedničko događanje ${0}. ${1}, možeš i {sam|sama}.": "A group event ${0}. ${1}, you can do it yourself too.",
+ "Imaš ${0} od 3 zvjezdice.": "You have ${0} of 3 stars.",
+ "Ovo je igra dana.": "This is the game of the day.",
+ "Osvoji još jednu zvjezdicu": "Win one more star",
+ "Odigraj igru dana": "Play the game of the day",
+ "🌟 ${0}. zvjezdana razina": "🌟 Star level ${0}"
+}

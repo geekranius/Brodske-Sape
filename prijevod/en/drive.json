@@ -1,0 +1,13 @@
+{
+ "Ne mogu učitati Google prijavu. Provjeri internet.": "I can't load Google sign-in. Check your internet connection.",
+ "Google prijava nije uspjela:": "Google sign-in failed:",
+ "Prijava je zatvorena.": "The sign-in window was closed.",
+ "Google prijava nije uspjela.": "Google sign-in failed.",
+ "Prijava na Google Drive je istekla.": "Your Google Drive sign-in has expired.",
+ "Google Drive greška (${0}).": "Google Drive error (${0}).",
+ "name contains 'Brodske šape' and mimeType = 'application/json' and trashed = false": "name contains 'Brodske šape' and mimeType = 'application/json' and trashed = false",
+ "https://www.googleapis.com/drive/v3/files?q=${0}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=50": "https://www.googleapis.com/drive/v3/files?q=${0}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=50",
+ "Brodske šape - ${0}.json": "Brodske šape - ${0}.json",
+ "--${0}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${1}\r\n--${2}\r\ncontent-type: application/json\r\n\r\n${3}\r\n--${4}--": "--${0}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${1}\r\n--${2}\r\ncontent-type: application/json\r\n\r\n${3}\r\n--${4}--",
+ "multipart/related; boundary=${0}": "multipart/related; boundary=${0}"
+}

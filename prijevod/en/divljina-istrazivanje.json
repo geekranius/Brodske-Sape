@@ -1,0 +1,10 @@
+{
+ "dotakni kamenog psa": "touch the stone dog",
+ "otvori tragačku škrinju": "open the trackers' chest",
+ "Kameni pas (${0}/${1})": "Stone dog (${0}/${1})",
+ "${0}: oči su mu zasvijetlile.": "${0}: its eyes lit up.",
+ "Tragačka škrinja (${0}/${1})": "Trackers' chest (${0}/${1})",
+ "Netko ju je davno sakrio baš za tebe.": "Someone hid it long ago just for you.",
+ "🗺️ Istraživanje": "🗺️ Exploration",
+ "Kameni psi ${0}/${1} · škrinje ${2}/${3}": "Stone dogs ${0}/${1} · chests ${2}/${3}"
+}

@@ -1,0 +1,12 @@
+{
+ "šuljaj": "sneak",
+ "(gumb ${0})": "(the ${0} button)",
+ "(gumb)\\s+(${0})(\\s+\\p{L}+)?": "(gumb)\\s+(${0})(\\s+\\p{L}+)?",
+ "uskličnik": "exclamation mark",
+ "$1 kostiju": "$1 bones",
+ "$1 od $2": "$1 of $2",
+ "$1 posto": "$1 percent",
+ "$1 metara": "$1 metres",
+ "$1 sekundi": "$1 seconds",
+ "bodova iskustva": "experience points"
+}
