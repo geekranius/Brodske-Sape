@@ -101,9 +101,12 @@ export const ZIMSKI_SPORTOVI = {
   klizanje: { id: 'klizanje', kind: 'led', icon: '⛸️', name: 'Klizanje: Lov na zvjezdice', short: 'Klizanje', level: 6,
     what: 'Na ledu se kliže! Skupi 10 zvjezdica što brže. Koči tako da se okreneš na drugu stranu.',
     times: [50, 34, 27.5], maxTime: 90, rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }] },
-  daska: { id: 'daska', kind: 'daska', icon: '🏂', name: 'Snowboard: Snowpark', short: 'Snowboard', level: 7, more: true, jed: 'bod.', boja: 0x7a4ab0,
-    what: 'Pet rampi! Na rubu pritisni Skok, u zraku se okreni i drži Skok za hvat. Svaki novi trik nosi više bodova.',
-    times: [20, 45, 75], maxTime: 90, rewards: [{ bones: 80, xp: 100 }, { bones: 120, xp: 150 }, { bones: 170, xp: 210, skillPoint: 1 }] },
+  daska: { id: 'daska', kind: 'daska', icon: '🏂', name: 'Snowboard: Snowpark', short: 'Snowpark', level: 7, more: true, jed: 'bod.', boja: 0x7a4ab0,
+    what: 'Kratki park za vježbu: pet rampi i četiri ograde. Na rubu pritisni Skok, a u zraku tipke 1 do 5.',
+    times: [600, 3000, 9000], maxTime: 90, rewards: [{ bones: 80, xp: 100 }, { bones: 120, xp: 150 }, { bones: 170, xp: 210, skillPoint: 1 }] },
+  spust: { id: 'spust', kind: 'daska', staza: 'velika', icon: '🏂', name: 'Snowboard: Velika staza', short: 'Velika staza', level: 7, more: true, jed: 'bod.', boja: 0xff7a2f,
+    what: 'Dugi spust s rampama, ogradama, snježnom cijevi i kolibom! Spajaj trikove i skupi slova Š, A, P, A.',
+    times: [3000, 12000, 45000], maxTime: 130, rewards: [{ bones: 100, xp: 130 }, { bones: 150, xp: 190 }, { bones: 220, xp: 270, skillPoint: 1 }] },
   bob: { id: 'bob', kind: 'bob', icon: '🛷', name: 'Bob staza', short: 'Bob', level: 6, boja: 0x2f7fc1,
     what: 'Duga ledena staza s tri velika kruga, za jednog, dva ili tri psa.',
     times: [29, 24, 21], maxTime: 90, rewards: [{ bones: 80, xp: 100 }, { bones: 120, xp: 150 }, { bones: 170, xp: 210, skillPoint: 1 }] },
@@ -124,6 +127,7 @@ export function startSporta(d) {
   }
   if (d.kind === 'skok') return { x: SKOK.x, z: SKOK.zVrh - 2.5, ry: 0 };
   if (d.kind === 'zaprega') return { x: ZAPREGA.start.x, z: ZAPREGA.start.z, ry: -Math.PI / 2 };
+  if (d.staza === 'velika') return { x: PARK.x - 11, z: PARK.zStart, ry: 0 };
   if (d.kind === 'daska') return { x: PARK.x, z: PARK.zStart, ry: 0 };
   if (d.kind === 'bob') return { x: BOB.x - 4, z: BOB.zStart - 1, ry: 0 };
   if (d.kind === 'ples') return { x: LED.x1 + 12, z: LED.z1 + 3, ry: Math.PI / 2 };
@@ -144,7 +148,7 @@ export function medalZaRezultat(d, v) {
 export const IGRE = {
   krug: 240000, prijaveDo: 70000, start: 75000, kraj: 195000,
   // hokej nije u Igrama: ondje se svatko natječe za sebe
-  discipline: ['zelena', 'skok', 'klizanje', 'daska', 'plava', 'bob', 'zaprega', 'ples'],
+  discipline: ['zelena', 'skok', 'klizanje', 'spust', 'plava', 'bob', 'zaprega', 'ples'],
   nagrade: [{ bones: 220, xp: 260 }, { bones: 160, xp: 200 }, { bones: 120, xp: 150 }],
   sudjelovanje: { bones: 50, xp: 70 },
   ploca: { x: 36, z: 110 },
@@ -282,17 +286,17 @@ export const PAPUK_NPCS = [
     busy: ['Start je gore na grebenu. Reci mi pa te odvezem.'],
   },
   {
-    id: 'papuk_maks', name: 'Daskaš Maks', role: 'snowpark', kind: 'human', emoji: '🏂',
-    x: -66, z: 74, ry: 0.5, region: 'papuk', quest: 'papuk_daska', zimaIgra: 'daska',
+    id: 'papuk_maks', name: 'Daskaš Maks', role: 'snowboard', kind: 'human', emoji: '🏂',
+    x: -66, z: 74, ry: 0.5, region: 'papuk', quest: 'papuk_daska', zimaIgra: ['spust', 'daska'],
     look: look(0x7a4ab0, 0x2a2f3a, 0xe6b48f, 0x2f2118, 0xffc83d),
-    idle: ['Prvo nauči ravni let. Onda pola okreta. Pa cijeli!', 'Prije doskoka pusti palicu i daska se sama poravna.'],
+    idle: ['Prvo nauči salto. Onda hvat. Pa sve zajedno u jednu kombinaciju!', 'Prije doskoka pusti palicu i daska se sama poravna.', 'Na Velikoj stazi možeš preskočiti cijelu kolibu. Ozbiljno!'],
     intro: [
-      'Hej! Ja sam Maks, a ovo je snowpark: pet rampi za trikove.',
-      'Na rubu rampe pritisni [Skok]. U zraku skreni lijevo ili desno da se okreneš, a drži [Skok] za hvat.',
-      'Isti trik drugi put vrijedi manje. Skupi barem 20 bodova!',
+      'Hej! Ja sam Maks, a ovo je snowpark: pet rampi i četiri ograde za trikove.',
+      'Na rubu rampe pritisni [Skok]. U zraku pritisni 1 za salto ili drži 2 za hvat, a lijevo i desno te vrte.',
+      'Više trikova prije doskoka je kombinacija i vrijedi puno više. Osvoji barem broncu!',
     ],
-    thanks: ['Kakav stil! Snowpark je sad i tvoj.'],
-    busy: ['Start snowparka je gore, iznad zelene šume. Mogu te odvesti.'],
+    thanks: ['Kakav stil! Sad si {spreman|spremna} za Veliku stazu: 650 metara, cijev i skok preko kolibe.'],
+    busy: ['Oba starta su gore, iznad zelene šume. Mogu te odvesti.'],
   },
   {
     id: 'papuk_dora', name: 'Klizačica Dora', role: 'Ledena arena', kind: 'human', emoji: '⛸️',
@@ -489,10 +493,10 @@ export const PAPUK_QUESTS = [
     id: 'papuk_daska', region: 'papuk', title: 'Prvi trikovi', giver: 'papuk_maks',
     require: { quest: 'papuk_poziv', level: 7 },
     lockedLines: ['Rampe su visoke. Dođi kad budeš razina 7.'],
-    text: 'Skupi 20 bodova na snowboardu.',
+    text: 'Osvoji broncu na snowboardu u snowparku.',
     steps: [
-      { type: 'flag', title: 'Skupi 20 bodova u snowparku', flag: zs('daska'), region: 'papuk', x: PARK.x, z: PARK.zStart,
-        how: 'Start snowparka je zapadno od zelene staze. Daskaš Maks te može odvesti. Pritisni [E], vozi na rampe i na rubu pritisni [Skok]. U zraku skreni lijevo ili desno.' },
+      { type: 'flag', title: 'Osvoji broncu u snowparku', flag: zs('daska'), region: 'papuk', x: PARK.x, z: PARK.zStart,
+        how: 'Start snowparka je zapadno od zelene staze. Daskaš Maks te može odvesti. Pritisni [E], vozi na rampe i na rubu pritisni [Skok]. U zraku pritisni 1 za salto ili drži 2 za hvat.' },
     ],
     reward: { bones: 180, xp: 200 },
     done: 'Maks ti je poklonio naljepnicu za dasku.',

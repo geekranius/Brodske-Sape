@@ -207,7 +207,7 @@ export class Energija {
     u.giba = giba;
     u.pliva = g.swimming;
     u.sulja = !!g.suljanje;
-    u.odmara = !!(g.mounted || g.vlak?.sjedim || g.cuda?.vozi || (!giba && g.emote && ODMOR_POZE.has(g.emote.kind)));
+    u.odmara = !!(g.mounted || g.vlak?.sjedim || g.cuda?.vozi || g.letenje?.vozi || (!giba && g.emote && ODMOR_POZE.has(g.emote.kind)));
     const prije = this.s.iscrpljen;
     korakEnergije(this.s, dt, u);
     if (!prije && this.s.iscrpljen) this.umorioSe();

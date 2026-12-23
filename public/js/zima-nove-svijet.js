@@ -1,7 +1,8 @@
 // Izgled novih zimskih igara na Papuku: bob staza, snowpark, golovi, pak, bob i daska.
 import * as THREE from 'three';
 import { BOB, bobStaza, bobTocka } from './bob-staza.js';
-import { PARK, LED, papukTlo } from './papuk-teren.js';
+import { PARK, PARK_SINE, LED, papukTlo } from './papuk-teren.js';
+import { dodajOgrade } from './daska-svijet.js';
 import { HOKEJ, PLES, TIMOVI } from './zima-nove.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -87,7 +88,7 @@ export function dodajBobStazu(root, textBoard) {
   }
 }
 
-/** Snowpark: pet rampi, štapovi uz rub, natpis na startu i crta cilja. */
+/** Snowpark: pet rampi, tri ograde, štapovi uz rub, natpis na startu i crta cilja. */
 export function dodajPark(root, textBoard) {
   const plava = lam(0x7a4ab0);
   for (const s of PARK.skokovi) {
@@ -131,6 +132,7 @@ export function dodajPark(root, textBoard) {
       root.add(st);
     }
   }
+  dodajOgrade(root, PARK_SINE);
   const natpis = (z, tekst) => {
     const g = new THREE.Group();
     for (const k of [-1, 1]) {
@@ -179,19 +181,6 @@ export function bobMesh() {
   g.userData.razmakIgnore = true;
   return g;
 }
-export function daskaMesh() {
-  const g = new THREE.Group();
-  const d = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.5, 4, 12), lam(0x7a4ab0));
-  d.rotation.x = Math.PI / 2;
-  d.scale.set(1, 1, 0.12);
-  d.position.y = 0.05;
-  g.add(d);
-  const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 1.3), lam(0xffc83d));
-  p.position.y = 0.09;
-  g.add(p);
-  return g;
-}
-
 /** Hokejska oprema: golovi, pak, vratari i botovi. Vidi se samo dok traje utakmica. */
 export function hokejOprema(napraviPsa) {
   const g = new THREE.Group();

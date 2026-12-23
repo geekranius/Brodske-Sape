@@ -1,12 +1,14 @@
 // Divljina: zone (s otkrićima), likovi, questovi za početak, postignuća i mjesta za brzo putovanje.
 // Ne uvozi content.js (content.js uvozi ovo), pa nema kružnog uvoza.
+import { SPORT_NPCS, SPORT_QUESTS, SPORT_ACHIEVEMENTS } from './sport-sadrzaj.js';
 import { VLAK_NPCS, VLAK_QUESTS, VLAK_ACHIEVEMENTS } from './vlak-sadrzaj.js';
 import { MJESTA, DV_SPAWN } from './divljina-teren.js';
 import { DVT_ULAZ_ZONE } from './tamnice-divljine-podaci.js';
 import { DUB_ZONE } from './dungeoni-sadrzaj.js';
-import { KRAJEVI, KRAJ, TABORI, ZNAMENITOSTI, KIPOVI } from './divljina-krajevi.js';
+import { KRAJEVI, KRAJ, TABORI, ZNAMENITOSTI, KIPOVI, SPORT_KRAJ, PROSTORI } from './divljina-krajevi.js';
 import { NAP_QUESTS, NAP_ACHIEVEMENTS } from './napadaci-podaci.js';
 import { CUDA_ZONE, CUDA_FAST_TRAVEL, CUDA_NPCS, CUDA_QUESTS, CUDA_ACHIEVEMENTS } from './cuda-podaci.js';
+import { LET_ZONE, LET_FAST_TRAVEL, LET_NPCS, LET_QUESTS, LET_ACHIEVEMENTS } from './letenje-podaci.js';
 import { DOG_ZONE, DOG_FAST_TRAVEL, DOG_NPCS, DOG_QUESTS, DOG_ACHIEVEMENTS } from './dogadanja-sadrzaj.js';
 
 export { DV_SPAWN };
@@ -49,6 +51,26 @@ const ZANIMLJIVO = {
   kralj: 'Crvena gljiva s bijelim točkama je muhara. Lijepa je, ali otrovna, pa se samo gleda!',
   bara: 'Mjehurići u bari su plin koji nastaje dok na dnu trune lišće.',
 };
+// Sportski svijet: svaki sport ima svoju zonu (pravokutnik iz PROSTORI) i zanimljivost
+const SPORT_ZANIMLJIVO = {
+  trg: 'Na prvim Olimpijskim igrama u staroj Grčkoj bila je samo jedna disciplina: trčanje na 192 metra.',
+  nogomet: 'Nogometaš u jednoj utakmici pretrči oko 10 kilometara. Pas bi to pretrčao za pola sata.',
+  kosarka: 'Prvi koš bio je košara za breskve s dnom. Poslije svakog pogotka netko se morao popeti po loptu!',
+  stolni: 'Loptica za stolni tenis teška je samo 2,7 grama i šuplja je.',
+  atletika: 'Pas može skočiti u dalj više od 9 metara, dalje od ljudskog svjetskog rekorda.',
+  bazeni: 'Olimpijski bazen dug je 50 metara i u njega stane oko 2,5 milijuna litara vode.',
+  curling: 'Granit za kamenje za curling vadi se na malom nenaseljenom otoku kraj Škotske.',
+  veslanje: 'Veslači sjede leđima prema cilju, pa zadnji metri uvijek budu iznenađenje.',
+  skate: 'Skateboard su izmislili surferi koji su htjeli surfati i kad nema valova.',
+  utrke: 'Trkaći auto u zavoju drži se ceste i zato što ga zrak gura prema dolje.',
+  aerodrom: 'Krilo je odozgo zaobljeno: zrak ga zbog toga podiže i avion leti.',
+};
+const pravokutnik = (p) => [p.x - p.w / 2, p.z - p.d / 2, p.x + p.w / 2, p.z + p.d / 2];
+const SPORT_ZONE = [
+  ...PROSTORI.filter((p) => p.name).map((p) => ({ id: `dv_sp_${p.id}`, sport: true, name: p.name, rect: pravokutnik(p), color: '#ffce7a', fact: SPORT_ZANIMLJIVO[p.id] })),
+  { id: 'dv_sport', sport: true, name: SPORT_KRAJ.name, rect: [830, -740, 1790, 740], color: SPORT_KRAJ.color, velika: true,
+    fact: 'Psi imaju i svoje sportove: agility, skokove u vodu i potezanje saonica.' },
+];
 const krug = (m, r) => [m.x - r, m.z - r, m.x + r, m.z + r];
 const NOVE_ZONE = [
   ...[...TABORI, ...ZNAMENITOSTI].map((m) => ({ id: `dv_${m.id}`, kraj: m.kraj, name: m.name, rect: krug(m, 14), color: '#c9a46a', fact: ZANIMLJIVO[m.id] })),
@@ -83,7 +105,9 @@ export const DV_ZONES = [
     fact: 'Na jednoj livadi može živjeti više od stotinu vrsta biljaka i tisuće kukaca.' },
   ...NOVE_ZONE,
   ...CUDA_ZONE,
+  ...LET_ZONE,
   ...DOG_ZONE,
+  ...SPORT_ZONE,
   { id: 'divljina', name: 'Divljina', rect: [-800, -800, 800, 800], color: '#7aa64a' },
 ];
 
@@ -92,9 +116,11 @@ export const DV_FAST_TRAVEL = [
   { id: 'dv_mlin', region: 'divljina', zone: 'dv_mlin', name: 'Stari mlin', icon: '🌾', x: 34, z: 74, ry: Math.PI },
   { id: 'dv_jezero', region: 'divljina', zone: 'dv_jezero', name: 'Jezero Zrcalo', icon: '🏞️', x: -8, z: 98, ry: 0 },
   { id: 'dv_brijeg', region: 'divljina', zone: 'dv_brijeg', name: 'Podnožje Kamenog brijega', icon: '⛰️', x: 96, z: 0, ry: -Math.PI / 2 },
+  { id: 'dv_sport', region: 'divljina', zone: 'dv_sp_trg', name: 'Sportski svijet', icon: '🏅', x: 888, z: 8, ry: Math.PI / 2 },
   // tabor se otključa kad ga pas jednom posjeti
   ...TABORI.map((t) => ({ skupina: 'Tabori', id: `dv_${t.id}`, region: 'divljina', zone: `dv_${t.id}`, name: t.name, icon: t.icon, x: t.x, z: t.z + 11, ry: Math.PI })),
   ...CUDA_FAST_TRAVEL,
+  ...LET_FAST_TRAVEL,
   ...DOG_FAST_TRAVEL,
 ];
 
@@ -385,9 +411,15 @@ DV_QUESTS.push(
 // vlakići kroz svih osam krajeva
 DV_NPCS.push(...VLAK_NPCS);
 DV_QUESTS.push(...VLAK_QUESTS);
+// letenje avionom i zmajem
+DV_NPCS.push(...LET_NPCS);
+DV_QUESTS.push(...LET_QUESTS);
 // zajednička događanja, štandovi u taborima i skitnice
 DV_NPCS.push(...DOG_NPCS);
 DV_QUESTS.push(...DOG_QUESTS);
+// Sportski svijet
+DV_NPCS.push(...SPORT_NPCS);
+DV_QUESTS.push(...SPORT_QUESTS);
 
 export const DV_ACHIEVEMENTS = [
   { id: 'dv_krajevi', icon: '🗺️', name: 'Osam krajeva', desc: 'Nađi tabore u svih osam krajeva Divljine.' },
@@ -403,5 +435,7 @@ export const DV_ACHIEVEMENTS = [
   ...NAP_ACHIEVEMENTS,
   ...CUDA_ACHIEVEMENTS,
   ...VLAK_ACHIEVEMENTS,
+  ...LET_ACHIEVEMENTS,
   ...DOG_ACHIEVEMENTS,
+  ...SPORT_ACHIEVEMENTS,
 ];
