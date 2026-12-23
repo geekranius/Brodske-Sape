@@ -1,0 +1,107 @@
+# 🆕 Popis izmjena
+
+[← Natrag na početak](README.md)
+
+Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su i detalji. Mali popravci skupljeni su uz veću verziju kojoj pripadaju.
+
+## 23. prosinca 2026.
+
+![Utrka automobila u Sportskom svijetu](docs/slike/utrka.jpg)
+
+- **1.74.0 Olimpijski sportovi:** curling, trčanje i prepone, skok u dalj, koplje, plivanje, skokovi u vodu, veslanje i stolni tenis. [#168](https://github.com/geekranius/Brodske-Sape/pull/168)
+- **1.73.4** Sport krene i na serveru sa starijom verzijom igre. [#169](https://github.com/geekranius/Brodske-Sape/pull/169)
+- **1.73.3 Traka za gradnju u dva reda:** 18 dijelova odjednom, a dio kuće mora stajati na tlu, zidu ili stupu. [#167](https://github.com/geekranius/Brodske-Sape/pull/167)
+- **1.73.2 Kopanje sa strane:** udubine i tuneli u okomitoj stijenci. [#166](https://github.com/geekranius/Brodske-Sape/pull/166)
+- **1.73.0 Dolina basni:** bibliobus vodi do Satira, kurjaka i ždrala, a Šuma Striborova dobiva tri nova mjesta. Ukupno 12 questova. [#164](https://github.com/geekranius/Brodske-Sape/pull/164), [#165](https://github.com/geekranius/Brodske-Sape/pull/165)
+- **1.72.0 Sportski svijet:** nogomet, košarka, skateboard, utrke automobila, motora i bicikala te letenje avionom i zmajem. Snowboard dobiva trikove i Veliku stazu. [#159](https://github.com/geekranius/Brodske-Sape/pull/159), [#160](https://github.com/geekranius/Brodske-Sape/pull/160), [#161](https://github.com/geekranius/Brodske-Sape/pull/161)
+- **1.71.0 Klizanje i hokej:** potezi na tipkama 1–5 i dvostruko veće klizalište. [#158](https://github.com/geekranius/Brodske-Sape/pull/158)
+- **1.71.1, 1.71.2** Tipke i izbornici stalno su na zaslonu računala. Iz iskopane rupe lako se izađe. [#162](https://github.com/geekranius/Brodske-Sape/pull/162), [#163](https://github.com/geekranius/Brodske-Sape/pull/163)
+- **1.70.0 Odjeća i bojanje:** 122 nova ukrasa, svi za kosti ili kroz igru. [#154](https://github.com/geekranius/Brodske-Sape/pull/154)
+- **1.70.1, 1.70.2** Pecanje jednim gumbom, zadaci na velikoj karti i upozorenje prije osvježavanja stranice. [#155](https://github.com/geekranius/Brodske-Sape/pull/155), [#156](https://github.com/geekranius/Brodske-Sape/pull/156)
+- **1.69.0** U Divljini su moći i hrana na traci 1–9. [#152](https://github.com/geekranius/Brodske-Sape/pull/152)
+- **1.68.0 Čopori:** stalna ekipa koja zajedno gradi, s blagajnom, ulogama, štandom i poviješću gradnje. [#147](https://github.com/geekranius/Brodske-Sape/pull/147)
+- **1.68.1** Izlaz iz igre na početni ekran. [#153](https://github.com/geekranius/Brodske-Sape/pull/153)
+- **1.67.0 Kopanje i dizanje zemlje:** podrum, bazen i brdo na svom gradilištu. [#150](https://github.com/geekranius/Brodske-Sape/pull/150)
+- **1.66.0 Više gradilišta** po igraču i teleport kući. [#148](https://github.com/geekranius/Brodske-Sape/pull/148)
+- **1.65.0** Oprema stari s razinom psa, a u kovačnici se podiže. [#149](https://github.com/geekranius/Brodske-Sape/pull/149)
+- **1.64.0 Sedam dubokih tamnica** s bosovima i relikvijama. [#146](https://github.com/geekranius/Brodske-Sape/pull/146)
+- **1.63.0 Šest klasa pasa i osam pasa pomoćnika:** u pohod se može i bez prijatelja. [#144](https://github.com/geekranius/Brodske-Sape/pull/144)
+- **1.62.0 „Isprobaj odmah”:** igra bez računa. [#141](https://github.com/geekranius/Brodske-Sape/pull/141)
+- **1.62.1, 1.62.2** Kraći popis questova, jednostavnija karta i stablo vještina. [#142](https://github.com/geekranius/Brodske-Sape/pull/142), [#143](https://github.com/geekranius/Brodske-Sape/pull/143)
+- **1.61.0 Igra na engleskom** i izbor jezika na ulazu. [#132](https://github.com/geekranius/Brodske-Sape/pull/132), [#136](https://github.com/geekranius/Brodske-Sape/pull/136)
+- **1.61.2, 1.61.3** Igra radi u pregledniku unutar Facebooka i troši manje zahtjeva. [#138](https://github.com/geekranius/Brodske-Sape/pull/138), [#140](https://github.com/geekranius/Brodske-Sape/pull/140)
+- **1.60.0 Ljepši vlakić** s psećom njuškom i jasnim upravljanjem. [#118](https://github.com/geekranius/Brodske-Sape/pull/118)
+- **1.60.8 Nove zimske igre:** bob, Snowpark, umjetničko klizanje i hokej. [#133](https://github.com/geekranius/Brodske-Sape/pull/133)
+- **1.60.10 Javni serveri** na naslovnici i izbor tko smije ući. [#135](https://github.com/geekranius/Brodske-Sape/pull/135)
+- **1.60.1 do 1.60.9** Popravci iz prijava igrača: crna trava na mobitelu, karta po vrstama, slika ekrana uz prijavu i manje skidanje. [#119](https://github.com/geekranius/Brodske-Sape/pull/119), [#120](https://github.com/geekranius/Brodske-Sape/pull/120), [#121](https://github.com/geekranius/Brodske-Sape/pull/121), [#128](https://github.com/geekranius/Brodske-Sape/pull/128), [#129](https://github.com/geekranius/Brodske-Sape/pull/129), [#134](https://github.com/geekranius/Brodske-Sape/pull/134)
+- **1.59.0** Skok u grožđe u Vinogorju i skrivača s ježićima na Dilju. [#117](https://github.com/geekranius/Brodske-Sape/pull/117)
+- **1.58.0 „Čitaj mi”** za djecu koja još ne čitaju. [#116](https://github.com/geekranius/Brodske-Sape/pull/116)
+- **1.57.0** Događanja na Gajni i u Šumi Striborovoj. [#114](https://github.com/geekranius/Brodske-Sape/pull/114)
+- **1.57.1** Mirniji početak za novog igrača. [#115](https://github.com/geekranius/Brodske-Sape/pull/115)
+- **1.56.0 Događanja u Brodu:** kolo oko fontane, bubnjevi Tvrđave, obrana povrća i splav. [#113](https://github.com/geekranius/Brodske-Sape/pull/113)
+- **1.55.0 Prozor „Što je novo”** za igrače koji se vrate. [#107](https://github.com/geekranius/Brodske-Sape/pull/107)
+- **1.55.1 do 1.55.5** Napredak se ne gubi između uređaja, igra radi i kad poslužitelj ne odgovara, a Brodski trojac može završiti svaki pas. [#108](https://github.com/geekranius/Brodske-Sape/pull/108), [#109](https://github.com/geekranius/Brodske-Sape/pull/109), [#110](https://github.com/geekranius/Brodske-Sape/pull/110), [#111](https://github.com/geekranius/Brodske-Sape/pull/111), [#112](https://github.com/geekranius/Brodske-Sape/pull/112)
+- **1.53.0, 1.54.0** Ljepše tamnice i Kukuruzni labirint od pravog kukuruza. [#103](https://github.com/geekranius/Brodske-Sape/pull/103), [#106](https://github.com/geekranius/Brodske-Sape/pull/106)
+- **1.51.0, 1.52.0 Priča „Zvijezde Velikog Psa”** u osam poglavlja, za razine 28–50. [#101](https://github.com/geekranius/Brodske-Sape/pull/101), [#102](https://github.com/geekranius/Brodske-Sape/pull/102)
+- **1.50.0 Božić u igri:** okićen Brod, darovi i zajedničko kićenje bora. [#100](https://github.com/geekranius/Brodske-Sape/pull/100)
+- **1.49.0** Jasan cilj do 50. razine i manje crtanja u daljini. [#98](https://github.com/geekranius/Brodske-Sape/pull/98)
+- **1.47.0 Ljepši grad** i krajevi izvan Divljine. [#96](https://github.com/geekranius/Brodske-Sape/pull/96)
+- **1.45.0, 1.46.0, 1.48.0** Popravci događanja, čuda i strelica u Divljini. [#94](https://github.com/geekranius/Brodske-Sape/pull/94), [#95](https://github.com/geekranius/Brodske-Sape/pull/95), [#97](https://github.com/geekranius/Brodske-Sape/pull/97)
+- **1.44.0** Svaki kraj Divljine dobiva svoju priču i zadatak. [#93](https://github.com/geekranius/Brodske-Sape/pull/93)
+- **1.43.0 Devet zajedničkih događanja u Divljini**, trgovci i škrinje za svakog igrača posebno. [#89](https://github.com/geekranius/Brodske-Sape/pull/89), [#90](https://github.com/geekranius/Brodske-Sape/pull/90), [#91](https://github.com/geekranius/Brodske-Sape/pull/91), [#92](https://github.com/geekranius/Brodske-Sape/pull/92)
+
+## 22. prosinca 2026.
+
+![Vlakić kroz Divljinu](docs/slike/vlakic.jpg)
+
+- **1.42.0 Energija psa:** trk, skok i kopanje troše energiju, a hrana je vraća. Odrasli mogu azilu pokloniti bon ako ga prima. [#85](https://github.com/geekranius/Brodske-Sape/pull/85), [#86](https://github.com/geekranius/Brodske-Sape/pull/86), [#88](https://github.com/geekranius/Brodske-Sape/pull/88)
+- **1.41.0 Osam čuda Divljine i vlakići:** velike igračke, šest vlakića i jedanaest mostova. [#77](https://github.com/geekranius/Brodske-Sape/pull/77), [#78](https://github.com/geekranius/Brodske-Sape/pull/78), [#79](https://github.com/geekranius/Brodske-Sape/pull/79), [#81](https://github.com/geekranius/Brodske-Sape/pull/81)
+- **1.41.1 do 1.41.4** Snimke pravog laveža, izmišljeni jezik likova i gumbi koji uvijek reagiraju. [#82](https://github.com/geekranius/Brodske-Sape/pull/82), [#83](https://github.com/geekranius/Brodske-Sape/pull/83), [#84](https://github.com/geekranius/Brodske-Sape/pull/84), [#87](https://github.com/geekranius/Brodske-Sape/pull/87)
+- **1.40.0 Novi početni ekran, izbornici i ljepši svijet:** drveće, kuće, kiša, duga i snijeg. [#70](https://github.com/geekranius/Brodske-Sape/pull/70), [#71](https://github.com/geekranius/Brodske-Sape/pull/71), [#74](https://github.com/geekranius/Brodske-Sape/pull/74)
+- **1.39.0 Živi pas:** novi hodovi, izrazi lica, efekti i odjeća po mjeri. [#73](https://github.com/geekranius/Brodske-Sape/pull/73)
+- **1.39.1 Glazba po krajevima:** svaki kraj ima svoju melodiju. [#75](https://github.com/geekranius/Brodske-Sape/pull/75)
+- **1.38.0 Vodič „Što sada?”** i uravnotežene nagrade. [#67](https://github.com/geekranius/Brodske-Sape/pull/67), [#68](https://github.com/geekranius/Brodske-Sape/pull/68), [#72](https://github.com/geekranius/Brodske-Sape/pull/72)
+- **1.37.0 Ultra grafika** i izbor kvalitete slike. [#66](https://github.com/geekranius/Brodske-Sape/pull/66)
+- **1.36.0 Osam rijetkosti opreme** i razmjena među igračima. [#63](https://github.com/geekranius/Brodske-Sape/pull/63), [#65](https://github.com/geekranius/Brodske-Sape/pull/65)
+- **1.35.0** 104 nova ukrasa vezana uz račun. [#64](https://github.com/geekranius/Brodske-Sape/pull/64)
+- **1.34.0 Velika Divljina:** osam novih krajeva, deset tamnica, novi otimači i 16 novih pokreta psa. [#53](https://github.com/geekranius/Brodske-Sape/pull/53), [#55](https://github.com/geekranius/Brodske-Sape/pull/55), [#56](https://github.com/geekranius/Brodske-Sape/pull/56), [#60](https://github.com/geekranius/Brodske-Sape/pull/60), [#61](https://github.com/geekranius/Brodske-Sape/pull/61), [#62](https://github.com/geekranius/Brodske-Sape/pull/62)
+- **1.33.0 Gajna i Šuma Striborova** s pričom „Izgubljene stranice” u 12 dijelova. [#59](https://github.com/geekranius/Brodske-Sape/pull/59)
+- **1.32.0 Ukrasi** za psa i dom. [#58](https://github.com/geekranius/Brodske-Sape/pull/58)
+- **1.31.0 Sedam mini igara** na otvorenom. [#57](https://github.com/geekranius/Brodske-Sape/pull/57)
+- **1.30.0** Bolje upravljanje, vlastite tipke i stabilnija igra. [#54](https://github.com/geekranius/Brodske-Sape/pull/54)
+- **1.28.0 Dolina skloništa:** stvarni psi iz azila koji traže dom. [#50](https://github.com/geekranius/Brodske-Sape/pull/50)
+- **1.27.0** Prijava greške na svakom ekranu. [#49](https://github.com/geekranius/Brodske-Sape/pull/49)
+- **1.26.0 Novi izgled igre:** nebo, dan i noć, priroda, likovi i razgovori. [#46](https://github.com/geekranius/Brodske-Sape/pull/46)
+- **1.25.0 Pohodi čopora:** ekipe od 2 do 6 pasa i tamnice koje su svaki put drukčije. [#47](https://github.com/geekranius/Brodske-Sape/pull/47)
+- **1.24.0 Tržnice** u sedam krajeva. [#45](https://github.com/geekranius/Brodske-Sape/pull/45), [#52](https://github.com/geekranius/Brodske-Sape/pull/52)
+- **1.23.0 Razine do 50**, moći, majstorstva i slava. [#44](https://github.com/geekranius/Brodske-Sape/pull/44)
+- **1.22.0** Pogled odozgo pri gradnji, a dodir odmah gradi (1.21.1). [#43](https://github.com/geekranius/Brodske-Sape/pull/43), [#42](https://github.com/geekranius/Brodske-Sape/pull/42)
+- **1.20.0, 1.21.0** Popis igrača s teleportom i brojač vremena igranja. [#40](https://github.com/geekranius/Brodske-Sape/pull/40), [#41](https://github.com/geekranius/Brodske-Sape/pull/41)
+
+## 21. prosinca 2026.
+
+![Bazen, brdo i kućica na gradilištu](docs/slike/kopanje.jpg)
+
+- **1.17.0 Divljina:** otvoreni svijet s izradom, gradnjom, farmom i noćnim sjenama. [#31](https://github.com/geekranius/Brodske-Sape/pull/31), [#32](https://github.com/geekranius/Brodske-Sape/pull/32)
+- **1.18.0, 1.19.0 Lakša gradnja:** traka s dijelovima, precizan dodir, novi krovovi i stepenice. [#35](https://github.com/geekranius/Brodske-Sape/pull/35), [#36](https://github.com/geekranius/Brodske-Sape/pull/36), [#37](https://github.com/geekranius/Brodske-Sape/pull/37), [#38](https://github.com/geekranius/Brodske-Sape/pull/38), [#39](https://github.com/geekranius/Brodske-Sape/pull/39)
+- **1.17.3** Šuljanje i kočnica na sanjkama. [#34](https://github.com/geekranius/Brodske-Sape/pull/34)
+- **1.16.0 Papuk:** sanjkanje, skijaški skok, zaprega, klizanje, Zimske igre i Ledena špilja. [#30](https://github.com/geekranius/Brodske-Sape/pull/30)
+- **1.15.0** Zvukovi svijeta, govor likova i glazba. [#29](https://github.com/geekranius/Brodske-Sape/pull/29)
+- **1.14.0** Glasine, tajne i pet mini igara. [#28](https://github.com/geekranius/Brodske-Sape/pull/28)
+
+## 18. do 20. prosinca 2026.
+
+![Trg pobjede u Slavonskom Brodu](docs/slike/brod.jpg)
+
+- **Dilj gora** i nasumični događaji u svijetu. [#27](https://github.com/geekranius/Brodske-Sape/pull/27)
+- **Tri tamnice:** Stara ložionica, Rimska Marsonija i Ribnjaci Jelas. [#26](https://github.com/geekranius/Brodske-Sape/pull/26)
+- **1.11.0 Radionica:** izrada, dragulji i rune, veliko stablo vještina. [#20](https://github.com/geekranius/Brodske-Sape/pull/20)
+- **1.10.0 Prilagodljivo sučelje**, START i CILJ na izazovima i povratak nakon pukle veze. [#11](https://github.com/geekranius/Brodske-Sape/pull/11), [#12](https://github.com/geekranius/Brodske-Sape/pull/12)
+- **1.10.x** Uputa „Kako” uz svaki korak questa, usporedba opreme, novi avioni na Ramarinu i ništa se više ne preklapa. [#13](https://github.com/geekranius/Brodske-Sape/pull/13), [#15](https://github.com/geekranius/Brodske-Sape/pull/15), [#16](https://github.com/geekranius/Brodske-Sape/pull/16), [#17](https://github.com/geekranius/Brodske-Sape/pull/17), [#18](https://github.com/geekranius/Brodske-Sape/pull/18), [#19](https://github.com/geekranius/Brodske-Sape/pull/19), [#21](https://github.com/geekranius/Brodske-Sape/pull/21), [#22](https://github.com/geekranius/Brodske-Sape/pull/22), [#23](https://github.com/geekranius/Brodske-Sape/pull/23), [#25](https://github.com/geekranius/Brodske-Sape/pull/25)
+- **1.9.0 Veza s aplikacijom Šapa po šapa:** pas i XP iz aplikacije u igri. [#7](https://github.com/geekranius/Brodske-Sape/pull/7), [#8](https://github.com/geekranius/Brodske-Sape/pull/8), [#9](https://github.com/geekranius/Brodske-Sape/pull/9)
+- **1.8.0 „Moj pas”** iz fotografija. [#6](https://github.com/geekranius/Brodske-Sape/pull/6)
+- **1.7.0 Korisnički računi:** napredak putuje s igračem. [#3](https://github.com/geekranius/Brodske-Sape/pull/3), [#4](https://github.com/geekranius/Brodske-Sape/pull/4), [#5](https://github.com/geekranius/Brodske-Sape/pull/5)
+- **1.6.0** Njuška vodi pravim putem, Kukuruzni labirint na Ramarinu. [#1](https://github.com/geekranius/Brodske-Sape/pull/1)
+- **1.5.0** Osobine psa, kontroler, mobitel, instalacija, izazovi i Katakombe Tvrđave. [#1](https://github.com/geekranius/Brodske-Sape/pull/1)
+- **1.2.0 do 1.4.0** Igra iz preglednika bez instalacije, priča „Put kući”, Balto i Brodsko vinogorje. [#1](https://github.com/geekranius/Brodske-Sape/pull/1)
+- **1.1.0** Prva verzija na GitHubu: Brod, Poloj i Ramarin, brzo putovanje, velika karta i nastavak na mjestu gdje si stao.
