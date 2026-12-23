@@ -12,12 +12,13 @@
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
+import { jeKljucDevelopera } from '../../public/js/dev-provjera.js';
 import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
 import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.60.3';
+const VERZIJA = '1.60.6';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -609,13 +610,17 @@ async function noviPrijedlog(req, env, ctx) {
     for (const k of Object.keys(KONTEKST_KLJUCEVI)) if (b.kontekst[k] != null) kontekst[k] = ocisti(String(b.kontekst[k]).replace(/[`<>]/g, ''), k === 'greske' ? 1500 : 200);
   }
 
+  // developer igre šalje bez ograničenja, a njegove prijave ne troše dnevni broj ostalih igrača
+  const developer = jeKljucDevelopera(b.dev);
   const ip = req.headers.get('cf-connecting-ip') || 'x';
-  const ipHash = (await hmac(env.TAJNA || 'brodske-sape', 'prijedlog:' + ip)).slice(0, 22);
-  const sat = Date.now() - 60 * 60 * 1000;
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE ip_hash = ? AND kreirano > ?').bind(ipHash, sat).first();
-  if ((n?.n || 0) >= 5) return json({ error: 'Poslao/la si puno prijava zaredom. Pokušaj ponovno za sat vremena.' }, 429);
-  const dan = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE kreirano > ?').bind(Date.now() - DAN).first();
-  if ((dan?.n || 0) >= 200) return json({ error: 'Danas je stiglo jako puno prijava. Pokušaj sutra ili otvori prijavu izravno na GitHubu.' }, 429);
+  const ipHash = developer ? 'dev' : (await hmac(env.TAJNA || 'brodske-sape', 'prijedlog:' + ip)).slice(0, 22);
+  if (!developer) {
+    const sat = Date.now() - 60 * 60 * 1000;
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE ip_hash = ? AND kreirano > ?').bind(ipHash, sat).first();
+    if ((n?.n || 0) >= 5) return json({ error: 'Poslao/la si puno prijava zaredom. Pokušaj ponovno za sat vremena.' }, 429);
+    const dan = await env.DB.prepare("SELECT COUNT(*) AS n FROM prijedlozi WHERE kreirano > ? AND ip_hash IS NOT 'dev'").bind(Date.now() - DAN).first();
+    if ((dan?.n || 0) >= 200) return json({ error: 'Danas je stiglo jako puno prijava. Pokušaj sutra ili otvori prijavu izravno na GitHubu.' }, 429);
+  }
 
   if (greska) {
     kontekst = { ...(kontekst || {}), otisak: await otisakGreske(greska) };
