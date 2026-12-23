@@ -107,7 +107,12 @@ export class Moci {
   // Izazovi, utrke i mini-igre se mjere pošteno: bez moći kretanja.
   natjecanje() {
     const g = this.g;
-    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.golf?.active);
+    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.daska?.vozi || g.sportovi?.run || g.golf?.active);
+  }
+
+  /** Tko je preuzeo tipke 1–5: daska, klizanje ili hokej. */
+  get potezi() {
+    return this.g.daska?.vozi ? this.g.daska : this.g.zima;
   }
 
   zagonetke() {
@@ -123,6 +128,7 @@ export class Moci {
     if (this.zagonetke()) return 'Ovdje moći kretanja spavaju, inače bi preskočile zagonetke.';
     if (g.mounted) return 'Prvo sjaši s konja.';
     if (g.vlak?.sjedim) return 'Prvo siđi s vlakića.';
+    if (g.letenje?.vozi) return 'Prvo sleti.';
     return '';
   }
 
@@ -135,7 +141,7 @@ export class Moci {
   koristi(i) {
     const g = this.g;
     if (!g.started || g.traveling || g.ui.dialogueOpen || g.ui.chatOpen || g.ui.modalOpen) return false;
-    if (g.zima?.tipka(i)) { // klizanje i hokej: tipke 1–5 su potezi na ledu
+    if (this.potezi?.tipka(i)) { // daska, klizanje i hokej: tipke 1–5 su potezi
       this.osvjeziTraku();
       return true;
     }
@@ -182,7 +188,7 @@ export class Moci {
 
   /** Tipka ili gumb je pušten (snaga udarca u hokeju). */
   pusti(i) {
-    this.g.zima?.tipkaGore(i);
+    this.potezi?.tipkaGore(i);
   }
 
   praznoMjesto(i) {
@@ -563,7 +569,7 @@ export class Moci {
         e.preventDefault();
         e.stopPropagation();
         this.koristi(i);
-        if (!this.g.zima?.tipke) return;
+        if (!this.potezi?.tipke) return;
         try {
           b.setPointerCapture(e.pointerId); // prst smije skliznuti s gumba dok puni udarac
         } catch { /* pokazivač je već podignut */ }
@@ -604,7 +610,7 @@ export class Moci {
   }
 
   crtajTraku() {
-    const led = this.g.zima?.tipke;
+    const led = this.potezi?.tipke;
     this.naLedu = !!led;
     this.bar.classList.toggle('led', this.naLedu);
     document.body.classList.toggle('potezi', this.naLedu);
@@ -630,7 +636,7 @@ export class Moci {
 
   osvjeziTraku() {
     this.smjesti();
-    const led = this.g.zima?.tipke;
+    const led = this.potezi?.tipke;
     if (!!led !== !!this.naLedu) return this.crtajTraku();
     if (led) return this.crtajLed(led);
     if (this.barRegion !== this.g.region) return this.crtajTraku();

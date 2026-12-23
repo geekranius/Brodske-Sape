@@ -8,17 +8,26 @@
 // krajeva iz divljina-krajevi.js. Ništa se ne računa unaprijed za cijeli svijet: visine se pune
 // kad ih netko prvi put zatraži, a stabla i ukrasi po komadima od 64 m (komad(kx, kz)).
 import {
-  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, IGRALISTA, CISTO,
+  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, IGRALISTA, CISTO, AERODROMI,
+  ISTOK_KOMADA, PROSTORI, SPORT_Y, SPORT_KRAJ, SPORT_VODE,
 } from './divljina-krajevi.js';
 import { prugaUdaljenost, tloUzPrugu } from './vlak-pruga.js';
 import { mostUdaljenost } from './mostovi.js';
 
-export const DV_BOUNDS = { minX: -796, maxX: 796, minZ: -796, maxZ: 796 };
 export const CELL = 2; // mreža gradnje i terena
-export const MREZA = { size: SVIJET, seg: SVIJET / CELL }; // 801 × 801 vrhova
-export const N = MREZA.seg + 1;
 export const KOMAD = 64; // komad svijeta koji se učitava odjednom
-export const KOMADA = SVIJET / KOMAD; // 25 × 25
+export const KOMADA = SVIJET / KOMAD; // 25 × 25 u prvotnom kvadratu
+export const KOMADA_X = KOMADA + ISTOK_KOMADA; // stupaca sa Sportskim svijetom; redaka je i dalje KOMADA
+export const SIRINA = KOMADA_X * KOMAD; // cijeli svijet po x (po z je SVIJET)
+export const ISTOK = SIRINA - SVIJET / 2; // istočni rub svijeta
+export const DV_BOUNDS = { minX: -796, maxX: ISTOK - 4, minZ: -796, maxZ: 796 };
+// Ishodište mreže je (-size/2, -size/2). seg je broj polja po z, segX po x.
+export const MREZA = { size: SVIJET, seg: SVIJET / CELL, segX: SIRINA / CELL };
+export const N = MREZA.seg + 1; // vrhova po z
+export const NX = MREZA.segX + 1; // vrhova po x
+/** Redni broj komada. Prvotni kvadrat zadržava stare brojeve, a novi stupci se dodaju na kraj. */
+export const kljucKomada = (kx, kz) => (kx < KOMADA ? kz * KOMADA + kx : KOMADA * KOMADA + (kx - KOMADA) * KOMADA + kz);
+const komadKljuca = (k) => (k < KOMADA * KOMADA ? [k % KOMADA, Math.floor(k / KOMADA)] : [KOMADA + Math.floor((k - KOMADA * KOMADA) / KOMADA), k % KOMADA]);
 export const VODA_Y = 0; // razina jezera i potoka
 
 export const DV_SPAWN = { x: 0, z: 18, ry: Math.PI };
@@ -43,6 +52,7 @@ export const PREDJELI = [
   { id: 'jezero', name: 'Jezero Zrcalo', color: '#d9c58f' },
   { id: 'mocvara', name: 'Maglene močvare', color: '#5a6b52' },
   ...KRAJEVI.map((k) => ({ id: k.id, name: k.name, color: k.color, opasnost: k.opasnost })),
+  { id: 'sport', name: SPORT_KRAJ.name, color: SPORT_KRAJ.color, opasnost: 0 },
 ];
 
 function stariPredjel(x, z) {
@@ -87,6 +97,13 @@ export function novost(x, z) {
   return smooth(184, 214, m - 24 * sum2(x * 0.03 + 7, z * 0.03 + 3));
 }
 
+/** 0 = osam krajeva, 1 = Sportski svijet. Zapadno od x = 796 uvijek je točno 0. */
+export function sportski(x, z) {
+  if (x <= 796) return 0;
+  if (x >= 868) return 1;
+  return smooth(796, 846, x - 22 * sum2(z * 0.02 + 5, 3.5));
+}
+
 const tez = new Float64Array(KRAJEVI.length);
 /** Udjeli novih krajeva na (x, z), zbroj 1. Granice su valovite. Niz se dijeli među pozivima. */
 export function udjeli(x, z) {
@@ -112,6 +129,7 @@ export function udjeli(x, z) {
 /** Predjel na (x, z): dol, suma, brijeg, jezero, mocvara ili jedan od novih krajeva. */
 export function predjelAt(x, z) {
   if (novost(x, z) < 0.5) return stariPredjel(x, z);
+  if (sportski(x, z) >= 0.5) return 'sport';
   const w = udjeli(x, z);
   let b = 0;
   for (let i = 1; i < w.length; i++) if (w[i] > w[b]) b = i;
@@ -286,13 +304,45 @@ function novoTlo(x, z) {
       if (d < o.r + 9) h = Math.max(h, -2 + 4.2 * smooth(o.r + 9, o.r - 7, d));
     }
   }
-  // rub svijeta zatvaraju visoka brda
-  const rub = Math.max(Math.abs(x), Math.abs(z)) - 748;
-  if (rub > 0) h += rub * rub * 0.022;
-  return h;
+  return h + rubniBrijeg(x, z);
+}
+/** Rub svijeta zatvaraju visoka brda; prema istoku tek iza Sportskog svijeta. */
+function rubniBrijeg(x, z) {
+  const rub = Math.max(-x, Math.abs(z), x - (ISTOK - 800)) - 748;
+  return rub > 0 ? rub * rub * 0.022 : 0;
+}
+
+/** Udaljenost od pravokutnika { x, z, w, d } (0 unutra). */
+const doPravokutnika = (p, x, z) => Math.hypot(Math.max(0, Math.abs(x - p.x) - p.w / 2), Math.max(0, Math.abs(z - p.z) - p.d / 2));
+/** Prostor nekog sporta na (x, z), s rubom od m metara, ili null. */
+export function prostorNa(x, z, m = 0) {
+  if (x < 800) return null;
+  for (const p of PROSTORI) if (Math.abs(x - p.x) <= p.w / 2 + m && Math.abs(z - p.z) <= p.d / 2 + m) return p;
+  return null;
+}
+/** Voda Sportskog svijeta na (x, z) ili null. Je li ondje stvarno mokro, kaže dubina tla. */
+export function sportskaVoda(x, z) {
+  if (x < 800) return null;
+  for (const v of SPORT_VODE) if (Math.abs(x - v.x) < v.w / 2 && Math.abs(z - v.z) < v.d / 2) return v;
+  return null;
+}
+// blago valovita ravnica s ravnim prostorima i vodom
+function sportTlo(x, z) {
+  let d = 40;
+  for (const p of PROSTORI) d = Math.min(d, doPravokutnika(p, x, z));
+  let h = SPORT_Y;
+  if (d > 0) h += smooth(0, 40, d) * smooth(2, 26, putUdaljenost(x, z)) * (5 * sum2(x * 0.018 + 9, z * 0.018) + sum2(x * 0.07, z * 0.07));
+  for (const v of SPORT_VODE) {
+    const u = Math.min(v.w / 2 - Math.abs(x - v.x), v.d / 2 - Math.abs(z - v.z)); // koliko je unutra
+    if (u > 0) h += (v.dno - h) * (v.obala ? smooth(0, v.obala, u) : 1);
+  }
+  return h + rubniBrijeg(x, z);
 }
 
 function prirodno(x, z) {
+  const s = sportski(x, z);
+  if (s >= 1) return sportTlo(x, z);
+  if (s > 0) return novoTlo(x, z) * (1 - s) + sportTlo(x, z) * s;
   const k = novost(x, z);
   if (k <= 0) return staroTlo(x, z);
   if (k >= 1) return novoTlo(x, z);
@@ -314,11 +364,12 @@ const NOVI_KRUGOVI = [
 ];
 const ODSJECCI = PUTEVI.flatMap((p) => p.slice(1).map((b, i) => [p[i][0], p[i][1], b[0], b[1]]));
 const blizuCache = new Map();
-export const komadNa = (v) => Math.max(0, Math.min(KOMADA - 1, Math.floor((v + SVIJET / 2) / KOMAD)));
+export const komadNa = (v) => Math.max(0, Math.min(KOMADA - 1, Math.floor((v + SVIJET / 2) / KOMAD))); // po z
+export const komadNaX = (v) => Math.max(0, Math.min(KOMADA_X - 1, Math.floor((v + SVIJET / 2) / KOMAD)));
 function blizuKomada(x, z) {
-  const kx = komadNa(x);
+  const kx = komadNaX(x);
   const kz = komadNa(z);
-  const kljuc = kz * KOMADA + kx;
+  const kljuc = kljucKomada(kx, kz);
   let b = blizuCache.get(kljuc);
   if (b) return b;
   const x0 = -SVIJET / 2 + kx * KOMAD;
@@ -329,6 +380,7 @@ function blizuKomada(x, z) {
   const kutija = (ax, az, bx, bz, m) => bx > x0 - m && ax < x1 + m && bz > z0 - m && az < z1 + m;
   b = {
     parcele: PARCELE.filter((p) => kutija(p.x0, p.z0, p.x0 + PARCELA.size, p.z0 + PARCELA.size, M)),
+    aerodromi: AERODROMI.filter((a) => kutija(a.x - a.w / 2, a.z - a.d / 2, a.x + a.w / 2, a.z + a.d / 2, M)),
     krugovi: NOVI_KRUGOVI.filter((c) => kutija(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r, M)),
     putevi: ODSJECCI.filter(([ax, az, bx, bz]) => kutija(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), M)),
   };
@@ -355,13 +407,19 @@ function doParcele(p, x, z) {
   const dz = Math.max(p.z0 - z, 0, z - (p.z0 + PARCELA.size));
   return Math.hypot(dx, dz);
 }
+const doAerodroma = (a, x, z) => Math.hypot(Math.max(Math.abs(x - a.x) - a.w / 2, 0), Math.max(Math.abs(z - a.z) - a.d / 2, 0));
 const krugH = new Map();
 const visinaKruga = (c) => {
   if (!krugH.has(c)) krugH.set(c, Math.max(1.2, prirodno(c.x, c.z)));
   return krugH.get(c);
 };
 function ravnaj(x, z, h) {
-  const { parcele, krugovi } = blizuKomada(x, z);
+  const { parcele, krugovi, aerodromi } = blizuKomada(x, z);
+  for (const a of aerodromi) {
+    const d = doAerodroma(a, x, z);
+    if (d <= 0) return visinaKruga(a);
+    if (d < 16) h += (visinaKruga(a) - h) * smooth(16, 0, d);
+  }
   // novi krajevi: širi, blaži prijelaz; unutar ravnog mjesta ništa drugo ne mijenja visinu
   for (const c of krugovi) {
     const d = Math.hypot(x - c.x, z - c.z) - c.r;
@@ -410,9 +468,9 @@ export function osnovaVrha(ix, iz) {
 
 // Visine u vrhovima mreže, red po red od sjevera. NaN = još nije izračunato (visinaVrha to napravi).
 // Jedan niz za cijelu igru. Kopanje na parcelama ga ne dira (vidi ZEMLJA).
-export const VISINE = new Float32Array(N * N).fill(NaN);
+export const VISINE = new Float32Array(NX * N).fill(NaN);
 export function visinaVrha(ix, iz) {
-  const i = iz * N + ix;
+  const i = iz * NX + ix;
   const h = VISINE[i];
   if (h === h) return h;
   return (VISINE[i] = osnovaVrha(ix, iz));
@@ -440,7 +498,7 @@ export function visinaTla(x, z) {
     if (y !== null) return y;
   }
   const half = MREZA.size / 2;
-  const fx = Math.min(MREZA.seg - 1e-6, Math.max(0, (x + half) / CELL));
+  const fx = Math.min(MREZA.segX - 1e-6, Math.max(0, (x + half) / CELL));
   const fz = Math.min(MREZA.seg - 1e-6, Math.max(0, (z + half) / CELL));
   const ix = Math.floor(fx);
   const iz = Math.floor(fz);
@@ -586,6 +644,7 @@ const RASTE = {
   dine: { izvori: [['glina', 0.8], ['stijena', 0.6]], ukrasi: [['kaktus', 3], ['trava_s', 9], ['kamen_c', 1]] },
   more: { izvori: [['breza', 3], ['grm', 2], ['glina', 1.6]], ukrasi: [['trska', 5], ['cvijet', 5], ['kamen', 1.5]] },
   cvijet: { izvori: [['pamuk', 2.4], ['grm', 1.4], ['breza', 1.3]], ukrasi: [['cvijet', 34], ['suncokret', 7]] },
+  sport: { izvori: [['breza', 1], ['grm', 0.8]], ukrasi: [['cvijet', 9]] },
   gljive: { izvori: [['mahovina', 2.6], ['hrast', 1]], ukrasi: [['gljiva', 6], ['gljivica', 12], ['paprat', 4]] },
 };
 // ukrasi: r = polumjer sudara (0 = prolazi se kroz njih), h = visina, m = razmak od drugih
@@ -603,9 +662,10 @@ export const IZVOR_BAZA = 1000; // indeks izvora u novim krajevima = 1000 + koma
 export const PRUGA_SLOBODNO = 3;
 /** Je li mjesto slobodno za nešto polumjera rad (nije na parceli, stazi, taboru, ulazu ni u vodi). */
 export function slobodnoTlo(x, z, rad = 1) {
-  if (Math.max(Math.abs(x), Math.abs(z)) > 756) return false;
-  const { parcele, krugovi } = blizuKomada(x, z);
+  if (Math.max(-x, Math.abs(z), x - (ISTOK - 800)) > 756 || prostorNa(x, z, 3 + rad)) return false;
+  const { parcele, krugovi, aerodromi } = blizuKomada(x, z);
   for (const p of parcele) if (doParcele(p, x, z) < 3 + rad) return false;
+  for (const a of aerodromi) if (doAerodroma(a, x, z) < 3 + rad) return false;
   for (const c of krugovi) if (Math.hypot(x - c.x, z - c.z) < c.r + 2 + rad) return false;
   for (const c of CISTO) if (Math.hypot(x - c.x, z - c.z) < c.r + rad) return false;
   if (putUdaljenost(x, z) < 2 + rad) return false;
@@ -620,7 +680,7 @@ export function slobodnoTlo(x, z, rad = 1) {
 const komadi = new Map();
 /** Sadržaj komada svijeta: { izvori, ukrasi }. Isti za sve igrače, računa se kad zatreba. */
 export function komad(kx, kz) {
-  const kljuc = kz * KOMADA + kx;
+  const kljuc = kljucKomada(kx, kz);
   let K = komadi.get(kljuc);
   if (K) return K;
   K = { kx, kz, izvori: [], ukrasi: [] };
@@ -681,7 +741,7 @@ export function komad(kx, kz) {
 export function izvoriOko(x, z, r) {
   const out = [];
   for (let kz = komadNa(z - r); kz <= komadNa(z + r); kz++) {
-    for (let kx = komadNa(x - r); kx <= komadNa(x + r); kx++) {
+    for (let kx = komadNaX(x - r); kx <= komadNaX(x + r); kx++) {
       for (const s of komad(kx, kz).izvori) if (Math.hypot(s.x - x, s.z - z) <= r) out.push(s);
     }
   }
@@ -691,10 +751,10 @@ export function izvoriOko(x, z, r) {
 export function komadIzvora(i) {
   if (i >= 0 && i < IZVOR_BAZA) {
     const s = izvori()[i];
-    return s ? [komadNa(s.x), komadNa(s.z)] : null;
+    return s ? [komadNaX(s.x), komadNa(s.z)] : null;
   }
   const k = Math.floor((i - IZVOR_BAZA) / 32);
-  return k >= 0 && k < KOMADA * KOMADA ? [k % KOMADA, Math.floor(k / KOMADA)] : null;
+  return k >= 0 && k < KOMADA_X * KOMADA ? komadKljuca(k) : null;
 }
 
 // ---------------------------------------------------------------- sitnice (grančice, travke, kamenčići…)
@@ -723,6 +783,7 @@ export const SITNICE_PO_PREDJELU = {
   more: ['skoljka', 'skoljka', 'grancica', 'kamencic'],
   cvijet: ['travka', 'travka', 'perce', 'grancica'],
   gljive: ['grancica', 'grancica', 'zir', 'travka'],
+  sport: ['travka', 'travka', 'grancica', 'kamencic'],
 };
 const komadOd = (x, z) => [Math.floor(x / SITNICE_KOMAD), Math.floor(z / SITNICE_KOMAD)];
 const izvoriUzKomad = (kx, kz) => izvoriOko((kx + 0.5) * SITNICE_KOMAD, (kz + 0.5) * SITNICE_KOMAD, SITNICE_KOMAD);

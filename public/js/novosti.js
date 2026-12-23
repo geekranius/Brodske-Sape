@@ -22,6 +22,18 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'letenje', od: '2026-12-24T00:31:00Z', icon: '✈️', ime: 'Letenje Divljinom',
+    opis: 'Sjedni u avion ili raširi zmaja i leti iznad cijele Divljine. Utrkuj se s drugima!',
+    korak: 'Kod pilotkinje Zore sjedni u avion', probao: (p) => (p.letenje?.gotovo?.length || 0) > 0,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('dv_zora'),
+  },
+  {
+    id: 'sport', od: '2026-12-24T00:30:00Z', icon: '🏅', ime: 'Sportski svijet',
+    opis: 'Nogomet, košarka, skateboard i utrke auta, motora i bicikala! Igraj s prijateljima ili protiv botova.',
+    korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => !!p.flags?.sp_igra,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
+  },
+  {
     id: 'ledena', od: '2026-12-23T23:45:00Z', icon: '🏒', ime: 'Novi hokej i klizanje', razina: 6,
     opis: 'Klizalište je dvostruko veće! Otmi pak, dodaj i pucaj, ili izvedi salto na ledu.',
     korak: 'Dora te vodi na led', probao: (p) => !!p.zima?.led,
@@ -85,9 +97,15 @@ export const NOVO = [
     kamo: (p, tu) => lik(p.flags?.visitedDilj && (tu.kraj === 'dilj' || !p.flags?.visitedVinogorje) ? 'dilj_neda' : 'vino_rezika'),
   },
   {
+    id: 'trikovi', od: '2026-12-24T00:00:00Z', icon: '🛹', ime: 'Trikovi na dasci',
+    opis: 'Na Papuku te čeka Velika staza za snowboard, a u Sportskom svijetu skate park. Spajaj trikove!',
+    korak: 'Maks te vozi na start', probao: (p) => p.zima?.best?.spust != null || !!p.sport?.skate?.i,
+    treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_maks'),
+  },
+  {
     id: 'zimske', od: '2026-12-23T15:00:00Z', icon: '🏂', ime: 'Nove zimske igre',
     opis: 'Na Papuku vozi bob s prijateljima, skači na snowboardu, pleši na ledu i igraj hokej!',
-    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
+    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'spust', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
     treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_nives'),
   },
   {
@@ -193,7 +211,7 @@ export class Novosti {
     return g.started && !g.traveling && OTVORENO.has(g.region)
       && !ui.dialogueOpen && !ui.chatOpen && !ui.modalOpen && !g.pokreti?.otvoren
       && !g.moci?.natjecanje() && !g.koraci?.nosi && !g.zvijezde?.moj && !g.dogadanja?.pomaze
-      && !g.mounted && !g.vlak?.sjedim && !g.swimming && g.grounded
+      && !g.mounted && !g.vlak?.sjedim && !g.letenje?.vozi && !g.swimming && g.grounded
       && !g.gradnja?.build && !(g.region === 'divljina' && g.gradnja?.noc?.aktivna)
       && !g.keys?.size && Math.hypot(g.vel.x, g.vel.z) < 0.2;
   }

@@ -321,7 +321,7 @@ export class Dogadanja {
   interactions() {
     if (!this.ovdje) return [];
     const g = this.g;
-    if (g.mounted || g.gradnja?.build || g.cuda?.vozi || g.vlak?.sjedim) return [];
+    if (g.mounted || g.gradnja?.build || g.cuda?.vozi || g.letenje?.vozi || g.vlak?.sjedim) return [];
     const out = [];
     const { x, z } = g.pos;
     const ploca = this.uGradu ? PLOCA_BROD : this.uDivljini ? VATRISTE_DOG.ploca : null;
@@ -545,7 +545,7 @@ export class Dogadanja {
     if (g.mounted) return 'Prvo sjaši s konja.';
     if (g.gradnja?.build) return 'Prvo završi gradnju.';
     if (g.vlak?.sjedim) return 'Prvo siđi s vlaka.';
-    if (g.cuda?.vozi) return 'Prvo završi vožnju.';
+    if (g.cuda?.vozi || g.letenje?.vozi) return 'Prvo završi vožnju.';
     if (g.koraci?.nosi) return 'Prvo dostavi paket koji nosiš.';
     if (g.moci?.natjecanje?.()) return 'Prvo završi igru koju igraš.';
     return '';
