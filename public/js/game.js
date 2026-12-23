@@ -2677,6 +2677,7 @@ export class Game {
     // Divljina: štandovi u taborima, glasnica s pločom događanja i psi skitnice
     if (npc.trgovina && this.trgovci?.otvori(npc)) return;
     if (npc.skitnica != null && this.dogadanja?.skitnica(npc)) return;
+    if (npc.zove && this.dogadanja) return this.dogadanja.razgovor(npc);
     if (npc.dogadanja && !actives.some((q) => q.giver === npc.id)) {
       this.ui.openDialogue({
         npc,

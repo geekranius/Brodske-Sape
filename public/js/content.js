@@ -32,6 +32,7 @@ import { razradiQuestove, dodajPamti } from './questovi-dodatak.js';
 // Gajna (poplavni pašnjak uz Savu), Šuma Striborova (svijet iz knjige) i priča „Izgubljene stranice”
 import { GJ_NPCS, GJ_QUESTS } from './gajna-sadrzaj.js';
 import { ST_NPCS, ST_QUESTS } from './stribor-sadrzaj.js';
+import { KRAJSKI_LIKOVI } from './krajska-podaci.js';
 import { ZV_QUESTS, ZV_ITEMS, ZV_ACHIEVEMENTS, ZV_PAMTI } from './zvijezde-sadrzaj.js';
 import { KN_NPCS, KN_QUESTS, KN_ITEMS, KN_ACHIEVEMENTS, KN_PAMTI, KN_KNJIGA } from './knjiga-sadrzaj.js';
 export { GJ_ZONES, GJ_SPAWN, GJ_BONES } from './gajna-sadrzaj.js';
@@ -2413,7 +2414,7 @@ ALL_QUESTS.push(...ZABAVA_QUESTS);
 ALL_NPCS.push(...TRZ_NPCS);
 ALL_QUESTS.push(...TRZ_QUESTS);
 ALL_QUESTS.push(...POHOD_QUESTS);
-ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS);
+ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS, ...KRAJSKI_LIKOVI);
 ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS);
 ALL_QUESTS.push(...ZV_QUESTS);
 dodajPamti(KN_PAMTI);

@@ -21,6 +21,7 @@ import { addDiljEntrance } from './divljina.js';
 import { addIgriceProps } from './igrice.js';
 import { addZabavaProps } from './zabava.js';
 import { addGradskaPloca } from './gradska.js';
+import { addKrajskaMjesta } from './krajska.js';
 import { addTrznice } from './trznice.js';
 import { createKatakombeWorld, addFortEntrance } from './dungeon.js';
 import { createLabirintWorld, addMazeEntrance } from './maze.js';
@@ -120,6 +121,7 @@ const predvorjeWorld = createPredvorjeWorld(scene);
 predvorjeWorld.root.visible = false;
 addPohodPortal(world);
 addGradskaPloca(world);
+addKrajskaMjesta({ gajna: gajnaWorld, stribor: striborWorld });
 addZabavaProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld, papuk: papukWorld });
 // svijet pohoda gradi se iznova za svaku ekipu, pa se njegovi materijali ne dijele ovdje
 const pohodWorld = createPohodWorld(scene);

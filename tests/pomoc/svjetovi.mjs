@@ -40,6 +40,7 @@ export async function sviSvjetovi() {
   const { createSklonistaWorld, addSklonistaEntrance } = await js('sklonista-svijet.js');
   const { addTrznice } = await js('trznice.js');
   const { addGradskaPloca } = await js('gradska.js');
+  const { addKrajskaMjesta } = await js('krajska.js');
   const { createGajnaWorld } = await js('gajna.js');
   const { createStriborWorld } = await js('stribor.js');
   const { addKrajevi } = await js('krajevi-mjesta.js');
@@ -71,6 +72,7 @@ export async function sviSvjetovi() {
   addIgriceProps(worlds);
   addPapukEntrance(worlds.dilj);
   addSklonistaEntrance(worlds.brod);
+  addKrajskaMjesta(worlds);
   addTrznice(worlds);
   addKrajevi(worlds);
   addPohodPortal(worlds.brod);

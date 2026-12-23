@@ -6,6 +6,7 @@ import { Ekipe } from './pohod-ekipe.js';
 import { RazmjenaHost } from './razmjena-host.js';
 import { VlakHost } from './vlak-host.js';
 import { DogadanjaHost } from './dogadanja-host.js';
+import { KRAJ_REGIJE } from './dogadanja-podaci.js';
 import { cistiStavku } from './razmjena-podaci.js';
 import { otkucaj } from './otkucaj.js';
 import { POKRET_IDS } from './pokreti.js';
@@ -138,6 +139,7 @@ export class GameHost {
     this.vlak = new VlakHost(this); // vlakići Divljine
     this.dogadanja = new DogadanjaHost(this); // zajednička događanja u Divljini
     this.gradska = new DogadanjaHost(this, undefined, 'brod'); // i u Brodu
+    this.krajska = KRAJ_REGIJE.map((r) => new DogadanjaHost(this, undefined, r)); // Gajna i Šuma Striborova
     this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
   }
 
@@ -416,6 +418,7 @@ export class GameHost {
       case 'dog':
         this.dogadanja.receive(client, msg);
         this.gradska.receive(client, msg);
+        for (const k of this.krajska) k.receive(client, msg);
         break;
       case 'razmjena':
         this.razmjena.receive(client, msg);
@@ -672,6 +675,7 @@ export class GameHost {
     this.vlak.tik();
     this.dogadanja.tik();
     this.gradska.tik();
+    for (const k of this.krajska) k.tik();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }

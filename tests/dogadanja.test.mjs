@@ -269,7 +269,7 @@ test('škrinja: svatko dobije svoju, trud se isplati, a isto događanje cijeli d
 
 test('zadaci, likovi i postignuća su povezani i imaju uputu', async () => {
   const { readFileSync } = await import('node:fs');
-  const kod = ['dogadanja.js', 'trgovci.js'].map((f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8')).join('\n');
+  const kod = ['dogadanja.js', 'trgovci.js', 'krajska-podaci.js'].map((f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8')).join('\n');
   for (const q of S.DOG_QUESTS) {
     assert.ok(C.QUEST_BY_ID[q.id] && C.NPC_BY_ID[q.giver], q.id);
     if (q.reward.treat) assert.ok(C.TREATS[q.reward.treat]);

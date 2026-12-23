@@ -8,6 +8,7 @@ import { Graditelj, slucajni, zauzetaMjestaIz, lam } from './krajevi-alati.js';
 import { busenGeo, cvijetGeo, klasGeo, raslinjeMat } from './prizori.js';
 import { ST, ST_BOUNDS, ST_VODA, ST_MOSTOVI, ST_STAZE, ST_RIJEKA, stMreza, stTlo, naStMostu, naStaziOd, distPolyline, glatko } from './krajevi-teren.js';
 import { ST_ZONES, ST_SPAWN, ST_IZLAZ, ST_OGNJISTE, ST_OGANJ, ST_NPCS, ST_QUESTS, ST_BONES } from './stribor-sadrzaj.js';
+import { KRAJSKI_LIKOVI } from './krajska-podaci.js';
 import { KN_QUESTS } from './knjiga-sadrzaj.js';
 
 const B = (a, b, c) => new THREE.BoxGeometry(a, b, c);
@@ -256,8 +257,8 @@ export function createStriborWorld(scene) {
   nasip.visible = false;
 
   // ---------------- raslinje: stabla, gljive, žito, jaglaci
-  const slobodno = zauzetaMjestaIz('stribor', ST_NPCS, [...ST_QUESTS, ...KN_QUESTS], [...ST_BONES, ST_SPAWN, ST_IZLAZ, ST_OGNJISTE, ST_OGANJ]);
-  const kraj = [[-46, 55, 13], [52, 58, 19], [0, -14, 14], [-44, -23, 14], [-86, -6, 20], [-59, -71, 12], [61, -69, 23], [80, -14, 12], [0, 86, 11], [35, 38, 6]];
+  const slobodno = zauzetaMjestaIz('stribor', [...ST_NPCS, ...KRAJSKI_LIKOVI], [...ST_QUESTS, ...KN_QUESTS], [...ST_BONES, ST_SPAWN, ST_IZLAZ, ST_OGNJISTE, ST_OGANJ]);
+  const kraj = [[-46, 55, 13], [52, 58, 19], [0, -14, 14], [-44, -23, 14], [-86, -6, 20], [-59, -71, 12], [61, -69, 23], [80, -14, 12], [0, 86, 11], [35, 38, 6], [-27, 78, 15]];
   const naKraju = (x, z) => kraj.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);
   const uRijeci = (x, z, r = 8) => distPolyline(ST_RIJEKA, x, z) < r;
   const stabla = [];

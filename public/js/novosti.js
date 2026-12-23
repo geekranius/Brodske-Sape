@@ -3,7 +3,7 @@
 // Nova velika stvar u igri = jedan redak u NOVO (tekst neka razumije i dijete od osam godina).
 import { NPC_BY_ID } from './content.js';
 import { jeBozic, BOR_BROD } from './bozic-podaci.js';
-import { GRAD_IDS } from './dogadanja-podaci.js';
+import { GRAD_IDS, KRAJ_REGIJE, regijaDog, SVA_DOG } from './dogadanja-podaci.js';
 import { PLOCA_BROD } from './gradska-podaci.js';
 import { DVT } from './tamnice-divljine-podaci.js';
 
@@ -14,6 +14,7 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
 
 /**
  * od = kad je izašlo; razina = od koje ima smisla; vrijedi() = postoji li danas;
+ * treba(p) = može li pas onamo, a prije = što piše dok ne može;
  * probao(p) = pas to već zna; kamo(p, pos) = { tko, kraj, x, z }, korak = što napraviti na mjestu.
  */
 export const NOVO = [
@@ -30,9 +31,17 @@ export const NOVO = [
     kamo: () => ({ tko: 'Ploča događanja', kraj: 'brod', x: PLOCA_BROD.x - 1.6, z: PLOCA_BROD.z + 1.6 }),
   },
   {
+    id: 'krajevi', od: '2026-12-23T09:00:00Z', icon: '🪶', ime: 'Čaplja i Domaći',
+    opis: 'Na Gajni se igraš tiho kao čaplja, a u Šumi Striborovoj loviš Domaće.',
+    korak: 'Razgovaraj i zaigraj', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => SVA_DOG.includes(v) && KRAJ_REGIJE.includes(regijaDog(v))),
+    treba: (p) => !!p.flags?.visitedGajna || !!p.flags?.st_otvoren, prije: 'poslije priče „Izgubljene stranice”',
+    // tko je već čitao priču iz knjige, ide ravno u šumu; ostale put vodi na Gajnu
+    kamo: (p, tu) => lik(p.flags?.st_otvoren && tu.kraj !== 'gajna' ? 'st_toporko' : 'gj_perka'),
+  },
+  {
     id: 'dogadanja', od: '2026-12-22T23:24:00Z', icon: '📯', ime: 'Zajednička događanja',
     opis: 'U Divljini ugasi vatru, razveseli jetija ili pleši s drugim psima. Možeš i {sam|sama}.',
-    korak: 'Glasnica Vita zna što se događa', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => !GRAD_IDS.includes(v)), kamo: () => lik('dv_vita'),
+    korak: 'Glasnica Vita zna što se događa', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => SVA_DOG.includes(v) && regijaDog(v) === 'divljina'), kamo: () => lik('dv_vita'),
   },
   {
     id: 'zvijezde', od: '2026-12-23T01:37:00Z', razina: 28, icon: '🌠', ime: 'Zvijezde Velikog Psa',
@@ -80,7 +89,7 @@ export const popraviNovosti = (s) => (Number.isFinite(s?.do) ? { do: s.do } : nu
 export function zaPovratnika(progress, { zadnjiPut = 0, razina = 1, sad = Date.now() } = {}) {
   const st = popraviNovosti(progress.novosti);
   const od = st ? st.do : zadnjiPut - STANKA;
-  return NOVO.filter((n) => Date.parse(n.od) > od && (n.vrijedi?.(sad) ?? true) && razina >= (n.razina || 0) && !n.probao(progress)).slice(0, NAJVISE);
+  return NOVO.filter((n) => Date.parse(n.od) > od && (n.vrijedi?.(sad) ?? true) && razina >= (n.razina || 0) && (n.treba?.(progress) ?? true) && !n.probao(progress)).slice(0, NAJVISE);
 }
 /** Cijeli popis za izbornik. */
 export const sveNovosti = (sad = Date.now()) => NOVO.filter((n) => n.vrijedi?.(sad) ?? true);
@@ -169,9 +178,9 @@ export class Novosti {
     const { g } = this;
     if (!this.modal) return;
     const red = (n) => {
-      const rano = g.levelInfo.level < (n.razina || 0);
+      const rano = g.levelInfo.level < (n.razina || 0) ? `od ${n.razina}. razine` : n.treba?.(g.progress) === false ? n.prije : '';
       const zna = n.probao(g.progress);
-      return `<li class="novoRed"><i>${n.icon}</i><div><b>${n.ime}${zna ? ' <em>✓ već znaš</em>' : ''}</b><span>${n.opis}</span></div>${rano ? `<small>od ${n.razina}. razine</small>` : `<button type="button" class="miniBtn main" data-novo="${n.id}" aria-label="Vodi me: ${n.ime}">🐽 Vodi me</button>`}</li>`;
+      return `<li class="novoRed"><i>${n.icon}</i><div><b>${n.ime}${zna ? ' <em>✓ već znaš</em>' : ''}</b><span>${n.opis}</span></div>${rano ? `<small>${rano}</small>` : `<button type="button" class="miniBtn main" data-novo="${n.id}" aria-label="Vodi me: ${n.ime}">🐽 Vodi me</button>`}</li>`;
     };
     this.modal.querySelector('#novostiBody').innerHTML = g.ui.rod(`<p class="novoUvod">${povratak ? 'Dok te nije bilo, u igri se pojavilo svašta novo. Odaberi što želiš prvo vidjeti!' : 'Odaberi što želiš vidjeti, a njuška će te odvesti.'}</p><ul class="novoPopis">${popis.map(red).join('')}</ul>${povratak ? '<p class="novoDno">Ovo poslije nađeš u izborniku ☰ pod „Što je novo”.</p>' : ''}`);
     this.modal.querySelector('.modalCard').scrollTop = 0;
