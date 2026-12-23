@@ -159,3 +159,22 @@
   .zanatLvl{width:100%; order:3; margin:6px 0 0}
   .zanatCard .modalHead{flex-wrap:wrap}
 }
+
+/* Popis „Odaberi što pas uči” uz stablo vještina */
+.treeCard .modalHead{flex:none} /* uspravno ima dva reda, inače se naslov odreže */
+.tvIzbor{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px; margin-top:8px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.04)}
+.tvIzbor.jaci{border-color:rgba(255,206,122,.5)}
+.tvOvo{flex:1 1 130px; min-width:0; display:flex; align-items:center; gap:10px; min-height:44px; padding:0; border:0; background:none; color:var(--cream); font:inherit; text-align:left; cursor:pointer}
+.tvOvo i{flex:none; font-style:normal; font-size:24px}
+.tvOvo b{display:block; font-size:14px}
+.tvOvo small{display:block; font-size:12.5px; color:rgba(247,239,226,.8)}
+.tvIzbor .tvAlloc{min-height:44px}
+.tvBtns{flex-wrap:wrap}
+@media (max-width:760px){
+  /* uspravan mobitel: prvo izbor, stablo ispod njega */
+  #skillTree .tvWrap{grid-template-rows:auto 44vh}
+  #skillTree .tvInfo{order:-1; overflow:visible}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #skillTree .tvWrap{grid-template-columns:minmax(0,1fr) minmax(300px,46%)}
+}

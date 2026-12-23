@@ -647,6 +647,7 @@
     <div class="mapLayout">
       <div class="mapOkvir">
         <canvas id="mapCanvas" aria-label="Karta kraja"></canvas>
+        <button type="button" class="mapCilj hidden">★ Cilj</button>
         <div class="mapZum">
           <button type="button" data-zum="1.6" title="Približi" aria-label="Približi kartu">+</button>
           <button type="button" data-zum="0.625" title="Udalji" aria-label="Udalji kartu">−</button>
@@ -656,13 +657,14 @@
       <div class="mapSide">
         <div class="panelTitle">Brzo putovanje</div>
         <div id="mapPoints" class="mapPoints"></div>
+        <details class="mapZnakovi"><summary>Što znače znakovi?</summary>
         <div class="mapLegend">
           <div><span class="lg star">★</span> cilj questa koji pratiš</div>
           <div><span class="lg me">▲</span> ti</div>
           <div><span class="lg">●</span> drugi igrač (dodirni za teleport)</div>
           <div><span class="lg broj">3</span> više mjesta zajedno (dodirni za bliže)</div>
-          <div class="muted">Mjesta se otključavaju kad ih posjetiš.</div>
         </div>
+        </details>
         <button type="button" id="mapIgraci" class="dlgBtn small">👥 Igrači na serveru</button>
         <button type="button" id="mapToggleNorth" class="dlgBtn small">Minimapa</button>
       </div>

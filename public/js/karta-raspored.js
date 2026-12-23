@@ -139,6 +139,14 @@ export const skupineKrajeva = (krajevi, tamnice = []) => {
   return VRSTE_KRAJEVA.map((v) => ({ ...v, krajevi: krajevi.filter((r) => vrsta(r.id) === v.id) })).filter((v) => v.krajevi.length);
 };
 
+/** Kartice krajeva: otvoreni krajevi (i onaj koji se gleda), a zaključani čekaju iza jednog gumba. */
+export function kraceKartice(krajevi, gledani, sve = false) {
+  const vidljivi = krajevi.filter((r) => r.unlocked || r.id === gledani);
+  // vrsta u kojoj još ništa nije otvoreno pokaže sve: ondje piše kako se dolazi
+  if (sve || !vidljivi.length) return { vidljivi: krajevi, skriveno: 0 };
+  return { vidljivi, skriveno: krajevi.length - vidljivi.length };
+}
+
 /** Popis mjesta jednog kraja po skupinama (polje `skupina`), redom kojim se pojavljuju. */
 export function skupineMjesta(mjesta) {
   const m = new Map();

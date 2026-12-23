@@ -10,7 +10,7 @@ import { ROBA } from './trznice-sadrzaj.js';
 import { FRAZE } from './javno.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
-import { povecaj, skupineKrajeva, skupineMjesta } from './karta-raspored.js';
+import { povecaj, skupineKrajeva, kraceKartice, skupineMjesta } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
@@ -1674,6 +1674,7 @@ export class UI {
     this.closeAllModals();
     this.mapData = data;
     this.mapPogled = null;
+    this.mapSviKrajevi = false;
     this.showModal('mapModal');
     this.renderMap(data.region);
   }
@@ -1691,7 +1692,9 @@ export class UI {
     const crtajKrajeve = (vrsta) => {
       const otvorena = vrste.find((v) => v.id === vrsta);
       const gumb = (v) => `<button type="button" class="mapVrsta${v.id === vrsta ? ' sel' : ''}" data-vrsta="${v.id}" aria-pressed="${v.id === vrsta}">${v.icon} ${escapeHtml(v.naslov)}</button>`;
-      this.el.mapRegions.innerHTML = `<div class="mapVrste">${vrste.map(gumb).join('')}</div>${otvorena?.krajevi.length > 1 ? `<div class="mapKartice" role="group" aria-label="${escapeHtml(otvorena.naslov)}">${otvorena.krajevi.map(kartica).join('')}</div>` : ''}`;
+      const k = kraceKartice(otvorena?.krajevi || [], viewRegion, this.mapSviKrajevi);
+      const jos = k.skriveno ? `<button type="button" class="regionTab locked mapJos" data-jos>🔒 Još ${k.skriveno}</button>` : '';
+      this.el.mapRegions.innerHTML = `<div class="mapVrste">${vrste.map(gumb).join('')}</div>${otvorena?.krajevi.length > 1 ? `<div class="mapKartice" role="group" aria-label="${escapeHtml(otvorena.naslov)}">${k.vidljivi.map(kartica).join('')}${jos}</div>` : ''}`;
       this.el.mapRegions.querySelectorAll('[data-vrsta]').forEach((b) =>
         b.addEventListener('click', () => {
           const v = vrste.find((x) => x.id === b.dataset.vrsta);
@@ -1701,6 +1704,10 @@ export class UI {
           this.crtajKartuUskoro();
         })
       );
+      this.el.mapRegions.querySelector('[data-jos]')?.addEventListener('click', () => {
+        this.mapSviKrajevi = true;
+        crtajKrajeve(vrsta);
+      });
       veziKrajeve();
     };
     const veziKrajeve = () => this.el.mapRegions.querySelectorAll('[data-region]').forEach((b) =>
@@ -1716,16 +1723,31 @@ export class UI {
     crtajKrajeve(vrste.find((v) => v.krajevi.some((r) => r.id === viewRegion))?.id);
     this.drawMapCanvas();
     const points = data.points.filter((p) => p.region === viewRegion);
-    // popis točaka
-    this.el.mapPoints.innerHTML = points.length
-      ? skupineMjesta(points)
+    this.crtajGumbCilja();
+    // popis točaka: gore kamo pas već može, a neotkriveno je sklopljeno
+    const otvorena = points.filter((p) => p.unlocked);
+    const zatvorena = points.filter((p) => !p.unlocked);
+    const popis = (lista) => skupineMjesta(lista)
           .map(({ naslov, lista }) => `${naslov ? `<div class="mapPodnaslov">${escapeHtml(naslov)}</div>` : ''}${lista.map((p) => `<button type="button" class="travelBtn${p.unlocked ? '' : ' locked'}" data-travel="${p.id}">
             <span class="tpIcon">${p.unlocked ? p.icon : '🔒'}</span>
             <span class="tpName">${escapeHtml(p.name)}</span>
             <small>${p.here ? 'tu si' : p.unlocked ? 'putuj' : 'neotkriveno'}</small></button>`).join('')}`)
-          .join('')
+          .join('');
+    this.el.mapPoints.innerHTML = points.length
+      ? `${popis(otvorena)}${zatvorena.length ? `<details class="mapZatvorena"${otvorena.length ? '' : ' open'}><summary>🔒 Još neotkriveno <span>${zatvorena.length}</span></summary><div class="muted">Prošeći do mjesta i otključat će se.</div>${popis(zatvorena)}</details>` : ''}`
       : '<div class="muted">Ovdje nema točaka za putovanje.</div>';
     this.el.mapPoints.querySelectorAll('[data-travel]').forEach((b) => b.addEventListener('click', () => this.mapData?.onTravel(b.dataset.travel)));
+  }
+
+  /** Gumb „Cilj” na karti: jedan dodir pokaže kamo treba ići, i kad je cilj u drugom kraju. */
+  crtajGumbCilja() {
+    const b = this.el.mapModal.querySelector('.mapCilj');
+    const d = this.mapData;
+    const t = d.target && d.worlds[d.target.region] ? d.target : null;
+    b.classList.toggle('hidden', !t);
+    if (!t) return;
+    const kraj = t.region === this.mapView ? '' : d.regions.find((r) => r.id === t.region)?.short;
+    b.textContent = `★ Cilj: ${[t.label, kraj].filter(Boolean).join(' · ')}`;
   }
 
   drawMapCanvas() {
@@ -1755,7 +1777,7 @@ export class UI {
     const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
     const points = data.points.filter((p) => p.region === viewRegion);
     const target = data.target && data.target.region === viewRegion ? data.target : null;
-    const slika = drawFullMap(ctx, W, H, { world, zones, points, target, gumbi: [{ x1: W - 60, y1: H - 164, x2: W, y2: H }], pogled: this.mapPogled, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) });
+    const slika = drawFullMap(ctx, W, H, { world, zones, points, target, gumbi: [{ x1: W - 60, y1: H - 164, x2: W, y2: H }, ...(target || data.target ? [{ x1: 0, y1: 0, x2: Math.min(W, 260), y2: 56 }] : [])], pogled: this.mapPogled, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) });
     this.mapHits = slika.hits;
     this.mapPogled = slika.pogled;
     // teren Divljine crta se po malo: dok je karta otvorena, dovrši ga
@@ -1830,6 +1852,13 @@ export class UI {
       const p = tocka(e);
       zumiraj(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0025), p.x, p.y);
     }, { passive: false });
+    canvas.parentElement.querySelector('.mapCilj')?.addEventListener('click', () => {
+      const t = this.mapData?.target;
+      if (!t) return;
+      if (this.mapView !== t.region) this.renderMap(t.region);
+      this.mapPogled = { x: t.x, z: t.z, s: Math.max(this.mapPogled?.s || 0, 1.6) };
+      this.crtajKartuUskoro();
+    });
     canvas.parentElement.querySelector('.mapZum')?.addEventListener('click', (e) => {
       const z = e.target.closest('[data-zum]')?.dataset.zum;
       if (z === 'ja') {

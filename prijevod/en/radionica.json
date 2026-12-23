@@ -52,7 +52,6 @@
  "Stablo je resetirano": "The tree has been reset",
  "${0} bodova je vraćeno${1}.": "${0} points returned${1}.",
  "za ${0} 🦴": "for ${0} 🦴",
- "${0} počinje u grani <b>${1}</b> i jedini može uzeti „${2}” ✨. Dodirni čvor da vidiš što daje, povuci za pomicanje, kotačić ili dva prsta za zum. Strelice biraju čvor, Enter ulaže bod.": "${0} starts in the branch <b>${1}</b> and is the only one who can take “${2}” ✨. Tap a node to see what it gives, drag to move, wheel or two fingers to zoom. The arrows choose a node, Enter spends a point.",
  "Tvoj pas": "Your dog",
  "Samo za psa ${0}.": "Only for ${0}.",
  "Prvo uzmi susjedni čvor (spojen linijom).": "First take a neighbouring node (joined by a line).",
