@@ -45,7 +45,8 @@ export const natrag = () => {
 export const zaEngleski = (skripta) => skripta.replaceAll("import('/js/", "import('/en/js/").replaceAll('.test(', '.hrTest(');
 /** U stranici: /pretraži/.hrTest('search · poster') prođe i kad se tekst prije vrati na hrvatski. */
 export function hrvatskiIzrazi(popis) {
-  const tocno = new Map(popis);
+  // igra dio natpisa ispisuje malim slovima (naziv.toLowerCase())
+  const tocno = new Map([...popis.map(([en, hr]) => [en.toLowerCase(), hr.map((h) => h.toLowerCase())]), ...popis]);
   const obrasci = popis.filter(([en]) => en.includes('${')).map(([en, hr]) => {
     const d = en.split(/\$\{(\d+)\}/);
     return { re: new RegExp('^' + d.map((x, i) => (i % 2 ? '([^]+?)' : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$'), redom: d.filter((_, i) => i % 2), hr };
