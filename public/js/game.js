@@ -84,6 +84,7 @@ import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
+import { ucinakRazine } from './oprema-logika.js';
 import { sljedecaDuboka } from './dungeoni-sadrzaj.js';
 import { prijedlozi } from './vodic.js';
 import { ciljevi, sljedeceVeliko, CILJEVI_OD } from './ciljevi.js';
@@ -1535,9 +1536,10 @@ export class Game {
     for (const id of Object.values(equipped)) {
       const it = ITEMS[id];
       if (!it) continue;
+      const f = this.ucinakOpreme(id);
       for (const [k, v] of Object.entries(it.stats || {})) {
         if (k === 'bag') add('bag', v, 'oprema');
-        else if (s[k] != null) mul(k, v, 'oprema');
+        else if (s[k] != null) mul(k, 1 + (v - 1) * f, 'oprema');
       }
       for (const f of it.flags || []) s.flags.add(f);
     }
@@ -1585,9 +1587,14 @@ export class Game {
     return DOG_BY_ID[this.dogId].attrs?.[id] || 3;
   }
 
+  /** Koliki dio snage daje predmet psu ove razine (oprema-logika.js: STARENJE). */
+  ucinakOpreme(id) {
+    return ucinakRazine(id, this.progress.itemMods?.[id], this.levelInfo.level);
+  }
+
   attrItems(id, equipped = this.progress.equipped || {}) {
     let n = 0;
-    for (const iid of Object.values(equipped)) n += ITEMS[iid]?.attrs?.[id] || 0;
+    for (const iid of Object.values(equipped)) n += Math.round((ITEMS[iid]?.attrs?.[id] || 0) * this.ucinakOpreme(iid));
     return n + (this.zanat?.attrBonus(id, equipped) || 0);
   }
 
@@ -1620,6 +1627,7 @@ export class Game {
       slot: it.slot,
       curId,
       wearing: curId === id,
+      ucinak: { [id]: this.ucinakOpreme(id), ...(curId ? { [curId]: this.ucinakOpreme(curId) } : {}) },
       now: this.getStats(cur),
       after: this.getStats(next),
       attrs: ATTRS.map((a) => ({ id: a.id, icon: a.icon, short: a.short, name: a.name, now: this.attrTotal(a.id, cur), after: this.attrTotal(a.id, next) })),

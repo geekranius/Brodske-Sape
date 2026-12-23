@@ -57,3 +57,5 @@
 .equipSlots{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))!important}
 .equipSlot{min-width:0}
 .equipSlot .slotBody{overflow:hidden}
+
+.cmpStaro{margin:6px 0; padding:5px 8px; border-radius:9px; background:rgba(255,176,92,.16); color:#ffd08a; font-size:12px; font-weight:700; line-height:1.35}
