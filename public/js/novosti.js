@@ -22,6 +22,12 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'olimpijski', od: '2026-12-24T01:30:00Z', icon: '🥌', ime: 'Curling i olimpijski sportovi',
+    opis: 'Curling, plivanje, skokovi u vodu, veslanje, atletika i stolni tenis. Protiv botova ili s prijateljima!',
+    korak: 'Grga te čeka uz led za curling', probao: (p) => ['curling', 'curling_papuk', 'trcanje', 'dalj', 'koplje', 'plivanje', 'skokovi', 'veslanje', 'stolni'].some((id) => p.sport?.[id]?.i),
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_grga'),
+  },
+  {
     id: 'letenje', od: '2026-12-24T00:31:00Z', icon: '✈️', ime: 'Letenje Divljinom',
     opis: 'Sjedni u avion ili raširi zmaja i leti iznad cijele Divljine. Utrkuj se s drugima!',
     korak: 'Kod pilotkinje Zore sjedni u avion', probao: (p) => (p.letenje?.gotovo?.length || 0) > 0,

@@ -1,7 +1,7 @@
 // Papuk: zimska planina. Zone (otkrića sa zanimljivostima), likovi, questovi, kosti, poučne ploče,
 // zimski sportovi s medaljama i Zimske igre (više pasa se natječe istovremeno).
 // Ne uvozi content.js (content.js uvozi ovo), pa nema kružnog uvoza.
-import { MJESTA, PISTE, SKOK, ZAPREGA, LED, PARK } from './papuk-teren.js';
+import { MJESTA, PISTE, SKOK, ZAPREGA, LED, PARK, CURLING_PAPUK } from './papuk-teren.js';
 import { BOB } from './bob-staza.js';
 
 export const PAPUK_SPAWN = { x: -30, z: 116, ry: Math.PI };
@@ -70,7 +70,7 @@ const SNJEGOVIC_STVARI = [
   { x: -21, z: 96, label: 'mrkva za nos' },
   { x: 40, z: 80, label: 'ugljen za oči' },
   { x: -50, z: 112, label: 'stari šal' },
-  { x: 4, z: 118, label: 'gumbi od šišarki' },
+  { x: 14, z: 107, label: 'gumbi od šišarki' },
 ];
 export const SNJEGOVIC = { x: 30, z: 95.5 };
 
@@ -312,6 +312,19 @@ export const PAPUK_NPCS = [
     busy: ['Na ledu se sporo koči. Planiraj zavoj ranije!'],
   },
   {
+    id: 'papuk_tomo', name: 'Curlingaš Tomo', role: 'staza za curling', kind: 'human', emoji: '🥌',
+    x: CURLING_PAPUK.prijava.x + 5, z: CURLING_PAPUK.prijava.z - 0.6, ry: Math.PI, region: 'papuk', quest: 'papuk_curling',
+    look: look(0xc8322a, 0x2a2f3a, 0xe8bd98, 0x6a6a6a, 0x2a7a9a, 0xffffff),
+    idle: ['Kamen uvijek malo zakrene. Zato ciljaj pokraj kuće, ne ravno u nju.', 'Meti kad kamen stane prekratko. Kad ide predugo, samo gledaj i nadaj se.', 'Tko nije osvojio bod, u idućem endu baca zadnji.'],
+    intro: [
+      'Bok! Ovdje na Papuku igramo curling, kao na Olimpijskim igrama.',
+      'Gurneš kamen niz led i pustiš ga prije crvene crte. Ostali metlama trljaju led da ode dalje.',
+      'Bod nosi svaki kamen koji je bliži sredini od najboljeg protivničkog. Odigraj jednu utakmicu!',
+    ],
+    thanks: ['Imaš osjećaj za led! Dođi opet, uvijek nam fali netko na metli.'],
+    busy: ['Prijava je odmah tu, uz led. Za početak uzmi lagane botove.'],
+  },
+  {
     id: 'papuk_petra', name: 'Geologinja Petra', role: 'Geopark Papuk', kind: 'human', emoji: '🪨',
     x: -92.5, z: -34.5, ry: -2.2, region: 'papuk', quest: 'papuk_geopark',
     look: look(0x8a6a3a, 0x3a3428, 0xe0b48c, 0x6b6b6b, 0x2f5a3a),
@@ -511,6 +524,17 @@ export const PAPUK_QUESTS = [
     ],
     reward: { bones: 150, xp: 170 },
     done: 'Dora kaže da te led sluša.',
+  },
+  {
+    id: 'papuk_curling', region: 'papuk', title: 'Kamen u kući', giver: 'papuk_tomo',
+    require: { quest: 'papuk_poziv' },
+    text: 'Odigraj utakmicu curlinga na Papuku.',
+    steps: [
+      { type: 'flag', title: 'Odigraj curling', flag: 'sp_curling_papuk', region: 'papuk', x: CURLING_PAPUK.prijava.x, z: CURLING_PAPUK.prijava.z,
+        how: 'Pritisni [E] kod prijave uz led i odaberi protivnike. Namjesti metlu i snagu, pritisni [Skok] i pusti kamen prije crvene crte.' },
+    ],
+    reward: { bones: 150, xp: 170 },
+    done: 'Tomo kaže da imaš miran korak i dobro oko.',
   },
   {
     id: 'papuk_geopark', region: 'papuk', title: 'Kamenje Geoparka', giver: 'papuk_petra',

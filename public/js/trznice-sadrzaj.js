@@ -350,7 +350,7 @@ export const TRZ_QUESTS = [
     steps: [
       { type: 'trail', title: 'Prati crvenu nit po snijegu', label: 'crvena nit', count: 6,
         how: 'Svjetleći tragovi pokazuju kuda je prošlo klupko. Hodaj od jednog do drugog.',
-        points: [{ x: -17, z: 111 }, { x: -9, z: 113 }, { x: -1, z: 113 }, { x: 7, z: 111 }, { x: 13, z: 107 }, { x: 18, z: 103 }] },
+        points: [{ x: -17, z: 110 }, { x: -9, z: 109 }, { x: -1, z: 108 }, { x: 7, z: 107.5 }, { x: 13, z: 106 }, { x: 18, z: 103 }] },
       { type: 'spots', title: 'Uzmi klupko', count: 1, spots: [{ x: 20.5, z: 101.5, label: 'crveno klupko' }],
         how: 'Klupko se zaustavilo na kraju niti. Pritisni [E] kod žutog kruga.' },
       { type: 'donesi', title: 'Donesi Nevenki klupko i 3 vlakna', npc: 'trz_nevenka', izvor: 'trz_vjeko', treba: [{ kind: 'mat', id: 'vlakna', n: 3 }],

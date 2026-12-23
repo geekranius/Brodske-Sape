@@ -11,6 +11,10 @@ import { igraliste, stupPrijave } from './sport-modeli.js';
 import { trgSporta } from './sport-trg.js';
 import { nogometSvijet, Nogomet } from './sport-nogomet.js';
 import { kosarkaSvijet, Kosarka } from './sport-kosarka.js';
+import { curlingSvijet, Curling } from './sport-curling.js';
+import { Olimpijska } from './sport-olimp.js';
+import { atletikaSvijet, bazenSvijet, skokoviSvijet, veslanjeSvijet } from './sport-olimp-svijet.js';
+import { stolniSvijet, StolniTenis } from './sport-stolni.js';
 import { skateSvijet, Skate } from './sport-skate.js';
 import { UtrkaIgra, Gledatelji } from './utrke.js';
 import { stazaSvijet } from './utrke-modeli.js';
@@ -19,6 +23,15 @@ import { UtrkaAviona, ZmajNaMetu } from './sport-letenje.js';
 export const SPORT_IGRE = {
   nogomet: { svijet: nogometSvijet, igra: Nogomet },
   kosarka: { svijet: kosarkaSvijet, igra: Kosarka },
+  curling: { svijet: curlingSvijet, igra: Curling },
+  curling_papuk: { igra: Curling }, // stazu slaže papuk.js
+  trcanje: { svijet: atletikaSvijet, igra: Olimpijska },
+  dalj: { igra: Olimpijska }, // na istom stadionu
+  koplje: { igra: Olimpijska },
+  plivanje: { svijet: bazenSvijet, igra: Olimpijska },
+  skokovi: { svijet: skokoviSvijet, igra: Olimpijska },
+  veslanje: { svijet: veslanjeSvijet, igra: Olimpijska },
+  stolni: { svijet: stolniSvijet, igra: StolniTenis },
   skate: { svijet: skateSvijet, igra: Skate },
   auti: { svijet: (W, P) => stazaSvijet('auto', W, P), igra: UtrkaIgra, gledatelji: Gledatelji },
   motori: { svijet: (W, P) => stazaSvijet('motor', W, P), igra: UtrkaIgra },

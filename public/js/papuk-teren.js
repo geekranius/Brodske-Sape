@@ -100,6 +100,10 @@ export const naLedu = (x, z) => x > LED.x1 && x < LED.x2 && z > LED.z1 && z < LE
 // arena: tribine oko klizališta (prsten između LED i ARENA_VAN)
 export const ARENA_VAN = { x1: 38, z1: 84, x2: 99, z2: 126 };
 
+// ---------------- curling južno od doma: dvije staze prave duljine, pod njima je ravno
+export const CURLING_PAPUK = { x: 5.5, z: 118.4, ry: Math.PI / 2, staza: 2, prijava: { x: 5.5, z: 111 } };
+export const naCurlingu = (x, z, pad = 0) => Math.abs(x - CURLING_PAPUK.x) < 23.2 + pad && Math.abs(z - CURLING_PAPUK.z) < 5.1 + pad;
+
 // ---------------- ravna mjesta (kuće, likovi, platoi)
 const RAVNO = [
   { x: MJESTA.gore.x, z: MJESTA.gore.z, r: 10 },
@@ -119,7 +123,7 @@ function brijeg(x, z) {
   h += k * (0.55 * Math.sin(x * 0.083 + 1.1) * Math.cos(z * 0.07 - 0.3) + 0.3 * Math.sin(x * 0.17 - z * 0.13 + 2.4));
   // rub svijeta se diže (zatvorena dolina)
   const edge = Math.max(Math.abs(x) - 108, z - 120, 0);
-  h += edge * edge * 0.04;
+  if (!naCurlingu(x, z, 2)) h += edge * edge * 0.04;
   return Math.min(h, 37);
 }
 

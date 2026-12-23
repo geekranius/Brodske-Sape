@@ -876,7 +876,9 @@
   "🥇 Pobjeda!": "🥇 Victory!",
   "vozi…": "racing…"
  },
- "utrke-modeli.js": {},
+ "utrke-modeli.js": {
+  "${0} PRIJAVA": "${0} SIGN UP"
+ },
  "trikovi.js": {
   "ime:Klizanje": "Grind",
   "ime:Salto": "Flip"
@@ -915,5 +917,44 @@
  },
  "bibliobus.js": {
   "BIBLIOBUS": "BOOKMOBILE"
+ },
+ "sport-olimp.js": {
+  "salto": "somersault",
+  "vijak": "twist",
+  "Prerano": "Too early",
+  "Lijeva": "Left",
+  "Desna": "Right",
+  "Skoči": "Jump",
+  "Odraz": "Take off",
+  "Baci": "Throw",
+  "Okret": "Turn",
+  "Zaveslaj": "Stroke",
+  "Udahni": "Breathe",
+  "Vuci": "Pull",
+  "Vijak": "Twist",
+  "Salto": "Somersault"
+ },
+ "sport-stolni.js": {
+  "Topspin": "Topspin",
+  "Rezani": "Slice",
+  "Smeč": "Smash",
+  "Lob": "Lob",
+  "vi": "you",
+  "protivnik": "opponent",
+  "Jedva!": "Just barely!",
+  "Servis": "Serve"
+ },
+ "sport-curling.js": {
+  "bod": "point",
+  "boda": "points",
+  "KRENI": "START",
+  "PUSTI": "RELEASE",
+  "METI": "SWEEP"
+ },
+ "curling-logika.js": {
+  "izbijanje": "takeout"
+ },
+ "sport-olimp-pravila.js": {
+  "jed:bodova": "points"
  }
 }

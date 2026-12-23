@@ -18,6 +18,9 @@
 //   vozi / vodi(dt, ix, iz)    vozi = true: sport sam postavlja g.pos i g.ry u vodi() (auto, čamac…)
 //   poza                       'sit' ili ime pokreta
 //   kamera(cam, dt)            sport sam postavlja kameru (vožnja); vrati true
+//   kret                       kako se pas miče dok ga vodi sport: { moving, running, speed, swimming, airborne, anim }
+//   ploca                      true: sport ima svoju ploču s gumbima, pa se skloni i ostatak ekrana
+//   bezKrugova                 true: bez krugova u boji ekipe pod psima
 //   cilj()                     { x, z, label } za strelicu
 //   ishod(rez)                 što je rez iz u.zavrsi(rez) meni donio: { pobjeda | mjesto, od | zvjezdice, rezultat, opis }
 //   ugasi()                    makni sve što si dodao
@@ -161,7 +164,7 @@ export class Utakmica {
       b.mesh.rotation.y = b.ry;
       b.mesh.userData.update?.(dt, { moving: v > 0.4 && !b.poza, running: v > 4.6, speed: v, pose: b.poza, airborne: !b.poza && b.cy != null && b.cy > g.world.groundHeight(b.x, b.z) + 0.15 });
     }
-    if (this.def.ekipe === 2) this.crtajKrugove();
+    if (this.def.ekipe === 2 && !this.igra.bezKrugova) this.crtajKrugove();
   }
   // krug u boji ekipe pod svakim psom
   crtajKrugove() {
@@ -369,8 +372,9 @@ export class Sportovi {
     u.igra = new SPORT_IGRE[m.sport].igra(u);
     this.run = u;
     document.body.classList.add('sportIgra');
+    document.body.classList.toggle('sportPloca', !!u.igra.ploca);
     this.izlaz.classList.remove('hidden');
-    this.toast(u.def.icon, u.def.name, u.def.kako.slice(0, 2).join(' '), { ms: 6500 });
+    if (!u.igra.ploca) this.toast(u.def.icon, u.def.name, u.def.kako.slice(0, 2).join(' '), { ms: 6500 });
     this.g.updateTracker();
   }
   /** Makni igru bez rezultata (izlazak, prekid). */
@@ -378,7 +382,7 @@ export class Sportovi {
     if (!this.run) return;
     this.run.ugasi();
     this.run = null;
-    document.body.classList.remove('sportIgra');
+    document.body.classList.remove('sportIgra', 'sportPloca');
     this.izlaz.classList.add('hidden');
     this.g.updateTracker();
   }
@@ -541,6 +545,9 @@ export class Sportovi {
   }
   get poza() {
     return this.run?.igra.poza || null;
+  }
+  get kret() {
+    return this.run?.igra.kret || null;
   }
   cilj() {
     const c = this.run?.igra.cilj?.();

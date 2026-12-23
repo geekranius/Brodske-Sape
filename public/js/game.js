@@ -5738,7 +5738,8 @@ export class Game {
     const potez = airborne ? null : this.daska?.potez || this.zima?.potez; // klizanje i hokej: potez ide i dok pas kliže
     const pose = potez || (this.mounted || zPose === 'sit' ? 'sit' : this.digging || this.dogadanja?.kopa || (this.gradnja?.kopanje.kopaSad && !moving) ? 'dig' : this.emote ? this.emote.kind : null);
     this.anim = potez || (zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet || (this.gradnja?.kopanje.kopaSad && !moving) || this.dogadanja?.kopa ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle');
-    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose && !potez, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
+    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose && !potez, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt), ...this.sportovi?.kret });
+    if (this.sportovi?.kret?.anim) this.anim = this.sportovi.kret.anim;
     this.updatePet(dt);
     this.updateHorses(dt);
     this.goatFlock.update(dt);
