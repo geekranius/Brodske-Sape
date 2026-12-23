@@ -877,5 +877,15 @@
   "${0} bodova": "${0} points",
   "${0}. mjesto": "place ${0}",
   "· ${0}. mjesto": "· place ${0}"
+  },
+ "tipke-hud.js": {
+  "hodaj": "walk",
+  "trk": "run",
+  "skok": "jump",
+  "radnja": "action",
+  "njuh": "sniff",
+  "laj": "bark",
+  "pokreti": "moves",
+  "šuljaj": "sneak"
  }
 }

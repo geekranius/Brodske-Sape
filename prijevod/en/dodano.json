@@ -1637,5 +1637,12 @@
  "prijava": "sign up",
  "Letenje Divljinom": "Flying over the Wilds",
  "Sjedni u avion ili raširi zmaja i leti iznad cijele Divljine. Utrkuj se s drugima!": "Hop in a plane or open a glider and fly over the whole of the Wilds. Race the others!",
- "Kod pilotkinje Zore sjedni u avion": "Get in a plane by Zora the Pilot"
+ "Kod pilotkinje Zore sjedni u avion": "Get in a plane by Zora the Pilot",
+ "Tipke psa": "Dog keys",
+ "Izbornici na dnu": "Menus at the bottom",
+ "Povuci Tvoj put, minimapu, chat, tipke ili psa na drugo mjesto.": "Drag Your path, the minimap, chat, keys or the dog to another place.",
+ "drži ${0}": "hold ${0}",
+ "Napredak": "Progress",
+ "Pomoć": "Help",
+ "Ostalo": "More"
 }
