@@ -256,9 +256,8 @@ export class Copori {
     return rec ? { rec, plot, k } : null;
   }
   zauzeta() {
-    const van = this.host.gradilista?.zauzeta?.() || new Set(Object.keys(this.s.gradilista).map(Number));
-    for (const p of this.host.players.values()) if (p.gradnja) van.add(p.gradnja.plot);
-    return van;
+    this.host.gradilista.ocistiNapustene();
+    return this.host.gradilista.zauzeta();
   }
   novoGradiliste(c, plot) {
     this.s.gradilista[plot] = { vl: `c:${c.id}`, cop: c.id, ime: '', k: 0, t: Date.now(), nq: 0, d: {}, pov: [], sl: [], vr: [] };

@@ -8,14 +8,16 @@ import {
   USJEVI, VODA_UBRZANJE, KOKOS, STIPE_TRGOVINA, NACRTI, SJENE, valSjena, VJESTINE, GRANE, STANICA_DOSEG,
   graditeljRazina, GRANICA_DIJELOVA,
 } from './gradnja-podaci.js';
+import { NAJVISE_GRADILISTA, cijenaSljedeceg } from './gradilista-podaci.js';
 import {
   popraviStanje, ukupno, kapacitetTorbe, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
   mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, izdrzeJos, sapiceZa, sapiceZaGrebanje, udioSapica,
   mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, zakljucanDio, zidIza, rubZida, bezZida,
+  svaGradilista, raspakiraj, sazmiDijelove, prebaciGradiliste, napustiGradiliste, slobodnihPrava,
 } from './gradnja-logika.js';
 import {
-  PARCELE, PARCELA, MREZA, CELL, MJESTA, osnovaVrha, visinaVrha, visinaParcele, parcelaAt, komadIzvora, doba, tama, DAN,
+  PARCELE, PARCELA, PREDJELI, MREZA, CELL, MJESTA, osnovaVrha, visinaVrha, visinaParcele, parcelaAt, komadIzvora, doba, tama, DAN,
 } from './divljina-teren.js';
 import { dioModel, obrisModel, okvirPolja, mat } from './gradnja-modeli.js';
 import { BEZ_UKRASA } from './physics.js';
@@ -37,6 +39,9 @@ const resIme = (id, n = 1) => `${RESURSI[id]?.icon || ''} ${n > 1 ? `${n}× ` : 
 const popisRes = (o) => Object.entries(o).map(([k, v]) => `${RESURSI[k]?.icon || ''} ${v} ${RESURSI[k]?.name || k}`).join(', ');
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 const HALF = MREZA.size / 2;
+const VIDIK_GRADNJE = 260; // m
+const STRANE_SVIJETA = ['sjeverno', 'sjeveroistočno', 'istočno', 'jugoistočno', 'južno', 'jugozapadno', 'zapadno', 'sjeverozapadno'];
+const strana = (dx, dz) => STRANE_SVIJETA[(Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8];
 
 // kartice izrade; recept s nepoznatom karticom ide pod „Ostalo”
 const TABOVI_IZRADE = [['sapice', '🐾 Šapice'], ['materijali', '🧱 Materijali'], ['hrana', '🥧 Hrana'], ['ostalo', '✨ Ostalo']];
@@ -49,8 +54,12 @@ export class Gradnja {
     this.st = popraviStanje(game.progress.divljina);
     game.progress.divljina = this.st;
     this.parcele = new Map(); // id parcele → { id, ja, peer, ime, data, grupa, cols, svjetla, zvona, odbija, plamen, kokosi, zastave }
-    this.mojPlot = this.st.plot;
     this.copor = new CoporGradnja(this); // gradilišta čopora: dok pas gradi ondje, alati rade nad njima
+    // oznaka mog gradilišta → parcela koju mu je dao ovaj server (kad je moja zauzeta, dobije drugu)
+    this.dodjela = new Map(svaGradilista(this.st).map((k) => [k, k]));
+    this.vise = false; // zna li server za više gradilišta po psu (javi se popisom)
+    this.kupnja = null; // novo gradilište koje čeka potvrdu servera
+    this.sakriveno = new Map(); // tuđa gradnja na parceli na kojoj još crtam svoju
     this.build = null;
     this.grebe = null;
     this.sjene = new Map();
@@ -84,6 +93,7 @@ export class Gradnja {
     };
     on('gradnja', (m) => this.primiGradnju(m));
     on('gradnja_ok', (m) => this.potvrda(m));
+    on('gradnja_popis', (m) => this.primiPopis(m));
     on('peer_leave', (m) => this.makniPeera(m.id));
     on('sjene', (m) => this.primiSjene(m));
     // izgrebeni izvori su samo moji: drugim psima isto stablo i dalje stoji. Zapis putuje s
@@ -93,11 +103,14 @@ export class Gradnja {
       this.srusen.set(Number(i), u);
       this.w?.izvorVidljiv(Number(i), false);
     }
-    if (this.st.plot != null) {
-      this.mojPlot = this.st.plot;
-      this.renderMoj();
-      setTimeout(() => !game.disposed && this.posalji(), 400);
-    }
+    this.renderSva();
+    this.timers.sve = 0.4;
+  }
+
+  /** Parcela na kojoj na ovom serveru stoji aktivno gradilište (null = nema mjesta ili nema doma). */
+  get mojPlot() {
+    if (this.copor?.u != null) return this.copor.u; // alati upravo rade nad zemljom čopora
+    return this.st.plot == null ? null : this.dodjela.get(this.st.plot) ?? null;
   }
 
   get progress() {
@@ -115,9 +128,9 @@ export class Gradnja {
   }
 
   // ------------------------------------------------------------ zaliha: torba + sanduci na mojoj parceli
-  naMojojParceli() {
-    if (this.mojPlot == null || !this.uDivljini) return false;
-    const p = this.zemlja(this.mojPlot);
+  naMojojParceli(plot = this.mojPlot) {
+    if (plot == null || !this.uDivljini) return false;
+    const p = this.zemlja(plot);
     const { x, z } = this.g.pos;
     return x > p.x0 - 4 && x < p.x0 + PARCELA.size + 4 && z > p.z0 - 4 && z < p.z0 + PARCELA.size + 4;
   }
@@ -171,8 +184,8 @@ export class Gradnja {
     const { pos } = this.g;
     const out = [];
     if (this.w.javna[id]) out.push({ ...this.w.javna[id], tekst: 'Vatrište tragača' });
-    if (this.mojPlot != null) {
-      for (const d of this.st.dijelovi) if (DIJELOVI[d.id].stanica === id) out.push({ ...this.poljeSvijet(this.mojPlot, d.c), tekst: 'na tvojoj parceli' });
+    for (const P of this.svojeParcele()) {
+      for (const d of P.data.dijelovi) if (DIJELOVI[d.id].stanica === id) out.push({ ...this.poljeSvijet(P.id, d.c), tekst: 'na tvojoj parceli' });
     }
     return out.sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0] || null;
   }
@@ -277,7 +290,16 @@ export class Gradnja {
   // ima li pas ukras za dom (ukrasi.js)
   imaUkras = (id) => !!this.g.ukrasi?.ima(id);
   imaDio(id) {
-    return this.st.dijelovi.some((d) => d.id === id);
+    return this.st.dijelovi.some((d) => d.id === id) || this.st.druga.some((z) => `;${z.dijelovi.d}`.includes(`;${id},`));
+  }
+  /** Moja gradilišta koja stoje na ovom serveru. */
+  svojeParcele() {
+    return [...this.dodjela.values()].map((n) => this.parcele.get(n)).filter((P) => P?.ja);
+  }
+  /** Smije li moj pas graditi i rušiti na toj parceli (isto pravilo vrijedi i na serveru). */
+  smijeGraditi(plot) {
+    const P = plot == null ? null : this.parcele.get(plot);
+    return !!P && (P.cop ? P.cop === this.g.copori?.moj?.id : !!P.ja);
   }
   /** Moja parcela ili zemlja čopora: { x0, z0, x, z }. */
   zemlja(id) {
@@ -299,22 +321,33 @@ export class Gradnja {
     return { x, z, y };
   }
   // faze za mrežu i modele (rast usjeva, nahranjene kokoši)
-  faze() {
+  faze(z = this.st, plot = this.mojPlot) {
     const out = {};
     const now = Date.now();
-    for (const d of this.st.dijelovi) {
+    for (const d of z.dijelovi) {
       if (d.id === 'gredica' && d.e?.s) {
         const idx = Object.keys(USJEVI).indexOf(d.e.s);
-        out[`${d.c}:${d.l}`] = this.fazaUsjeva(d, now) + 4 * Math.max(0, idx);
+        out[`${d.c}:${d.l}`] = this.fazaUsjeva(d, now, z, plot) + 4 * Math.max(0, idx);
       }
       if (d.id === 'kokosinjac' && d.e?.h > now) out[`${d.c}:${d.l}`] = 1;
     }
     return out;
   }
-  renderMoj() {
-    if (this.mojPlot == null) return;
+  renderMoj(k = this.st.plot) {
+    const plot = k == null ? null : this.dodjela.get(k) ?? null;
+    const z = this.zapisOd(k);
+    if (plot == null || !z) return;
     const ime = this.g.playerName || this.progress.name || 'Ja';
-    this.postaviParcelu(this.mojPlot, { ja: true, ime, data: { dijelovi: this.st.dijelovi, teren: this.st.teren, voda: this.st.voda, faze: this.faze() } });
+    this.postaviParcelu(plot, { ja: true, ime, data: { dijelovi: z.dijelovi, teren: z.teren, voda: z.voda, faze: this.faze(z, plot) } });
+  }
+  renderSva() {
+    for (const k of svaGradilista(this.st)) this.renderMoj(k);
+  }
+  /** Polja jednog mog gradilišta (aktivno je samo stanje). */
+  zapisOd(k) {
+    if (k === this.st.plot) return this.st;
+    const z = this.st.druga.find((x) => x.plot === k);
+    return z ? raspakiraj(z) : null;
   }
   postaviParcelu(id, info) {
     if (!this.w || id == null || !this.zemlja(id)) return;
@@ -408,46 +441,98 @@ export class Gradnja {
   }
 
   // ------------------------------------------------------------ mreža
-  posalji() {
+  posalji(k = this.st.plot) {
     const g = this.g;
-    if (this.st.plot == null) {
+    if (k == null) {
       g.net.send?.({ t: 'gradnja', g: null });
       return;
     }
-    const want = this.st.plot;
-    const p0 = PARCELE[want];
-    const alt = PARCELE.map((p) => p.id).filter((i) => i !== want).sort((a, b) => Math.hypot(PARCELE[a].x - p0.x, PARCELE[a].z - p0.z) - Math.hypot(PARCELE[b].x - p0.x, PARCELE[b].z - p0.z));
-    g.net.send?.({ t: 'gradnja', plot: want, alt, g: sazmi(this.st, this.faze()) });
+    const z = this.zapisOd(k);
+    if (!z) return;
+    const p0 = PARCELE[k];
+    const moje = new Set(svaGradilista(this.st));
+    const alt = PARCELE.map((p) => p.id).filter((i) => !moje.has(i)).sort((a, b) => Math.hypot(PARCELE[a].x - p0.x, PARCELE[a].z - p0.z) - Math.hypot(PARCELE[b].x - p0.x, PARCELE[b].z - p0.z));
+    g.net.send?.({ t: 'gradnja', plot: k, k, ...(k === this.st.glavno ? {} : { d: 1 }), alt, g: sazmi(z, this.faze(z, this.dodjela.get(k) ?? k)) });
+  }
+  /** Nakon ulaska ili vraćene veze: sva moja gradilišta. Stariji server zna samo za jedno. */
+  posaljiSve() {
+    this.poslanoSve = true;
+    const sva = svaGradilista(this.st);
+    if (!this.vise) {
+      for (const k of sva) if (k !== this.st.plot) this.makniDodjelu(k);
+      if (sva.length) this.posalji();
+      return;
+    }
+    this.g.net.send?.({ t: 'gradnja', popis: sva });
+    // prvo dom, da na punom serveru on dobije mjesto
+    for (const k of sva.sort((a, b) => (b === this.st.glavno) - (a === this.st.glavno))) this.posalji(k);
   }
   posaljiUskoro() {
     this.timers.sync = 0.35;
   }
+  makniDodjelu(k) {
+    const plot = this.dodjela.get(k);
+    this.dodjela.delete(k);
+    const P = this.parcele.get(plot);
+    if (P?.ja) this.ocistiParcelu(P);
+    const m = this.sakriveno.get(plot);
+    this.sakriveno.delete(plot);
+    if (m) this.primiGradnju(m); // na toj parceli je tuđa kuća, sad je red na nju
+  }
   potvrda(m) {
     const g = this.g;
+    const k = m.k ?? this.st.plot;
+    if (this.kupnja && m.k === this.kupnja.k) return this.zavrsiKupnju(m.plot);
+    if (!svaGradilista(this.st).includes(k)) return;
     if (m.plot == null) {
-      if (this.st.plot != null) g.ui.toast({ icon: '🏡', title: 'Nema slobodne parcele', text: 'Na ovom serveru su sve parcele zauzete. Tvoj dom je spremljen i vratit će se čim se parcela oslobodi.' });
-      const P = this.parcele.get(this.mojPlot);
-      if (P?.ja) this.ocistiParcelu(P);
-      this.mojPlot = null;
+      const imao = this.dodjela.has(k);
+      this.makniDodjelu(k);
+      if (!imao) return;
+      if (k === this.st.glavno) g.ui.toast({ icon: '🏡', title: 'Nema slobodne parcele', text: 'Na ovom serveru su sve parcele zauzete. Tvoj dom je spremljen i vratit će se čim se parcela oslobodi.' });
+      else g.ui.toast({ icon: '🏗️', title: 'Jedno gradilište čeka mjesto', text: 'Na ovom serveru sada nema mjesta za sva tvoja gradilišta. Sve što si {sagradio|sagradila} je spremljeno.' });
       return;
     }
-    if (m.plot === this.mojPlot && this.parcele.get(m.plot)?.ja) return;
-    const old = this.parcele.get(this.mojPlot);
-    if (old?.ja) this.ocistiParcelu(old);
-    this.mojPlot = m.plot;
-    if (m.plot !== this.st.plot) g.ui.toast({ icon: '🏡', title: 'Dom je na drugoj parceli', text: `Tvoja parcela ${this.st.plot + 1} je ovdje zauzeta, pa je tvoj dom sada na parceli ${m.plot + 1}.`, ms: 8000 });
-    this.renderMoj();
+    if (m.plot === this.dodjela.get(k) && this.parcele.get(m.plot)?.ja) return;
+    this.makniDodjelu(k);
+    this.dodjela.set(k, m.plot);
+    if (m.plot !== k) g.ui.toast({ icon: '🏡', title: 'Dom je na drugoj parceli', text: `Tvoja parcela ${k + 1} je ovdje zauzeta, pa je tvoj dom sada na parceli ${m.plot + 1}.`, ms: 8000 });
+    this.renderMoj(k);
+  }
+  // server koji zna za više gradilišta prvo pošalje popis tuđih, pa svako posebno
+  primiPopis(m) {
+    this.vise = true;
+    const tu = new Set(Array.isArray(m.l) ? m.l : []);
+    for (const P of [...this.parcele.values()]) if (!P.ja && !P.cop && !tu.has(P.id)) this.ocistiParcelu(P);
+    this.sakriveno.clear();
+    if (this.poslanoSve) this.timers.sve = 0.2;
   }
   primiGradnju(m) {
-    if (!m || !m.id) return;
-    // isti pas može prijeći na drugu parcelu: makni staru
-    for (const P of [...this.parcele.values()]) if (P.peer === m.id && P.id !== m.plot) this.ocistiParcelu(P);
+    if (!m) return;
+    if (m.makni) {
+      this.sakriveno.delete(m.plot);
+      const P = this.parcele.get(m.plot);
+      if (P && !P.ja) this.ocistiParcelu(P);
+      return;
+    }
+    if (!this.vise) {
+      if (!m.id) return;
+      // isti pas može prijeći na drugu parcelu: makni staru
+      for (const P of [...this.parcele.values()]) if (P.peer === m.id && P.id !== m.plot) this.ocistiParcelu(P);
+    }
     if (m.plot == null || !PARCELE[m.plot] || this.copor.mjesta.has(m.plot)) return;
-    if (m.plot === this.mojPlot && this.parcele.get(m.plot)?.ja) return;
-    this.postaviParcelu(m.plot, { ja: false, peer: m.id, ime: String(m.name || '').slice(0, 16), data: rasklopi(m.g) });
+    if (this.parcele.get(m.plot)?.ja) {
+      this.sakriveno.set(m.plot, m);
+      return;
+    }
+    this.postaviParcelu(m.plot, { ja: false, peer: m.id || null, ime: String(m.name || '').slice(0, 16), data: rasklopi(m.g) });
   }
   makniPeera(id) {
-    for (const P of [...this.parcele.values()]) if (P.peer === id) this.ocistiParcelu(P);
+    // kuća ostaje i kad vlasnik izađe; stariji server je tada briše
+    for (const P of [...this.parcele.values()]) {
+      if (P.peer !== id) continue;
+      if (this.vise) P.peer = null;
+      else this.ocistiParcelu(P);
+    }
     for (const [k, s] of [...this.tudje]) {
       if (s.from === id) {
         s.mesh.removeFromParent();
@@ -459,7 +544,188 @@ export class Gradnja {
   povratak(m) {
     const tu = new Set((m.players || []).map((p) => p.id));
     for (const P of [...this.parcele.values()]) if (P.peer && !tu.has(P.peer)) this.makniPeera(P.peer);
-    if (!m.resumed && this.st.plot != null) this.posalji();
+    if (m.resumed) return;
+    this.vise = false; // novi server se javi sam
+    for (const k of svaGradilista(this.st)) {
+      if (this.dodjela.has(k)) continue;
+      if (this.parcele.has(k)) continue;
+      this.dodjela.set(k, k);
+      this.renderMoj(k);
+    }
+    this.timers.sve = 0.4;
+  }
+
+  // ------------------------------------------------------------ više gradilišta
+  imeGradilista(k) {
+    const p = PARCELE[this.dodjela.get(k) ?? k];
+    return `${PREDJELI.find((x) => x.id === p.p)?.name || 'Divljina'}, parcela ${p.id + 1}`;
+  }
+  /** Pas je došao na drugo svoje gradilište: od sada se gradi, sprema i brani ovo. */
+  aktiviraj(k) {
+    if (k === this.st.plot || !this.dodjela.has(k)) return;
+    if (this.timers.sync >= 0) {
+      this.timers.sync = -1;
+      this.posalji();
+    }
+    // lopovi i sjene s prošlog gradilišta vrate što nose i odu
+    for (const s of [...this.sjene.values()]) {
+      if (s.nosi) {
+        const box = (this.st.spremista[s.nosi.key] = this.st.spremista[s.nosi.key] || {});
+        for (const [id, n] of Object.entries(s.nosi.res)) box[id] = (box[id] || 0) + n;
+      }
+      this.makniSjenu(s);
+    }
+    this.nap.raspustiGoste();
+    this.povijest = [];
+    if (this.build) Object.assign(this.build, { pin: null, oznacen: null, kat: null });
+    this.oznaci(null);
+    if (this.spremisteKey) this.zatvoriProzor();
+    prebaciGradiliste(this.st, k);
+    this.renderMoj();
+    this.trakaKey = '';
+    this.spremi();
+  }
+  // pas stoji na drugom svom gradilištu (susjedna se rubom dodiruju, pa aktivno ima prednost)
+  provjeriAktivno() {
+    if (this.grebe || this.vuce || this.dodjela.size < 2 || this.naMojojParceli()) return;
+    for (const [k, plot] of this.dodjela) if (k !== this.st.plot && this.naMojojParceli(plot)) return this.aktiviraj(k);
+  }
+  /** Zašto se novo gradilište na toj parceli ne može uzeti (ili ''). */
+  zaprekaNovog(id) {
+    const P = this.parcele.get(id);
+    if (!PARCELE[id]) return 'Stani na slobodnu parcelu (zeleni rub).';
+    if (P) return P.ja ? 'Ovo je već tvoje gradilište.' : `Ovu parcelu već ima ${P.ime}. Potraži zeleni rub i natpis SLOBODNA PARCELA.`;
+    if (svaGradilista(this.st).includes(id)) return 'Ovo mjesto pripada tvom gradilištu koje je na ovom serveru dobilo drugu parcelu. Odaberi neku drugu.';
+    if (!this.vise) return 'Domaćin ima stariju verziju igre, pa na njegovom serveru možeš imati jedno gradilište.';
+    if (slobodnihPrava(this.st) > 0) return '';
+    const cijena = cijenaSljedeceg(this.st.kupljeno);
+    if (cijena == null) return `Imaš najviše što jedan pas može: ${NAJVISE_GRADILISTA}.`;
+    const kosti = this.progress.bones || 0;
+    return kosti < cijena ? `Treba ti još ${cijena - kosti} 🦴.` : '';
+  }
+  /** Novo gradilište: server potvrdi mjesto, a kosti se plate tek tada. */
+  novo(id) {
+    const g = this.g;
+    if (this.kupnja) return;
+    const zasto = this.zaprekaNovog(id);
+    if (zasto) {
+      g.audio.error?.();
+      g.ui.toast({ icon: '🏗️', title: 'Ne može ovdje', text: zasto });
+      return;
+    }
+    const kamen = this.kamenZa(id);
+    const cijena = slobodnihPrava(this.st) > 0 ? 0 : cijenaSljedeceg(this.st.kupljeno);
+    this.kupnja = { k: id, cijena, kamen, do: performance.now() + 6000 };
+    g.net.send?.({ t: 'gradnja', plot: id, k: id, d: 1, alt: [], g: sazmi({ dijelovi: [kamen], teren: {}, voda: [] }) });
+  }
+  zavrsiKupnju(plot) {
+    const g = this.g;
+    const { k, cijena, kamen } = this.kupnja;
+    this.kupnja = null;
+    if (plot == null) {
+      g.audio.error?.();
+      g.ui.toast({ icon: '🏗️', title: 'Ovdje se više ne može', text: 'Parcela je upravo zauzeta, ili su zadnje slobodne parcele sačuvane za pse koji još nemaju dom. Kosti nisu potrošene.', ms: 8000 });
+      return;
+    }
+    if ((this.progress.bones || 0) < cijena) {
+      g.net.send?.({ t: 'gradnja', k, g: null });
+      return;
+    }
+    this.progress.bones -= cijena;
+    if (cijena) this.st.kupljeno++;
+    // aktiviraj() uredno zatvori staro gradilište, a novo je dotad samo zapis s Kamenom doma
+    this.st.druga.push({ plot: k, dijelovi: sazmiDijelove([kamen]), teren: {}, voda: [], spremista: {} });
+    this.dodjela.set(k, plot);
+    this.aktiviraj(k);
+    g.updateHud?.(true);
+    this.slaviParcelu(plot, kamen.c, cijena ? `Drugi psi vide što gradiš, a graditi i rušiti ovdje možeš samo ti. Plaćeno: ${cijena} 🦴.` : 'Drugi psi vide što gradiš, a graditi i rušiti ovdje možeš samo ti.');
+  }
+  slaviParcelu(plot, c, text) {
+    const g = this.g;
+    g.audio.success?.();
+    const s = this.poljeSvijet(plot, c);
+    g.effects.burst(new THREE.Vector3(s.x, s.y + 0.8, s.z), 0xffe08a, 18, 3, { up: 2.5 });
+    g.ui.toast({ icon: '🏡', title: `Parcela ${plot + 1} je tvoja!`, text, kind: 'quest', ms: 9000 });
+    this.osvjeziUzmi(true);
+    if (this.otvoren) this.osvjeziProzor();
+  }
+  // Kamen doma sjedne na sjeverni rub parcele, a ne psu na glavu
+  kamenZa(id) {
+    const { pos } = this.g;
+    const p = PARCELE[id];
+    const pcx = Math.floor((pos.x - p.x0) / CELL);
+    const pcz = Math.floor((pos.z - p.z0) / CELL);
+    return { id: 'kamen_doma', c: poljeOd(pcx === 7 && pcz === 0 ? 8 : 7, 0), l: 0, r: 2 };
+  }
+  /** Mjesto tik izvan ruba parcele, kod Kamena doma, okrenuto prema kući. */
+  ulazNa(k) {
+    const plot = this.dodjela.get(k);
+    if (plot == null) return null;
+    const p = PARCELE[plot];
+    const kamen = this.zapisOd(k)?.dijelovi.find((d) => d.id === 'kamen_doma');
+    const [cx, cz] = cxz(kamen?.c ?? 7);
+    const x = p.x0 + cx * CELL + CELL / 2;
+    const z = p.z0 + cz * CELL + CELL / 2;
+    const S = PARCELA.size;
+    // kroz najbliži rub od Kamena doma prema van
+    const [van] = [
+      { d: z - p.z0, x, z: p.z0 - 2, ry: 0 },
+      { d: p.z0 + S - z, x, z: p.z0 + S + 2, ry: Math.PI },
+      { d: x - p.x0, x: p.x0 - 2, z, ry: Math.PI / 2 },
+      { d: p.x0 + S - x, x: p.x0 + S + 2, z, ry: -Math.PI / 2 },
+    ].sort((a, b) => a.d - b.d);
+    return { x: van.x, z: van.z, ry: van.ry };
+  }
+  teleport(k) {
+    const g = this.g;
+    const cilj = this.ulazNa(k);
+    if (!cilj) return g.ui.toast({ icon: '🏗️', title: 'Gradilište čeka mjesto', text: 'Na ovom serveru za njega sada nema slobodne parcele. Sve što si {sagradio|sagradila} je spremljeno.' });
+    const why = g.igraci?.zapreka() || g.canFastTravel();
+    if (why) return g.ui.toast({ icon: '⏳', title: 'Ne može sada', text: why });
+    if (g.igraci) g.igraci.zadnji = g.time;
+    g.lastFastTravel = g.time;
+    this.prekiniGrebanje();
+    this.izlazIzGradnje();
+    this.aktiviraj(k);
+    g.travelTo('divljina', { ...cilj, text: 'Trčimo kući…', icon: '🏡', name: this.imeGradilista(k) });
+    return true;
+  }
+  /** Moja gradilišta kao mjesta za brzo putovanje na velikoj karti. */
+  zaKartu() {
+    const { g } = this;
+    return [...this.dodjela.keys()].map((k) => {
+      const c = this.ulazNa(k);
+      const plot = this.dodjela.get(k);
+      return { skupina: 'Moja gradilišta', id: `dom:${k}`, region: 'divljina', zone: '', name: k === this.st.glavno ? `Moj dom (parcela ${plot + 1})` : `Gradilište (parcela ${plot + 1})`, icon: k === this.st.glavno ? '🏡' : '🏗️', ...c, unlocked: true, here: g.region === 'divljina' && Math.hypot(c.x - g.pos.x, c.z - g.pos.z) < 6 };
+    });
+  }
+  htmlGradilista() {
+    const { g, st } = this;
+    const sva = svaGradilista(st);
+    let out = '<p class="dvNote">Na svojim gradilištima gradiš i rušiš samo ti. Drugi psi ih vide i mogu ih razgledati, i kad nisi u igri.</p>';
+    if (sva.length) out += '<div class="dvGrid">';
+    for (const k of sva) {
+      const plot = this.dodjela.get(k);
+      const c = plot != null ? PARCELE[plot] : null;
+      const tu = this.naMojojParceli(plot);
+      const n = k === st.plot ? st.dijelovi.length : (st.druga.find((z) => z.plot === k).dijelovi.d.split(';').length);
+      const gumb = !c ? '<span class="gChip no">čeka slobodno mjesto</span>' : tu ? '<span class="gChip ok">ovdje si</span>' : `<button type="button" class="dvGo" data-a="kuci" data-v="${k}">🐾 Teleport</button>`;
+      const daleko = c && !tu && this.uDivljini ? ` · ${Math.round(Math.hypot(c.x - g.pos.x, c.z - g.pos.z))} m` : '';
+      out += `<div class="dvCard"><b>${k === st.glavno ? '🏡' : '🏗️'} ${ESC(this.imeGradilista(k))}</b><small>Dijelova: ${n}/${GRANICA_DIJELOVA}${daleko}</small><div class="dvBtns">${gumb}</div></div>`;
+    }
+    if (sva.length) out += '</div>';
+    out += `<h3>➕ Novo gradilište (${sva.length}/${NAJVISE_GRADILISTA})</h3>`;
+    const cijena = cijenaSljedeceg(st.kupljeno);
+    const besplatno = slobodnihPrava(st) > 0;
+    if (!besplatno && cijena == null) return `${out}<p class="dvNote">Imaš najviše što jedan pas može.</p>`;
+    out += `<p class="dvNote">${besplatno ? 'Sljedeće mjesto uzimaš besplatno.' : `Sljedeće košta <b>${cijena} 🦴</b>, a svako iduće više. Ako ga kasnije srušiš, novo mjesto uzimaš besplatno.`}</p>`;
+    const p = this.uDivljini ? parcelaAt(g.pos.x, g.pos.z) : null;
+    if (p && !this.parcele.has(p.id)) {
+      const zasto = this.zaprekaNovog(p.id);
+      return `${out}<div class="dvBtns"><button type="button" class="dvGo" data-a="novo" data-v="${p.id}" ${zasto ? 'disabled' : ''}>🏗️ Uzmi parcelu ${p.id + 1}${besplatno ? '' : ` za ${cijena} 🦴`}</button></div>${zasto ? `<p class="dvNote">${ESC(zasto)}</p>` : ''}`;
+    }
+    const blizu = PARCELE.filter((x) => !this.parcele.has(x.id)).map((x) => ({ x, d: Math.hypot(x.x - g.pos.x, x.z - g.pos.z) })).sort((a, b) => a.d - b.d)[0];
+    return `${out}<p class="dvNote">Stani na slobodnu parcelu (zeleni rub).${blizu ? ` Najbliža je parcela ${blizu.x.id + 1}, ${Math.round(blizu.d)} m ${strana(blizu.x.x - g.pos.x, blizu.x.z - g.pos.z)}.` : ' Trenutno su sve zauzete.'}</p>`;
   }
 
   // ------------------------------------------------------------ sučelje (gumbi, sat, traka gradnje, prozor)
@@ -476,7 +742,7 @@ export class Gradnja {
     this.dno = document.createElement('div');
     this.dno.id = 'dvDno';
     this.dno.className = 'hidden';
-    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
+    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><button type="button" id="dvKuci" class="hidden">🏡 Moja gradilišta</button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
     document.body.appendChild(this.dno);
     stani(this.dno);
     this.bar = this.dno.querySelector('#gradnjaBar');
@@ -500,6 +766,11 @@ export class Gradnja {
     this.uzmiBtn.addEventListener('click', (e) => {
       e.preventDefault();
       if (this.uzmiId != null) this.uzmiParcelu(this.uzmiId);
+    });
+    this.kuciBtn = this.dno.querySelector('#dvKuci');
+    this.kuciBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.otvori('gradilista');
     });
     this.brzoBtn = this.dno.querySelector('#dvBrzo');
     this.brzoBtn.addEventListener('click', (e) => {
@@ -668,7 +939,7 @@ export class Gradnja {
     const out = [...this.nap.interactions(), ...this.copor.interactions()];
     const px = g.pos.x;
     const pz = g.pos.z;
-    if (this.uzmiId != null) {
+    if (this.uzmiId != null && !this.uzmiPlaca) {
       const id = this.uzmiId;
       out.push({ d: 0.05, prompt: `🏡 uzmi parcelu ${id + 1}`, run: () => this.uzmiParcelu(id) });
     }
@@ -739,7 +1010,7 @@ export class Gradnja {
     const D = DIJELOVI[d.id];
     if (D.stanica) return { prompt: `radi · ${D.name}`, run: () => this.otvori('izrada') };
     if (D.spremiste) return { prompt: `otvori · ${D.name.toLowerCase()}`, run: () => this.otvoriSpremiste(d) };
-    if (D.dom) return { prompt: 'Kamen doma · izbornik', run: () => this.otvori('torba') };
+    if (D.dom) return { prompt: 'Kamen doma · izbornik', run: () => this.otvori('gradilista') };
     if (D.krevet) return { prompt: 'odmori se · krevet', run: () => { this.st.gotovo.krevet = { c: d.c }; this.g.izdrzljivost?.napuni(); this.g.ui.toast({ icon: '🛏️', title: 'Krevet', text: 'Pas se odmorio i pun je energije. Kad dođeš u Divljinu, budit ćeš se ovdje.' }); this.spremi(); } };
     if (D.gredica) return this.radnjaGredice(d);
     if (D.zivotinja) return this.radnjaKokosi(d);
@@ -957,26 +1228,26 @@ export class Gradnja {
   }
 
   // ------------------------------------------------------------ farma
-  fazaUsjeva(d, now = Date.now()) {
+  fazaUsjeva(d, now = Date.now(), z = this.st, plot = this.mojPlot) {
     if (!d.e?.s) return 0;
     const U = USJEVI[d.e.s];
     if (!U) return 0;
-    const k = (now - d.e.t) / (this.vrijemeRasta(d) * 1000);
+    const k = (now - d.e.t) / (this.vrijemeRasta(d, z, plot) * 1000);
     return k >= 1 ? 3 : k >= 0.4 ? 2 : 1;
   }
-  vrijemeRasta(d) {
+  vrijemeRasta(d, z = this.st, plot = this.mojPlot) {
     const U = USJEVI[d.e.s];
     const palac = 1 + vjestina(this.st, 'zeleni_palac') * VJ.zeleni_palac.po;
-    return U.raste / palac / (this.uzVodu(d.c) ? VODA_UBRZANJE : 1);
+    return U.raste / palac / (this.uzVodu(d.c, z.voda, plot) ? VODA_UBRZANJE : 1);
   }
-  uzVodu(c) {
+  uzVodu(c, voda = this.st.voda, plot = this.mojPlot) {
     const [cx, cz] = cxz(c);
-    for (const w of this.st.voda) {
+    for (const w of voda) {
       const [wx, wz] = cxz(w);
       if (Math.abs(wx - cx) <= 2 && Math.abs(wz - cz) <= 2) return true;
     }
-    if (this.mojPlot == null || !this.w) return false;
-    const s = this.poljeSvijet(this.mojPlot, c);
+    if (plot == null || !this.w) return false;
+    const s = this.poljeSvijet(plot, c);
     for (let a = 0; a < 8; a++) if (this.w.isWater(s.x + Math.cos(a * 0.785) * 4, s.z + Math.sin(a * 0.785) * 4)) return true;
     return false;
   }
@@ -1073,6 +1344,7 @@ export class Gradnja {
     this.timers.farma -= dt;
     if (this.timers.farma > 0) return;
     this.timers.farma = 3;
+    this.osvjeziDrugaPolja();
     if (this.mojPlot == null) return;
     const now = Date.now();
     const f = this.faze();
@@ -1083,6 +1355,16 @@ export class Gradnja {
     if (JSON.stringify(f) !== old) {
       this.renderMoj();
       this.posaljiUskoro();
+    }
+  }
+  // na gradilištima na kojima pas nije usjevi također rastu
+  osvjeziDrugaPolja() {
+    for (const [k, plot] of this.dodjela) {
+      const P = this.parcele.get(plot);
+      if (k === this.st.plot || !P?.ja || !P.data.dijelovi.some((d) => d.e)) continue;
+      if (JSON.stringify(this.faze(P.data, plot)) === JSON.stringify(P.data.faze || {})) continue;
+      this.renderMoj(k);
+      if (this.vise) this.posalji(k);
     }
   }
   promjena() {
@@ -1208,43 +1490,55 @@ export class Gradnja {
     this.spremi();
     this.osvjeziBar(true);
   }
-  // uzmi parcelu jednim dodirom: Kamen doma sjedne na južni rub parcele
+  // uzmi parcelu jednim dodirom; dodatno gradilište se plaća, pa se prvo potvrdi u prozoru
   uzmiParcelu(id) {
     const g = this.g;
-    if (this.st.plot != null || !PARCELE[id]) return;
+    if (!PARCELE[id]) return;
+    if (this.st.plot != null) {
+      if (slobodnihPrava(this.st) > 0) this.novo(id);
+      else this.otvori('gradilista');
+      return;
+    }
     const P = this.parcele.get(id);
     if (P && !P.ja) {
       g.ui.toast({ icon: '🏠', title: 'Parcela je zauzeta', text: `Ovu parcelu već ima ${P.ime}. Potraži zeleni rub i natpis SLOBODNA PARCELA.` });
       return;
     }
-    const p = PARCELE[id];
-    const pcx = Math.floor((g.pos.x - p.x0) / CELL);
-    const pcz = Math.floor((g.pos.z - p.z0) / CELL);
-    const c = poljeOd(pcx === 7 && pcz === 0 ? 8 : 7, 0);
-    this.st.plot = id;
-    this.mojPlot = id;
-    this.st.dijelovi.push({ id: 'kamen_doma', c, l: 0, r: 2 });
-    g.audio.success?.();
-    const s = this.poljeSvijet(id, c);
-    g.effects.burst(new THREE.Vector3(s.x, s.y + 0.8, s.z), 0xffe08a, 18, 3, { up: 2.5 });
-    g.ui.toast({ icon: '🏡', title: `Parcela ${id + 1} je tvoja!`, text: 'Rub je sad zlatan. Dolje na traci dodirni 🧱 Zid i gradi ispred psa (✅). Dom putuje s tobom na svaki server.', kind: 'quest', ms: 9000 });
+    const kamen = this.kamenZa(id);
+    this.uzmiPrvo(id);
+    this.st.dijelovi.push(kamen);
     this.dodajXp(2);
     this.posalji();
     this.promjena();
-    this.osvjeziUzmi(true);
+    this.slaviParcelu(id, kamen.c, 'Rub je sad zlatan. Dolje na traci dodirni 🧱 Zid i gradi ispred psa (✅). Dom putuje s tobom na svaki server.');
+  }
+  uzmiPrvo(id) {
+    this.st.plot = id;
+    this.st.glavno = id;
+    this.dodjela.set(id, id);
   }
   osvjeziUzmi(force = false) {
     const g = this.g;
     let id = null;
-    if (this.uDivljini && this.st.plot == null && !g.mounted) {
+    const placa = this.st.plot != null && slobodnihPrava(this.st) < 1;
+    const smije = !placa || (!g.pocetnik && cijenaSljedeceg(this.st.kupljeno) != null);
+    if (this.uDivljini && smije && !g.mounted && !this.build && (this.st.plot == null || this.vise)) {
       const p = parcelaAt(g.pos.x, g.pos.z);
-      const P = p && this.parcele.get(p.id);
-      if (p && !(P && !P.ja)) id = p.id;
+      if (p && !this.parcele.has(p.id)) id = p.id;
     }
-    if (id === this.uzmiId && !force) return;
+    const kuci = this.uDivljini && id == null && !this.build && !g.mounted && this.dodjela.size > 0 && !this.naMojojParceli();
+    this.kuciBtn.classList.toggle('hidden', !kuci);
+    const key = `${id}|${placa}`;
+    if (key === this.uzmiKey && !force) return;
+    this.uzmiKey = key;
     this.uzmiId = id;
+    this.uzmiPlaca = placa;
     this.uzmiBtn.classList.toggle('hidden', id == null);
-    if (id != null) this.uzmiBtn.innerHTML = `🏡 Uzmi parcelu ${id + 1}${document.body.classList.contains('touchMode') ? '' : ' (E)'}<small>ovdje gradiš svoj dom</small>`;
+    this.uzmiBtn.classList.toggle('placa', placa);
+    if (id == null) return;
+    this.uzmiBtn.innerHTML = placa
+      ? `🏗️ Novo gradilište<small>parcela ${id + 1} · ${cijenaSljedeceg(this.st.kupljeno)} 🦴</small>`
+      : `🏡 Uzmi parcelu ${id + 1}${document.body.classList.contains('touchMode') ? '' : ' (E)'}<small>ovdje gradiš svoj dom</small>`;
   }
   // nove bolje šapice (ili popravak starih) jednim dodirom, bez otvaranja izrade
   osvjeziBrzo() {
@@ -1502,6 +1796,8 @@ export class Gradnja {
     if (c < 0) {
       if (this.copor.u != null) return { razlog: 'Okreni se prema gradilištu čopora (rub u boji čopora).', plotId };
       if (this.st.plot == null) return { razlog: 'Stani na slobodnu parcelu i gledaj prema njoj.', plotId };
+      const tu = this.parcele.get(parcelaAt(g.pos.x, g.pos.z)?.id);
+      if (tu && !tu.ja) return { razlog: `Ovo je gradilište igrača ${tu.ime}. Ovdje možeš razgledati, ali ne i graditi.`, plotId };
       const dalj = Math.round(Math.hypot(p.x - g.pos.x, p.z - g.pos.z));
       return { razlog: dalj > 24 ? `Gradiš samo na svojoj parceli ${plotId + 1} (zlatni rub), ${dalj} m odavde.` : `Okreni se prema svojoj parceli ${plotId + 1} (zlatni rub).`, plotId };
     }
@@ -1809,8 +2105,7 @@ export class Gradnja {
       return;
     }
     if (D.dom && this.st.plot == null) {
-      this.st.plot = t.plotId;
-      this.mojPlot = t.plotId;
+      this.uzmiPrvo(t.plotId);
     }
     const cijena = cijenaZa(this.st, b.dio, b.mat);
     if (!this.plati(cijena)) return;
@@ -1913,11 +2208,12 @@ export class Gradnja {
     const pale = bezZida(this.st.dijelovi);
     if (pale.length) this.st.dijelovi = this.st.dijelovi.filter((x) => !pale.includes(x));
     if (D.dom) {
-      const P = this.parcele.get(this.mojPlot);
-      if (P) this.ocistiParcelu(P);
-      this.st.plot = null;
-      this.mojPlot = null;
-      this.posalji();
+      const k = this.st.plot;
+      this.timers.sync = -1;
+      this.makniDodjelu(k);
+      g.net.send?.({ t: 'gradnja', ...(this.vise ? { k } : {}), g: null });
+      napustiGradiliste(this.st);
+      this.povijest = [];
       g.ui.toast({ icon: '🗿', title: 'Parcela je opet slobodna', text: 'Stani na parcelu koja ti se više sviđa (zeleni rub) i dodirni 🏡 Uzmi parcelu.' });
     }
     g.audio.dig?.();
@@ -2350,6 +2646,16 @@ export class Gradnja {
         delete this.st.srusen[i];
       }
     }
+    if (this.timers.sve > 0) {
+      this.timers.sve -= dt;
+      if (this.timers.sve <= 0) this.posaljiSve();
+    }
+    if (this.kupnja && performance.now() > this.kupnja.do) {
+      const { k } = this.kupnja;
+      this.kupnja = null;
+      g.net.send?.({ t: 'gradnja', k, g: null });
+      g.ui.toast({ icon: '⏳', title: 'Server ne odgovara', text: 'Novo gradilište nije uzeto i kosti nisu potrošene. Pokušaj ponovno.' });
+    }
     if (this.timers.sync >= 0) {
       this.timers.sync -= dt;
       if (this.timers.sync < 0) this.posalji();
@@ -2370,6 +2676,8 @@ export class Gradnja {
     this.timers.traka = (this.timers.traka || 0) - dt;
     if (this.timers.traka <= 0) {
       this.timers.traka = 0.3;
+      this.provjeriAktivno();
+      this.vidljivaGradilista();
       this.osvjeziTraku();
       this.osvjeziUzmi();
       this.osvjeziBrzo();
@@ -2378,6 +2686,11 @@ export class Gradnja {
     this.nap.update(dt);
     if (this.nap.gosti.length && !this.noc.aktivna) this.updateZvona(dt);
     // brze noge: noću malo brže (game.js množi brzinu s ovim)
+  }
+  // daleke kuće se ne crtaju: s više gradilišta po psu ih na serveru može biti puno
+  vidljivaGradilista() {
+    const { x, z } = this.g.pos;
+    for (const P of this.parcele.values()) P.grupa.visible = Math.hypot(PARCELE[P.id].x - x, PARCELE[P.id].z - z) < VIDIK_GRADNJE;
   }
   brzinaMul() {
     if (!this.uDivljini || !this.w.noc) return 1;
@@ -2447,7 +2760,7 @@ export class Gradnja {
     const tab = this.zadnjiTab;
     const bod = bodoviVjestina(st);
     const xp = xpDoSljedece(st);
-    const tabs = [['izrada', '🛠️ Izrada'], ['gradnja', '🏗️ Gradnja'], ['torba', '🎒 Torba'], ['vjestine', `🌟 Vještine${bod.slobodno ? ` (${bod.slobodno})` : ''}`], ['lopovi', '🦊 Lopovi'], ['pomoc', '❓ Pomoć']];
+    const tabs = [['izrada', '🛠️ Izrada'], ['gradnja', '🏗️ Gradnja'], ['gradilista', '🏡 Gradilišta'], ['torba', '🎒 Torba'], ['vjestine', `🌟 Vještine${bod.slobodno ? ` (${bod.slobodno})` : ''}`], ['lopovi', '🦊 Lopovi'], ['pomoc', '❓ Pomoć']];
     if (this.spremisteKey) tabs.splice(1, 0, ['spremiste', `${DIJELOVI[this.spremisteDio.id].icon} ${DIJELOVI[this.spremisteDio.id].name}`]);
     if (tab === 'stipe') tabs.unshift(['stipe', '🌾 Mlinar Stipe']);
     const head = `
@@ -2461,6 +2774,7 @@ export class Gradnja {
     let html = '';
     if (tab === 'izrada') html = this.htmlIzrada();
     else if (tab === 'gradnja') html = this.htmlGradnja();
+    else if (tab === 'gradilista') html = this.g.ui.rod ? this.g.ui.rod(this.htmlGradilista()) : this.htmlGradilista();
     else if (tab === 'torba') html = this.htmlTorba();
     else if (tab === 'vjestine') html = this.htmlVjestine();
     else if (tab === 'spremiste') html = this.htmlSpremiste();
@@ -2646,6 +2960,7 @@ export class Gradnja {
       <p><b>Hrana na traci:</b> zadnji gumb jede jednim dodirom (tipka <b>0</b>). <b>Drži ga</b> i odaberi jelo. Hranu možeš staviti i na bilo koje drugo mjesto: drži to mjesto i odaberi. Zelena crta pokazuje koliko učinak još traje.</p>
       <p><b>Izrada:</b> dodirni 🎒. Na vrhu je ono što možeš odmah. Ako nešto fali, <b>🔍 Pokaži gdje</b> vodi te stupom svjetla do najbližeg mjesta. Daske, užad i blokovi naprave se usput kad ih nešto treba, i dok gradiš. Na svojoj parceli troši se i iz sanduka, a radni panj, peć i klupa vrijede s cijele parcele.</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
+      <p><b>Više gradilišta:</b> prvo je besplatno, a sljedeća se plaćaju kostima, svako više od prošlog. Najviše ih je ${NAJVISE_GRADILISTA}. Stani na slobodnu parcelu i dodirni <b>🏗️ Novo gradilište</b>. U 🎒 → Gradilišta (ili na velikoj karti) jednim dodirom se teleportiraš na bilo koje svoje. Tuđa možeš razgledati, ali na njima ne možeš graditi ni rušiti.</p>
       <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Odaberi dio (ili tipke <b>2–8</b>) i <b>dodirni mjesto: dio se odmah sagradi tamo</b>. Dodirni vrh zida i krov ili kat sjedne na njega; kad si gore u kući, dodir u prazno gradi na tvom katu. <b>Drži prst na dijelu</b> i on se sruši (dobiješ materijal natrag). <b>↩️</b> vraća zadnje sagrađeno, a <b>🧹</b> pali rušenje u kojem svaki dodir ruši. Zeleni obris pokazuje gdje bi dio stao ispred psa, a <b>✅</b> ga tamo postavi. Na računalu: križić cilja, lijevi klik gradi, desni ruši, <b>U</b> vraća. <b>🔄</b>/<b>R</b> okreće, <b>▲▼</b>/<b>Q</b>/<b>Z</b> ručno mijenja kat, ponovni dodir na dio na traci mijenja materijal, <b>🐾</b> vraća šapu. <b>🎒</b> otvara izradu i sve dijelove.</p>
       <p><b>🔭 Pogled odozgo</b> (ili <b>V</b>): kamera se digne iznad parcele. Dodirni ili povuci prstom gdje želiš graditi i pusti, dio je tu. Dva prsta zumiraju i okreću pogled. I bez toga zeleni obris možeš uhvatiti prstom i odvući. <b>🔄</b> zid okreće oko kuta najbližeg prstu.</p>
       <p><b>Krovovi i stepenice:</b> kosi i strmi krov, vanjski i unutarnji kut (okreće se prema četvrtini polja koju dodirneš), sljeme, ravni krov (terasa) i krov kule. Stepenice: obične, niske (pola kata), rampa i zavojite. Stepenice se penju od psa prema mjestu koje dodirneš. Zidovi: pola zida, zabat i luk.</p>
@@ -2691,6 +3006,13 @@ export class Gradnja {
         this.spremi();
         break;
       }
+      case 'kuci':
+        this.zatvoriProzor();
+        this.teleport(Number(v));
+        return;
+      case 'novo':
+        this.novo(Number(v));
+        break;
       case 'gradi':
         this.udjiUGradnju(v, w, true);
         this.zatvoriProzor();

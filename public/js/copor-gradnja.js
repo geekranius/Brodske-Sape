@@ -107,10 +107,9 @@ export class CoporGradnja {
   }
   uMjestu(id, fn) {
     const { gr } = this;
-    const { st, mojPlot } = gr;
+    const { st } = gr;
     const iznad = { plot: id, dijelovi: this.mjesta.get(id).dij, teren: {}, voda: [], tlo: '', baze: {}, spremista: {} };
     this.u = id;
-    gr.mojPlot = id;
     gr.st = new Proxy(st, {
       get: (t, k) => (Object.hasOwn(iznad, k) ? iznad[k] : t[k]),
       set: (t, k, v) => {
@@ -122,7 +121,6 @@ export class CoporGradnja {
       return fn();
     } finally {
       gr.st = st;
-      gr.mojPlot = mojPlot;
       this.u = null;
     }
   }

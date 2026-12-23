@@ -205,7 +205,7 @@ test('blagajna plaća širenje i spajanje, a iz nje se ne može uzeti', () => {
 test('čopori uvijek ostave slobodna gradilišta za nove igrače', () => {
   const h = server();
   const { v, c } = copor(h);
-  for (let i = 0; i < 35; i++) h.svijet.gradilista[i] = { vl: `r:${i}` };
+  for (let i = 0; i < 35; i++) h.svijet.gradilista[i] = { vl: `r:${i}`, t: Date.now() };
   v.s('novo', { plot: 40 });
   assert.equal(v.ne(), undefined, 'prvo smije');
   c.xp = P.RAZINE[4].xp;

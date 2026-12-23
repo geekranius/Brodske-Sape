@@ -298,5 +298,6 @@ export const GRANE = [
 ];
 
 export const TORBA_DIVLJINE = 250; // mjesta u torbi (svaki komad resursa je jedno mjesto)
+export const GRANICA_UKUPNO = 3000; // na svim gradilištima jednog psa
 export const GRANICA_DIJELOVA = 1000; // po parceli (cijeli napredak psa mora stati u 200 kB)
 export const MAX_KAT = 16;

@@ -7,6 +7,7 @@ import { RazmjenaHost } from './razmjena-host.js';
 import { Copori } from './copor-host.js';
 import { VlakHost } from './vlak-host.js';
 import { DogadanjaHost } from './dogadanja-host.js';
+import { GradilistaHost } from './gradilista-host.js';
 import { KRAJ_REGIJE } from './dogadanja-podaci.js';
 import { cistiStavku } from './razmjena-podaci.js';
 import { otkucaj } from './otkucaj.js';
@@ -42,9 +43,7 @@ export const LIMITS = {
 const OBJ_MAX = 64;
 const OBJ_MAX_REGIJA = { divljina: 300 };
 const OBJ_OSOBNO = /^dv\d+$/; // izgrebeni izvori koje još šalju stare verzije igre
-// Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
-const PARCELA_BROJ = 48;
-const GRADNJA_MAX = 40000;
+// Divljina: sjene koje vidi cijela regija (gradilišta su u gradilista-host.js)
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'dig', ...POKRET_IDS];
@@ -166,6 +165,7 @@ export class GameHost {
     this.dogadanja = new DogadanjaHost(this); // zajednička događanja u Divljini
     this.gradska = new DogadanjaHost(this, undefined, 'brod'); // i u Brodu
     this.krajska = KRAJ_REGIJE.map((r) => new DogadanjaHost(this, undefined, r)); // Gajna i Šuma Striborova
+    this.gradilista = new GradilistaHost(this, kljucIgraca); // čije je koje gradilište u Divljini
     this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
   }
 
@@ -286,6 +286,7 @@ export class GameHost {
     this.ekipe.izadi(p.id);
     this.vlak.sidji(p.id);
     this.players.delete(key);
+    this.gradilista.otisao(p);
     this.razmjena.otisao(p.id, p.name);
     this.forgetEmptyRegion(p.region);
     this.broadcast({ t: 'peer_leave', id: p.id, name: p.name, dogId: p.dogId });
@@ -442,7 +443,7 @@ export class GameHost {
         this.ekipe.receive(client, msg);
         break;
       case 'gradnja':
-        this.onGradnja(client, msg);
+        this.gradilista.primi(client, msg);
         break;
       case 'sjene': {
         // sjene u Divljini računa vlasnik parcele; host ih samo prosljeđuje psima u Divljini
@@ -524,48 +525,6 @@ export class GameHost {
       default:
         this.opts.onExtra?.(client, msg);
         break;
-    }
-  }
-
-  // ------------------------------------------------------------ Divljina: parcele i gradnja
-  // Gradnja se sprema u napretku psa (putuje s njim). Host samo pazi da dva psa nemaju istu
-  // parcelu: ako je željena zauzeta, dobije prvu slobodnu iz popisa koji je klijent poslao (alt).
-  onGradnja(client, msg) {
-    const p = client.player;
-    if (!p) return;
-    if (msg.g == null) {
-      if (p.gradnja) {
-        p.gradnja = null;
-        this.broadcast({ t: 'gradnja', id: p.id, plot: null }, client.id);
-      }
-      return;
-    }
-    if (typeof msg.g !== 'object' || Array.isArray(msg.g) || JSON.stringify(msg.g).length > GRADNJA_MAX) return;
-    const valid = (n) => Number.isInteger(n) && n >= 0 && n < PARCELA_BROJ;
-    const taken = new Set();
-    for (const o of this.players.values()) if (o !== p && o.gradnja) taken.add(o.gradnja.plot);
-    for (const [plot, r] of Object.entries(this.svijet.gradilista)) if (r.cop) taken.add(Number(plot)); // gradilišta čopora
-    let plot = null;
-    const wish = [msg.plot, ...(Array.isArray(msg.alt) ? msg.alt.slice(0, PARCELA_BROJ) : [])].filter(valid);
-    for (const n of wish) {
-      if (!taken.has(n)) {
-        plot = n;
-        break;
-      }
-    }
-    if (plot == null) {
-      this.send(client, { t: 'gradnja_ok', plot: null });
-      return;
-    }
-    p.gradnja = { plot, g: msg.g };
-    this.send(client, { t: 'gradnja_ok', plot });
-    this.broadcast({ t: 'gradnja', id: p.id, name: p.name, dogId: p.dogId, plot, g: msg.g }, client.id);
-  }
-
-  sendGradnje(client) {
-    for (const o of this.players.values()) {
-      if (!o.gradnja || o.id === client.player?.id) continue;
-      this.send(client, { t: 'gradnja', id: o.id, name: o.name, dogId: o.dogId, plot: o.gradnja.plot, g: o.gradnja.g });
     }
   }
 
@@ -736,7 +695,7 @@ export class GameHost {
     });
     const stara = client.local ? '' : zaGosta(this.version, String(msg.v || ''));
     if (stara) this.send(client, { t: 'sys', text: stara });
-    this.sendGradnje(client);
+    this.gradilista.posaljiSve(client);
     this.ekipe.objavi(client);
     this.broadcast({ t: 'peer_join', player: this.publicPlayer(p, true) }, client.id);
     this.broadcast({ t: 'sys', text: `${name} dolazi u igru s psom ${p.moj?.ime || DOGS.find((d) => d.id === dogId)?.name || dogId}.` }, client.id);
@@ -785,7 +744,7 @@ export class GameHost {
     });
     const objs = this.objs.get(p.region);
     if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });
-    this.sendGradnje(client);
+    this.gradilista.posaljiSve(client);
     this.ekipe.nastavi(client);
     if (p.potvrde) for (const dar of p.darovi.values()) this.send(client, dar);
     this.log(`[igra] vratio/la se: ${p.name} [${p.dogId}] nakon ${Math.round((now - (p.awayFrom || now)) / 1000)} s`);
