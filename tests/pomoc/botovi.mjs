@@ -2,6 +2,7 @@
 // po tlu koje stvarno postoji i laju kao igrači. Tako test zna da je svaka tamnica prelaziva
 // za svaki broj pasa, i da je NIJE moguće prijeći sam.
 import * as P from '../../public/js/pohod-logika.js';
+import { UmPomocnika } from '../../public/js/pomocnik-um.js';
 
 const BRZINA = 6;
 export const DT = 1 / 15;
@@ -189,5 +190,65 @@ export class Ekipica {
       this.tik();
     }
     return !!this.sim.kraj;
+  }
+}
+
+// Igrači (stara pamet botova gore) zajedno s unajmljenim pomoćnicima (prava pamet iz igre).
+// zadnji: igrači uzimaju zadnje uloge umjesto prvih, da se isprobaju obje strane svake zagonetke.
+export class Mjesovita extends Ekipica {
+  constructor(opts, ljudi, botova, zadnji = false) {
+    super(opts, ljudi + botova);
+    const botDa = (i) => (zadnji ? i < botova : i >= ljudi);
+    this.psi.forEach((p, i) => Object.assign(p, botDa(i) ? { bot: 'grom' } : {}));
+    this.ljudi = this.psi.filter((p) => !p.bot);
+    this.botovi = this.psi.filter((p) => p.bot);
+    this.um = new UmPomocnika(this.L);
+  }
+
+  laj(b, svakih) {
+    if (!b.bot) super.laj(b, svakih);
+  }
+
+  misli() {
+    const prije = this.botovi.map((b) => ({ ...b }));
+    this.prije = new Map(this.ljudi.map((b) => [b.id, { x: b.x, y: b.y, z: b.z }]));
+    super.misli();
+    this.covjekNaMostu();
+    this.covjekZvoni();
+    this.botovi.forEach((b, i) => Object.assign(b, { x: prije[i].x, y: prije[i].y, z: prije[i].z, ry: prije[i].ry, anim: prije[i].anim, vani: false }));
+    for (const b of this.um.korak(this.sim, this.botovi, this.ljudi, DT, this.now)) this.sim.laj(b);
+  }
+
+  // Zalaje kad je uz svako zvono netko, bez obzira tko je koje uzeo.
+  covjekZvoni() {
+    const { sim } = this;
+    const { tip, m } = this.L.sobe[sim.i];
+    const a = tip === 'zvona' ? m.krugovi[sim.s.k] : tip === 'cuvar' && sim.s.e?.v === 'zvona' ? sim.s.e.a : null;
+    if (a?.slice(0, this.psi.length).every((i) => this.psi.some((p) => { const q = this.lok(p); return Math.hypot(q.x - m.zvona[i].x, q.z - m.zvona[i].z) < 2; }))) for (const b of this.ljudi) this.laj(b);
+  }
+
+  // Tko je prešao, stane na slobodnu ploču; tko nije, prijeđe kad drugi drže most.
+  covjekNaMostu() {
+    const { sim } = this;
+    const soba = this.L.sobe[sim.i];
+    if (soba.tip !== 'most' && soba.tip !== 'straza') return;
+    const x = soba.tip === 'most' ? soba.m.most.x : 0;
+    const k = this.psi.length >= 4 ? 2 : 1;
+    const na = (p, m) => { const q = this.lok(p); return Math.abs(q.x - m.x) < 1.15 && Math.abs(q.z - m.z) < 1.15; };
+    for (const b of this.ljudi) {
+      if (b.vani) continue;
+      const sad = { x: b.x, y: b.y, z: b.z };
+      Object.assign(b, this.prije.get(b.id));
+      const q = this.lok(b);
+      const drugi = this.psi.filter((p) => p !== b);
+      if (q.z < -7.4) {
+        const pl = soba.m.daleko.slice(0, k).find((m) => !drugi.some((p) => na(p, m) && (!na(b, m) || this.psi.indexOf(p) < this.psi.indexOf(b)))); // dvoje na istoj ploči: drugi se makne
+
+        if (pl) this.idi(b, pl.x, pl.z);
+      } else if (q.z < 5.6 || (sim.s.o && soba.m.blizu.slice(0, k).every((m) => drugi.some((p) => na(p, m))))) {
+        if (q.z > 5.6 && Math.abs(q.x - x) > 0.1) this.idi(b, x, 6.4);
+        else this.idi(b, x, -7.5);
+      } else Object.assign(b, sad);
+    }
   }
 }

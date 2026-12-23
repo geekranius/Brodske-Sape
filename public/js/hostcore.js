@@ -192,6 +192,7 @@ export class GameHost {
     if (p.uk) o.uk = p.uk; // ukrasi na psu (samo izgled)
     if (p.region === 'pohod' && p.inst) o.inst = p.inst; // svaka ekipa ima svoj primjerak tamnice
     if (p.away) o.away = 1; // veza je pukla, čeka se povratak
+    if (p.bot) o.bot = p.bot; // unajmljeni pas pomoćnik (pomocnici.js), nije igrač
     if (full && p.moj) o.moj = p.moj;
     return o;
   }
@@ -201,6 +202,11 @@ export class GameHost {
     const o = { id: p.id, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod' };
     if (p.region === 'pohod' && p.inst) o.inst = p.inst;
     return o;
+  }
+
+  // igrači i njihovi pomoćnici u pohodima: sve što se crta u svijetu
+  sviPsi(full = false) {
+    return [...this.joinedPlayers(full), ...this.ekipe.uSvijetu().map((p) => this.publicPlayer(p, full))];
   }
 
   joinedPlayers(full = false) {
@@ -692,7 +698,7 @@ export class GameHost {
       t: 'joined',
       you: this.publicPlayer(p, true),
       nastavak: p.nastavak,
-      players: this.joinedPlayers(true).filter((o) => o.id !== p.id),
+      players: this.sviPsi(true).filter((o) => o.id !== p.id),
       // s računima igrač donosi svoj napredak; server nikome ne daje tuđi
       progress: !this.accounts && stored && stored.data ? stored.data : null,
       stari: this.accounts && this.canClaim(client, stored) ? { name: stored.name, updated: stored.updated, data: stored.data } : null,
@@ -742,7 +748,7 @@ export class GameHost {
       resumed: true,
       you: this.publicPlayer(p, true),
       nastavak: p.nastavak,
-      players: this.joinedPlayers(true).filter((o) => o.id !== p.id),
+      players: this.sviPsi(true).filter((o) => o.id !== p.id),
       progress: null,
       stari: null,
       racuni: this.accounts,
@@ -775,10 +781,10 @@ export class GameHost {
   // pomaknuli: promet inače raste s kvadratom broja igrača i zaguši internet domaćina.
   saljiStanje() {
     const ts = Date.now();
-    const sve = { t: 'state', players: this.joinedPlayers(), ts };
+    const sve = { t: 'state', players: this.sviPsi(), ts };
     const puno = this.takt++ % 8 === 0;
     const kraj = new Map();
-    for (const p of this.players.values()) {
+    for (const p of [...this.players.values(), ...this.ekipe.uSvijetu()]) {
       const o = this.pokretPsa(p);
       const potpis = JSON.stringify(o);
       const isto = potpis === p.poslano;

@@ -64,6 +64,7 @@ import { KN_UKUPNO } from './knjiga-sadrzaj.js';
 import { Igraci } from './igraci.js';
 import { Razmjena } from './razmjena.js';
 import { Pohod } from './pohod.js';
+import { POMOCNICI, pasPomocnik } from './pomocnici.js';
 import { Moci } from './moci.js';
 import { Energija, najvisaEnergija } from './energija.js';
 import { Napredak } from './napredak.js';
@@ -258,6 +259,7 @@ class Follower {
 
 // lik psa drugog igrača; „Moj pas” je svakome drukčiji
 function remoteDef(p, moj) {
+  if (p.bot && POMOCNICI[p.bot]) return pasPomocnik(p.bot);
   if (p.dogId !== MOJ_ID) return DOG_BY_ID[p.dogId] || DOG_BY_ID.roxy;
   return mojPasDef(moj || ZADANI_IZGLED, { stats: DOG_BY_ID.moj.stats, attrs: DOG_BY_ID.moj.attrs });
 }
@@ -1309,7 +1311,7 @@ export class Game {
         this.removeRemote(id);
       }
     }
-    if (this.remotes.size > 0) {
+    if (this.drugiIgraci().length) {
       this.progress.stats.metPlayers = this.progress.stats.metPlayers || [];
       if (!this.progress.stats.metPlayers.includes('anyone')) {
         this.progress.stats.metPlayers.push('anyone');
@@ -1378,7 +1380,7 @@ export class Game {
     // „Moj pas” drugog igrača crta se iz njegovog opisa (stiže kod ulaska, ne u svakom stanju)
     if (p.moj) this.mojiPsi.set(p.id, p.moj);
     const def = remoteDef(p, this.mojiPsi.get(p.id));
-    const dog = createDog(def, { name: (def.izgled?.udomljen ? '❤️ ' : '') + p.name, accent: def.accent || '#ffce7a' });
+    const dog = createDog(def, { name: (def.izgled?.udomljen ? '❤️ ' : '') + (p.bot ? def.name : p.name), accent: def.accent || '#ffce7a' });
     const region = this.regijaIgraca(p);
     const gy = (this.worlds[region] || this.world).groundHeight(p.x, p.z);
     dog.position.set(p.x, gy, p.z);
@@ -1392,6 +1394,7 @@ export class Game {
       mesh: dog,
       target: { x: p.x, y: gy, z: p.z, ry: p.ry || 0, anim: p.anim || 'idle' },
       ry: p.ry || 0,
+      bot: p.bot || '', // unajmljeni pas pomoćnik, nije igrač
       eq: p.eq || '',
       uk: p.uk || '',
       lv: p.lv || 0,
@@ -1414,14 +1417,19 @@ export class Game {
     this.remotes.delete(id);
   }
 
+  /** Pravi igrači na serveru osim mene (bez pasa pomoćnika). */
+  drugiIgraci() {
+    return [...this.remotes.values()].filter((r) => !r.bot);
+  }
+
   updateOnline() {
     const gdje = (region) => REGION_INFO[region]?.short || '';
     const list = [{ id: this.selfId, name: this.playerName, dogId: this.dogId, gdje: gdje(this.region) }];
     for (const p of this.serverPlayers) {
-      if (p.id === this.selfId) continue;
+      if (p.id === this.selfId || p.bot) continue;
       if (!list.find((x) => x.id === p.id)) list.push({ id: p.id, name: p.name, dogId: p.dogId, dogName: this.mojiPsi.get(p.id)?.ime, gdje: gdje(p.region || 'brod') });
     }
-    for (const r of this.remotes.values()) {
+    for (const r of this.drugiIgraci()) {
       if (!list.find((x) => x.id === r.id)) list.push({ id: r.id, name: r.name, dogId: r.dogId, dogName: this.mojiPsi.get(r.id)?.ime, gdje: gdje(r.region) });
     }
     this.ui.setOnline(list, this.selfId);
@@ -1581,7 +1589,7 @@ export class Game {
   }
 
   packNearby() {
-    for (const r of this.remotes.values()) {
+    for (const r of this.drugiIgraci()) {
       if ((r.region || 'brod') !== this.region || !r.mesh) continue;
       if (r.mesh.position.distanceTo(this.pos) < 30) return true;
     }
@@ -1673,6 +1681,7 @@ export class Game {
         capped: this.attrBase(a.id) + (this.progress.attrs?.[a.id] || 0) >= ATTR_RULES.max,
       })),
       stats: this.getStats(),
+      klasa: this.pohod?.klasaOpis() || null,
       respecCost: this.progress.flags.attrRespecUsed ? ATTR_RULES.respecCost : 0,
       onSpend: (id) => this.spendAttr(id),
       onRespec: () => this.respecAttrs(),
@@ -2686,7 +2695,7 @@ export class Game {
     if (available) {
       let lines = (available.id === npc.quest2 && npc.intro2) || (available.id === npc.quest && npc.intro) || available.intro || [available.text];
       if (available.coop && !available.soloOk && this.playersInRegion() < 2) {
-        lines = [...lines, 'Sada si {sam|sama}. Quest možeš prihvatiti, ali trebat će ti prijatelj za izazove.'];
+        lines = [...lines, 'Sada si {sam|sama}. Ništa zato: povedi psa pomoćnika ili pričekaj prijatelja.'];
       }
       this.ui.openDialogue({
         npc,
