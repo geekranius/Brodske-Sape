@@ -27,7 +27,7 @@ export const NOVO = [
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
   },
   {
-    id: 'duboke', od: '2026-12-23T21:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,
+    id: 'duboke', od: '2026-12-23T20:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,
     opis: 'Dug put pod zemlju: otimači, zagonetke, škrinje i bos koji čuva relikviju. Možeš i {sam|sama}!',
     korak: 'Uđi u Ledene dubine', probao: (p) => Object.keys(p.pohodi?.dub || {}).length > 0,
     kamo: () => ({ tko: 'Ledene dubine', kraj: DUBOKE.led.ulaz.region, x: DUBOKE.led.ulaz.out.x, z: DUBOKE.led.ulaz.out.z }),

@@ -124,6 +124,7 @@ try {
       await svi(async ({ m }) => {
         const G = window.__brod.game; const { DUBOKE } = await import('/js/dungeoni.js'); const D = DUBOKE[m];
         G.progress.bones += 5000;
+        for (const q of ['dub_prvi', 'dub_kocka']) G.progress.quests[q] = { status: 'active', step: 0, collected: {} };
         G.switchRegion(D.ulaz.region, { pos: { x: D.ulaz.x + Math.sin(D.ulaz.ry) * 3, z: D.ulaz.z + Math.cos(D.ulaz.ry) * 3, ry: D.ulaz.ry, y: 0 }, silent: true });
         await window.__bot.uzivo(() => G.region === D.ulaz.region && !G.traveling, 20);
         await window.__bot.uzivo(() => false, 1.5);
@@ -165,7 +166,7 @@ try {
         G.interact();
         await window.__bot.uzivo(() => false, 4);
         const pr = G.progress;
-        return { e: c, ceka: pr.pohodi.ceka, dub: pr.pohodi.dub, skr: pr.pohodi.skr, relikvije: pr.inventory.equipment.filter((x) => /rel_/.test(x)), otvoren: P.otvoren, znacke: Object.keys(pr.achievements || {}).filter((x) => /^dub_/.test(x)), zastavice: Object.keys(pr.flags).filter((x) => /^dub_/.test(x)) };
+        return { e: c, ceka: pr.pohodi.ceka, dub: pr.pohodi.dub, skr: pr.pohodi.skr, relikvije: pr.inventory.equipment.filter((x) => /rel_/.test(x)), otvoren: P.otvoren, questovi: ['dub_prvi', 'dub_kocka'].map((q) => pr.quests[q].step), znacke: Object.keys(pr.achievements || {}).filter((x) => /^dub_/.test(x)), zastavice: Object.keys(pr.flags).filter((x) => /^dub_/.test(x)) };
       });
       await spremi(a, 'kraj');
       const van = await svi(async () => { const G = window.__brod.game; G.pohod.klik('predvorje'); await window.__bot.uzivo(() => G.region !== 'pohod' && !G.traveling, 20); return [G.region, +G.pos.x.toFixed(0), +G.pos.z.toFixed(0)]; });

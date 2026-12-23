@@ -528,6 +528,7 @@ export const ZAGONETKE = {
 
   svjetiljke: {
     ime: 'Pet svjetiljki', icon: '🏮', dub: true,
+    sam: 'Upali svih pet. Svaka ploča promijeni svoju svjetiljku i dvije susjedne. Zapneš li, zalaj ([B]): zasvijetli prava ploča.',
     uputa: () => 'Upalite svih pet. Svaka ploča promijeni svoju svjetiljku i dvije susjedne. Zapnete li, zalajte ([B]): zasvijetli prava ploča.',
     gen: (r) => {
       const lampe = Array.from({ length: 5 }, (_, i) => {
@@ -597,6 +598,7 @@ export const ZAGONETKE = {
   // Odmorište: vatra, škrinja (svaki pas svoju) i jedna provjera vještine za dodatnu škrinju.
   odmor: {
     ime: 'Odmorište', icon: '🔥', dub: true, odmor: true,
+    sam: 'Predahni uz vatru. Put je spremljen. Kad želiš dalje, stani uz izlaz.',
     uputa: () => 'Predahnite uz vatru. Put je spremljen. Za dalje svi stanite uz izlaz.',
     gen: (r) => {
       const attr = biraj(r, ATTR_IDS);

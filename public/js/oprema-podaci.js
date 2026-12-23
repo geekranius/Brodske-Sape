@@ -276,7 +276,7 @@ export function izId(id) {
       id, naden: true, osnova: o.id, slot: o.slot, rarity, lvl, name, icon: o.icon, desc: R.desc,
       stats: mult, dodaci, moc: r.moc, komplet: o.komplet,
       vrijednost: Math.round(R.vrijednost * (0.4 + 0.6 * (lvl / MAX_RAZINA)) * (o.komplet || o.relikvija ? 1.3 : 1)),
-      ...(o.relikvija ? { relikvija: true } : {}),
+      ...(o.relikvija ? { relikvija: true, vezano: true } : {}), // relikvija se ne poklanja i ne prodaje: svaki pas mora do bosa
     };
     if (Object.keys(attrs).length) it.attrs = attrs;
     const sve = [];

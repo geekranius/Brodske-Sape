@@ -98,9 +98,9 @@
       }
       case 'svjetiljke': {
         const i = s.l ? L_.rijesiLampe(s.l)[0] : null;
-        if (ja || i == null || m.zadnja === i) { if (u(soba, red, 0, 0.8)) m.zadnja = null; return; }
-        if (u(soba, D.lampe[i].x, D.lampe[i].z, 0.3)) m.zadnja = i;
-        return;
+        const g0 = s.g[G.selfId];
+        if (ja || i == null || (g0?.i === i && g0.ok)) return u(soba, red, 0, 0.8);
+        return u(soba, D.lampe[i].x, D.lampe[i].z, 0.3);
       }
       case 'kljucevi': { const jos = D.kljucevi.filter((_, i) => !s.n.includes(i)); const q = jos[ja % Math.max(1, jos.length)]; return q ? u(soba, q.x, q.z, 0.5) : pusti(); }
       case 'skokovi': {
