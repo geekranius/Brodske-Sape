@@ -4,6 +4,7 @@ import { zaGosta } from './verzija.js';
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
 import { Ekipe } from './pohod-ekipe.js';
 import { RazmjenaHost } from './razmjena-host.js';
+import { Copori } from './copor-host.js';
 import { VlakHost } from './vlak-host.js';
 import { DogadanjaHost } from './dogadanja-host.js';
 import { KRAJ_REGIJE } from './dogadanja-podaci.js';
@@ -160,6 +161,7 @@ export class GameHost {
     this.takt = 0;
     this.ekipe = new Ekipe(this); // predvorje, ekipe i pohodi (co-op tamnice)
     this.razmjena = new RazmjenaHost(this); // razmjena stvari između dva igrača
+    this.copori = new Copori(this); // stalne ekipe: članovi, zajednička gradilišta, štandovi
     this.vlak = new VlakHost(this); // vlakići Divljine
     this.dogadanja = new DogadanjaHost(this); // zajednička događanja u Divljini
     this.gradska = new DogadanjaHost(this, undefined, 'brod'); // i u Brodu
@@ -467,6 +469,9 @@ export class GameHost {
         }
         break;
       }
+      case 'copor':
+        this.copori.receive(client, msg);
+        break;
       case 'vlak':
         this.vlak.receive(client, msg);
         break;
@@ -787,6 +792,7 @@ export class GameHost {
 
   tick() {
     if (this.players.size === 0) return;
+    this.copori.tik();
     this.dropAway();
     this.ekipe.tik();
     this.razmjena.tik();

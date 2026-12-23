@@ -192,6 +192,11 @@ export const DIJELOVI = {
   voda: { name: 'Kanta vode', icon: '💧', grupa: 'teren', level: 2, voda: true, opis: 'napuni iskopanu rupu vodom (napuni kantu na jezeru ili potoku)' },
   // slike, namještaj i drugi ukrasi doma (ukrasi-podaci.js). Uvijek na kraju: mreža šalje redni broj dijela.
   ...dijeloviUkrasa(),
+  // samo na gradilištu čopora (copor.js). Novi dio ide iza ovih.
+  cp_stand: { name: 'Štand', icon: '🏪', grupa: 'copor', copor: true, level: 1, cijena: { daska: 6, uze: 2 }, opis: 'prodavaonica čopora: članovi izlažu, a kupuje tko god dođe' },
+  cp_klupa: { name: 'Zanatska klupa', icon: '⚒️', grupa: 'copor', copor: true, level: 1, cijena: { daska: 8, kamencic: 4 }, opis: 'otvara radionicu: izrada opreme, kovačnica, dragulji i rune' },
+  cp_vatra: { name: 'Vatra okupljanja', icon: '🏕️', grupa: 'copor', copor: true, level: 1, cijena: { kamencic: 8, grancica: 6 }, svjetlo: 6, opis: 'ovdje se cijeli čopor okupi (jedna po čoporu)' },
+  cp_stijeg: { name: 'Stijeg čopora', icon: '🚩', grupa: 'copor', copor: true, level: 1, cijena: { grancica: 3, travka: 4 }, opis: 'stijeg u boji čopora s vašim znakom' },
 };
 export const DIO_IDS = Object.keys(DIJELOVI);
 export const GRUPE = [
@@ -205,6 +210,7 @@ export const GRUPE = [
   { id: 'ukrasi', name: 'Ukrasi', icon: '🌷' },
   { id: 'teren', name: 'Teren', icon: '⛰️' },
   { id: 'uredenje', name: 'Slike i namještaj', icon: '🖼️' },
+  { id: 'copor', name: 'Čopor', icon: '🐾' },
 ];
 
 export function cijenaDijela(id, mat) {
