@@ -10,6 +10,7 @@ import { IGRE_NPCS, IGRE_QUESTS, IGRE_ACHIEVEMENTS } from './igrice-sadrzaj.js';
 import { ZABAVA_NPCS, ZABAVA_QUESTS, ZABAVA_ACHIEVEMENTS } from './zabava-sadrzaj.js';
 // Dilj gora (regija za istraživanje): sadržaj je u dilj-sadrzaj.js
 export { DILJ_ZONES, DILJ_SPAWN, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
+import { DUB_NPCS, DUB_QUESTS, DUB_ACHIEVEMENTS, DUB_FAST_TRAVEL } from './dungeoni-sadrzaj.js';
 import { POHOD_NPCS, POHOD_QUESTS, POHOD_ACHIEVEMENTS, POHOD_ITEMS, POHOD_REGION_INFO, POHOD_FAST_TRAVEL } from './pohod-sadrzaj.js';
 // Pohodi čopora (predvorje, nasumične tamnice i co-op svjetovi): sadržaj je u pohod-sadrzaj.js
 export { PREDVORJE_ZONES, PREDVORJE_SPAWN, POHOD_ZONES, POHOD_SPAWN, POHOD_ULAZ } from './pohod-sadrzaj.js';
@@ -560,7 +561,7 @@ export const ACHIEVEMENTS = [
 ];
 ACHIEVEMENTS.push(...DILJ_ACHIEVEMENTS, ...PAPUK_ACHIEVEMENTS, ...DV_ACHIEVEMENTS, ...DVT_ACHIEVEMENTS, ...SK_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TAJNE_ACHIEVEMENTS);
-ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS, ...DUB_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...ZABAVA_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TRZ_ACHIEVEMENTS);
@@ -1338,6 +1339,7 @@ FAST_TRAVEL.push(
   { id: 'kn_brlicevac', region: 'vinogorje', zone: 'vino_brlicevac', name: 'Brlićevac', icon: '🌹', x: 50, z: 69.6, ry: Math.PI },
   ...DV_FAST_TRAVEL,
   ...DVT_FAST_TRAVEL,
+  ...DUB_FAST_TRAVEL,
   ...SK_FAST_TRAVEL,
   ...TRZ_FAST_TRAVEL,
   ...POHOD_FAST_TRAVEL,
@@ -2407,7 +2409,7 @@ ALL_NPCS.push(...DILJ_NPCS, ...PAPUK_NPCS, ...DV_NPCS, ...DVT_NPCS, ...SK_NPCS);
 ALL_QUESTS.push(...DILJ_QUESTS, ...PAPUK_QUESTS, ...DV_QUESTS, ...DVT_QUESTS, ...SK_QUESTS);
 // mini-igre u stilu Nintenda (skrivača, kovanice, utrka, žabe, panjevi)
 ALL_NPCS.push(...IGRE_NPCS);
-ALL_NPCS.push(...POHOD_NPCS);
+ALL_NPCS.push(...POHOD_NPCS, ...DUB_NPCS);
 ALL_QUESTS.push(...IGRE_QUESTS);
 // mini igre na otvorenom sa zvjezdicama (disk, ploče, nogomet, berba, krtice, rukavice, pecanje)
 ALL_NPCS.push(...ZABAVA_NPCS);
@@ -2415,7 +2417,7 @@ ALL_QUESTS.push(...ZABAVA_QUESTS);
 // tržnice: trgovci i njihovi questovi
 ALL_NPCS.push(...TRZ_NPCS);
 ALL_QUESTS.push(...TRZ_QUESTS);
-ALL_QUESTS.push(...POHOD_QUESTS);
+ALL_QUESTS.push(...POHOD_QUESTS, ...DUB_QUESTS);
 ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS, ...KRAJSKI_LIKOVI);
 ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS);
 ALL_QUESTS.push(...ZV_QUESTS);

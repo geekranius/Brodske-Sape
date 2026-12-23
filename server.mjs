@@ -14,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const PROGRESS_FILE = path.join(DATA_DIR, 'progress.json');
+const SVIJET_FILE = path.join(DATA_DIR, 'svijet.json');
 const BRIDGE_FILE = path.join(DATA_DIR, 'bridge.json');
 const GRESKE_FILE = path.join(DATA_DIR, 'greske.log');
 const PORT = Number(process.env.PORT || 3000);
@@ -66,6 +67,36 @@ function scheduleSave() {
       await fsp.rename(tmp, PROGRESS_FILE);
     } catch (err) {
       console.warn('[progress] spremanje nije uspjelo:', err.message);
+    }
+  }, 600);
+}
+
+// ---------------------------------------------------------------- svijet: gradilišta i čopori
+let svijet = {};
+try {
+  svijet = JSON.parse(fs.readFileSync(SVIJET_FILE, 'utf8')) || {};
+} catch (err) {
+  // oštećena datoteka se čuva sa strane, da je novo spremanje ne prepiše
+  if (err.code !== 'ENOENT') {
+    console.warn('[svijet] svijet.json se ne može pročitati:', err.message);
+    try {
+      fs.renameSync(SVIJET_FILE, `${SVIJET_FILE}.${Date.now()}.ostecen`);
+    } catch {
+      /* ostaje gdje je */
+    }
+  }
+}
+let svijetTimer = null;
+function spremiSvijet() {
+  if (svijetTimer) return;
+  svijetTimer = setTimeout(async () => {
+    svijetTimer = null;
+    const tmp = SVIJET_FILE + '.tmp';
+    try {
+      await fsp.writeFile(tmp, JSON.stringify(svijet));
+      await fsp.rename(tmp, SVIJET_FILE);
+    } catch (err) {
+      console.warn('[svijet] spremanje nije uspjelo:', err.message);
     }
   }, 600);
 }
@@ -483,6 +514,8 @@ const host = new GameHost({
   version: VERSION,
   passwordRequired: !!GAME_PASSWORD,
   onSave: () => scheduleSave(),
+  svijet,
+  onSvijet: () => spremiSvijet(),
   log: (t) => console.log(t),
   lobbyExtra: () => ({ serverName: os.hostname(), lan: lanUrls(), mode: 'node' }),
   verifyTicket: RACUNI ? (u) => provjeriUlaznicu(RACUN_URL, u, '') : null,

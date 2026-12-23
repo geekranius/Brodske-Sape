@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { canvasTex, glyphTexture, spriteOf, rnd, brickTex, marbleTex, plankFloorTex, grassTex, iceTex, snowFloorTex } from './tamnica.js';
-import { HODNIK, ZAGONETKE, SMJER, TEME, tlo, tockeSobe, zakret, globalno } from './pohod-logika.js';
+import { HODNIK, ZAGONETKE, SMJER, tlo, tockeSobe, zakret, globalno, imeTamnice } from './pohod-logika.js';
+import { DUBOKE } from './dungeoni.js';
 import { PREDVORJE_ZONES, PREDVORJE_SPAWN, PREDVORJE_IZLAZ, PREDVORJE_PLOCA, PORTALI, POHOD_ZONES, POHOD_SPAWN, POHOD_ULAZ } from './pohod-sadrzaj.js';
 import { prikazZagonetke } from './pohod-zagonetke.js';
 
@@ -386,7 +387,7 @@ export function createPohodWorld(scene) {
       : L.mijene.includes('magla') ? { color: new THREE.Color(boja).lerp(new THREE.Color(0xc8ccd8), 0.45).getHex(), near: 4, far: 21 }
         : { color: boja, near: blizu, far: daleko };
     world.map.bg = `#${new THREE.Color(boja).lerp(new THREE.Color(0x000000), 0.35).getHexString()}`;
-    world.name = TEME[L.tema].ime;
+    world.name = imeTamnice(L);
     st.i = 0;
     st.s = {};
     const r = rnd(L.seed ^ 0x51ed);
@@ -725,7 +726,7 @@ export function createPohodWorld(scene) {
 }
 
 // ------------------------------------------------------------------ portal (isti u Brodu i u predvorju)
-function portal(boja, ikona, natpis, kamen) {
+export function portal(boja, ikona, natpis, kamen) {
   const g = new THREE.Group();
   const S = new Slagalica();
   const mk = lam(kamen);
@@ -804,6 +805,23 @@ function tablica(tekst, sirina, visina = sirina * 0.17) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(sirina, visina), new THREE.MeshBasicMaterial({ map: t }));
+}
+
+/** Ulazi u duboke tamnice u tom svijetu (dungeoni.js). */
+export function addDubokiUlazi(world, regija) {
+  for (const D of Object.values(DUBOKE)) {
+    const e = D.ulaz;
+    if (e.region !== regija) continue;
+    const g = portal(D.boja, D.icon, D.ime.toUpperCase(), D.kamen);
+    g.position.set(e.x, world.groundHeight?.(e.x, e.z) || 0, e.z);
+    g.rotation.y = e.ry;
+    g.name = `duboka:${D.id}`;
+    // u velikoj Divljini ulaz se crta samo kad je pas blizu
+    if (world.mjesto) world.mjesto(e.x, e.z, g);
+    else world.root.add(g);
+    world.colliders.push(Object.assign(boxCollider(e.x, e.z, 5, 1, e.ry, g.position.y + 4.6), { base: g.position.y }));
+    (world.dubokiUlazi ||= []).push(g); // vrti ih pohod.js dok je pas blizu
+  }
 }
 
 /** Portal čopora u Brodu. */

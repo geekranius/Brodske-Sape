@@ -84,6 +84,7 @@ import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
+import { sljedecaDuboka } from './dungeoni-sadrzaj.js';
 import { prijedlozi } from './vodic.js';
 import { ciljevi, sljedeceVeliko, CILJEVI_OD } from './ciljevi.js';
 import { Oprema } from './oprema.js';
@@ -4451,6 +4452,11 @@ export class Game {
     const moved = !lp || lp.region !== this.region || Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) > 0.6 || Math.abs((lp.ry || 0) - this.ry) > 0.3;
     if (!moved && !force) return;
     if (this.region === 'pohod') {
+      const u = this.pohod?.ulazDuboke();
+      if (u) {
+        this.progress.lastPos = { region: u.region, x: u.out.x, y: 0, z: u.out.z, ry: u.out.ry, yaw: u.out.ry + Math.PI, pitch: 0.26 };
+        return;
+      }
       // pohod postoji samo dok ga ekipa igra: povratak je u predvorje (ili ravno u pohod ako još traje)
       this.progress.lastPos = { region: 'predvorje', x: PREDVORJE_SPAWN.x, y: 0, z: PREDVORJE_SPAWN.z, ry: PREDVORJE_SPAWN.ry, yaw: PREDVORJE_SPAWN.ry + Math.PI, pitch: 0.26 };
       return;
@@ -4485,11 +4491,11 @@ export class Game {
 
   fastTravelPoints() {
     const visited = new Set(this.progress.visited || []);
-    return FAST_TRAVEL.map((p) => {
+    return [...(this.gradnja?.zaKartu() || []), ...FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
       const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste');
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
-    });
+    })];
   }
 
   canFastTravel() {
@@ -4505,6 +4511,7 @@ export class Game {
   }
 
   fastTravel(id) {
+    if (id.startsWith('dom:')) return void this.gradnja.teleport(Number(id.slice(4)));
     const p = this.fastTravelPoints().find((x) => x.id === id);
     if (!p) return;
     if (!p.unlocked) {
@@ -4650,7 +4657,8 @@ export class Game {
         if (step.cilj === 'tamnica') {
           const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
           if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
-        } else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
+        } else if (step.cilj === 'duboka') t = { ...t, ...sljedecaDuboka(this.progress, this.levelInfo.level, this.region, this.pos) };
+        else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
         else if (step.cilj === 'igra') t = { ...t, ...sljedecaIgra(this.progress.zabava, this.region, this.pos, (r) => this.regionUnlocked(r)) };
         else if (step.cilj === 'stand') t = { ...t, ...this.trgovci?.sljedeciStand(region === this.region ? this.pos : null) };
         break;
@@ -5936,14 +5944,14 @@ export class Game {
       // na strmini se kamera digne toliko da brijeg ne stane između nje i psa
       const koliko = (r) => {
         let v = cy;
-        for (const u of [0.3, 0.55, 0.8]) v = Math.max(v, targetY + (this.world.groundHeight(this.pos.x + ox * r * u, this.pos.z + oz * r * u) + 0.45 - targetY) / u);
+        for (const u of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) v = Math.max(v, targetY + (this.world.groundHeight(this.pos.x + ox * r * u, this.pos.z + oz * r * u) + 0.45 - targetY) / u);
         return v;
       };
       let treba = koliko(d);
       const najvise = Math.max(cy, targetY + d * 1.5);
       if (treba > najvise && this.world.imaZemlje?.()) {
         // pas je u iskopanoj rupi: kamera mu dođe skoro iznad glave, inače bi se vidjela samo zemlja
-        for (const k of [0.6, 0.35, 0.15, 0.04]) {
+        for (const k of [0.6, 0.35, 0.22, 0.12, 0.04]) {
           cy = Math.max(py + 1.9 + Math.sin(pitch) * d + ride, this.world.groundHeight(this.pos.x + ox * d * k, this.pos.z + oz * d * k) + 0.7);
           treba = koliko(d * k);
           if (treba > najvise && k > 0.04) continue;

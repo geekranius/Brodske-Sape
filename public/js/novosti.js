@@ -8,6 +8,7 @@ import { PLOCA_BROD } from './gradska-podaci.js';
 import { DVT } from './tamnice-divljine-podaci.js';
 import { PARCELE } from './divljina-teren.js';
 import { POHOD_ULAZ } from './pohod-sadrzaj.js';
+import { DUBOKE } from './dungeoni.js';
 
 const STANKA = 2 * 24 * 3600 * 1000; // tko još nema zapis: novosti iz zadnja dva dana igranja lako je propustio
 export const NAJVISE = 5;
@@ -21,10 +22,22 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'gradilista', od: '2026-12-23T20:10:00Z', icon: '🏗️', ime: 'Više gradilišta',
+    opis: 'U Divljini možeš imati više gradilišta i jednim dodirom se teleportirati kući.',
+    korak: 'Otvori 🎒 pa Gradilišta', probao: (p) => (p.divljina?.kupljeno || 0) > 0,
+    treba: (p) => p.divljina?.plot != null, prije: 'kad u Divljini uzmeš prvu parcelu', kamo: () => lik('dv_tin'),
+  },
+  {
     id: 'bozic', od: '2026-12-23T01:17:00Z', icon: '🎄', ime: 'Božić u Brodu', vrijedi: jeBozic,
     opis: 'Grad je okićen! Pod velikim borom svaki dan te čeka dar.',
     korak: 'Pod borom uzmi današnji dar', probao: (p) => !!p.bozic?.dar || !!p.bozic?.zvj,
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
+  },
+  {
+    id: 'duboke', od: '2026-12-23T20:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,
+    opis: 'Dug put pod zemlju: otimači, zagonetke, škrinje i bos koji čuva relikviju. Možeš i {sam|sama}!',
+    korak: 'Uđi u Ledene dubine', probao: (p) => Object.keys(p.pohodi?.dub || {}).length > 0,
+    kamo: () => ({ tko: 'Ledene dubine', kraj: DUBOKE.led.ulaz.region, x: DUBOKE.led.ulaz.out.x, z: DUBOKE.led.ulaz.out.z }),
   },
   {
     id: 'pomocnici', od: '2026-12-23T19:45:00Z', icon: '🐕‍🦺', ime: 'Psi pomoćnici', razina: 2,

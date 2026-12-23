@@ -613,6 +613,14 @@ export class Napadaci {
     }
     if (!this.gosti.length) this.krajGostiju();
   }
+  /** Pas je prešao na drugo gradilište: gosti vrate što su uzeli i odu. */
+  raspustiGoste() {
+    for (const q of this.gosti) {
+      if (q.plijen) q.vrati?.(q.skr ? this.izSkrovista(q.skr.id, q.plijen) : q.plijen);
+      q.mesh.removeFromParent();
+    }
+    this.gosti = [];
+  }
   gostKrade(s, T, c) {
     const st = this.st;
     const g = this.g;

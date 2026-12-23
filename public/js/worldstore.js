@@ -49,6 +49,15 @@ function reqP(r) {
   });
 }
 
+// Što trajno stoji u svijetu, a nije napredak jednog psa: gradilišta i čopori. t = zadnja promjena.
+export function noviSvijet(s) {
+  const dio = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  const x = dio(s);
+  return { ...x, gradilista: dio(x.gradilista), copori: dio(x.copori), t: Number(x.t) || 0 };
+}
+/** Pri uvozu ostaje novija inačica (cijela: predmet na štandu ne smije postojati u obje). */
+export const novijiSvijet = (a, b) => ((b?.t || 0) > (a?.t || 0) ? noviSvijet(b) : noviSvijet(a));
+
 // novi polja uvijek s defaultima, da stari svjetovi rade
 function normalize(w) {
   return {
@@ -57,6 +66,7 @@ function normalize(w) {
     room: w.room || noviKodSobe(),
     hostKey: w.hostKey || randomKey(),
     progress: w.progress && typeof w.progress === 'object' ? w.progress : {},
+    svijet: noviSvijet(w.svijet), // gradilišta i čopori ovog svijeta
     created: w.created || Date.now(),
     updated: w.updated || 0,
     drive: w.drive || null, // { fileId, synced }
@@ -108,7 +118,7 @@ export function worldUpdated(progress) {
 
 export function exportJson(w) {
   return JSON.stringify(
-    { format: FORMAT, v: 1, name: w.name, room: w.room, hostKey: w.hostKey, progress: w.progress, updated: w.updated, exported: Date.now() },
+    { format: FORMAT, v: 1, name: w.name, room: w.room, hostKey: w.hostKey, progress: w.progress, svijet: w.svijet, updated: w.updated, exported: Date.now() },
     null,
     1
   );
@@ -135,7 +145,7 @@ export function parseWorldFile(text) {
     throw new Error('Datoteka nije ispravan JSON.');
   }
   if (j && j.format === FORMAT && j.progress) {
-    return { name: j.name, room: j.room, hostKey: j.hostKey, progress: mergeProgress({}, j.progress) };
+    return { name: j.name, room: j.room, hostKey: j.hostKey, progress: mergeProgress({}, j.progress), svijet: noviSvijet(j.svijet) };
   }
   if (j && typeof j === 'object' && Object.keys(j).length && Object.keys(j).every((k) => DOG_IDS.includes(k))) {
     return { name: 'Uvezeno sa servera', progress: mergeProgress({}, j) };
@@ -149,6 +159,7 @@ export async function importWorld(text, intoId = null) {
     const w = await getWorld(intoId);
     if (w) {
       w.progress = mergeProgress(w.progress, parsed.progress);
+      w.svijet = novijiSvijet(w.svijet, parsed.svijet);
       w.updated = worldUpdated(w.progress);
       return putWorld(w);
     }
@@ -156,6 +167,7 @@ export async function importWorld(text, intoId = null) {
   const existing = parsed.room ? (await listWorlds()).find((w) => w.room === parsed.room && w.hostKey === parsed.hostKey) : null;
   if (existing) {
     existing.progress = mergeProgress(existing.progress, parsed.progress);
+    existing.svijet = novijiSvijet(existing.svijet, parsed.svijet);
     existing.updated = worldUpdated(existing.progress);
     return putWorld(existing);
   }

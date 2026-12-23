@@ -1729,7 +1729,8 @@ export class UI {
     const otvorena = points.filter((p) => p.unlocked);
     const zatvorena = points.filter((p) => !p.unlocked);
     const popis = (lista) => skupineMjesta(lista)
-          .map(({ naslov, lista }) => `${naslov ? `<div class="mapPodnaslov">${escapeHtml(naslov)}</div>` : ''}${lista.map((p) => `<button type="button" class="travelBtn${p.unlocked ? '' : ' locked'}" data-travel="${p.id}">
+          // mjesta bez skupine dobiju naslov samo kad stoje iza neke skupine, da ne izgledaju kao njezin dio
+          .map(({ naslov, lista }, i) => `${naslov || i ? `<div class="mapPodnaslov">${escapeHtml(naslov || 'Ostala mjesta')}</div>` : ''}${lista.map((p) => `<button type="button" class="travelBtn${p.unlocked ? '' : ' locked'}" data-travel="${p.id}">
             <span class="tpIcon">${p.unlocked ? p.icon : '🔒'}</span>
             <span class="tpName">${escapeHtml(p.name)}</span>
             <small>${p.here ? 'tu si' : p.unlocked ? 'putuj' : 'neotkriveno'}</small></button>`).join('')}`)
