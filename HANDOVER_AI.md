@@ -101,7 +101,9 @@ PsiBroda/
 ├─ package.json              no dependencies
 ├─ Dockerfile
 ├─ docker-compose.yml
-├─ README.md                 player/host documentation
+├─ README.md                 presentation page (images in docs/slike)
+├─ IZMJENE.md                changelog, one line per version
+├─ docs/                     VODIC.md (player guide), POSTAVLJANJE.md (hosting, API)
 ├─ HANDOVER_AI.md            this file
 ├─ data/progress.json        live save (per dog)
 └─ public/
