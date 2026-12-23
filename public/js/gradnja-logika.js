@@ -2,10 +2,11 @@
 // Koriste ih gradnja.js (igra) i testovi. Stanje psa u Divljini je progress.divljina.
 import {
   RESURSI, SAPICE, IZVORI, RECEPTI, DIJELOVI, MATERIJALI, MAT_IDS, DIO_IDS, KAT, MAX_KAT,
-  cijenaDijela, VJESTINE, GRADITELJ_XP, graditeljRazina, TORBA_DIVLJINE, GRANICA_DIJELOVA, NACRTI,
+  cijenaDijela, VJESTINE, GRADITELJ_XP, graditeljRazina, TORBA_DIVLJINE, GRANICA_DIJELOVA, GRANICA_UKUPNO, NACRTI,
 } from './gradnja-podaci.js';
 import { PARCELA } from './divljina-teren.js';
 import { kakoDo } from './ukrasi-podaci.js';
+import { NAJVISE_GRADILISTA } from './gradilista-podaci.js';
 
 export const SMJER = [
   [0, -1], // 0 sjever
@@ -15,6 +16,8 @@ export const SMJER = [
 ];
 
 // ---------------------------------------------------------------- stanje
+/** Ono što pripada jednom gradilištu. Aktivno je izravno u stanju (st.dijelovi…), ostala su sažeta u st.druga. */
+export const PO_GRADILISTU = ['dijelovi', 'teren', 'voda', 'spremista'];
 export function novoStanje() {
   return {
     v: 1,
@@ -34,6 +37,9 @@ export function novoStanje() {
     teren: {}, // lokalni vrh parcele (0..168) → pomak u koracima od 0,5 m
     voda: [], // polja s vodom
     spremista: {}, // ključ dijela → { resurs: n }
+    druga: [], // ostala gradilišta psa: { plot, dijelovi (sažeto), e?, teren, voda, spremista }
+    glavno: null, // oznaka prvog (besplatnog) gradilišta: na punom serveru dobiva mjesto prije kupljenih
+    kupljeno: 0, // koliko je dodatnih gradilišta plaćeno (srušeno se kasnije besplatno postavi drugdje)
     kanta: false,
     srusen: {}, // moji izgrebeni izvori: broj izvora → kad raste natrag (ms)
     uzete: [], // sitnice koje sam već pokupio (ključevi iz sitniceKomada), dok leže na tlu
@@ -86,11 +92,92 @@ export function popraviStanje(s) {
   out.voda = Array.isArray(s.voda) ? [...new Set(s.voda.filter((c) => Number.isInteger(c) && c >= 0 && c < POLJA))] : [];
   out.spremista = {};
   for (const [k, v] of Object.entries(s.spremista || {})) out.spremista[k] = cistiResurse(v);
+  out.druga = popraviDruga(s.druga, out.plot);
+  out.kupljeno = Math.max(out.druga.length - (out.plot == null ? 1 : 0), Math.min(NAJVISE_GRADILISTA - 1, Math.floor(Number(s.kupljeno)) || 0), 0);
+  if (out.plot == null && out.druga.length) prebaciGradiliste(out, out.druga[0].plot);
+  out.glavno = svaGradilista(out).includes(s.glavno) ? s.glavno : out.plot;
   out.kanta = !!s.kanta;
   out.srusen = cistiSrusene(s.srusen);
   out.uzete = Array.isArray(s.uzete) ? s.uzete.filter((k) => typeof k === 'string' && /^\d+:-?\d+,-?\d+:\d+$/.test(k)).slice(-UZETE_MAX) : [];
   out.traka = popraviTraku(s.traka);
   return out;
+}
+
+// ---------------------------------------------------------------- više gradilišta
+// Neaktivno gradilište je sažeto, jer cijeli napredak psa mora stati u 200 kB: dijelovi su jedan
+// niz „vrsta,polje,kat,smjer,materijal,sitno” odvojen s ;, a usjevi i kokoši (d.e) stoje posebno.
+export function sazmiDijelove(dijelovi) {
+  const e = {};
+  const d = dijelovi.map((x, i) => {
+    if (x.e) e[i] = x.e;
+    return [x.id, x.c, x.l, x.r, x.m || '', x.s ?? ''].join(',').replace(/,+$/, '');
+  }).join(';');
+  return { d, ...(Object.keys(e).length ? { e } : {}) };
+}
+export function rasklopiDijelove(o) {
+  if (!o || typeof o.d !== 'string' || !o.d) return [];
+  return o.d.split(';').map((t, i) => {
+    const [id, c, l, r, m, s] = t.split(',');
+    const x = { id, c: Number(c), l: Number(l), r: Number(r) };
+    if (m) x.m = m;
+    if (s) x.s = Number(s);
+    if (o.e?.[i]) x.e = o.e[i];
+    return x;
+  }).filter(valjanDio).slice(0, GRANICA_DIJELOVA);
+}
+/** Aktivno gradilište kao zapis za st.druga. */
+export function spakiraj(st) {
+  const out = { plot: st.plot };
+  for (const k of PO_GRADILISTU) out[k] = k === 'dijelovi' ? sazmiDijelove(st.dijelovi) : st[k];
+  return out;
+}
+/** Zapis iz st.druga kao polja aktivnog gradilišta. */
+export function raspakiraj(z) {
+  const prazno = novoStanje();
+  const out = { plot: z.plot };
+  for (const k of PO_GRADILISTU) out[k] = k === 'dijelovi' ? rasklopiDijelove(z.dijelovi) : z[k] ?? prazno[k];
+  return out;
+}
+function popraviDruga(l, aktivno) {
+  const out = [];
+  if (!Array.isArray(l)) return out;
+  for (const z of l) {
+    if (!z || typeof z !== 'object' || out.length >= NAJVISE_GRADILISTA) continue;
+    if (!Number.isInteger(z.plot) || z.plot < 0 || z.plot === aktivno || out.some((x) => x.plot === z.plot)) continue;
+    // ista provjera kao za aktivno gradilište, pa natrag u sažeti oblik
+    const cisto = popraviStanje({ ...raspakiraj(z), druga: [] });
+    out.push(spakiraj(cisto));
+  }
+  return out;
+}
+/** Oznake svih gradilišta psa: prvo aktivno. */
+export function svaGradilista(st) {
+  return [...(st.plot != null ? [st.plot] : []), ...st.druga.map((z) => z.plot)];
+}
+/** Prebaci aktivno gradilište (u stanju su uvijek dijelovi samo jednoga). Vrati je li se promijenilo. */
+export function prebaciGradiliste(st, plot) {
+  const i = st.druga.findIndex((z) => z.plot === plot);
+  if (i < 0) return false;
+  const [novo] = st.druga.splice(i, 1);
+  if (st.plot != null) st.druga.push(spakiraj(st));
+  Object.assign(st, raspakiraj(novo));
+  return true;
+}
+/** Napusti aktivno gradilište; ako pas ima još koje, ono postaje aktivno. */
+export function napustiGradiliste(st) {
+  st.plot = null;
+  if (st.druga.length) prebaciGradiliste(st, st.druga[0].plot); // bez drugih teren ostaje i seli na novu parcelu
+  if (!svaGradilista(st).includes(st.glavno)) st.glavno = st.plot;
+}
+/** Koliko gradilišta pas još smije postaviti bez plaćanja (prvo, i plaćeno koje je srušio). */
+export function slobodnihPrava(st) {
+  return 1 + (st.kupljeno || 0) - svaGradilista(st).length;
+}
+/** Dijelova na svim gradilištima zajedno. */
+export function ukupnoDijelova(st) {
+  let n = st.dijelovi.length;
+  for (const z of st.druga || []) if (z.dijelovi?.d) n += z.dijelovi.d.split(';').length;
+  return n;
 }
 
 // što se u Divljini može jesti (učinak daje energija psa)
@@ -527,6 +614,7 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
   if (d.teren || d.voda) return null; // teren se provjerava posebno
   if (l < 0 || l >= MAX_KAT) return `Najviše ${MAX_KAT} katova.`;
   if (st.dijelovi.length >= GRANICA_DIJELOVA) return `Parcela je puna (${GRANICA_DIJELOVA} dijelova). Sruši nešto prije gradnje.`;
+  if (ukupnoDijelova(st) >= GRANICA_UKUPNO) return `Sva tvoja gradilišta zajedno mogu imati ${GRANICA_UKUPNO} dijelova. Sruši nešto prije gradnje.`;
   if (d.dom && st.dijelovi.some((x) => x.id === 'kamen_doma')) return 'Kamen doma već stoji na tvojoj parceli.';
   if (d.krevet && st.dijelovi.some((x) => x.id === 'krevet')) return 'Već imaš krevet.';
   if (d.rupa && (l !== 0 || dubinaPolja(st, c) > -2)) return 'Jazbina ide u rupu: prvo lopatom iskopaj polje barem dvaput.';
