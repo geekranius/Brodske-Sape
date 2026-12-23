@@ -242,7 +242,8 @@ export class Mjesovita extends Ekipica {
       const q = this.lok(b);
       const drugi = this.psi.filter((p) => p !== b);
       if (q.z < -7.4) {
-        const pl = soba.m.daleko.slice(0, k).find((m) => na(b, m) || !drugi.some((p) => na(p, m)));
+        const pl = soba.m.daleko.slice(0, k).find((m) => !drugi.some((p) => na(p, m) && (!na(b, m) || this.psi.indexOf(p) < this.psi.indexOf(b)))); // dvoje na istoj ploči: drugi se makne
+
         if (pl) this.idi(b, pl.x, pl.z);
       } else if (q.z < 5.6 || (sim.s.o && soba.m.blizu.slice(0, k).every((m) => drugi.some((p) => na(p, m))))) {
         if (q.z > 5.6 && Math.abs(q.x - x) > 0.1) this.idi(b, x, 6.4);

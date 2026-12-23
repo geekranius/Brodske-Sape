@@ -373,7 +373,15 @@
  },
  "pohod.js": {
   "cilj ${3}": "goal ${3}",
-  "zlatnih": "golden"
+  "zlatnih": "golden",
+  "Unajmi · ${0} 🦴": "Hire · ${0} 🦴",
+  "🔒 razina ${0}": "🔒 level ${0}",
+  "🐾 Povedi": "🐾 Bring",
+  "✔ Ide s tobom · ostavi": "✔ Coming with you · leave",
+  "✔ U ekipi": "✔ In the team",
+  "<b>${2} ${3} · rang ${4}</b> ${5}": "<b>${2} ${3} · rank ${4}</b> ${5}",
+  "${5} · razina ${6}": "${5} · level ${6}",
+  "Makni ${2}": "Remove ${2}"
  },
  "poloj.js": {
   "TORANJ": "TOWER",
@@ -504,7 +512,8 @@
   "🔓 Otključaj": "🔓 Unlock",
   "prazno": "empty",
   "kupljeno": "bought",
-  "putuj": "travel"
+  "putuj": "travel",
+  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD",
