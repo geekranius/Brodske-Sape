@@ -193,7 +193,7 @@ export const ZABAVA_QUESTS = [
     id: 'zb_q_prvak', region: 'brod', title: 'Prvak svih igara', giver: 'zb_zrinka', require: { level: 5, quest: 'zb_q_ploce' },
     text: 'Svaka mini igra daje do tri zvjezdice. Zrinka želi vidjeti pravog prvaka.',
     steps: [
-      { type: 'flag', flag: 'zb_prvak', title: `Skupi ${PRVAK_TREBA} zvjezdica u mini igrama`, how: 'Igraj mini igre po Brodu, Poloju, Ramarinu, Vinogorju, Dilju i Papuku. Popis igara, zvjezdica i rekorda je u dnevniku (tipka Q ili 📜), dio „Mini igre”.', x: ZABAVA.ploce.start.x, z: ZABAVA.ploce.start.z, region: 'brod' },
+      { type: 'flag', flag: 'zb_prvak', cilj: 'igra', title: `Skupi ${PRVAK_TREBA} zvjezdica u mini igrama`, how: 'Igraj mini igre po Brodu, Poloju, Ramarinu, Vinogorju, Dilju i Papuku. Popis igara, zvjezdica i rekorda je u dnevniku (tipka Q ili 📜), dio „Mini igre”.', x: ZABAVA.ploce.start.x, z: ZABAVA.ploce.start.z, region: 'brod' },
       { type: 'talk', title: 'Pokaži zvjezdice Zrinki', npc: 'zb_zrinka', how: 'Zrinka stoji uz šareno polje istočno od Trga pobjede. Pritisni [E].' },
     ],
     reward: { bones: 600, xp: 600, treat: 'zvjezdica', qty: 3 },

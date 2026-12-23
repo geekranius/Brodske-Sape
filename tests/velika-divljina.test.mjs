@@ -120,3 +120,20 @@ test('istraživanje: stari napredak dobije polja, nepoznato se briše, škrinje 
   const n = (kraj) => I.nagradaSkrinje(K.SKRINJE.find((s) => s.kraj === kraj)).bones;
   assert.ok(n('kristal') > n('cvijet'));
 });
+
+test('„Karta osam krajeva” vodi do najbližeg nepronađenog tabora, nikad na već pronađeni', async () => {
+  const { TABORI, sljedeciTabor } = await js('divljina-krajevi.js');
+  const { DV_QUESTS } = await js('divljina-sadrzaj.js');
+  const koraci = DV_QUESTS.find((q) => q.id === 'dv_krajevi').steps.filter((s) => s.type === 'flag');
+  assert.ok(koraci.every((s) => s.cilj === 'tabor'));
+  const progress = { visited: [] };
+  let pos = { x: 0, z: 0 };
+  for (let n = 0; n < TABORI.length; n++) {
+    const t = sljedeciTabor(progress, pos);
+    const m = TABORI.find((x) => x.name === t.label);
+    assert.ok(!progress.visited.includes(`dv_${m.id}`));
+    progress.visited.push(`dv_${m.id}`);
+    pos = t;
+  }
+  assert.equal(sljedeciTabor(progress, pos), null);
+});

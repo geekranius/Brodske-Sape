@@ -29,6 +29,13 @@ export function zvjezdice(def, v) {
   return def.prag.filter((p) => (def.manje ? v <= p : v >= p)).length;
 }
 export const boljiRezultat = (def, novi, stari) => stari == null || (def.manje ? novi < stari : novi > stari);
+/** Igra u kojoj još fali zvjezdica: prvo ona s najmanje zvjezdica (najlakše do iduće), pa bliža. */
+export function sljedecaIgra(stanje, region, pos, otkriven = () => true) {
+  const m = (id) => stanje?.[id]?.m || 0;
+  const d = (id) => (ZABAVA[id].region === region ? Math.hypot(ZABAVA[id].start.x - pos.x, ZABAVA[id].start.z - pos.z) : 9999);
+  const id = ZABAVA_IDS.filter((i) => m(i) < 3 && otkriven(ZABAVA[i].region)).sort((a, b) => m(a) - m(b) || d(a) - d(b))[0];
+  return id ? { ...ZABAVA[id].start, region: ZABAVA[id].region, label: `${ZABAVA[id].name} (${m(id)}/3 ⭐)` } : null;
+}
 export const zvjezdiceUkupno = (stanje) => ZABAVA_IDS.reduce((s, id) => s + (stanje?.[id]?.m || 0), 0);
 
 /** Igra dana: svaki dan druga, ista za sve igrače. dan = 'YYYY-MM-DD'. */

@@ -314,3 +314,15 @@ test('zvjezdice, rekord, igra dana i popis za dnevnik', () => {
   assert.equal(p.filter((x) => x.dana).length, 1);
   assert.equal(L.popisZabave({}).reduce((n, x) => n + x.m, 0), 0);
 });
+
+test('„Prvak svih igara” vodi do igre u kojoj još fali zvjezdica i samo u otkrivene krajeve', () => {
+  assert.equal(ZABAVA_QUESTS.find((q) => q.id === 'zb_q_prvak').steps[0].cilj, 'igra');
+  const u = { x: 33, z: 28 };
+  assert.equal(L.sljedecaIgra({}, 'brod', u).x, ZABAVA.ploce.start.x);
+  const s = { ploce: { m: 3 }, disk: { m: 1 }, nogomet: { m: 2 }, pecanje: { m: 1 } };
+  assert.match(L.sljedecaIgra(s, 'brod', u, (r) => ['brod', 'poloj'].includes(r)).label, /Leteći disk \(1\/3/);
+  s.disk.m = 3;
+  const dalje = L.sljedecaIgra(s, 'brod', u, (r) => ['brod', 'poloj', 'ramarin'].includes(r));
+  assert.equal(dalje.region, 'poloj');
+  assert.equal(L.sljedecaIgra(Object.fromEntries(ZABAVA_IDS.map((id) => [id, { m: 3 }])), 'brod', u), null);
+});

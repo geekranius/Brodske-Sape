@@ -415,8 +415,18 @@
 
   for (const [f, fn] of Object.entries(DV)) bot.posebno[f] = async (q, s, gotov) => {
     if (!mod['tamnice-divljine']) await bot.ucitaj();
+    if (g().region !== q.id) await bot.ulaz(q); // nakon ponovnog pokretanja pas je vani
     const od = g().time;
     await bot.kadar(`${f}-pocetak`);
+    // tamnica se nakon osvježavanja složi ispočetka, pa ponovi dvorane kojima su vrata opet zatvorena
+    for (const k of q.steps.slice(0, q.steps.indexOf(s))) {
+      const v = T() && DV[k.flag] && Object.values(T().gates).find((x) => x.flag === k.flag);
+      if (!v || (v.kind === 'open' ? g().pos.z < v.z : v.latched)) continue;
+      const t = g().questTarget(q, false);
+      if (v.kind !== 'open' && t.flag !== k.flag) bot.nalaz('strelica', `vrata „${k.title}” su zatvorena, a strelica vodi na „${t.label}”`);
+      try { await DV[k.flag](); } finally { pusti(); }
+      await bot.tik(10);
+    }
     try { await fn(); } finally { pusti(); }
     await bot.tik(10);
     bot.nalaz('dvorana', `${s.title}: ${(g().time - od).toFixed(0)} s, ${gotov() ? 'gotovo' : 'NIJE gotovo'}`, { info: true });

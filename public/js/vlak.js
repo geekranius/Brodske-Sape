@@ -12,6 +12,7 @@ const KAMERE = ['iza', 'kabina', 'bok', 'zrak'];
 const KAMERA_IME = { iza: 'iza vlakića', kabina: 'iz lokomotive', bok: 'sa strane', zrak: 'iz zraka' };
 const SMJER_IME = { L: 'lijevo', R: 'ravno', D: 'desno' };
 const SMJER_ZNAK = { L: '⬅', R: '⬆', D: '➡' };
+export const DOHVAT_VLAKA = 2.9; // s perona dovoljno: sredina perona je 2,7 m od vlakića na sporednom kolosijeku
 const VIDI_SE = 260;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kut = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -321,17 +322,18 @@ export class Vlak {
         const uz = Math.max(0, Math.abs(dx * this.p.sx + dz * this.p.sz) - z.duljina / 2);
         const bok = Math.max(0, Math.abs(dx * this.p.sz - dz * this.p.sx) - 0.9);
         const d = Math.hypot(uz, bok);
-        if (d > 1.9 || Math.abs(pos.y - this.p.y) > 2.2) return;
+        if (d > DOHVAT_VLAKA || Math.abs(pos.y - this.p.y) > 2.2) return;
         const ime = VLAKICI[v.i].ime;
-        if (!v.o) out.push({ d: d + (i ? 0.3 : 0) - 0.4, prompt: `🚂 vozi vlakić ${ime}`, run: () => this.sjedni(v, 'vozi') });
+        if (!v.o) out.push({ slobodan: true, d: d + (i ? 0.3 : 0) - 0.4, prompt: `🚂 vozi vlakić ${ime}`, run: () => this.sjedni(v, 'vozi') });
         else out.push({ d: d - 0.4, prompt: `🎫 sjedni u vagon · ${ime}`, run: () => this.sjedni(v, 'sjedni') });
       });
     }
     out.sort((a, b) => a.d - b.d);
     out.length = Math.min(out.length, 1);
+    const vozi = out[0]?.slobodan; // slobodan vlakić je već tu, zvono ne treba
     for (const P of this.g.world.vlak?.postaje || []) {
       const d = Math.hypot(P.zvono.x - pos.x, P.zvono.z - pos.z);
-      if (d < 2.2) out.push({ d, prompt: '🔔 pozvoni i pozovi vlakić', run: () => this.pozovi(P) });
+      if (d < 2.2 && !vozi) out.push({ d, prompt: '🔔 pozvoni i pozovi vlakić', run: () => this.pozovi(P) });
     }
     return out;
   }
