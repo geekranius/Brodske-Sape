@@ -7,7 +7,7 @@
 //
 // Kako se dolazi do ukrasa (točno jedno polje):
 //   kosti  — kupuje se kostima iz igre
-//   uvjet  — osvaja se igrom: { razina } ili { questovi }
+//   uvjet  — osvaja se igrom: { razina }, { questovi } ili { bozic } (božićne zvjezdice)
 //   eur    — „Podrži igru”: cijena u eurima, kupuje odrasla osoba izvan igre (Ko-fi)
 
 export const UTORI = [
@@ -28,6 +28,7 @@ export const UKRASI_PAS = {
   g_cvijece: { utor: 'glava', name: 'Vjenčić od cvijeća', icon: '🌼', kosti: 250, opis: 'vjenčić s livade' },
   g_gusar: { utor: 'glava', name: 'Gusarski šešir', icon: '🏴‍☠️', kosti: 600, opis: 'za kapetana Save' },
   g_rogovi: { utor: 'glava', name: 'Sobovi rogovi', icon: '🦌', uvjet: { razina: 8 }, opis: 'rogovi za zimske dane' },
+  g_zvijezda: { utor: 'glava', name: 'Božićna zvijezda', icon: '🌟', uvjet: { bozic: 10 }, opis: 'zvijezda s vrha bora koja svijetli' },
   g_carobnjak: { utor: 'glava', name: 'Čarobnjački šešir', icon: '🧙', uvjet: { razina: 20 }, opis: 'plavi šešir sa zvijezdama' },
   g_jednorog: { utor: 'glava', name: 'Rog jednoroga', icon: '🦄', eur: 3, opis: 'sedefasti rog i grivica u duginim bojama' },
   g_kruna: { utor: 'glava', name: 'Kristalna kruna', icon: '👑', eur: 5, opis: 'kruna od svijetlih kristala' },
@@ -35,6 +36,7 @@ export const UKRASI_PAS = {
   v_marama: { utor: 'vrat', name: 'Crvena marama', icon: '🧣', kosti: 80, opis: 'marama s bijelim točkama' },
   v_masna: { utor: 'vrat', name: 'Leptir-mašna', icon: '🎀', kosti: 150, opis: 'za svečane prilike' },
   v_sal: { utor: 'vrat', name: 'Prugasti šal', icon: '🧶', kosti: 220, opis: 'topli pleteni šal' },
+  v_lampice: { utor: 'vrat', name: 'Lampice oko vrata', icon: '🎄', uvjet: { bozic: 3 }, opis: 'šarene lampice koje trepću' },
   v_licitar: { utor: 'vrat', name: 'Licitarsko srce', icon: '❤️', uvjet: { razina: 5 }, opis: 'crveno srce s bijelim šarama' },
 
   l_ruksak: { utor: 'leda', name: 'Mali ruksak', icon: '🎒', kosti: 300, opis: 'ruksak za izlet na Dilj' },
@@ -205,13 +207,13 @@ export function popraviUkrase(s) {
   return out;
 }
 
-/** ctx = { razina, questovi, kupljeno: Set, sve } */
+/** ctx = { razina, questovi, bozic, kupljeno: Set, sve } */
 export function imaUkras(st, id, ctx = {}) {
   const u = UKRASI[id];
   if (!u) return false;
   if (ctx.sve) return true;
   if (u.eur) return !!ctx.kupljeno?.has(id);
-  if (u.uvjet) return (ctx.razina || 1) >= (u.uvjet.razina || 0) && (ctx.questovi || 0) >= (u.uvjet.questovi || 0);
+  if (u.uvjet) return (ctx.razina || 1) >= (u.uvjet.razina || 0) && (ctx.questovi || 0) >= (u.uvjet.questovi || 0) && (ctx.bozic || 0) >= (u.uvjet.bozic || 0);
   return !!st?.ima?.[id];
 }
 
@@ -221,6 +223,7 @@ export function kakoDo(id) {
   if (!u) return '';
   if (u.eur) return 'Ukras iz „Podrži igru”.';
   if (u.uvjet?.razina) return `Dobiješ ga na razini ${u.uvjet.razina}.`;
+  if (u.uvjet?.bozic) return `Dobiješ ga za ${u.uvjet.bozic} ⭐ na Božić (od 24. 12. do 6. 1.).`;
   if (u.uvjet?.questovi) return `Dobiješ ga kad završiš ${u.uvjet.questovi} questova.`;
   return `Cijena: ${u.kosti} kostiju.`;
 }

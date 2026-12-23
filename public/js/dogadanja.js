@@ -3,7 +3,7 @@
 // i škrinja su svakom psu njegovi: nitko nikome ništa ne može uzeti ispred nosa.
 import * as THREE from 'three';
 import {
-  DOGADANJA, DOG_IDS, IGRALISTE, NAJAVA, KRAJ_MS, MIN_TRUD, JETI, jetiNa, VATRE, KISA, zvjezdica, zvjezdiceNa, STAZA, VRATA_R, HRPE, SMECE, KANTE,
+  DOGADANJA, DOG_IDS, dogadanjaSada, BOR, IGRALISTE, NAJAVA, KRAJ_MS, MIN_TRUD, JETI, jetiNa, VATRE, KISA, zvjezdica, zvjezdiceNa, STAZA, VRATA_R, HRPE, SMECE, KANTE,
   NOSI_NAJVISE, DRVA, PODIJ, BOJE, podij, poljeNa, sjemeOd, dolazak, SKRINJA, skrinjaUtrke, nagradaZa, popraviDogadanja, popisDaje,
 } from './dogadanja-podaci.js';
 import { VATRISTE_DOG, skitnicaNa } from './dogadanja-sadrzaj.js';
@@ -11,6 +11,8 @@ import { napraviOvcu, napraviVatru, napraviZvjezdicu, napraviHrpu, napraviSmece,
 import { RESURSI } from './gradnja-podaci.js';
 import { dodaj } from './gradnja-logika.js';
 import { createChest } from './models.js';
+import { kojaKuglica } from './bozic-podaci.js';
+import { napraviKuglicu } from './bozic-modeli.js';
 import { udioZaDanas, rastSRazinom, napomenaUdjela, danasnjiDan } from './nagrade.js';
 import { keyText } from './ui.js';
 
@@ -240,13 +242,14 @@ export class Dogadanja {
     }
     const pl = this.w?.dogadanja?.krijes?.plamen;
     if (pl) pl.visible = false;
+    this.g.bozic?.bor2?.kiti(1);
     const j = this.w?.dogadanja?.snijeg?.jeti;
     if (j) this.jetiSpava(j);
   }
 
   uzmiTeret(sto) {
     this.ispusti();
-    this.teret = napraviTeret(sto);
+    this.teret = typeof sto === 'number' ? napraviKuglicu(sto) : napraviTeret(sto);
     this.g.scene.add(this.teret);
     this.g.audio.pickup();
   }
@@ -298,6 +301,13 @@ export class Dogadanja {
         const dd = do_(q.x, q.z);
         if (dd < 2.9) out.push({ d: dd, prompt: 'uzmi cjepanicu', run: () => { this.uzmiTeret('cjepanica'); R.nosi = 1; } });
       });
+    } else if (this.e.v === 'bor') {
+      const d = do_(0, 0);
+      if (R.nosi && d < BOR.r) out.push({ d: d - 1.5, prompt: 'objesi kuglicu na bor', run: () => this.naBor() });
+      if (!R.nosi) BOR.kuglice.forEach((q, i) => {
+        const dd = do_(q.x, q.z);
+        if (dd < BOR.sanduk) out.push({ d: dd - 0.5, prompt: `uzmi ${q.ime} kuglicu`, run: () => this.uzmiKuglicu(i) });
+      });
     } else if (this.e.v === 'dine') {
       HRPE.forEach((q, i) => {
         const dd = do_(q.x, q.z);
@@ -334,6 +344,27 @@ export class Dogadanja {
     this.ispusti();
     this.g.audio.pickup();
     this.prasak(this.A.x, this.tlo() + 2, this.A.z, 0xffa53a, 18, 3.4);
+  }
+  /** Koju kuglicu bor sada želi od mene (svaki pas ima svoj redoslijed). */
+  get zeli() {
+    return kojaKuglica(this.R.seme + (Number(sjemeOd(this.g.selfId || '')) % 997), this.R.red);
+  }
+  uzmiKuglicu(i) {
+    const b = BOR.kuglice;
+    if (i !== this.zeli) {
+      this.ton(220, 0.2, 'triangle', 0.1, 0, -50);
+      return this.toast(b[this.zeli].icon, `Bor želi ${b[this.zeli].ime} kuglicu`, 'Potraži sanduk te boje. Iznad njega je velika kugla.', 3000);
+    }
+    this.uzmiTeret(b[i].hex);
+    this.R.nosi = 1;
+  }
+  naBor() {
+    if (!this.posao()) return;
+    const b = BOR.kuglice[this.zeli];
+    this.ispusti();
+    this.R.red++;
+    [659, 784, 1046].forEach((f, i) => this.ton(f, 0.18, 'triangle', 0.12, i * 0.08));
+    this.prasak(this.A.x, this.tlo() + 2.6, this.A.z, b.hex, 20, 3.2);
   }
   iskopano(i) {
     return this.R.uzeto.has(this.R.val * HRPE.length + i);
@@ -396,7 +427,8 @@ export class Dogadanja {
       this.skr.userData.otvorena = true;
       this.prasak(this.skr.position.x, this.skr.position.y + 1, this.skr.position.z, 0xffce7a, 26, 3.2);
     }
-    const razl = Object.keys(this.st.vrste).length;
+    if (c.v === 'bor') g.bozic?.okitio();
+    const razl = DOG_IDS.filter((v) => this.st.vrste[v]).length;
     g.setFlag(`dv_dog_${c.v}`);
     g.setFlag('dv_dog_1');
     g.unlock('dog_prvo');
@@ -463,7 +495,7 @@ export class Dogadanja {
     const gore = e
       ? `<div class="dogSad"><span class="dogIk">${D.icon}</span><span class="dogTxt"><b>${e.faza === 'najava' ? 'Uskoro' : e.faza === 'traje' ? 'Upravo traje' : 'Završava'}: ${D.name}</b><small>${D.poziv}</small></span>${e.faza === 'kraj' ? '' : '<button type="button" class="dogGumb" data-dog="kreni">Kreni 🐾</button>'}</div>`
       : `<p class="dogUvod">${this.sl ? `Sljedeće: <b>${DOGADANJA[this.sl.v].icon} ${DOGADANJA[this.sl.v].name}</b> za ${mmss(this.sl.kad - now)}. ` : ''}Ne čeka ti se? Pozovi sve pse na ono što ti želiš!</p>`;
-    const kartice = DOG_IDS.map((v) => {
+    const kartice = dogadanjaSada().map((v) => {
       const d = DOGADANJA[v];
       const n = this.st.vrste[v] || 0;
       return `<div class="dogRed${n ? ' ima' : ''}"><span class="dogIk">${d.icon}</span><span class="dogTxt"><b>${d.name}${n ? ' ✓' : ''}</b><small>${keyText(d.kako)}</small><small class="dogDaje">Škrinja: 🦴 ⭐ 🎟️ ${popisDaje(v)}${n ? ` · ${n}×` : ''}</small></span><button type="button" class="dogGumb" data-dog="zovi" data-v="${v}" ${e || ceka ? 'disabled' : ''}>Pozovi</button></div>`;
@@ -510,6 +542,10 @@ export class Dogadanja {
     const a = this.A;
     const na = (x, z, label) => ({ x: a.x + x, z: a.z + z, region: 'divljina', label, questTitle: DOGADANJA[this.e.v].name });
     if (this.e.v === 'kanjon') return { ...STAZA[this.R.red], region: 'divljina', label: `vrata ${this.R.red + 1}/${STAZA.length}`, questTitle: 'Kanjonska utrka' };
+    if (this.e.v === 'bor') {
+      const q = BOR.kuglice[this.zeli];
+      return this.R.nosi ? na(0, 0, 'bor') : na(q.x, q.z, `uzmi ${q.ime} kuglicu`);
+    }
     if (this.e.v === 'jezero' && this.R.nosi >= NOSI_NAJVISE) return na(KANTE.x, KANTE.z, 'kante');
     return null;
   }
@@ -665,6 +701,12 @@ export class Dogadanja {
     pl.visible = k > 0.02;
     pl.scale.setScalar(0.35 + k * 0.85);
     pl.userData.plamen.forEach((p, i) => p.scale.set(1 + Math.sin(t * 8 + i) * 0.1, 1 + Math.sin(t * 11 + i * 2) * 0.15, 1));
+  }
+
+  tick_bor() {
+    const k = Math.min(1, this.e.n / this.e.cilj);
+    this.g.bozic?.bor2?.kiti(k);
+    this.g.bozic?.sanduci?.forEach((o, i) => o.userData.znak.scale.setScalar(!this.R.nosi && i === this.zeli ? 1.5 + Math.sin(this.g.time * 6) * 0.25 : 1));
   }
 
   tick_kristal(dt, t) {
@@ -924,7 +966,10 @@ export class Dogadanja {
     else if (e.v === 'dine') m = this.kopa ? 'Kopaš…' : 'Kopaj svoje hrpe: [E]';
     else if (e.v === 'jezero') m = R?.nosi ? `Nosiš ${R.nosi}/${NOSI_NAJVISE}. Kante su na obali` : 'Doplivaj do smeća';
     else if (e.v === 'krijes') m = R?.nosi ? 'Dodaj na krijes u sredini: [E]' : 'Uzmi cjepanicu s hrpe: [E]';
-    else if (e.v === 'cvijet') m = 'Stani iza ovce i guraj je u tor';
+    else if (e.v === 'bor' && R) {
+      const q = BOR.kuglice[this.zeli];
+      m = R.nosi ? 'Objesi kuglicu na bor: [E]' : `Bor želi ${q.icon} ${q.ime} kuglicu`;
+    } else if (e.v === 'cvijet') m = 'Stani iza ovce i guraj je u tor';
     else if (e.v === 'gljive' && R?.pod) {
       const f = this.t % PODIJ.runda;
       const b = BOJE[R.pod.trazi];

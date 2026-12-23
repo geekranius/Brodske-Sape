@@ -122,7 +122,7 @@ export class Oborine {
     this.zonaT = (this.zonaT ?? 0) - dt;
     if (this.zonaT <= 0 || this.kraj !== g.region) {
       this.zonaT = 0.5;
-      this.suho = !vani || SUHO.test(w.zoneAt?.(g.pos.x, g.pos.z)?.id || '');
+      this.suho = !vani || !!g.bozic?.snijezi || SUHO.test(w.zoneAt?.(g.pos.x, g.pos.z)?.id || '');
       // pri ulasku u novi kraj vrijeme je odmah pravo, bez prelijevanja
       if (this.kraj !== g.region) this.pada = this.suho ? 0 : 1;
       this.kraj = g.region;
