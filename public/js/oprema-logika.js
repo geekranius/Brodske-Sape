@@ -6,7 +6,7 @@ import { razinaIzXp } from './napredak-podaci.js';
 import { AFFIXES, RUNES, parseGem, socketCount, UPG_RULES, SOCKET_RULES } from './zanat.js';
 import { fxAttrs } from './fx.js';
 import {
-  RIJETKOSTI, RIJ_REDOM, UTORI, redRijetkosti, jeNaden, izId, rastaviId, slozi, brojId, noviPredmet, razinaPlijena, bacajRijetkost, IZVORI, kompletiNaPsu,
+  RIJETKOSTI, RIJ_REDOM, UTORI, MAX_RAZINA, redRijetkosti, jeNaden, izId, rastaviId, slozi, brojId, noviPredmet, razinaPlijena, bacajRijetkost, IZVORI, kompletiNaPsu,
 } from './oprema-podaci.js';
 
 export function defaultOprema() {
@@ -91,11 +91,38 @@ export function snagaPredmeta(id) {
   return Math.max(1, Math.round(n));
 }
 
+// ---------------------------------------------------------------- STARENJE OPREME
+// Predmet pun učinak daje psu do šest razina iznad svoje, a zatim 3 % manje po razini (najmanje 30 %).
+// Posebne sposobnosti (zastavice), mjesta u torbi, dragulji, rune i začaravanje ne slabe nikad.
+// `snagaPredmeta(id)` namjerno ne ovisi o psu: to je vrijednost predmeta samog po sebi.
+export const STARENJE = { mirno: 6, poRazini: 0.03, najmanje: 0.3 };
+/** Razina predmeta zajedno s onim što je podignuto u kovačnici (itemMods.r, samo oprema iz kataloga). */
+export const razinaSada = (id, m) => Math.max(razinaPredmeta(id), jeNaden(id) ? 0 : m?.r || 0);
+/** Koliki dio snage predmet daje psu te razine: 0,3–1. */
+export function ucinakRazine(id, m, razina) {
+  const vise = razina - razinaSada(id, m) - STARENJE.mirno;
+  return vise <= 0 ? 1 : Math.max(STARENJE.najmanje, 1 - vise * STARENJE.poRazini);
+}
+/** Isti učinci oslabljeni na dio f. */
+export function oslabi(fx, f) {
+  if (f >= 1) return fx;
+  const out = {};
+  for (const [k, v] of Object.entries(fx)) {
+    if (k === 'attrs') out.attrs = Object.fromEntries(Object.entries(v).map(([a, n]) => [a, Math.round(n * f)]));
+    else out[k] = k === 'bag' || typeof v !== 'number' ? v : v * f;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- UČINCI OPREME (uz stats/attrs/flags)
-export function opremaFx(equipped = {}) {
+/** ucinak(id) = dio snage predmeta (ucinakRazine). Komplet slabi koliko i njegov najstariji dio. */
+export function opremaFx(equipped = {}, ucinak = () => 1) {
   const out = [];
-  for (const id of Object.values(equipped)) for (const fx of ITEMS[id]?.fx || []) out.push(fx);
-  for (const k of kompletiNaPsu(equipped)) out.push(...k.fx);
+  for (const id of Object.values(equipped)) for (const fx of ITEMS[id]?.fx || []) out.push(oslabi(fx, ucinak(id)));
+  for (const k of kompletiNaPsu(equipped)) {
+    const f = Math.min(...Object.values(equipped).filter((id) => ITEMS[id]?.komplet === k.komplet.id).map(ucinak));
+    out.push(...k.fx.map((fx) => oslabi(fx, Number.isFinite(f) ? f : 1)));
+  }
   return out;
 }
 
@@ -124,6 +151,11 @@ export function cistiPredmet(o) {
     const u = cijeli(src.u, UPG_RULES.max + 2);
     if (u == null) return null;
     if (u) m.u = u;
+  }
+  if (src.r != null) {
+    const r = cijeli(src.r, MAX_RAZINA);
+    if (r == null) return null;
+    if (r && !jeNaden(o.id)) m.r = r;
   }
   if (src.a != null) {
     if (typeof src.a !== 'string' || !Object.hasOwn(AFFIXES, src.a)) return null;
@@ -216,6 +248,12 @@ export function cijenaRazine(id, razina) {
   const k = RM[it.rarity];
   const d = Math.max(1, Math.min(50, razina) - it.lvl);
   return { mats: { metal: Math.ceil(k + d / 5), ...(k >= 2 ? { kristal: Math.ceil((k + d / 5) / 2) } : {}), ...(k >= 4 ? { zvjezdana: 1 } : {}) }, bones: Math.round((20 + d * 10) * k) };
+}
+/** Podizanje opreme iz kataloga (nema svoj zapis razine, pa `od` dolazi izvana). */
+export function cijenaRazineKataloga(id, od, razina) {
+  const k = RM[ITEMS[id]?.rarity || 'common'];
+  const d = Math.max(1, Math.min(MAX_RAZINA, razina) - od);
+  return { mats: { metal: Math.ceil(k + d / 5), ...(k >= 2 ? { kristal: Math.ceil((k + d / 5) / 2) } : {}) }, bones: Math.round((20 + d * 10) * k) };
 }
 export function cijenaSpajanja(rarity) {
   const k = RM[rarity];
