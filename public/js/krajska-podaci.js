@@ -63,7 +63,8 @@ export const KRAJSKI_LIKOVI = [
     look: { shirt: 0x5f8a3a, pants: 0x6b4a2a, skin: 0xc8965a, hair: 0x4f7a34, hat: 0x7aa84a },
     idle: ['Ja sam od drveta, pa ne smijem blizu ognjišta. A baš bih volio sjediti s drugima!', 'Domaći mi žele donijeti svjetlo koje ne peče. Ali daju ga samo onome tko ih ulovi.', 'Lutam svijetom i svugdje mi kažu: pazi, iskra! Zato su mi fenjeri najdraži.'],
     gotovo: ['Pogledaj, svih pet fenjera! Sad i drveni dječak ima svoje toplo mjesto.', 'Domaći dolaze svaku večer. Kažu da nitko ne lovi kao ti!'],
-    pocni: 'Idemo na lovice!',
+    pocni: 'Idemo na lovice!', quest: 'st_zid_q',
+    thanks: ['Nema zida? A župančići već trče?! Jedan je pao, ustao i smijao se. Znači, sve je kako treba!', 'Sad nas je od drveta deset. Trebat će nam više fenjera!'],
   },
   {
     id: 'vino_rezika', name: 'Bačvarica Rezika', role: 'složila je svoju prvu kacu', kind: 'human', emoji: '🛢️',
