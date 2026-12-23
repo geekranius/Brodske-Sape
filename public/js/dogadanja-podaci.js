@@ -1,11 +1,12 @@
-// Zajednička događanja u Divljini: što se događa, gdje, koliko traje i koliko tko dobije.
+// Zajednička događanja u Divljini i u Brodu (gradska-podaci.js): što se događa, gdje, koliko traje i koliko tko dobije.
 // Samo podaci i čiste funkcije (bez Three.js i DOM-a): koriste ih server (dogadanja-host.js), igra
 // (dogadanja.js) i testovi. Stvari se skupljaju svakome zasebno, a trud svih ide u isti zajednički cilj.
 import { IGRALISTA } from './divljina-krajevi.js';
 import { RESURSI } from './gradnja-podaci.js';
 import { jeBozic, BOR_DIVLJINA, KUGLICE } from './bozic-podaci.js';
+import { GRADSKA, IGRALISTA_GRADA, DOLAZAK_GRAD, SKRINJA_GRAD } from './gradska-podaci.js';
 
-export const IGRALISTE = Object.fromEntries(IGRALISTA.map((a) => [a.v, a]));
+export const IGRALISTE = Object.fromEntries([...IGRALISTA, ...IGRALISTA_GRADA].map((a) => [a.v, a]));
 // blagdansko događanje nema svoje igralište: bor stoji na Vatrištu samo dok traje Božić
 IGRALISTE.bor = { id: 'igr_bor', v: 'bor', kraj: 'suma', name: 'Božićni bor', icon: '🎄', x: BOR_DIVLJINA.x, z: BOR_DIVLJINA.z, r: 14 };
 
@@ -33,18 +34,23 @@ export const DOGADANJA = {
     poziv: 'Na plesnom podiju svira glazba. Dođi plesati!', kako: 'Pogledaj koja je boja na redu i stani na polje te boje prije nego što istekne vrijeme.' },
   bor: { icon: '🎄', name: 'Okitimo bor', gdje: 'na Vatrištu', cilj: 24, plus: 14, traje: 200, razmak: 1.2, jedinica: 'kuglica', daje: ['smola', 'grancica'], samo: jeBozic,
     poziv: 'Bor na Vatrištu ostao je bez kuglica. Okitimo ga zajedno!', kako: 'Pogledaj koju boju bor želi, uzmi takvu kuglicu iz sanduka ([E]), odnesi je na bor i objesi ([E]).' },
+  ...GRADSKA,
 };
 export const SVA_DOG = Object.keys(DOGADANJA);
-// stalna događanja; ono s poljem `samo` postoji samo u svoje doba godine i ne broji se u „svih devet”
-export const DOG_IDS = SVA_DOG.filter((v) => !DOGADANJA[v].samo);
-/** Događanja koja se u trenutku ms mogu dogoditi (blagdansko je prvo). */
-export const dogadanjaSada = (ms = Date.now()) => [...SVA_DOG.filter((v) => DOGADANJA[v].samo?.(ms)), ...DOG_IDS];
+/** Kraj u kojem se događanje odvija. */
+export const regijaDog = (v) => DOGADANJA[v].region || 'divljina';
+export const DOG_REGIJE = ['divljina', 'brod'];
+// stalna događanja Divljine; ono s poljem `samo` postoji samo u svoje doba godine i ne broji se u „svih devet”
+export const DOG_IDS = SVA_DOG.filter((v) => !DOGADANJA[v].samo && regijaDog(v) === 'divljina');
+export const GRAD_IDS = Object.keys(GRADSKA);
+/** Događanja koja se u trenutku ms u tom kraju mogu dogoditi (blagdansko je prvo). */
+export const dogadanjaSada = (ms = Date.now(), regija = 'divljina') => (regija === 'brod' ? GRAD_IDS : [...SVA_DOG.filter((v) => DOGADANJA[v].samo?.(ms)), ...DOG_IDS]);
 
 // ------------------------------------------------------------------ raspored (ms)
 export const NAJAVA = 45000; // od poziva do početka: dovoljno da se dotrči ili skoči kartom
 export const KRAJ_MS = 45000; // toliko škrinje čekaju na igralištu
 export const PAUZA = 240000; // od kraja jednog do poziva na sljedeće
-export const PRVO = 75000; // od ulaska prvog psa u Divljinu
+export const PRVO = 75000; // od ulaska prvog psa u taj kraj
 export const ODMOR = 30000; // nakon kraja se novo događanje može pozvati s ploče tek za pola minute
 export const MIN_TRUD = 2; // za škrinju treba barem dva puta pomoći
 
@@ -148,13 +154,15 @@ export function naMjestu(v, p, i = 0) {
 /** Kamo pas stigne kad pritisne „Kreni”: na rub igrališta, licem prema sredini. */
 export function dolazak(v) {
   const a = IGRALISTE[v];
+  const g = DOLAZAK_GRAD[v];
+  if (g) return { x: a.x + g.x, z: a.z + g.z, ry: g.ry };
   if (v === 'jezero') return { x: a.x, z: a.z - 4, ry: 0 };
   if (v === 'bor') return { x: a.x - 6, z: a.z, ry: Math.PI / 2 };
   if (v === 'kanjon') return { x: a.x - 4, z: a.z + 2, ry: Math.atan2(STAZA[0].x - a.x, STAZA[0].z - a.z) };
   return { x: a.x, z: a.z + a.r - 4, ry: Math.PI };
 }
 /** Gdje stoji škrinja na kraju (prema sredini igrališta). */
-export const SKRINJA = { snijeg: [0, 9], prasuma: [0, 6], kristal: [0, 8], kanjon: [0, 0], dine: [0, 3.5], jezero: [4, -2], krijes: [0, 8.5], cvijet: [0, 6], gljive: [0, 12], bor: [4.6, -3.9] };
+export const SKRINJA = { snijeg: [0, 9], prasuma: [0, 6], kristal: [0, 8], kanjon: [0, 0], dine: [0, 3.5], jezero: [4, -2], krijes: [0, 8.5], cvijet: [0, 6], gljive: [0, 12], bor: [4.6, -3.9], ...SKRINJA_GRAD };
 /** Utrka: škrinja kod startne ploče ili kod vrata staze, što god je psu bliže (prema sredini igrališta). */
 export function skrinjaUtrke(p) {
   const a = IGRALISTE.kanjon;
@@ -174,7 +182,7 @@ export function nagradaZa(v, { uspjeh, moje, udio = 1, rnd = Math.random }) {
   if (udio >= 1) for (const id of D.daje) res[id] = uspjeh ? 2 + Math.floor(rnd() * 3) : 1;
   // kristal je rijedak: najviše jedan
   if (res.kristal) res.kristal = 1;
-  return { bones: Math.round(45 * k * udio), xp: Math.round(55 * k * udio), zetoni: udio < 1 || !uspjeh ? 1 : 3, res };
+  return { bones: Math.round(45 * k * udio), xp: Math.round(55 * k * udio), zetoni: udio < 1 || !uspjeh ? 1 : 3, res, slastica: udio >= 1 && uspjeh ? D.slastica || null : null };
 }
 
 /** Stanje u napretku: stari napredak dobije polja, nepoznato se makne. */
@@ -197,4 +205,4 @@ export function popraviDogadanja(s) {
 // kićenje bora: do bora se dođe na toliko metara, a do sanduka na toliko
 export const BOR = { r: 3.6, sanduk: 2.6, kuglice: KUGLICE };
 
-export const popisDaje = (v) => DOGADANJA[v].daje.map((id) => RESURSI[id].icon).join(' ');
+export const popisDaje = (v) => (DOGADANJA[v].slastica ? 'i poslastica' : DOGADANJA[v].daje.map((id) => RESURSI[id].icon).join(' '));

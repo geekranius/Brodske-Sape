@@ -15,6 +15,7 @@ import {
   PREDVORJE_SPAWN, POHOD_ULAZ, GJ_SPAWN, GJ_BONES, ST_SPAWN, ST_BONES,
 } from './content.js';
 import { TAJNE } from './tajne-sadrzaj.js';
+import { PLOCA_BROD } from './gradska-podaci.js';
 import { IGRE } from './igrice-sadrzaj.js';
 import { ZABAVA } from './zabava-sadrzaj.js';
 import { rupe, hrpe } from './zabava-logika.js';
@@ -79,6 +80,7 @@ export function staticEntities() {
     if (id === 'krtice') rupe(g).forEach((p, i) => add(g.region, 'igra', `${id}:rupa${i}`, p, 0.9));
     if (id === 'rukavice') hrpe(g).forEach((p, i) => add(g.region, 'igra', `${id}:hrpa${i}`, p, 0.7));
   }
+  add('brod', 'dolazak', 'ploca_dogadanja', { x: PLOCA_BROD.x - 1.6, z: PLOCA_BROD.z + 1.6 }, 0.42); // mjesto s kojeg se čita ploča
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`
   for (const q of ALL_QUESTS) {

@@ -3,6 +3,8 @@
 // Nova velika stvar u igri = jedan redak u NOVO (tekst neka razumije i dijete od osam godina).
 import { NPC_BY_ID } from './content.js';
 import { jeBozic, BOR_BROD } from './bozic-podaci.js';
+import { GRAD_IDS } from './dogadanja-podaci.js';
+import { PLOCA_BROD } from './gradska-podaci.js';
 import { DVT } from './tamnice-divljine-podaci.js';
 
 const STANKA = 2 * 24 * 3600 * 1000; // tko još nema zapis: novosti iz zadnja dva dana igranja lako je propustio
@@ -22,9 +24,15 @@ export const NOVO = [
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
   },
   {
+    id: 'grad', od: '2026-12-23T08:00:00Z', icon: '🎻', ime: 'Događanja u Brodu',
+    opis: 'Zapleši u kolu na Trgu, otjeraj vrane iz Vrta i povuci splav. Možeš i {sam|sama}.',
+    korak: 'S ploče na Trgu pozovi događanje', probao: (p) => GRAD_IDS.some((v) => p.dogadanja?.vrste?.[v]),
+    kamo: () => ({ tko: 'Ploča događanja', kraj: 'brod', x: PLOCA_BROD.x - 1.6, z: PLOCA_BROD.z + 1.6 }),
+  },
+  {
     id: 'dogadanja', od: '2026-12-22T23:24:00Z', icon: '📯', ime: 'Zajednička događanja',
     opis: 'U Divljini ugasi vatru, razveseli jetija ili pleši s drugim psima. Možeš i {sam|sama}.',
-    korak: 'Glasnica Vita zna što se događa', probao: (p) => ima(p.dogadanja?.vrste), kamo: () => lik('dv_vita'),
+    korak: 'Glasnica Vita zna što se događa', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => !GRAD_IDS.includes(v)), kamo: () => lik('dv_vita'),
   },
   {
     id: 'zvijezde', od: '2026-12-23T01:37:00Z', razina: 28, icon: '🌠', ime: 'Zvijezde Velikog Psa',

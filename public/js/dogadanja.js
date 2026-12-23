@@ -1,13 +1,15 @@
-// Zajednička događanja u Divljini (podaci: dogadanja-podaci.js, server: dogadanja-host.js, izgled:
+// Zajednička događanja u Divljini i u Brodu (gradska.js) (podaci: dogadanja-podaci.js, server: dogadanja-host.js, izgled:
 // dogadanja-modeli.js). Server javlja što traje i koliko je zajedno skupljeno. Zvjezdice, hrpe, smeće
 // i škrinja su svakom psu njegovi: nitko nikome ništa ne može uzeti ispred nosa.
 import * as THREE from 'three';
 import {
-  DOGADANJA, DOG_IDS, dogadanjaSada, BOR, IGRALISTE, NAJAVA, KRAJ_MS, MIN_TRUD, JETI, jetiNa, VATRE, KISA, zvjezdica, zvjezdiceNa, STAZA, VRATA_R, HRPE, SMECE, KANTE,
+  DOGADANJA, DOG_IDS, GRAD_IDS, DOG_REGIJE, regijaDog, dogadanjaSada, BOR, IGRALISTE, NAJAVA, KRAJ_MS, MIN_TRUD, JETI, jetiNa, VATRE, KISA, zvjezdica, zvjezdiceNa, STAZA, VRATA_R, HRPE, SMECE, KANTE,
   NOSI_NAJVISE, DRVA, PODIJ, BOJE, podij, poljeNa, sjemeOd, dolazak, SKRINJA, skrinjaUtrke, nagradaZa, popraviDogadanja, popisDaje,
 } from './dogadanja-podaci.js';
 import { VATRISTE_DOG, skitnicaNa } from './dogadanja-sadrzaj.js';
 import { napraviOvcu, napraviVatru, napraviZvjezdicu, napraviHrpu, napraviSmece, napraviTeret, napraviVrata } from './dogadanja-modeli.js';
+import { GRAD } from './gradska.js';
+import { PLOCA_BROD } from './gradska-podaci.js';
 import { RESURSI } from './gradnja-podaci.js';
 import { dodaj } from './gradnja-logika.js';
 import { createChest } from './models.js';
@@ -15,6 +17,7 @@ import { kojaKuglica } from './bozic-podaci.js';
 import { napraviKuglicu } from './bozic-modeli.js';
 import { udioZaDanas, rastSRazinom, napomenaUdjela, danasnjiDan } from './nagrade.js';
 import { keyText } from './ui.js';
+import { TREATS } from './content.js';
 
 const V = new THREE.Vector3();
 const PRVI = { bones: 60, xp: 70 }; // dodatno kad se neko događanje isproba prvi put
@@ -33,6 +36,7 @@ export class Dogadanja {
     this.R = null; // moj dio posla u događanju koje traje
     this.prosli = null; // što sam već pokupio, ako pas ode pa se vrati dok događanje još traje
     this.grupa = null; // stvari koje postoje samo dok traje
+    this.poz = null; // pozornica događanja u gradu: { g, P }, stoji od poziva do kraja
     this.skr = null;
     this.teret = null;
     this.kopa = null;
@@ -65,13 +69,20 @@ export class Dogadanja {
 
   // ------------------------------------------------------------ pomagala
   get ovdje() {
-    return this.g.region === 'divljina';
+    return DOG_REGIJE.includes(this.g.region);
+  }
+  get uGradu() {
+    return this.g.region === 'brod';
   }
   get w() {
-    return this.g.worlds.divljina;
+    return this.g.worlds[this.g.region];
   }
   get A() {
     return IGRALISTE[this.e?.v];
+  }
+  /** Pravila i izgled događanja u gradu; u Divljini ih nema. */
+  get grad() {
+    return GRAD[this.e?.v];
   }
   /** Sekunde od početka događanja. */
   get t() {
@@ -120,7 +131,8 @@ export class Dogadanja {
 
   // ------------------------------------------------------------ poruke sa servera
   primi(m) {
-    if (!this.ovdje) return;
+    // poruka iz prošlog kraja zna stići tek nakon puta
+    if (!this.ovdje || (m.e && DOGADANJA[m.e.v] && regijaDog(m.e.v) !== this.g.region)) return;
     const now = Date.now();
     const prije = this.e;
     this.sl = m.sl && DOGADANJA[m.sl.v] ? { v: m.sl.v, kad: now + (Number(m.sl.jos) || 0) } : null;
@@ -143,6 +155,7 @@ export class Dogadanja {
       this.pocisti();
       if (e.faza === 'najava') this.najava(e, D);
     }
+    if (this.grad && e.faza !== 'kraj') this.postavi(e.v);
     if (e.faza === 'traje' && !this.R) this.pocetak(e, D, isto && prije.faza === 'najava');
     if (e.faza === 'kraj' && !(isto && prije.faza === 'kraj')) this.zavrsetak(e, D, isto && prije.faza === 'traje');
     if (e.hp && prije?.hp && isto) e.hp.forEach((h, i) => h < prije.hp[i] && this.ugaseno(i, h));
@@ -152,6 +165,7 @@ export class Dogadanja {
 
   najava(e, D) {
     if (this.g.traveling || this.najavljeno === e.id) return;
+    if (this.uGradu && this.g.novak) return; // prvo prvi zadatak, a na ploči ionako piše što traje
     this.najavljeno = e.id; // skok na igralište ponovno traži stanje, a truba se čuje samo jednom
     this.truba();
     this.toast(D.icon, `${D.name}!`, `${D.poziv} Počinje za ${Math.ceil((e.do - Date.now()) / 1000)} s ${D.gdje}. ${this.naDodir() ? 'Dodirni „Kreni” na vrhu ekrana' : 'Pritisni N'} i odmah si tamo.`, 8000);
@@ -191,6 +205,28 @@ export class Dogadanja {
   }
 
   // ------------------------------------------------------------ stvari na igralištu
+  /** Pozornica u gradu: svi je vide već od poziva, da se zna gdje se skupljaju. */
+  postavi(v) {
+    if (this.poz || !this.w?.root) return;
+    const a = IGRALISTE[v];
+    const g = new THREE.Group();
+    g.name = 'dogadanje_grad';
+    g.userData.razmakIgnore = true;
+    g.position.set(a.x, 0, a.z);
+    const P = GRAD[v].gradi(g, this.w, a);
+    this.w.root.add(g);
+    this.poz = { g, P };
+  }
+  makniPozornicu() {
+    const g = this.poz?.g;
+    this.poz = null;
+    if (!g) return;
+    g.removeFromParent();
+    g.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+  }
   stvori(v) {
     const w = this.w;
     const a = IGRALISTE[v];
@@ -226,12 +262,14 @@ export class Dogadanja {
       });
     } else if (v === 'kristal') R.zv = new Map();
     else if (v === 'cvijet') R.ovce = [];
+    GRAD[v]?.stvori?.(this);
     w.root.add(g);
   }
 
   pocisti(zadrziE = false) {
     this.grupa?.removeFromParent();
     this.grupa = null;
+    this.makniPozornicu();
     if (this.R) this.prosli = { id: this.R.id, uzeto: this.R.uzeto, val: this.R.val, krug: this.R.krug };
     this.R = null;
     this.kopa = null;
@@ -275,7 +313,8 @@ export class Dogadanja {
     if (g.mounted || g.gradnja?.build || g.cuda?.vozi || g.vlak?.sjedim) return [];
     const out = [];
     const { x, z } = g.pos;
-    const dp = Math.hypot(x - VATRISTE_DOG.ploca.x, z - VATRISTE_DOG.ploca.z);
+    const ploca = this.uGradu ? PLOCA_BROD : VATRISTE_DOG.ploca;
+    const dp = Math.hypot(x - ploca.x, z - ploca.z);
     if (dp < 2.8) out.push({ d: dp, prompt: 'pogledaj ploču događanja', run: () => this.otvoriPlocu() });
     if (!this.e) return out;
     const p = this.kod();
@@ -287,7 +326,8 @@ export class Dogadanja {
     }
     const R = this.R;
     if (!R || this.kopa) return out;
-    if (this.e.v === 'prasuma') {
+    if (this.grad) out.push(...(this.grad.radnje?.(this) || []));
+    else if (this.e.v === 'prasuma') {
       const d = do_(0, 0);
       if (!R.nosi && d < 4) out.push({ d, prompt: 'napuni vjedro', run: () => this.napuni() });
       VATRE.forEach((q, i) => {
@@ -372,6 +412,7 @@ export class Dogadanja {
 
   // ------------------------------------------------------------ lavež
   onBark() {
+    if (this.R && this.grad) return this.grad.laj?.(this);
     if (!this.R || this.e.v !== 'snijeg' || !this.ovdje) return;
     const g = this.g;
     const p = this.kod();
@@ -416,7 +457,8 @@ export class Dogadanja {
       if (stalo) dobio.push(`${RESURSI[id].icon} ${RESURSI[id].name} ×${stalo}`);
       if (stalo < k) puno = true;
     }
-    g.gradnja?.spremi();
+    if (Object.keys(n.res).length) g.gradnja?.spremi();
+    if (n.slastica && g.addTreat(n.slastica)) dobio.push(`${TREATS[n.slastica].icon} ${TREATS[n.slastica].name}`);
     g.rewardSimple({
       bones: n.bones + (prvi ? PRVI.bones : 0), xp: Math.round(n.xp * rastSRazinom(g.levelInfo.level)) + (prvi ? PRVI.xp : 0), icon: '🎁', title: poslano ? 'Škrinja je stigla za tobom' : `Tvoja škrinja: ${D.name}`,
       text: g.ui.rod?.(`${dobio.join(', ')}${puno ? '. Šapna torba je puna, pa nije sve stalo' : ''}${napomenaUdjela(udio) ? `.${napomenaUdjela(udio)}` : ''}`) ?? dobio.join(', '),
@@ -429,8 +471,10 @@ export class Dogadanja {
     }
     if (c.v === 'bor') g.bozic?.okitio();
     const razl = DOG_IDS.filter((v) => this.st.vrste[v]).length;
-    g.setFlag(`dv_dog_${c.v}`);
-    g.setFlag('dv_dog_1');
+    if (regijaDog(c.v) === 'divljina') {
+      g.setFlag(`dv_dog_${c.v}`);
+      g.setFlag('dv_dog_1');
+    } else if (GRAD_IDS.every((v) => this.st.vrste[v])) g.unlock('dog_grad');
     g.unlock('dog_prvo');
     if (razl >= 3) g.setFlag('dv_dog_3');
     if (razl >= DOG_IDS.length) {
@@ -456,7 +500,7 @@ export class Dogadanja {
   skok(v, text) {
     const s = this.smeta();
     if (s) return this.toast('📯', 'Još malo', s);
-    this.g.travelTo('divljina', { ...dolazak(v), name: IGRALISTE[v].name, icon: IGRALISTE[v].icon, text });
+    this.g.travelTo(regijaDog(v), { ...dolazak(v), name: IGRALISTE[v].name, icon: IGRALISTE[v].icon, text });
   }
   kreni() {
     if (!this.e || this.g.traveling) return;
@@ -495,12 +539,12 @@ export class Dogadanja {
     const gore = e
       ? `<div class="dogSad"><span class="dogIk">${D.icon}</span><span class="dogTxt"><b>${e.faza === 'najava' ? 'Uskoro' : e.faza === 'traje' ? 'Upravo traje' : 'Završava'}: ${D.name}</b><small>${D.poziv}</small></span>${e.faza === 'kraj' ? '' : '<button type="button" class="dogGumb" data-dog="kreni">Kreni 🐾</button>'}</div>`
       : `<p class="dogUvod">${this.sl ? `Sljedeće: <b>${DOGADANJA[this.sl.v].icon} ${DOGADANJA[this.sl.v].name}</b> za ${mmss(this.sl.kad - now)}. ` : ''}Ne čeka ti se? Pozovi sve pse na ono što ti želiš!</p>`;
-    const kartice = dogadanjaSada().map((v) => {
+    const kartice = dogadanjaSada(now, g.region).map((v) => {
       const d = DOGADANJA[v];
       const n = this.st.vrste[v] || 0;
       return `<div class="dogRed${n ? ' ima' : ''}"><span class="dogIk">${d.icon}</span><span class="dogTxt"><b>${d.name}${n ? ' ✓' : ''}</b><small>${keyText(d.kako)}</small><small class="dogDaje">Škrinja: 🦴 ⭐ 🎟️ ${popisDaje(v)}${n ? ` · ${n}×` : ''}</small></span><button type="button" class="dogGumb" data-dog="zovi" data-v="${v}" ${e || ceka ? 'disabled' : ''}>Pozovi</button></div>`;
     }).join('');
-    this.modal.querySelector('#dogBody').innerHTML = g.ui.rod?.(`${gore}<p class="dogZet">🎟️ Imaš <b>${this.st.zetoni}</b> žetona. Za njih trgovci u taborima daju opremu koje nema nigdje drugdje.</p>${kartice}${g.trgovci?.popisHtml() || ''}`) ?? '';
+    this.modal.querySelector('#dogBody').innerHTML = g.ui.rod?.(`${gore}<p class="dogZet">🎟️ Imaš <b>${this.st.zetoni}</b> žetona. Za njih trgovci u ${this.uGradu ? 'Divljini' : 'taborima'} daju opremu koje nema nigdje drugdje.</p>${kartice}${this.uGradu ? '' : g.trgovci?.popisHtml() || ''}`) ?? '';
   }
 
   // ------------------------------------------------------------ regija, veza, kraj
@@ -510,7 +554,7 @@ export class Dogadanja {
     this.e = null;
     this.sl = null;
     this.trazeno = -1e9;
-    if (region !== 'divljina') this.crtajHud(null);
+    if (!DOG_REGIJE.includes(region)) this.crtajHud(null);
   }
   povratak() {
     this.trazeno = -1e9;
@@ -536,11 +580,13 @@ export class Dogadanja {
   cilj() {
     if (this.e?.faza === 'kraj' && this.st.ceka?.id === this.e.id && this.naIgralistu(20)) {
       const [x, z] = this.mjestoSkrinje();
-      return { x: this.A.x + x, z: this.A.z + z, region: 'divljina', label: 'tvoja škrinja', questTitle: DOGADANJA[this.e.v].name };
+      return { x: this.A.x + x, z: this.A.z + z, region: this.g.region, label: 'tvoja škrinja', questTitle: DOGADANJA[this.e.v].name };
     }
     if (!this.R || !this.naIgralistu(10)) return null;
     const a = this.A;
-    const na = (x, z, label) => ({ x: a.x + x, z: a.z + z, region: 'divljina', label, questTitle: DOGADANJA[this.e.v].name });
+    const na = (x, z, label) => ({ x: a.x + x, z: a.z + z, region: this.g.region, label, questTitle: DOGADANJA[this.e.v].name });
+    const c = this.grad?.cilj?.(this);
+    if (c) return na(c.x, c.z, c.label);
     if (this.e.v === 'kanjon') return { ...STAZA[this.R.red], region: 'divljina', label: `vrata ${this.R.red + 1}/${STAZA.length}`, questTitle: 'Kanjonska utrka' };
     if (this.e.v === 'bor') {
       const q = BOR.kuglice[this.zeli];
@@ -550,14 +596,16 @@ export class Dogadanja {
     return null;
   }
   minimapDots() {
-    if (!this.ovdje || !this.e) return [];
+    if (!this.ovdje) return [];
+    const out = this.uGradu ? [{ x: PLOCA_BROD.x, z: PLOCA_BROD.z, kind: 'dog', icon: '📯' }] : [];
+    if (!this.e) return out;
     const a = this.A;
-    const out = [{ x: a.x, z: a.z, kind: 'dog', icon: DOGADANJA[this.e.v].icon }];
+    out.push({ x: a.x, z: a.z, kind: 'dog', icon: DOGADANJA[this.e.v].icon });
     if (this.R?.ovce) for (const o of this.R.ovce) if (!o.u) out.push({ x: a.x + o.x, z: a.z + o.z, kind: 'lost' });
     return out;
   }
   trackerItem() {
-    if (!this.ovdje || !this.e || this.e.faza === 'kraj') return null;
+    if (!this.ovdje || !this.e || this.e.faza === 'kraj' || (this.uGradu && !this.naIgralistu(10))) return null;
     const D = DOGADANJA[this.e.v];
     if (this.e.faza === 'najava') return { title: `📯 ${D.name}`, step: `Počinje za ${mmss(this.e.do - Date.now())} ${D.gdje}`, progress: 0 };
     return { title: `${D.icon} ${D.name}`, step: `Zajedno ${this.e.n}/${this.e.cilj} · ti ${this.moje} · još ${mmss(this.e.do - Date.now())}`, progress: Math.min(1, this.e.n / this.e.cilj) };
@@ -566,12 +614,12 @@ export class Dogadanja {
   // ------------------------------------------------------------ svaka slika
   update(dt) {
     const g = this.g;
-    if (!this.ovdje || !this.w?.dogadanja) return;
+    if (!this.ovdje || (!this.uGradu && !this.w?.dogadanja)) return;
     if (g.time - this.trazeno > 20) {
       this.trazeno = g.time;
       this.salji({ a: 'stanje' });
     }
-    this.vodiSkitnice(dt);
+    if (!this.uGradu) this.vodiSkitnice(dt);
     // škrinja iz prošle igre ili ona po koju pas nije došao: stigne za njim
     const c = this.st.ceka;
     if (c && !g.traveling && (this.e?.id !== c.id || (this.e.faza === 'kraj' && (this.e.do - Date.now() < 3000 || (!this.naIgralistu(40) && this.e.do - Date.now() < KRAJ_MS - 5000))))) this.otvori(true);
@@ -579,8 +627,10 @@ export class Dogadanja {
     if (this.R && this.grupa) {
       this.grupa.visible = this.e.v === 'kanjon' || this.naIgralistu(160);
       if (this.kopa) this.tickKopanje();
-      this[`tick_${this.e.v}`]?.(dt, this.t);
+      if (this.grad) this.grad.tick(this, dt, this.t);
+      else this[`tick_${this.e.v}`]?.(dt, this.t);
     }
+    if (this.poz && this.grad) this.grad.slika(this, this.poz.P, this.e.faza === 'traje' ? this.t : 0, dt);
     if (this.teret) {
       const s = g.dogSize?.() || 1;
       this.teret.position.set(g.pos.x + Math.sin(g.ry) * 0.75 * s, g.pos.y + 0.78 * s, g.pos.z + Math.cos(g.ry) * 0.75 * s);
@@ -946,18 +996,26 @@ export class Dogadanja {
 
   // ------------------------------------------------------------ traka na vrhu
   hudPodaci() {
+    const g = this.g;
     const e = this.e;
     if (!e || this.g.traveling) return null;
     const D = DOGADANJA[e.v];
     const tu = this.naIgralistu(e.v === 'jezero' ? 6 : 10);
     const jos = mmss(e.do - Date.now());
     if (e.faza === 'kraj') return this.st.ceka?.id === e.id ? { b: '🎁 Otvori svoju škrinju', m: `[E] · još ${jos}` } : null;
+    // u gradu ima i drugog posla: poziv stoji dok se skuplja društvo, a poslije ga pamti ploča
+    if (!tu && this.uGradu && (g.novak || g.moci?.natjecanje() || (e.faza === 'traje' && this.t > 30))) return null;
     if (!tu) return { b: `${D.icon} ${D.name}`, m: e.faza === 'najava' ? `počinje za ${jos}` : `traje još ${jos} · ${e.n}/${e.cilj}`, gumb: true };
     if (e.faza === 'najava') return { b: `${D.icon} ${D.name}`, m: `Počinje za ${jos}. ${D.kako}`, k: 1 - (e.do - Date.now()) / NAJAVA };
     const R = this.R;
     let m = '';
     let ok = false;
-    if (e.v === 'snijeg') {
+    if (this.grad && R) {
+      const h = this.grad.hud(this, this.t);
+      if (h.b) return { b: h.b, m: `${h.m ? `${h.m} · ` : ''}zajedno ${e.n}/${e.cilj} · ti: ${this.moje} · ${jos}`, k: e.n / e.cilj, ok: !!h.ok };
+      m = h.m;
+      ok = !!h.ok;
+    } else if (e.v === 'snijeg') {
       ok = jetiNa(this.t).faza === 'slusa';
       m = ok ? 'Jura sluša: laj! [B]' : 'Pazi, udara nogom! Skoči: [Skok]';
     } else if (e.v === 'prasuma') m = R?.nosi ? 'Trči do vatre i izlij vodu: [E]' : 'Napuni vjedro u sredini: [E]';
