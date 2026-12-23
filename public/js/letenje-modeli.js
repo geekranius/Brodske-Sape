@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { alat } from './divljina-mjesta.js';
 import { vozilo } from './cuda-modeli.js';
 import { spojiNepomicno } from './spoji.js';
-import { AERO, PISTA, BOJE_AVIONA, PARKING_Z, ZMAJISTA, METE_ZMAJA, KOLUTOVI, KOLUT_R } from './letenje-podaci.js';
+import { AEROI, PISTA, BOJE_AVIONA, BOJE_UTRKE, PARKING_Z, ZMAJISTA, METE_ZMAJA, KOLUTOVI, KOLUT_R } from './letenje-podaci.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 const sjajni = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
@@ -31,7 +31,7 @@ export const SJEDALO = 0.98;
 
 // ------------------------------------------------------------------ dvokrilac s otvorenom kabinom
 export function napraviAvion(i = 0, stoji = false) {
-  const { boja, pruga } = BOJE_AVIONA[i] || BOJE_AVIONA[0];
+  const { boja, pruga } = BOJE_UTRKE[i] || BOJE_UTRKE[0];
   const root = new THREE.Group();
   root.name = 'avion';
   const t = new THREE.Group();
@@ -127,7 +127,7 @@ export function napraviZmaj(i = 0) {
 }
 
 // ------------------------------------------------------------------ mjesta u svijetu
-function natpis(A, x, z, linije, bg, ry = 0) {
+export function natpis(A, x, z, linije, bg, ry = 0) {
   A.valjak(0.09, 0.11, 2.2, 0x6b4a2e, x, 1.1, z, 7);
   const [c, s] = [Math.cos(ry), Math.sin(ry)];
   A.kutija(3.3, 1.05, 0.1, 0x6b4a2e, x, 2.1, z, ry);
@@ -141,13 +141,14 @@ const plosno = (A, w, d, b, x, y, z) => {
   return o;
 };
 
-function aerodrom(W) {
-  const A = alat(AERO, W);
+function aerodrom(a, W) {
+  const A = alat(a, W);
+  const pola = a.pista / 2;
   // pista: utabana zemlja, bijela crta po sredini, pragovi i stožci uz rub
-  plosno(A, PISTA.duljina, PISTA.sirina, 0x8d8a84, 0, 0.03, PISTA.z);
-  for (let x = -44; x <= 44; x += 8) plosno(A, 4, 0.35, 0xffffff, x, 0.045, PISTA.z);
-  for (const s of [-1, 1]) for (let i = -3; i <= 3; i++) plosno(A, 3.4, 0.7, 0xffffff, s * (PISTA.duljina / 2 - 3.2), 0.045, PISTA.z + i * 1.45);
-  for (let x = -54; x <= 54; x += 12) for (const s of [-1, 1]) A.stozac(0.22, 0.5, 0xff8a2a, x, 0.25, PISTA.z + s * (PISTA.sirina / 2 + 0.7), 8);
+  plosno(A, a.pista, PISTA.sirina, 0x8d8a84, 0, 0.03, PISTA.z);
+  for (let x = 12 - pola; x <= pola - 12; x += 8) plosno(A, 4, 0.35, 0xffffff, x, 0.045, PISTA.z);
+  for (const s of [-1, 1]) for (let i = -3; i <= 3; i++) plosno(A, 3.4, 0.7, 0xffffff, s * (pola - 3.2), 0.045, PISTA.z + i * 1.45);
+  for (let x = 2 - pola; x <= pola - 2; x += 12) for (const s of [-1, 1]) A.stozac(0.22, 0.5, 0xff8a2a, x, 0.25, PISTA.z + s * (PISTA.sirina / 2 + 0.7), 8);
   plosno(A, 62, 11, 0xa39a8a, -6, 0.03, PARKING_Z);
   // tri aviona za posudbu
   for (const b of BOJE_AVIONA) {
@@ -171,7 +172,7 @@ function aerodrom(W) {
     A.zid(x, z + 4.5, 12, 0.4, 6);
     A.mesh(new THREE.CylinderGeometry(6.2, 6.2, 9.4, 24, 1, true, Math.PI / 2, Math.PI), lam(0xd9574a, { side: THREE.DoubleSide }), x, 4.1, z, [Math.PI / 2, 0, Math.PI]).scale.set(1, 1, 0.42);
     A.mesh(new THREE.CircleGeometry(6.1, 24, 0, Math.PI), lam(0xb8c4cc, { side: THREE.DoubleSide }), x, 4.1, z + 4.5).scale.y = 0.42;
-    A.ploca(['LIVADSKI AERODROM'], x, 3.9, z - 4.62, Math.PI, 7, 0.8, '#1f3f66');
+    A.ploca([a.natpis], x, 3.9, z - 4.62, Math.PI, 7, 0.8, '#1f3f66');
     A.kutija(11.7, 0.9, 0.16, 0x9fb0ba, x, 3.9, z - 4.5);
     for (const [dx, dz, b] of [[-4.4, 2.6, 0x8a6238], [-3.2, 2.9, 0xb08a5a], [4.2, 2.8, 0x5a7a8a]]) {
       A.kutija(1, 1, 1, b, x + dx, 0.5, z + dz, dx);
@@ -232,7 +233,7 @@ export function dodajLetenje(W) {
     for (const [o, fn] of A.giba) giba.push([A.g, o, fn]);
     return A.g;
   };
-  W.mjesto(AERO.x, AERO.z, () => uzmi(aerodrom(W)), { doseg: 520, r: AERO.w / 2, spoji: true });
+  for (const a of AEROI) W.mjesto(a.x, a.z, () => uzmi(aerodrom(a, W)), { doseg: 520, r: a.w / 2, spoji: true });
   ZMAJISTA.forEach((z, i) => W.mjesto(z.x, z.z, () => uzmi(zmajiste(z, i, W)), { doseg: 260, r: 5, spoji: true }));
   for (const m of METE_ZMAJA) W.mjesto(m.x, m.z, () => uzmi(meta(m, W)), { doseg: 420, r: m.r, spoji: true });
   W.updaters.push((dt, t) => {
@@ -241,18 +242,18 @@ export function dodajLetenje(W) {
   return { root: W.root, kolutovi: null, topli: null };
 }
 
-/** Kolutovi se naprave tek kad pas prvi put sjedne u avion. */
-export function napraviKolutove(gy) {
+/** Kolutovi se naprave tek kad pas prvi put sjedne u avion ili krene utrka. */
+export function napraviKolutove(gy, lista = KOLUTOVI) {
   const root = new THREE.Group();
   root.name = 'kolutovi';
   root.userData.razmakIgnore = true;
   root.visible = false;
   const geo = new THREE.TorusGeometry(KOLUT_R, 0.42, 8, 32);
   const sj = new THREE.CircleGeometry(KOLUT_R - 0.3, 28);
-  KOLUTOVI.forEach((k, i) => {
+  lista.forEach((k, i) => {
     const o = new THREE.Group();
-    const prije = KOLUTOVI[i ? i - 1 : 0];
-    const posl = KOLUTOVI[Math.min(KOLUTOVI.length - 1, i + 1)];
+    const prije = lista[i ? i - 1 : 0];
+    const posl = lista[Math.min(lista.length - 1, i + 1)];
     o.position.set(k.x, Math.max(0, gy(k.x, k.z)) + k.h, k.z);
     o.rotation.y = Math.atan2(posl.x - prije.x, posl.z - prije.z);
     const p = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }));

@@ -3,10 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../public/js/letenje-podaci.js';
 import { visinaTla, uNovojVodi, uJezeru, slobodnoTlo, DV_BOUNDS, PARCELE } from '../public/js/divljina-teren.js';
+
+import * as U from '../public/js/sport-letenje-pravila.js';
+import { sportStatsi, statsiBota, rng } from '../public/js/sport-logika.js';
 import { LIMITS } from '../public/js/hostcore.js';
 
-const SPOR = L.snagaPilota({ brzina: 1, spretnost: 3, izdrzljivost: 3 });
-const JAK = L.snagaPilota({ brzina: 1.8, spretnost: 20, izdrzljivost: 20 });
+const SPOR = sportStatsi();
+const JAK = sportStatsi({ snaga: 20, spretnost: 20, izdrzljivost: 20, pamet: 20, njuh: 20 }, { speed: 1.8 });
 const voda = (x, z) => (uNovojVodi(x, z) || uJezeru(x, z)) && visinaTla(x, z) < -0.35;
 const svijet = (o = {}) => ({ tlo: visinaTla, voda, zapreka: () => 0, granice: DV_BOUNDS, uzgon: L.uzgonNa, ...o });
 const RAVNO = svijet({ tlo: () => 2, voda: () => false, uzgon: () => 0 });
@@ -14,12 +17,11 @@ const DT = 1 / 30;
 const N = { ix: 0, iz: 0, turbo: false, zamah: false };
 
 /** Pilot koji leti od koluta do koluta kao pristojan igrač. */
-function krug(p, W = svijet(), turbo = true) {
-  const s0 = L.startPiste(1);
+function krug(p, W = svijet(), turbo = true, KOL = L.KOLUTOVI, s0 = L.startPiste(1)) {
   const s = L.noviAvion(s0.x, s0.z, s0.ry, visinaTla(s0.x, s0.z));
   let i = 0; let t = 0; let od = null;
-  for (; t < 200 && i < L.KOLUTOVI.length; t += DT) {
-    const k = L.KOLUTOVI[i];
+  for (; t < 300 && i < KOL.length; t += DT) {
+    const k = KOL[i];
     const y = Math.max(0, visinaTla(k.x, k.z)) + k.h;
     const d = Math.atan2(k.x - s.x, k.z - s.z) - s.ry;
     const e = Math.atan2(Math.sin(d), Math.cos(d));
@@ -27,7 +29,7 @@ function krug(p, W = svijet(), turbo = true) {
     L.korakAviona(s, u, p, W, DT);
     if (L.krozKolut(s, k, y)) { od ??= t; i++; }
   }
-  return { i, t: t - (od ?? 0), s };
+  return { i, t: t - (od ?? 0), ukupno: t, s };
 }
 
 test('avion poleti s piste, i najslabiji pas stane na nju', () => {
@@ -58,7 +60,7 @@ test('avion bez upravljanja nikad ne prođe kroz brijeg, vodu, strop ni rub svij
       L.korakAviona(s, { ...N, turbo: k % 2 === 0, iz: k % 3 === 0 ? 1 : 0 }, JAK, W, DT);
       assert.ok(s.y >= visinaTla(s.x, s.z) - 0.6, `smjer ${k}: ${(visinaTla(s.x, s.z) - s.y).toFixed(1)} m ispod tla na ${s.x | 0}, ${s.z | 0}`);
       assert.ok(s.y <= L.STROP && !s.naTlu);
-      assert.ok(Math.abs(s.x) <= 792 && Math.abs(s.z) <= 792);
+      assert.ok(s.x >= DV_BOUNDS.minX && s.x <= DV_BOUNDS.maxX && Math.abs(s.z) <= 792);
     }
   }
   assert.ok(LIMITS.divljina.maxY > L.STROP + 5, 'server reže visinu leta');
@@ -147,10 +149,41 @@ test('stari i pokvareni napredak dobije prazna polja', () => {
   assert.deepEqual(L.popraviLetenje({ gotovo: ['zmaj', 'zmaj', 'x'], najbolje: 44.2, zv: { vid: 9, x: 2 } }), { gotovo: ['zmaj'], najbolje: 44.2, zv: { vid: 3 } });
 });
 
-test('statsi psa: brojke su od 0 do 1 i više nikad nije lošije', () => {
-  for (const o of [undefined, { brzina: 0.2, spretnost: -4 }, { brzina: 9, spretnost: 99, izdrzljivost: 99 }]) for (const n of Object.values(L.snagaPilota(o))) assert.ok(n >= 0 && n <= 1);
+test('statsi psa: bolji pas nigdje nije lošiji', () => {
   const [a, b] = [L.avionZa(SPOR), L.avionZa(JAK)];
   for (const k of Object.keys(a)) assert.ok(b[k] > a[k], k);
   const [c, d] = [L.zmajZa(SPOR), L.zmajZa(JAK)];
   assert.ok(d.brzina > c.brzina && d.okret > c.okret && d.propada < c.propada && d.zamaha > c.zamaha);
+});
+
+test('utrka aviona: svaki pas prođe obje staze, a botovi su redom sve jači', () => {
+  for (const [id, S] of Object.entries(U.STAZE_LETA)) {
+    const [a, b] = [SPOR, JAK].map((p) => krug(p, svijet(), true, S.kolutovi, U.startUtrke(0)));
+    assert.equal(a.i, S.kolutovi.length, id);
+    assert.equal(b.i, S.kolutovi.length, id);
+    const bot = [0, 1, 2].map((t) => {
+      const v = [];
+      for (let i = 0; i < 20; i++) { const r = rng(i * 77 + 5); v.push(U.vrijemeBota(U.botAviona(statsiBota(t, r, 0.3), t, r), U.putanja(S, i % 6, visinaTla).duljina)); }
+      return v.reduce((x, y) => x + y) / v.length;
+    });
+    assert.ok(bot[0] > bot[1] && bot[1] > bot[2], id);
+    assert.ok(a.ukupno < bot[0] && a.ukupno < bot[1] * 1.06 && a.ukupno > bot[2] * 0.97, `početnik ${a.ukupno}, botovi ${bot}`);
+    assert.ok(U.medaljaUtrke(S, a.ukupno) >= 1 && U.medaljaUtrke(S, a.ukupno) < 3 && U.medaljaUtrke(S, b.ukupno) === 3, id);
+  }
+});
+
+test('putanja bota ne ide kroz brijeg i prolazi kroz kolutove', () => {
+  for (const S of Object.values(U.STAZE_LETA)) for (let i = 0; i < 6; i++) {
+    const P = U.putanja(S, i, visinaTla);
+    for (let d = 0; d < P.duljina; d += 3) { const p = P.na(d); assert.ok(p.y > visinaTla(p.x, p.z) - 0.4 && p.y < L.STROP, `${p.x | 0}, ${p.z | 0}`); }
+    S.kolutovi.forEach((k, n) => { const p = P.na(P.doKoluta[n]); assert.ok(L.krozKolut(p, k, Math.max(0, visinaTla(k.x, k.z)) + k.h), `kolut ${n}`); });
+  }
+});
+
+test('zmajem na metu: bodovi padaju s daljinom, a teži botovi skupe više', () => {
+  assert.equal(U.bodoviSlijetanja(0), 100);
+  assert.equal(U.bodoviSlijetanja(40), 0);
+  assert.ok(U.bodoviSlijetanja(6, 0.9) > U.bodoviSlijetanja(6, 0.2));
+  const pros = [0, 1, 2].map((t) => { let n = 0; for (let i = 0; i < 60; i++) { const r = rng(i * 31 + 2); n += U.letoviBota(statsiBota(t, r), t, r).reduce((a, l) => a + l.b, 0); } return n / 60; });
+  assert.ok(pros[0] < pros[1] && pros[1] < pros[2] && pros[2] < 290 && pros[0] > 100, String(pros));
 });

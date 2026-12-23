@@ -4,7 +4,8 @@
 // Stanje leta s = { x, y, z, ry, v, vy, nagib, … }: y je visina kotača ili šapa, ry smjer nosa kao kod psa
 // (0 = +z), v brzina naprijed u m/s. Upravljanje u = { ix, iz, turbo, zamah }: ix -1 lijevo … 1 desno,
 // iz 1 gore … -1 dolje. Svijet W = { tlo(x, z), voda(x, z), zapreka(x, z, y), granice, uzgon(x, z, y) }.
-import { AERODROMI, METE_ZMAJA, TABORI, ZNAMENITOSTI } from './divljina-krajevi.js';
+import { AERODROMI, METE_ZMAJA, TABORI, ZNAMENITOSTI, PROSTOR } from './divljina-krajevi.js';
+import { uz } from './sport-logika.js';
 
 export { AERODROMI, METE_ZMAJA };
 export const STROP = 150; // najviša visina leta (server reže iznad 160)
@@ -14,17 +15,14 @@ export const VRSTE = ['avion', 'zmaj'];
 const stegni = (v, a, b) => Math.max(a, Math.min(b, v));
 const prema = (a, b, k) => a + (b - a) * (1 - Math.exp(-k));
 
-/** Osobine psa kao brojke od 0 do 1. a = { spretnost, izdrzljivost } (0–20+), brzina = množitelj brzine psa. */
-export function snagaPilota({ brzina = 1, spretnost = 0, izdrzljivost = 0 } = {}) {
-  return { brzina: stegni((brzina - 0.9) / 0.9, 0, 1), okretnost: stegni(spretnost / 20, 0, 1), izdrzljivost: stegni(izdrzljivost / 20, 0, 1) };
-}
+// Pilot p su statsi psa u sportu (game.sportovi.statsi(), svaki od 0 do 1), a množitelj je uvijek `uz`.
 
 // ------------------------------------------------------------------ avion
-export const AVION = { uzlet: 16, najmanje: 15, krstari: 27, prilaz: 14, ubrzaj: 4.6, koci: 13, gore: 9, dolje: 11, turbo: 1.38, razmak: 4 };
+export const AVION = { uzlet: 16, najmanje: 15, krstari: 31, prilaz: 14, ubrzaj: 5.8, koci: 13, gore: 11, dolje: 11, okret: 1.15, turbo: 1.38, turboS: 6.5, razmak: 4 };
 /** Brojke aviona za psa: brz pas leti brže, spretan jače skreće i penje, izdržljiv ima dulji turbo. */
 export const avionZa = (p) => ({
-  krstari: AVION.krstari + 8 * p.brzina, ubrzaj: AVION.ubrzaj + 2.4 * p.brzina, okret: 0.85 + 0.6 * p.okretnost,
-  gore: AVION.gore + 4 * p.okretnost, turboS: 4 + 5 * p.izdrzljivost,
+  krstari: AVION.krstari * uz(p.brzina, 0.26), ubrzaj: AVION.ubrzaj * uz(p.ubrzanje, 0.4), okret: AVION.okret * uz(p.okretnost, 0.4),
+  gore: AVION.gore * uz(p.okretnost, 0.36), turboS: AVION.turboS * uz(p.izdrzljivost, 0.4),
 });
 export const noviAvion = (x, z, ry, y) => ({ x, y, z, ry, v: 0, vy: 0, nagib: 0, turbo: 1, naTlu: true, najvisa: 0, put: 0 });
 
@@ -152,10 +150,10 @@ export function korakAviona(s, u, p, W, dt) {
 }
 
 // ------------------------------------------------------------------ zmaj (glider)
-export const ZMAJ = { brzina: 13, dolje: 9, propada: 1.75, ponire: 25, okret: 1.1, vitlo: 2.4, vitloGore: 9, zamaha: 3, zamahGore: 7, zamahS: 0.9, uzgon: 6.5, uzgonDo: 125 };
+export const ZMAJ = { brzina: 15, dolje: 9, propada: 1.42, ponire: 25, okret: 1.4, vitlo: 2.4, vitloGore: 9, zamaha: 3, zamahGore: 7, zamahS: 0.9, uzgon: 6.5, uzgonDo: 125 };
 /** Brojke zmaja: brz pas klizi brže, spretan jače skreće, izdržljiv sporije propada i ima više zamaha. */
 export const zmajZa = (p) => ({
-  brzina: ZMAJ.brzina + 4 * p.brzina, okret: ZMAJ.okret + 0.6 * p.okretnost, propada: ZMAJ.propada - 0.65 * p.izdrzljivost, zamaha: ZMAJ.zamaha + Math.round(2 * p.izdrzljivost),
+  brzina: ZMAJ.brzina * uz(p.brzina, 0.26), okret: ZMAJ.okret * uz(p.okretnost, 0.4), propada: ZMAJ.propada * uz(1 - p.izdrzljivost, 0.4), zamaha: ZMAJ.zamaha + Math.round(2 * p.izdrzljivost),
 });
 export const noviZmaj = (x, z, ry, y, p, vitlo = ZMAJ.vitlo) => ({ x, y, z, ry, v: zmajZa(p).brzina, vy: 2, nagib: 0, vitlo, zamaha: zmajZa(p).zamaha, zamahT: 0, najvisa: 0, put: 0, t: 0, uzgon: 0, puni: 0 });
 
@@ -233,13 +231,18 @@ export const najbliziTopli = (x, z) => TERMIKE.reduce((a, b) => ((a.x - x) ** 2 
 
 // ------------------------------------------------------------------ mjesta
 export const AERO = AERODROMI[0];
-export const PISTA = { z: -6, sirina: 11, duljina: 112 }; // os piste prema sredini aerodroma
+export const PISTA = { z: -6, sirina: 11 }; // os piste prema sredini aerodroma
 export const BOJE_AVIONA = [{ id: 0, ime: 'crveni', x: -26, boja: 0xe2483d, pruga: 0xffffff }, { id: 1, ime: 'plavi', x: -13, boja: 0x2f7fd6, pruga: 0xffd23f }, { id: 2, ime: 'žuti', x: 0, boja: 0xf5b92e, pruga: 0x3a3a55 }];
+// boje u utrkama, za one kojima ne zapne ništa od gornjih
+export const BOJE_UTRKE = [...BOJE_AVIONA, { boja: 0x3f9f4a, pruga: 0xffffff }, { boja: 0x8a55c8, pruga: 0xffd23f }, { boja: 0xf2f2f2, pruga: 0xe2483d }];
 export const PARKING_Z = 9; // gdje avioni stoje
+// Oba aerodroma imaju isti raspored: pista sjeverno, avioni i hangar južno od nje. `pista` je njezina duljina.
+export const SPORT_AERO = { ...PROSTOR.aerodrom };
+export const AEROI = [{ ...AERO, natpis: 'LIVADSKI AERODROM', pista: 112 }, { ...SPORT_AERO, natpis: 'SPORTSKI AERODROM', pista: 240 }];
 /** Točka na aerodromu u svijetu (lx uz pistu, lz poprijeko). */
-export const naAerodromu = (lx, lz) => ({ x: AERO.x + lx, z: AERO.z + lz });
+export const naAerodromu = (lx, lz, a = AERO) => ({ x: a.x + lx, z: a.z + lz });
 /** Start piste: avion je okrenut niz pistu. */
-export const startPiste = (i = 0) => ({ ...naAerodromu(-PISTA.duljina / 2 + 6, PISTA.z + (i - 1) * 2), ry: Math.PI / 2 });
+export const startPiste = (i = 0, a = AEROI[0]) => ({ ...naAerodromu(-a.pista / 2 + 6, PISTA.z + (i - 1) * 2, a), ry: Math.PI / 2 });
 
 const premaMeti = (z) => {
   const m = METE_ZMAJA.find((q) => q.id === z.meta);
@@ -251,6 +254,7 @@ export const ZMAJISTA = [
   { id: 'vid', meta: 'm_vid', name: 'Zmajište na Kamenom brijegu', x: 137, z: -6 },
   { id: 'vrh', meta: 'm_vrh', name: 'Zmajište na Bijelom vrhu', x: 45, z: -645 },
   { id: 'gnijezdo', meta: 'm_gnijezdo', name: 'Zmajište kod Orlova gnijezda', x: 665, z: 65 },
+  { id: 'sport', meta: 'm_sport', name: 'Zmajište Sportskog aerodroma', ...naAerodromu(-84, 10, SPORT_AERO) },
 ].map(premaMeti);
 /** Zvjezdice za slijetanje d metara od sredine mete. */
 export const zvjezdiceMete = (d) => (d < 2.5 ? 3 : d < 5 ? 2 : d < 9 ? 1 : 0);
@@ -282,7 +286,8 @@ export function popraviLetenje(s) {
 // ------------------------------------------------------------------ zona, putovanje, lik, zadatak, postignuća
 const krug = (m, r) => [m.x - r, m.z - r, m.x + r, m.z + r];
 export const LET_ZONE = [{ id: `dv_${AERO.id}`, kraj: AERO.kraj, name: AERO.name, rect: krug(AERO, 14), color: '#8fc7ff', fact: 'Krilo je odozgo zaobljeno. Zrak zato iznad njega teče brže, pa ga razlika tlaka podigne.' }];
-export const LET_FAST_TRAVEL = [{ skupina: 'Velike igračke', id: `dv_${AERO.id}`, region: 'divljina', zone: `dv_${AERO.id}`, name: AERO.name, icon: AERO.icon, ...naAerodromu(-6, 1), ry: 0 }];
+export const LET_FAST_TRAVEL = [{ skupina: 'Velike igračke', id: `dv_${AERO.id}`, region: 'divljina', zone: `dv_${AERO.id}`, name: AERO.name, icon: AERO.icon, ...naAerodromu(-6, 1), ry: 0 },
+  { skupina: 'Velike igračke', id: 'dv_sp_aerodrom', region: 'divljina', zone: 'dv_sp_aerodrom', name: SPORT_AERO.name, icon: SPORT_AERO.icon, ...naAerodromu(-6, 1, SPORT_AERO), ry: 0 }];
 export const LET_NPCS = [{
   id: 'dv_zora', name: 'Pilotkinja Zora', role: 'uči pse letjeti', kind: 'human', emoji: '🧑‍✈️',
   ...naAerodromu(12, 5), ry: Math.PI, region: 'divljina', quest: 'dv_pilot',
@@ -316,6 +321,6 @@ export const LET_QUESTS = [{
 export const LET_ACHIEVEMENTS = [
   { id: 'let_prvi', icon: '✈️', name: 'Šape u oblacima', desc: 'Poleti avionom iznad Divljine.' },
   { id: 'let_zlato', icon: '🥇', name: 'As kolutova', desc: 'Osvoji zlato u letu kroz kolutove.' },
-  { id: 'let_mete', icon: '🎯', name: 'Pero na dlanu', desc: 'Sleti zmajem na sve četiri mete.' },
+  { id: 'let_mete', icon: '🎯', name: 'Pero na dlanu', desc: 'Sleti zmajem na svih pet meta.' },
   { id: 'let_daleko', icon: '🪁', name: 'Od vatre do vatre', desc: 'Preleti zmajem 1000 metara u jednom letu.' },
 ];

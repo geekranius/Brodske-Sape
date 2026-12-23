@@ -1,0 +1,34 @@
+// Popis svih sportova Sportskog svijeta. Samo podaci i čista pravila (bez Three.js): čitaju ga i domaćin i igra.
+//
+// NOVI SPORT, tri koraka:
+//  1. Pravila i podaci u svojoj datoteci (npr. sport-odbojka-pravila.js) s jednim zapisom kao dolje,
+//     i jedan red u SPORTOVI ovdje.
+//  2. Izgled i igra u svojoj datoteci (npr. sport-odbojka.js) i jedan red u sport-igre.js.
+//  3. Prijevod svakog teksta u prijevod/en/dodano.json.
+//
+// Zapis sporta:
+//  id, name, icon      ime u igri
+//  opis                jedna rečenica (do 110 znakova)
+//  kako                2 do 4 kratke rečenice s tipkama ([E], [Skok], [B]…)
+//  region              kraj u kojem se igra (bez njega: 'divljina')
+//  prostor             id iz PROSTORI (divljina-krajevi.js); izvan Sportskog svijeta izostavi
+//  prijava             { x, z } gdje pas pritisne [E] i otvori odabir (stvarne koordinate)
+//  ekipe               2 = dvije ekipe, 0 = svatko za sebe (utrke, skokovi…)
+//  po                  { min, max, zadano }: igrača po ekipi, ili natjecatelja kad nema ekipa
+//  sam                 true ako ima smisla i bez protivnika (trening, lov na rekord)
+//  staze               (nije obavezno) [{ id, name, icon }]: staza, disciplina ili duljina koju bira domaćin
+//  statsi              { brzina: 2, snaga: 1 … }: što je u ovom sportu važno (ključevi iz SPORT_STATSI), za
+//                      prikaz na prozoru i za jakost botova
+//  manje               true ako je manji rezultat bolji (vrijeme), inače je veći bolji
+//  jed                 jedinica rezultata za ispis ('s', 'm', 'bodova')
+import { NOGOMET } from './sport-nogomet-pravila.js';
+import { KOSARKA } from './sport-kosarka-pravila.js';
+import { AVIONI, ZMAJEVI } from './sport-letenje-pravila.js';
+
+export const SPORTOVI = [
+  NOGOMET,
+  KOSARKA,
+  AVIONI,
+  ZMAJEVI,
+];
+export const SPORT = Object.fromEntries(SPORTOVI.map((s) => [s.id, s]));

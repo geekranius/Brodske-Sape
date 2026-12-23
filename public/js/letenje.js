@@ -6,8 +6,8 @@
 // Drugi psi vide letjelicu preko `obj` id `le_<igrač>`: { v: 'avion' | 'zmaj', b: boja }, bez izmjene protokola.
 import * as THREE from 'three';
 import {
-  VRSTE, snagaPilota, avionZa, zmajZa, noviAvion, korakAviona, noviZmaj, korakZmaja, uzgonNa, najbliziTopli, ZMAJ, ravnoZaSlijetanje,
-  AERO, BOJE_AVIONA, PARKING_Z, startPiste, ZMAJISTA, METE_ZMAJA, zvjezdiceMete, KOLUTOVI, krozKolut, medalja, VRIJEME_KOLUTOVA, popraviLetenje,
+  VRSTE, zmajZa, noviAvion, korakAviona, noviZmaj, korakZmaja, uzgonNa, najbliziTopli, ZMAJ, ravnoZaSlijetanje,
+  AEROI, BOJE_AVIONA, BOJE_UTRKE, PARKING_Z, startPiste, ZMAJISTA, METE_ZMAJA, zvjezdiceMete, KOLUTOVI, krozKolut, medalja, VRIJEME_KOLUTOVA, popraviLetenje,
 } from './letenje-podaci.js';
 import { napraviAvion, napraviZmaj, napraviKolutove, napraviTopli, SJEDALO } from './letenje-modeli.js';
 import { vidiVozilo } from './cuda-modeli.js';
@@ -32,6 +32,7 @@ export class Letenje {
     this.parkiran = null; // avion iz kojeg je pas izašao: { s, boja, mesh }
     this.drugi = new Map(); // drugi igrači: id → { v, b }
     this.tude = new Map(); // id → { v, b, mesh, ry, y, nagib, kut }
+    this.natjecaj = null; // utrka aviona ili zmajeva (sport-letenje.js): { ceka, hud(), zmajSletio(sto, s) }
     this.krug = null; // let kroz kolutove: { i, t }
     this.topli = [];
     this.t = 0;
@@ -86,8 +87,7 @@ export class Letenje {
     return this.v ? (this.v.m === 'avion' ? 'sit' : 'jump') : null;
   }
   pilot() {
-    const g = this.g;
-    return snagaPilota({ brzina: (g.statsNow || g.getStats()).speed, spretnost: g.attrTotal('spretnost'), izdrzljivost: g.attrTotal('izdrzljivost') });
+    return this.g.sportovi.statsi();
   }
   ton(f, d = 0.15, tip = 'triangle', v = 0.12, kad = 0, klizi = 0) {
     this.g.audio.tone?.(f, d, tip, v, kad, klizi);
@@ -100,7 +100,7 @@ export class Letenje {
     if (g.mounted) return 'Prvo sjaši s konja.';
     if (g.gradnja?.build) return 'Prvo završi gradnju.';
     if (g.vlak?.sjedim) return 'Prvo siđi s vlaka.';
-    if (g.cuda?.vozi || g.dogadanja?.pomaze || g.zabava?.run) return 'Prvo završi igru koju već igraš.';
+    if (g.cuda?.vozi || g.sportovi?.run || g.dogadanja?.pomaze || g.zabava?.run) return 'Prvo završi igru koju već igraš.';
     return '';
   }
 
@@ -132,7 +132,7 @@ export class Letenje {
   primi(id, s) {
     if (typeof id !== 'string' || !id.startsWith('le_')) return;
     const tko = id.slice(3);
-    if (s && VRSTE.includes(s.v)) this.drugi.set(tko, { v: s.v, b: Math.max(0, Math.min(3, s.b | 0)) });
+    if (s && VRSTE.includes(s.v)) this.drugi.set(tko, { v: s.v, b: Math.max(0, Math.min(BOJE_UTRKE.length - 1, s.b | 0)) });
     else this.drugi.delete(tko);
   }
   onRegion() {
@@ -158,6 +158,7 @@ export class Letenje {
     if (!this.ovdje) return [];
     const g = this.g;
     const v = this.v;
+    if (this.natjecaj) return [];
     if (v?.m === 'avion') {
       if (!v.s.naTlu) return [{ d: 0, prompt: 'iskoči sa zmajem', run: () => this.iskoci() }];
       return v.s.v < 4 ? [{ d: 0, prompt: 'izađi iz aviona', run: () => this.izadji() }] : [];
@@ -169,8 +170,9 @@ export class Letenje {
       const d = Math.hypot(x - px, z - pz);
       if (d < r) out.push({ d, prompt, run });
     };
-    if (Math.abs(x - AERO.x) < AERO.w && Math.abs(z - AERO.z) < AERO.d) {
-      for (const b of BOJE_AVIONA) dodaj(AERO.x + b.x, AERO.z + PARKING_Z - 1, 4.2, `sjedni u avion · ${b.ime}`, () => this.udjiAvion(b.id));
+    for (const a of AEROI) {
+      if (Math.abs(x - a.x) > a.w || Math.abs(z - a.z) > a.d) continue;
+      for (const b of BOJE_AVIONA) dodaj(a.x + b.x, a.z + PARKING_Z - 1, 4.2, `sjedni u avion · ${b.ime}`, () => this.udjiAvion(b.id, a));
     }
     ZMAJISTA.forEach((q, i) => dodaj(q.x, q.z, 3.4, 'poleti zmajem', () => this.saZmajista(q, i)));
     if (this.parkiran) dodaj(this.parkiran.s.x, this.parkiran.s.z, 4.5, 'sjedni natrag u avion', () => this.natragUAvion());
@@ -226,13 +228,14 @@ export class Letenje {
     for (const T of this.topli) T.visible = false;
     this.javi();
   }
-  udjiAvion(boja) {
+  udjiAvion(boja, a) {
     if (!this.smije()) return;
-    const p = startPiste(boja);
+    const p = startPiste(boja, a);
     this.makniParkiran();
     this.kreni('avion', noviAvion(p.x, p.z, p.ry, this.w.groundHeight(p.x, p.z)), boja);
     this.g.snapCamera = true;
     this.paliMotor();
+    this.kolutoviVidljivi();
     this.toast('✈️', 'Kapetane, pista je slobodna!', 'Drži naprijed: avion ubrza i poleti. U zraku je naprijed gore, natrag dolje, a lijevo i desno skrećeš. Trk ([Shift]) je turbo.', 9000);
   }
   natragUAvion() {
@@ -241,10 +244,13 @@ export class Letenje {
     this.makniParkiran();
     this.kreni('avion', noviAvion(s.x, s.z, s.ry, s.y), boja);
     this.paliMotor();
+    this.kolutoviVidljivi();
   }
   paliMotor() {
     this.g.audio.ensure?.();
     for (let i = 0; i < 6; i++) this.ton(60 + i * 9, 0.12, 'sawtooth', 0.09, i * 0.13, 20);
+  }
+  kolutoviVidljivi() {
     const vis = this.w.letenje;
     if (!vis.kolutovi) {
       vis.kolutovi = napraviKolutove((x, z) => this.w.groundHeight(x, z));
@@ -308,6 +314,7 @@ export class Letenje {
   /** Zove game.update umjesto hoda: ix, iz = palica, turbo = tipka za trk. */
   vodi(dt, ix, iz, turbo) {
     const g = this.g;
+    if (this.natjecaj?.ceka) ix = iz = turbo = 0; // odbrojavanje: motori rade, nitko ne kreće
     const v = this.v;
     const zamah = g.jumpQueued != null && g.time - g.jumpQueued < 0.2;
     g.jumpQueued = null;
@@ -371,7 +378,7 @@ export class Letenje {
       this.ton(150, 0.2, 'square', 0.08, 0, -40);
     }
     if (!s.naTlu && s.najvisa >= 40 && !this.st.gotovo.includes('avion')) this.zavrsi('avion', '✈️', 'Iznad oblaka!', '{Popeo|Popela} si se na 40 metara. Odavde se vidi pola Divljine.');
-    if (!s.naTlu) this.tickKolutovi(dt);
+    if (!s.naTlu && !this.natjecaj) this.tickKolutovi(dt);
   }
 
   dogodiloZmaj(sto) {
@@ -391,6 +398,7 @@ export class Letenje {
     // kraj leta
     const { zmajiste } = this.v;
     this.prekini();
+    if (this.natjecaj) return this.natjecaj.zmajSletio(sto, s);
     if (sto === 'voda') {
       g.pos.y = VODA_Y + 0.2;
       this.meko = true;
@@ -473,7 +481,7 @@ export class Letenje {
   }
   /** Strelica na zaslonu vodi do sljedećeg koluta, a zmaja do njegove mete. */
   cilj() {
-    if (!this.v) return null;
+    if (!this.v || this.natjecaj) return null;
     if (this.v.m === 'avion') {
       const q = this.g.progress.quests?.dv_pilot;
       if (!this.krug && !(q?.status === 'active' && !this.st.gotovo.includes('kolutovi'))) return null;
@@ -580,11 +588,14 @@ export class Letenje {
   }
 
   hudPodaci() {
+    if (this.natjecaj?.ceka) return null;
     const { m, s, uputa } = this.v;
     const kmh = Math.round(s.v * 3.6);
     const vis = Math.max(0, Math.round(this.visina));
     const b = `${m === 'avion' ? '✈️' : '🪁'} ${kmh} km/h · ⬆ ${vis} m`;
+    const N = this.natjecaj?.hud();
     if (m === 'avion') {
+      if (N) return { b, i: N, traka: s.turbo, u: uputa < 9 ? 'Trk ([Shift]) je turbo' : '' };
       const i = this.krug ? `⭕ ${this.krug.i}/${KOLUTOVI.length} · ${sek(this.krug.t)} s` : '';
       let u = '';
       if (s.naTlu) u = s.v > 1 && s.put < 1 ? '' : 'naprijed: ubrzaj i poleti';
@@ -592,7 +603,7 @@ export class Letenje {
       else if (vis < 25 && !this.krug) u = ravnoZaSlijetanje(this.W, s.x, s.z) ? 'drži ▼ i sletjet ćeš' : 'ovdje se ne može sletjeti';
       return { b, i, traka: s.turbo, u };
     }
-    return { b, i: `💨 ${'●'.repeat(s.zamaha)}${'○'.repeat(Math.max(0, zmajZa(this.pilot()).zamaha - s.zamaha))}`, u: s.uzgon > 1 ? 'Topli zrak te diže! Kruži ovdje.' : uputa < 14 ? '▼ poniri · ▲ digni se · zamah: [Skok]' : '' };
+    return { b, i: `${N ? `${N} · ` : ''}💨 ${'●'.repeat(s.zamaha)}${'○'.repeat(Math.max(0, zmajZa(this.pilot()).zamaha - s.zamaha))}`, u: s.uzgon > 1 ? 'Topli zrak te diže! Kruži ovdje.' : uputa < 14 ? '▼ poniri · ▲ digni se · zamah: [Skok]' : '' };
   }
   crtajHud(h) {
     const txt = h ? `<b>${h.b}</b>${h.traka != null ? `<div class="letTraka"><s style="width:${Math.round(h.traka * 100)}%"></s></div>` : ''}${h.i ? `<i>${h.i}</i>` : ''}${h.u ? `<small>${keyText(h.u)}</small>` : ''}` : '';
