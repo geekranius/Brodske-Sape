@@ -9,7 +9,7 @@ import {
   sellPrice, zanatLevel, ZANAT_LEVELS, upgradeCost, upgradeMax, SOCKET_COST, SOCKET_RULES, ENCHANT_COST, REMOVE_COST,
   fuseCost, fuseNeed, CRAFT_TREE, CRAFT_BRANCHES, craftCanAllocate, craftFx, craftPoints, digExtras, BASE_SOCKETS,
 } from './zanat.js';
-import { TREE, BRANCHES, DOG_HOME, homeOf, startNode, canAllocate, canRemove, treeFx, treeSummary, TREE_RULES } from './stablo.js';
+import { TREE, BRANCHES, DOG_HOME, startNode, canAllocate, canRemove, treeFx, treeSummary, TREE_RULES } from './stablo.js';
 import { fxLines, fxAttrs, sumFx, PCT_STATS } from './fx.js';
 import { TreeView } from './stablopanel.js';
 import { cistiStavku, neMozeSeDati } from './razmjena-podaci.js';
@@ -684,7 +684,6 @@ export class Radionica {
     this.g.ui.closeAllModals();
     this.g.ui.showModal('skillsModal');
     const box = document.getElementById('skillTree');
-    const home = homeOf(this.g.dogId);
     const colors = Object.fromEntries(BRANCHES.map((b) => [b.id, b.color]));
     const labels = BRANCHES.map((b, i) => {
       const a = ((-90 + i * 60) * Math.PI) / 180;
@@ -700,7 +699,10 @@ export class Radionica {
       onRemove: (id) => this.treeRemove(id),
       canRemove: (id) => this.p.tree.n.includes(id) && canRemove(this.p.tree.n, id, this.g.dogId),
       removeCost: () => `${this.treeRemoveCost()} 🦴`,
-      hint: `${esc(DOG_BY_ID[this.g.dogId]?.name || 'Tvoj pas')} počinje u grani <b>${esc(BRANCHES.find((b) => b.id === home.branch)?.name)}</b> i jedini može uzeti „${esc(home.soul.n)}” ✨. Dodirni čvor da vidiš što daje, povuci za pomicanje, kotačić ili dva prsta za zum. Strelice biraju čvor, Enter ulaže bod.`,
+      prijedlozi: {
+        naslov: (ima) => (ima ? 'Odaberi što pas uči' : 'Sljedeći bod možeš uložiti ovdje'),
+        ikona: (n) => BRANCHES.find((b) => b.id === n.branch)?.icon || '⭐',
+      },
       extraInfo: (n, s) => {
         if (s === 'other') return `<div class="tvNote">Samo za psa ${esc(DOG_BY_ID[n.dog]?.name || n.dog)}.</div>`;
         if (s === 'locked') return '<div class="tvNote">Prvo uzmi susjedni čvor (spojen linijom).</div>';

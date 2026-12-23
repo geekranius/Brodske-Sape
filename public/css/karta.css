@@ -49,3 +49,14 @@
   .mapLayout{grid-area:2 / 1 / 3 / 3; gap:10px}
   .mapSide{flex-basis:210px}
 }
+
+/* jednostavnije: gumb do cilja, a zaključano i objašnjenja stoje sklopljeni */
+.mapCilj{position:absolute; left:10px; top:10px; max-width:calc(100% - 20px); min-height:44px; padding:8px 16px; border:0; border-radius:999px; background:#ffd75e; color:#241505; font:inherit; font-size:15px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; box-shadow:0 3px 12px rgba(4,9,18,.5)}
+.mapCilj.hidden{display:none}
+.mapCilj:focus-visible{outline:3px solid #fff; outline-offset:2px}
+.mapZatvorena > summary, .mapZnakovi > summary{display:flex; align-items:center; min-height:44px; cursor:pointer; list-style:none; font-size:13px; font-weight:800; color:var(--cream)}
+.mapZatvorena > summary::-webkit-details-marker, .mapZnakovi > summary::-webkit-details-marker{display:none}
+.mapZatvorena > summary span{margin-left:auto}
+.mapZatvorena > summary::after, .mapZnakovi > summary::after{content:"▸"; margin-left:10px}
+.mapZatvorena[open] > summary::after, .mapZnakovi[open] > summary::after{content:"▾"}
+.mapZatvorena > .travelBtn{width:100%; margin-top:6px}

@@ -19,7 +19,8 @@ function esc(s) {
 
 export class TreeView {
   // opts: { tree:{nodes,links}, colors:{branchId:color}, labels:[{x,y,text,color}], state(id) → 'on'|'avail'|'locked'|'other',
-  //         pointsText(), onAlloc(id), onRemove(id), canRemove(id), extraInfo(node) }
+  //         pointsText(), onAlloc(id), onRemove(id), canRemove(id), extraInfo(node),
+  //         prijedlozi: { naslov(ima), ikona(node) } → uz stablo stoji popis onoga što se sada može uzeti }
   constructor(container, opts) {
     this.c = container;
     this.o = opts;
@@ -91,7 +92,10 @@ export class TreeView {
       else if (z === 'fit') this.fit();
     });
     this.refresh();
-    requestAnimationFrame(() => this.fit());
+    requestAnimationFrame(() => {
+      this.fit();
+      if (this.o.prijedlozi) this.priblizi();
+    });
   }
 
   // ---------------------------------------------------------------- pogled
@@ -106,6 +110,19 @@ export class TreeView {
     const k = Math.min(r.width / (b.x1 - b.x0), r.height / (b.y1 - b.y0));
     this.view = { k, x: r.width / 2 - ((b.x0 + b.x1) / 2) * k, y: r.height / 2 - ((b.y0 + b.y1) / 2) * k };
     this.fitK = k;
+    this.apply();
+  }
+
+  /** Približi na ono što pas ima i što može uzeti: cijelo stablo je na mobitelu presitno. */
+  priblizi() {
+    const r = this.rect();
+    if (!r.width) return;
+    const n = Object.values(this.o.tree.nodes).filter((x) => x.id === this.o.home || ['on', 'avail', 'reach'].includes(this.o.state(x.id)));
+    const xs = n.map((x) => x.x);
+    const ys = n.map((x) => x.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs) - 60, Math.max(...xs) + 60, Math.min(...ys) - 60, Math.max(...ys) + 60];
+    const k = Math.max(this.fitK || 0, Math.min(1.5, r.width / (x1 - x0), r.height / (y1 - y0)));
+    this.view = { k, x: r.width / 2 - ((x0 + x1) / 2) * k, y: r.height / 2 - ((y0 + y1) / 2) * k };
     this.apply();
   }
 
@@ -242,8 +259,28 @@ export class TreeView {
     this.renderInfo();
   }
 
+  /** Bez odabranog čvora: gotovi izbori s gumbom, da dijete ne mora tražiti po stablu. */
+  popisPrijedloga() {
+    const popis = sadaMoguci(this.o.tree, this.o.state);
+    if (!popis.length) return false;
+    const ima = popis.some((n) => this.o.state(n.id) === 'avail');
+    this.info.innerHTML = `<div class="tvTitle">${esc(this.o.prijedlozi.naslov(ima))}</div>${popis.map((n) => `<div class="tvIzbor${n.kind === 'small' ? '' : ' jaci'}">
+        <button type="button" class="tvOvo" data-vidi="${esc(n.id)}"><i>${n.icon || this.o.prijedlozi.ikona(n)}</i><span><b>${esc(n.name)}</b>${fxLines(n.fx).map((l) => `<small>${esc(l)}</small>`).join('')}</span></button>
+        ${ima ? `<button type="button" class="tvAlloc" data-uzmi="${esc(n.id)}">Uloži bod</button>` : ''}${n.kind === 'keystone' ? this.o.extraInfo?.(n, 'avail') || '' : ''}</div>`).join('')}`;
+    this.info.querySelectorAll('[data-uzmi]').forEach((b) => b.addEventListener('click', () => {
+      this.o.onAlloc(b.dataset.uzmi);
+      this.priblizi();
+    }));
+    this.info.querySelectorAll('[data-vidi]').forEach((b) => b.addEventListener('click', () => {
+      this.select(b.dataset.vidi);
+      this.center(b.dataset.vidi);
+    }));
+    return true;
+  }
+
   renderInfo() {
     const n = this.o.tree.nodes[this.sel];
+    if (!n && this.o.prijedlozi && this.popisPrijedloga()) return;
     if (!n) {
       this.info.innerHTML = `<div class="tvHint">${this.o.hint || 'Dodirni čvor da vidiš što daje. Povuci za pomicanje, kotačić ili dva prsta za zum.'}</div>`;
       return;
@@ -256,10 +293,18 @@ export class TreeView {
     if (s === 'avail') btn = `<button type="button" class="tvAlloc">Uloži bod</button>`;
     else if (s === 'on' && this.o.canRemove?.(n.id)) btn = `<button type="button" class="tvRemove ghostBtn">Vrati bod${this.o.removeCost ? ` (${this.o.removeCost(n.id)})` : ''}</button>`;
     this.info.innerHTML = `<div class="tvTitle k_${n.kind}"><span>${esc(n.name)}</span><small>${kindName}</small></div>
-      <ul class="tvFx">${lines}</ul>${extra}<div class="tvBtns">${btn}</div>`;
+      <ul class="tvFx">${lines}</ul>${extra}<div class="tvBtns">${btn}${this.o.prijedlozi ? '<button type="button" class="tvNatrag ghostBtn">Što mogu uzeti?</button>' : ''}</div>`;
+    this.info.querySelector('.tvNatrag')?.addEventListener('click', () => this.select(null));
     this.info.querySelector('.tvAlloc')?.addEventListener('click', () => this.o.onAlloc(n.id));
     this.info.querySelector('.tvRemove')?.addEventListener('click', () => this.o.onRemove?.(n.id));
   }
+}
+
+const REDOSLIJED = ['soul', 'notable', 'small', 'moc', 'keystone', 'start'];
+/** Čvorovi koje pas sada može uzeti (ili bi mogao da ima bod), najzanimljiviji prvi. */
+export function sadaMoguci(tree, state) {
+  const n = Object.values(tree.nodes).map((x) => [x, state(x.id)]).filter(([, s]) => s === 'avail' || s === 'reach');
+  return n.sort(([a], [b]) => REDOSLIJED.indexOf(a.kind) - REDOSLIJED.indexOf(b.kind)).map(([x]) => x);
 }
 
 function hexPoints(r) {
