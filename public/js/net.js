@@ -126,7 +126,7 @@ export class Net {
 
   // nastavak: ključ koji je server dao kod zadnjeg ulaska; s njim se nakon pukle veze vraća isti pas
   join(name, dogId, password = '', ulaznica = '', moj = null, nastavak = '') {
-    this.send({ t: 'join', name, dogId, password, ulaznica, ...(moj ? { moj } : {}), ...(nastavak ? { nastavak } : {}), potvrde: 1 });
+    this.send({ t: 'join', name, dogId, password, ulaznica, ...(moj ? { moj } : {}), ...(nastavak ? { nastavak } : {}), v: this.verzija || '?', potvrde: 1 });
   }
 
   state(x, y, z, ry, anim, region = 'brod', eq = '', pet = '', lv = 0, sl = 0, uk = '') {

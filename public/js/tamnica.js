@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { ITEMS, QUEST_BY_ID } from './content.js';
 import { rastSRazinom } from './nagrade.js';
+import { odjeniTamnicu } from './ruho-tamnice.js';
 
 const OFF = -50; // visina "isključenog" sudara (otvorena vrata)
 
@@ -233,9 +234,12 @@ function snowFloorTex() {
 }
 export { brickTex, marbleTex, plankFloorTex, grassTex, iceTex, snowFloorTex }; // teme dijele i pohodi (pohod-svijet.js)
 const THEMES = {
-  brick: { wall: brickTex, floor: plankFloorTex, wallH: 7, fog: { color: 0x1d1714, near: 18, far: 60 }, bg: '#2a2420', lintel: 0x3e2a20, torch: true, outdoor: false },
-  marble: { wall: () => marbleTex(33), floor: () => marbleTex(37), wallH: 7, fog: { color: 0x2a2620, near: 18, far: 62 }, bg: '#4a4438', lintel: 0xb8ab90, torch: true, outdoor: false },
-  ice: { wall: iceTex, floor: snowFloorTex, wallH: 7, fog: { color: 0xa9cfe2, near: 20, far: 75 }, bg: '#9fc4d8', lintel: 0xbfe3f2, torch: true, outdoor: false },
+  brick: { wall: brickTex, floor: plankFloorTex, wallH: 7, fog: { color: 0x1d1714, near: 18, far: 60 }, bg: '#2a2420', lintel: 0x5a4434, torch: true, outdoor: false, svjetlo: { sunce: 0xffe2c4, nebo: 0xdcd6d0, tlo: 0x54483e },
+    ruho: { rub: 0x8a7a6a, stup: 'drvo', drvo: 0x6e4c2e, visi: 'lanac', visiBoja: 0xffc870, visiSjaj: 0x3a2408, sjaj: 0xff9a3c, prasina: 0xffd9a0 } },
+  marble: { wall: () => marbleTex(33), floor: () => marbleTex(37), wallH: 7, fog: { color: 0x2a2620, near: 18, far: 62 }, bg: '#4a4438', lintel: 0xb8ab90, torch: true, outdoor: false, svjetlo: { sunce: 0xffe8cc, nebo: 0xe6e0d8, tlo: 0x6a5c4a },
+    ruho: { rub: 0xd8ccb2, zlato: 0xb5533c, stup: 'okrugli', stupBoja: 0xe6dcc6, visi: 'lijana', visiBoja: 0x6f9a48, sjaj: 0xffa850, prasina: 0xffe8c0 } },
+  ice: { wall: iceTex, floor: snowFloorTex, wallH: 7, fog: { color: 0xa9cfe2, near: 20, far: 75 }, bg: '#9fc4d8', lintel: 0xbfe3f2, torch: true, outdoor: false, svjetlo: { sunce: 0xf2f8ff, nebo: 0xd4e6f4, tlo: 0x6a8296 },
+    ruho: { rub: 0xbfe6f6, stup: 'siga', visi: 'led', visiBoja: 0xe2f6ff, zar: 0x0c2430, sjaj: 0xffb070, prasina: 0xffffff } },
   reeds: { wall: reedTex, floor: grassTex, wallH: 2.6, fog: { color: 0xcfe0e0, near: 50, far: 170 }, bg: '#5d7a3c', lintel: null, torch: false, outdoor: true },
 };
 
@@ -379,9 +383,11 @@ export function createTamnicaWorld(scene, spec) {
     const flameMat = new THREE.MeshBasicMaterial({ color: theme.flame ?? 0xffb347 });
     const haloTex = canvasTex(64, (ctx, s) => {
       const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-      g.addColorStop(0, 'rgba(255,200,120,0.9)');
-      g.addColorStop(0.4, 'rgba(255,150,60,0.35)');
-      g.addColorStop(1, 'rgba(255,120,40,0)');
+      // sjaj je u boji plamena (zelen u Krijesničkoj špilji, ružičast kod vila)
+      const [cr, cg, cb] = [16, 8, 0].map((q) => ((theme.flame ?? 0xffa040) >> q) & 255);
+      g.addColorStop(0, `rgba(${cr},${cg},${cb},0.9)`);
+      g.addColorStop(0.4, `rgba(${cr},${cg},${cb},0.3)`);
+      g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, s, s);
     });
@@ -408,6 +414,16 @@ export function createTamnicaWorld(scene, spec) {
         fl.f.scale.set(k, k * 1.25, k);
         fl.h.material.opacity = 0.75 + Math.sin(t * 7 + fl.ph) * 0.15;
       }
+    });
+  }
+
+  if (theme.ruho) {
+    const baklje = [];
+    if (theme.torch) for (let z = zMax - 4; z > zMin + 2; z -= 9) baklje.push([-W, 0, z], [W, 0, z]);
+    odjeniTamnicu({
+      root, updaters, W: W - 0.1, H: WALL_H, baklje, stil: theme.ruho,
+      dionice: [{ z1: zMin, z2: zMax, y: 0 }],
+      poprecni: (spec.gates || []).filter((g) => g.kind !== 'none').map((g) => ({ z: g.z, y: 0, gx: g.x || 0, hw: (g.w || 4) / 2 })),
     });
   }
 

@@ -126,6 +126,24 @@ export const cvijetGeo = (latica, sredina = 0xf0b429, h = 0.3) => jednom(`cvijet
   return odTrokuta(t);
 });
 
+/** Busen trske: ravne stabljike, savijeni listovi i smeđi klipovi rogoza. Visina oko 3 m. */
+export const trskaGeo = () => jednom('trska', () => {
+  const d = [];
+  const stabljika = new THREE.CylinderGeometry(0.012, 0.022, 1, 3, 1, true);
+  const list = new THREE.ConeGeometry(0.05, 1, 3, 1, true);
+  for (let i = 0; i < 4; i++) {
+    const h = 2.1 + sum(i, 1) * 0.9;
+    const x = (sum(i, 2) - 0.5) * 0.4;
+    const z = (sum(i, 3) - 0.5) * 0.4;
+    d.push([stabljika, i % 2 ? 0x9aa850 : 0x7d9440, x, h / 2, z, 0, 0, 0, [1, h, 1]]);
+    if (i % 2 === 0) d.push([new THREE.CylinderGeometry(0.05, 0.05, 0.3, 4, 1, true), 0x6b4424, x, h - 0.05, z]);
+    for (let q = 0; q < 2; q++) d.push([list, q ? 0xa9b95c : 0x6f8c3a, x + (q - 0.5) * 0.22, 0.75 + i * 0.22, z, 0.12, 0, (q - 0.5) * -0.6, [0.8, 1.3, 0.35]]);
+  }
+  const g = spojiObojeno(d);
+  g.userData.sitno = true; // dalje.js gasi daleke komade
+  return g;
+});
+
 /** Klas žita: vlat, list i klas koji se malo naginje. */
 export const klasGeo = () => jednom('klas', () => {
   const t = [[[[-0.014, 0, 0], [0.014, 0, 0], [0.03, 0.72, 0]], [0xa88a3a, 0xa88a3a, 0xe0bc55]], [[[0, 0, -0.014], [0, 0, 0.014], [0.03, 0.72, 0]], [0xa88a3a, 0xa88a3a, 0xe0bc55]], [[[0.01, 0.25, 0], [0.2, 0.42, 0.06], [0.02, 0.33, 0]], 0xc9a548]];

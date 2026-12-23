@@ -1,5 +1,6 @@
 // Jezgra servera igre, ista za Node server (WebSocket) i server u pregledniku (WebRTC).
 // Ne zna ništa o mreži ni o disku: dobiva "veze" (send/close) i spremište napretka.
+import { zaGosta } from './verzija.js';
 import { LEVELS, ALL_QUESTS, DOGS, TAMNICE_IDS, TAMNICE_LIMITS, TAMNICE_FLAGS } from './content.js';
 import { Ekipe } from './pohod-ekipe.js';
 import { RazmjenaHost } from './razmjena-host.js';
@@ -603,6 +604,8 @@ export class GameHost {
       linked: false,
       ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
     });
+    const stara = client.local ? '' : zaGosta(this.version, String(msg.v || ''));
+    if (stara) this.send(client, { t: 'sys', text: stara });
     this.sendGradnje(client);
     this.ekipe.objavi(client);
     this.broadcast({ t: 'peer_join', player: this.publicPlayer(p, true) }, client.id);
