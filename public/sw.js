@@ -148,7 +148,7 @@ async function uzmiEngleski(cache, popis, fali) {
   let od = tekst.indexOf('\n') + 1;
   const red = JSON.parse(tekst.slice(0, od));
   const osnove = {};
-  for (const [p, , , otisak] of red) osnove[p] = otisak;
+  for (const [p, , , otisak] of red) if (TREBA('/en' + p)) osnove[p] = otisak;
   for (const p of fali) if (!p.startsWith('/en/')) osnove[p] = popis[p];
   const hrvatske = new Map();
   let sve = true;

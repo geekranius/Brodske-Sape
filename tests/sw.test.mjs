@@ -6,8 +6,8 @@ import vm from 'node:vm';
 
 const KOD = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 const ADRESA = 'https://igra.test';
-// na engleskom se razlikuju stranica i prvih deset skripti; izmjena im samo doda „ EN”
-const PREVEDENO = (i) => i <= 10;
+// na engleskom se razlikuju stranica i prve 24 skripte; izmjena im samo doda „ EN”
+const PREVEDENO = (i) => i <= 24;
 const IMENA = ['/index.html', ...Array.from({ length: 30 }, (_, i) => `/js/d${i}.js`)];
 
 /** Izdanje u kojem se od broja razlikuju sve datoteke (`sve`) ili samo tri. */
@@ -59,7 +59,9 @@ function svijet() {
     if (p === '/popis.json') return Response.json({ ...Object.fromEntries([...Object.entries(d).map(([k, v]) => [k, v.otisak]), ...en.map(([k, v]) => ['/en' + k, engleska(v).otisak])]), '/paket.txt': 'x', '/en/izmjene.txt': 'y' });
     if (p === '/en/izmjene.txt') {
       const blokovi = en.map(([, v]) => JSON.stringify([v.tekst.length, 0, ' EN']));
-      return new Response(JSON.stringify(en.map(([k, v], i) => [k, blokovi[i].length, engleska(v).otisak, v.otisak])) + '\n' + blokovi.join(''));
+      // stranica koju service worker ne sprema ne smije povući cijeli paket
+      const red = [...en.map(([k, v], i) => [k, blokovi[i].length, engleska(v).otisak, v.otisak]), ['/privatnost.html', 2, 'p-en', 'p']];
+      return new Response(JSON.stringify(red) + '\n' + blokovi.join('') + '[]');
     }
     if (p === '/paket.txt') {
       const popis = Object.entries(d).map(([k, v]) => [k, v.tekst.length, v.otisak]);
