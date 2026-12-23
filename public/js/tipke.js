@@ -10,7 +10,7 @@ export const RADNJE = [
   ['KeyF', 'Njuškaj'], ['KeyB', 'Laj'], ['KeyL', 'Ljubimac'], ['KeyR', 'Sljedeći quest'],
   ['KeyQ', 'Dnevnik'], ['KeyI', 'Torba'], ['KeyC', 'Lik psa'], ['Comma', 'Ukrasi'], ['KeyK', 'Vještine'],
   ['KeyX', 'Napredak'], ['KeyJ', 'Radionica'], ['KeyM', 'Karta'], ['KeyG', 'Izrada (Divljina)'],
-  ['KeyY', 'Igrači'], ['KeyZ', 'Pohodi'], ['KeyV', 'Sakrij sučelje'], ['KeyO', 'Postavke'],
+  ['KeyY', 'Igrači'], ['Period', 'Moj čopor'], ['KeyZ', 'Pohodi'], ['KeyV', 'Sakrij sučelje'], ['KeyO', 'Postavke'],
 ];
 const ZADANE = new Set(RADNJE.map(([k]) => k));
 // Esc, Tab, Enter, brojevi (moći, pokreti, odgovori) i F-tipke ostaju gdje jesu

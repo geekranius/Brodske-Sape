@@ -504,6 +504,54 @@ export function dioModel(d, p, opt = {}) {
       krug(0.1, 2.6, { kind: 'zastava' });
       break;
     }
+    case 'cp_stand': {
+      const boja = opt.copor?.boja || '#e8973a';
+      add(g, boxG(1.8, 0.85, 0.7), mat(0x9a6a3a), 0, oy + 0.43, -0.35);
+      add(g, boxG(1.9, 0.08, 0.85), mat(0xc99a5e), 0, oy + 0.89, -0.35);
+      for (const [x, z] of [[-0.88, -0.7], [0.88, -0.7], [-0.88, 0.7], [0.88, 0.7]]) add(g, cylG(0.05, 0.05, 2, 6), mat(0x6b4a2e), x, oy + 1, z, 0, false);
+      for (let i = 0; i < 6; i++) {
+        const t = add(g, boxG(0.33, 0.06, 1.75), mat(i % 2 ? 0xf7efe2 : new THREE.Color(boja).getHex()), -0.83 + i * 0.332, oy + 1.98, 0);
+        t.rotation.x = 0.16;
+      }
+      add(g, sphG(0.12), mat(0xe05a4a), -0.5, oy + 1.03, -0.35, 0, false);
+      add(g, boxG(0.3, 0.2, 0.25), mat(0x4f9be8), 0.1, oy + 1.03, -0.4, 0.3, false);
+      add(g, cylG(0.1, 0.12, 0.26, 8), mat(0xe8c050), 0.55, oy + 1.06, -0.3, 0, false);
+      col(boxCollider(p.x + dx * 0.35, p.z + dz * 0.35, 1.8, 0.7, rotY, y0 + 0.93, { kind: 'stanica' }));
+      break;
+    }
+    case 'cp_klupa': {
+      add(g, boxG(1.7, 0.12, 0.9), mat(0x8a5a32), 0, oy + 0.8, 0);
+      for (const [x, z] of [[-0.72, -0.35], [0.72, -0.35], [-0.72, 0.35], [0.72, 0.35]]) add(g, boxG(0.14, 0.75, 0.14), mat(0x5a3b1e), x, oy + 0.37, z, 0, false);
+      add(g, boxG(0.5, 0.2, 0.24), mat(0x5b6470), -0.35, oy + 0.98, 0);
+      add(g, boxG(0.08, 0.08, 0.5), mat(0x6b4a2e), 0.3, oy + 0.9, 0.05, 0.6, false);
+      add(g, boxG(0.22, 0.14, 0.14), mat(0x9aa2ac), 0.16, oy + 0.92, -0.16, 0.6, false);
+      add(g, sphG(0.1, 6, 4), mat(0x54d0e8, { emissive: 0x145060 }), 0.62, oy + 0.95, -0.2, 0, false);
+      sredina(1.7, 0.9, 0.9, { kind: 'stanica' });
+      break;
+    }
+    case 'cp_vatra': {
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        add(g, sphG(0.17, 6, 5), mat(i % 2 ? 0x8e8a84 : 0x6f6b64), Math.sin(a) * 0.68, oy + 0.1, Math.cos(a) * 0.68, 0, false);
+      }
+      for (let i = 0; i < 3; i++) {
+        const t = add(g, cylG(0.08, 0.08, 1, 6), mat(0x5a3b1e), 0, oy + 0.25, 0, (i * Math.PI) / 3);
+        t.rotation.z = 1.2;
+      }
+      const f = add(g, coneG(0.36, 1, 8), new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.9 }), 0, oy + 0.7, 0, 0, false);
+      out.plamen = f;
+      out.svjetlo = 8;
+      krug(0.75, 0.6, { kind: 'baklja' });
+      break;
+    }
+    case 'cp_stijeg': {
+      add(g, cylG(0.06, 0.08, 3.4, 8), mat(0x6b4a2e), 0, oy + 1.7, 0);
+      add(g, boxG(1.15, 0.07, 0.07), mat(0x6b4a2e), 0.3, oy + 3.2, 0, 0, false);
+      const z = add(g, geo('stijegPl', () => new THREE.PlaneGeometry(1, 1.6)), stijegMat(opt.copor), 0.36, oy + 2.36, 0, 0, false);
+      out.zastava = z;
+      krug(0.12, 3.4, { kind: 'zastava' });
+      break;
+    }
     default: {
       const u = ukrasDoma(d.id, g, oy, opt);
       if (u) {
@@ -516,6 +564,35 @@ export function dioModel(d, p, opt = {}) {
     }
   }
   return out;
+}
+
+/** Platno stijega: boja čopora i njegov znak. */
+function stijegMat({ boja = '#4f9be8', znak = '🐾' } = {}) {
+  const key = `stijeg|${boja}|${znak}`;
+  let m = matCache.get(key);
+  if (!m) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 200;
+    const x = c.getContext('2d');
+    x.fillStyle = boja;
+    x.fillRect(0, 0, 128, 200);
+    x.fillStyle = 'rgba(255,255,255,.85)';
+    x.fillRect(0, 0, 128, 8);
+    x.fillRect(0, 192, 128, 8);
+    x.beginPath();
+    x.arc(64, 96, 48, 0, Math.PI * 2);
+    x.fill();
+    x.font = '60px sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(znak, 64, 100);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    m = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+    matCache.set(key, m);
+  }
+  return m;
 }
 
 /** Proziran obris dijela (zeleno = može, crveno = ne može). */

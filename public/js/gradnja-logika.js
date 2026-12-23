@@ -649,6 +649,7 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
     if (!M) return 'Odaberi materijal.';
     if ((ctx.level || 1) < M.level) return `Za ${M.name} treba razina psa ${M.level}.`;
   }
+  if (d.copor && !ctx.copor) return 'Ovo se gradi samo na gradilištu čopora.';
   if (d.teren || d.voda) return null; // teren se provjerava posebno
   if (l < 0 || l >= MAX_KAT) return `Najviše ${MAX_KAT} katova.`;
   if (st.dijelovi.length >= GRANICA_DIJELOVA) return `Parcela je puna (${GRANICA_DIJELOVA} dijelova). Sruši nešto prije gradnje.`;

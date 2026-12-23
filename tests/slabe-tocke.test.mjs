@@ -61,3 +61,12 @@ test('pas pomaže samo na igralištu i samo dok događanje nije gotovo', () => {
   assert.equal(pomaze({ faza: 'traje' }, false), false);
   assert.equal(pomaze({ faza: 'kraj' }, true, true), false);
 });
+
+test('daleka gradilišta se ne crtaju, a proširena zemlja čopora nema svoju parcelu', () => {
+  const p = { x: 100, z: 50 };
+  const parcele = new Map([7, 127].map((id) => [id, { id, grupa: { visible: false } }]));
+  const g = Object.assign(Object.create(Gradnja.prototype), { g: { pos: { x: p.x, z: p.z } }, parcele });
+  g.copor = { zemlja: () => ({ x: p.x + 5000, z: p.z }) };
+  g.vidljivaGradilista();
+  assert.deepEqual([...parcele.values()].map((x) => x.grupa.visible), [true, false]);
+});

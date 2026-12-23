@@ -82,6 +82,11 @@ export class Igraci {
       if (b) this.teleport(b.dataset.tp);
       const v = e.target.closest('[data-van]');
       if (v) this.izbaci(v.dataset.van);
+      const c = e.target.closest('[data-cop]');
+      if (c && !c.disabled) {
+        this.g.copori.salji('pozovi', { za: c.dataset.cop });
+        c.disabled = true;
+      }
       const z = e.target.closest('[data-rz]');
       if (z && !z.disabled) this.g.razmjena?.[z.dataset.rz === 'zovi' ? 'pozovi' : 'radnja'](z.dataset.rz === 'zovi' ? z.dataset.id : z.dataset.rz);
       if (z) this.crtaj();
@@ -173,7 +178,7 @@ export class Igraci {
     if (!this.body) return;
     const list = this.popis().map((p) => ({ p, s: p.ja ? null : this.stanje(p) }));
     // gumbi se ponovno crtaju samo kad se nešto bitno promijeni, da klik ne „pobjegne”
-    const sig = JSON.stringify(list.map(({ p, s }) => [p.id, p.name, p.dogName, p.lv, p.sl, p.region, p.away, s?.stanje, this.razmjenaStanje(p)]));
+    const sig = JSON.stringify(list.map(({ p, s }) => [p.id, p.name, p.dogName, p.lv, p.sl, p.region, p.away, s?.stanje, this.razmjenaStanje(p), this.g.copori?.mogu(p.id)]));
     if (sig !== this.sig) {
       this.sig = sig;
       const rod = (t) => this.g.ui.rod(t);
@@ -191,7 +196,7 @@ export class Igraci {
             <span class="igBoja" style="background:${esc(DOG_BY_ID[p.dogId]?.accent || '#6fc3ff')}"></span>
             <div class="igTko"><b>${esc(p.name)}</b> <small>${esc(p.dogName)}${p.lv ? ` · razina ${p.lv}` : ''}${p.sl ? ` · ${ligaZa(p.sl).icon} ${p.sl} slave` : ''}${p.away ? ' · 💤 nakratko odsutan' : ''}</small>
               <div class="igGdje" data-gdje="${esc(p.id)}"></div>${hint}</div>
-            <div class="igGumbi">${gumb}${p.ja ? '' : this.razmjenaGumb(p) + this.izbaciGumb(p)}</div></div>`;
+            <div class="igGumbi">${gumb}${p.ja ? '' : this.coporGumb(p) + this.razmjenaGumb(p) + this.izbaciGumb(p)}</div></div>`;
         })
         .join('') + (list.length < 2 ? '<div class="muted igSam">Trenutno si jedini igrač ovdje. Pozovi prijatelje kodom sobe!</div>' : '');
     }
@@ -216,6 +221,10 @@ export class Igraci {
     if (s === 'zove') return b('prihvati', '🤝 Prihvati', 'primary') + b('odbij', 'Ne sada');
     if (s === 'cekam') return b('opozovi', '⏳ Odustani');
     return b('zovi', s === 'traje' ? '🤝 Otvori' : '🤝 Razmjena');
+  }
+
+  coporGumb(p) {
+    return this.g.copori?.mogu(p.id) ? `<button type="button" class="dlgBtn small" data-cop="${esc(p.id)}" ${p.away ? 'disabled' : ''}>🐾 Pozovi u čopor</button>` : '';
   }
 
   // samo domaćin, na svom serveru: igrač se ne može vratiti dok se server ne pokrene ponovno
