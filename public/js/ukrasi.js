@@ -281,7 +281,7 @@ export class Ukrasi {
     const novi = UKRAS_IDS.filter((id) => UKRASI[id].uvjet && !this.st.javljeno[id] && imaUkras(this.st, id, ctx));
     if (!novi.length) return;
     for (const id of novi) this.st.javljeno[id] = 1;
-    this.g.ui.toast({ icon: '🎨', title: novi.length > 1 ? 'Osvojeni ukrasi!' : `Osvojen ukras: ${UKRASI[novi[0]].name}`, text: `${novi.length > 1 ? `${novi.map((id) => UKRASI[id].name).join(', ')}. ` : ''}Pogledaj ${this.g.isTouch() ? '🎨 Ukrasi' : '🎨 Ukrasi (tipka ,)'}.`, ms: 8000 });
+    this.g.ui.toast({ icon: '🎨', title: novi.length > 1 ? 'Osvojeni ukrasi!' : `Osvojen ukras: ${UKRASI[novi[0]].name}`, text: `${novi.length > 1 ? `${novi.map((id) => UKRASI[id].name).join(', ')}. ` : ''}Pogledaj ${this.g.isTouch() ? '🎨 Ukrasi' : '🎨 Ukrasi (tipka ,)'}.`, ms: 8000, usput: true });
     this.g.saveSoon();
   }
 

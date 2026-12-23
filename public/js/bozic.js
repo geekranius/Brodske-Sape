@@ -199,8 +199,8 @@ export class Bozic {
     const t = keyText(s);
     return this.g.ui.rod ? this.g.ui.rod(t) : t;
   }
-  toast(icon, title, text, ms = 6000) {
-    this.g.ui.toast({ icon, title, text: this.tekst(text), ms });
+  toast(icon, title, text, ms = 6000, kind = '') {
+    this.g.ui.toast({ icon, title, text: this.tekst(text), ms, kind });
   }
   /** Zvončići (melodija iz 1857.): kratko, kad se nešto otvori ili završi. */
   zvoncici(cijela = false) {
@@ -348,7 +348,7 @@ export class Bozic {
     if (this.sat <= 0) {
       this.sat = 1;
       this.provjeri();
-      if (this.traje && !this.st.javljeno && !g.novak && g.started && !g.traveling && !g.ui.dialogueOpen) this.pozdrav();
+      if (this.traje && !this.st.javljeno && !g.novak && g.started && !g.traveling && !g.ui.dialogueOpen && g.ui.obavijesti?.prazno !== false) this.pozdrav();
     }
     if (!this.traje) return;
     const t = g.time;
@@ -386,6 +386,6 @@ export class Bozic {
     this.g.saveSoon();
     if (this.st.dar && this.st.predano) return;
     this.zvoncici();
-    this.toast('🎄', 'Božić je u Brodu!', this.uBrodu ? 'Pod velikim borom na trgu čeka tvoj današnji dar, a vilenjak Vilko treba pomoć.' : 'Grad je okićen, a pod velikim borom na trgu u Brodu čeka tvoj današnji dar. Najbrže je kartom ([M]).', 9000);
+    this.toast('🎄', 'Božić je u Brodu!', this.uBrodu ? 'Pod velikim borom na trgu čeka tvoj današnji dar, a vilenjak Vilko treba pomoć.' : 'Grad je okićen, a pod velikim borom na trgu u Brodu čeka tvoj današnji dar. Najbrže je kartom ([M]).', 9000, 'quest');
   }
 }

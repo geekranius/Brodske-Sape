@@ -131,3 +131,5 @@ body.hudOff #xpPop{display:none}
 @media (orientation:landscape) and (max-height:500px){
   body.touchMode.uDivljini #mociBar{bottom:calc((env(safe-area-inset-bottom) + 64px) / var(--mz))}
 }
+/* čestitka i obavijesti stoje na istom mjestu: na mobitelu se ne crtaju jedna preko druge */
+body.touchMode:has(#lvlBanner:not(.hidden)) #toasts{visibility:hidden}

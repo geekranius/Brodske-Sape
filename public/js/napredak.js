@@ -84,7 +84,7 @@ export class Napredak {
     const l = ligaZa(this.slava);
     if (this.liga != null && l.i > this.liga) {
       this.g.audio.achievement();
-      this.g.ui.toast({ icon: l.icon, title: `Nova liga: ${l.name}`, text: `Imaš ${br(this.slava)} bodova slave. Vide ih i prijatelji na popisu igrača (Y).`, kind: 'ach', ms: 7000 });
+      this.g.ui.toast({ icon: l.icon, title: `Nova liga: ${l.name}`, text: `Imaš ${br(this.slava)} bodova slave. Vide ih i prijatelji na popisu igrača (Y).`, kind: 'ach', ms: 7000, usput: true });
     }
     this.liga = l.i;
   }
@@ -110,14 +110,15 @@ export class Napredak {
     if (poslije > prije) {
       this.osvjezi();
       for (let r = prije + 1; r <= poslije; r++) this.redCestitki.push(r);
-      if (this.redCestitki.length > 3) this.redCestitki = this.redCestitki.slice(-1);
       if (!this.cestita) this.cestitaj();
     }
     if (this.otvoren) this.crtaj();
   }
 
   cestitaj() {
-    const r = this.redCestitki.shift();
+    // više razina odjednom: jedna čestitka s posljednjom razinom i svim novim moćima
+    const razine = this.redCestitki.splice(0);
+    const r = razine[razine.length - 1];
     const g = this.g;
     if (r == null || g.disposed) {
       this.cestita = false;
@@ -126,14 +127,16 @@ export class Napredak {
     }
     this.cestita = true;
     this.osvjezi();
-    const stvari = otkljucano(r, g.dogId);
+    const sve = razine.flatMap((x) => otkljucano(x, g.dogId));
+    // bodovi stignu na svakoj razini, pa su u istoj oznaci s nagradom; posebno stoji samo ono novo
+    const stvari = sve.filter((s) => s.veliko).slice(-3);
     this.lvlEl.innerHTML = `<div class="lvlSjaj"></div><small>NOVA RAZINA</small><b>${r}</b><span>${esc(LEVELS[r - 1].name)}</span>
-      <div class="lvlDar">${stvari.map((s) => `<i class="${s.veliko ? 'veliko' : ''}">${s.icon} ${esc(s.text)}</i>`).join('')}<i>🎁 Nagrada čeka (${g.isTouch() ? '⚡' : 'X'})</i></div>`;
+      <div class="lvlDar">${stvari.map((s) => `<i class="veliko">${s.icon} ${esc(s.text)}</i>`).join('')}<i>🎁 Čekaju te bodovi i nagrada (${g.isTouch() ? '⚡' : 'X'})</i></div>`;
     this.lvlEl.classList.remove('hidden');
     void this.lvlEl.offsetWidth;
     g.trenuci.novaRazina(r);
     clearTimeout(this.tCest);
-    this.tCest = setTimeout(() => this.cestitaj(), stvari.some((s) => s.veliko) ? 5200 : 3600);
+    this.tCest = setTimeout(() => this.cestitaj(), stvari.length ? 5200 : 3600);
   }
 
   // ---------------------------------------------------------------- preuzimanje nagrada
