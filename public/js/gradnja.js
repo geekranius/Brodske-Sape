@@ -29,7 +29,7 @@ import {
   kutijeParcele, zaliha, potrosi, spremiUSanduke, planiraj, stanjeRecepta, tekstFali, kolikoPuta, izvediPlan, izradiRecept,
   prijedlogIzrade, ZAMAH, uZlatnom, bonusZamaha,
 } from './izrada.js';
-import { BrzaTraka, kratkoIme } from './brza-traka.js';
+import { BrzaTraka, brojZaMjesto, kratkoIme } from './brza-traka.js';
 import { Sakupljanje } from './sakupljanje.js';
 import { keyText } from './ui.js';
 import { Napadaci } from './napadaci.js';
@@ -138,6 +138,24 @@ export class Gradnja {
     const { x, z } = this.g.pos;
     return x > p.x0 - 4 && x < p.x0 + PARCELA.size + 4 && z > p.z0 - 4 && z < p.z0 + PARCELA.size + 4;
   }
+  /** Stoji li pas na nekom gradilištu na kojem smije graditi. */
+  get naGradilistu() {
+    for (const plot of this.dodjela.values()) if (this.naMojojParceli(plot)) return true;
+    const c = this.copor?.tu?.(); // gradilište čopora (copor-gradnja.js)
+    return !!c && c.cop === this.g.copori?.moj?.id;
+  }
+  /** Koja je traka dolje: za gradnju dok se gradi i na gradilištu, inače šapice, moći i hrana. */
+  get trakaGradnje() {
+    return !!this.build || (this.naGradilistu && !this.obicnaDoma);
+  }
+  /** Na gradilištu: s dijelova na moći i hranu, i natrag (dok pas ne ode ili ne počne graditi). */
+  zamijeniTraku() {
+    if (!this.naGradilistu) return;
+    this.obicnaDoma = this.trakaGradnje;
+    this.izlazIzGradnje();
+    this.g.audio.ui?.();
+    this.osvjeziTraku(true);
+  }
   /** { res, kutije, ctx, puta, plan }: vrijedi pola sekunde ili do sljedeće promjene. */
   zal() {
     const now = performance.now();
@@ -229,7 +247,7 @@ export class Gradnja {
         this.st.gotovo.uvod = true;
         setTimeout(() => {
           if (g.disposed) return;
-          g.ui.toast({ icon: '🌲', title: 'Divljina', text: 'Sve što ti treba skupiš sam. Grančice i travke leže po tlu, a Vodič Tin na Vatrištu ima prvi zadatak. Dolje je traka: 🎒 je izrada, a dodir na dio (zid, pod…) odmah gradi.', kind: 'quest', ms: 10000 });
+          g.ui.toast({ icon: '🌲', title: 'Divljina', text: 'Sve što ti treba skupiš sam. Grančice i travke leže po tlu, a Vodič Tin na Vatrištu ima prvi zadatak. Dolje je traka sa šapicama, moćima i hranom, a 🎒 je izrada. Na tvom gradilištu na njoj su dijelovi za gradnju.', kind: 'quest', ms: 10000 });
         }, 1600);
       }
     }
@@ -281,7 +299,7 @@ export class Gradnja {
     const st = this.st;
     if (!Object.keys(st.imaSapice).some((id) => id !== 'bose')) return 'Skupi 6 grančica i 4 travke s tla pa u izradi (🎒 dolje na traci) napravi šapice od pruća.';
     if (st.plot == null) return 'Nađi slobodnu parcelu (zeleni rub i natpis SLOBODNA PARCELA), stani unutra i dodirni 🏡 Uzmi parcelu.';
-    if (!this.imaDio('zid')) return 'Na traci dolje dodirni 🧱 Zid i gradi ga ispred psa (✅ ili E). 🐾 na traci vraća običnu šapu.';
+    if (!this.imaDio('zid')) return 'Na svojoj parceli dolje na traci dodirni 🧱 Zid i gradi ga ispred psa (✅ ili E). 🐾 na traci vraća običnu šapu.';
     if (!this.imaDio('panj')) return 'Sagradi radni panj na svojoj parceli. Na njemu radiš daske i slamnate blokove.';
     if (!this.imaDio('baklja') && !this.imaDio('lanterna')) return 'Prije mraka postavi baklje. Sjenice ne ulaze u svjetlo.';
     if (!this.imaDio('gredica')) return 'Gredica daje hranu. Uz vodu raste dvostruko brže: iskopaj rupu (⛏️) i ulij vodu iz kante.';
@@ -741,7 +759,7 @@ export class Gradnja {
     this.satEl.id = 'dvSat';
     this.satEl.className = 'hidden';
     hud.appendChild(this.satEl);
-    // gradnja kao u Minecraftu: traka s dijelovima je uvijek dolje; dodir na dio = gradiš, 🐾 = obična šapa
+    // gradnja kao u Minecraftu: traka s dijelovima je dolje na gradilištu i dok se gradi; dodir na dio = gradiš, 🐾 = obična šapa
     const stani = (el) => {
       for (const ev of ['touchstart', 'pointerdown', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
     };
@@ -1474,6 +1492,7 @@ export class Gradnja {
     const mt = DIJELOVI[D].mat ? (m && this.level >= MATERIJALI[m].level ? m : this.najboljiMat()) : this.najboljiMat();
     const stari = this.build;
     this.build = { dio: D, mat: mt, rot: stari && stari.dio === D ? stari.rot : 0, kat: null, cilj: null, razlog: '', obris: stari?.obris || null, kljuc: stari?.kljuc || '', pin: stari?.pin || null };
+    this.obicnaDoma = false; // tko gradi, i poslije treba dijelove
     this.prekiniGrebanje();
     if (uTraku || !stari) g.ui.closeAllModals();
     this.bar.classList.remove('hidden');
@@ -1596,7 +1615,7 @@ export class Gradnja {
   dijeloviGrupe(grupa) {
     return DIO_IDS.filter((id) => DIJELOVI[id].grupa === grupa);
   }
-  // tipke u Divljini (vrati true ako je tipka potrošena): 1 šapa, 2–8 traka, 9 izrada, 0 hrana
+  // tipke u Divljini (vrati true ako je tipka potrošena); brojevi idu redom kako stoji traka (brza-traka.js)
   onKey(code) {
     if (!this.uDivljini) return false;
     if (this.kopanje.onKey(code)) return true;
@@ -1931,18 +1950,26 @@ export class Gradnja {
     if (l < 0) return { plotId, c, r, l: MAX_KAT - 1, razlog: 'U tom polju više nema mjesta.' };
     return { plotId, c, r, l };
   }
-  // traka s dijelovima (uvijek dolje u Divljini)
+  // donja traka: za gradnju ili obična (šapice, moći, hrana)
   osvjeziTraku(force = false) {
     // dok je prst na gumbu, gumb mora ostati isti: inače dodir propadne
     if (!this.trakaEl || this.brza.drzi) return;
     const st = this.st;
     this.brza.osvjezi();
-    const jela = [st.hrana, ...st.traka.map((t) => t.h)].map((k) => (k ? this.brza.prikaz(k) : 0));
-    const key = `${st.sapice}|${st.sapNacin}|${udioSapica(st, st.sapice).toFixed(2)}|${JSON.stringify(jela)}|${this.slot}|${this.build?.mat}|${this.level}|${JSON.stringify(st.traka)}|${this.zal().kljuc}|${this.odabraniMat}`;
-    if (!force && key === this.trakaKey) return;
+    if (!this.naGradilistu) this.obicnaDoma = false;
+    const gradi = this.trakaGradnje;
+    const doma = this.naGradilistu;
+    const moci = gradi ? '' : st.brza.map((x) => (x?.p == null ? '' : Object.values(this.brza.prikazMoci(x.p)).join())).join(';');
+    const jela = (gradi ? [st.hrana, ...st.traka.map((t) => t.h)] : st.brza.map((x) => x?.h)).map((k) => (k ? this.brza.prikaz(k) : 0));
+    const key = `${gradi}|${doma}|${moci}|${gradi ? '' : JSON.stringify(st.brza)}|${st.sapice}|${st.sapNacin}|${udioSapica(st, st.sapice).toFixed(2)}|${JSON.stringify(jela)}|${this.slot}|${this.build?.mat}|${this.level}|${JSON.stringify(st.traka)}|${this.zal().kljuc}|${this.odabraniMat}`;
+    if (!force && key === this.trakaKey) {
+      if (!gradi) this.brza.osvjeziMoci();
+      return;
+    }
     this.trakaKey = key;
+    this.trakaEl.classList.toggle('doma', doma);
     const touch = document.body.classList.contains('touchMode');
-    const mjesto = (i, ikona, ime, extra = '', cls = '') => `<button type="button" data-t="${i}" class="${this.slot === i ? 'sel' : ''} ${cls}">${ikona}<small>${ESC(ime)}</small>${extra}${touch ? '' : `<i>${i === 'hrana' ? 0 : i + 1}</i>`}</button>`;
+    const mjesto = (i, ikona, ime, extra = '', cls = '', p = null) => `<button type="button" data-t="${i}"${p == null ? '' : ` data-p="${p}"`} class="${this.slot === i ? 'sel' : ''} ${cls}">${ikona}<small>${ESC(ime)}</small>${extra}${touch ? '' : `<i>${brojZaMjesto(i)}</i>`}</button>`;
     const crtaUdjela = (u, boja) => `<span class="dvMatCrta" style="background:${boja};right:auto;width:calc((100% - 16px) * ${u})"></span>`;
     const hrana = (i, k) => {
       const j = this.brza.prikaz(k);
@@ -1951,8 +1978,8 @@ export class Gradnja {
     const S = SAPICE[st.sapice];
     const trosi = udioSapica(st, st.sapice);
     const puca = trosi < 0.25 ? ' puca' : '';
-    let html = mjesto(0, '🐾', SAPICE_KRATKO[st.sapice], `${st.sapice === 'bose' ? '' : `<em>${S.icon}</em>`}${st.sapNacin === 'auto' ? '<b class="dvAuto">✨</b>' : ''}${Number.isFinite(S.trajanje) ? crtaUdjela(trosi, trosi < 0.25 ? '#ff6a4a' : trosi < 0.5 ? '#ffd24a' : '#7ac77d') : ''}`, `dvSapa${puca}`);
-    st.traka.forEach((t, k) => {
+    let html = mjesto(0, '🐾', st.sapNacin === 'auto' ? 'Auto' : SAPICE_KRATKO[st.sapice], `${st.sapice === 'bose' ? '' : `<em>${S.icon}</em>`}${st.sapNacin === 'auto' ? `<b class="dvAuto">${touch ? 'Auto' : '✨'}</b>` : ''}${Number.isFinite(S.trajanje) ? crtaUdjela(trosi, trosi < 0.25 ? '#ff6a4a' : trosi < 0.5 ? '#ffd24a' : '#7ac77d') : ''}`, `dvSapa${puca}`);
+    if (gradi) st.traka.forEach((t, k) => {
       if (t.h) {
         html += hrana(k + 1, t.h);
         return;
@@ -1967,9 +1994,19 @@ export class Gradnja {
       const kratko = kratkoIme(t.d);
       html += mjesto(i, D.icon, kratko, broj + crta, lock ? 'lock' : '');
     });
-    html += `<button type="button" data-t="meni" class="dvTMeni">🎒<small>${T('izrada')}</small>${touch ? '' : '<i>9</i>'}</button>`;
-    html += hrana('hrana', st.hrana);
+    else st.brza.forEach((x, k) => {
+      const i = `b${k}`;
+      if (x?.h) html += hrana(i, x.h);
+      else if (x) {
+        const m = this.brza.prikazMoci(x.p);
+        html += mjesto(i, m.icon, m.ime, `${m.znak ? `<b class="lock">${m.znak}</b>` : ''}<span class="dvSek"></span>`, m.cls, x.p);
+      } else html += mjesto(i, '＋', T('prazno'), '', 'prazno');
+    });
+    if (gradi) html += hrana('hrana', st.hrana);
+    html += mjesto('meni', '🎒', T('izrada'), '', 'dvTMeni');
+    if (doma) html += `<button type="button" data-t="mijenja" class="dvMijenja" title="${gradi ? 'Šapice, moći i hrana' : 'Dijelovi za gradnju'}">${gradi ? '⚡' : '🧱'}<small>⇄</small>${touch ? '' : `<i>${ESC(this.brza.tipkaMijenja)}</i>`}</button>`;
     this.trakaEl.innerHTML = html;
+    if (!gradi) this.brza.osvjeziMoci();
   }
   // red iznad trake dok gradiš: što je odabrano, materijal, cijena i zašto (ne) može
   osvjeziBar(force = false) {
@@ -2771,7 +2808,7 @@ export class Gradnja {
   trackerItem() {
     if (!this.uDivljini) return null;
     if (this.kopanje.radi) return this.kopanje.trackerItem();
-    if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || (document.body.classList.contains('touchMode') ? '👆 dodir gradi · drži prst na dijelu = sruši · ↩️ vrati · 🔄 okreni · 🐾 gotovo' : 'križić cilja · klik ili E postavi · desni klik ili X sruši · R okreni · Q/Z visina · 1 šapa · 2–8 traka · 0 hrana'), progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
+    if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || (document.body.classList.contains('touchMode') ? '👆 dodir gradi · drži prst na dijelu = sruši · ↩️ vrati · 🔄 okreni · 🐾 gotovo' : 'križić cilja · klik ili E postavi · desni klik ili X sruši · R okreni · Q/Z visina · 1 šapa · 2–8 dijelovi · 9 hrana'), progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
     if (this.grebe) return { title: `🐾 Grebeš: ${IZVORI[this.grebe.s.tip].name}`, step: `${this.grebe.ukupno - this.grebe.ostalo}/${this.grebe.ukupno} · pomakni se za prekid`, progress: 1 - this.grebe.ostalo / this.grebe.ukupno };
     if (this.noc.aktivna) return { title: '🌙 Noć u Divljini', step: `Sjene: ${this.sjene.size} · otjerano ${this.noc.otjerano} · ukradeno ${this.noc.ukradeno}. Laj (B) na sjene!`, progress: doba().t };
     return { title: `🌲 Divljina · torba ${ukupno(this.st.res)}/${kapacitetTorbe(this.st)}`, step: this.savjet(), progress: Math.min(1, ukupno(this.st.res) / kapacitetTorbe(this.st)) };
@@ -3025,12 +3062,13 @@ export class Gradnja {
       <p><b>Skupljanje:</b> grančice, travke, kamenčići i ostale sitnice leže po tlu i svijetle. Priđi im i same dolete u torbu. Grančica je najviše oko stabala, a hrpa sa zlatnim krugom daje ih 4. Njuh (<b>F</b>) ih jače obasja.</p>
       <p><b>Grebanje:</b> stani uz grm, stablo ili stijenu i pritisni <b>E</b>. Pas grebe {sam|sama}, a kad biljeg uđe u zlatno polje, pritisni <b>E</b> (ili dodirni traku): zamah je jači i dobiješ više. Jači izvori traže jače šapice: pruće → kožnate (razina 4) → kremene (7) → željezne kandže (12). </p>
       <p><b>Šapice se troše</b> i na kraju se raspadnu, pa ih moraš ponovno izraditi. Meko drvo i glina troše ih malo, hrast više, a stijene i ruda najviše. Šapice jače od potrebnih troše se sporije. Crta na 🐾 pokazuje koliko ih je ostalo: žuta je pola, crvena znači da uskoro pucaju. Popravi ih prije toga (🎒 → Šapice), jeftinije je od novih. Bose šape ne troše se nikad.</p>
-      <p><b>Izbor šapica:</b> pas {sam|sama} uzima najslabije šapice koje su dovoljne, da skuplje traju dulje (✨). Ako želiš birati, npr. kristalne za više resursa, <b>drži 🐾</b> na traci (ili desni klik, ili još jednom <b>1</b>) i odaberi. U 🎒 → Torba biraš koje se tamo nude.</p>
-      <p><b>Hrana na traci:</b> zadnji gumb jede jednim dodirom (tipka <b>0</b>). <b>Drži ga</b> i odaberi jelo. Hranu možeš staviti i na bilo koje drugo mjesto: drži to mjesto i odaberi. Zelena crta pokazuje koliko učinak još traje.</p>
+      <p><b>Izbor šapica:</b> pas {sam|sama} uzima najslabije šapice koje su dovoljne, da skuplje traju dulje (✨). Ako želiš birati, npr. kristalne za više resursa, <b>drži 🐾</b> na traci (ili desni klik, ili tipka <b>1</b>) i odaberi. U 🎒 → Torba biraš koje se tamo nude.</p>
+      <p><b>Moći i hrana na traci:</b> na mjestima <b>2–9</b> su moći tvog psa i hrana. Dodir ili tipka s tim brojem upali moć ili pojede jelo. <b>Drži mjesto</b> i odaberi što ide na njega. Zelena crta pokazuje koliko učinak hrane još traje.</p>
+      <p><b>Dvije trake:</b> na tvom gradilištu i dok gradiš dolje su dijelovi za gradnju. Kad odeš, vrate se moći i hrana. Na gradilištu ih mijenjaš zadnjim gumbom na traci (⇄).</p>
       <p><b>Izrada:</b> dodirni 🎒. Na vrhu je ono što možeš odmah. Ako nešto fali, <b>🔍 Pokaži gdje</b> vodi te stupom svjetla do najbližeg mjesta. Daske, užad i blokovi naprave se usput kad ih nešto treba, i dok gradiš. Na svojoj parceli troši se i iz sanduka, a radni panj, peć i klupa vrijede s cijele parcele.</p>
       <p><b>Parcela:</b> slobodne parcele imaju zeleni rub i natpis SLOBODNA PARCELA. Stani unutra i dodirni <b>🏡 Uzmi parcelu</b>. Tvoja parcela ima zlatni rub.</p>
       <p><b>Više gradilišta:</b> prvo je besplatno, a sljedeća se plaćaju kostima, svako više od prošlog. Najviše ih je ${NAJVISE_GRADILISTA}. Stani na slobodnu parcelu i dodirni <b>🏗️ Novo gradilište</b>. U 🎒 → Gradilišta (ili na velikoj karti) jednim dodirom se teleportiraš na bilo koje svoje. Tuđa možeš razgledati, ali na njima ne možeš graditi ni rušiti.</p>
-      <p><b>Gradnja kao u Minecraftu:</b> dolje je traka s dijelovima. Odaberi dio (ili tipke <b>2–8</b>) i <b>dodirni mjesto: dio se odmah sagradi tamo</b>. Dodirni vrh zida i krov ili kat sjedne na njega; kad si gore u kući, dodir u prazno gradi na tvom katu. <b>Drži prst na dijelu</b> i on se sruši (dobiješ materijal natrag). <b>↩️</b> vraća zadnje sagrađeno, a <b>🧹</b> pali rušenje u kojem svaki dodir ruši. Zeleni obris pokazuje gdje bi dio stao ispred psa, a <b>✅</b> ga tamo postavi. Na računalu: križić cilja, lijevi klik gradi, desni ruši, <b>U</b> vraća. <b>🔄</b>/<b>R</b> okreće, <b>▲▼</b>/<b>Q</b>/<b>Z</b> ručno mijenja kat, ponovni dodir na dio na traci mijenja materijal, <b>🐾</b> vraća šapu. <b>🎒</b> otvara izradu i sve dijelove.</p>
+      <p><b>Gradnja kao u Minecraftu:</b> na svojoj parceli dolje imaš traku s dijelovima. Odaberi dio (ili tipke <b>2–8</b>) i <b>dodirni mjesto: dio se odmah sagradi tamo</b>. Dodirni vrh zida i krov ili kat sjedne na njega; kad si gore u kući, dodir u prazno gradi na tvom katu. <b>Drži prst na dijelu</b> i on se sruši (dobiješ materijal natrag). <b>↩️</b> vraća zadnje sagrađeno, a <b>🧹</b> pali rušenje u kojem svaki dodir ruši. Zeleni obris pokazuje gdje bi dio stao ispred psa, a <b>✅</b> ga tamo postavi. Na računalu: križić cilja, lijevi klik gradi, desni ruši, <b>U</b> vraća. <b>🔄</b>/<b>R</b> okreće, <b>▲▼</b>/<b>Q</b>/<b>Z</b> ručno mijenja kat, ponovni dodir na dio na traci mijenja materijal, <b>🐾</b> vraća šapu. <b>🎒</b> otvara izradu i sve dijelove.</p>
       <p><b>🔭 Pogled odozgo</b> (ili <b>V</b>): kamera se digne iznad parcele. Dodirni ili povuci prstom gdje želiš graditi i pusti, dio je tu. Dva prsta zumiraju i okreću pogled. I bez toga zeleni obris možeš uhvatiti prstom i odvući. <b>🔄</b> zid okreće oko kuta najbližeg prstu.</p>
       <p><b>Krovovi i stepenice:</b> kosi i strmi krov, vanjski i unutarnji kut (okreće se prema četvrtini polja koju dodirneš), sljeme, ravni krov (terasa) i krov kule. Stepenice: obične, niske (pola kata), rampa i zavojite. Stepenice se penju od psa prema mjestu koje dodirneš. Zidovi: pola zida, zabat i luk.</p>
       <p><b>Otključavanje:</b> novi dijelovi dolaze s razinom psa, vještinom 📐 Arhitekt (stablo Divljine → Graditelj) i nacrtom Kula kod mlinara Stipe. U 🎒 → Gradnja piše što kojem dijelu treba.</p>
