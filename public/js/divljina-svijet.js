@@ -1129,7 +1129,7 @@ export function createDivljinaWorld(scene) {
   const cuda = dodajCuda({ mjesto, stalniSudar, gy, updaters, root });
   const letenje = dodajLetenje({ mjesto, stalniSudar, gy, updaters, root });
   const dogadanja = dodajDogadanja({ mjesto, stalniSudar, gy, updaters, root });
-  dodajSportove({ mjesto, stalniSudar, gy, updaters, root });
+  dodajSportove({ mjesto, stalniSudar, gy, updaters, root, noc: () => world.noc || 0 });
   const vlak = dodajPrugu({ mjesto, stalniSudar, gy });
 
   // ---------------------------------------------------------------- granice i javne funkcije

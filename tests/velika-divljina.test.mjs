@@ -100,7 +100,7 @@ test('od Vatrišta se može doći do svakog mjesta', () => {
 
 test('svaka zona Divljine se stvarno može otkriti', () => {
   const nadjene = new Set();
-  for (let x = -794; x <= 794; x += 6) for (let z = -794; z <= 794; z += 6) nadjene.add(W.zoneAt(x, z)?.id);
+  for (let x = -794; x <= T.DV_BOUNDS.maxX; x += 6) for (let z = -794; z <= 794; z += 6) nadjene.add(W.zoneAt(x, z)?.id);
   const bez = S.DV_ZONES.filter((z) => z.fact && !nadjene.has(z.id)).map((z) => z.id);
   assert.deepEqual(bez, []);
   for (const t of K.TABORI) assert.equal(W.zoneAt(t.x, t.z + 11).id, `dv_${t.id}`);
@@ -110,7 +110,7 @@ test('server prihvaća položaje i parcele u cijelom velikom svijetu', () => {
   const L = H.LIMITS.divljina;
   assert.ok(L, 'granice Divljine su izvezene');
   let max = 0;
-  for (let x = -790; x <= 790; x += 20) for (let z = -790; z <= 790; z += 20) max = Math.max(max, W.groundHeight(x, z));
+  for (let x = -790; x <= T.DV_BOUNDS.maxX; x += 20) for (let z = -790; z <= 790; z += 20) max = Math.max(max, W.groundHeight(x, z));
   assert.ok(L.maxY > max + 20, `najviše tlo ${max.toFixed(1)} m, granica ${L.maxY}`);
 });
 

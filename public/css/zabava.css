@@ -8,11 +8,8 @@
 #zabHud small{font-size:12.5px; color:var(--cream); text-align:center}
 #zabHud .zhTraka{width:100%; height:6px; border-radius:4px; background:rgba(255,255,255,.16); overflow:hidden}
 #zabHud .zhTraka s{display:block; height:100%; width:100%; background:#ffc83d; border-radius:4px}
-#zabHud .zhBorba{position:relative; width:min(330px,60vw); height:26px; border-radius:13px; background:rgba(255,255,255,.14); overflow:hidden}
-#zabHud .zhBorba em{position:absolute; top:0; bottom:0; background:rgba(63,174,90,.6); border-radius:13px}
-#zabHud .zhBorba.unutra em{background:#46c96a}
-#zabHud .zhBorba u{position:absolute; top:50%; transform:translate(-50%,-50%); text-decoration:none; font-size:18px}
-#zabHud .zhUlov s{background:#6fc3ff}
+#zabHud .zhUlov{width:min(300px,56vw); height:14px; border-radius:7px}
+#zabHud .zhUlov s{background:#46c96a; border-radius:7px; transition:width .12s}
 .zabPopis .dailyN{letter-spacing:1px; color:#ffc83d; font-size:15px}
 .zabPopis .zabDana{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:9px; background:#f2a541; color:#241a0e; font-size:11px; font-weight:700}
 .zabRibe{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px}
@@ -28,5 +25,5 @@
 @media (max-width:600px) and (orientation:portrait){
   #zabHud{top:calc(206px / var(--hud-scale,1)); left:auto; right:8px; transform:none; max-width:calc((100vw - 176px) / var(--hud-scale,1)); box-sizing:border-box}
   #zabHud .zhRed{gap:8px}
-  #zabHud .zhBorba{width:calc((100vw - 200px) / var(--hud-scale,1))}
+  #zabHud .zhUlov{width:100%}
 }
