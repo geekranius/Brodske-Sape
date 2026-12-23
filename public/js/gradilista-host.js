@@ -30,10 +30,10 @@ export class GradilistaHost {
   /** Smije li igrač graditi i rušiti na gradilištu. */
   smijeGraditi(p, plot) {
     const z = this.svi[plot];
-    return !!(p && z && !z.cop && z.vl === this.kljuc(p));
+    return !!(p && z) && (z.cop ? this.host.copori.smijeGraditi(p, z) : z.vl === this.kljuc(p));
   }
   moja(p) {
-    return Object.keys(this.svi).map(Number).filter((n) => this.smijeGraditi(p, n));
+    return Object.keys(this.svi).map(Number).filter((n) => !this.svi[n].cop && this.smijeGraditi(p, n));
   }
 
   primi(client, msg) {
@@ -123,7 +123,7 @@ export class GradilistaHost {
   }
   /** Sve novom igraču. Popis ide prvi: po njemu igra zna da server drži više gradilišta po psu. */
   posaljiSve(client) {
-    const tudje = Object.keys(this.svi).map(Number).filter((n) => !this.smijeGraditi(client.player, n));
+    const tudje = Object.keys(this.svi).map(Number).filter((n) => !this.svi[n].cop && !this.smijeGraditi(client.player, n)); // čoporska šalje copor-host.js
     this.host.send(client, { t: 'gradnja_popis', l: tudje });
     for (const n of tudje) this.host.send(client, this.poruka(n));
   }

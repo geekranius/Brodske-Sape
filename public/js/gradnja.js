@@ -17,7 +17,7 @@ import {
   svaGradilista, raspakiraj, sazmiDijelove, prebaciGradiliste, napustiGradiliste, slobodnihPrava,
 } from './gradnja-logika.js';
 import {
-  PARCELE, PARCELA, PREDJELI, CELL, MJESTA, visinaParcele, parcelaAt, komadIzvora, doba, tama, DAN,
+  PARCELE, PARCELA, PREDJELI, CELL, MJESTA, visinaParcele, osnovaVrha, parcelaAt, komadIzvora, doba, tama, DAN,
 } from './divljina-teren.js';
 import {
   citajTlo, razlijVodu, bazaPolja, mokroPolje, stupciPolja, poljeStupca, zapamtiBazu, ocistiBaze, mozeVodu, vodaIzKante, VODA_ISPOD,
@@ -35,6 +35,7 @@ import { keyText } from './ui.js';
 import { Napadaci } from './napadaci.js';
 import { modelNapadaca, MODELI_IDS } from './napadaci-modeli.js';
 import { T, ZAREZ } from './jezik.js';
+import { CoporGradnja } from './copor-gradnja.js';
 
 const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -56,6 +57,7 @@ export class Gradnja {
     this.st = popraviStanje(game.progress.divljina);
     game.progress.divljina = this.st;
     this.parcele = new Map(); // id parcele → { id, ja, peer, ime, data, grupa, cols, svjetla, zvona, odbija, plamen, kokosi, zastave }
+    this.copor = new CoporGradnja(this); // gradilišta čopora: dok pas gradi ondje, alati rade nad njima
     // oznaka mog gradilišta → parcela koju mu je dao ovaj server (kad je moja zauzeta, dobije drugu)
     this.dodjela = new Map(svaGradilista(this.st).map((k) => [k, k]));
     this.vise = false; // zna li server za više gradilišta po psu (javi se popisom)
@@ -111,6 +113,7 @@ export class Gradnja {
 
   /** Parcela na kojoj na ovom serveru stoji aktivno gradilište (null = nema mjesta ili nema doma). */
   get mojPlot() {
+    if (this.copor?.u != null) return this.copor.u; // alati upravo rade nad zemljom čopora
     return this.st.plot == null ? null : this.dodjela.get(this.st.plot) ?? null;
   }
 
@@ -131,7 +134,7 @@ export class Gradnja {
   // ------------------------------------------------------------ zaliha: torba + sanduci na mojoj parceli
   naMojojParceli(plot = this.mojPlot) {
     if (plot == null || !this.uDivljini) return false;
-    const p = PARCELE[plot];
+    const p = this.zemlja(plot);
     const { x, z } = this.g.pos;
     return x > p.x0 - 4 && x < p.x0 + PARCELA.size + 4 && z > p.z0 - 4 && z < p.z0 + PARCELA.size + 4;
   }
@@ -214,6 +217,7 @@ export class Gradnja {
     }
     if (region === 'divljina') {
       const g = this.g;
+      g.copori?.salji('gradilista');
       if (!this.progress.flags?.visitedDivljina) g.setFlag('visitedDivljina');
       g.unlock('dv_dosao');
       this.satEl.classList.remove('hidden');
@@ -298,7 +302,12 @@ export class Gradnja {
   }
   /** Smije li moj pas graditi i rušiti na toj parceli (isto pravilo vrijedi i na serveru). */
   smijeGraditi(plot) {
-    return plot != null && !!this.parcele.get(plot)?.ja;
+    const P = plot == null ? null : this.parcele.get(plot);
+    return !!P && (P.cop ? P.cop === this.g.copori?.moj?.id : !!P.ja);
+  }
+  /** Moja parcela ili zemlja čopora: { x0, z0, x, z }. */
+  zemlja(id) {
+    return PARCELE[id] || this.copor.zemlja(id);
   }
   plotInfo(id) {
     return PARCELE[id] || null;
@@ -320,10 +329,11 @@ export class Gradnja {
   }
   // središte polja c parcele i visina dna kata 0 (najviši stupac u polju, ili visina na kojoj gradnja već stoji)
   poljeSvijet(P, c) {
-    const p = PARCELE[P];
+    const p = this.zemlja(P);
     const [cx, cz] = cxz(c);
     const x = p.x0 + cx * CELL + CELL / 2;
     const z = p.z0 + cz * CELL + CELL / 2;
+    if (!PARCELE[P]) return { x, z, y: this.copor.visinaTla(p, x, z) };
     const t = this.tlo(P);
     return { x, z, y: visinaParcele(p) + (t ? bazaPolja(t.h, t.baze, t.mokro, c) : 0) };
   }
@@ -357,12 +367,13 @@ export class Gradnja {
     return z ? raspakiraj(z) : null;
   }
   postaviParcelu(id, info) {
-    if (!this.w || id == null || !PARCELE[id]) return;
+    if (!this.w || id == null || !this.zemlja(id)) return;
     const prev = this.parcele.get(id);
     if (prev) this.ocistiParcelu(prev, true);
-    const P = { id, ...info, grupa: new THREE.Group(), cols: [], svjetla: [], zvona: [], odbija: [], plamen: [], kokosi: [], zastave: [] };
+    const P = { id, ...info, grupa: new THREE.Group(), cols: [], svjetla: [], zvona: [], odbija: [], plamen: [], kokosi: [], zastave: [], vrhovi: [] };
     P.grupa.name = `parcela${id}`;
     this.parcele.set(id, P);
+    this.copor.pripremiTlo(P);
     this.osvjeziTlo(id);
     const t = this.tlo(id);
     // dijelovi
@@ -371,7 +382,7 @@ export class Gradnja {
       const s = this.poljeSvijet(id, d.c);
       const y = s.y + d.l * KAT;
       const naPodu = d.id !== 'pod' && mjesta(d.id, d.r).some((m) => m === 'f' || m === 't') && d.id !== 'blok' && pod.has(`${d.c}:${d.l}`);
-      const m = dioModel(d, { x: s.x, z: s.z, y }, { prizemlje: d.l === 0 && !(t && this.praznoIspod(t, d.c)), naPodu, faza: P.data.faze?.[`${d.c}:${d.l}`] || 0, boja: P.ja ? 0xd0302a : 0x3a7ad0, uSusjeda: DIJELOVI[d.id].zidni && zidIza(P.data.dijelovi, d.c, d.l, d.r) === 'susjed', portret: () => this.g.ukrasi?.portret(P.ja ? this.g.selfId : P.peer) });
+      const m = dioModel(d, { x: s.x, z: s.z, y }, { prizemlje: d.l === 0 && !(t && this.praznoIspod(t, d.c)), naPodu, faza: P.data.faze?.[`${d.c}:${d.l}`] || 0, boja: P.ja ? 0xd0302a : 0x3a7ad0, copor: P.izgled, uSusjeda: DIJELOVI[d.id].zidni && zidIza(P.data.dijelovi, d.c, d.l, d.r) === 'susjed', portret: () => this.g.ukrasi?.portret(P.ja ? this.g.selfId : P.peer) });
       m.group.userData.dio = d;
       P.grupa.add(m.group);
       const izd = MATERIJALI[d.m]?.izd ?? 6;
@@ -405,6 +416,8 @@ export class Gradnja {
     const set = new Set(P.cols);
     const list = this.w.colliders;
     for (let i = list.length - 1; i >= 0; i--) if (set.has(list[i])) list.splice(i, 1);
+    for (const [ix, iz] of P.vrhovi) this.w.postaviVrh(ix, iz, osnovaVrha(ix, iz));
+    for (const i of P.izvori || []) if (!this.srusen.has(i)) this.w.izvorVidljiv(i, true);
     if (opet) return; // odmah se crta iznova
     this.w.postaviTlo(P.id, null, null);
     this.tloC?.delete(P.id);
@@ -494,7 +507,7 @@ export class Gradnja {
   primiPopis(m) {
     this.vise = true;
     const tu = new Set(Array.isArray(m.l) ? m.l : []);
-    for (const P of [...this.parcele.values()]) if (!P.ja && !tu.has(P.id)) this.ocistiParcelu(P);
+    for (const P of [...this.parcele.values()]) if (!P.ja && !P.cop && !tu.has(P.id)) this.ocistiParcelu(P);
     this.sakriveno.clear();
     if (this.poslanoSve) this.timers.sve = 0.2;
   }
@@ -511,7 +524,7 @@ export class Gradnja {
       // isti pas može prijeći na drugu parcelu: makni staru
       for (const P of [...this.parcele.values()]) if (P.peer === m.id && P.id !== m.plot) this.ocistiParcelu(P);
     }
-    if (m.plot == null || !PARCELE[m.plot]) return;
+    if (m.plot == null || !PARCELE[m.plot] || this.copor.mjesta.has(m.plot)) return;
     if (this.parcele.get(m.plot)?.ja) {
       this.sakriveno.set(m.plot, m);
       return;
@@ -830,7 +843,7 @@ export class Gradnja {
         t.timer = setTimeout(() => {
           if (this.tap !== t || !this.build) return;
           const p2 = this.pogodak(zrakaIz(t.x, t.y));
-          if (p2?.dio && this.st.dijelovi.includes(p2.dio)) {
+          if (p2?.dio && this.mozeRusiti(p2.dio)) {
             t.gotov = true;
             this.vuce = null;
             navigator.vibrate?.(35);
@@ -882,7 +895,7 @@ export class Gradnja {
       const p = z && this.pogodak(z);
       if (!p) return;
       if (b.rusenje) {
-        if (p.dio && this.st.dijelovi.includes(p.dio)) this.srusiDio(p.dio);
+        if (p.dio && this.mozeRusiti(p.dio)) this.srusiDio(p.dio);
         else this.g.ui.toast({ icon: '🧹', title: 'Tu nema dijela', text: 'Dodirni dio koji želiš srušiti.' });
         return;
       }
@@ -952,7 +965,7 @@ export class Gradnja {
     const g = this.g;
     if (!this.uDivljini || this.build || g.mounted) return [];
     if (this.grebe) return [{ d: -1, prompt: '🐾 jači zamah', run: () => this.zamahni() }];
-    const out = this.nap.interactions();
+    const out = [...this.nap.interactions(), ...this.copor.interactions()];
     const px = g.pos.x;
     const pz = g.pos.z;
     if (this.uzmiId != null && !this.uzmiPlaca) {
@@ -1652,7 +1665,7 @@ export class Gradnja {
   // četvrtina polja c ispred psa (za rušenje sitnih kocki)
   miniCetvrtina(plotId, c) {
     const g = this.g;
-    const p = PARCELE[plotId];
+    const p = this.zemlja(plotId);
     const [cx, cz] = cxz(c);
     const tocka = this.build ? this.ciljTocka() : null;
     const tx = tocka ? tocka.x : g.pos.x + Math.sin(g.ry) * 1.5;
@@ -1728,13 +1741,15 @@ export class Gradnja {
     const g = this.g;
     const b = this.build;
     if (!z || !b) return null;
+    const naCoporu = this.copor.umjesto('pogodak', [z], z);
+    if (naCoporu) return naCoporu.v;
     const plotId = this.mojPlot ?? parcelaAt(g.pos.x, g.pos.z)?.id;
-    const y0 = plotId != null ? visinaParcele(PARCELE[plotId]) : g.pos.y;
+    const y0 = plotId != null ? (PARCELE[plotId] ? visinaParcele(PARCELE[plotId]) : this.copor.razina(plotId)) : g.pos.y;
     const D = DIJELOVI[b.dio];
     const P = this.mojPlot != null ? this.parcele.get(this.mojPlot) : null;
     this.rc = this.rc || new THREE.Raycaster();
     let hit = null;
-    if (P?.ja) {
+    if (P?.ja || (P && this.copor.u != null)) {
       this.rc.ray.origin.copy(z.o);
       this.rc.ray.direction.copy(z.d);
       this.rc.far = 40;
@@ -1748,7 +1763,7 @@ export class Gradnja {
       }
     }
     // dodir u prazno gađa kat na kojem pas stoji (gore u kući gradiš na svom katu, kao u Fortniteu)
-    const naMojoj = this.mojPlot != null && parcelaAt(g.pos.x, g.pos.z)?.id === this.mojPlot;
+    const naMojoj = this.copor.u != null || (this.mojPlot != null && parcelaAt(g.pos.x, g.pos.z)?.id === this.mojPlot);
     // na brdu ili u rupi se katovi broje od tla tog polja, a ne od ruba parcele
     const temelj = (x, zz) => {
       const p = plotId != null && PARCELE[plotId];
@@ -1826,12 +1841,15 @@ export class Gradnja {
       const p = parcelaAt(tx, tz);
       plotId = p ? p.id : null;
     }
+    const cop = this.copor.u == null ? this.copor.tu() : null;
+    if (cop && cop.cop !== this.g.copori?.moj?.id) return { razlog: 'Ovo je gradilište drugog čopora. Možeš razgledati i kupovati na štandu, ali ne i graditi.', plotId };
     if (plotId == null) return { razlog: D.dom ? 'Stani na slobodnu parcelu (zeleni rub).' : 'Prvo uzmi parcelu: stani na slobodnu (zeleni rub, natpis SLOBODNA PARCELA) i dodirni 🏡 Uzmi parcelu.' };
-    const p = PARCELE[plotId];
+    const p = this.zemlja(plotId);
     let cx = Math.floor((tx - p.x0) / CELL);
     let cz = Math.floor((tz - p.z0) / CELL);
     let c = poljeOd(cx, cz);
     if (c < 0) {
+      if (this.copor.u != null) return { razlog: 'Okreni se prema gradilištu čopora (rub u boji čopora).', plotId };
       if (this.st.plot == null) return { razlog: 'Stani na slobodnu parcelu i gledaj prema njoj.', plotId };
       const tu = this.parcele.get(parcelaAt(g.pos.x, g.pos.z)?.id);
       if (tu && !tu.ja) return { razlog: `Ovo je gradilište igrača ${tu.ime}. Ovdje možeš razgledati, ali ne i graditi.`, plotId };
@@ -1993,7 +2011,7 @@ export class Gradnja {
   }
   updateGradnja() {
     const b = this.build;
-    if (!b) return;
+    if (!b || this.copor.umjesto('updateGradnja')) return;
     if (this.kopanje.radi) {
       this.oznaci(null);
       this.kopanje.update();
@@ -2010,7 +2028,7 @@ export class Gradnja {
     b.cilj = t;
     this.oznaci(b.oznacen);
     const D = DIJELOVI[b.dio];
-    let razlog = t.razlog || '';
+    let razlog = t.razlog || this.copor.razlog(b.dio, t);
     if (!razlog && t.c != null) {
       if (D.voda) razlog = mozeVodu(this.st, t.c) || '';
       else {
@@ -2025,7 +2043,7 @@ export class Gradnja {
           const plan = z.plan(cijena);
           const st = { ...this.st, res: plan.ok ? { ...z.res, ...cijena } : z.res };
           if (this.st.plot == null) st.dijelovi = [];
-          const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat, s: t.s || 0 }, { level: this.level, imaUkras: this.imaUkras });
+          const r = mozePostaviti(st, { id: b.dio, c: t.c, l: t.l, r: t.r, m: b.mat, s: t.s || 0 }, { level: this.level, imaUkras: this.imaUkras, copor: this.copor.u != null });
           if (r === 'nema') {
             const f = Object.keys(plan.fali)[0];
             razlog = f ? `${tekstFali(plan.fali)} ${RESURSI[f]?.g || ''}` : this.razlogStanice(plan.stanice);
@@ -2117,7 +2135,7 @@ export class Gradnja {
   postavi() {
     const g = this.g;
     const b = this.build;
-    if (!b) return;
+    if (!b || this.copor.umjesto('postavi')) return;
     if (this.kopanje.radi) {
       this.kopanje.jednom(1);
       return;
@@ -2131,8 +2149,12 @@ export class Gradnja {
     }
     const D = DIJELOVI[b.dio];
     if (D.voda) {
-      vodaIzKante(this.st, t.c);
+      const ulio = vodaIzKante(this.st, t.c);
       g.audio.splash?.();
+      if (this.copor.u != null) {
+        this.copor.voda(t.c, ulio);
+        return;
+      }
       this.dodajXp(1);
       this.promjena();
       return;
@@ -2140,14 +2162,19 @@ export class Gradnja {
     if (D.dom && this.st.plot == null) {
       this.uzmiPrvo(t.plotId);
     }
-    if (!this.plati(cijenaZa(this.st, b.dio, b.mat))) return;
+    const cijena = cijenaZa(this.st, b.dio, b.mat);
+    if (!this.plati(cijena)) return;
     if (D.mini && b.kat != null) b.kat = Math.min(MAX_KAT * 4 - D.mini, b.kat + D.mini); // ručna visina ide gore s kockama
     const d = { id: b.dio, c: t.c, l: t.l, r: t.r };
     if (D.mat) d.m = b.mat;
     if (D.mini) d.s = t.s;
-    zapamtiBazu(this.st, t.c);
-    this.st.dijelovi.push(d);
-    this.povijest = [...(this.povijest || []).slice(-29), d];
+    const uCoporu = this.copor.u != null;
+    if (uCoporu) this.copor.gradi(d, cijena);
+    else {
+      zapamtiBazu(this.st, t.c);
+      this.st.dijelovi.push(d);
+      this.povijest = [...(this.povijest || []).slice(-29), d];
+    }
     b.skrij = true; // na mobitelu obris nestane dok opet ne dodirneš (ne visi iznad novog dijela)
     if (D.spremiste) this.st.spremista[`${d.c}:${d.l}`] = this.st.spremista[`${d.c}:${d.l}`] || {};
     if (D.dom) {
@@ -2159,9 +2186,15 @@ export class Gradnja {
     if (!D.ukras) this.dodajXp(D.mat ? Math.max(1, Math.round((DIJELOVI[b.dio].vel || 1) * (MAT_IDS.indexOf(b.mat) + 1))) : 2);
     if (D.dom) this.posalji();
     this.osvjeziBar(true);
-    this.promjena();
+    if (uCoporu) this.spremi();
+    else this.promjena();
+  }
+  /** Dio koji se vidi i smije pokušati srušiti: moj, ili na zemlji čopora. */
+  mozeRusiti(d) {
+    return this.st.dijelovi.includes(d) || this.copor.imaDio(d);
   }
   srusi() {
+    if (this.copor.umjesto('srusi')) return;
     const b = this.build;
     // kao u Fortniteu: ruši se točno dio na koji ciljaš (crveni okvir)
     if (b && !this.kopanje.radi) this.cilj();
@@ -2200,6 +2233,10 @@ export class Gradnja {
   }
   // ↩️ vrati zadnje postavljeno (brzo ispravljanje greške)
   vratiZadnje() {
+    if (this.copor.odaberi() != null) {
+      this.copor.vratiZadnje();
+      return;
+    }
     const pov = this.povijest || [];
     while (pov.length) {
       const d = pov.pop();
@@ -2215,6 +2252,7 @@ export class Gradnja {
     this.g.ui.toast({ icon: '↩️', title: 'Nema što vratiti', text: 'Vraćaš samo ono što si upravo {sagradio|sagradila}.' });
   }
   srusiDio(d) {
+    if (this.copor.srusi(d)) return;
     const g = this.g;
     const t = { plotId: this.mojPlot, c: d.c };
     const D = DIJELOVI[d.id];
@@ -2669,7 +2707,7 @@ export class Gradnja {
       for (const [i, u] of [...this.srusen]) {
         if (now < u || this.grebe?.i === i) continue;
         this.srusen.delete(i);
-        this.w.izvorVidljiv(i, true);
+        if (!this.copor.naKomadu(i)) this.w.izvorVidljiv(i, true);
         delete this.st.srusen[i];
       }
     }
@@ -2687,6 +2725,7 @@ export class Gradnja {
       this.timers.sync -= dt;
       if (this.timers.sync < 0) this.posalji();
     }
+    this.copor.update();
     this.updateFarma(dt);
     for (const P of this.parcele.values()) {
       for (const k of P.kokosi) {
@@ -2716,7 +2755,10 @@ export class Gradnja {
   // daleke kuće se ne crtaju: s više gradilišta po psu ih na serveru može biti puno
   vidljivaGradilista() {
     const { x, z } = this.g.pos;
-    for (const P of this.parcele.values()) P.grupa.visible = Math.hypot(PARCELE[P.id].x - x, PARCELE[P.id].z - z) < VIDIK_GRADNJE;
+    for (const P of this.parcele.values()) {
+      const p = this.zemlja(P.id);
+      P.grupa.visible = !p || Math.hypot(p.x - x, p.z - z) < VIDIK_GRADNJE;
+    }
   }
   brzinaMul() {
     if (!this.uDivljini || !this.w.noc) return 1;
@@ -2778,6 +2820,7 @@ export class Gradnja {
         if (moja || Math.hypot(s.x - g.pos.x, s.z - g.pos.z) < STANICA_DOSEG) set.add(S);
       }
     }
+    this.copor.stanice(set);
     return set;
   }
   osvjeziProzor() {
@@ -2899,6 +2942,7 @@ export class Gradnja {
     let out = `<p class="dvNote">Dodirni dio i on ide na traku dolje. Onda ga gradiš ispred psa (✅ ili E). Gradi se na tvojoj parceli${this.st.plot == null ? ', a prvo je uzmi: stani na slobodnu parcelu i dodirni 🏡 Uzmi parcelu' : ` (parcela ${(this.mojPlot ?? this.st.plot) + 1})`}. Dijelova: ${this.st.dijelovi.length}/${GRANICA_DIJELOVA}.</p>`;
     out += `<div class="dvMat">Materijal: ${MAT_IDS.map((m) => `<button type="button" data-a="mat" data-v="${m}" class="${m === mt ? 'sel' : ''}" ${this.level < MATERIJALI[m].level ? 'disabled' : ''} title="razina ${MATERIJALI[m].level}"><i style="background:#${MATERIJALI[m].boja.toString(16).padStart(6, '0')}"></i>${ESC(MATERIJALI[m].name)}${this.level < MATERIJALI[m].level ? ` 🔒${MATERIJALI[m].level}` : ''}</button>`).join('')}</div>`;
     for (const gr of GRUPE) {
+      if (gr.id === 'copor' && !this.g.copori?.moj) continue;
       out += `<h3>${gr.icon} ${gr.name}</h3><div class="dvGrid">`;
       for (const id of this.dijeloviGrupe(gr.id)) {
         if (DIJELOVI[id].ukras && !this.imaUkras(id)) continue; // ostali se biraju u prozoru Ukrasi
