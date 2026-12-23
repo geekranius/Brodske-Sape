@@ -7,6 +7,9 @@
 .dogTraka s{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#ff8a3a,#ffd23f)}
 .dogTraka.ok s{background:#3ee06a}
 .dogGumb{pointer-events:auto; flex:none; padding:7px 14px; min-height:34px; border:0; border-radius:10px; background:#ffb35c; color:#3a1c05; font:inherit; font-weight:800; cursor:pointer}
+/* ✕ na pozivu: mala oznaka, a dodirna površina od 44 px */
+.dogZatvori{position:absolute; top:-19px; right:-19px; width:calc(44px / var(--hud-scale,1)); height:calc(44px / var(--hud-scale,1)); padding:0; border:0; background:none; color:#fff; font:inherit; font-size:15px; font-weight:800; cursor:pointer; pointer-events:auto; display:grid; place-items:center}
+.dogZatvori::before{content:''; position:absolute; inset:22%; z-index:-1; border-radius:50%; background:#4a2c14; border:1px solid rgba(255,179,92,.8)}
 .dogGumb:hover:not(:disabled), .dogGumb:focus-visible{background:#ffc983}
 .dogGumb:disabled{opacity:.42; cursor:default}
 .dogPlocaCard{width:min(680px,94vw)}
