@@ -534,7 +534,7 @@ export class CoporIgraca {
     const odabir = (i, l) => `<select data-ime="${i}">${l.map((t, j) => `<option value="${j}"${n.ime[i] === j ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
     const zakljucan = (k, i) => i >= POSEBNO_OD[k] && razina < POSEBNO_OD.razina;
     return `<div class="cpIzgled"><div class="cpRed">${this.grb(n)}<div class="cpTko"><b>${esc(imeCopora(n.ime))}</b></div></div>
-      <div class="cpBiraj">${odabir(0, PRIDJEVI.map((p) => p[rod]))}${odabir(1, IMENICE.map((x) => x.t))}</div>
+      <div class="cpBiraj">${odabir(0, PRIDJEVI.map((p) => p[rod]))}${odabir(1, IMENICE.map((x) => x.ime))}</div>
       <div class="cpBiraj">${ZNAKOVI.map((z, i) => `<button type="button" class="cpZnak${n.znak === i ? ' on' : ''}" data-c="znak" data-v="${i}"${zakljucan('znak', i) ? ` disabled title="od ${POSEBNO_OD.razina}. razine čopora"` : ''}>${z}</button>`).join('')}</div>
       <div class="cpBiraj">${BOJE.map((b, i) => `<button type="button" class="cpBoja${n.boja === i ? ' on' : ''}" style="background:${b}" aria-label="boja ${i + 1}" data-c="boja" data-v="${i}"${zakljucan('boja', i) ? ` disabled title="od ${POSEBNO_OD.razina}. razine čopora"` : ''}></button>`).join('')}</div></div>`;
   }
@@ -600,7 +600,7 @@ export class CoporIgraca {
     let novo;
     if (!vodja) novo = 'Novo gradilište bira vođa čopora.';
     else if (c.grad.length >= R.gradilista) novo = 'Za još jedno gradilište čopor treba višu razinu.';
-    else if (!slobodno) novo = `Za ${c.grad.length ? 'novo' : 'prvo'} gradilište stani na slobodnu parcelu u Divljini (zeleni rub) i otvori ovaj prozor. ${cijena ? `Stoji ${cijena} 🦴 iz blagajne.` : 'Prvo je besplatno.'}`;
+    else if (!slobodno) novo = `Stani na slobodnu parcelu u Divljini (zeleni rub) i otvori ovaj prozor. ${cijena ? `Novo gradilište stoji ${cijena} 🦴 iz blagajne.` : 'Prvo je besplatno.'}`;
     return `${c.grad.map(kartica).join('') || '<p class="cpPrazno">Čopor još nema gradilište.</p>'}
       ${novo ? `<p class="cpUvod">${novo}</p>` : this.gumb('novo', tu.id, `🏡 Uzmi gradilište ${tu.id + 1} za čopor · ${cijena ? `${cijena} 🦴` : 'besplatno'}`, { glavni: true, ne: m.blag < cijena })}
       <p class="cpUvod">Zajedno gradite istim alatima kao na svojoj parceli. U gradnji (G) dolje je skupina 🐾 Čopor: štand, zanatska klupa, vatra i stijeg. ${R.siri ? '' : 'Širenje se otvara na 2. razini čopora, a spajanje susjednih gradilišta na 3.'}</p>`;

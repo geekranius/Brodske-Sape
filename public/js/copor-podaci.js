@@ -26,10 +26,10 @@ export const PRIDJEVI = [
   { m: 'Tihi', f: 'Tihe' }, { m: 'Vječni', f: 'Vječne' }, { m: 'Mudri', f: 'Mudre' }, { m: 'Razigrani', f: 'Razigrane' },
 ];
 export const IMENICE = [
-  { t: 'vukovi', r: 'm' }, { t: 'šape', r: 'f' }, { t: 'njuške', r: 'f' }, { t: 'graditelji', r: 'm' },
-  { t: 'tragači', r: 'm' }, { t: 'čuvari', r: 'm' }, { t: 'lisice', r: 'f' }, { t: 'medvjedi', r: 'm' },
-  { t: 'sokolovi', r: 'm' }, { t: 'iskre', r: 'f' }, { t: 'repovi', r: 'm' }, { t: 'putnici', r: 'm' },
-  { t: 'krijesnice', r: 'f' }, { t: 'majstori', r: 'm' }, { t: 'vidre', r: 'f' }, { t: 'ježevi', r: 'm' },
+  { ime: 'vukovi', r: 'm' }, { ime: 'šape', r: 'f' }, { ime: 'njuške', r: 'f' }, { ime: 'graditelji', r: 'm' },
+  { ime: 'tragači', r: 'm' }, { ime: 'čuvari', r: 'm' }, { ime: 'lisice', r: 'f' }, { ime: 'medvjedi', r: 'm' },
+  { ime: 'sokolovi', r: 'm' }, { ime: 'iskre', r: 'f' }, { ime: 'repovi', r: 'm' }, { ime: 'putnici', r: 'm' },
+  { ime: 'krijesnice', r: 'f' }, { ime: 'majstori', r: 'm' }, { ime: 'vidre', r: 'f' }, { ime: 'ježevi', r: 'm' },
 ];
 export const ZNAKOVI = ['🐺', '🐾', '🦴', '🌲', '🌙', '⭐', '🔥', '🌊', '🍀', '🦊', '🐻', '🦅', '🌻', '⚡', '🏔️', '👑'];
 export const BOJE = ['#e0564a', '#e8973a', '#e8c93a', '#5fbf5a', '#3fb8a8', '#4f9be8', '#8a6be0', '#e06bb0', '#a5785a', '#dfe6ea'];
@@ -44,7 +44,7 @@ export function valjanIzgled(o, razina = 1) {
 }
 export function imeCopora(ime) {
   const i = IMENICE[ime?.[1]] || IMENICE[0];
-  return `${(PRIDJEVI[ime?.[0]] || PRIDJEVI[0])[i.r]} ${i.t}`;
+  return `${(PRIDJEVI[ime?.[0]] || PRIDJEVI[0])[i.r]} ${i.ime}`;
 }
 
 // ---------------------------------------------------------------- razine

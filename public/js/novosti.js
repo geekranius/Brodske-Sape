@@ -21,6 +21,12 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'copori', od: '2026-12-23T23:30:00Z', icon: '🏘️', ime: 'Čopori', razina: 5,
+    opis: 'Osnuj čopor s prijateljima! Zajedno gradite, imate svoj štand i okupljate se uz vatru.',
+    korak: 'Otvori ☰ i odaberi Moj čopor', probao: (p) => (p.copor?.primljeno?.length || 0) > 0,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('dv_tin'),
+  },
+  {
     id: 'gradilista', od: '2026-12-23T20:10:00Z', icon: '🏗️', ime: 'Više gradilišta',
     opis: 'U Divljini možeš imati više gradilišta i jednim dodirom se teleportirati kući.',
     korak: 'Otvori 🎒 pa Gradilišta', probao: (p) => (p.divljina?.kupljeno || 0) > 0,

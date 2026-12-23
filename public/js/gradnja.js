@@ -1788,6 +1788,8 @@ export class Gradnja {
       const p = parcelaAt(tx, tz);
       plotId = p ? p.id : null;
     }
+    const cop = this.copor.u == null ? this.copor.tu() : null;
+    if (cop && cop.cop !== this.g.copori?.moj?.id) return { razlog: 'Ovo je gradilište drugog čopora. Možeš razgledati i kupovati na štandu, ali ne i graditi.', plotId };
     if (plotId == null) return { razlog: D.dom ? 'Stani na slobodnu parcelu (zeleni rub).' : 'Prvo uzmi parcelu: stani na slobodnu (zeleni rub, natpis SLOBODNA PARCELA) i dodirni 🏡 Uzmi parcelu.' };
     const p = this.zemlja(plotId);
     let cx = Math.floor((tx - p.x0) / CELL);
