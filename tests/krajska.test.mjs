@@ -1,4 +1,4 @@
-// Događanja na Gajni i u Šumi Striborovoj: počnu samo na poziv, jedan pas ih sam može dovršiti, a
+// Događanja na Gajni, u Šumi Striborovoj, u Vinogorju i na Dilju: počnu samo na poziv, jedan pas ih sam može dovršiti, a
 // svaka pomoć ostavi trag u svijetu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +58,11 @@ function odigraj(s, v) {
         if (f.faza === 'gleda' && f.f > K.CAPLJA.gleda * 0.72 && !q.uzeto.has(f.i)) potez(f.i);
         continue;
       }
-      const l = v === 'caplja'
+      const l = v === 'kaca'
+        ? K.hrpeNa(t).map((i) => K.hrpaGrozda(seme, i)).filter((h) => t > K.zreloOd(h))
+        : v === 'jezevi'
+          ? K.jezeviNa(t).map((i) => ({ ...K.LISCE[K.hrpaJezica(seme, i)], i }))
+          : v === 'caplja'
         ? K.peraNa(t).map((i) => ({ ...K.pero(seme, i), i: K.PERO_OD + i })).filter((w) => t > w.t + K.CAPLJA.pada)
         : K.domaciZivi(t).map((i) => ({ ...K.domaciNa(seme, i, t), i }));
       const w = l.filter((o) => !q.uzeto.has(o.i)).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0];
@@ -153,6 +157,30 @@ test('Domaći su sporiji od najsporijeg psa i ostaju na proplanku', () => {
   }
 });
 
+test('grožđe s osom čeka, a ježići se ne skrivaju po dvoje', () => {
+  const s = server('vinogorje', 'Ana');
+  const [c] = s.psi;
+  s.pocni('kaca');
+  const seme = P.sjemeOd(s.h.e.id);
+  const h = K.hrpaGrozda(seme, 2);
+  assert.ok(h.osa);
+  s.teci((h.t + K.KACA.raste + 1) * 1000);
+  s.na(c, h.x, h.z);
+  s.korak(c, 2);
+  assert.equal(s.h.e.n, 0, 'osa još sjedi');
+  s.teci(K.KACA.osa * 1000);
+  s.korak(c, 2);
+  s.teci(1000);
+  s.korak(c, 2);
+  assert.equal(s.h.e.n, 1, 'ista hrpa broji se jednom');
+  for (const l of K.LISCE) assert.ok(Math.hypot(l.x, l.z) < 10.2);
+  for (const [i, a] of K.LISCE.entries()) for (const b of K.LISCE.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3.2, 'između hrpa se može proći');
+  for (const q of [3, 77, 4242]) for (let t = 0; t < K.KRAJSKA.jezevi.traje; t += 0.5) {
+    const l = K.jezeviNa(t).map((i) => K.hrpaJezica(q, i));
+    assert.equal(new Set(l).size, l.length, `${q} ${t}`);
+  }
+});
+
 test('igrališta, likovi, slika i fenjeri stoje na slobodnom mjestu', () => {
   const e = staticEntities();
   for (const a of K.IGRALISTA_KRAJA) {
@@ -184,6 +212,8 @@ test('trag u svijetu raste s pomoći, a nagrada za punu zbirku je jedna', () => 
   }
   assert.equal(typeof worlds.gajna.zbirka.caplja, 'function');
   assert.equal(typeof worlds.stribor.zbirka.domaci, 'function');
+  assert.equal(typeof worlds.vinogorje.zbirka.kaca, 'function');
+  assert.equal(typeof worlds.dilj.zbirka.jezevi, 'function');
 });
 
 test('„Što sada?” i „Što je novo” vode do lika', () => {
@@ -197,5 +227,9 @@ test('„Što sada?” i „Što je novo” vode do lika', () => {
   assert.ok(!n.probao({ dogadanja: { vrste: { kolo: 3 } } }) && n.probao({ dogadanja: { vrste: { domaci: 1 } } }));
   assert.ok(n.opis.length <= 110);
   assert.ok(zaPovratnika({ flags: { visitedGajna: true } }, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15 }).some((x) => x.id === 'krajevi'));
+  const m = NOVO.find((x) => x.id === 'kaca');
+  assert.equal(m.kamo({ flags: { visitedVinogorje: true } }, { kraj: 'brod' }).kraj, 'vinogorje');
+  assert.equal(m.kamo({ flags: { visitedVinogorje: true, visitedDilj: true } }, { kraj: 'dilj' }).kraj, 'dilj');
+  assert.ok(m.probao({ dogadanja: { vrste: { jezevi: 1 } } }) && !m.treba({ flags: {} }) && m.opis.length <= 110);
   assert.ok(!zaPovratnika({}, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15 }).some((x) => x.id === 'krajevi'), 'tko još ne može na Gajnu, ne dobiva poziv');
 });

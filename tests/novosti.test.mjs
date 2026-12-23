@@ -26,7 +26,7 @@ test('povratnik dobije najviše pet stvari, samo ono što još nije probao', () 
 test('prikazano se pamti i preživi spremanje, a kasnija novost opet dođe', () => {
   const p = JSON.parse(JSON.stringify({ novosti: { do: N.NAJNOVIJE } }));
   assert.equal(N.zaPovratnika(p, { sad: BADNJAK }).length, 0);
-  assert.ok(N.zaPovratnika({ novosti: { do: N.NAJNOVIJE - 1 }, flags: { visitedGajna: true } }, { sad: BADNJAK }).length > 0);
+  assert.ok(N.zaPovratnika({ novosti: { do: N.NAJNOVIJE - 1 }, flags: { visitedVinogorje: true } }, { sad: BADNJAK }).length > 0);
   for (const s of [null, {}, { do: 'x' }, 5]) assert.equal(N.popraviNovosti(s), null);
 });
 

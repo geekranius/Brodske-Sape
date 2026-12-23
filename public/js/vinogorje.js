@@ -7,6 +7,7 @@ import { buildFence } from './fences.js';
 import { createTractor } from './models.js';
 import { makeWaterMaterial } from './water.js';
 import { cvijetGeo, raslinjeMat } from './prizori.js';
+import { uzIgraliste } from './krajska-podaci.js';
 
 function makeCanvas(size, draw) {
   const c = document.createElement('canvas');
@@ -493,7 +494,7 @@ export function createVinogorjeWorld(scene) {
     for (let i = 0; i < 70; i++) {
       const x = -88 + rand() * 176;
       const z = -76 + rand() * 150;
-      if (x > -36 && x < -8 && z > 8 && z < 34) continue;
+      if ((x > -36 && x < -8 && z > 8 && z < 34) || uzIgraliste('vinogorje', x, z)) continue;
       list.push({ x, z });
     }
     instanced(cvijetGeo(flowerCols[c], c === 0 ? 0xd98a1e : 0xf6d24e, 0.24), raslinjeMat(), list, (p, d) => { d.position.set(p.x, 0, p.z); d.rotation.set(0, p.x * 7, 0); d.scale.setScalar(1); });
