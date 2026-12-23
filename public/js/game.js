@@ -282,6 +282,9 @@ function lerpAngle(a, b, t) {
   return a + d * Math.min(1, t);
 }
 
+// rub iskopane rupe je oštar: pogled do kamere provjeri se na svakih 4 % puta
+const GUSTO = Array.from({ length: 24 }, (_, k) => (k + 1) / 25);
+
 export class Game {
   constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false, cloudBase = '', javno = false }) {
     this.scene = scene;
@@ -5536,6 +5539,14 @@ export class Game {
       this.vel.x = vault.dirX * vault.speed;
       this.vel.z = vault.dirZ * vault.speed;
     }
+    // iskok iz rupe: do doskoka prema rubu
+    if (this.naRub) {
+      if ((this.grounded && this.time > this.naRub.od) || this.swimming || vozi || this.time - this.naRub.od > 3) this.naRub = null;
+      else {
+        this.vel.x = this.naRub.x * 3.5;
+        this.vel.z = this.naRub.z * 3.5;
+      }
+    }
     // moć Juriš: kratak zalet, uz iste sudare kao i trk
     this.moci?.vodi(this.vel);
     // vjetar u tamnicama
@@ -5567,6 +5578,7 @@ export class Game {
     if (hitX) this.vel.x *= 0.25;
     if (hitZ) this.vel.z *= 0.25;
     this.uzZemlju(dt, moving && (hitX || hitZ) && !vault && !vozi && !uVlaku, dx, dz, colRadius);
+    if (!uVlaku && !vozi) this.gradnja?.kopanje.izlazIzRupe(dt);
     this.pos.x = THREE.MathUtils.clamp(this.pos.x, w.bounds.minX, w.bounds.maxX);
     this.pos.z = THREE.MathUtils.clamp(this.pos.z, w.bounds.minZ, w.bounds.maxZ);
 
@@ -6096,11 +6108,12 @@ export class Game {
     cy = Math.max(cy, camGround + 0.7);
     if (this.world.strmo) {
       const kopano = !!this.world.naKopanom?.(this.pos.x, this.pos.z);
-      const uzorci = kopano ? [0.15, 0.3, 0.45, 0.6, 0.75, 0.9] : [0.3, 0.55, 0.8];
+      const uzorci = kopano ? GUSTO : [0.3, 0.55, 0.8];
+      const meta = kopano ? py + 0.6 + ride : targetY; // u rupi se mora vidjeti cijeli pas, ne samo glava
       // na strmini se kamera digne toliko da brijeg ne stane između nje i psa
       const koliko = (r) => {
         let v = cy;
-        for (const u of uzorci) v = Math.max(v, targetY + (this.world.groundHeight(this.pos.x + ox * r * u, this.pos.z + oz * r * u) + 0.45 - targetY) / u);
+        for (const u of uzorci) v = Math.max(v, meta + (this.world.groundHeight(this.pos.x + ox * r * u, this.pos.z + oz * r * u) + 0.45 - meta) / u);
         return v;
       };
       let treba = koliko(d);
@@ -6171,15 +6184,26 @@ export class Game {
    */
   uzZemlju(dt, gura, dx, dz, r) {
     const w = this.world;
-    const s = gura && w.stijenka ? w.stijenka(this.pos.x, this.pos.z, dx, dz, this.pos.y, r) : null;
+    if (!w.stijenka) return;
+    // skok uz stijenku izbaci psa odmah, i kad samo stoji okrenut prema njoj
+    const skok = !this.swimming && this.grounded && this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
+    if (skok && !dx && !dz) {
+      dx = Math.sin(this.ry);
+      dz = Math.cos(this.ry);
+    }
+    const s = gura || skok ? w.stijenka(this.pos.x, this.pos.z, dx, dz, this.pos.y, r, skok ? 0.7 : 0.2) : null;
     if (!s) {
-      this.guraT = 0;
+      // kratak prekid (klizanje uz kut, trzaj palice) ne poništi guranje
+      this.guraT = Math.max(0, (this.guraT || 0) - dt * 2);
       return;
     }
     this.guraT = (this.guraT || 0) + dt;
-    if (!(this.grounded || this.swimming) || this.guraT < (s.rise <= 1.3 ? 0.1 : 0.6)) return;
+    if (!(this.grounded || this.swimming) || (!skok && this.guraT < (s.rise <= 1.3 ? 0.1 : 0.4))) return;
     // gore mora biti slobodno (pod kuće iznad podruma zaustavi psa)
-    if (w.isBlocked(this.pos.x + dx * 0.5, this.pos.z + dz * 0.5, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE) || w.isBlocked(this.pos.x, this.pos.z, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE)) return;
+    if (w.isBlocked(this.pos.x + dx * 0.5, this.pos.z + dz * 0.5, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE) || w.isBlocked(this.pos.x, this.pos.z, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE)) {
+      if (this.guraT > 0.8) this.gradnja?.kopanje.zapeo(); // ponudi gumb za izlaz
+      return;
+    }
     this.guraT = 0;
     if (this.swimming) {
       // iz bazena van: šape na rub
@@ -6191,6 +6215,9 @@ export class Game {
     this.vy = Math.sqrt(2 * 30 * (s.rise + 0.12));
     this.grounded = false;
     this.lastGrounded = -1;
+    if (skok) this.jumpQueued = null;
+    // do doskoka ide prema rubu i ako igrač pusti palicu, da ne padne natrag
+    this.naRub = { x: dx, z: dz, od: this.time };
     this.trenuci.skok();
   }
 

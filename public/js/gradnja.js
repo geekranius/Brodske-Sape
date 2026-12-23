@@ -766,7 +766,7 @@ export class Gradnja {
     this.dno = document.createElement('div');
     this.dno.id = 'dvDno';
     this.dno.className = 'hidden';
-    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><button type="button" id="dvKopaj" class="hidden"></button><button type="button" id="dvKuci" class="hidden">🏡 Moja gradilišta</button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
+    this.dno.innerHTML = '<button type="button" id="dvIzlaz" class="hidden"></button><button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><button type="button" id="dvKopaj" class="hidden"></button><button type="button" id="dvKuci" class="hidden">🏡 Moja gradilišta</button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
     document.body.appendChild(this.dno);
     stani(this.dno);
     this.bar = this.dno.querySelector('#gradnjaBar');
@@ -803,6 +803,10 @@ export class Gradnja {
     this.brzoBtn.addEventListener('click', (e) => {
       e.preventDefault();
       if (this.brzo) this.izradiKomada(this.brzo, 1);
+    });
+    this.dno.querySelector('#dvIzlaz').addEventListener('click', (e) => {
+      e.preventDefault();
+      this.kopanje.vanIzRupe();
     });
     this.dno.querySelector('#dvKopaj').addEventListener('click', (e) => {
       e.preventDefault();

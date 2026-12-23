@@ -3,6 +3,7 @@
 import { tipke } from './tipke.js';
 
 // dok = stoji i u donjoj traci na računalu · samo = klasa na body bez koje se stavka ne vidi
+// kratko = ime u donjoj traci, gdje je mjesta malo
 // kasnije = novom igraču (body.pocetnik, prva tri questa) stoji iza gumba „Pokaži sve”
 const STAVKE = [
   { kod: 'KeyI', ikona: '🎒', ime: 'Torba', dok: true },
@@ -10,18 +11,18 @@ const STAVKE = [
   { kod: 'KeyM', ikona: '🗺️', ime: 'Karta', dok: true },
   { kod: 'KeyC', ikona: '🐕', ime: 'Lik psa', kasnije: true, dok: true },
   { kod: 'KeyK', ikona: '🌟', ime: 'Vještine', kasnije: true, dok: true },
-  { kod: 'KeyX', ikona: '⚡', ime: 'Napredak i moći', dok: true },
+  { kod: 'KeyX', ikona: '⚡', ime: 'Napredak i moći', kratko: 'Napredak', dok: true },
   { kod: 'KeyJ', ikona: '🔨', ime: 'Radionica', kasnije: true, dok: true },
   { kod: 'Comma', ikona: '🎨', ime: 'Ukrasi', dok: true },
   { kod: 'KeyG', ikona: '🏗️', ime: 'Gradnja', samo: 'uDivljini' },
   { kod: 'Tab', ikona: '🏅', ime: 'Postignuća', kasnije: true },
-  { kod: 'KeyY', ikona: '👥', ime: 'Igrači' },
+  { kod: 'KeyY', ikona: '👥', ime: 'Igrači', dok: true },
   { kod: 'Period', ikona: '🏘️', ime: 'Moj čopor', kasnije: true },
   { kod: 'KeyZ', ikona: '🐾', ime: 'Pohodi čopora', kasnije: true, samo: 'imaPohode' },
-  { kod: 'Enter', ikona: '💬', ime: 'Chat' },
+  { kod: 'Enter', ikona: '💬', ime: 'Chat', dok: true },
   { kod: 'KeyL', ikona: '🐶', ime: 'Ljubimac', kasnije: true },
   { kod: 'KeyP', ikona: '📱', ime: 'Šapa po šapa', kasnije: true },
-  { kod: 'KeyH', ikona: '❓', ime: 'Pomoć i tipke' },
+  { kod: 'KeyH', ikona: '❓', ime: 'Pomoć i tipke', kratko: 'Pomoć', dok: true },
 ];
 const ZNAK_TIPKE = { Comma: ',', Period: '.' };
 const nazivTipke = (kod) => (ZNAK_TIPKE[kod] && tipke.naziv(kod) === kod ? ZNAK_TIPKE[kod] : tipke.naziv(kod));
@@ -100,8 +101,8 @@ export class Izbornik {
     const el = document.getElementById('helpHint');
     if (!el) return;
     const crtaj = () => {
-      el.innerHTML = STAVKE.filter((s) => s.dok).map((s) => `<button type="button" class="dockBtn${s.kasnije ? ' kasnije' : ''}" data-kod="${s.kod}" aria-label="${s.ime}">${s.ikona}<b></b><span>${s.ime}</span></button>`).join('')
-        + '<button type="button" class="dockBtn" data-sve aria-label="Izbornik">☰<span>Sve ostalo</span></button>';
+      el.innerHTML = STAVKE.filter((s) => s.dok).map((s) => `<button type="button" class="dockBtn${s.kasnije ? ' kasnije' : ''}" data-kod="${s.kod}" aria-label="${s.ime}">${s.ikona}<b></b><span>${s.kratko || s.ime}</span></button>`).join('')
+        + '<button type="button" class="dockBtn" data-sve aria-label="Izbornik">☰<span>Ostalo</span></button>';
       el.querySelectorAll('[data-kod]').forEach((b) => (b.querySelector('b').textContent = nazivTipke(b.dataset.kod)));
     };
     crtaj();
