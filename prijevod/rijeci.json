@@ -521,7 +521,9 @@
   "prazno": "empty",
   "kupljeno": "bought",
   "putuj": "travel",
-  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}"
+  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}",
+  "razmaknicu": "Space",
+  "razmaknica": "Space"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD",
@@ -823,6 +825,69 @@
   "laj": "bark",
   "pokreti": "moves",
   "šuljaj": "sneak"
+ },
+ "sport-ekipna-prikaz.js": {
+  "Uzmi": "Take",
+  "Traži": "Call",
+  "Dodaj": "Pass",
+  "Pucaj": "Shoot",
+  "Finta": "Feint",
+  "lopta": "ball"
+ },
+ "sport-kosarka-pravila.js": {
+  "name:Košarka": "Basketball"
+ },
+ "sport-nogomet-pravila.js": {
+  "name:Nogomet": "Football"
+ },
+ "sport-kosarka.js": {
+  "Lažnjak": "Fake",
+  "Pucaj": "Shoot",
+  "Blok": "Block",
+  "koš": "hoop"
+ },
+ "sport-nogomet.js": {
+  "gol": "goal"
+ },
+ "sport-logika.js": {
+  "Ubrzanje": "Acceleration",
+  "Okretnost": "Agility",
+  "Preciznost": "Accuracy",
+  "Taktika": "Tactics",
+  "Lako": "Easy",
+  "Trening": "Training"
+ },
+ "sport.js": {
+  "Uđi": "Join",
+  "puno": "full",
+  "Neriješeno": "Draw",
+  "Botovi": "Bots",
+  "Kako": "How",
+  "${0}. mjesto": "Place ${0}"
+ },
+ "utrke.js": {
+  "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
+  "KRUG ${0}": "LAP ${0}",
+  "Klizanje…": "Drifting…",
+  "U zavjetrini!": "Slipstream!",
+  "🏁 Cilj!": "🏁 Finish!",
+  "🥇 Pobjeda!": "🥇 Victory!",
+  "vozi…": "racing…"
+ },
+ "utrke-modeli.js": {},
+ "trikovi.js": {
+  "ime:Klizanje": "Grind",
+  "ime:Salto": "Flip"
+ },
+ "letenje.js": {
+  "broncu": "bronze",
+  "srebro": "silver",
+  "zlato": "gold"
+ },
+ "sport-letenje.js": {
+  "${0} bodova": "${0} points",
+  "${0}. mjesto": "place ${0}",
+  "· ${0}. mjesto": "· place ${0}"
  },
  "basne-sadrzaj.js": {
   "name:Tena": "Tena",

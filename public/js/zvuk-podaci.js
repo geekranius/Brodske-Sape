@@ -49,6 +49,7 @@ Object.assign(ZVUK_REGIJA, {
 // zone mijenjaju ili dodaju na zvuk regije
 export const ZVUK_ZONA = {
   // Divljina: osam velikih krajeva
+  dv_sport: R({ vjetar: 0.2, lisce: 0.1 }, { ptica: 4, golub: 2, zaba: 0, djetlic: 0, kukavica: 0 }),
   dv_snijeg: R({ vjetar: 0.6, lisce: 0, cvrcci: 0 }, { ptica: 1, zaba: 0, kukavica: 0, vrana: 1 }),
   dv_prasuma: R({ lisce: 0.6 }, { ptica: 10, djetlic: 2.5, kukavica: 1.5 }),
   dv_kristal: R({ vjetar: 0.45, lisce: 0, cvrcci: 0 }, { ptica: 1, zaba: 0, djetlic: 0, kapljica: 3 }),
@@ -272,6 +273,7 @@ export const TEME = {
   sjeta: { ime: 'Put kući', root: 57, ljestvica: MOL, tempo: 70, mjera: 4, akordi: [0, 5, 2, 6, 0, 3, 4, 0], vodi: 'frula', pratnja: 'harfa', bas: 'dugi', gustoca: 0.45 },
   // ---- Divljina: stara dolina i osam krajeva, svaki sa svojim glazbalom
   divljina: { ime: 'Šape u divljini', root: 50, ljestvica: DUR, tempo: 88, mjera: 4, akordi: [0, 3, 5, 4, 0, 3, 4, 0], vodi: 'frula', pratnja: 'osmine', bas: 'dugi', gustoca: 0.6, drugi: 'harfa', ritam: [[0, 'bubanj', 0.5], [2, 'bubanj', 0.35], [3, 'zvecka', 0.4]] },
+  dv_sport: { ime: 'Svi na stadion', root: 55, ljestvica: DUR, tempo: 120, mjera: 4, akordi: [0, 3, 4, 0, 0, 3, 4, 0], vodi: 'klarinet', pratnja: 'bumcika', bas: 'korak', gustoca: 0.8, drugi: 'harmonika', ritam: [[0, 'bubanj', 0.9], [1, 'def', 0.5], [2, 'bubanj', 0.7], [2.5, 'bubanj', 0.5], [3, 'def', 0.6]] },
   dv_snijeg: { ime: 'Tišina na Bijelom vrhu', root: 52, ljestvica: MOL, tempo: 66, mjera: 4, akordi: [0, 5, 2, 6, 0, 5, 3, 0], vodi: 'staklo', pratnja: 'zbor', bas: 'bordun', gustoca: 0.4, drugi: 'zvoncici', ritam: [[0, 'praporci', 0.35], [2, 'praporci', 0.2]] },
   dv_prasuma: { ime: 'Bubnjevi stare šume', root: 50, ljestvica: DORSKI, tempo: 108, mjera: 4, akordi: [0, 0, 3, 0, 6, 3, 6, 0], vodi: 'marimba', pratnja: 'zbor', bas: 'korak', gustoca: 0.8, drugi: 'frula', ritam: [[0, 'bubanj', 1], [1, 'def', 0.5], [1.5, 'bubanj', 0.7], [2.5, 'bubanj', 0.8], [3, 'def', 0.6], [3.5, 'zvecka', 0.6]] },
   dv_kristal: { ime: 'Svjetlo u kamenu', root: 55, ljestvica: LIDIJSKI, tempo: 72, mjera: 4, akordi: [0, 1, 0, 1, 5, 1, 4, 0], vodi: 'zvoncici', pratnja: 'osmine', pratnjaIns: 'staklo', bas: 'bordun', gustoca: 0.5, drugi: 'zbor' },
