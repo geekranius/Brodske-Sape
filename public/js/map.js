@@ -1,7 +1,7 @@
 // Crtanje karte: mala rotirajuća minimapa i velika karta regije.
 // Koordinate svijeta: -z je sjever (Sava je na jugu Broda), +x je istok.
 
-import { kutijaKruga, pocetniPogled, rasporediNatpise, skupine, stegniPogled } from './karta-raspored.js';
+import { kutijaKruga, pocetniPogled, rasporediNatpise, skupine, stegniPogled, najveceMjerilo } from './karta-raspored.js';
 
 const SLOVA = 'Nunito, "Segoe UI", sans-serif';
 const COLORS = {
@@ -431,6 +431,8 @@ function star(ctx, x, y, r, color) {
  * Velika karta, sjever gore. W i H su CSS točkice. pogled = { x, z, s } (null = početni).
  * Vraća { hits, pogled }: hits su mjesta za dodir, od najvažnijeg.
  */
+const EMOJI = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+const ZNAK_STVARI = { trznica: '🧺', vlak: '🚂' };
 export function drawFullMap(ctx, W, H, opts) {
   const { world, player } = opts;
   const b = world.bounds;
@@ -461,8 +463,8 @@ export function drawFullMap(ctx, W, H, opts) {
   if (ja) zauzeto.push(kutijaKruga(...ja, 11));
   const cilj = opts.target ? toScreen(opts.target.x, opts.target.z) : null;
   if (cilj) {
-    zauzeto.push(kutijaKruga(...cilj, 14));
-    if (opts.target.label && vidi(...cilj)) natpisi.push({ tekst: opts.target.label, x: cilj[0], y: cilj[1], r: 14, vel: 14, tezina: 900, boja: '#ffd75e', vazno: 110 });
+    zauzeto.push(kutijaKruga(...cilj, 19));
+    if (opts.target.label && vidi(...cilj)) natpisi.push({ tekst: opts.target.label, x: cilj[0], y: cilj[1], r: 19, vel: 14, tezina: 900, boja: '#ffd75e', vazno: 110 });
   }
   const igraci = (opts.players || []).map((p) => ({ p, s: toScreen(p.x, p.z) })).filter((i) => vidi(...i.s));
   for (const { p, s: [x, y] } of igraci) {
@@ -492,6 +494,43 @@ export function drawFullMap(ctx, W, H, opts) {
       hits.push({ skupina: g.clanovi.map((c) => ({ x: c.wx, z: c.wz })), x: g.x, y: g.y, r: 20 });
     }
   }
+
+  // zadaci: ciljevi questova i likovi s novim zadatkom. Bliski stoje zajedno, a znak koji bi pao preko
+  // drugoga malo se odmakne, pa se svaki može dodirnuti.
+  const Z = 10;
+  const zapreke = [...grupe.map((g) => ({ x: g.x, y: g.y, r: R })), ...(cilj ? [{ x: cilj[0], y: cilj[1], r: 19 }] : [])];
+  const naKarti = (opts.zadaci || []).map((q) => {
+    const [x, y] = toScreen(q.x, q.z);
+    return { ...q, wx: q.x, wz: q.z, x, y };
+  }).filter((q) => vidi(q.x, q.y));
+  const uCilju = (q) => cilj && Math.hypot(q.wx - opts.target.x, q.wz - opts.target.z) < 1.5;
+  const zadaci = skupine(naKarti.filter((q) => (q.oznaka || q.vrsta === 'quest') && !uCilju(q)), Z * 2 + 2);
+  const vaznost = (q) => (q.vrsta === 'quest' ? (q.pracen ? 4 : 3) : { '!s': 2, '★': 1 }[q.oznaka] || 0);
+  for (const g of zadaci) {
+    g.clanovi.sort((a, c) => vaznost(c) - vaznost(a));
+    const slobodno = (x, y) => !zapreke.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + Z + 2);
+    const { x: gx, y: gy } = g;
+    for (let r = 0; r <= 80 && !slobodno(g.x, g.y); r += 8) for (let k = 0; k < 12; k++) {
+      const kut = (k / 12) * Math.PI * 2 - Math.PI / 4;
+      if (!slobodno(gx + Math.cos(kut) * r, gy + Math.sin(kut) * r)) continue;
+      g.x = gx + Math.cos(kut) * r;
+      g.y = gy + Math.sin(kut) * r;
+      break;
+    }
+    zapreke.push({ x: g.x, y: g.y, r: Z });
+    zauzeto.push(kutijaKruga(g.x, g.y, Z + 1));
+    const prvi = g.clanovi[0];
+    const rasprsivo = g.clanovi.some((c) => Math.hypot(c.wx - prvi.wx, c.wz - prvi.wz) * najveceMjerilo(b, W, H) > Z * 2 + 2);
+    if (g.clanovi.length > 1) zauzeto.push(kutijaKruga(g.x + Z - 1, g.y - Z + 1, 7));
+    if (g.clanovi.length > 1 && rasprsivo) hits.push({ skupina: g.clanovi.map((c) => ({ x: c.wx, z: c.wz })), x: g.x, y: g.y, r: 18 });
+    else if (prvi.quest) hits.push({ zadatak: prvi.quest, x: g.x, y: g.y, r: 18 });
+    natpisi.push({ tekst: prvi.naziv, x: g.x, y: g.y, r: Z, vel: 12, tezina: 800, boja: prvi.vrsta === 'quest' ? '#b9f5a8' : '#ffdf9e', vazno: prvi.vrsta === 'quest' ? 90 : 50 });
+  }
+  if (cilj && opts.target.questId) hits.push({ zadatak: opts.target.questId, x: cilj[0], y: cilj[1], r: 24 });
+  const likovi = naKarti.filter((q) => q.vrsta === 'lik' && !q.oznaka);
+  if (s > 1.4) for (const q of likovi) if (q.naziv) natpisi.push({ tekst: q.naziv, x: q.x, y: q.y, r: 3, vel: 11, tezina: 700, boja: 'rgba(247,239,226,0.85)', vazno: 10 });
+  const stvari = (opts.stvari || []).map((d) => ({ ...d, s: toScreen(d.x, d.z) })).filter((d) => vidi(...d.s));
+  for (const d of stvari) if (ZNAK_STVARI[d.kind] || d.icon) zauzeto.push(kutijaKruga(...d.s, 9));
 
   // nazivi krajeva i mjesta
   const tocke = [];
@@ -523,6 +562,41 @@ export function drawFullMap(ctx, W, H, opts) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
+  // najniže stoje sitnice: likovi bez zadatka, škrinje, rupe i put do cilja
+  for (const q of likovi) dot(ctx, q.x, q.y, 2.8, 'rgba(247,239,226,0.8)', 'rgba(20,14,8,0.6)');
+  for (const c of opts.skrinje || []) {
+    const [x, y] = toScreen(c.x, c.z);
+    ctx.fillStyle = '#ffce7a';
+    ctx.fillRect(x - 3.5, y - 3.5, 7, 7);
+    ctx.strokeStyle = '#5a3a10';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 3.5, y - 3.5, 7, 7);
+  }
+  if (cilj && ja) {
+    const put = [ja, ...(opts.put || []).map(([x, z]) => toScreen(x, z)), cilj];
+    ctx.save();
+    ctx.setLineDash([2, 8]);
+    ctx.lineCap = 'round';
+    for (const [sirina, boja] of [[6, 'rgba(58,36,8,0.75)'], [3.5, '#ffd75e']]) {
+      ctx.lineWidth = sirina;
+      ctx.strokeStyle = boja;
+      ctx.beginPath();
+      put.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  drawCourse(ctx, opts.staza, toScreen, 0.5);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { kind, icon, s: [x, y] } of stvari) {
+    const znak = icon || ZNAK_STVARI[kind];
+    if (znak) {
+      ctx.font = `15px ${EMOJI}`;
+      ctx.fillStyle = '#000';
+      ctx.fillText(znak, x, y);
+    } else dot(ctx, x, y, kind === 'lost' ? 4 : 3, kind === 'lost' ? '#ffd36b' : '#b07a45', '#5a3a10');
+  }
   for (const [x, y, otkriveno] of tocke) dot(ctx, x, y, 3, otkriveno ? '#fff6e2' : 'rgba(255,244,220,0.55)', 'rgba(20,14,8,0.75)');
   for (const n of nazivi) {
     ctx.font = font(n);
@@ -551,8 +625,30 @@ export function drawFullMap(ctx, W, H, opts) {
       ctx.fillText(String(g.clanovi.length), g.x + R - 2, g.y - R + 2.5);
     }
   }
+  for (const g of zadaci) {
+    const p = g.clanovi[0];
+    if (p.vrsta === 'quest') {
+      dot(ctx, g.x, g.y, Z, '#3f9b52', '#f3ffe9');
+      star(ctx, g.x, g.y, 7, '#f3ffe9');
+    } else {
+      dot(ctx, g.x, g.y, Z, p.oznaka === '!s' ? '#8fd0ff' : '#ffce7a', '#3a2408');
+      ctx.font = `900 14px ${SLOVA}`;
+      ctx.fillStyle = '#3a2408';
+      ctx.fillText(p.oznaka[0], g.x, g.y + 1);
+    }
+    if (g.clanovi.length > 1) {
+      dot(ctx, g.x + Z - 1, g.y - Z + 1, 7, '#c4362f', '#fff');
+      ctx.font = `900 9px ${SLOVA}`;
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(g.clanovi.length), g.x + Z - 1, g.y - Z + 1.5);
+    }
+  }
   for (const { p, s: [x, y] } of igraci) dot(ctx, x, y, 7, p.color || '#6fc3ff', '#fff');
-  if (cilj) star(ctx, ...cilj, 13, '#ffd75e');
+  if (cilj) {
+    dot(ctx, ...cilj, 18, 'rgba(255,215,94,0.32)', '#3a2408');
+    dot(ctx, ...cilj, 16.5, null, '#ffd75e');
+    star(ctx, ...cilj, 14, '#ffd75e');
+  }
   if (ja) playerArrow(ctx, ...ja, Math.atan2(Math.sin(player.ry), -Math.cos(player.ry)), 8);
   return { hits, pogled, nazivi };
 }
