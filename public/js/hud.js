@@ -11,6 +11,7 @@ const MOVABLE = [
   { id: 'minimapWrap', name: 'Minimapa' },
   { id: 'chatWrap', name: 'Chat' },
   { id: 'dogBadge', name: 'Pas i razina' },
+  { id: 'tipkeHud', name: 'Tipke psa' },
 ];
 
 function defaults(touch) {
@@ -24,7 +25,7 @@ function defaults(touch) {
     collapsed: false,
     chat: touch ? 'short' : 'full', // full | short | hidden
     toasts: touch ? 'compact' : 'full', // full | compact
-    show: { online: true, coins: true, help: true, buffs: true },
+    show: { online: true, coins: true, help: true, tipke: true, buffs: true },
     pos: {},
     off: false,
   };
@@ -32,8 +33,8 @@ function defaults(touch) {
 
 const PRESETS = {
   zadano: (touch) => ({ ...defaults(touch), pos: {} }),
-  kompaktno: () => ({ scale: 0.8, opacity: 0.9, mapSize: 150, tracker: 'auto', chat: 'short', toasts: 'compact', show: { online: false, coins: true, help: false, buffs: true } }),
-  minimalno: () => ({ scale: 0.7, opacity: 0.75, mapSize: 110, tracker: 'compact', chat: 'hidden', toasts: 'compact', show: { online: false, coins: false, help: false, buffs: false } }),
+  kompaktno: () => ({ scale: 0.8, opacity: 0.9, mapSize: 150, tracker: 'auto', chat: 'short', toasts: 'compact', show: { online: false, coins: true, help: false, tipke: true, buffs: true } }),
+  minimalno: () => ({ scale: 0.7, opacity: 0.75, mapSize: 110, tracker: 'compact', chat: 'hidden', toasts: 'compact', show: { online: false, coins: false, help: false, tipke: false, buffs: false } }),
 };
 
 export class HudSettings {
@@ -99,6 +100,7 @@ export class HudSettings {
     b.toggle('hudNoOnline', !s.show.online);
     b.toggle('hudNoCoins', !s.show.coins);
     b.toggle('hudNoHelp', !s.show.help);
+    b.toggle('hudNoTipke', !s.show.tipke);
     b.toggle('hudNoBuffs', !s.show.buffs);
     this.ui.hudMap = { shape: s.mapShape === 'square' ? 'square' : 'circle', radius: s.mapZoom };
     const col = document.querySelector('#questTracker [data-trk="collapse"]');
@@ -269,8 +271,8 @@ export class HudSettings {
       <div class="setRow"><div><b>📜 Tvoj put (questovi)</b><small>Auto pokaže sve kad se nešto promijeni, pa se nakon 8 s skupi na praćeni quest.</small></div>${seg('tracker', s.tracker, [['full', 'Svi'], ['auto', 'Auto'], ['compact', 'Samo praćeni'], ['hidden', 'Sakrij']])}</div>
       <div class="setRow"><div><b>💬 Chat</b><small>Kratki pokazuje zadnje tri poruke.</small></div>${seg('chat', s.chat, [['full', 'Cijeli'], ['short', 'Kratki'], ['hidden', 'Sakrij']])}</div>
       <div class="setRow"><div><b>🔔 Obavijesti</b><small>Male obavijesti zauzimaju manje mjesta.</small></div>${seg('toasts', s.toasts, [['full', 'Normalne'], ['compact', 'Male']])}</div>
-      <div class="setRow"><div><b>👀 Što se vidi</b><small>Klikni za uključiti ili isključiti.</small></div><div class="hudChips">${chip('coins', 'Kosti i torba')}${chip('online', 'Igrači online')}${chip('buffs', 'Pojačanja')}${chip('help', 'Tipke na dnu')}</div></div>
-      <div class="setRow"><div><b>✋ Raspored</b><small>Povuci Tvoj put, minimapu, chat ili psa na drugo mjesto.</small></div><div class="hudChips"><button type="button" class="ghostBtn" data-hudact="edit">Premjesti dijelove</button><button type="button" class="ghostBtn" data-hudact="resetpos">Vrati na mjesto</button></div></div>`;
+      <div class="setRow"><div><b>👀 Što se vidi</b><small>Klikni za uključiti ili isključiti.</small></div><div class="hudChips">${chip('coins', 'Kosti i torba')}${chip('online', 'Igrači online')}${chip('buffs', 'Pojačanja')}${document.body.classList.contains('touchMode') ? '' : chip('tipke', 'Tipke psa')}${chip('help', 'Izbornici na dnu')}</div></div>
+      <div class="setRow"><div><b>✋ Raspored</b><small>Povuci Tvoj put, minimapu, chat, tipke ili psa na drugo mjesto.</small></div><div class="hudChips"><button type="button" class="ghostBtn" data-hudact="edit">Premjesti dijelove</button><button type="button" class="ghostBtn" data-hudact="resetpos">Vrati na mjesto</button></div></div>`;
   }
 
   bindSettings(body, rerender) {

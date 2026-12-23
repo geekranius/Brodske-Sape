@@ -11,6 +11,7 @@ import { PadProzor } from './padprozor.js';
 import { krivulja } from './kretanje.js';
 import { KVALITETE, nazivGrafike, predloziKvalitetu } from './uredaj.js';
 import { Izbornik } from './izbornik.js';
+import { TipkeHud } from './tipke-hud.js';
 import { citac } from './citanje.js';
 import { Automatika, koraciKvalitete } from './automatika.js';
 
@@ -308,6 +309,7 @@ export class Platform {
 
   buildHudButtons() {
     this.izbornik = new Izbornik({ ui: this.ui, tap, platform: this });
+    this.tipkeHud = new TipkeHud({ platform: this, press, release, tap });
     const cur = document.getElementById('currency');
     if (!cur) return;
     const wrap = document.createElement('div');
@@ -515,6 +517,7 @@ export class Platform {
         <button type="button" data-code="KeyI" title="Torba">🎒</button>
         <button type="button" data-code="KeyQ" title="Questovi">📜</button>
         <button type="button" data-code="KeyM" title="Karta">🗺️</button>
+        <button type="button" data-code="KeyX" title="Napredak i moći" class="tNap">⚡</button>
         <button type="button" data-code="Enter" title="Chat" class="tChat">💬</button>
         <button type="button" data-izbornik title="Izbornik">☰</button>
         <button type="button" data-code="KeyV" title="Vrati sučelje" class="tVrati">👁</button>

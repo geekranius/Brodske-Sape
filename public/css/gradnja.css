@@ -118,11 +118,9 @@ body.gradim #touchUI .tMenu,body.gradim #helpHint,body.gradim #chatWrap{display:
   .dvSprRow span:nth-child(2),.dvSprRow span:nth-child(5){display:none}
 }
 
-/* u Divljini traka zauzme dno: pomoć se skrije, a natpis radnje i chat se maknu gore */
-body.uDivljini #helpHint{display:none !important}
+/* u Divljini traka zauzme dno: izbornici stoje lijevo (tipke-hud.css), a natpis radnje i chat se maknu gore */
 body.uDivljini #interactPrompt{bottom:max(24%, calc(env(safe-area-inset-bottom) + 150px))}
 body.uDivljini.gradim #interactPrompt{bottom:max(24%, calc(env(safe-area-inset-bottom) + 260px))}
-body.uDivljini:not(.touchMode) #chatWrap{bottom:96px}
 @media (orientation:portrait){ body.touchMode.uDivljini #interactPrompt{bottom:calc((env(safe-area-inset-bottom) + 330px) / var(--hud-scale,1))} }
 body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 84px) !important}
 @media (orientation:portrait){ body.touchMode.uDivljini:not(.chatOpen) #chatWrap{bottom:calc(env(safe-area-inset-bottom) + 312px) !important} }
