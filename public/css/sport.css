@@ -52,7 +52,7 @@
 body.touchMode #sportTraka kbd,body.touchMode #sportIzlaz kbd,body.touchMode #sportIzlaz span{display:none}
 
 /* dok traje utakmica, na zaslonu je samo ono što za nju treba */
-body.sportIgra #dvTraka,body.sportIgra #dvDno,body.sportIgra #dvSat,body.sportIgra #mociBar,body.sportIgra #questTracker,body.sportIgra #interactPrompt,body.sportIgra #helpHint,body.sportIgra #dogHud{display:none !important}
+body.sportIgra #dvTraka,body.sportIgra #dvDno,body.sportIgra #dvSat,body.sportIgra #mociBar,body.sportIgra #questTracker,body.sportIgra #interactPrompt,body.sportIgra #helpHint,body.sportIgra #tipkeHud,body.sportIgra #dogHud{display:none !important}
 /* poruke ne smiju prekriti igru: vidi se samo zadnja */
 body.sportIgra #toasts .toast:not(:last-child){display:none}
 /* mobitel: potezi su pod desnim palcem, uz skok i trk; ostali gumbi miruju */

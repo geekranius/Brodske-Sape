@@ -500,8 +500,6 @@
   "label:lampion": "lantern"
  },
  "ui.js": {
-  "razmaknicu": "Space",
-  "razmaknica": "Space",
   "pasmina ${0}": "breed ${0}",
   "pasmina:pasmina": "breed",
   "oprema": "gear",
@@ -523,7 +521,9 @@
   "prazno": "empty",
   "kupljeno": "bought",
   "putuj": "travel",
-  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}"
+  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}",
+  "razmaknicu": "Space",
+  "razmaknica": "Space"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD",
@@ -815,6 +815,16 @@
   "name:crna": "black",
   "name:smeđa": "brown"
  },
+ "tipke-hud.js": {
+  "hodaj": "walk",
+  "trk": "run",
+  "skok": "jump",
+  "radnja": "action",
+  "njuh": "sniff",
+  "laj": "bark",
+  "pokreti": "moves",
+  "šuljaj": "sneak"
+ },
  "sport-ekipna-prikaz.js": {
   "Uzmi": "Take",
   "Traži": "Call",
@@ -877,15 +887,5 @@
   "${0} bodova": "${0} points",
   "${0}. mjesto": "place ${0}",
   "· ${0}. mjesto": "· place ${0}"
-  },
- "tipke-hud.js": {
-  "hodaj": "walk",
-  "trk": "run",
-  "skok": "jump",
-  "radnja": "action",
-  "njuh": "sniff",
-  "laj": "bark",
-  "pokreti": "moves",
-  "šuljaj": "sneak"
  }
 }
