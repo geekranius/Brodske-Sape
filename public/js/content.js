@@ -838,7 +838,7 @@ export const POLOJ_NPCS = [
     idle: ['Zmaj mi se raspao. Doslovno. Po trstici.', 'Nos! Ti imaš nos! Ja imam samo ruke.'],
     intro: [
       'Hej, pas! Moj zmaj je pukao na vjetru i dijelovi su po trstici.',
-      'Ne vidim ih od trave. Ali ti imaš nos — pritisni F i njuškaj!',
+      'Ne vidim ih od trave. Ali ti imaš nos — pritisni [F] i njuškaj!',
       'Četiri dijela i zmaj će opet letjeti. Molim te!',
     ],
     thanks: ['Zmaj leti! Vidiš? Malo ljepila i puno njuškanja.', 'Uzmi ovo, za sljedeći let.'],
@@ -1420,7 +1420,7 @@ export const STORY_QUESTS = [
     intro: [
       'Hej, ti! Ti si pas s dobrim nosom, vidi se po tome kako stojiš. Ja sam Vesna, volonterka ovdje u azilu.',
       'Noćas je grmjelo i Mrvica se uplašila. Provukla se ispod ograde i nestala. Ima tek četiri mjeseca.',
-      'Njezina kućica još miriše na nju. Možeš li uhvatiti trag? Pritisni F i nos će ti pokazati šapice.',
+      'Njezina kućica još miriše na nju. Možeš li uhvatiti trag? Pritisni [F] i nos će ti pokazati šapice.',
     ],
     steps: [
       { type: 'trail', title: 'Prati Mrvičine šapice na tlu', label: 'trag šapica', count: 17, points: [
@@ -1901,7 +1901,7 @@ export const CHALLENGE_NPCS = [
       'Običan pas neće odmah stići. Skupi bodove osobina, opremu i vještine, pa se vrati.',
     ],
     thanks: ['Medalja je tvoja! Vidiš kako se trud isplati?'],
-    busy: ['Startni krugovi svijetle na tlu. Uđi u krug i pritisni E. Vrijeme teče čim izađeš.'],
+    busy: ['Startni krugovi svijetle na tlu. Uđi u krug i pritisni [E]. Vrijeme teče čim izađeš.'],
   },
 ];
 export const CHALLENGE_QUESTS = [
@@ -2000,7 +2000,7 @@ export const LABIRINT_NPCS = [
     x: -5.5, z: 44.5, ry: Math.PI / 2, region: 'labirint', travel: 'ramarin',
     look: { shirt: 0xd9a03f, pants: 0x4a5a3a, skin: 0xe2b48f, hair: 0x5a3a22, hat: 0xe8d08a },
     idle: [
-      '{Izgubio|Izgubila} si se? Pritisni F: njuh pokaže nekoliko polja pravog puta. Što bolji Njuh, to dalje vidiš.',
+      '{Izgubio|Izgubila} si se? Pritisni [F]: njuh pokaže nekoliko polja pravog puta. Što bolji Njuh, to dalje vidiš.',
       'Pas na vidikovcu vidi cijeli labirint. Dok stoji gore, suncokreti svijetle na pravom putu za sve pse.',
       'Gumno: obje ploče moraju biti pritisnute. Sam? Gurni balu sijena na jednu. Jači pas je gura brže.',
       'Strašila pjevaju kad pozvoniš zvonom. Zalaj (B) kod svakog strašila istim redom. Pametan pas vidi i brojeve.',

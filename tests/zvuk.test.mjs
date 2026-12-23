@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ZVUK_REGIJA, zvukMjesta, IZVORI, prostorno, podloga, PODLOGE, tekstZaCitanje,
+  ZVUK_REGIJA, zvukMjesta, IZVORI, prostorno, podloga, PODLOGE,
   TEME, TEMA_REGIJE, odaberiTemu, temaPo, fraza, stupanjUMidi, jeNoc,
 } from '../public/js/zvuk-podaci.js';
 
@@ -98,7 +98,6 @@ test('šapski: dijelovi prate znakove i duljinu teksta', () => {
   assert.equal(dug.at(-1).znak, '.');
   assert.equal(naDijelove('prst')[0].slogova, 1, 'slogotvorno r');
   assert.deepEqual(naDijelove('… 🐾'), []);
-  assert.equal(tekstZaCitanje('Pritisni [E] 🐾 <b>sad</b>'), 'Pritisni E sad');
 });
 
 test('glasovi: isti lik svugdje isti, djeca i žene viši, div najdublji', () => {

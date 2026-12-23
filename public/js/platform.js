@@ -10,15 +10,16 @@ import { PadProzor } from './padprozor.js';
 import { krivulja } from './kretanje.js';
 import { KVALITETE, nazivGrafike, predloziKvalitetu } from './uredaj.js';
 import { Izbornik } from './izbornik.js';
+import { citac } from './citanje.js';
 import { Automatika, koraciKvalitete } from './automatika.js';
 
 const LS_KEY = 'bs_settings';
 const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
-// ima li uređaj hrvatski (ili srodni) glas za čitanje naglas
-function hrGlas() {
-  if (typeof speechSynthesis === 'undefined') return false;
-  return speechSynthesis.getVoices().some((v) => /^(hr|bs|sr-Latn|sh)/i.test(v.lang));
-}
+// „Čitaj mi”: što piše uz postavku kad uređaj ne može čitati hrvatski
+const BEZ_GLASA = {
+  mreza: 'Ovaj preglednik hrvatski čita samo preko interneta, a igra tekst nikamo ne šalje. Probaj na mobitelu ili u drugom pregledniku.',
+  nema: 'Ovaj uređaj nema hrvatski glas. Neka ga netko odrastao doda u postavkama uređaja, pod „pretvaranje teksta u govor” (Android) ili „sadržaj za čitanje” (iPhone), pa ponovno otvori igru.',
+};
 const isCoarse = () => window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true;
@@ -58,6 +59,7 @@ export class Platform {
     this.ultra = ultra;
     this.skyRig = skyRig;
     this.slojSlike = false;
+    citac.naPromjenu(() => this.renderSettings()); // glasovi se učitaju malo poslije igre
     this.brzina = { n: 0, od: 0, zadnje: 0, rad: 0, kraj: null }; // mjerenje slika u sekundi
     this.ui = ui;
     this.game = null;
@@ -348,7 +350,7 @@ export class Platform {
       <div class="setRow"><div><b>🔊 Zvuk</b><small>Tipka U uključuje i isključuje zvuk.</small></div>${seg('mute', muted ? 1 : 0, [[0, 'Uključen'], [1, 'Isključen']])}</div>
       <div class="setRow"><div><b>🎵 Glazba</b><small>Svaka regija ima svoju melodiju; u izazovima svira kolo.</small></div>${seg('glazba', au?.razina.glazba ?? 2, RAZINA_OPC)}</div>
       <div class="setRow"><div><b>🌳 Zvukovi svijeta</b><small>Ptice, voda, koraci, životinje i govor likova.</small></div>${seg('svijet', au?.razina.svijet ?? 3, RAZINA_OPC)}</div>
-      <div class="setRow"><div><b>🗣️ Govor likova</b><small>${hrGlas() ? 'Izmišljeni jezik koji likovi potiho mrmljaju ili pravo čitanje naglas na hrvatskom.' : 'Izmišljeni jezik koji likovi potiho mrmljaju. Čitanje naglas radi kad uređaj ima hrvatski glas.'}</small></div>${seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Izmišljeni jezik'], ['citaj', 'Čitaj naglas']])}</div>
+      <div class="setRow"><div><b>🔊 Čitaj mi razgovore</b><small>${BEZ_GLASA[citac.stanje] || 'Hrvatski glas uređaja sam pročita što lik kaže. Za jedan razgovor ili quest dovoljan je gumb „Čitaj mi”.'}</small></div>${citac.ima ? seg('govor', au?.govor || 'mrmljanje', [['mrmljanje', 'Ne'], ['citaj', 'Da']]) : '<span class="padState">nema glasa</span>'}</div>
       <div class="setRow"><div><b>⛶ Cijeli zaslon</b><small>Igra preko cijelog ekrana, bez trake preglednika.</small></div><button type="button" class="ghostBtn" data-act="fs">${this.fullscreen ? 'Izađi' : 'Uključi'}</button></div>
       <div class="setRow setGfx"><div><b>🌿 Kvaliteta slike</b><small>${KVALITETE.find((k) => k[0] === s.gfx)?.[2] || ''}<br>${this.savjetGrafike()}</small></div>${seg('gfx', s.gfx, KVALITETE.map(([k, ime]) => [k, k === this.predlog ? `${ime} ⭐` : ime]))}</div>
       <div class="setRow"><div><b>🔍 Oštrina slike</b><small>Manja oštrina ubrzava igru, a izgled ostaje isti. Pomaže na velikim i 4K zaslonima.</small></div>${seg('ostrina', s.ostrina, [[0.65, 'Manja'], [0.82, 'Srednja'], [1, 'Puna']])}</div>
@@ -384,7 +386,7 @@ export class Platform {
           this.game?.audio.ensure();
         } else if (name === 'govor') {
           this.game?.audio.setGovor(raw);
-          if (raw === 'citaj' && !hrGlas()) this.game?.ui.toast({ icon: '🗣️', title: 'Nema hrvatskog glasa', text: 'Ovaj uređaj nema hrvatski glas za čitanje, pa likovi mrmljaju.' });
+          if (raw === 'citaj') citac.citaj('Od sada ti čitam razgovore.');
         } else if (name === 'greske') {
           postaviSlanje(raw === '1');
           this.renderSettings(true);

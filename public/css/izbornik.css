@@ -145,6 +145,9 @@ body:not(.uDivljini) .tMenu .tDv{display:none}
   #dialogue .dlgPortrait, #dialogue .dlgPortrait.lik{float:left; width:64px; height:64px; margin:0 12px 6px 0}
   #dialogue .dlgTop{min-height:66px}
   #dialogue .dlgText{clear:both}
+  /* uz ime nema mjesta: „Čitaj mi” stoji dolje desno, na dohvat palca */
+  #dialogue .citajBtn{position:absolute; right:16px; bottom:14px; min-height:42px}
+  body.imaGlas #dialogue .dlgHint{min-height:42px; padding-right:130px; display:flex; align-items:center}
 }
 
 /* odziv: gumb se pod prstom vidi odmah, a dugi popisi slažu samo ono što je na zaslonu */
