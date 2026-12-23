@@ -1,0 +1,8 @@
+{
+ "Tvoj pas je ovo zaslužio: nosi se odmah.": "Your dog has earned this: it can be worn right away.",
+ "Razina ${0}${1}": "Level ${0}${1}",
+ "(tvoj pas je ${0}.)": "(your dog is level ${0})",
+ "${0} riješenih questova${1}": "${0} finished quests${1}",
+ "(imaš ${0})": "(you have ${0})",
+ "Nepoznat predmet": "Unknown item"
+}

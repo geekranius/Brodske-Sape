@@ -1,0 +1,9 @@
+{
+ "Igraj dalje. Napredak čuvamo na ovom uređaju i sam će otići na račun kad se poslužitelj vrati.": "Keep playing. We keep your progress on this device and it will go to your account by itself when the server is back.",
+ "Poslužitelj se vratio i sve je spremljeno.": "The server is back and everything is saved.",
+ "Poslužitelj se odmara, pa prijava sada ne radi. Možeš igrati i bez računa: upiši ime i uđi. Napredak ostaje na ovom uređaju, a kasnije ga možeš prenijeti na račun.": "The server is taking a rest, so signing in doesn't work right now. You can play without an account too: type a name and enter. Your progress stays on this device, and you can move it to an account later.",
+ "💤 Poslužitelj se odmara. Možeš igrati sa psima koji su na ovom uređaju, a napredak će kasnije sam otići na račun.": "💤 The server is taking a rest. You can play with the dogs on this device, and your progress will go to your account later by itself.",
+ "💤 Poslužitelj se odmara. Tvoj napredak je siguran na računu. Pokušaj malo kasnije.": "💤 The server is taking a rest. Your progress is safe on your account. Try a little later.",
+ "razina ${0}, ${1} XP": "level ${0}, ${1} XP",
+ "${0} ima dva različita napretka, jer se igralo na dva uređaja dok je jedan bio bez poslužitelja.\n\nNa ovom uređaju: ${1}\nNa računu: ${2}\n\nU redu = zadrži napredak s ovog uređaja\nOdustani = zadrži napredak s računa\n\nDrugi će se izbrisati.": "${0} has two different sets of progress, because you played on two devices while one had no server.\n\nOn this device: ${1}\nOn your account: ${2}\n\nOK = keep the progress from this device\nCancel = keep the progress from your account\n\nThe other one will be deleted."
+}
