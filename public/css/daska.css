@@ -23,9 +23,9 @@ body.touchMode .dsKombo{bottom:34px; max-width:38vw; padding:4px 12px}
 body.touchMode .dsKombo span{font-size:12px}
 body.touchMode .dsKombo b{font-size:20px}
 body.touchMode .dsSavjet{bottom:12px; width:40vw; font-size:12px}
-@media (max-height:520px){ .dsSlova{top:96px} .dsSlova i{width:24px; height:24px; line-height:22px; font-size:14px} .dsPop div{font-size:20px} .dsPop .ds-poseban,.dsPop .ds-velika{font-size:28px} }
+@media (max-height:520px){ .dsSlova{top:96px} .dsSlova i{width:24px; height:24px; line-height:22px; font-size:14px} .dsPop{top:126px; left:14%; right:55%} .dsPop div{font-size:20px} .dsPop .ds-poseban,.dsPop .ds-velika{font-size:28px} }
 /* uspravan mobitel: gumbi su dolje preko cijele širine, pa kombinacija ide iznad njih */
-@media (max-width:620px) and (orientation:portrait){ body.touchMode .dsKombo{bottom:auto; top:44%; max-width:88vw} body.touchMode .dsSavjet{bottom:auto; top:54%; width:88vw} }
+@media (max-width:620px) and (orientation:portrait){ body.touchMode .dsKombo{bottom:auto; top:38%; max-width:88vw} body.touchMode .dsSlova{left:36%} body.touchMode .dsSavjet{bottom:auto; top:54%; width:88vw} }
 /* dok pas vozi, ostalo ne smeta */
 body.naDasci #interactPrompt, body.naDasci #questTracker, body.naDasci #helpHint{display:none !important}
 /* u Divljini su gumbi za trikove na mjestu donje trake */
