@@ -1,0 +1,9 @@
+{
+ "Ovaj svijet je otvoren u drugoj kartici ili na drugom računalu.": "This world is open in another tab or on another computer.",
+ "Veza s prijateljevim serverom nije uspjela. Možda vaša mreža blokira izravne veze; probajte s druge mreže ili mobilnog interneta.": "The connection to your friend's server failed. Your network may be blocking direct connections; try another network or mobile data.",
+ "Soba nije dostupna.": "The room isn't available.",
+ "Prijatelj je ugasio server.": "Your friend turned the server off.",
+ "Greška pri spajanju:": "Error while connecting:",
+ "Ne mogu doći do sobe. Provjeri internetsku vezu.": "I can't reach the room. Check your internet connection.",
+ "Soba je zatvorila vezu.": "The room closed the connection."
+}
