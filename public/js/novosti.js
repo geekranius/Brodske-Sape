@@ -27,7 +27,7 @@ export const NOVO = [
     treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('dv_tin'),
   },
   {
-    id: 'gradilista', od: '2026-12-23T20:10:00Z', icon: '🏗️', ime: 'Više gradilišta',
+    id: 'gradilista', od: '2026-12-23T20:24:00Z', icon: '🏗️', ime: 'Više gradilišta',
     opis: 'U Divljini možeš imati više gradilišta i jednim dodirom se teleportirati kući.',
     korak: 'Otvori 🎒 pa Gradilišta', probao: (p) => (p.divljina?.kupljeno || 0) > 0,
     treba: (p) => p.divljina?.plot != null, prije: 'kad u Divljini uzmeš prvu parcelu', kamo: () => lik('dv_tin'),

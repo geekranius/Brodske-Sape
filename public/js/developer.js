@@ -209,7 +209,7 @@ export function maksimalniNapredak(dogId, stari = null) {
     if (best) p.equipped[s.id] = best.id;
   }
   p.itemMods = { ...(p.itemMods || {}) };
-  for (const id of Object.values(p.equipped)) p.itemMods[id] = { ...(p.itemMods[id] || {}), u: UPG_RULES.max };
+  for (const id of Object.values(p.equipped)) p.itemMods[id] = { ...(p.itemMods[id] || {}), u: UPG_RULES.max, r: 50 };
   p.bagUpgrades = BAG.prices.length;
   p.buffs = [];
 

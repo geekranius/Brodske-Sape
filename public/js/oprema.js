@@ -8,7 +8,7 @@ import {
   sanse, noviPredmet, kompletiNaPsu, prekuj, podigniRazinu, sljedecaRijetkost, mocFx, bacajRijetkost, MAX_RAZINA,
 } from './oprema-podaci.js';
 import {
-  popraviOpremu, jeZasluzen, uvjeti, smijeNositi, snagaPredmeta, razinaPredmeta, cistiPredmet, noviBroj, jeVezan,
+  ucinakRazine, razinaSada, cijenaRazineKataloga, popraviOpremu, jeZasluzen, uvjeti, smijeNositi, snagaPredmeta, razinaPredmeta, cistiPredmet, noviBroj, jeVezan,
   baciPlijen, najboljePoUtoru, SPREMNIK, zaCiscenje, cijenaPrekivanja, cijenaRazine, cijenaSpajanja, cijenaKovanja,
 } from './oprema-logika.js';
 import { upgradeCost, salvageYield, itemValue, displayName } from './zanat.js';
@@ -56,6 +56,7 @@ export class Oprema {
   }
 
   pozdrav() {
+    this.zastarjelo();
     if (!this.najava) return;
     this.najava = false;
     this.g.ui.toast({ icon: '⚔️', title: 'Oprema sada ima razine i rijetkosti!', text: 'Sve što već imaš smiješ nositi i dalje. Nove stvari nalaziš kopanjem, questovima i u tamnicama. Vodič je u radionici (J).', kind: 'quest', ms: 11000 });
@@ -80,7 +81,16 @@ export class Oprema {
     this.g.ui.toast({ icon: '🔒', title: 'Tvoj pas ovo još ne može nositi', text: `Treba: ${s.razlozi.join(', ')}.` });
     return false;
   }
+  // pas je prerastao ono što nosi: podsjeti ga, ali ne na svakoj razini
+  zastarjelo() {
+    const staro = Object.values(this.p.equipped).filter((id) => ITEMS[id] && this.ucinak(id) <= 0.82).sort((a, b) => this.ucinak(a) - this.ucinak(b));
+    if (!staro.length || this.razina < (this.o.podsjeti || 0)) return;
+    this.o.podsjeti = this.razina + 5;
+    const id = staro[0];
+    this.g.ui.toast({ icon: '⏳', title: 'Tvoj pas je prerastao svoju opremu', text: `${ITEMS[id].name} daje još samo ${Math.round(this.ucinak(id) * 100)}% snage. Nađi bolje ili ga podigni u kovačnici (J).`, usput: true, ms: 9000 });
+  }
   naRazinu(prije, poslije) {
+    this.zastarjelo();
     const sad = this.p.inventory.equipment.filter((id) => {
       const l = razinaPredmeta(id);
       return l > prije && l <= poslije && !this.o.slobodno.includes(id) && this.smije(id).ok;
@@ -98,6 +108,13 @@ export class Oprema {
     this.o.zak = this.zakljucan(id) ? this.o.zak.filter((x) => x !== id) : [...this.o.zak, id];
     this.g.audio.ui();
     this.g.saveSoon();
+  }
+  /** Koliki dio snage predmet daje psu sada (starenje opreme). */
+  ucinak(id) {
+    return ucinakRazine(id, this.p.itemMods[id], this.razina);
+  }
+  razinaOd(id) {
+    return razinaSada(id, this.p.itemMods[id]);
   }
   nosi(id) {
     return Object.values(this.p.equipped).includes(id);
@@ -136,7 +153,9 @@ export class Oprema {
       const moji = this.p.itemMods[id] || {};
       const bolji = (c.m.u || 0) > (moji.u || 0) || !Object.values(moji).some((v) => (Array.isArray(v) ? v.some(Boolean) : v));
       const slabiji = bolji ? moji : c.m;
+      const r = Math.max(moji.r || 0, c.m.r || 0); // podignuta razina se ne gubi
       if (bolji && Object.keys(c.m).length) this.p.itemMods[id] = c.m;
+      if (r) this.p.itemMods[id] = { ...(this.p.itemMods[id] || {}), r };
       for (const v of slabiji.s || []) if (v) this.g.zanat.put(v[0] === 'g' ? 'gem' : 'rune', v.slice(2), 1);
       for (let u = 0; u < (slabiji.u || 0); u++) for (const [m, n] of Object.entries(upgradeCost(u).mats)) this.g.zanat.put('mat', m, n);
     } else {
@@ -339,6 +358,14 @@ export class Oprema {
       this.zamijeni(id, novi);
       this.g.ui.toast({ icon: '🔁', title: 'Novi dodatak', text: dodatakTekst(ITEMS[novi].dodaci[i]) });
       z.addZanatXp(12);
+    } else if (sto === 'razina' && !jeNaden(id)) {
+      const od = this.razinaOd(id);
+      const na = Math.min(MAX_RAZINA, this.razina);
+      if (na <= od || !this.plati(cijenaRazineKataloga(id, od, na))) return;
+      const prije = this.ucinak(id);
+      this.p.itemMods[id] = { ...(this.p.itemMods[id] || {}), r: na };
+      this.g.ui.toast({ icon: '⬆️', title: `${ITEMS[id].name} · razina ${na}`, text: `Tvom psu opet daje svu snagu (prije ${Math.round(prije * 100)}%).` });
+      z.addZanatXp(20);
     } else if (sto === 'razina') {
       const novi = podigniRazinu(id, this.razina);
       if (!novi || !this.plati(cijenaRazine(id, this.razina))) return;
@@ -380,18 +407,28 @@ export class Oprema {
 
   redak(id, on, attr) {
     const it = ITEMS[id];
-    return `<button type="button" class="zItemRow ${on ? 'on' : ''}" ${attr}="${esc(id)}"><span>${it.icon}</span><span class="zirName" style="color:${boja(id)}">${esc(displayName(id, this.p.itemMods[id]))}</span>${this.nosi(id) ? '<span class="zTag">nosi</span>' : ''}<span class="opRaz">${it.lvl}. · ⚡${snagaPredmeta(id)}</span></button>`;
+    return `<button type="button" class="zItemRow ${on ? 'on' : ''}" ${attr}="${esc(id)}"><span>${it.icon}</span><span class="zirName" style="color:${boja(id)}">${esc(displayName(id, this.p.itemMods[id]))}</span>${this.nosi(id) ? '<span class="zTag">nosi</span>' : ''}<span class="opRaz">${this.ucinak(id) < 1 ? `⏳${Math.round(this.ucinak(id) * 100)}% · ` : ''}${this.razinaOd(id)}. · ⚡${snagaPredmeta(id)}</span></button>`;
   }
 
   crtajKovacnicu(body) {
     const z = this.g.zanat;
-    const svi = this.p.inventory.equipment.filter((id) => jeNaden(id) && ITEMS[id]);
+    const svi = this.p.inventory.equipment.filter((id) => ITEMS[id]);
     const poredani = [...svi].sort((a, b) => Number(this.nosi(b)) - Number(this.nosi(a)) || snagaPredmeta(b) - snagaPredmeta(a));
     if (!svi.includes(this.kov)) this.kov = poredani[0] || null;
     const zaSp = this.zaSpajanje();
     this.spoji = this.spoji.filter((x) => zaSp.includes(x));
-    let desno = '<div class="zNote">Još nemaš nađenih predmeta. Kopaj, rješavaj questove i tamnice, ili skuj prvi komad ovdje.</div>';
-    if (this.kov) {
+    let desno = '<div class="zNote">Još nemaš opreme. Kopaj, rješavaj questove i tamnice, ili skuj prvi komad ovdje.</div>';
+    const staro = (id) => (this.ucinak(id) < 1 ? `<div class="cmpStaro">⏳ Zastarjelo: tvom psu daje ${Math.round(this.ucinak(id) * 100)}% snage.</div>` : '');
+    if (this.kov && !jeNaden(this.kov)) {
+      // kupljena, izrađena i zaslužena oprema: nema dodataka, ali joj se razina može podići
+      const id = this.kov;
+      const it = ITEMS[id];
+      const od = this.razinaOd(id);
+      const na = Math.min(MAX_RAZINA, this.razina);
+      desno = `<div class="zdHead"><span class="zIcon big">${it.icon}</span><div><div class="zdName" style="color:${boja(id)}">${esc(displayName(id, this.p.itemMods[id]))}</div>
+          <div class="zdSub">${RARITY[it.rarity || 'common'].name} · razina ${od} · snaga ${snagaPredmeta(id)}</div></div></div>${staro(id)}
+        <div class="zUpgRow opRazRed"><button type="button" class="zAct" data-op="razina" ${od < na ? '' : 'disabled'}>⬆️ Podigni na razinu ${od < na ? na : od}</button><div class="needs">${od < na ? z.needHtml(cijenaRazineKataloga(id, od, na)) : '<span class="need ok">na razini tvog psa</span>'}</div></div>`;
+    } else if (this.kov) {
       const id = this.kov;
       const it = ITEMS[id];
       const r = rastaviId(id);
@@ -404,7 +441,7 @@ export class Oprema {
         .join('');
       const visa = it.lvl < Math.min(MAX_RAZINA, this.razina);
       desno = `<div class="zdHead"><span class="zIcon big">${it.icon}</span><div><div class="zdName" style="color:${boja(id)}">${esc(displayName(id, this.p.itemMods[id]))}</div>
-          <div class="zdSub">${RARITY[it.rarity].name} · razina ${it.lvl} · snaga ${snagaPredmeta(id)}</div></div></div>
+          <div class="zdSub">${RARITY[it.rarity].name} · razina ${it.lvl} · snaga ${snagaPredmeta(id)}</div></div></div>${staro(id)}
         ${r.moc ? `<div class="zWordOn">✨ ${esc(POSEBNE[r.moc].name)}: ${esc(fxLines(mocFx(r.moc, RIJETKOSTI[it.rarity].moc)).join(', '))}</div>` : ''}
         ${dod ? `<div class="panelTitle">Dodaci · 🔁 mijenja jedan</div>${dod}<div class="needs">${z.needHtml(cijenaPrekivanja(id))}</div>` : '<div class="zNote">Ovaj predmet nema dodataka koje bi mijenjao.</div>'}
         <div class="zUpgRow opRazRed"><button type="button" class="zAct" data-op="razina" ${visa ? '' : 'disabled'}>⬆️ Podigni na razinu ${visa ? Math.min(MAX_RAZINA, this.razina) : it.lvl}</button><div class="needs">${visa ? z.needHtml(cijenaRazine(id, this.razina)) : '<span class="need ok">na razini tvog psa</span>'}</div></div>`;
@@ -463,6 +500,7 @@ export class Oprema {
     const na = Object.fromEntries(kompletiNaPsu(this.p.equipped).map((k) => [k.komplet.id, k.broj]));
     body.innerHTML = `<div class="opVodic">
       <div class="zNote">Predmet ima razinu. Nosi ga pas koji je dorastao toj razini, a najjače stvari traže i riješene questove. Nagrade iz questova i zbirki nose se odmah. Boja kaže rijetkost, a ⚡ snaga je zbroj svega što predmet daje.</div>
+      <div class="zNote">⏳ Oprema stari: kad je pas više od šest razina iznad nje, svaka iduća razina uzme joj 3% snage. Posebne sposobnosti, dragulji i rune ne slabe. U kovačnici svaki predmet možeš podići na razinu svog psa.</div>
       <div class="opRijetkosti">${kartice}</div>
       <div class="panelTitle">Tvoje šanse sada (razina ${raz})</div>
       <div class="opTabWrap"><table class="opTab"><thead><tr><th>Gdje</th><th>Predmet</th>${RIJ_REDOM.map((r) => `<th style="color:${RIJETKOSTI[r].color}">${RIJETKOSTI[r].name}</th>`).join('')}</tr></thead><tbody>${redci}</tbody></table></div>

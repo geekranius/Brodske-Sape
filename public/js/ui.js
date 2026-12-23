@@ -108,6 +108,9 @@ export function diffEquip(cmp) {
 }
 
 // Bonusi samog predmeta, u retcima (za kartice jedna pokraj druge)
+/** Oznaka zastarjelog predmeta: koliko posto snage daje psu ove razine. */
+const starost = (f = 1) => (f < 1 ? `⏳${Math.round(f * 100)}% · ` : '');
+
 export function itemBonusLines(it) {
   if (!it) return [];
   const out = [];
@@ -1007,7 +1010,7 @@ export class UI {
       const zak = !!data.oprema?.zakljucan(id);
       btn.className = `invItem equip imaR${smije.ok ? '' : ' nemoze'}`;
       btn.style.setProperty('--r', rar.color);
-      btn.innerHTML = `<div class="opVrh"><span>${zak ? '🔒 ' : ''}raz. ${razinaPredmeta(id)}</span><span>⚡${snagaPredmeta(id)}</span></div><span class="iiIcon">${item.icon}</span><div class="iiName" style="color:${rar.color}">${escapeHtml(item.name)}</div>
+      btn.innerHTML = `<div class="opVrh"><span>${zak ? '🔒 ' : ''}raz. ${data.oprema?.razinaOd(id) ?? razinaPredmeta(id)}</span><span>${starost(data.oprema?.ucinak(id))}⚡${snagaPredmeta(id)}</span></div><span class="iiIcon">${item.icon}</span><div class="iiName" style="color:${rar.color}">${escapeHtml(item.name)}</div>
         <div class="iiDesc">${item.naden ? escapeHtml(itemBonusLines(item).slice(0, 3).join(' · ')) : item.desc}</div><div class="iiTag">${item.rarity ? `${rar.name} · ` : ''}oprema · ${EQUIP_SLOTS.find((s) => s.id === item.slot)?.name || ''}</div>
         ${smije.ok ? '' : `<div class="opTreba">🔒 ${escapeHtml(smije.razlozi.join(', '))}</div>`}${data.compare ? cmpChips(data.compare(id)) : ''}`;
       btn.title = 'Klikni za usporedbu s onim što pas nosi';
@@ -1403,6 +1406,7 @@ export class UI {
       return `<div class="cmpItem"><div class="cmpLabel">${label}</div><div class="cmpIcon">${x.icon}</div>
         <div class="cmpName" style="color:${rar(x).color}">${escapeHtml(x.name)}</div>
         <div class="cmpRar">${rar(x).name} · razina ${razinaPredmeta(x.id)} · ⚡ snaga ${snagaPredmeta(x.id)}</div>
+        ${(cmp.ucinak?.[x.id] ?? 1) < 1 ? `<div class="cmpStaro">⏳ Zastarjelo: tvom psu daje ${Math.round(cmp.ucinak[x.id] * 100)}% snage. Podigni ga u kovačnici.</div>` : ''}
         <ul class="cmpBonus">${lines.length ? lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('') : '<li class="none">bez bonusa</li>'}</ul></div>`;
     };
     let verdict;
