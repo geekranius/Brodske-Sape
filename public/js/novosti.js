@@ -46,6 +46,12 @@ export const NOVO = [
     kamo: (p, tu) => lik(p.flags?.visitedDilj && (tu.kraj === 'dilj' || !p.flags?.visitedVinogorje) ? 'dilj_neda' : 'vino_rezika'),
   },
   {
+    id: 'zimske', od: '2026-12-23T15:00:00Z', icon: '🏂', ime: 'Nove zimske igre',
+    opis: 'Na Papuku vozi bob s prijateljima, skači na snowboardu, pleši na ledu i igraj hokej!',
+    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
+    treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_nives'),
+  },
+  {
     id: 'dogadanja', od: '2026-12-22T23:24:00Z', icon: '📯', ime: 'Zajednička događanja',
     opis: 'U Divljini ugasi vatru, razveseli jetija ili pleši s drugim psima. Možeš i {sam|sama}.',
     korak: 'Glasnica Vita zna što se događa', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => SVA_DOG.includes(v) && regijaDog(v) === 'divljina'), kamo: () => lik('dv_vita'),

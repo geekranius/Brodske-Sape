@@ -2699,7 +2699,7 @@ export class Game {
     if (npc.gradnjaMeni && this.gradnja?.npcDialogue(npc, actives)) return;
 
     // likovi zimskih sportova na Papuku: medalje, vremena i Zimske igre
-    if ((npc.zimaSport || npc.zimaSkok || npc.zimaIgre) && !actives.some((q) => q.giver === npc.id) && this.zima?.sportDialogue(npc)) return;
+    if ((npc.zimaSport || npc.zimaSkok || npc.zimaIgre || npc.zimaIgra) && !actives.some((q) => q.giver === npc.id) && this.zima?.sportDialogue(npc)) return;
 
     // trenerica izazova: pregled medalja, vremena i savjeti
     if (npc.challenges && this.challenges) {
@@ -5318,7 +5318,7 @@ export class Game {
     if (this.suljanje) speed = Math.min(speed, this.mounted ? SULJANJE_BRZINA * 2 : SULJANJE_BRZINA);
     // Papuk: sanjke, skakaonica i led preuzimaju vodoravno kretanje
     // čuda Divljine (top, tobogan, tanjur, dinosaur) sama postavljaju psa, vidi cuda.vodi niže
-    const vozi = !!this.cuda?.vozi;
+    const vozi = !!this.cuda?.vozi || !!this.zima?.vozi;
     const ride = vozi ? { vx: 0, vz: 0 } : this.zima?.ride(dt, moving ? { x: dx, z: dz } : null, stats) || this.pohod?.ride();
     if (ride) {
       this.vel.x = ride.vx;
@@ -5475,7 +5475,8 @@ export class Game {
       this.pos.z = nz;
     }
 
-    if (vozi) this.cuda.vodi(dt, ix, iz, dx, dz);
+    if (this.cuda?.vozi) this.cuda.vodi(dt, ix, iz, dx, dz);
+    else if (vozi) this.zima.vodi(dt, ix);
     en.update(dt, { trci: running, giba: moving, stats });
 
     // pokvaren položaj (NaN) ostao bi zauvijek i u spremljenom napretku: vrati zadnji dobar

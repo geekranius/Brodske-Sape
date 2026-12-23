@@ -2,18 +2,22 @@
 //  • ulaz s Dilja (kombi Gorske službe spašavanja) i putovanje s Lanom
 //  • žičara (peron dolje i gore), poučne ploče, snjegović, snijeg koji pada
 //  • ZIMSKI SPORTOVI s medaljama: sanjkanje na četiri staze (zelena, plava, crvena, crna),
+//    snowboard, bob za 1–3 psa, umjetničko klizanje, hokej (zima-nove-igre.js),
 //    skijaški skok, utrka zaprega (pas vuče saonice s malim Leom) i klizanje (lov na zvjezdice)
 //  • fizika: na sanjkama brzinu daje brijeg, na ledu se kliže (zima-fizika.js)
 //  • ZIMSKE IGRE: svake 4 minute nova disciplina, isti raspored za sve pse. Prijavljeni psi
 //    startaju istovremeno, rezultate dijele preko servera (poruke "obj", kao tamnice), a
 //    poredak svatko računa isto. Prva tri mjesta dobiju medalje igara.
 import * as THREE from 'three';
-import { PISTA_BY_ID, vratasca, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, naLedu, distPolyline } from './papuk-teren.js';
+import { PISTA_BY_ID, vratasca, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, naLedu, distPolyline, PARK } from './papuk-teren.js';
+import { uzBobStazu } from './bob-staza.js';
+import { FIGURE } from './zima-nove.js';
 import {
   ZIMSKI_SPORTOVI, startSporta, medalZaRezultat, IGRE, igreKrug, poredak, PAPUK_PLOCE,
   PAPUK_ULAZ_DILJ, PAPUK_POVRATAK_DILJ, PAPUK_SPAWN, ZVJEZDICE,
 } from './papuk-sadrzaj.js';
 import { korakSanjki, korakLeda, odskok, zvjezdice } from './zima-fizika.js';
+import { NoveIgre, NOVE_VRSTE } from './zima-nove-igre.js';
 import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
@@ -21,12 +25,14 @@ import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
 import { ZAREZ } from './jezik.js';
 
 const PAD_R = 2.2;
+const NA_LEDU = new Set(['led', 'ples', 'hokej']);
 const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ZAREZ);
 const fmt = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-const DISC_IZ = (d) => (d.more ? `${num(d.times[0], 1)} m` : `${num(d.times[0], 0)} s`);
+// rezultat s jedinicom: metri i sekunde na desetinku, bodovi i golovi cijeli
+export const rezultat = (d, v) => (d.more ? `${num(v, d.jed ? 0 : 1)} ${d.jed || 'm'}` : `${num(v, 1)} s`);
 
 // ------------------------------------------------------------------ ulaz na Papuk s Dilja
 export function addPapukEntrance(world) {
@@ -226,12 +232,15 @@ export class Zima {
     this.pads = {};
     for (const d of Object.values(ZIMSKI_SPORTOVI)) {
       const s = startSporta(d);
-      const col = d.kind === 'pista' ? PISTA_BY_ID[d.pista].boja : d.kind === 'skok' ? 0xc0392b : d.kind === 'zaprega' ? 0xf2a541 : 0x7ad0ff;
+      const col = d.boja ? d.boja : d.kind === 'pista' ? PISTA_BY_ID[d.pista].boja : d.kind === 'skok' ? 0xc0392b : d.kind === 'zaprega' ? 0xf2a541 : 0x7ad0ff;
       const p = padMesh(col, `${d.icon} ${d.short}`);
       p.position.set(s.x, this.gy(s.x, s.z), s.z);
+      // krug legne na padinu, inače mu pola nestane u snijegu
+      p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(this.gy(s.x - 2, s.z) - this.gy(s.x + 2, s.z), 4, this.gy(s.x, s.z - 2) - this.gy(s.x, s.z + 2)).normalize());
       this.world?.root.add(p);
       this.pads[d.id] = p;
     }
+    this.nove = new NoveIgre(this);
     this.starMesh = zvjezdicaMesh();
     this.starMesh.visible = false;
     this.world?.root.add(this.starMesh);
@@ -239,11 +248,11 @@ export class Zima {
       game.net.on?.(type, fn);
       game.netHandlers?.push([type, fn]);
     };
-    on('obj', (m) => m.region === 'papuk' && this.primiObj(m.id, m.s));
+    on('obj', (m) => m.region === 'papuk' && this.primiObj(m.id, m.s, m));
     on('objs', (m) => {
       if (m.region !== 'papuk' || !Array.isArray(m.list)) return;
       this.olimp.drugi.clear();
-      for (const [id, s] of m.list) this.primiObj(id, s);
+      for (const [id, s] of m.list) this.primiObj(id, s, { staro: true });
     });
     this.applyWorld();
   }
@@ -273,6 +282,7 @@ export class Zima {
 
   dispose() {
     this.stopRun(false);
+    this.nove.dispose();
     this.el.remove();
     this.beacon?.removeFromParent();
     this.starMesh?.removeFromParent();
@@ -282,7 +292,10 @@ export class Zima {
   }
 
   onRegion(prev, region) {
-    if (prev === 'papuk' && region !== 'papuk') this.stopRun(false);
+    if (prev === 'papuk' && region !== 'papuk') {
+      this.stopRun(false);
+      this.nove.napustiKraj();
+    }
     if (region === 'papuk') {
       const g = this.game;
       if (!this.progress.flags?.visitedPapuk) g.setFlag('visitedPapuk');
@@ -317,16 +330,16 @@ export class Zima {
   sportDialogue(npc) {
     const g = this.game;
     if (npc.zimaIgre) return this.igreDialogue(npc);
-    const ids = npc.zimaSport ? ['zelena', 'plava', 'crvena', 'crna'] : npc.zimaSkok ? ['skok'] : null;
+    const ids = npc.zimaSport ? ['zelena', 'plava', 'crvena', 'crna'] : npc.zimaSkok ? ['skok'] : npc.zimaIgra ? [npc.zimaIgra] : null;
     if (!ids) return false;
     const r = this.rec();
     const lines = ids.map((id) => {
       const d = ZIMSKI_SPORTOVI[id];
       const m = r.medals[id] ?? -1;
       const got = m >= 0 ? `${MEDALS[m].icon} ${MEDALS[m].name}` : 'još bez medalje';
-      const best = r.best[id] != null ? `, najbolje ${d.more ? `${num(r.best[id], 1)} m` : `${num(r.best[id], 1)} s`}` : '';
+      const best = r.best[id] != null ? `, najbolje ${rezultat(d, r.best[id])}` : '';
       const lock = this.zakljucano(d);
-      return `${d.icon} ${d.name}: ${got}${best}. Cilj: ${MEDALS.map((M, i) => `${M.icon} ${d.more ? `${num(d.times[i], 1)} m` : `${num(d.times[i], 1)} s`}`).join(' · ')}${lock ? ` (${lock})` : ''}.`;
+      return `${d.icon} ${d.name}: ${got}${best}. Cilj: ${MEDALS.map((M, i) => `${M.icon} ${rezultat(d, d.times[i])}`).join(' · ')}${lock ? ` (${lock})` : ''}.`;
     });
     const opts = [];
     if (npc.zimaSkok) {
@@ -334,6 +347,13 @@ export class Zima {
         g.ui.closeDialogue();
         const s = startSporta(ZIMSKI_SPORTOVI.skok);
         g.travelTo('papuk', { x: s.x, z: s.z + 1, ry: 0, text: 'Motorne sanjke brundaju uzbrdo do vrha zaletišta…', icon: '🛷' });
+      } });
+    }
+    if (npc.zimaIgra) {
+      opts.push({ label: 'Odvezi me na start 🛷', primary: true, action: () => {
+        g.ui.closeDialogue();
+        const s = startSporta(ZIMSKI_SPORTOVI[npc.zimaIgra]);
+        g.travelTo('papuk', { x: s.x, z: s.z, ry: 0, text: 'Motorne sanjke brundaju uzbrdo do starta…', icon: '🛷' });
       } });
     }
     opts.push({ label: 'Hvala!', action: () => g.ui.closeDialogue() });
@@ -364,8 +384,9 @@ export class Zima {
       for (const d of Object.values(ZIMSKI_SPORTOVI)) {
         const s = startSporta(d);
         const dd = near(s.x, s.z, PAD_R + 0.3);
-        if (dd != null) out.push({ d: dd - 0.3, prompt: `start: ${d.name}`, run: () => this.arm(d.id) });
+        if (dd != null) out.push({ d: dd - 0.3, prompt: `start: ${d.name}`, run: () => (!this.zakljucano(d) && this.nove.pitaj(d)) || this.arm(d.id) });
       }
+      this.nove.interactions(out, near);
       const W = this.world;
       if (W?.peroni) {
         const dd = near(W.peroni.dolje.x, W.peroni.dolje.z, 2.4);
@@ -394,7 +415,7 @@ export class Zima {
   }
 
   // ------------------------------------------------------------ discipline
-  arm(id, olimp = null) {
+  arm(id, olimp = null, nova = null) {
     const g = this.game;
     const d = ZIMSKI_SPORTOVI[id];
     if (!d) return;
@@ -404,6 +425,7 @@ export class Zima {
       return;
     }
     if (g.mounted) g.dismountHorse?.(true);
+    if (this.run) this.stopRun(false);
     const s = startSporta(d);
     this.teleport(s.x, s.z, s.ry);
     const run = { id, d, phase: 'count', count: olimp ? Math.max(0.5, olimp.countdown) : 3, t: 0, pen: 0, gi: 0, miss: 0, olimp: !!olimp, n: olimp?.n };
@@ -426,6 +448,10 @@ export class Zima {
       this.ledS.vz = 0;
     }
     this.run = run;
+    if (NOVE_VRSTE.has(d.kind)) {
+      run.brzina = g.getStats().speed;
+      this.nove.arm(run, nova);
+    }
     this.attachSled(d.kind === 'pista' || d.kind === 'skok' ? 'sanjke' : d.kind === 'zaprega' ? 'zaprega' : null);
     g.audio?.ui?.();
     if (!olimp) g.ui.toast({ icon: d.icon, title: d.name, text: `${d.what} Start za 3 sekunde!` });
@@ -476,6 +502,7 @@ export class Zima {
     const run = this.run;
     if (!run) return;
     this.run = null;
+    if (NOVE_VRSTE.has(run.d.kind)) this.nove.ocisti(run, false);
     this.detachSled();
     this.starMesh.visible = false;
     this.beacon.visible = false;
@@ -489,8 +516,18 @@ export class Zima {
   ridePose() {
     const r = this.run;
     if (!r || this.game.region !== 'papuk') return null;
-    if (r.d.kind === 'pista' || r.d.kind === 'skok') return 'sit';
+    if (r.d.kind === 'pista' || r.d.kind === 'skok' || r.d.kind === 'bob') return 'sit';
+    // na dasci pas stoji, noge mu ne trče
+    if (r.d.kind === 'daska') return 'stoji';
     return null;
+  }
+
+  /** Bob sam postavlja psa (kao čuda Divljine). */
+  get vozi() {
+    return this.nove.vozi;
+  }
+  vodi(dt, ix) {
+    this.nove.vodi(dt, ix);
   }
 
   /** Kuka iz game.update: preuzima vodoravno kretanje na sanjkama, skakaonici i ledu. */
@@ -535,8 +572,10 @@ export class Zima {
       if (!ulaz && r.s.v > 0.5) g.ry = r.s.h;
       return v;
     }
+    if (r?.phase === 'go' && r.d.kind === 'daska') return this.nove.rideDaska(r, dt, ulaz, stats);
+    if (r?.phase === 'go') this.nove.prijeLeda(r, dt);
     // na ledu se uvijek kliže (i kad nije utrka)
-    if (naLedu(g.pos.x, g.pos.z) && (!r || r.d.kind === 'led')) {
+    if (naLedu(g.pos.x, g.pos.z) && (!r || NA_LEDU.has(r.d.kind))) {
       if (!this.naLeduBio) {
         this.ledS.vx = g.vel.x;
         this.ledS.vz = g.vel.z;
@@ -568,6 +607,10 @@ export class Zima {
       this.updateRemoteSleds();
     }
     this.updateIgre();
+    this.nove.update(dt);
+    // dok se igra na ledu, startni krugovi ne smetaju
+    const naLeduIgra = !!this.run && NA_LEDU.has(this.run.d.kind);
+    for (const id of ['klizanje', 'ples', 'hokej']) this.pads[id].visible = !naLeduIgra;
     const r = this.run;
     if (!r) return;
     if (g.region !== 'papuk') return this.stopRun(false);
@@ -581,7 +624,7 @@ export class Zima {
         r.phase = 'go';
         r.t = 0;
         g.audio?.tone?.(880, 0.25, 'triangle', 0.14);
-        g.ui.toast({ icon: '🏁', title: 'KRENI!', text: d.kind === 'pista' ? keyText('Usmjeri sanjke kroz vratašca! Koči: drži [Skok]. Za sporu vožnju: [Sulj].') : d.kind === 'skok' ? 'Na pragu pritisni Skok!' : d.kind === 'zaprega' ? 'Prati zastavice 1, 2, 3…' : 'Skupi zvjezdice!' });
+        g.ui.toast({ icon: '🏁', title: 'KRENI!', text: d.kind === 'pista' ? keyText('Usmjeri sanjke kroz vratašca! Koči: drži [Skok]. Za sporu vožnju: [Sulj].') : d.kind === 'skok' ? 'Na pragu pritisni Skok!' : d.kind === 'zaprega' ? 'Prati zastavice 1, 2, 3…' : NOVE_VRSTE.has(d.kind) ? this.nove.poruka(d) : 'Skupi zvjezdice!' });
         if (d.kind === 'pista' || d.kind === 'skok') r.s.v = 2;
       }
       this.drawTimer();
@@ -593,7 +636,9 @@ export class Zima {
     if (d.kind === 'pista') this.tickPista(r);
     else if (d.kind === 'skok') this.tickSkok(r, dt);
     else if (d.kind === 'zaprega') this.tickZaprega(r, dt);
-    else this.tickLed(r);
+    else if (d.kind === 'led') this.tickLed(r);
+    else this.nove.tick(r, dt);
+    if (this.run !== r) return;
     this.drawTimer();
     if (g.time - this.trackerAt > 0.5) {
       this.trackerAt = g.time;
@@ -691,6 +736,7 @@ export class Zima {
     if (d.kind === 'pista') return r.gi < r.gates.length ? r.gates[r.gi] : r.cilj;
     if (d.kind === 'skok') return { x: SKOK.x, z: SKOK.zPrag + 20 };
     if (d.kind === 'zaprega') return r.cp < ZAPREGA.pts.length ? ZAPREGA.pts[r.cp] : ZAPREGA.cilj;
+    if (NOVE_VRSTE.has(d.kind)) return this.nove.tocka(r);
     return r.zv?.[r.zi] || null;
   }
 
@@ -704,6 +750,9 @@ export class Zima {
     if (r.phase === 'count') {
       main = `${Math.max(1, Math.ceil(r.count))}`;
       stage = r.olimp ? 'Zimske igre · start za' : 'start za';
+    } else if (d.jed) {
+      main = this.nove.brojka(r);
+      stage = this.nove.stanje(r);
     } else if (d.more) {
       main = r.leti ? 'let!' : `${num(r.s?.v || 0, 0)} m/s`;
       stage = r.leti ? 'drži Skok' : 'na pragu pritisni Skok';
@@ -716,8 +765,9 @@ export class Zima {
       if (d.kind === 'pista') stage = r.gi < r.gates.length ? `vratašca ${r.gi + 1}/${r.gates.length}${r.miss ? ` · promašeno ${r.miss}` : ''}` : '🏁 cilj';
       if (d.kind === 'zaprega') stage = `${r.cp < ZAPREGA.pts.length ? `zastavica ${r.cp + 1}/${ZAPREGA.pts.length}` : '🏁 cilj'} · snaga ${'▮'.repeat(Math.ceil((r.snaga / r.snagaMax) * 5))}${'▯'.repeat(5 - Math.ceil((r.snaga / r.snagaMax) * 5))}`;
       if (d.kind === 'led') stage = `zvjezdice ${r.zi}/${r.zv.length}`;
+      if (d.kind === 'bob') stage = this.nove.stanje(r);
     }
-    const goals = MEDALS.map((m, i) => `${m.icon} ${d.more ? `${num(d.times[i], 1)} m` : num(d.times[i], d.times[i] % 1 ? 1 : 0)}`).join('  ');
+    const goals = MEDALS.map((m, i) => `${m.icon} ${d.more ? rezultat(d, d.times[i]) : num(d.times[i], d.times[i] % 1 ? 1 : 0)}`).join('  ');
     const html = `<b>${d.icon} ${r.olimp ? 'Zimske igre · ' : ''}${d.short}</b><span class="chTime ${r.phase === 'count' ? 'gold' : cls}">${main}</span><span>${stage}</span><small>${goals}</small>`;
     if (html !== this.lastHtml) {
       this.el.innerHTML = html;
@@ -726,7 +776,7 @@ export class Zima {
     this.el.classList.remove('hidden');
     // svjetlosni stup na sljedećoj točki
     const np = this.nextPoint();
-    if (np && d.kind !== 'skok') {
+    if (np && !['skok', 'bob', 'hokej', 'ples'].includes(d.kind)) {
       this.beacon.visible = true;
       this.beacon.position.set(np.x, this.gy(np.x, np.z), np.z);
     } else this.beacon.visible = false;
@@ -737,6 +787,7 @@ export class Zima {
     const d = r.d;
     r.phase = 'done';
     this.run = null;
+    if (NOVE_VRSTE.has(d.kind)) this.nove.ocisti(r, true);
     this.beacon.visible = false;
     this.starMesh.visible = false;
     this.detachSled();
@@ -747,12 +798,12 @@ export class Zima {
     if (newBest) rec.best[d.id] = Math.round(v * 100) / 100;
     g.effects?.confetti?.(new THREE.Vector3(g.pos.x, g.pos.y + 1.4, g.pos.z));
     const medal = medalZaRezultat(d, v);
-    const vt = d.more ? `${num(v, 1)} m` : `${num(v, 1)} s`;
+    const vt = rezultat(d, v);
     if (r.olimp) this.objavi('f', v);
     if (medal < 0) {
       g.audio?.error?.();
-      const fali = d.more ? `Do bronce fali ${num(d.times[0] - v, 1)} m.` : `Do bronce fali ${num(v - d.times[0], 1)} s.`;
-      const savjet = d.kind === 'pista' ? (r.miss ? keyText('Promašena vratašca koštaju 3 s: prije zavoja drži [Skok] da zakočiš.') : 'Kreni odmah i ne koči bez potrebe.') : d.kind === 'skok' ? 'Pritisni Skok točno na pragu i drži ga u zraku.' : d.kind === 'zaprega' ? 'Trči kad imaš snage, a hodaj dok se snaga puni.' : 'Na ledu skreći ranije, led te nosi dalje.';
+      const fali = `Do bronce fali ${rezultat(d, Math.abs(d.times[0] - v))}.`;
+      const savjet = NOVE_VRSTE.has(d.kind) ? this.nove.savjet(d) : d.kind === 'pista' ? (r.miss ? keyText('Promašena vratašca koštaju 3 s: prije zavoja drži [Skok] da zakočiš.') : 'Kreni odmah i ne koči bez potrebe.') : d.kind === 'skok' ? 'Pritisni Skok točno na pragu i drži ga u zraku.' : d.kind === 'zaprega' ? 'Trči kad imaš snage, a hodaj dok se snaga puni.' : 'Na ledu skreći ranije, led te nosi dalje.';
       g.ui.toast({ icon: '⏱️', title: `${d.name}: ${vt}`, text: `${fali} ${savjet}` });
       g.saveSoon();
       return;
@@ -783,19 +834,19 @@ export class Zima {
     if (xp) g.addXp(xp);
     if (sp) g.progress.skillPoints = (g.progress.skillPoints || 0) + sp;
     const M = MEDALS[medal];
-    const vt = d.more ? `${num(v, 1)} m` : `${num(v, 1)} s`;
+    const vt = rezultat(d, v);
     if (medal > prev) {
       g.oprema?.nagradi('medalja', { min: medal === 2 ? 'rare' : null });
       g.audio?.success?.();
       g.ui.toast({
         icon: M.icon,
         title: `${d.name}: ${M.name}!`,
-        text: `${vt} · +${bones} 🦴 · +${xp} XP${sp ? ' · +1 bod vještine' : ''}${medal < 2 ? ` · Sljedeće: ${MEDALS[medal + 1].icon} ${d.more ? `${num(d.times[medal + 1], 1)} m` : `${num(d.times[medal + 1], 1)} s`}` : ''}`,
+        text: `${vt} · +${bones} 🦴 · +${xp} XP${sp ? ' · +1 bod vještine' : ''}${medal < 2 ? ` · Sljedeće: ${MEDALS[medal + 1].icon} ${rezultat(d, d.times[medal + 1])}` : ''}`,
         kind: 'quest',
       });
       g.ui.addChat({ sys: true, text: `${M.icon} ${g.playerName}: ${d.name} · ${M.name} (${vt})` });
     } else {
-      g.ui.toast({ icon: M.icon, title: `${d.name}: ${vt}`, text: newBest ? `Novi osobni rekord! Medalja: ${M.name}.` : `Medalja: ${M.name}. Najbolje: ${d.more ? `${num(rec.best[id], 1)} m` : `${num(rec.best[id], 1)} s`}.` });
+      g.ui.toast({ icon: M.icon, title: `${d.name}: ${vt}`, text: newBest ? `Novi osobni rekord! Medalja: ${M.name}.` : `Medalja: ${M.name}. Najbolje: ${rezultat(d, rec.best[id])}.` });
     }
     if (['zelena', 'plava', 'crvena', 'crna'].every((k) => (rec.medals[k] ?? -1) >= 0)) g.unlock('sanjkas');
     if (id === 'crna' && medal === 2) g.unlock('zlatne_staze');
@@ -808,8 +859,9 @@ export class Zima {
   mojId() {
     return `oi:${String(this.game.selfId ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja'}`;
   }
-  primiObj(id, s) {
-    if (!String(id).startsWith('oi:') || id === this.mojId()) return;
+  primiObj(id, s, m = {}) {
+    if (!String(id).startsWith('oi:')) return this.nove.primi(id, s, m);
+    if (id === this.mojId()) return;
     if (!s) this.olimp.drugi.delete(id);
     else this.olimp.drugi.set(id, { id, ...s });
   }
@@ -872,7 +924,7 @@ export class Zima {
     else if (K.faza === 'priprema' || K.faza === 'utrka') lines.push(`${d.icon} ${d.name} je u tijeku (${lista.length} ${lista.length === 1 ? 'pas' : 'psa'}). Završava za ${fmt(K.pocetak + IGRE.kraj - Date.now())}.`);
     else lines.push(`${d.icon} ${d.name} je gotova. Proglašenje pobjednika!`);
     const por = poredak(d, lista);
-    if (por.length) lines.push(`Poredak: ${por.slice(0, 5).map((s, i) => `${i + 1}. ${s.name} (${d.more ? `${num(s.v, 1)} m` : `${num(s.v, 1)} s`})`).join(' · ')}`);
+    if (por.length) lines.push(`Poredak: ${por.slice(0, 5).map((s, i) => `${i + 1}. ${s.name} (${rezultat(d, s.v)})`).join(' · ')}`);
     lines.push(`Sljedeća disciplina: ${sljedeca.icon} ${sljedeca.name}, za ${fmt(K.pocetak + IGRE.krug - Date.now())}.`);
     const ig = this.rec().igre;
     lines.push(`Tvoje igre: natjecanja ${ig.n || 0}, pobjede ${ig.pobjede || 0}, medalje ${Object.values(ig.medalje || {}).reduce((a, b) => a + b, 0)}.`);
@@ -992,7 +1044,7 @@ export class Zima {
     const rows = por.length ? por.slice(0, 4) : lista.slice(0, 4);
     rows.forEach((s, i) => {
       c.fillStyle = por.length ? ['#ffc83d', '#e3e8ee', '#e09a5a', '#ffffff'][i] : '#cfe0ee';
-      const v = s.st === 'f' ? (d.more ? `${num(s.v, 1)} m` : `${num(s.v, 1)} s`) : s.st === 'x' ? '—' : 'prijavljen';
+      const v = s.st === 'f' ? (rezultat(d, s.v)) : s.st === 'x' ? '—' : 'prijavljen';
       c.fillText(`${por.length ? `${i + 1}.` : '•'} ${String(s.name).slice(0, 16)}`, 40, 146 + i * 27);
       c.textAlign = 'right';
       c.fillText(v, 472, 146 + i * 27);
@@ -1012,7 +1064,7 @@ export class Zima {
     const seen = new Set();
     for (const r of g.remotes?.values?.() || []) {
       if (r.region !== 'papuk' || !r.mesh) continue;
-      const on = r.target?.anim === 'sit' && !naLedu(r.mesh.position.x, r.mesh.position.z) && r.mesh.position.z < 80;
+      const on = r.target?.anim === 'sit' && !naLedu(r.mesh.position.x, r.mesh.position.z) && r.mesh.position.z < 80 && !uzBobStazu(r.mesh.position.x, r.mesh.position.z);
       let s = this.remoteSleds.get(r);
       if (on && !s) {
         s = sanjkeMesh(false);
@@ -1043,9 +1095,10 @@ export class Zima {
         if (d.kind === 'pista') step = `Vratašca ${Math.min(r.gi + 1, r.gates.length)}/${r.gates.length} · ${dist} m · usmjeri sanjke palicom/strelicama`;
         if (d.kind === 'skok') step = r.leti ? 'Drži Skok u zraku!' : 'Na crvenom pragu pritisni Skok';
         if (d.kind === 'zaprega') step = `Zastavica ${Math.min(r.cp + 1, ZAPREGA.pts.length)}/${ZAPREGA.pts.length} · ${dist} m`;
+        if (NOVE_VRSTE.has(d.kind)) step = this.nove.korakZaPratnju(r);
         if (d.kind === 'led') step = `Zvjezdica ${r.zi + 1}/${r.zv.length} · ${dist} m`;
       }
-      return { title: `${d.icon} ${r.olimp ? 'Zimske igre: ' : ''}${d.name}`, step, progress: d.kind === 'pista' ? r.gi / (r.gates.length + 1) : d.kind === 'zaprega' ? r.cp / (ZAPREGA.pts.length + 1) : d.kind === 'led' ? r.zi / r.zv.length : 0.5 };
+      return { title: `${d.icon} ${r.olimp ? 'Zimske igre: ' : ''}${d.name}`, step, progress: d.kind === 'pista' ? r.gi / (r.gates.length + 1) : d.kind === 'zaprega' ? r.cp / (ZAPREGA.pts.length + 1) : d.kind === 'led' ? r.zi / r.zv.length : NOVE_VRSTE.has(d.kind) ? this.nove.napredak(r) : 0.5 };
     }
     if (g.region !== 'papuk') return null;
     const K = igreKrug();
@@ -1072,6 +1125,8 @@ export class Zima {
       const pts = ZAPREGA.pts;
       return { pts: [...pts.map((p, i) => ({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: i < r.cp, next: i === r.cp })), { x: ZAPREGA.cilj.x, z: ZAPREGA.cilj.z, label: '🏁', kind: 'finish', next: r.cp >= pts.length }] };
     }
+    if (d.kind === 'daska') return { pts: PARK.skokovi.map((p, i) => ({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: i < r.si, next: i === r.si })) };
+    if (d.kind === 'ples' && r.figure[r.fi]) return { pts: [{ x: r.figure[r.fi].x, z: r.figure[r.fi].z, label: FIGURE[r.figure[r.fi].v].icon, kind: 'gate', next: true }] };
     if (d.kind === 'led' && r.zv?.[r.zi]) return { pts: [{ x: r.zv[r.zi].x, z: r.zv[r.zi].z, label: '⭐', kind: 'gate', next: true }] };
     return null;
   }

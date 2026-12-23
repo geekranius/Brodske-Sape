@@ -178,10 +178,28 @@ export function tloMreze(x, z) {
   return hc + (hb - hc) * (1 - u) + (hd - hc) * (1 - v);
 }
 
+// ---------------- snowpark: ravna staza sa skokovima za snowboard, zapadno od zelene staze
+export const PARK = {
+  x: -74, w: 10, zStart: -86, zCilj: 62,
+  // z = rub skoka (odraz), x = sredina rampe
+  skokovi: [{ x: -75.5, z: -58 }, { x: -72.5, z: -33 }, { x: -75.5, z: -8 }, { x: -72.5, z: 17 }, { x: -74.5, z: 42 }],
+  dul: 4, sir: 4.6, vis: 1.1,
+};
+export const uParku = (x, z, pad = 0) => Math.abs(x - PARK.x) < PARK.w / 2 + pad && z > PARK.zStart - 6 - pad && z < PARK.zCilj + 6 + pad;
+/** Koliko je rampa viša od snijega na tom mjestu (0 izvan rampi). */
+export function rampa(x, z) {
+  if (!uParku(x, z)) return 0;
+  for (const s of PARK.skokovi) {
+    const t = (z - s.z + PARK.dul) / PARK.dul;
+    if (t > 0 && t <= 1 && Math.abs(x - s.x) < PARK.sir / 2) return PARK.vis * t ** 1.5;
+  }
+  return 0;
+}
+
 /** Visina tla na Papuku: na skakaonici točna formula (glatko zaletište i prag), drugdje mreža. */
 export function papukTlo(x, z) {
   if (Math.abs(x - SKOK.x) < SKOK.w / 2 && z > SKOK.zVrh - 5 && z < SKOK.zDno) return teren(x, z);
-  return tloMreze(x, z);
+  return tloMreze(x, z) + rampa(x, z);
 }
 
 // ---------------- skijaške staze (sanjkanje): od vrha prema dolini, z uvijek raste

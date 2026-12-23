@@ -363,7 +363,8 @@
   "label:kvarc": "quartz",
   "label:granit": "granite",
   "label:rukavica": "mitten",
-  "label:kapa": "cap"
+  "label:kapa": "cap",
+  "jed:bod.": "pts"
  },
  "pohod-sadrzaj.js": {
   "loc:pohodu": "expedition"
@@ -675,5 +676,13 @@
  },
  "community.js": {
   "Prijavi se": "Sign up"
+ },
+ "zima-nove.js": {
+  "ime:Luk": "Curve"
+ },
+ "zima-nove-igre.js": {
+  "plavi": "blue",
+  "crveni": "red",
+  "pas": "dog"
  }
 }
