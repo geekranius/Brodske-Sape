@@ -851,7 +851,8 @@
   "puno": "full",
   "Neriješeno": "Draw",
   "Botovi": "Bots",
-  "Kako": "How"
+  "Kako": "How",
+  "${0}. mjesto": "Place ${0}"
  },
  "utrke.js": {
   "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
