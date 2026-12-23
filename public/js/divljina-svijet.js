@@ -7,12 +7,12 @@
 // vidi jedna gruba mreža cijelog svijeta. Znamenitosti se grade kad im se pas prvi put približi.
 import * as THREE from 'three';
 import { makeWaterMaterial } from './water.js';
-import { circleCollider, boxCollider, blockedAt, supportAt, depenetrate, vaultTarget } from './physics.js';
+import { circleCollider, boxCollider, blockedAt, supportAt, depenetrate, vaultTarget, BEZ_ZEMLJE } from './physics.js';
 import { NavGrid } from './pathfind.js';
 import { doradiTlo } from './priroda.js';
 import {
   DV_BOUNDS, MREZA, N, CELL, KOMAD, KOMADA, VODA_Y, DV_SPAWN, MJESTA, POTOK, PARCELE, PARCELA, PREDJELI, UKRASI, BARA,
-  VISINE, visinaVrha, visinaTla, osnovaVrha, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele,
+  ZEMLJA, visinaVrha, visinaTla, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele, parcelaAt,
   putUdaljenost, komad, komadNa, komadIzvora,
 } from './divljina-teren.js';
 import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO, IGRALISTA } from './divljina-krajevi.js';
@@ -25,6 +25,7 @@ import { DV_ZONES } from './divljina-sadrzaj.js';
 import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
 import { DIONICE, prugaUdaljenost } from './vlak-pruga.js';
+import { zemljaGeo, vodaGeo, ZemljaSudari } from './tlo-kocke.js';
 import { mostUdaljenost, naMostu } from './mostovi.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -148,7 +149,26 @@ export function createDivljinaWorld(scene) {
   };
   const HALF = MREZA.size / 2;
   const POLJA = KOMAD / CELL; // 32 polja po stranici komada
-  const iskop = new Map(); // vrh → koliko je iskopan ili nasut (za boju)
+  const zemljaParcela = new Map(); // id parcele → { kljuc, sudari, mesh, voda, ix0, iz0 } (parcele na kojima se kopalo)
+  // tlo ispod izmijenjene parcele se ne crta: umjesto njega su kocke
+  function bezParcela(kx, kz, n, I) {
+    const ix = kx * POLJA;
+    const iz = kz * POLJA;
+    const rupe = [...zemljaParcela.values()].filter((q) => q.ix0 <= ix + POLJA && q.ix0 + PARCELA.cells >= ix && q.iz0 <= iz + POLJA && q.iz0 + PARCELA.cells >= iz);
+    if (!rupe.length) return null;
+    const src = I.idx.array;
+    const id = [];
+    for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+      if (rupe.some((q) => ix + x >= q.ix0 && ix + x < q.ix0 + PARCELA.cells && iz + z >= q.iz0 && iz + z < q.iz0 + PARCELA.cells)) continue;
+      const o = (z * n + x) * 6;
+      for (let k = 0; k < 6; k++) id.push(src[o + k]);
+    }
+    // ni suknja: gdje rub komada prolazi kroz parcelu, visjela bi kao zelena zavjesa u rupi
+    const naParceli = (v) => rupe.some((q) => ix + (v % (n + 1)) >= q.ix0 && ix + (v % (n + 1)) <= q.ix0 + PARCELA.cells && iz + Math.floor(v / (n + 1)) >= q.iz0 && iz + Math.floor(v / (n + 1)) <= q.iz0 + PARCELA.cells);
+    for (let k = n * n * 6; k < src.length; k += 6) if (!naParceli(src[k]) || !naParceli(src[k + 1])) for (let o = 0; o < 6; o++) id.push(src[k + o]);
+    return new THREE.BufferAttribute(new Uint16Array(id), 1);
+  }
+  const naKomadu = (kx, kz) => [...zemljaParcela.values()].some((q) => q.ix0 <= (kx + 1) * POLJA && q.ix0 + PARCELA.cells >= kx * POLJA && q.iz0 <= (kz + 1) * POLJA && q.iz0 + PARCELA.cells >= kz * POLJA);
   const indeksi = new Map();
   // mreža n × n polja i „suknja” uz rub koja skriva pukotine prema rjeđem susjedu
   function indeks(n) {
@@ -206,9 +226,6 @@ export function createDivljinaWorld(scene) {
       nor[k + 1] = ny / L;
       nor[k + 2] = nz / L;
       const c = bojaTla(x, z, y, 1 - ny / L);
-      const d = iskop.size ? iskop.get(iz * N + ix) || 0 : 0;
-      if (d < 0) c.lerp(C.zemlja, Math.min(1, -d * 0.4));
-      else if (d > 0) c.lerp(C.zemlja, Math.min(0.5, d * 0.12));
       col[k] = c.r;
       col[k + 1] = c.g;
       col[k + 2] = c.b;
@@ -228,7 +245,9 @@ export function createDivljinaWorld(scene) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setIndex(I.idx);
+    const svoj = bezParcela(kx, kz, n, I);
+    g.userData.svojIndeks = !!svoj;
+    g.setIndex(svoj || I.idx);
     const sr = new THREE.Vector3(-HALF + (kx + 0.5) * KOMAD, (min + max) / 2, -HALF + (kz + 0.5) * KOMAD);
     g.boundingSphere = new THREE.Sphere(sr, Math.hypot(KOMAD * 0.71, (max - min) / 2 + 3));
     return g;
@@ -269,17 +288,93 @@ export function createDivljinaWorld(scene) {
     root.add(dalekoTlo);
   }
 
-  /** Lopata mijenja vrh mreže: nova visina odmah vrijedi, a komad tla se ponovno nacrta u idućoj slici. */
-  function postaviVrh(ix, iz, y, iskopano = 0) {
-    if (ix < 0 || iz < 0 || ix >= N || iz >= N) return;
-    const i = iz * N + ix;
-    VISINE[i] = y;
-    if (iskopano) iskop.set(i, iskopano);
-    else iskop.delete(i);
-    for (const dz of [-1, 1]) for (const dx of [-1, 1]) {
-      const K = ucitani.get(Math.floor((iz + dz) / POLJA) * KOMADA + Math.floor((ix + dx) / POLJA));
-      if (K) K.prljav = true;
+  // boja travnjaka parcele: ista kao na mreži od 2 m, pa se rub kocaka i okolnog tla ne vidi
+  const boja2 = new THREE.Color();
+  function bojaTrave(x, z, out) {
+    const tocka = (a, b, o) => o.copy(bojaTla(a, b, visinaVrha((a + HALF) / CELL, (b + HALF) / CELL)));
+    const x0 = Math.floor((x + HALF) / CELL) * CELL - HALF;
+    const z0 = Math.floor((z + HALF) / CELL) * CELL - HALF;
+    const px = x - x0 > 0;
+    const pz = z - z0 > 0;
+    if (!px && !pz) return tocka(x0, z0, out);
+    // polovište brida ili dijagonale polja (dijagonala ide od (x, z+1) do (x+1, z))
+    tocka(x0, pz ? z0 + CELL : z0, out);
+    return out.lerp(tocka(px ? x0 + CELL : x0, z0, boja2), 0.5);
+  }
+  /**
+   * Iskopana i nasuta zemlja na parceli. kljuc = zapis (isti kljuc = ništa novo), h = stupci,
+   * mokro = stupci pod vodom. h = null vraća ravno tlo.
+   */
+  function postaviTlo(id, kljuc, h, mokro) {
+    let Z = zemljaParcela.get(id);
+    if (!Z && !h) return;
+    if (Z?.kljuc === kljuc && h) return;
+    const p = PARCELE[id];
+    const y0 = visinaParcele(p);
+    const komadiPrljavi = () => {
+      for (const K of ucitani.values()) {
+        if (K.kx * KOMAD - HALF <= p.x0 + PARCELA.size && (K.kx + 1) * KOMAD - HALF >= p.x0 && K.kz * KOMAD - HALF <= p.z0 + PARCELA.size && (K.kz + 1) * KOMAD - HALF >= p.z0) K.prljav = true;
+      }
+    };
+    const makni = (m) => {
+      m?.geometry.dispose();
+      m?.removeFromParent();
+    };
+    if (!h) {
+      makni(Z.mesh);
+      makni(Z.voda);
+      zemljaParcela.delete(id);
+      ZEMLJA.delete(id);
+      komadiPrljavi();
+      return;
     }
+    if (!Z) {
+      Z = { sudari: new ZemljaSudari(p, y0), mesh: null, voda: null, ix0: Math.round((p.x0 + HALF) / CELL), iz0: Math.round((p.z0 + HALF) / CELL) };
+      zemljaParcela.set(id, Z);
+      komadiPrljavi();
+    }
+    Z.kljuc = kljuc;
+    ZEMLJA.set(id, h);
+    Z.sudari.h = h;
+    Z.sudari.mokro = mokro;
+    Z.trava ||= new Map(); // boje travnjaka se ne mijenjaju, pa se računaju jednom
+    const g = zemljaGeo(p, y0, h, (x, z, out) => {
+      const k = x * 10000 + z;
+      let b = Z.trava.get(k);
+      if (!b) Z.trava.set(k, (b = bojaTrave(x, z, new THREE.Color())));
+      return out.copy(b);
+    });
+    if (Z.mesh) {
+      Z.mesh.geometry.dispose();
+      Z.mesh.geometry = g;
+    } else {
+      Z.mesh = new THREE.Mesh(g, tloMat);
+      Z.mesh.name = `zemlja_${id}`;
+      Z.mesh.castShadow = true;
+      Z.mesh.receiveShadow = true;
+      Z.mesh.userData.razmakIgnore = true;
+      root.add(Z.mesh);
+    }
+    makni(Z.voda);
+    const v = vodaGeo(p, y0, mokro);
+    Z.voda = v && new THREE.Mesh(v, bazenMat);
+    if (Z.voda) {
+      Z.voda.name = 'bazen';
+      Z.voda.userData.razmakIgnore = true;
+      root.add(Z.voda);
+    }
+  }
+  const bazenMat = lam(0x4fa3c7, { transparent: true, opacity: 0.8 });
+  /** Sudari sa stupcima zemlje oko (x, z). */
+  function zemljaOko(x, z, r, out = []) {
+    for (const Z of zemljaParcela.values()) Z.sudari.oko(x, z, r, out);
+    return out;
+  }
+  /** Zemljana stijenka tik ispred psa: { rise, c } (koliko je viša od šapa) ili null. */
+  function stijenka(x, z, dx, dz, footY, r = 0.42) {
+    if (!zemljaParcela.size) return null;
+    const c = blockedAt(zemljaOko(x + dx * 0.2, z + dz * 0.2, r), x + dx * 0.2, z + dz * 0.2, r, footY);
+    return c ? { rise: c.h - footY, c } : null;
   }
 
   // ---------------------------------------------------------------- voda: jezero i potok
@@ -481,7 +576,7 @@ export function createDivljinaWorld(scene) {
   // Indeks mreže dijele svi komadi, a dispose() bi ga obrisao s grafičke i komadima koji ostaju
   // (na nekim mobitelima tada nestane tlo). Zato se prije brisanja odvoji od geometrije.
   function oslobodiTlo(g) {
-    g.setIndex(null);
+    if (!g.userData.svojIndeks) g.setIndex(null);
     g.dispose();
   }
   const cekaju = [];
@@ -491,7 +586,7 @@ export function createDivljinaWorld(scene) {
   function postaviKomad(kx, kz, korak) {
     const k = kljucK(kx, kz);
     const K = ucitani.get(k);
-    const g = tloGeo(kx, kz, korak);
+    const g = tloGeo(kx, kz, naKomadu(kx, kz) ? 1 : korak); // rjeđa mreža ne može točno zaobići parcelu
     if (K) {
       oslobodiTlo(K.mesh.geometry);
       K.mesh.geometry = g;
@@ -1050,12 +1145,14 @@ export function createDivljinaWorld(scene) {
     kolideriOko,
     isBlocked(x, z, r = 0.42, footY = 0, ignore = null) {
       let c = blockedAt(colliders, x, z, r, footY, ignore);
+      if (!c && zemljaParcela.size && ignore !== BEZ_ZEMLJE) c = blockedAt(zemljaOko(x, z, r), x, z, r, footY, ignore);
       if (c) return c;
       oko(x, z, r + 2.5, (P) => (c = blockedAt(P.kol, x, z, r, footY, ignore)));
       return c;
     },
     supportAt(x, z, footY, r = 0.42) {
       let h = supportAt(colliders, x, z, footY, r);
+      if (zemljaParcela.size) h = Math.max(h, supportAt(zemljaOko(x, z, r), x, z, footY, r));
       oko(x, z, r + 2.5, (P) => {
         h = Math.max(h, supportAt(P.kol, x, z, footY, r));
       });
@@ -1063,12 +1160,13 @@ export function createDivljinaWorld(scene) {
     },
     depenetrate(x, z, r = 0.42, footY = 0, ignore = null) {
       let p = depenetrate(colliders, x, z, r, footY, ignore);
+      if (zemljaParcela.size) p = depenetrate(zemljaOko(p[0], p[1], r), p[0], p[1], r, footY, ignore);
       oko(x, z, r + 2.5, (P) => {
         p = depenetrate(P.kol, p[0], p[1], r, footY, ignore);
       });
       return p;
     },
-    vaultTarget: (x, z, dx, dz, r, footY, maxRise) => vaultTarget(kolideriOko(x, z, DOSEG), x, z, dx, dz, r, footY, maxRise),
+    vaultTarget: (x, z, dx, dz, r, footY, maxRise) => vaultTarget(zemljaOko(x, z, DOSEG, kolideriOko(x, z, DOSEG)), x, z, dx, dz, r, footY, maxRise),
     roads: [],
     noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 }))],
     naPruzi: (x, z) => prugaUdaljenost(x, z) < 3.6, // tu nema kopanja
@@ -1111,9 +1209,11 @@ export function createDivljinaWorld(scene) {
     // mjesta gdje je pas siguran (napadači tamo ne dolaze)
     sigurno: [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, r: 26 }, ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r })), ...[...CUDA, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, r: c.r + 12 }))],
     // za gradnju
-    postaviVrh,
-    osnovaVrha,
-    visinaVrha,
+    postaviTlo,
+    stijenka,
+    zemljaOko,
+    imaZemlje: () => zemljaParcela.size > 0,
+    naKopanom: (x, z) => zemljaParcela.has(parcelaAt(x, z)?.id),
     izvori: nodeInfo,
     izvor,
     izvoriBlizu,

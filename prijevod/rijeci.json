@@ -220,6 +220,10 @@
   "name:hrast": "oak",
   "name:Strašilo": "Scarecrow"
  },
+ "kopanje.js": {
+  "postavi": "place",
+  "ispred psa": "in front"
+ },
  "gradnja.js": {
   "DIVLJINA": "THE WILDS",
   "MLIN": "MILL",
@@ -234,6 +238,8 @@
   "razina ${3}": "level ${3}",
   "odozgo": "top view",
   "postavi": "place",
+  "kopaj": "dig",
+  "dodaj": "add",
   "T:izrada": "craft"
  },
  "gradska-podaci.js": {
