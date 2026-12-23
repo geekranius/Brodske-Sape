@@ -79,3 +79,12 @@ test('na slici nema imena igrača, maila ni kodova', () => {
   assert.equal(t('ana@primjer.hr SAPA-ABC123'), '[mail skriven] •••');
   assert.equal(skrivac([])('Trg\u0001 pobjede'), 'Trg pobjede');
 });
+
+test('izmišljen ključ developera ne diže granicu, a developerove prijave ne troše tuđi dnevni broj', opt, async () => {
+  const s = await server();
+  for (let i = 0; i < 30; i++) await s.prijavi({ dev: 'a'.repeat(64) });
+  assert.equal((await s.prijavi({ dev: 'a'.repeat(64) })).status, 429);
+  const st = s.env.DB.prepare("INSERT INTO prijedlozi (id, vrsta, naslov, opis, kreirano, ip_hash) VALUES (?, 'bug', 'n', 'o', ?, 'dev')");
+  for (let i = 0; i < 600; i++) await st.bind(`d${i}`, Date.now()).run();
+  assert.equal((await s.prijavi({}, '2.2.2.2')).status, 200);
+});
