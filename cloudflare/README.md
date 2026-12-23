@@ -172,4 +172,6 @@ Otvori <http://localhost:8787>. S `DEV=1` odgovor na prijavu sadrži link za pot
 
 Prije objave jednom napravi tablicu: `npx wrangler d1 execute brodske-sape --remote --file=migracije/2026-12-22-greske.sql`. Bez nje igra i prijave rade, samo se greške ne zapisuju.
 
+Slike ekrana uz prijave (v1.60.5) trebaju `migracije/2026-12-23-slike-prijava.sql`. Na GitHub ide samo poveznica `greske.html#slika=ID`; sliku otvara tko ima `ADMIN_KLJUC`. Brišu se nakon 60 dana, a čuva se najviše 400 zadnjih. Granice: 30 prijava na sat i 100 na dan po igraču, 500 na dan ukupno, 150 slika na dan (`worker.js`).
+
 Popis je na `https://<adresa>/greske.html`. Upiši `ADMIN_KLJUC`; iz popisa se greška jednim gumbom otvara kao issue ili briše. Zapisi se brišu 90 dana nakon zadnjeg pojavljivanja.

@@ -52,6 +52,7 @@ import { spojiNaSobu } from './rtc.js';
 import { Zajednica } from './community.js';
 import { Platform } from './platform.js';
 import { Report } from './report.js';
+import { snimi } from './snimka.js';
 import { Racun } from './racun.js';
 import { RacunPanel } from './racunpanel.js';
 import { devMax, devUlaz } from './developer.js';
@@ -671,7 +672,19 @@ function goToLobby(m) {
 
 ukljuciDodir();
 const platform = new Platform({ renderer, ui, slika, ultra, skyRig: world.skyRig });
-platform.report = new Report({ ui, getGame: () => game, getPlatform: () => platform });
+platform.report = new Report({
+  ui,
+  getGame: () => game,
+  getPlatform: () => platform,
+  snimi: () =>
+    snimi({
+      scena: canvas,
+      crtaj,
+      igra: game,
+      ui,
+      imena: [game?.playerName, racun?.ime, ui.el.playerName.value, ...(game?.serverPlayers || []).map((p) => p.name), ...[...(game?.remotes?.values() || [])].map((r) => r.name), ...(lobbyInfo.players || []).map((p) => p.name)],
+    }),
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

@@ -46,6 +46,16 @@ CREATE TABLE IF NOT EXISTS prijedlozi (
 CREATE INDEX IF NOT EXISTS prijedlozi_ip ON prijedlozi(ip_hash, kreirano);
 CREATE INDEX IF NOT EXISTS prijedlozi_cekaju ON prijedlozi(issue_broj, kreirano);
 
+-- Slika ekrana uz prijavu iz igre (v1.60.5), samo kad je igrač to označio. Vidi je samo autor igre
+-- (ADMIN_KLJUC), na javni GitHub ide samo poveznica. Briše se nakon 60 dana.
+CREATE TABLE IF NOT EXISTS prijave_slike (
+  prijedlog TEXT PRIMARY KEY,       -- prijedlozi.id
+  tip TEXT NOT NULL,
+  b64 TEXT NOT NULL,
+  kreirano INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS prijave_slike_kad ON prijave_slike(kreirano);
+
 -- Most za Šapa po šapa kad igra radi u pregledniku (v1.5). Veza = jedan pas u jednom svijetu.
 -- Svijet (server u kartici) zna tajnu veze i šalje sažetak napretka; aplikacija dobije token.
 -- Tokeni i tajne čuvaju se samo kao SHA-256 hash.
