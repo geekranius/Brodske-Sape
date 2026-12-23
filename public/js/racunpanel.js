@@ -79,8 +79,17 @@ function opisNapretka(dogId, row) {
   return `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova, ${s.bones} 🦴`;
 }
 
+function igraoOvdje() {
+  try {
+    return !!localStorage.getItem('bs_dog');
+  } catch {
+    return false;
+  }
+}
+
 export class RacunPanel {
-  constructor({ racun, ui, onChange, googleClientId, onMojPas }) {
+  constructor({ racun, ui, onChange, googleClientId, onMojPas, onBezRacuna }) {
+    this.onBezRacuna = onBezRacuna;
     this.racun = racun;
     this.onMojPas = onMojPas || (() => {});
     this.drive = new Drive(googleClientId);
@@ -105,6 +114,8 @@ export class RacunPanel {
     $('racunPostavke').onclick = () => this.openModal();
     $('racunZaboravljena').onclick = () => this.forgot();
     $('racunZajednica').onchange = (e) => $('racunOdraslaWrap').classList.toggle('hidden', !e.target.checked);
+    // tko na ovom uređaju još nije igrao, vjerojatno nema račun
+    if (!this.racun.signedIn && !igraoOvdje()) this.setMode('novi');
     this.racun.onChange(() => this.render());
     this.render();
     if (this.racun.signedIn) this.refresh();
@@ -177,22 +188,35 @@ export class RacunPanel {
     this.msg(this.mode === 'novi' ? 'Stvaram račun…' : 'Prijavljujem…');
     try {
       const zajednica = $('racunZajednica').checked;
-      if (this.mode === 'novi') await this.racun.register(ime, loz, email, { tjedno: $('racunTjedno').checked, zajednica, odrasla: $('racunOdrasla').checked });
+      let mail = true;
+      if (this.mode === 'novi') ({ mail = true } = await this.racun.register(ime, loz, email, { tjedno: $('racunTjedno').checked, zajednica, odrasla: $('racunOdrasla').checked }));
       else await this.racun.login(ime, loz);
       $('racunLozinka').value = '';
       $('racunLozinka2').value = '';
       $('racunEmail').value = '';
+      this.ui.showError(''); // „Prijavi se ili napravi račun” je upravo riješeno
       const novi = this.mode === 'novi';
       this.setMode('prijava');
       this.msg(novi ? `Račun ${this.racun.ime} je spreman. Odaberi psa i uđi u igru.` : '');
       await this.refresh();
-      if (novi) this.showWelcome(zajednica, email);
+      if (novi) this.showWelcome(zajednica, mail ? email : '');
     } catch (err) {
       this.msg(err.message, true, err.nedostupan ? null : err);
+      if (err.nedostupan || err.status === 429) this.ponudiBezRacuna();
     } finally {
       this.busy = false;
       $('racunGo').disabled = false;
     }
+  }
+
+  /** Kad se račun sada ne može otvoriti, igrač ne smije ostati pred vratima. */
+  ponudiBezRacuna() {
+    const g = document.createElement('button');
+    g.type = 'button';
+    g.classList.add('miniBtn', 'main');
+    g.textContent = '🐾 Igraj bez računa';
+    g.onclick = () => this.onBezRacuna();
+    $('racunMsg').append(' ', g);
   }
 
   async forgot() {
@@ -210,9 +234,9 @@ export class RacunPanel {
   showWelcome(zajednica, email) {
     $('dobrodosliBody').innerHTML = `
       <p>Račun <b>${esc(this.racun.ime)}</b> je spreman. Napredak svakog psa sprema se na njega, na kojem god serveru igraš.</p>
-      <p class="tiny">✉️ Na <b>${esc(email)}</b> smo poslali ${zajednica ? '<b>mail za potvrdu Zajednice</b> (klikni „Potvrđujem”; ako je igrač mlađi od 16, potvrđuje roditelj)' : 'poruku dobrodošlice'}. Pogledaj i neželjenu poštu.</p>
-      ${this.pawHtml('dob')}
-      <div class="playRow"><button id="dobIgraj" class="miniBtn main" type="button">🐾 Odaberi psa i igraj</button></div>`;
+      ${email ? `<p class="tiny">✉️ Na <b>${esc(email)}</b> smo poslali ${zajednica ? '<b>mail za potvrdu Zajednice</b> (klikni „Potvrđujem”; ako je igrač mlađi od 16, potvrđuje roditelj)' : 'poruku dobrodošlice'}. Pogledaj i neželjenu poštu.</p>` : ''}
+      <div class="playRow"><button id="dobIgraj" class="miniBtn main" type="button">🐾 Odaberi psa i igraj</button></div>
+      ${this.pawHtml('dob')}`;
     this.bindPaw('dob');
     $('dobIgraj').onclick = () => $('dobrodosliModal').classList.add('hidden');
     $('dobrodosliModal').classList.remove('hidden');

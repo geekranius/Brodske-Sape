@@ -291,6 +291,21 @@ export class PlayPanel {
     if (err) uzPoruku(el, 'Server i soba', err);
   }
 
+  /** Uz poruku da server ne prima: jedan klik i igrač igra na svom. */
+  ponudiSvoj(el = $('playMsg')) {
+    if (this.bh) return;
+    const g = document.createElement('button');
+    g.type = 'button';
+    g.classList.add('miniBtn', 'main');
+    g.textContent = '🏠 Igraj na svom serveru';
+    g.onclick = () => {
+      if (this.net.connected) this.net.detach();
+      this.tab('host');
+      this.ui.hooks.onJoin?.();
+    };
+    el.append(' ', g);
+  }
+
   tab(which) {
     if (this.bh) return; // dok server radi, ostaje na svom serveru
     this.odabrano = which;
@@ -407,7 +422,10 @@ export class PlayPanel {
       if (!this.javni) await this.ucitajJavne();
       const s = this.javni?.find((x) => x.kod === this.joinedRoom && x.radi) || this.javni?.find((x) => x.radi && x.igraca < x.najvise);
       if (s) await this.naJavni(s.kod);
-      else this.msg('Trenutno nema slobodnog javnog servera. Pokreni svoj pod „🏠 Moj server”.', true);
+      else {
+        this.msg('Svi javni serveri su sada puni ili ugašeni.', true);
+        this.ponudiSvoj();
+      }
     } else if ($('tabJoin').classList.contains('sel')) await this.join();
     else if (this.bh) this.net.attach(this.bh.localLink(), 'local'); // server još radi, pukla je samo veza
     else await this.startHost();
@@ -507,7 +525,7 @@ export class PlayPanel {
     this.msg(javni ? 'Spajam se na javni server…' : 'Spajam se na prijateljev server…');
     try {
       if (this.net.connected) this.net.detach();
-      const link = await spojiNaSobu(this.env.base, kod);
+      const link = await spojiNaSobu(this.env.base, kod, undefined, !!javni);
       this.net.attach(link, 'rtc');
       this.joinedRoom = kod;
       this.naJavnom = !!javni;
@@ -523,7 +541,8 @@ export class PlayPanel {
       this.msg(javni ? `Spojen/a na server „${javni.ime || kod}”. Odaberi psa i uđi.` : `Spojen/a na sobu ${kod}. Odaberi psa i uđi.`);
     } catch (err) {
       this.ui.setServerState('bad', 'nije spojeno');
-      this.msg(err.message, true, err);
+      this.msg(err.message, true, javni ? null : err); // javni server zna nestati s popisa: to nije greška igre
+      this.ponudiSvoj();
     } finally {
       this.busy = false;
       $('roomJoin').disabled = false;

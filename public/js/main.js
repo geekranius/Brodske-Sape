@@ -438,6 +438,10 @@ net.on('join_error', (m) => {
   joining = false;
   natpisUlaza();
   ui.showError(m.reason || 'Ne mogu ući u igru.', m.reason && /lozink|zauzet|već igra|pun/i.test(m.izvorno || m.reason) ? null : new Error(m.reason || 'join_error'));
+  if (/pun|kasni/i.test(m.izvorno || m.reason || '') && playPanel) {
+    playPanel.ponudiSvoj(ui.el.lobbyError);
+    playPanel.ucitajJavne();
+  }
   ui.refreshJoinState();
   audio.error();
 });
@@ -726,6 +730,20 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 
 // ---------------------------------------------------------------- pokretanje
+// Račun se sada ne može otvoriti (kvar, potrošena kvota, previše novih s iste mreže): igra ide bez njega.
+// Napredak ostaje u svijetu na uređaju, a nakon prijave igra ponudi da ga prenese na račun.
+function igrajBezRacuna() {
+  racun = null;
+  accounts = false;
+  net.racun = null;
+  mojPanel.racun = null;
+  if (playPanel) playPanel.env.racunBase = '';
+  refreshLobby();
+  ui.refreshJoinState();
+  ui.showError(PORUKE_BEZ.igrajBez);
+  ui.el.playerName.focus();
+}
+
 async function boot() {
   // zapamti ime i psa s prošlog puta (ili ?pas=roxy iz Šapa po šapa)
   try {
@@ -740,6 +758,8 @@ async function boot() {
   ui.selectedDog ||= 'roxy'; // netko uvijek stoji naprijed, izbor je na jedan klik
   ui.renderDogs([]);
   ui.setServerState('', 'povezivanje…');
+  // preglednik unutar Facebooka i sličnih aplikacija: nema cijelog zaslona, a prijava se pamti samo ondje
+  document.getElementById('uAplikaciji').classList.toggle('hidden', !/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly/i.test(navigator.userAgent));
   requestAnimationFrame(animate);
 
   // Tko poslužuje igru? Node server, Cloudflare Worker ili obični statični hosting.
@@ -775,7 +795,7 @@ async function boot() {
   if (accounts) {
     racun.pitaj = pitajKojiNapredak;
     net.racun = racun;
-    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true) });
+    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true), onBezRacuna: igrajBezRacuna });
     racunPanel.init();
     mojPanel.racun = racun;
     // nakon prijave (ili odmah, ako je igrač već prijavljen) dohvati svog psa s računa
