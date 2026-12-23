@@ -8,14 +8,16 @@ import * as THREE from 'three';
 import { boxCollider, circleCollider } from './physics.js';
 import { glyphTexture, spriteOf, rnd } from './tamnica.js';
 import { createDog } from './models.js';
-import { ZAGONETKE, lokalno, globalno, zakret, lanac, valjakX, VALJAK_R, PLOCICA, plocicaNa, KAMEN_R } from './pohod-logika.js';
+import { ZAGONETKE, lokalno, globalno, zakret, lanac, valjakX, VALJAK_R, PLOCICA, plocicaNa, KAMEN_R, HRPA_BOS } from './pohod-logika.js';
+import { PRIKAZI_DUBOKE, crtajOtimace, skrinja3d } from './pohod-duboke.js';
+import { KLASE } from './klase.js';
 
 const OFF = -50;
-const naPloci = (p, m, r = 1.15) => Math.abs(p.x - m.x) < r && Math.abs(p.z - m.z) < r;
-const psiU = (soba, c) => c.psi.map((p) => ({ ...p, ...lokalno(soba, p.x, p.z), y: p.y - soba.y }));
+export const naPloci = (p, m, r = 1.15) => Math.abs(p.x - m.x) < r && Math.abs(p.z - m.z) < r;
+export const psiU = (soba, c) => c.psi.map((p) => ({ ...p, ...lokalno(soba, p.x, p.z), y: p.y - soba.y }));
 
 export function prikazZagonetke(soba, g, A) {
-  return PRIKAZI[soba.tip](soba, g, A);
+  return (PRIKAZI[soba.tip] || PRIKAZI_DUBOKE[soba.tip])(soba, g, A);
 }
 
 // ------------------------------------------------------------------ dijelovi
@@ -30,7 +32,7 @@ const OBL = {
 for (const o of Object.values(OBL)) o.userData.trajna = true;
 
 /** Ploča na podu: mirna je siva, tražena svijetli, pritisnuta potone. */
-function ploca(g, A, p, { boja = A.boja, ikona = '🐾', plosnata = false } = {}) {
+export function ploca(g, A, p, { boja = A.boja, ikona = '🐾', plosnata = false } = {}) {
   const o = new THREE.Group();
   o.position.set(p.x, 0, p.z);
   const baza = new THREE.Mesh(OBL.baza, A.M.rub);
@@ -145,7 +147,7 @@ function zraka3d(g, boja, r = 0.09) {
   };
 }
 
-function podnica(g, boja, opacity = 0.3) {
+export function podnica(g, boja, opacity = 0.3) {
   const mat = new THREE.MeshBasicMaterial({ color: boja, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const m = new THREE.Mesh(OBL.disk, mat);
   m.rotation.x = -Math.PI / 2;
@@ -518,7 +520,7 @@ const PRIKAZI = {
   cuvar: prikazCuvara,
 };
 
-function stup(soba, A, x, z, r) {
+export function stup(soba, A, x, z, r) {
   const p = globalno(soba, x, z);
   A.colliders.push(circleCollider(p.x, p.z, r, soba.y + 4, { kind: 'stup' }));
 }
@@ -546,7 +548,7 @@ function kristalStup(g, A, p, boja) {
 }
 
 // obruč u sredini sobe koji se puni (koliko još treba držati, ili koliko je vremena ostalo)
-function kruzniMjerac(g, A) {
+export function kruzniMjerac(g, A) {
   const N = 40;
   const mat = new THREE.MeshBasicMaterial({ color: 0x7fdc6a, transparent: true, opacity: 0.9, depthWrite: false });
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.06, 0.5), mat, N);
@@ -580,15 +582,31 @@ const CUVARI = {
   vrt: { colors: { coat: 0xb98a5a, light: 0xeed3a4, dark: 0x7a5432, ear: 0x9a6c40, eye: 0x4a7a2a, nose: 0x3a2414 }, look: { pattern: 'patch', ears: 'big', tail: 'short', fluff: 1.5 }, kruna: 'list', boja: 0x63b344 },
 };
 const VEL = 4.4;
+// Bosovi dubokih tamnica: isti rod kao čuvari, ali veći, svojih boja i sa zlatnom krunom.
+const BOSOVI = {
+  tvrdava: { coat: 0x5c5f68, light: 0xc9a07a, dark: 0x2c2d33, ear: 0x3d3f47, eye: 0xff8a3a },
+  led: { coat: 0xf4fbff, light: 0xffffff, dark: 0x6f8fe0, ear: 0xa9c4ff, eye: 0x7a5cff },
+  gljive: { coat: 0x3f5a34, light: 0xc9b27a, dark: 0x22331c, ear: 0x8a3a4a, eye: 0xffd23f },
+  vrt: { coat: 0xd9b36a, light: 0xfbe9b8, dark: 0x9a6a34, ear: 0x6fae45, eye: 0x3a2414 },
+  kristal: { coat: 0x2f2560, light: 0x7ff0ff, dark: 0x1a1240, ear: 0xff8fe0, eye: 0xff8fe0 },
+  palaca: { coat: 0xe8c25a, light: 0xfff2c4, dark: 0x8a5a1a, ear: 0xb9862a, eye: 0x2f6fb6 },
+  oluja: { coat: 0x5a6484, light: 0xe8ecff, dark: 0x2a3048, ear: 0x3d4668, eye: 0xffe45c },
+};
 
 function prikazCuvara(soba, g, A) {
   const m = soba.m;
-  const C = CUVARI[A.L.tema];
-  const pas = createDog({ id: `cuvar_${A.L.tema}`, name: '', colors: C.colors, look: C.look }, { accent: `#${new THREE.Color(C.boja).getHexString()}` });
-  pas.scale.setScalar(VEL);
+  const bos = A.L.mjesto;
+  const C = bos ? { ...CUVARI[A.L.tema], colors: { ...CUVARI[A.L.tema].colors, ...BOSOVI[bos] } } : CUVARI[A.L.tema];
+  const pas = createDog({ id: `cuvar_${bos || A.L.tema}`, name: '', colors: C.colors, look: C.look }, { accent: `#${new THREE.Color(C.boja).getHexString()}` });
+  pas.scale.setScalar(bos ? VEL * 1.18 : VEL);
   pas.position.set(m.cuvar.x, 0, m.cuvar.z);
   ukrasiCuvara(pas, C, A);
+  if (bos) kruna(pas, A);
   g.add(pas);
+  // samo bos: štit od kristala, otimači i velika škrinja kad je sve gotovo
+  const crtOt = bos ? crtajOtimace(g, HRPA_BOS) : null;
+  const velika = bos ? skrinja3d(soba, g, A, BOS_SKRINJA, { velika: 1.5 }) : null;
+  const stit = bos ? Array.from({ length: 6 }, () => stitKristal(g, A)) : [];
   stup(soba, A, m.cuvar.x, m.cuvar.z, 2.6);
   stup(soba, A, m.cuvar.x, m.cuvar.z - 2.6, 2);
   // postolje i svjetlo
@@ -664,6 +682,11 @@ function prikazCuvara(soba, g, A) {
         }
       });
       const e = s?.e;
+      if (bos) {
+        crtOt(e?.v === 'lopovi' ? e.l : null, e?.v === 'lopovi' ? e.k : 0, 3, c, e?.v === 'lopovi');
+        velika(kraj, !!c.otvorene?.has('bos'), c);
+        stit.forEach((f, i) => f(e?.v === 'stit' ? e.a[i] : null, c));
+      }
       const jos = e ? Math.max(0, (e.do - c.now) / (e.do - e.od)) : 0;
       // krug: svi unutra
       krug.visible = krugRub.visible = e?.v === 'krug';
@@ -734,6 +757,54 @@ function prikazCuvara(soba, g, A) {
         q.k.rotation.set(c.t * 5, c.t * 3, 0);
       });
     },
+  };
+}
+
+export const BOS_SKRINJA = { x: 0, z: -4.4 };
+
+function kruna(pas, A) {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0x6a4a00, flatShading: true });
+  const k = new THREE.Group();
+  const obruc = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.05, 12, 1, true), mat);
+  mat.side = THREE.DoubleSide;
+  k.add(obruc);
+  for (let i = 0; i < 6; i++) {
+    const s = new THREE.Mesh(A.G.stozac, mat);
+    s.scale.set(0.035, 0.09, 0.035);
+    s.position.set(Math.cos(i * 1.047) * 0.11, 0.06, Math.sin(i * 1.047) * 0.11);
+    k.add(s);
+  }
+  k.position.set(0, 0.235, -0.04);
+  pas.userData.parts.head.add(k);
+}
+
+// kristal štita: na njemu je znak klase koja ga razbija dvaput brže
+function stitKristal(g, A) {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xc58bff, emissive: 0x6a3ac0, flatShading: true, transparent: true, opacity: 0.9 });
+  const k = new THREE.Mesh(A.G.kristal, mat);
+  const krug = podnica(g, 0xc58bff, 0.25);
+  krug.scale.setScalar(1.9);
+  const puni = podnica(g, 0x7fdc6a, 0.5);
+  const znakovi = Object.fromEntries(Object.values(KLASE).map((K) => {
+    const s = spriteOf(glyphTexture(K.icon, '#ffffff', 'rgba(24,18,40,0.82)'), 1.1);
+    s.visible = false;
+    g.add(s);
+    return [K.id, s];
+  }));
+  g.add(k);
+  return (q, c) => {
+    const da = !!q && q.h < 1;
+    k.visible = krug.visible = puni.visible = da;
+    for (const [id, s] of Object.entries(znakovi)) s.visible = da && id === q.kl;
+    if (!da) return;
+    const tres = q.h > 0 ? Math.sin(c.t * 40) * 0.06 * q.h : 0;
+    k.position.set(q.x + tres, 1.3, q.z);
+    k.scale.set(0.55, 1.2 - q.h * 0.4, 0.55);
+    k.rotation.y = c.t * 0.7;
+    krug.position.set(q.x, 0.05, q.z);
+    puni.position.set(q.x, 0.06, q.z);
+    puni.scale.setScalar(Math.max(0.01, 1.9 * q.h));
+    znakovi[q.kl].position.set(q.x, 3.1, q.z);
   };
 }
 

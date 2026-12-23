@@ -7,7 +7,9 @@
 //
 // Lokalne koordinate sobe: ulaz je na +z, „naprijed” je -z. globalno()/lokalno() okreću sobu.
 import { LEVELS } from './content.js';
-import { klaseEkipe, sKlasama } from './klase.js';
+import { klaseEkipe, sKlasama, KLASE } from './klase.js';
+import { DUBOKE, PROVJERE, provjera } from './dungeoni.js';
+import { ATTR_IDS } from './fx.js';
 
 export const NAJMANJE = 2;
 export const NAJVISE = 6;
@@ -49,7 +51,11 @@ export const VRSTE = {
     red: ['ploce', 'most', 'lanac', 'zvona', 'staza', 'teret'] },
   vrt: { id: 'vrt', ime: 'Divovski vrt', icon: '🥕', opis: 'Psi mali kao mravi, mrkve velike kao tornjevi. Sve se gura, traži i pleše zajedno.', minuta: '10–14 min', tema: 'vrt',
     red: ['teret', 'oko', 'straza', 'ples', 'most', 'lanac'] },
+  // tri dijela s odmorištima i bos na kraju; ide i jedan pas (min po mjestu je u dungeoni.js)
+  duboka: { id: 'duboka', ime: 'Duboke tamnice', icon: '🕯️', opis: 'Dug put u tri dijela: otimači, zagonetke, škrinje i bos s relikvijom. Možeš i {sam|sama}.', minuta: '20–30 min', duboka: true },
 };
+/** Najmanje pasa za tu vrstu (duboke tamnice: ovisi o mjestu). */
+export const najmanjePasa = (vrsta, mjesto) => (vrsta === 'duboka' ? DUBOKE[mjesto]?.min || 1 : NAJMANJE);
 export const TEME_TAMNICA = ['opeka', 'kristal', 'led', 'korijen', 'mramor'];
 export const TEME = {
   opeka: { ime: 'Zaboravljeni prolazi Tvrđave', icon: '🧱', cuvar: 'Kapetan Cigla' },
@@ -137,6 +143,7 @@ function mjesta(r, n, minD, [x1, z1, x2, z2], zauzeto = []) {
 }
 const PROSTOR = [-9.5, -8.5, 9.5, 7.5];
 const naploci = (p, m, r = 1.15) => p.y > -1 && p.y < 1.4 && Math.abs(p.x - m.x) < r && Math.abs(p.z - m.z) < r;
+const SAM_POPUST = 8000; // sam pas mora sići s ploče i stići preko
 const uKrugu = (p, m, r) => p.y > -1 && hyp(p.x - m.x, p.z - m.z) < r;
 
 // Zagonetke. Svaka ima:
@@ -198,6 +205,7 @@ export const ZAGONETKE = {
 
   lanac: {
     ime: 'Lanac svjetla', icon: '🔗',
+    sam: 'Stani točno između izvora i kristala, da svjetlo preko tebe skoči do kraja.',
     uputa: () => 'Stanite u niz između izvora i kristala. Svjetlo skače s psa na psa ako ste dovoljno blizu.',
     gen: (r, P) => {
       const lijevo = r() < 0.5 ? -1 : 1;
@@ -227,6 +235,7 @@ export const ZAGONETKE = {
   most: {
     ime: 'Most drži netko drugi', icon: '🌉',
     ravno: true, jama: [-5, 5],
+    sam: 'Stani na ploču i most se pojavi. Kad siđeš, još malo stoji: trči preko!',
     uputa: (n) => (n >= 4 ? 'Dva psa na ploče, most se pojavi, ostali prelaze. S druge strane držite most za njih.' : 'Jedan pas stoji na ploči i drži most, drugi prelazi. S druge strane vratite uslugu.'),
     gen: (r) => {
       const s = r() < 0.5 ? -1 : 1;
@@ -241,7 +250,7 @@ export const ZAGONETKE = {
       s.k = k;
       s.p = [...m.blizu, ...m.daleko].map((q) => (c.psi.some((d) => naploci(d, q)) ? 1 : 0));
       const da = drzi(m.blizu) || drzi(m.daleko);
-      if (da) s.t = c.now + c.P.popust * 1000;
+      if (da) s.t = c.now + (c.n === 1 ? SAM_POPUST : c.P.popust * 1000);
       s.o = da || s.t > c.now ? 1 : 0;
       return sviPreko(c, -5.3);
     },
@@ -250,6 +259,7 @@ export const ZAGONETKE = {
   straza: {
     ime: 'Zavjesa i valjci', icon: '🛞',
     ravno: true,
+    sam: 'Zavjesa nestane kad staneš na ploču i ostane otvorena još malo. Trči i pazi na valjke!',
     uputa: (n) => (n >= 4 ? 'Zavjesa nestane dok dva psa stoje na pločama. Pazite na valjke!' : 'Zavjesa nestane dok netko stoji na ploči. Drugi prolazi i pazi na valjke!'),
     gen: (r, P) => {
       const s = r() < 0.5 ? -1 : 1;
@@ -265,6 +275,7 @@ export const ZAGONETKE = {
   staza: {
     ime: 'Nevidljiva staza', icon: '👣',
     ravno: true, jama: [-6.5, 6.5],
+    sam: 'S promatračnice se vidi siguran put. Zapamti ga, pa prijeđi istim pločicama.',
     uputa: () => 'Samo pas na promatračnici vidi siguran put. Neka vodi druge: lavežom ([B]) put nakratko zasvijetli svima.',
     gen: (r) => {
       const STUPACA = 7;
@@ -306,6 +317,7 @@ export const ZAGONETKE = {
 
   oko: {
     ime: 'Jedan vidi, drugi gazi', icon: '👁️',
+    sam: 'S promatračnice vidiš redoslijed sličica. Zapamti ga, pa stani na ploče tim redom.',
     uputa: () => 'Pas na promatračnici vidi redoslijed sličica. Javi ga ekipi (chat, glas ili lavež), a drugi stanu na ploče tim redom.',
     gen: (r, P) => {
       const s = r() < 0.5 ? -1 : 1;
@@ -323,6 +335,8 @@ export const ZAGONETKE = {
       const slijed = m.slijed[s.k];
       const vidi = c.psi.filter((d) => naploci(d, m.oko, 1.3));
       s.v = vidi.length ? 1 : 0;
+      if (s.v) s.vd = 1;
+      const zna = s.v || (c.n === 1 && s.vd); // sam pas smije zapamtiti redoslijed
       if (c.now > s.c && c.laj.some((l) => vidi.some((d) => d.id === l.id))) {
         s.b = c.now + 1500 + (P.svijetli || 0) * 1000;
         s.c = c.now + P.savjet * 1000;
@@ -339,7 +353,7 @@ export const ZAGONETKE = {
           // tek kad pas stvarno stane: prolazak preko susjedne ploče se ne broji
           g.ok = 1;
           if (slijed.slice(0, s.n).includes(i)) continue;
-          if (slijed[s.n] === i && s.v) {
+          if (slijed[s.n] === i && zna) {
             s.n += 1;
             c.fx('tocno', { i });
           } else if (slijed[s.n] !== i) {
@@ -353,6 +367,7 @@ export const ZAGONETKE = {
       if (s.n < slijed.length) return false;
       s.n = 0;
       s.k += 1;
+      s.vd = 0;
       c.fx('krug');
       if (s.k < m.slijed.length) return false;
       s.k = m.slijed.length - 1;
@@ -364,6 +379,7 @@ export const ZAGONETKE = {
   teret: {
     ime: 'Guramo svi', icon: '🪨',
     ravno: true,
+    sam: 'Stani iza kamena i guraj ga do rupe.',
     uputa: (n) => `Kamen je pretežak za jednog. ${n >= 3 ? 'Tri psa' : 'Dva psa'} stanu iza njega i guraju zajedno do rupe.`,
     gen: (r) => ({ x: Math.round(lerp(-4, 4, r()) * 10) / 10, od: 5.5, do: -8.5, pola: 1.5 }),
     pocetak: () => ({ z: 5.5, g: 0, t: 2 }),
@@ -371,8 +387,8 @@ export const ZAGONETKE = {
       const { m, s, P } = c;
       s.t = Math.min(3, c.n);
       const iza = c.psi.filter((d) => d.y < 1 && Math.abs(d.x - m.x) < m.pola + 0.9 && d.z > s.z + m.pola - 0.1 && d.z < s.z + m.pola + 1.7 && d.trci && d.naprijed > 0.35);
-      s.g = iza.reduce((a, d) => a + (d.kl === 'cuvar' ? 2 : 1), 0); // Čuvar gura za dvoje
-      if (s.g >= s.t && c.psi.length >= NAJMANJE) s.z = Math.max(m.do, s.z - 1.9 * c.dt);
+      s.g = iza.reduce((a, d) => a + ([d.kl, d.kl2].includes('cuvar') ? 2 : 1), 0); // Čuvar gura za dvoje
+      if (s.g >= s.t && c.psi.length >= c.min) s.z = Math.max(m.do, s.z - 1.9 * c.dt);
       else if (P.klizi && s.z < m.od && !iza.length) s.z = Math.min(m.od, s.z + P.klizi * c.dt);
       return s.z <= m.do + 0.01;
     },
@@ -380,6 +396,7 @@ export const ZAGONETKE = {
 
   ples: {
     ime: 'Ples šapa', icon: '💃',
+    sam: 'Kad ploča zasvijetli, stani na nju prije nego što istekne vrijeme.',
     uputa: () => 'Svaki pas ima svoju boju. Kad zasvijetli, stani na ploču svoje boje prije nego što istekne vrijeme.',
     gen: (r) => ({ ploce: mjesta(r, 10, 4.2, PROSTOR) }),
     pocetak: () => ({ k: 0, od: 0, do: 0, m: null, R: 0 }),
@@ -397,7 +414,7 @@ export const ZAGONETKE = {
         s.do = s.od + P.ples * 1000;
         s.h = 0;
       };
-      if (c.psi.length < NAJMANJE) {
+      if (c.psi.length < c.min) {
         s.m = null;
         return false;
       }
@@ -425,6 +442,185 @@ export const ZAGONETKE = {
     },
   },
 
+  // ---------------------------------------------------------------- samo u dubokim tamnicama (dub)
+  // Otimači: lisice, kune i svrake dolaze s ruba po kosti. Lavež ih otjera, nitko nikoga ne ozlijedi.
+  otimaci: {
+    ime: 'Otimači!', icon: '🦊', dub: true,
+    uputa: () => 'Otimači idu po hrpu kostiju! Priđi im i zalaj ([B]) da pobjegnu. Neki su tvrdoglavi i treba im dvaput.',
+    gen: (r) => ({ hrpa: { x: 0, z: -1 }, f: Math.round(r() * 628) / 100 }),
+    pocetak: () => ({ v: 0, V: 0, l: [], k: 5, K: 5, t: 0 }),
+    tik(c) {
+      const { m, s, P } = c;
+      s.V = 2 + Math.round(P.d * 2);
+      if (!s.t) s.t = c.now + 3000; // da ekipa stigne pogledati
+      const bilo = s.l.length;
+      const ukrali = otimaci(s.l, c, m.hrpa);
+      s.k -= ukrali;
+      s.u = (s.u || 0) + ukrali;
+      if (s.k <= 0) {
+        c.greska();
+        c.fx('krivo');
+        s.k = s.K;
+        s.l = [];
+        s.t = c.now + 3500;
+        return false;
+      }
+      if (s.l.length || c.now < s.t) return false;
+      if (bilo) {
+        s.t = c.now + 2200;
+        if (s.u * 2 > s.br) { // odnijeli su više nego što je otjerano: isti val ispočetka
+          c.greska();
+          c.fx('krivo');
+          return false;
+        }
+        s.v += 1;
+        c.fx('krug');
+        return s.v >= s.V;
+      }
+      s.l = noviOtimaci(c, m.hrpa, 1 + c.n + Math.round(P.d * 1.5) + (s.v ? 1 : 0));
+      s.br = s.l.length;
+      s.u = 0;
+      return false;
+    },
+  },
+
+  pamti: {
+    ime: 'Pjesma kamenja', icon: '🎶', dub: true,
+    uputa: () => 'Gledaj kojim redom kamenje zasvijetli, pa stani na njega istim redom. Pjesma se sama ponovi ako dugo čekate.',
+    gen: (r, P) => {
+      const kamenje = Array.from({ length: 6 }, (_, i) => {
+        const a = (i / 6) * Math.PI * 2 + 0.52;
+        return { x: Math.round(Math.sin(a) * 65) / 10, z: Math.round((Math.cos(a) * 6.5 - 0.5) * 10) / 10 };
+      });
+      return { kamenje, slijed: Array.from({ length: P.krugovi }, () => promijesaj([0, 1, 2, 3, 4, 5], r)), dulj: Array.from({ length: P.krugovi }, (_, k) => Math.max(2, P.slijed - (P.krugovi - 1 - k))) };
+    },
+    pocetak: () => ({ k: 0, n: 0, od: 0, g: {} }),
+    tik(c) {
+      const { m, s } = c;
+      const slijed = m.slijed[s.k].slice(0, m.dulj[s.k]);
+      if (!s.od) s.od = c.now + 1500;
+      const kraj = s.od + slijed.length * NOTA_MS;
+      stani(c, m.kamenje, (i) => {
+        if (c.now < kraj) return false;
+        s.t = c.now;
+        if (slijed[s.n] === i) {
+          s.n += 1;
+          c.fx('zvono', { i });
+        } else if (!slijed.slice(0, s.n).includes(i)) {
+          if (!c.greska()) s.n = 0;
+          s.od = c.now + 1200;
+          c.fx('krivo', { i });
+        }
+        return true;
+      });
+      if (c.now - Math.max(kraj, s.t || 0) > 12000) s.od = c.now + 400; // ponovi pjesmu
+      if (s.n < slijed.length) return false;
+      s.k += 1;
+      s.n = 0;
+      s.od = c.now + 1800;
+      c.fx('krug');
+      if (s.k < m.slijed.length) return false;
+      s.k = m.slijed.length - 1;
+      s.n = m.dulj[s.k];
+      return true;
+    },
+  },
+
+  svjetiljke: {
+    ime: 'Pet svjetiljki', icon: '🏮', dub: true,
+    sam: 'Upali svih pet. Svaka ploča promijeni svoju svjetiljku i dvije susjedne. Zapneš li, zalaj ([B]): zasvijetli prava ploča.',
+    uputa: () => 'Upalite svih pet. Svaka ploča promijeni svoju svjetiljku i dvije susjedne. Zapnete li, zalajte ([B]): zasvijetli prava ploča.',
+    gen: (r) => {
+      const lampe = Array.from({ length: 5 }, (_, i) => {
+        const a = (i / 5) * Math.PI * 2;
+        return { x: Math.round(Math.sin(a) * 65) / 10, z: Math.round((-Math.cos(a) * 6.5) * 10) / 10 };
+      });
+      let poc = [1, 1, 1, 1, 1];
+      for (const i of promijesaj([0, 1, 2, 3, 4], r).slice(0, 2 + Math.floor(r() * 2))) poc = okreniLampu(poc, i);
+      return { lampe, poc };
+    },
+    pocetak: () => ({ l: null, g: {}, b: 0, i: -1 }),
+    tik(c) {
+      const { m, s } = c;
+      if (!s.l) s.l = m.poc.slice();
+      stani(c, m.lampe, (i) => {
+        s.l = okreniLampu(s.l, i);
+        s.b = 0;
+        c.fx('zvono', { i });
+        return true;
+      });
+      if (c.laj.length && s.b < c.now) {
+        s.b = c.now + 3500 + (c.P.svijetli || 0) * 1000;
+        s.i = rijesiLampe(s.l)[0] ?? -1;
+      }
+      return s.l.every(Boolean);
+    },
+  },
+
+  kljucevi: {
+    ime: 'Zakopani ključevi', icon: '🗝️', dub: true,
+    uputa: () => 'Ključevi su zakopani. Prati toplo i hladno, a kad je vruće, stani mirno i kopaj.',
+    gen: (r, P) => ({ kljucevi: mjesta(r, 2 + Math.round(P.d * 2), 6, PROSTOR) }),
+    pocetak: () => ({ n: [], h: {} }),
+    tik(c) {
+      const { m, s } = c;
+      m.kljucevi.forEach((q, i) => {
+        if (s.n.includes(i)) return;
+        const tu = c.psi.filter((d) => !d.trci && uKrugu(d, q, 1.6));
+        const br = tu.some((d) => [d.kl, d.kl2].includes('tragac')) ? 2 : 1;
+        const h = tu.length ? (s.h[i] || 0) + (c.dt * br) / 1.6 : Math.max(0, (s.h[i] || 0) - c.dt * 0.5);
+        if (h >= 1) {
+          s.n.push(i);
+          delete s.h[i];
+          c.fx('krug');
+        } else if (h > 0) s.h[i] = Math.round(h * 100) / 100;
+        else delete s.h[i];
+      });
+      return s.n.length >= m.kljucevi.length;
+    },
+  },
+
+  skokovi: {
+    ime: 'Kamen do kamena', icon: '🪨', dub: true, ravno: true, jama: [-6.5, 6.5],
+    uputa: () => 'Preskoči ([Skok]) s kamena na kamen do druge strane. Padneš li, probaj ponovno.',
+    gen: (r) => {
+      let x = Math.round(lerp(-4, 4, r()) * 10) / 10;
+      const kam = [4.6, 1.55, -1.55, -4.6].map((z, i) => {
+        if (i) x = Math.round(clamp(x + (r() < 0.5 ? -1 : 1) * lerp(0.6, 1.7, r()), -7, 7) * 10) / 10;
+        return { x, z };
+      });
+      return { kam };
+    },
+    pocetak: () => ({}),
+    tik: (c) => sviPreko(c, -6.9),
+  },
+
+  // Odmorište: vatra, škrinja (svaki pas svoju) i jedna provjera vještine za dodatnu škrinju.
+  odmor: {
+    ime: 'Odmorište', icon: '🔥', dub: true, odmor: true,
+    sam: 'Predahni uz vatru. Put je spremljen. Kad želiš dalje, stani uz izlaz.',
+    uputa: () => 'Predahnite uz vatru. Put je spremljen. Za dalje svi stanite uz izlaz.',
+    gen: (r) => {
+      const attr = biraj(r, ATTR_IDS);
+      const s = r() < 0.5 ? -1 : 1;
+      return { attr, var: Math.floor(r() * PROVJERE[attr].length), vatra: { x: 0, z: 1 }, skrinja: { x: s * 7.5, z: 1 }, provjera: { x: -s * 7, z: -1 }, dodatna: { x: -s * 10.3, z: -4 } };
+    },
+    pocetak: () => ({ b: {}, ok: 0, h: 0 }),
+    tik(c) {
+      const { m, s } = c;
+      for (const l of c.laj) {
+        if (s.ok || s.b[l.id] || !uKrugu(l, m.provjera, 2)) continue;
+        s.b[l.id] = provjera(l, m.attr, { razina: c.L.razina, izazov: c.L.izazov, pomoc: c.psi.length - 1 });
+        if (s.b[l.id].ok) s.ok = 1;
+        c.fx('kocka', { id: l.id, ...s.b[l.id] });
+      }
+      const ljudi = c.psi.filter((d) => !d.bot);
+      const svi = ljudi.length > 0 && ljudi.every((d) => uKrugu(d, c.izlaz, 3));
+      s.h = svi ? clamp(s.h + c.dt / 1.6) : 0;
+      return s.h >= 1;
+    },
+  },
+
   // Čuvar: velik tužan pas od kamena, leda, korijenja… Nitko se godinama nije igrao s njim.
   // Zajedničke igre pune mjerač radosti; greška košta srce, a bez srca se radost prepolovi.
   cuvar: {
@@ -442,14 +638,14 @@ export const ZAGONETKE = {
       const { m, s, P } = c;
       if (s.f === 0) {
         // svi u dvoranu, pa kratko predstavljanje
-        if (c.psi.length >= NAJMANJE && c.psi.every((d) => d.z < 11)) {
+        if (c.psi.length >= c.min && c.psi.every((d) => d.z < 11)) {
           s.f = 1;
           s.t = c.now + 4200;
           c.fx('budi');
         }
         return false;
       }
-      if (c.psi.length < NAJMANJE) {
+      if (c.psi.length < c.min) {
         s.e = null;
         s.t = c.now + 2500;
         return false;
@@ -476,7 +672,7 @@ export const ZAGONETKE = {
       if (!e) {
         if (s.m >= 100) return true;
         if (c.now < s.t) return false;
-        if (!s.v?.length) s.v = promijesaj(['krug', 'rasprsi', 'zvona', 'val', 'kamenje'], Math.random);
+        if (!s.v?.length) s.v = promijesaj(['krug', 'rasprsi', 'zvona', 'val', 'kamenje', ...(P.duboka ? ['stit', 'lopovi'] : [])], Math.random);
         s.e = this.novi(s.v.pop(), c);
         return false;
       }
@@ -503,6 +699,21 @@ export const ZAGONETKE = {
         const treba = e.a.slice(0, c.n);
         if (treba.every((i) => s.u[i])) kraj(true);
         else if (c.now > e.do) kraj(false);
+      } else if (e.v === 'stit') {
+        // svaki kristal štita razbija pas koji stoji uz njega; tko ima pravu klasu, dvaput brže
+        for (const q of e.a) {
+          if (q.h >= 1) continue;
+          const uz = c.psi.filter((d) => uKrugu(d, q, 1.9));
+          const br = uz.reduce((a, d) => Math.max(a, [d.kl, d.kl2].includes(q.kl) ? 2 : 1), 0);
+          q.h = uz.length ? Math.min(1, q.h + (c.dt * br) / 1.4) : Math.max(0, q.h - c.dt * 0.2);
+          if (q.h >= 1) c.fx('tocno', {});
+        }
+        if (e.a.every((q) => q.h >= 1)) kraj(true);
+        else if (c.now > e.do) kraj(false);
+      } else if (e.v === 'lopovi') {
+        e.k -= otimaci(e.l, c, HRPA_BOS);
+        if (e.k <= 0) kraj(false);
+        else if (!e.l.length) kraj(true);
       } else if (c.now > e.do) {
         // val i kamenje: tko je pogođen javlja njegov uređaj (udarac u e.hit)
         kraj(!e.hit);
@@ -518,11 +729,17 @@ export const ZAGONETKE = {
         const tocke = mjesta(Math.random, c.psi.length, 6, [-10, -4, 10, 9]);
         return { v, od: now, do: now + T, m: Object.fromEntries(c.psi.map((d, i) => [d.id, tocke[i]])) };
       }
-      if (v === 'zvona') return { v, od: now, do: now + T * 1.6 + P.prozor * 1000, a: promijesaj(m.zvona.map((_, i) => i), Math.random).slice(0, Math.max(c.n, NAJMANJE)) };
+      if (v === 'zvona') return { v, od: now, do: now + T * 1.6 + P.prozor * 1000, a: promijesaj(m.zvona.map((_, i) => i), Math.random).slice(0, Math.max(c.n, c.min)) };
       if (v === 'val') {
         const broj = 1 + Math.round(P.d * 2);
         return { v, od: now + 1500, br: broj, raz: 1500, br_v: P.val, do: now + 1500 + (broj - 1) * 1500 + (28 / P.val) * 1000 };
       }
+      if (v === 'stit') {
+        const br = Math.min(6, 2 + c.psi.length);
+        const kl = promijesaj(Object.keys(KLASE), Math.random);
+        return { v, od: now, do: now + T * (c.psi.length === 1 ? 2.2 : 1.6) + 3000, a: mjesta(Math.random, br, 6, [-10, -4, 10, 9]).map((q, i) => ({ ...q, h: 0, kl: kl[i] })) };
+      }
+      if (v === 'lopovi') return { v, od: now, do: now + 60000, k: 3, K: 3, l: noviOtimaci(c, HRPA_BOS, 2 + c.psi.length) };
       const komada = 5 + Math.round(P.d * 6);
       return { v: 'kamenje', od: now, do: now + 1600 + komada * 420 + 700, k: Array.from({ length: komada }, (_, i) => {
         // svaki drugi kamen cilja mjesto nekog psa, da nitko ne stoji na miru
@@ -534,8 +751,82 @@ export const ZAGONETKE = {
 };
 export const KAMEN_R = 1.7;
 
+// ------------------------------------------------------------------ dijelovi soba u dubokim tamnicama
+export const HRPA_BOS = { x: 0, z: 3 };
+export const LAV_DOMET = 5; // dokle otimač čuje lavež
+export const NOTA_MS = 800;
+const OTIMACI_VRSTE = ['lisac', 'kuna', 'svraka'];
+
+/** Gdje je otimač: ravna crta od ruba do hrpe. Ovisi samo o vremenu, pa svi vide isto. */
+export function otimacPoz(l, hrpa, now) {
+  const t = clamp((now - l.od) / l.T);
+  return { x: lerp(l.x, hrpa.x, t), z: lerp(l.z, hrpa.z, t), t };
+}
+function noviOtimaci(c, hrpa, broj) {
+  const n = Math.min(8, broj);
+  const f = Math.random() * 6.28;
+  return Array.from({ length: n }, (_, i) => {
+    const a = f + (i / n) * 6.28 + (Math.random() - 0.5) * 0.5;
+    const tvrd = c.P.d > 0.25 && i % 3 === 2;
+    return { x: Math.round(clamp(hrpa.x + Math.sin(a) * 11, -11.5, 11.5) * 10) / 10, z: Math.round(clamp(hrpa.z + Math.cos(a) * 11, -10, 11) * 10) / 10,
+      v: OTIMACI_VRSTE[Math.floor(Math.random() * 3)], h: tvrd ? 2 : 1, od: Math.round(c.now + 700 + i * (c.n === 1 ? 2600 : 900)), T: Math.round(lerp(13000, 8500, c.P.d)) };
+  });
+}
+/** Pomakni otimače: lavež ih vraća ili otjera. Vrati koliko je kostiju upravo odneseno. */
+function otimaci(l, c, hrpa) {
+  let ukradeno = 0;
+  for (let i = l.length - 1; i >= 0; i--) {
+    const q = l[i];
+    if (q.b) { // bježi: još malo se vidi
+      if (c.now - q.b > 1100) l.splice(i, 1);
+      continue;
+    }
+    if (c.now < q.od) continue;
+    const p = otimacPoz(q, hrpa, c.now);
+    for (const d of c.laj) {
+      if (hyp(d.x - p.x, d.z - p.z) > LAV_DOMET || q.h <= 0) continue;
+      q.h -= d.kl === 'cuvar' || d.kl2 === 'cuvar' ? 2 : 1;
+      q.od = Math.min(c.now, q.od + 1800);
+    }
+    if (q.h <= 0) {
+      const g = otimacPoz(q, hrpa, c.now);
+      Object.assign(q, { b: Math.round(c.now), bx: Math.round(g.x * 10) / 10, bz: Math.round(g.z * 10) / 10 });
+      c.fx('bjezi', { x: q.bx, z: q.bz });
+    } else if (p.t >= 1) {
+      l.splice(i, 1);
+      ukradeno += 1;
+      c.fx('ukrao');
+    }
+  }
+  return ukradeno;
+}
+/** Pas je stvarno stao na jedno od mjesta: jednom po dolasku pozovi f(i). f vrati false ako se još ne broji. */
+function stani(c, mj, f) {
+  const g = c.s.g;
+  for (const d of c.psi) {
+    const i = mj.findIndex((q) => naploci(d, q, 1.2));
+    if (i < 0) delete g[d.id];
+    else if (!g[d.id] || g[d.id].i !== i || (d.trci && !g[d.id].ok)) g[d.id] = { i, t: c.now, ok: 0 };
+    else if (!g[d.id].ok && c.now - g[d.id].t > 200 && f(i) !== false) g[d.id].ok = 1;
+  }
+  for (const id of Object.keys(g)) if (!c.psi.some((d) => d.id === id)) delete g[id];
+}
+export const okreniLampu = (l, i) => l.map((v, j) => (j === i || j === (i + 1) % 5 || j === (i + 4) % 5 ? 1 - v : v));
+/** Koje ploče treba dodirnuti (najmanji broj njih). */
+export function rijesiLampe(l) {
+  let naj = null;
+  for (let m = 0; m < 32; m++) {
+    const p = [0, 1, 2, 3, 4].filter((i) => m & (1 << i));
+    if (p.reduce(okreniLampu, l).every(Boolean) && (!naj || p.length < naj.length)) naj = p;
+  }
+  return naj || [];
+}
+
+/** Točka uz izlaz sobe (lokalno). */
+export const izlazSobe = (soba) => ({ x: SMJER[soba.izlaz || 0][0] * (soba.s - 2.5), z: SMJER[soba.izlaz || 0][1] * (soba.s - 2.5) });
+
 function sviPreko(c, z) {
-  return c.psi.length >= NAJMANJE && c.psi.every((d) => d.z < z && d.y > -0.8);
+  return c.psi.length >= c.min && c.psi.every((d) => d.z < z && d.y > -0.8);
 }
 
 /** Najkraći lanac od izvora do cilja preko pasa (svaki skok najviše R), ili null. */
@@ -569,6 +860,7 @@ export function valjakX(v, now, sirina = 11.5) {
 export const VALJAK_R = 0.85;
 
 // središte pločice nevidljive staze (stupac, red); red 0 je uz bliži rub
+export const KAMEN_POLA = 1.15; // pola širine kamena za skakanje
 export const PLOCICA = 2.6;
 export const plocicaNa = (c, red) => ({ x: (c - 3) * PLOCICA, z: 6.5 - PLOCICA / 2 - red * PLOCICA });
 export function naStazi(m, x, z, rub = 0.35) {
@@ -583,11 +875,12 @@ export function naStazi(m, x, z, rub = 0.35) {
  * Složi cijeli pohod iz sjemena. Isti ulaz → isti izlaz (domaćin i svi igrači).
  * Vraća { sobe, hodnici, bounds, P, tema, mijene, ... }.
  */
-export function slozi({ seed, vrsta = 'tamnica', razina = 1, izazov = 0 }) {
+export function slozi({ seed, vrsta = 'tamnica', razina = 1, izazov = 0, mjesto = null }) {
   const V = VRSTE[vrsta] || VRSTE.tamnica;
   const r = slucajni(seed);
-  const tema = V.tema || biraj(r, TEME_TAMNICA);
-  const vani = !!V.tema;
+  const D = V.duboka ? DUBOKE[mjesto] || DUBOKE.tvrdava : null;
+  const tema = D?.tema || V.tema || biraj(r, TEME_TAMNICA);
+  const vani = tema === 'oblaci' || tema === 'vrt';
   const brojMijena = izazov >= 7 ? 3 : izazov >= 3 ? 2 : izazov >= 1 ? 1 : 0;
   let mijene = promijesaj(Object.keys(MIJENE), r).slice(0, brojMijena);
   if (mijene.includes('magla') && mijene.includes('tama')) mijene = mijene.filter((m) => m !== 'magla');
@@ -596,9 +889,20 @@ export function slozi({ seed, vrsta = 'tamnica', razina = 1, izazov = 0 }) {
 
   // koje zagonetke i kojim redom
   let tipovi;
-  if (V.red) tipovi = V.red.slice(0, Math.max(4, Math.min(V.red.length, P.soba + 1)));
+  if (D) {
+    P.duboka = 1;
+    P.dogadjaja += 2; // bos traži malo dulju igru od čuvara
+    // otimači na početku i pri kraju, između njih sve različite sobe
+    const vreca = promijesaj(DUBOKE_SOBE, r);
+    const dijelovi = P.d > 0.55 ? [4, 5, 4] : [4, 4, 4];
+    tipovi = dijelovi.flatMap((n, k) => {
+      const d = vreca.splice(0, k === 1 ? n : n - 1);
+      if (k !== 1) d.splice(1 + Math.floor(r() * (d.length - 0.01)), 0, 'otimaci');
+      return k < 2 ? [...d, 'odmor'] : d;
+    });
+  } else if (V.red) tipovi = V.red.slice(0, Math.max(4, Math.min(V.red.length, P.soba + 1)));
   else {
-    const vreca = promijesaj(Object.keys(ZAGONETKE).filter((t) => t !== 'cuvar'), r);
+    const vreca = promijesaj(Object.keys(ZAGONETKE).filter((t) => t !== 'cuvar' && !ZAGONETKE[t].dub), r);
     tipovi = vreca.slice(0, P.soba);
   }
   const red = ['start', ...tipovi, 'cuvar'];
@@ -625,24 +929,32 @@ export function slozi({ seed, vrsta = 'tamnica', razina = 1, izazov = 0 }) {
   // zlatne šape: skrivene u kutovima nekih soba
   const zlatne = [];
   for (const soba of promijesaj(sobe.slice(1, -1), r)) {
-    if (zlatne.length >= 3) break;
+    if (soba.tip === 'odmor') continue;
+    if (zlatne.length >= (D ? 5 : 3)) break;
     const p = slobodanKut(soba, r);
     if (p) zlatne.push({ soba: soba.i, ...p });
   }
   zlatne.sort((a, b) => a.soba - b.soba);
   const rub = 30;
   return {
-    seed, vrsta: V.id, tema, mijene, razina, izazov, P, vani, sobe, hodnici, zlatne,
+    seed, vrsta: V.id, ...(D ? { mjesto: D.id } : {}), min: D ? D.min : NAJMANJE, tema, mijene, razina, izazov, P, vani, sobe, hodnici, zlatne,
     bounds: {
       minX: Math.min(...sobe.map((q) => q.cx)) - rub, maxX: Math.max(...sobe.map((q) => q.cx)) + rub,
       minZ: Math.min(...sobe.map((q) => q.cz)) - rub, maxZ: Math.max(...sobe.map((q) => q.cz)) + rub,
     },
-    rok: Math.round((60 + tipovi.length * lerp(85, 65, P.d) + 130 + P.krugovi * 12 * tipovi.length * 0.5)) * 1000,
+    rok: Math.round((60 + tipovi.length * lerp(85, 65, P.d) + (D ? 200 : 130) + P.krugovi * 12 * tipovi.length * 0.5)) * 1000,
   };
 }
 
+const DUBOKE_SOBE = ['lanac', 'most', 'straza', 'staza', 'oko', 'teret', 'ples', 'pamti', 'svjetiljke', 'kljucevi', 'skokovi'];
+/** Koji je to dio duboke tamnice (1–3) i koliko ih ima. */
+export const dioTamnice = (L, i) => 1 + L.sobe.slice(0, i).filter((s) => s.tip === 'odmor').length;
+/** Ime onoga tko čeka na kraju. */
+export const imeCuvara = (L) => (L.mjesto ? DUBOKE[L.mjesto].boss : TEME[L.tema].cuvar);
+export const imeTamnice = (L) => (L.mjesto ? DUBOKE[L.mjesto].ime : TEME[L.tema].ime);
+
 function slozPut(red, r) {
-  for (let pokusaj = 0; pokusaj < 200; pokusaj++) {
+  for (let pokusaj = 0; pokusaj < 2000; pokusaj++) {
     const out = [{ x: 0, z: 0, h: 0, y: 0 }];
     const zauzeto = new Set(['0,0']);
     let ok = true;
@@ -654,7 +966,7 @@ function slozPut(red, r) {
       for (const h of smjerovi) {
         const x = a.x + SMJER[h][0];
         const z = a.z + SMJER[h][1];
-        if (zauzeto.has(`${x},${z}`)) continue;
+        if (zauzeto.has(`${x},${z}`) || Math.abs(x) > 9 || Math.abs(z) > 9) continue; // server pušta do 420 m
         zauzeto.add(`${x},${z}`);
         a.van = (h - a.h + 4) % 4;
         out.push({ x, z, h, y: Math.round(clamp(a.y + lerp(-1.5, 1.8, r()), 0, 6) * 10) / 10 });
@@ -672,8 +984,8 @@ function slozPut(red, r) {
 export function tockeSobe(soba) {
   const m = soba.m;
   const out = [];
-  for (const k of ['zvona', 'ploce', 'ciljevi', 'blizu', 'daleko']) if (m[k]) out.push(...[].concat(m[k]));
-  for (const k of ['izvor', 'oko', 'cuvar']) if (m[k]) out.push(m[k]);
+  for (const k of ['zvona', 'ploce', 'ciljevi', 'blizu', 'daleko', 'kamenje', 'lampe', 'kljucevi']) if (m[k]) out.push(...[].concat(m[k]));
+  for (const k of ['izvor', 'oko', 'cuvar', 'hrpa', 'vatra', 'skrinja', 'provjera', 'dodatna']) if (m[k]) out.push(m[k]);
   if (soba.tip === 'ploce') out.push(...m.krugovi.flat());
   if (soba.tip === 'teret') for (let z = m.do; z <= m.od + 3; z += 1.5) out.push({ x: m.x, z });
   return out;
@@ -720,6 +1032,7 @@ export function tlo(L, st, x, z) {
         const rijeseno = st.i > soba.i;
         const s = st.i === soba.i ? st.s : null;
         if (soba.tip === 'most') return (rijeseno || s?.o) && Math.abs(p.x - soba.m.most.x) < soba.m.most.w / 2 ? soba.y : JAMA_Y;
+        if (soba.tip === 'skokovi') return soba.m.kam.some((q) => Math.abs(p.x - q.x) < KAMEN_POLA && Math.abs(p.z - q.z) < KAMEN_POLA) ? soba.y : JAMA_Y;
         return naStazi(soba.m, p.x, p.z) ? soba.y : JAMA_Y;
       }
     }
@@ -760,18 +1073,26 @@ export function nagrada({ razina, izazov, zvj, n, zlatne = 0, mijene = [], danas
 export class PohodSim {
   constructor(opts, now) {
     this.L = slozi(opts);
+    this.min = this.L.min;
     this.now = now;
     this.i = 0;
     this.od = now;
     this.pocetak = 0; // mjeri se od izlaska iz prve sobe
     this.greske = 0;
     this.zlatne = [];
-    this.n = NAJMANJE;
+    this.n = this.min;
     this.kraj = null;
     this.lajanja = [];
     this.fx = [];
     this.s = {};
-    this.ocekuje = opts.ekipa || NAJMANJE;
+    this.ocekuje = opts.ekipa || this.min;
+    // nastavak od odmorišta
+    if (opts.od && this.L.sobe[opts.od]?.tip === 'odmor') {
+      this.i = opts.od;
+      this.s = ZAGONETKE.odmor.pocetak();
+      this.pocetak = now - (opts.v || 0);
+      this.greske = opts.g || 0;
+    }
   }
 
   laj(id) {
@@ -820,9 +1141,9 @@ export class PohodSim {
     const [fx, fz] = SMJER[soba.h];
     const psi = igraci.map((p) => {
       const q = lokalno(soba, p.x, p.z);
-      return { id: p.id, kl: p.kl, x: q.x, z: q.z, y: p.y - soba.y, trci: p.anim === 'walk' || p.anim === 'run', naprijed: Math.sin(p.ry) * fx + Math.cos(p.ry) * fz };
+      return { id: p.id, kl: p.kl, kl2: p.kl2, r: p.r, at: p.at, bot: p.bot, x: q.x, z: q.z, y: p.y - soba.y, trci: p.anim === 'walk' || p.anim === 'run', naprijed: Math.sin(p.ry) * fx + Math.cos(p.ry) * fz };
     });
-    this.n = clamp(psi.length, NAJMANJE, NAJVISE);
+    this.n = clamp(psi.length, this.min, NAJVISE);
     // zlatne šape skupi tko god dođe do njih, vrijede za cijelu ekipu
     L.zlatne.forEach((q, k) => {
       if (this.zlatne.includes(k) || q.soba > this.i) return;
@@ -835,14 +1156,14 @@ export class PohodSim {
     });
     let gotovo = false;
     if (soba.tip === 'start') {
-      const svi = psi.length >= NAJMANJE && (psi.length >= this.ocekuje || now - this.od > 30000);
+      const svi = psi.length >= this.min && (psi.length >= this.ocekuje || now - this.od > 30000);
       if (svi && !this.s.t) this.s = { t: now + 4000 };
       if (!svi) this.s = {};
       gotovo = svi && now > this.s.t;
       if (gotovo) this.pocetak = now;
     } else {
       gotovo = ZAGONETKE[soba.tip].tik({
-        dt, now, psi, n: this.n, P: this.pravila(igraci), m: soba.m, s: this.s, bota: igraci.some((p) => p.bot),
+        dt, now, psi, n: this.n, P: this.pravila(igraci), m: soba.m, s: this.s, L, min: this.min, izlaz: izlazSobe(soba), bota: igraci.some((p) => p.bot),
         laj: psi.filter((p) => laj.includes(p.id)),
         fx: (v, o = {}) => this.fx.push({ v, ...o }),
         greska: () => this.greska(),

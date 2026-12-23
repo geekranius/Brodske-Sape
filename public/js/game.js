@@ -84,6 +84,7 @@ import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
+import { sljedecaDuboka } from './dungeoni-sadrzaj.js';
 import { prijedlozi } from './vodic.js';
 import { ciljevi, sljedeceVeliko, CILJEVI_OD } from './ciljevi.js';
 import { Oprema } from './oprema.js';
@@ -4449,6 +4450,11 @@ export class Game {
     const moved = !lp || lp.region !== this.region || Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z) > 0.6 || Math.abs((lp.ry || 0) - this.ry) > 0.3;
     if (!moved && !force) return;
     if (this.region === 'pohod') {
+      const u = this.pohod?.ulazDuboke();
+      if (u) {
+        this.progress.lastPos = { region: u.region, x: u.out.x, y: 0, z: u.out.z, ry: u.out.ry, yaw: u.out.ry + Math.PI, pitch: 0.26 };
+        return;
+      }
       // pohod postoji samo dok ga ekipa igra: povratak je u predvorje (ili ravno u pohod ako još traje)
       this.progress.lastPos = { region: 'predvorje', x: PREDVORJE_SPAWN.x, y: 0, z: PREDVORJE_SPAWN.z, ry: PREDVORJE_SPAWN.ry, yaw: PREDVORJE_SPAWN.ry + Math.PI, pitch: 0.26 };
       return;
@@ -4648,7 +4654,8 @@ export class Game {
         if (step.cilj === 'tamnica') {
           const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
           if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
-        } else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
+        } else if (step.cilj === 'duboka') t = { ...t, ...sljedecaDuboka(this.progress, this.levelInfo.level, this.region, this.pos) };
+        else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
         else if (step.cilj === 'igra') t = { ...t, ...sljedecaIgra(this.progress.zabava, this.region, this.pos, (r) => this.regionUnlocked(r)) };
         else if (step.cilj === 'stand') t = { ...t, ...this.trgovci?.sljedeciStand(region === this.region ? this.pos : null) };
         break;

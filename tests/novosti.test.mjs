@@ -17,7 +17,7 @@ test('povratnik dobije najviše pet stvari, samo ono što još nije probao', () 
   assert.equal(l.length, N.NAJVISE);
   assert.equal(l[0].id, 'bozic');
   assert.ok(!l.some((n) => n.id === 'zvijezde'), 'priča za 28. razinu ne zbunjuje mlađeg psa');
-  assert.ok(N.zaPovratnika({}, { razina: 30, sad: BADNJAK }).some((n) => n.id === 'zvijezde'));
+  assert.ok(N.zaPovratnika({ pohodi: { najam: { grom: 1 }, dub: { led: 1 } } }, { razina: 30, sad: BADNJAK }).some((n) => n.id === 'zvijezde'));
   const znalac = { dogadanja: { vrste: { bor: 1 } }, trgovci: { posjeceno: ['more'] }, quests: { dv_vlak: { status: 'done' } } };
   assert.ok(!N.zaPovratnika(znalac, { sad: BADNJAK }).some((n) => ['dogadanja', 'trgovci', 'vlakic'].includes(n.id)));
   assert.ok(!N.sveNovosti(LJETO).some((n) => n.id === 'bozic'), 'Božić se ne spominje ljeti');
@@ -26,7 +26,7 @@ test('povratnik dobije najviše pet stvari, samo ono što još nije probao', () 
 test('prikazano se pamti i preživi spremanje, a kasnija novost opet dođe', () => {
   const p = JSON.parse(JSON.stringify({ novosti: { do: N.NAJNOVIJE } }));
   assert.equal(N.zaPovratnika(p, { sad: BADNJAK }).length, 0);
-  assert.ok(N.zaPovratnika({ novosti: { do: N.NAJNOVIJE - 1 }, flags: { visitedVinogorje: true, visitedPapuk: true } }, { razina: 5, sad: BADNJAK }).length > 0);
+  assert.ok(N.zaPovratnika({ novosti: { do: N.NAJNOVIJE - 1 }, flags: { visitedVinogorje: true, visitedPapuk: true } }, { razina: 6, sad: BADNJAK }).length > 0);
   for (const s of [null, {}, { do: 'x' }, 5]) assert.equal(N.popraviNovosti(s), null);
 });
 

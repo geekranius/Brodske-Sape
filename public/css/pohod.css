@@ -115,3 +115,14 @@ body.touchMode .phH1 b{font-size:13.5px}
   body.touchMode #pohodHud{top:194px; width:calc(100vw - 24px)}
   body.uPohodu.touchMode #toasts{top:288px}
 }
+
+/* duboke tamnice: kartica mjesta */
+.phMjesto{border:2px solid var(--k,#ffd23f); border-radius:14px; padding:10px 12px; margin:10px 0; background:rgba(0,0,0,.22)}
+.phMjesto p{margin:6px 0; font-size:14px; line-height:1.4}
+.phMjesto small{color:rgba(247,239,226,.72)}
+.phRel{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; font-size:13px}
+.phRel span{padding:3px 8px; border-radius:9px; background:rgba(255,255,255,.1)}
+.phRel em{font-style:normal; font-weight:700; color:#ffd86b}
+.phMjesta{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.phMjesta button{min-height:40px; padding:6px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:inherit; font:inherit; font-size:13px; cursor:pointer}
+.phMjesta button.sel{border-color:var(--k,#ffd23f); background:rgba(255,255,255,.2)}
