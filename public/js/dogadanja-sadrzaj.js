@@ -214,10 +214,11 @@ export const DOG_QUESTS = [
 ];
 
 export const DOG_ACHIEVEMENTS = [
-  { id: 'dog_prvo', icon: '📯', name: 'Zajedno smo jači', desc: 'Pomozi na jednom zajedničkom događanju u Divljini.' },
-  { id: 'dog_sva', icon: '🎊', name: 'Duša družine', desc: 'Pomozi na svih devet zajedničkih događanja.' },
-  { id: 'dog_25', icon: '🎟️', name: 'Uvijek pri šapi', desc: 'Pomozi na 25 događanja u Divljini.' },
-  { id: 'dog_poziv', icon: '📣', name: 'Svi ovamo!', desc: 'Pozovi pse na događanje s ploče na Vatrištu.' },
+  { id: 'dog_prvo', icon: '📯', name: 'Zajedno smo jači', desc: 'Pomozi na jednom zajedničkom događanju.' },
+  { id: 'dog_sva', icon: '🎊', name: 'Duša družine', desc: 'Pomozi na svih devet zajedničkih događanja u Divljini.' },
+  { id: 'dog_grad', icon: '🎻', name: 'Gradska družina', desc: 'Pomozi na sva četiri zajednička događanja u Brodu.' },
+  { id: 'dog_25', icon: '🎟️', name: 'Uvijek pri šapi', desc: 'Pomozi na 25 zajedničkih događanja.' },
+  { id: 'dog_poziv', icon: '📣', name: 'Svi ovamo!', desc: 'Pozovi pse na događanje s ploče događanja.' },
   { id: 'trg_svi', icon: '🛒', name: 'Osam štandova', desc: 'Obiđi štandove u svih osam tabora Divljine.' },
   { id: 'trg_zeton', icon: '🧥', name: 'Zaslužena oprema', desc: 'Kupi komad opreme za žetone s događanja.' },
 ];

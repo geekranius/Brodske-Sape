@@ -417,7 +417,8 @@ export class Divljina {
     if (!g.novak && !this.isDone(ev) && this.lastKeys[e.region] !== e.key && e.end - Date.now() > 40000) {
       this.lastKeys[e.region] = e.key;
       g.audio.tone?.(988, 0.12, 'sine', 0.1);
-      g.ui.toast({ icon: def.icon, title: `Događaj: ${def.name}`, text: `${def.text} ${keyText(def.how)} Još ${fmtTime(e.end - Date.now())}.`, ms: 9000, kind: 'quest' });
+      // psu koji pomaže na zajedničkom događanju obavijest ne zaklanja igru: piše u razgovoru i na „Tvoj put”
+      if (!g.dogadanja?.pomaze) g.ui.toast({ icon: def.icon, title: `Događaj: ${def.name}`, text: `${def.text} ${keyText(def.how)} Još ${fmtTime(e.end - Date.now())}.`, ms: 9000, kind: 'quest' });
       g.ui.addChat({ sys: true, text: `${def.icon} ${def.name}! ${def.text}` });
     }
     g.updateTracker();

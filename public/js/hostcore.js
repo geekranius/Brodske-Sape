@@ -137,6 +137,7 @@ export class GameHost {
     this.razmjena = new RazmjenaHost(this); // razmjena stvari između dva igrača
     this.vlak = new VlakHost(this); // vlakići Divljine
     this.dogadanja = new DogadanjaHost(this); // zajednička događanja u Divljini
+    this.gradska = new DogadanjaHost(this, undefined, 'brod'); // i u Brodu
     this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
   }
 
@@ -414,6 +415,7 @@ export class GameHost {
         break;
       case 'dog':
         this.dogadanja.receive(client, msg);
+        this.gradska.receive(client, msg);
         break;
       case 'razmjena':
         this.razmjena.receive(client, msg);
@@ -669,6 +671,7 @@ export class GameHost {
     this.razmjena.tik();
     this.vlak.tik();
     this.dogadanja.tik();
+    this.gradska.tik();
     this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
   }
 }

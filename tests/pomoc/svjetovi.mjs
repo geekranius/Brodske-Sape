@@ -39,6 +39,7 @@ export async function sviSvjetovi() {
   const { createDivljinaWorld } = await js('divljina-svijet.js');
   const { createSklonistaWorld, addSklonistaEntrance } = await js('sklonista-svijet.js');
   const { addTrznice } = await js('trznice.js');
+  const { addGradskaPloca } = await js('gradska.js');
   const { createGajnaWorld } = await js('gajna.js');
   const { createStriborWorld } = await js('stribor.js');
   const { addKrajevi } = await js('krajevi-mjesta.js');
@@ -73,6 +74,7 @@ export async function sviSvjetovi() {
   addTrznice(worlds);
   addKrajevi(worlds);
   addPohodPortal(worlds.brod);
+  addGradskaPloca(worlds.brod);
   addZabavaProps(worlds);
   worlds.divljina.izgradiSve(); // inače se tabori i znamenitosti grade tek kad pas dođe blizu
   return { THREE, worlds, js };

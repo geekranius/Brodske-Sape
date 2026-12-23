@@ -1,16 +1,17 @@
-// Zajednička događanja u Divljini na serveru: kad što počinje, koliko je zajedno napravljeno i tko je
+// Zajednička događanja na serveru (jedan raspored za Divljinu, drugi za Brod): kad što počinje, koliko je zajedno napravljeno i tko je
 // pomogao. Server broji potez samo psu koji je stvarno na igralištu i ne češće nego što se može.
 import {
   DOGADANJA, DOG_IDS, dogadanjaSada, IGRALISTE, NAJAVA, KRAJ_MS, PAUZA, PRVO, ODMOR, ciljZa, naMjestu, sjemeOd, rng,
-  VATRE, VATRA_HP, HRPE, STAZA, SMECE, NOSI_NAJVISE, TOR, OVCA, PODIJ, KISA, jetiNa,
+  GRAD_IDS, VATRE, VATRA_HP, HRPE, STAZA, SMECE, NOSI_NAJVISE, TOR, OVCA, PODIJ, KISA, jetiNa,
 } from './dogadanja-podaci.js';
+import { gradskiPotez } from './gradska-podaci.js';
 
-const REGIJA = 'divljina';
 const JAVLJAJ = 200; // ms između dvije poruke o stanju
 
 export class DogadanjaHost {
-  constructor(host, sat = () => Date.now()) {
+  constructor(host, sat = () => Date.now(), regija = 'divljina') {
     this.host = host;
+    this.regija = regija;
     this.sat = sat;
     this.reset();
   }
@@ -27,30 +28,34 @@ export class DogadanjaHost {
   }
 
   igraci() {
-    return [...this.host.players.values()].filter((p) => p.region === REGIJA);
+    return [...this.host.players.values()].filter((p) => p.region === this.regija);
   }
   javi(msg, blizu = null) {
     for (const c of this.host.clients) {
       const p = c.player;
-      if (c.closed || !p || p.region !== REGIJA) continue;
+      if (c.closed || !p || p.region !== this.regija) continue;
       if (blizu && Math.hypot(p.x - blizu.x, p.z - blizu.z) > 170) continue;
       this.host.send(c, msg);
     }
   }
 
+  moguca() {
+    return dogadanjaSada(this.sat(), this.regija);
+  }
+
   /** Sljedeće po redu: sva se izredaju prije nego što se ijedno ponovi. */
   iduce() {
     if (!this.vreca.length) {
-      this.vreca = [...DOG_IDS];
+      this.vreca = [...(this.regija === 'brod' ? GRAD_IDS : DOG_IDS)];
       for (let i = this.vreca.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [this.vreca[i], this.vreca[j]] = [this.vreca[j], this.vreca[i]];
       }
       // blagdansko događanje traje kratko, pa dolazi prvo i još jednom na sredini
-      for (const v of dogadanjaSada(this.sat())) if (DOGADANJA[v].samo) this.vreca.splice(this.vreca.length >> 1, 0, v), this.vreca.push(v);
+      for (const v of this.moguca()) if (DOGADANJA[v].samo) this.vreca.splice(this.vreca.length >> 1, 0, v), this.vreca.push(v);
     }
     const v = this.vreca.pop();
-    return dogadanjaSada(this.sat()).includes(v) ? v : this.iduce(); // blagdan je u međuvremenu prošao
+    return this.moguca().includes(v) ? v : this.iduce(); // blagdan je u međuvremenu prošao
   }
 
   poruka() {
@@ -66,7 +71,7 @@ export class DogadanjaHost {
 
   receive(client, msg) {
     const p = client.player;
-    if (!p || p.region !== REGIJA) return;
+    if (!p || p.region !== this.regija) return;
     if (msg.a === 'stanje') return void this.host.send(client, this.poruka());
     if (msg.a === 'zovi') return this.zovi(client, msg.v);
     if (msg.a === 'korak') this.korak(p, msg);
@@ -74,7 +79,7 @@ export class DogadanjaHost {
 
   zovi(client, v) {
     const ne = (razlog) => this.host.send(client, { t: 'dog_ne', razlog });
-    if (!dogadanjaSada(this.sat()).includes(v)) return;
+    if (!this.moguca().includes(v)) return;
     if (this.e) return ne(`Već je pozvano: ${DOGADANJA[this.e.v].name}. Dođi i ti!`);
     if (this.sat() < this.krajAt + ODMOR) return ne('Psi se još odmaraju. Pokušaj za pola minute.');
     this.vreca = this.vreca.filter((x) => x !== v);
@@ -148,6 +153,9 @@ export class DogadanjaHost {
     } else if (e.v === 'gljive') {
       if (uzeto.set.has(i) || Math.abs(t - (i * PODIJ.runda + PODIJ.gledaj)) > 2) return;
       uzeto.set.add(i);
+    } else if (this.regija === 'brod') {
+      const a = IGRALISTE[e.v];
+      if (!gradskiPotez(e.v, { i, x: p.x - a.x, z: p.z - a.z, t, seme: sjemeOd(e.id), uzeto })) return;
     }
     e.zadnji.set(p.id, now);
     this.dodaj(e, p.id, n);
