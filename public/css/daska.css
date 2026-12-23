@@ -33,4 +33,3 @@ body.uDivljini.naDasci #mociBar{display:flex}
 body.naDasci #dvDno{display:none !important}
 /* dok pas stvarno vozi, obavijesti na mobitelu ne pokrivaju stazu (na startu i na kraju se vide) */
 body.voziDasku.touchMode #toasts{visibility:hidden}
-body.sportIgra #dvSat{display:none !important}
