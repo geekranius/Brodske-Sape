@@ -295,12 +295,12 @@ function refreshLobby() {
   if (!joining && !game) ui.slobodanPas(takenList());
   ui.renderDogs(takenList());
   const n = (lobbyInfo.players || []).length;
-  ui.setServerState('ok', n === 0 ? 'server · nitko online' : `server · ${n} online`);
+  ui.setServerState('ok', n === 0 ? 'server · nitko online' : `server · ${n}${lobbyInfo.najvise ? '/' + lobbyInfo.najvise : ''} online`);
   if (mode === 'node') ui.setLanInfo(lobbyInfo.lan, lobbyInfo.serverName);
   else if (lobbyInfo.mode === 'browser') {
     ui.el.lanInfo.innerHTML = `Svijet: <b></b>`;
     ui.el.lanInfo.querySelector('b').textContent = lobbyInfo.serverName || '';
-  } else ui.el.lanInfo.textContent = 'Igraj na svom serveru ili upiši kod sobe koji ti je poslao prijatelj.';
+  } else ui.el.lanInfo.textContent = 'Igraj na svom serveru, upiši kod prijatelja ili odaberi javni server.';
 }
 
 // tko već ima napredak s tim psom, nastavlja; ostali tek ulaze
@@ -502,6 +502,7 @@ net.on('joined', (m) => {
     players: m.players,
     rewards: dev ? [] : viaRacun ? racun.bridge.pending : m.rewards || [],
     cloudBase: mode === 'cloud' ? '' : CONFIG.cloudUrl || CONFIG.racunUrl || '',
+    javno: !!m.javno,
     linked: dev ? false : viaRacun ? racun.bridge.linked : !!m.linked,
   });
   } catch (err) {
@@ -593,6 +594,7 @@ function finishResume(m) {
   resume = null;
   resumeEl.classList.add('hidden');
   game.povratakVeze(m);
+  game.postaviJavno(m.javno);
   ui.toast({ icon: '📶', title: 'Opet si u igri', text: m.resumed ? 'Veza je vraćena, sve je kako si {ostavio|ostavila}.' : 'Veza je vraćena.' });
 }
 
@@ -658,7 +660,7 @@ function goToLobby(m) {
   ui.showError(
     leaveReason ||
     (m?.kind === 'rtc'
-      ? 'Veza s prijateljevim serverom je prekinuta. Možda je zatvorio karticu. Spoji se ponovno kodom sobe.'
+      ? 'Veza sa serverom je prekinuta. Možda ga je domaćin ugasio. Spoji se ponovno ili odaberi drugi server.'
       : 'Veza sa serverom je prekinuta. Provjeri je li server još pokrenut, pa osvježi stranicu.')
   );
   leaveReason = '';
@@ -802,7 +804,7 @@ async function boot() {
     }
     return;
   }
-  ui.el.lanInfo.textContent = 'Igraj na svom serveru ili upiši kod sobe koji ti je poslao prijatelj.';
+  ui.el.lanInfo.textContent = 'Igraj na svom serveru, upiši kod prijatelja ili odaberi javni server.';
   playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, racunBase, lokalniRacun: () => (racun?.signedIn ? { racun: racun.state.id, ime: racun.ime } : null), googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
   await playPanel.init();
 }

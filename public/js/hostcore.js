@@ -11,6 +11,9 @@ import { cistiStavku } from './razmjena-podaci.js';
 import { otkucaj } from './otkucaj.js';
 import { POKRET_IDS } from './pokreti.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
+import { FRAZE, pristojno } from './javno.js';
+import { VRSTE } from './pohod-logika.js';
+import { izvorno } from './jezik.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
 export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor'];
@@ -124,6 +127,9 @@ export function progressSummary(dogId, row) {
  *        korisnički računi: provjeri ulaznicu igrača (baci grešku ako ne valja). Kad je postavljeno,
  *        napredak se ne čuva na serveru nego na računu igrača, a ime iznad psa je ime računa.
  * @param {(text) => void} [opts.log]
+ *
+ * najvise: koliko igrača smije biti na serveru (0 = bez granice); pauza: privremeno ne prima nove.
+ * javno: server je na javnom popisu, pa se piše samo gotovim porukama i ružna imena se ne pokazuju.
  */
 export class GameHost {
   constructor(opts) {
@@ -134,6 +140,11 @@ export class GameHost {
     this.players = new Map();
     this.objs = new Map(); // regija → Map(id → stanje)
     this.log = opts.log || (() => {});
+    this.najvise = opts.najvise || 0;
+    this.pauza = false;
+    this.javno = false;
+    this.izbaceni = new Set(); // računi (ili imena) koje je domaćin izbacio, dok server radi
+    this.takt = 0;
     this.ekipe = new Ekipe(this); // predvorje, ekipe i pohodi (co-op tamnice)
     this.razmjena = new RazmjenaHost(this); // razmjena stvari između dva igrača
     this.vlak = new VlakHost(this); // vlakići Divljine
@@ -185,6 +196,13 @@ export class GameHost {
     return o;
   }
 
+  // samo ono što se mijenja dok pas hoda; ostalo stigne s punim popisom dvaput u sekundi
+  pokretPsa(p) {
+    const o = { id: p.id, x: p.x, y: p.y, z: p.z, ry: p.ry, anim: p.anim, region: p.region || 'brod' };
+    if (p.region === 'pohod' && p.inst) o.inst = p.inst;
+    return o;
+  }
+
   joinedPlayers(full = false) {
     return [...this.players.values()].map((p) => this.publicPlayer(p, full));
   }
@@ -197,6 +215,8 @@ export class GameHost {
       password: !!this.opts.passwordRequired,
       racuni: this.accounts,
       version: this.version,
+      najvise: this.najvise,
+      javno: this.javno,
       ...(this.opts.lobbyExtra ? this.opts.lobbyExtra() : {}),
     };
   }
@@ -311,6 +331,16 @@ export class GameHost {
       case 'chat': {
         const p = client.player;
         if (!p) return;
+        if (this.javno || msg.fraza || msg.poziv) {
+          const fraza = String(msg.fraza || '');
+          const text = Object.hasOwn(FRAZE, fraza) ? FRAZE[fraza] : msg.poziv ? this.pozivEkipe(p) : '';
+          if (!text) this.send(client, { t: 'sys', text: 'Na javnom serveru šalju se samo gotove poruke. Otvori chat i odaberi jednu.' });
+          else if (now - (p.pisao || 0) >= 1000) {
+            p.pisao = now;
+            this.broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text, ...(msg.poziv ? { poziv: 1 } : { fraza }) });
+          }
+          return;
+        }
         const txt = String(msg.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 180);
         if (!txt) return;
         this.broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text: txt });
@@ -458,6 +488,9 @@ export class GameHost {
       case 'leave':
         this.disconnect(client, true);
         break;
+      case 'izbaci':
+        if (client.local) this.izbaci(String(msg.id || ''));
+        break;
       default:
         this.opts.onExtra?.(client, msg);
         break;
@@ -503,6 +536,57 @@ export class GameHost {
       if (!o.gradnja || o.id === client.player?.id) continue;
       this.send(client, { t: 'gradnja', id: o.id, name: o.name, dogId: o.dogId, plot: o.gradnja.plot, g: o.gradnja.g });
     }
+  }
+
+  // poziv u ekipu složi domaćin iz svojih podataka, pa u njemu ne može pisati ništa drugo
+  pozivEkipe(p) {
+    const e = this.ekipe.ekipaOd(p.id);
+    return e ? `🐾 Tražim ekipu: ${izvorno(VRSTE[e.vrsta].ime)}, izazov ${e.izazov} (${e.clanovi.size}/${e.zeli}). Pritisni Z za pridruživanje!` : '';
+  }
+
+  // ------------------------------------------------------------ javni server i granica igrača
+  postaviJavno(v) {
+    v = !!v;
+    if (v === this.javno) return;
+    this.javno = v;
+    if (v) for (const p of this.players.values()) this.zaNepoznate(p);
+    this.broadcast({ t: 'javno', v });
+    this.broadcastLobby();
+  }
+
+  postaviGranicu(n) {
+    if (n === this.najvise) return;
+    this.najvise = n;
+    this.broadcastLobby();
+  }
+
+  zaNepoznate(p) {
+    if (!pristojno(p.name)) p.name = `Igrač ${100 + Math.floor(Math.random() * 900)}`;
+    if (p.moj && !pristojno(p.moj.ime)) p.moj = { ...p.moj, ime: 'Pas' };
+  }
+
+  // domaćin za ovim računalom izbacuje igrača; ne može se vratiti dok se server ne pokrene ponovno
+  izbaci(id) {
+    for (const [key, p] of [...this.players]) {
+      if (p.id !== id) continue;
+      const c = [...this.clients].find((x) => x.player === p);
+      if (c?.local) return;
+      this.izbaceni.add(p.racun || kljucImena(p.name));
+      if (!c) return this.dropPlayer(key, p);
+      this.send(c, { t: 'odjavljen', reason: 'Domaćin te je izbacio s ovog servera.' });
+      p.nastavak = '';
+      setTimeout(() => this.disconnect(c, true), 300); // neka poruka stigne prije zatvaranja
+    }
+  }
+
+  // razlog zašto novi igrač sada ne može ući ('' = može). Tko se vraća, svoje mjesto već ima.
+  zapreka(client, racun, name) {
+    if (client.local) return '';
+    if (this.izbaceni.has(racun || kljucImena(name))) return 'Domaćin te je izbacio s ovog servera.';
+    const drugi = [...this.players.values()].filter((o) => (racun ? o.racun !== racun : !(o.away && kljucImena(o.name) === kljucImena(name)))).length;
+    if (this.najvise && drugi >= this.najvise) return `Server je pun (${drugi}/${this.najvise}). Pokušaj malo kasnije ili odaberi drugi server.`;
+    if (this.pauza) return 'Server je trenutno pun, jer računalo domaćina jedva stiže. Pokušaj za koju minutu.';
+    return '';
   }
 
   // kad u regiji više nema nikoga, njezini objekti se vraćaju na početak
@@ -556,6 +640,8 @@ export class GameHost {
         return this.resume(client, key, o, now, msg);
       }
     }
+    const zapreka = this.zapreka(client, racun, name);
+    if (zapreka) return this.send(client, { t: 'join_error', reason: zapreka });
     if (this.accounts) {
       // isti račun može biti u igri samo jednom: stara veza (npr. zaboravljena kartica) izlazi
       for (const c of [...this.clients]) {
@@ -594,8 +680,11 @@ export class GameHost {
       nastavak: uid(),
       away: 0,
       potvrde: msg.potvrde === 1, // igra zna potvrditi primljeni dar
+      dio: msg.dio === 1, // igra zna primiti samo promjene (vidi tick)
       darovi: new Map(),
     };
+    if (this.javno) this.zaNepoznate(p);
+    name = p.name;
     this.players.set(client.id, p);
     client.player = p;
     const stored = this.store[dogId] || null;
@@ -608,6 +697,7 @@ export class GameHost {
       progress: !this.accounts && stored && stored.data ? stored.data : null,
       stari: this.accounts && this.canClaim(client, stored) ? { name: stored.name, updated: stored.updated, data: stored.data } : null,
       racuni: this.accounts,
+      javno: this.javno,
       rewards: [],
       linked: false,
       ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(dogId) : {}),
@@ -644,6 +734,7 @@ export class GameHost {
     p.away = 0;
     p.anim = 'idle';
     p.potvrde = msg.potvrde === 1;
+    p.dio = msg.dio === 1;
     this.players.set(client.id, p);
     client.player = p;
     this.send(client, {
@@ -655,6 +746,7 @@ export class GameHost {
       progress: null,
       stari: null,
       racuni: this.accounts,
+      javno: this.javno,
       rewards: [],
       linked: false,
       ...(!this.accounts && this.opts.joinExtra ? this.opts.joinExtra(p.dogId) : {}),
@@ -676,6 +768,32 @@ export class GameHost {
     this.dogadanja.tik();
     this.gradska.tik();
     for (const k of this.krajska) k.tik();
-    this.broadcast({ t: 'state', players: this.joinedPlayers(), ts: Date.now() });
+    this.saljiStanje();
+  }
+
+  // Puni popis ide svima dvaput u sekundi. Između toga pas dobije samo pse iz svog kraja koji su se
+  // pomaknuli: promet inače raste s kvadratom broja igrača i zaguši internet domaćina.
+  saljiStanje() {
+    const ts = Date.now();
+    const sve = { t: 'state', players: this.joinedPlayers(), ts };
+    const puno = this.takt++ % 8 === 0;
+    const kraj = new Map();
+    for (const p of this.players.values()) {
+      const o = this.pokretPsa(p);
+      const potpis = JSON.stringify(o);
+      const isto = potpis === p.poslano;
+      p.poslano = potpis;
+      if (isto) continue;
+      if (!kraj.has(o.region)) kraj.set(o.region, []);
+      kraj.get(o.region).push(o);
+    }
+    for (const c of this.clients) {
+      if (c.closed || !c.player) continue;
+      if (puno || !c.player.dio) this.send(c, sve);
+      else {
+        const psi = (kraj.get(c.player.region || 'brod') || []).filter((o) => o.id !== c.player.id);
+        if (psi.length) this.send(c, { t: 'state', dio: 1, players: psi, ts });
+      }
+    }
   }
 }

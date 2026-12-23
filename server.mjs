@@ -478,6 +478,7 @@ function lanUrls() {
 }
 
 const host = new GameHost({
+  najvise: Math.max(0, Math.round(Number(process.env.NAJVISE_IGRACA) || 0)), // 0 = bez granice
   store: progressStore,
   version: VERSION,
   passwordRequired: !!GAME_PASSWORD,

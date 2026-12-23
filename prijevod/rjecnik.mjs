@@ -39,10 +39,10 @@ const POLJA_IZVORNO = new Set(['label', 'name', 'role', 'ostaje']);
 function izvorno(skripte) {
   const van = {};
   for (const [ime, src] of skripte) {
-    if (!/content|sadrzaj|podaci/.test(ime)) continue;
+    if (!/content|sadrzaj|podaci|pohod-logika/.test(ime)) continue;
     const nadji = zaDatoteku(ime);
     for (const { tekst, niz } of tekstoviSkripte(src)) {
-      if (!POLJA_IZVORNO.has(niz.kljuc) || tekst.length > 60 || tekst.includes('${')) continue;
+      if (!(POLJA_IZVORNO.has(niz.kljuc) || (niz.kljuc === 'ime' && ime === 'pohod-logika.js')) || tekst.length > 60 || tekst.includes('${')) continue;
       const en = nadji(tekst, niz);
       if (en && en !== tekst) van[en] ??= tekst;
     }

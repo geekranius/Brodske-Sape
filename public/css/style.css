@@ -456,6 +456,21 @@ body:not(.portal) select{color-scheme:dark} /* izbornici koje crta sam sustav (S
 .recentDot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; background:rgba(255,255,255,.3); vertical-align:middle}
 .recentDot.on{background:#6fd37a}
 .recentDot.off{background:#c9776a}
+.recentGo.javniGo{position:relative; padding-right:74px}
+.javniGo.sel{border-color:var(--amber2); background:rgba(255,206,122,.14)}
+.javniIgraca{position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:14px; font-weight:800; font-variant-numeric:tabular-nums}
+.javniBroj{display:inline-block; min-width:18px; margin-left:5px; padding:0 5px; border-radius:9px; background:#6fd37a; color:#10233c; font-size:12px; line-height:18px; font-weight:900}
+#playPanel .playTab{padding-left:6px; padding-right:6px; white-space:nowrap}
+.hostPostavke{margin-top:8px}
+.hostPostavke .playRow label{flex:1; min-width:130px; font-size:13.5px; font-weight:800; color:rgba(247,239,226,.8)}
+.hostPostavke select{width:100%; box-sizing:border-box; margin-top:5px}
+.chatFraze{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; padding:10px; border:1px solid var(--line); border-radius:14px; background:rgba(9,20,37,.88); pointer-events:auto}
+.chatFraze button{display:flex; align-items:center; gap:7px; min-height:40px; padding:6px 10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.08); color:var(--cream); font:700 14px/1.2 inherit; font-family:inherit; text-align:left; cursor:pointer}
+.chatFraze button:hover{background:rgba(255,255,255,.18)}
+.chatFraze kbd{flex:none; min-width:18px; border-radius:5px; background:rgba(255,255,255,.14); font:800 12px/18px inherit; font-family:inherit; text-align:center}
+body.touchMode .chatFraze kbd{display:none}
+body.touchMode .chatFraze{background:rgba(9,20,37,.96)}
+#chatWrap:has(.chatFraze:not(.hidden)) #chatLog{max-height:64px; justify-content:flex-end}
 .okText{color:#b7e7b8}
 .badText{color:#ffb4a2}
 .radioRow{display:flex; gap:16px; flex-wrap:wrap}

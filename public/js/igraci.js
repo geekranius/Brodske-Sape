@@ -80,6 +80,8 @@ export class Igraci {
     this.onClick = (e) => {
       const b = e.target.closest('[data-tp]');
       if (b) this.teleport(b.dataset.tp);
+      const v = e.target.closest('[data-van]');
+      if (v) this.izbaci(v.dataset.van);
       const z = e.target.closest('[data-rz]');
       if (z && !z.disabled) this.g.razmjena?.[z.dataset.rz === 'zovi' ? 'pozovi' : 'radnja'](z.dataset.rz === 'zovi' ? z.dataset.id : z.dataset.rz);
       if (z) this.crtaj();
@@ -189,7 +191,7 @@ export class Igraci {
             <span class="igBoja" style="background:${esc(DOG_BY_ID[p.dogId]?.accent || '#6fc3ff')}"></span>
             <div class="igTko"><b>${esc(p.name)}</b> <small>${esc(p.dogName)}${p.lv ? ` · razina ${p.lv}` : ''}${p.sl ? ` · ${ligaZa(p.sl).icon} ${p.sl} slave` : ''}${p.away ? ' · 💤 nakratko odsutan' : ''}</small>
               <div class="igGdje" data-gdje="${esc(p.id)}"></div>${hint}</div>
-            <div class="igGumbi">${gumb}${p.ja ? '' : this.razmjenaGumb(p)}</div></div>`;
+            <div class="igGumbi">${gumb}${p.ja ? '' : this.razmjenaGumb(p) + this.izbaciGumb(p)}</div></div>`;
         })
         .join('') + (list.length < 2 ? '<div class="muted igSam">Trenutno si jedini igrač ovdje. Pozovi prijatelje kodom sobe!</div>' : '');
     }
@@ -214,6 +216,16 @@ export class Igraci {
     if (s === 'zove') return b('prihvati', '🤝 Prihvati', 'primary') + b('odbij', 'Ne sada');
     if (s === 'cekam') return b('opozovi', '⏳ Odustani');
     return b('zovi', s === 'traje' ? '🤝 Otvori' : '🤝 Razmjena');
+  }
+
+  // samo domaćin, na svom serveru: igrač se ne može vratiti dok se server ne pokrene ponovno
+  izbaciGumb(p) {
+    return this.g.net?.kind === 'local' ? `<button type="button" class="dlgBtn small" data-van="${esc(p.id)}">🚪 Izbaci</button>` : '';
+  }
+
+  izbaci(id) {
+    const p = this.popis().find((x) => x.id === id && !x.ja);
+    if (p && window.confirm(`Izbaciti igrača ${p.name} sa servera? Neće se moći vratiti dok ponovno ne pokreneš server.`)) this.g.net.izbaci(id);
   }
 
   update(dt) {

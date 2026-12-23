@@ -20,6 +20,7 @@ import {
   createChest, createTreat, createHoop,
   createGoat, createBiker, createDuck, createHorse, createPawTrail, createRaceFlag, createChicken, createBirdFlock,
 } from './models.js';
+import { FRAZE } from './javno.js';
 import { Effects } from './effects.js';
 import { STEP_UP } from './physics.js';
 import { shareMaterials } from './optimize.js';
@@ -274,7 +275,7 @@ function lerpAngle(a, b, t) {
 }
 
 export class Game {
-  constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false, cloudBase = '' }) {
+  constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false, cloudBase = '', javno = false }) {
     this.scene = scene;
     // sve što igra doda u scenu ili u grupe svjetova (pas, likovi, kosti, poslastice…) mora otići
     // s njom, inače nakon ponovnog ulaska u igru ostane stara kopija: pas „duh”, dvostruki zec,
@@ -639,7 +640,9 @@ export class Game {
     on('state', (m) => this.onServerState(m));
     on('peer_join', (m) => this.onPeerJoin(m));
     on('peer_leave', (m) => this.onPeerLeave(m));
-    on('chat', (m) => this.ui.addChat(m));
+    on('chat', (m) => this.ui.addChat(m.fraza && FRAZE[m.fraza] ? { ...m, text: FRAZE[m.fraza] } : m));
+    on('javno', (m) => this.postaviJavno(m.v));
+    this.postaviJavno(javno);
     on('sys', (m) => this.ui.addChat({ sys: true, text: m.text }));
     on('emote', (m) => this.onRemoteEmote(m));
     on('gift', (m) => this.zanat.onGift(m));
@@ -847,6 +850,7 @@ export class Game {
         // Esc ili ponovno 💬 / Enter (gumb na mobitelu) zatvara chat; poruka iz polja se pošalje
         if (e.code === 'Escape') this.ui.closeChat();
         else if (e.code === 'Enter') this.submitChat();
+        else if (this.javno && /^Digit[1-9]$/.test(e.code)) this.ui.odaberiFrazu(Number(e.code[5]) - 1);
         return;
       }
 
@@ -1161,7 +1165,16 @@ export class Game {
     return '';
   }
 
+  // na javnom serveru chat nudi samo gotove poruke
+  postaviJavno(v) {
+    v = !!v;
+    if (v && this.javno === false) this.ui.addChat({ sys: true, text: 'Server je sada javan: na njega mogu ući svi, a u chatu su samo gotove poruke.' });
+    this.javno = v;
+    this.ui.postaviFraze(v ? (id) => this.net.fraza(id) : null);
+  }
+
   submitChat() {
+    if (this.javno) return this.ui.closeChat();
     const text = this.ui.getChatText();
     if (text) {
       this.net.chat(text);
@@ -1244,8 +1257,20 @@ export class Game {
 
   // ------------------------------------------------------------ mreža
   onServerState(m) {
-    this.serverPlayers = m.players || [];
-    for (const p of this.serverPlayers) {
+    let psi = m.players || [];
+    if (m.dio) {
+      // samo psi koji su se pomaknuli: dopuni ih onime što se zna iz zadnjeg punog popisa
+      const novo = new Map(psi.map((p) => [p.id, p]));
+      psi = [];
+      this.serverPlayers = this.serverPlayers.map((p) => {
+        const n = novo.get(p.id);
+        if (!n) return p;
+        const q = { ...p, ...n };
+        psi.push(q);
+        return q;
+      });
+    } else this.serverPlayers = psi;
+    for (const p of psi) {
       if (p.id === this.selfId) continue;
       let r = this.remotes.get(p.id);
       if (!r) r = this.addRemote(p);
@@ -1275,6 +1300,7 @@ export class Game {
       }
       if (r.pet) r.pet.mesh.visible = r.mesh.visible;
     }
+    if (m.dio) return;
     // ukloni one kojih više nema
     for (const id of [...this.remotes.keys()]) {
       if (!this.serverPlayers.find((p) => p.id === id)) {

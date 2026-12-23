@@ -114,6 +114,7 @@
 
   <div id="chatWrap">
     <div id="chatLog"></div>
+    <div id="chatFraze" class="chatFraze hidden" role="group" aria-label="Gotove poruke"></div>
     <div id="chatInputWrap" class="hidden">
       <span>💬</span><input id="chatInput" maxlength="180" autocomplete="off" enterkeyhint="send" placeholder="Napiši poruku i pritisni Enter…" /><button id="chatSend" type="button" title="Pošalji">➤</button><button id="chatClose" type="button" title="Zatvori chat (Esc)">✕</button>
     </div>
@@ -199,7 +200,12 @@
       <div id="playPanel" class="playPanel hidden">
         <div class="playTabs">
           <button id="tabHost" class="playTab sel" type="button">🏠 Moj server</button>
-          <button id="tabJoin" class="playTab" type="button">🔗 Kod prijatelja</button>
+          <button id="tabJoin" class="playTab" type="button">🔗 Kod</button>
+          <button id="tabJavni" class="playTab hidden" type="button">🌍 Javni<span id="javniBroj" class="javniBroj hidden"></span></button>
+        </div>
+        <div id="paneJavni" class="playPane hidden">
+          <p class="playOpis">Na javni server može ući svatko. U chatu su samo gotove poruke.</p>
+          <div id="javniLista" class="recentList" aria-live="polite"></div>
         </div>
         <div id="paneHost" class="playPane">
           <div id="hostSetup">
@@ -227,6 +233,21 @@
               <button id="hostStop" class="miniBtn" type="button">⏹ Ugasi</button>
             </div>
             <div id="hostStatus" class="tiny">Prijatelji se mogu spojiti dok je ova kartica otvorena.</div>
+          </div>
+          <div id="hostPostavke" class="hostPostavke">
+            <div class="playRow">
+              <label>Tko smije ući
+                <select id="hostJavno"><option value="0">🔒 Samo s kodom</option><option value="1">🌍 Svi (javan)</option></select>
+              </label>
+              <label>Najviše igrača
+                <select id="hostNajvise"></select>
+              </label>
+            </div>
+            <div id="hostJavnoWrap" class="hidden">
+              <label class="nameLabel" for="hostIme">Ime na popisu javnih servera</label>
+              <div class="playRow"><input id="hostIme" maxlength="30" autocomplete="off" /></div>
+              <p class="tiny">Server će vidjeti svi igrači i moći će ući bez koda. U chatu su tada samo gotove poruke. Tvoja IP adresa se ne vidi. Ako nemaš 16 godina, prvo pitaj roditelje.</p>
+            </div>
           </div>
         </div>
         <div id="paneJoin" class="playPane hidden">

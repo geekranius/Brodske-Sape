@@ -4,9 +4,17 @@ import { GameHost, provjeriUlaznicu } from './hostcore.js';
 import { RoomHost } from './rtc.js';
 import { putWorld, worldUpdated, exportJson } from './worldstore.js';
 import { HostBridge } from './hostbridge.js';
+import { Opterecenje, procijeniOvdje } from './kapacitet.js';
+import { IGRACA_NAJVISE } from './javno.js';
+import { naMomJeziku } from './poruke.js';
+
+const JAVI_RAZMAK = 16000; // popis javnih servera: promjene najviše jednom u 16 s
+const JAVI_OPET = 120000; // i javljanje da server još radi
 
 export class BrowserHost {
-  constructor({ world, base, racunBase, lokalniRacun, version, drive, onStatus, onPlayers }) {
+  constructor({ world, base, racunBase, lokalniRacun, version, drive, onStatus, onPlayers, samoServer = false, procjena = 0, onJavno }) {
+    this.procjena = procjena || procijeniOvdje(samoServer);
+    this.onJavno = onJavno || (() => {}); // ('ok' | 'ne' | 'kasnije' | 'privatno', tekst)
     this.world = world;
     this.base = base;
     this.drive = drive;
@@ -14,6 +22,7 @@ export class BrowserHost {
     this.onPlayers = onPlayers || (() => {});
     this.driveState = world.drive?.fileId ? 'ok' : '';
     this.host = new GameHost({
+      najvise: this.granica(),
       store: world.progress,
       version,
       onSave: () => this.saveSoon(),
@@ -31,8 +40,81 @@ export class BrowserHost {
     this.host.broadcastLobby = () => {
       orig();
       this.onPlayers(this.host.joinedPlayers());
+      this.javiPopisu();
+    };
+    this.veze = new Set();
+    this.opterecenje = new Opterecenje();
+    const takt = this.host.tick.bind(this.host);
+    this.host.tick = () => {
+      const t = performance.now();
+      takt();
+      if (!this.host.players.size) return;
+      if (this.opterecenje.otkucaj(t, performance.now() - t, () => [...this.veze].map((l) => l.zaostatak?.() || 0))) {
+        this.host.pauza = this.opterecenje.puno;
+        this.javiPopisu();
+      }
     };
     this.room = null;
+  }
+
+  /** Najviše igrača: što je domaćin odabrao ili, bez odabira, što ovo računalo može. */
+  granica() {
+    const n = this.world.najvise || this.procjena;
+    return Math.max(2, Math.min(IGRACA_NAJVISE, n));
+  }
+
+  get javno() {
+    return this.world.javno === true || (this.world.javno === undefined && !!this.stalno);
+  }
+
+  /** Promjena postavki servera, i dok radi. */
+  async postavi(o) {
+    Object.assign(this.world, o);
+    this.host.postaviGranicu(this.granica());
+    this.host.postaviJavno(this.javno);
+    this.javiPopisu(true);
+    await this.flush();
+  }
+
+  // ---------------------------------------------------------------- popis javnih servera
+  javiPopisu(odmah = false) {
+    if (!this.room || (!this.javno && !this.naPopisu)) return;
+    clearTimeout(this.javiTimer);
+    if (!this.javno) {
+      this.naPopisu = false;
+      this.room.posalji({ t: 'javno', javno: false });
+      this.onJavno('privatno');
+      return;
+    }
+    const cekaj = odmah ? 0 : Math.max(0, (this.javljeno || 0) + JAVI_RAZMAK - Date.now());
+    this.javiTimer = setTimeout(() => {
+      this.javljeno = Date.now();
+      this.naPopisu = true;
+      const igraca = this.host.players.size;
+      this.room?.posalji({ t: 'javno', javno: true, ime: this.world.javnoIme || this.world.name, igraca, najvise: this.host.pauza ? Math.min(igraca, this.host.najvise) : this.host.najvise, verzija: this.host.version });
+      this.javiTimer = setTimeout(() => this.javiPopisu(true), JAVI_OPET);
+    }, cekaj);
+  }
+
+  porukaPopisa(m) {
+    if (m.t === 'spreman') {
+      // server koji je autor igre stavio na naslovnicu javan je i bez odabira
+      this.stalno = !!m.stalno;
+      this.host.postaviJavno(this.javno);
+      this.naPopisu = this.stalno;
+      this.javiPopisu(true);
+    } else if (m.t === 'javno_ok') this.onJavno('ok', m.ime);
+    else if (m.t === 'javno_kasnije') {
+      this.onJavno('kasnije');
+      this.javiPopisu();
+    } else if (m.t === 'javno_ne') {
+      // nije na popisu: server radi dalje kao privatan, dok domaćin ne promijeni postavke
+      clearTimeout(this.javiTimer);
+      this.naPopisu = false;
+      this.world.javno = false;
+      this.host.postaviJavno(false);
+      this.onJavno('ne', naMomJeziku(m.razlog));
+    }
   }
 
   start() {
@@ -43,6 +125,7 @@ export class BrowserHost {
         kljuc: this.world.hostKey,
         onPeer: (link, peerId) => this.addPeer(link, peerId),
         onStatus: (s, text) => this.onStatus(s, text),
+        onPoruka: (m) => this.porukaPopisa(m),
       });
       this.room.start().catch((err) => this.onStatus('greska', err.message));
     } else {
@@ -57,7 +140,11 @@ export class BrowserHost {
   addPeer(link, peerId) {
     const client = this.host.connect(link, { ip: 'rtc:' + peerId });
     link.onmessage = (msg) => this.host.receive(client, msg);
-    link.onclose = () => this.host.disconnect(client);
+    this.veze.add(link);
+    link.onclose = () => {
+      this.veze.delete(link);
+      this.host.disconnect(client);
+    };
   }
 
   // Veza za igrača koji sjedi za ovim računalom (bez mreže).
@@ -139,7 +226,9 @@ export class BrowserHost {
 
   async stop() {
     window.removeEventListener('pagehide', this.onUnload);
+    clearTimeout(this.javiTimer);
     this.room?.stop();
+    this.room = null;
     this.bridge.stop();
     this.host.stop();
     await this.flush();

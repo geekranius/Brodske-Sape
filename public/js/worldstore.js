@@ -60,6 +60,10 @@ function normalize(w) {
     created: w.created || Date.now(),
     updated: w.updated || 0,
     drive: w.drive || null, // { fileId, synced }
+    // tko smije ući: undefined = nije birano, false = samo s kodom, true = na popisu javnih servera
+    javno: typeof w.javno === 'boolean' ? w.javno : undefined,
+    javnoIme: String(w.javnoIme || '').slice(0, 30),
+    najvise: Number.isInteger(w.najvise) ? w.najvise : 0, // najviše igrača, 0 = prema snazi računala
   };
 }
 

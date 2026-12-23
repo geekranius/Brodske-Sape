@@ -69,6 +69,7 @@ function dcLink(dc, pc) {
     },
     onmessage: null,
     onclose: null,
+    zaostatak: () => dc.bufferedAmount, // bajtovi koji još čekaju slanje
     tisina: () => Date.now() - lastSeen, // koliko se druga strana ne javlja
   };
   let closed = false;
@@ -143,7 +144,8 @@ function dcLink(dc, pc) {
 // ---------------------------------------------------------------- host
 // Drži sobu otvorenom dok je kartica otvorena i za svakog gosta otvara WebRTC vezu.
 export class RoomHost {
-  constructor({ base, kod, kljuc, onPeer, onStatus }) {
+  constructor({ base, kod, kljuc, onPeer, onStatus, onPoruka }) {
+    this.onPoruka = onPoruka || (() => {}); // popis javnih servera: 'spreman', 'javno_ok', 'javno_ne', 'javno_kasnije'
     this.base = base;
     this.kod = kod;
     this.kljuc = kljuc;
@@ -183,6 +185,7 @@ export class RoomHost {
       } catch {
         return;
       }
+      if (m.t === 'spreman' || String(m.t).startsWith('javno_')) this.onPoruka(m);
       if (m.t === 'spreman') this.onStatus('online');
       else if (m.t === 'greska') {
         this.stopped = true;
@@ -190,7 +193,7 @@ export class RoomHost {
       } else if (m.t === 'zamijenjen') {
         this.stopped = true;
         this.onStatus('greska', 'Ovaj svijet je otvoren u drugoj kartici ili na drugom računalu.');
-      } else if (m.t === 'gost') this.newPeer(m.id);
+      } else if (m.t === 'gost') this.newPeer(m.id, !!m.relej);
       else if (m.t === 'signal') this.signal(m.from, m.data);
       else if (m.t === 'gost_otisao') {
         const p = this.peers.get(m.id);
@@ -229,13 +232,20 @@ export class RoomHost {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'signal', to, data }));
   }
 
-  async newPeer(id) {
+  posalji(obj) {
+    if (this.ws?.readyState !== 1) return false;
+    this.ws.send(JSON.stringify(obj));
+    return true;
+  }
+
+  // relej: javni server. Veza ide preko Cloudflareova releja, pa igrači i domaćin jedni drugima ne vide IP adresu.
+  async newPeer(id, relej = false) {
     // TURN pristupni podaci vrijede nekoliko sati, a server (npr. node host.mjs) radi danima.
     if (Date.now() - (this.iceAt || 0) > 60 * 60 * 1000) {
       this.ice = await iceServers(this.base);
       this.iceAt = Date.now();
     }
-    const pc = new RTCPeerConnection({ iceServers: this.ice || STUN });
+    const pc = new RTCPeerConnection({ iceServers: this.ice || STUN, iceTransportPolicy: relej ? 'relay' : 'all' });
     const dc = pc.createDataChannel('igra', { ordered: true });
     const peer = { pc, dc, open: false, pending: [], remoteSet: false };
     this.peers.set(id, peer);
@@ -316,6 +326,7 @@ export async function spojiNaSobu(base, kod, timeoutMs = 20000) {
     let pc = null;
     let done = false;
     let remoteSet = false;
+    let relej = false;
     const pending = [];
     const fail = (msg) => {
       if (done) return;
@@ -345,12 +356,13 @@ export async function spojiNaSobu(base, kod, timeoutMs = 20000) {
       } catch {
         return;
       }
+      if (m.t === 'dobrodosao') relej = !!m.relej;
       if (m.t === 'nema_hosta' || m.t === 'greska') return fail(naMomJeziku(m.razlog) || 'Soba nije dostupna.');
       if (m.t === 'host_otisao') return fail('Prijatelj je ugasio server.');
       if (m.t !== 'signal' || !m.data) return;
       try {
         if (m.data.sdp && m.data.sdp.type === 'offer') {
-          pc = new RTCPeerConnection({ iceServers: ice });
+          pc = new RTCPeerConnection({ iceServers: ice, iceTransportPolicy: relej ? 'relay' : 'all' });
           pc.onicecandidate = (e) => {
             if (e.candidate) sendSig({ ice: e.candidate.toJSON() });
           };

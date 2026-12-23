@@ -2,6 +2,16 @@
 // Poslužitelj i domaćin sobe uvijek šalju hrvatski, a prevodi se kod primatelja (public/js/poruke.js)
 // ili, za mailove i stranice, na izlazu iz Workera (cloudflare/src/jezik.js).
 export const POSLUZITELJ = {
+  'Promjenjive tamnice': 'Changing Dungeons',
+  'Oblačni otoci': 'Cloud Islands',
+  'Divovski vrt': 'Giant Garden',
+  '🐾 Tražim ekipu: ${0}, izazov ${1} (${2}/${3}). Pritisni Z za pridruživanje!': '🐾 Looking for a team: ${0}, challenge ${1} (${2}/${3}). Press Z to join!',
+  'Javni serveri ovdje trenutno nisu dostupni.': "Public servers aren't available here right now.",
+  'Upiši ime servera.': 'Enter a server name.',
+  'To ime ne može na popis. Odaberi drugo, bez ružnih riječi i podataka za kontakt.': "That name can't go on the list. Choose another one, without bad words or contact details.",
+  'S iste mreže mogu raditi najviše ${0} javna servera.': 'At most ${0} public servers can run from the same network.',
+  'Trenutno radi najveći broj javnih servera. Pokušaj kasnije.': 'The maximum number of public servers is running right now. Try again later.',
+  'Autor igre je ovaj server maknuo s popisa.': 'The game\'s author has taken this server off the list.',
   'Stvarna šetnja: ${0} km': 'Real walk: ${0} km',
   'Stvarna šetnja: ${0} km, ${1} min': 'Real walk: ${0} km, ${1} min',
   'Stvarna šetnja: ${0} min': 'Real walk: ${0} min',

@@ -5,6 +5,8 @@ import { spojiNaSobu, cistiKod, ispravanKod } from './rtc.js';
 import { listWorlds, createWorld, getWorld, putWorld, downloadWorld, importWorld, exportJson } from './worldstore.js';
 import { Drive } from './drive.js';
 import { DOG_BY_ID } from './content.js';
+import { procijeniOvdje } from './kapacitet.js';
+import { cistoImeServera, pristojno, IZBOR_IGRACA } from './javno.js';
 import { zadnjeSobe, zapamtiSobu, zaboraviSobu, prijeKoliko } from './zadnjesobe.js';
 import { LOKALNO } from './jezik.js';
 
@@ -38,6 +40,8 @@ export class PlayPanel {
     this.drive = new Drive(env.googleClientId);
     this.joinedRoom = '';
     this.sobaStanje = new Map(); // kod -> { online, t }
+    this.javni = null; // popis javnih servera, null = još nije stigao
+    this.naJavnom = false; // spojen preko popisa, a ne kodom prijatelja
   }
 
   async init() {
@@ -47,6 +51,14 @@ export class PlayPanel {
       this.tab('join');
       this.renderRecent(true);
     };
+    $('tabJavni').onclick = () => {
+      this.tab('javni');
+      this.ucitajJavne();
+    };
+    this.procjena = procijeniOvdje();
+    $('hostNajvise').innerHTML = `<option value="0">Automatski (${this.procjena})</option>` + IZBOR_IGRACA.map((n) => `<option value="${n}">${n}</option>`).join('');
+    for (const id of ['hostJavno', 'hostNajvise', 'hostIme']) $(id).onchange = () => this.spremiPostavke(id);
+    $('worldSelect').onchange = () => this.prikaziPostavke();
     $('worldNew').onclick = () => this.newWorld();
     $('hostStart').onclick = () => this.startHost();
     $('hostStop').onclick = () => this.stopHost();
@@ -68,16 +80,17 @@ export class PlayPanel {
     if (!this.env.base) {
       $('tabJoin').disabled = true;
       $('tabJoin').title = 'Spajanje kodom radi kad je igra otvorena s Cloudflarea.';
-    }
+      $('hostPostavke').classList.add('hidden');
+    } else $('tabJavni').classList.remove('hidden');
     // ime svijeta stiže s lobbyjem: zapamti ga uz kod sobe
     this.net.on('lobby', (m) => {
-      if (this.bh || !this.joinedRoom || m.mode !== 'browser' || m.room !== this.joinedRoom) return;
+      if (this.bh || this.naJavnom || !this.joinedRoom || m.mode !== 'browser' || m.room !== this.joinedRoom) return;
       zapamtiSobu(this.joinedRoom, { ime: m.serverName });
       this.renderRecent();
     });
     // pas s kojim je igrač zadnji put ušao na taj server
     this.net.on('joined', (m) => {
-      if (this.bh || !this.joinedRoom) return;
+      if (this.bh || this.naJavnom || !this.joinedRoom) return;
       zapamtiSobu(this.joinedRoom, { pas: m.you?.dogId });
       this.renderRecent();
     });
@@ -100,10 +113,112 @@ export class PlayPanel {
       this.join();
     } else {
       // tko se zadnji put spajao kod prijatelja, odmah vidi svoje zadnje servere
-      if (this.env.base && zadnjeSobe().length && zadnjiNacin() === 'join') this.tab('join');
+      if (this.env.base && zadnjiNacin() === 'javni') this.tab('javni');
+      else if (this.env.base && zadnjeSobe().length && zadnjiNacin() === 'join') this.tab('join');
       this.ui.setServerState('', 'spremno');
     }
     this.renderRecent(true);
+    if (this.env.base) {
+      this.ucitajJavne();
+      // popis se osvježava samo dok ga netko gleda
+      setInterval(() => {
+        if (!document.hidden && this.odabrano === 'javni' && !$('lobby').classList.contains('hidden')) this.ucitajJavne();
+      }, 30000);
+    }
+  }
+
+  // ---------------------------------------------------------------- javni serveri
+  async ucitajJavne() {
+    if (this.ucitavaJavne) return;
+    this.ucitavaJavne = true;
+    try {
+      const r = await fetch(new URL('/api/serveri', this.env.base), { cache: 'no-store' });
+      if (!r.ok) throw new Error('popis');
+      this.javni = (await r.json()).serveri || [];
+      this.javniGreska = false;
+    } catch {
+      this.javniGreska = true;
+    } finally {
+      this.ucitavaJavne = false;
+    }
+    this.renderJavne();
+  }
+
+  renderJavne() {
+    const radi = (this.javni || []).filter((s) => s.radi).length;
+    $('javniBroj').textContent = String(radi);
+    $('javniBroj').classList.toggle('hidden', !radi);
+    const box = $('javniLista');
+    if (!this.javni?.length) {
+      box.innerHTML = `<div class="tiny">${this.javniGreska ? 'Popis se sada ne može učitati. Pokušaj malo kasnije.' : this.javni ? 'Trenutno nema javnih servera. Pokreni svoj i odaberi „Svi (javan)”.' : 'Tražim javne servere…'}</div>`;
+      return;
+    }
+    box.innerHTML = this.javni
+      .map((s) => {
+        const pun = s.radi && s.najvise > 0 && s.igraca >= s.najvise;
+        const spojen = this.net.connected && this.naJavnom && this.joinedRoom === s.kod;
+        const stanje = !s.radi ? 'trenutno ugašen' : spojen ? 'spojen/a si, uđi u Brod' : pun ? 'pun, pokušaj kasnije' : s.igraca ? 'uđi i igraj s njima' : 'nitko ne igra, budi prvi';
+        return `<div class="recentItem"><button class="miniBtn recentGo javniGo${spojen ? ' sel' : ''}" type="button" data-javni="${esc(s.kod)}" ${!s.radi || pun ? 'disabled' : ''}>
+            <span class="recentName"><span class="recentDot ${s.radi ? 'on' : 'off'}"></span>${s.istaknut ? '⭐ ' : ''}${esc(s.ime)}</span>
+            <span class="recentMeta">${stanje}</span>
+            ${s.radi ? `<span class="javniIgraca">👥 ${s.igraca}/${s.najvise}</span>` : ''}
+          </button></div>`;
+      })
+      .join('');
+    box.querySelectorAll('[data-javni]').forEach((b) => {
+      b.onclick = () => this.naJavni(b.dataset.javni);
+    });
+  }
+
+  async naJavni(kod) {
+    if (this.busy || this.bh) return;
+    if (this.net.connected && this.joinedRoom === kod) return this.msg('Već si spojen/a. Odaberi psa i uđi.');
+    $('roomInput').value = kod;
+    await this.join(this.javni?.find((s) => s.kod === kod) || { kod });
+    this.renderJavne();
+  }
+
+  // ---------------------------------------------------------------- postavke servera
+  async prikaziPostavke() {
+    const w = this.bh ? this.bh.world : await this.selectedWorld().catch(() => null);
+    const javno = this.bh ? this.bh.javno : !!w?.javno;
+    $('hostJavno').value = javno ? '1' : '0';
+    $('hostNajvise').value = String(IZBOR_IGRACA.includes(w?.najvise) ? w.najvise : 0);
+    $('hostIme').value = w?.javnoIme || '';
+    $('hostIme').placeholder = this.zadanoIme(w);
+    $('hostJavnoWrap').classList.toggle('hidden', !javno);
+  }
+
+  // „Moj svijet” na popisu ne bi nikome ništa značilo
+  zadanoIme(w) {
+    const ja = this.env.lokalniRacun?.()?.ime;
+    return cistoImeServera(!w || /^(Moj svijet|My world)$/.test(w.name) ? (ja ? `Server: ${ja}` : 'Brodski čopor') : w.name);
+  }
+
+  async spremiPostavke(sto) {
+    const w = this.bh ? this.bh.world : await this.selectedWorld();
+    if (!w) return;
+    const javno = $('hostJavno').value === '1';
+    let ime = cistoImeServera($('hostIme').value);
+    if (ime && (ime.length < 2 || !pristojno(ime))) {
+      this.msg('To ime ne može na popis. Odaberi drugo, bez ružnih riječi i podataka za kontakt.', true);
+      if (sto === 'hostIme') return;
+      ime = '';
+    } else this.msg('');
+    // odabir „samo s kodom” se pamti samo ako je igrač sam mijenjao tko smije ući
+    const o = { najvise: Number($('hostNajvise').value) || 0, ...(sto === 'hostJavno' ? { javno } : {}), ...(javno ? { javnoIme: ime || this.zadanoIme(w) } : {}) };
+    $('hostJavnoWrap').classList.toggle('hidden', !javno);
+    if (this.bh) await this.bh.postavi(o);
+    else await putWorld(Object.assign(w, o));
+  }
+
+  javnoStanje(s, tekst) {
+    if (!this.bh) return;
+    if (s === 'ok') $('hostStatus').textContent = `🌍 Server je na popisu javnih servera kao „${tekst}”.`;
+    else if (s === 'kasnije') $('hostStatus').textContent = 'Server će se na popisu pojaviti za nekoliko sekundi.';
+    else if (s === 'privatno') $('hostStatus').textContent = 'Server je opet privatan: ulazi se samo s kodom sobe.';
+    else if (s === 'ne') this.msg(`${tekst} Server zato radi kao privatan.`, true);
+    this.prikaziPostavke();
   }
 
   // ---------------------------------------------------------------- zadnji serveri
@@ -178,6 +293,9 @@ export class PlayPanel {
 
   tab(which) {
     if (this.bh) return; // dok server radi, ostaje na svom serveru
+    this.odabrano = which;
+    $('tabJavni').classList.toggle('sel', which === 'javni');
+    $('paneJavni').classList.toggle('hidden', which !== 'javni');
     $('tabHost').classList.toggle('sel', which === 'host');
     $('tabJoin').classList.toggle('sel', which === 'join');
     $('paneHost').classList.toggle('hidden', which !== 'host');
@@ -197,6 +315,7 @@ export class PlayPanel {
       })
       .join('');
     if (keep && worlds.some((w) => w.id === keep)) sel.value = keep;
+    await this.prikaziPostavke();
     return worlds;
   }
 
@@ -256,6 +375,8 @@ export class PlayPanel {
         drive: this.drive,
         onStatus: (s, a, b) => this.hostStatus(s, a, b),
         onPlayers: (list) => this.renderPlayers(list),
+        procjena: this.procjena,
+        onJavno: (s, tekst) => this.javnoStanje(s, tekst),
       });
       this.bh.start();
       this.net.attach(this.bh.localLink(), 'local');
@@ -264,6 +385,7 @@ export class PlayPanel {
       $('roomCode').textContent = this.env.base ? w.room : '—';
       $('roomCopy').disabled = !this.env.base;
       $('tabJoin').disabled = true;
+      $('tabJavni').disabled = true;
       this.msg('');
       try {
         localStorage.setItem('bs_nacin', 'host');
@@ -280,7 +402,13 @@ export class PlayPanel {
 
   // za jedan klik na „Uđi u Brod”: svoj server ili prijateljev, prema odabranoj kartici
   async osiguraj() {
-    if ($('tabJoin').classList.contains('sel')) await this.join();
+    if (this.odabrano === 'javni') {
+      // bez odabira: istaknuti server ako radi, inače onaj s najviše igrača
+      if (!this.javni) await this.ucitajJavne();
+      const s = this.javni?.find((x) => x.kod === this.joinedRoom && x.radi) || this.javni?.find((x) => x.radi && x.igraca < x.najvise);
+      if (s) await this.naJavni(s.kod);
+      else this.msg('Trenutno nema slobodnog javnog servera. Pokreni svoj pod „🏠 Moj server”.', true);
+    } else if ($('tabJoin').classList.contains('sel')) await this.join();
     else if (this.bh) this.net.attach(this.bh.localLink(), 'local'); // server još radi, pukla je samo veza
     else await this.startHost();
   }
@@ -353,18 +481,20 @@ export class PlayPanel {
     $('hostSetup').classList.remove('hidden');
     $('hostRunning').classList.add('hidden');
     $('tabJoin').disabled = !this.env.base;
+    $('tabJavni').disabled = false;
     this.ui.setServerState('', 'server ugašen');
     await this.refreshWorlds(bh.world.id).catch(() => {});
     this.msg('Server je ugašen, svijet je spremljen.');
   }
 
   // klik na „Uđi u Brod” dok se poveznica još spaja čeka isto spajanje, ne javlja grešku
-  join() {
-    this.spajanje ??= this.spoji().finally(() => (this.spajanje = null));
+  // javni: server s popisa javnih servera (bez njega je to prijateljev kod)
+  join(javni = null) {
+    this.spajanje ??= this.spoji(javni).finally(() => (this.spajanje = null));
     return this.spajanje;
   }
 
-  async spoji() {
+  async spoji(javni) {
     if (this.busy || this.bh) return;
     const kod = cistiKod($('roomInput').value);
     if (!ispravanKod(kod)) {
@@ -374,22 +504,23 @@ export class PlayPanel {
     this.busy = true;
     $('roomJoin').disabled = true;
     this.ui.setServerState('', 'spajam se…');
-    this.msg('Spajam se na prijateljev server…');
+    this.msg(javni ? 'Spajam se na javni server…' : 'Spajam se na prijateljev server…');
     try {
       if (this.net.connected) this.net.detach();
       const link = await spojiNaSobu(this.env.base, kod);
       this.net.attach(link, 'rtc');
       this.joinedRoom = kod;
-      zapamtiSobu(kod);
+      this.naJavnom = !!javni;
+      if (!javni) zapamtiSobu(kod);
       this.sobaStanje.set(kod, { online: true, t: Date.now() });
       try {
-        localStorage.setItem('bs_nacin', 'join');
+        localStorage.setItem('bs_nacin', javni ? 'javni' : 'join');
       } catch {
         /* privatni način rada */
       }
       this.renderRecent();
-      this.ui.setServerState('ok', 'spojen/a kod prijatelja');
-      this.msg(`Spojen/a na sobu ${kod}. Odaberi psa i uđi.`);
+      this.ui.setServerState('ok', javni ? 'spojen/a na javni server' : 'spojen/a kod prijatelja');
+      this.msg(javni ? `Spojen/a na server „${javni.ime || kod}”. Odaberi psa i uđi.` : `Spojen/a na sobu ${kod}. Odaberi psa i uđi.`);
     } catch (err) {
       this.ui.setServerState('bad', 'nije spojeno');
       this.msg(err.message, true, err);

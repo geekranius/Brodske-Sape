@@ -17,6 +17,7 @@ import { jeKljucDevelopera } from '../../public/js/dev-provjera.js';
 import { SLIKA_PRIJAVE_MAX, cistiSliku } from '../../public/js/sklonista-podaci.js';
 import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
 import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
+import { ocistiServere, redServera, samoRelej, serveri, ugasiServer, upisiServer, UPIS_RAZMAK } from './serveri.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
@@ -136,6 +137,7 @@ export default {
           googleClientId: env.GOOGLE_CLIENT_ID || '',
         });
       }
+      if ((p === '/api/serveri' && req.method === 'GET') || p === '/api/admin/serveri') return await serveri(req, env, url, POMOC, KOD_RE);
       if (p === '/api/ice' && req.method === 'GET') return json({ iceServers: await iceServers(env) });
 
       if (p.startsWith('/api/zajednica')) return await zajednica(req, env, url);
@@ -187,6 +189,7 @@ export default {
       env.DB.prepare('DELETE FROM racun_sesije WHERE koristeno < ?').bind(Date.now() - 180 * DAN),
     ]).catch((e) => console.error('most', e));
     await cistiZapise(env).catch((e) => console.error('sklonista', e));
+    await ocistiServere(env).catch((e) => console.error('serveri', e));
     await cistiPodrsku(env).catch((e) => console.error('podrska', e));
   },
 };
@@ -263,9 +266,14 @@ export class Soba extends DurableObject {
           /* već zatvoren */
         }
       }
+      const kod = url.pathname.slice(-6).toUpperCase();
+      const red = await redServera(this.env, kod);
+      const stalno = !!(red?.stalno && !red.skriven);
+      // server je bio na popisu, a sada se možda otvara kao privatan: opet se upiše čim domaćin to javi
+      if (red?.online) await ugasiServer(this.env, kod);
       this.ctx.acceptWebSocket(server, ['host']);
-      server.serializeAttachment({ uloga: 'host', t: Date.now() });
-      server.send(JSON.stringify({ t: 'spreman', gosti: this.ctx.getWebSockets('gost').length }));
+      server.serializeAttachment({ uloga: 'host', t: Date.now(), kod, javno: stalno, ip: await ipKljuc(req, this.env, 'server') });
+      server.send(JSON.stringify({ t: 'spreman', gosti: this.ctx.getWebSockets('gost').length, ...(stalno ? { stalno: true } : {}) }));
       return new Response(null, { status: 101, webSocket: client });
     }
 
@@ -275,9 +283,10 @@ export class Soba extends DurableObject {
       if (this.ctx.getWebSockets('gost').length >= 12) return this.odbij(server, client, 'Previše igrača se upravo spaja. Pokušaj za minutu.');
       const id = randomToken(6);
       this.ctx.acceptWebSocket(server, ['gost', 'g:' + id]);
-      server.serializeAttachment({ uloga: 'gost', id });
-      server.send(JSON.stringify({ t: 'dobrodosao', id }));
-      host.send(JSON.stringify({ t: 'gost', id }));
+      const relej = !!host.deserializeAttachment()?.javno;
+      server.serializeAttachment({ uloga: 'gost', id, relej });
+      server.send(JSON.stringify({ t: 'dobrodosao', id, relej }));
+      host.send(JSON.stringify({ t: 'gost', id, relej }));
       return new Response(null, { status: 101, webSocket: client });
     }
     return new Response('Nepoznata uloga.', { status: 400 });
@@ -299,14 +308,34 @@ export class Soba extends DurableObject {
       return;
     }
     const att = ws.deserializeAttachment() || {};
+    if (msg.t === 'javno' && att.uloga === 'host') return this.javno(ws, att, msg);
     if (msg.t !== 'signal' || !msg.data) return;
     if (att.uloga === 'host') {
       const to = String(msg.to || '');
       const target = this.ctx.getWebSockets('g:' + to)[0];
-      target?.send(JSON.stringify({ t: 'signal', data: msg.data }));
+      const data = target?.deserializeAttachment()?.relej ? samoRelej(msg.data) : msg.data;
+      if (data) target?.send(JSON.stringify({ t: 'signal', data }));
     } else if (att.uloga === 'gost') {
-      this.hostSocket()?.send(JSON.stringify({ t: 'signal', from: att.id, data: msg.data }));
+      const data = att.relej ? samoRelej(msg.data) : msg.data;
+      if (data) this.hostSocket()?.send(JSON.stringify({ t: 'signal', from: att.id, data }));
     }
+  }
+
+  // domaćin mijenja je li server na popisu javnih servera i javlja koliko ima igrača
+  async javno(ws, att, msg) {
+    if (!att.kod || ws !== this.hostSocket()) return;
+    if (!msg.javno) {
+      if (att.javno) await ugasiServer(this.env, att.kod);
+      ws.serializeAttachment({ ...att, javno: false });
+      return;
+    }
+    const sada = Date.now();
+    if (sada - (att.upis || 0) < UPIS_RAZMAK) return ws.send(JSON.stringify({ t: 'javno_kasnije' }));
+    // od ovog trenutka novi igrači idu preko releja, i prije nego što se server pojavi na popisu
+    ws.serializeAttachment({ ...att, javno: true, upis: sada });
+    const r = await upisiServer(this.env, att.kod, msg, att.ip, !att.javno, sada);
+    if (!r.ok) ws.serializeAttachment({ ...att, javno: false, upis: sada });
+    ws.send(JSON.stringify(r.ok ? { t: 'javno_ok', ime: r.ime } : { t: 'javno_ne', razlog: r.razlog }));
   }
 
   async webSocketClose(ws, code, reason) {
@@ -318,6 +347,7 @@ export class Soba extends DurableObject {
     }
     if (att.uloga === 'host') {
       await this.ctx.storage.put('vlasnik', { ...(await this.ctx.storage.get('vlasnik')), seen: Date.now() });
+      if (att.javno && !this.hostSocket(ws)) await ugasiServer(this.env, att.kod);
       if (!this.hostSocket(ws)) for (const g of this.ctx.getWebSockets('gost')) g.send(JSON.stringify({ t: 'host_otisao' }));
     } else if (att.uloga === 'gost') {
       this.hostSocket()?.send(JSON.stringify({ t: 'gost_otisao', id: att.id }));
