@@ -544,6 +544,7 @@ export class GameHost {
     const valid = (n) => Number.isInteger(n) && n >= 0 && n < PARCELA_BROJ;
     const taken = new Set();
     for (const o of this.players.values()) if (o !== p && o.gradnja) taken.add(o.gradnja.plot);
+    for (const [plot, r] of Object.entries(this.svijet.gradilista)) if (r.cop) taken.add(Number(plot)); // gradilišta čopora
     let plot = null;
     const wish = [msg.plot, ...(Array.isArray(msg.alt) ? msg.alt.slice(0, PARCELA_BROJ) : [])].filter(valid);
     for (const n of wish) {

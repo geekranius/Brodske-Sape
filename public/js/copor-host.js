@@ -7,7 +7,7 @@
 // Poruke domaćina: popis, moj, poziv, ishod, ne, dostava, gradiliste, dio, makni, povijest, izlog, okup.
 // Razlozi odbijanja idu kao oznake (RAZLOZI u copor.js), pa ih svatko čita na svom jeziku.
 import {
-  OSNUJ, NAJVISE_COPORA, SLOBODNIH_OSTAJE, STENE_MS, STENE_DIJELOVA, NOVI_COPOR_MS, POZIV_MS, MOLBI_NAJVISE, VODJA_ODSUTAN_MS, NAPUSTENO_MS,
+  dioZaCopor, OSNUJ, NAJVISE_COPORA, SLOBODNIH_OSTAJE, STENE_MS, STENE_DIJELOVA, NOVI_COPOR_MS, POZIV_MS, MOLBI_NAJVISE, VODJA_ODSUTAN_MS, NAPUSTENO_MS,
   valjanIzgled, razinaCopora, pravaRazine, XP, XP_DAN, ulogaClana, smije, ULOGE, cijenaSirenja, CIJENA_SPAJANJA, cijenaGradilista,
   PONISTI_NAJVISE, SLIKA_MS, DAN_MS, POVRAT_MATERIJALA_MS, prorijediSlike, IZLOZENO_PO_CLANU, IZLOZENO_PO_STANDU, IZLOZENO_MS, OKUP,
 } from './copor-podaci.js';
@@ -32,12 +32,6 @@ export const uDio = (a) => {
   return d;
 };
 const minuta = (t) => Math.floor(t / 60000);
-
-/** Što se na zajedničkom gradilištu ne gradi: dijelovi sa stanjem jednog psa (krevet, sanduk, farma) i njegovi ukrasi. */
-export function dioZaCopor(id) {
-  const d = Object.hasOwn(DIJELOVI, id) ? DIJELOVI[id] : null;
-  return !!d && !d.dom && !d.krevet && !d.spremiste && !d.gredica && !d.zivotinja && !d.ukras && !d.rupa && !d.teren && !d.voda;
-}
 
 export class Copori {
   constructor(host) {
@@ -116,7 +110,7 @@ export class Copori {
     return this.salji(client, 'moj', {
       c: {
         id: c.id, xp: c.xp, blag: c.blag, ja: ja.n, uloga: u,
-        cl: Object.entries(c.cl).map(([k, x]) => ({ n: x.n, ime: x.ime, dogId: x.dogId, u: ulogaClana(x), vid: x.vid, ...(tu.has(k) ? { tu: tu.get(k).id } : {}) })),
+        cl: Object.entries(c.cl).map(([k, x]) => ({ n: x.n, ime: x.ime, dogId: x.dogId, u: ulogaClana(x), vid: x.vid, gradio: x.gradio || 0, ...(tu.has(k) ? { tu: tu.get(k).id } : {}) })),
         molbe: smije(u, 'prima') ? Object.values(c.molbe).map((m) => ({ n: m.n, ime: m.ime, dogId: m.dogId })) : [],
       },
     });
@@ -262,7 +256,9 @@ export class Copori {
     return rec ? { rec, plot, k } : null;
   }
   zauzeta() {
-    return this.host.gradilista?.zauzeta?.() || new Set(Object.keys(this.s.gradilista).map(Number));
+    const van = this.host.gradilista?.zauzeta?.() || new Set(Object.keys(this.s.gradilista).map(Number));
+    for (const p of this.host.players.values()) if (p.gradnja) van.add(p.gradnja.plot);
+    return van;
   }
   novoGradiliste(c, plot) {
     this.s.gradilista[plot] = { vl: `c:${c.id}`, cop: c.id, ime: '', k: 0, t: Date.now(), nq: 0, d: {}, pov: [], sl: [], vr: [] };

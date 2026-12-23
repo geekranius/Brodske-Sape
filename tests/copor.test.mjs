@@ -325,3 +325,14 @@ test('komadi: polja, razmak i visina se slažu s kartom', () => {
   assert.ok(spoj && T.zaprekaZemlje(spoj.id, 7) === null);
   assert.equal(T.razmak(6, 20), null);
 });
+
+test('svaki razlog koji domaćin javi ima tekst za igrača', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = (f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
+  const kod = src('copor-host.js');
+  const razlozi = new Set([...kod.matchAll(/(?:return|\?|:) '([a-z]+(?:_[a-z]+)*)'/g)].map((m) => m[1]).filter((x) => x.includes('_') || ['tude', 'puno', 'izvan', 'prodano', 'tvoje', 'zauzeto', 'blagajna'].includes(x)));
+  for (const z of ['put', 'pruga', 'voda', 'strmo', 'susjed']) razlozi.add(`zemlja_${z}`);
+  const tekst = src('copor.js');
+  assert.ok(razlozi.size > 35, String(razlozi.size));
+  assert.deepEqual([...razlozi].filter((z) => !new RegExp(`^  ${z}: `, 'm').test(tekst)), []);
+});

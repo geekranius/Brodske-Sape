@@ -3,6 +3,8 @@
 //
 // Pravilo cijelog sustava: čopor daje mjesto, društvo i izgled, nikad snagu, XP ni bolji plijen.
 
+import { DIJELOVI } from './gradnja-podaci.js';
+
 export const OSNUJ = { razina: 5, kosti: 300 };
 export const NAJVISE_COPORA = 8; // na jednom serveru
 export const SLOBODNIH_OSTAJE = 12; // toliko gradilišta čopori uvijek ostave za prve domove
@@ -96,6 +98,13 @@ export function smije(uloga, sto) {
 export const cijenaSirenja = (vec = 0) => 600 + 400 * vec; // vec = koliko je pojaseva čopor već dodao
 export const CIJENA_SPAJANJA = 500;
 export const cijenaGradilista = (ima = 0) => (ima === 0 ? 0 : ima === 1 ? 1500 : 3000);
+
+// ---------------------------------------------------------------- što se gradi zajedno
+/** Bez dijelova sa stanjem jednog psa (krevet, sanduk, farma) i njegovih osobnih ukrasa. */
+export function dioZaCopor(id) {
+  const d = Object.hasOwn(DIJELOVI, id) ? DIJELOVI[id] : null;
+  return !!d && !d.dom && !d.krevet && !d.spremiste && !d.gredica && !d.zivotinja && !d.ukras && !d.rupa && !d.teren && !d.voda;
+}
 
 // ---------------------------------------------------------------- povijest gradnje
 export const PONISTI_NAJVISE = 200; // radnji unatrag, jedna po jedna
