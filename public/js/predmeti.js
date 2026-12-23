@@ -249,6 +249,117 @@ function humak(g) {
 // Oblik po oznaci: [tlo?, crtanje]. „tlo” = stoji na zemlji i ne vrti se; inače lebdi i vrti se.
 const TLO = true;
 const OBLICI = [
+  [/^zahrđalo vedro/, TLO, (g) => {
+    d(g, 'zdjela', m(0x9a5a34, 0, DVA), 0, 0.17, 0, 0.2, 0.32, 0.2, 0.25);
+    d(g, 'prsten', m(0x6a3a22), 0, 0.32, 0.04, 0.2, 0.2, 0.2, Math.PI / 2 + 0.25);
+    d(g, 'prsten', m(0x7a7a7a), 0, 0.36, 0.05, 0.19, 0.19, 0.12, 0.5);
+  }],
+  [/^hrpa lišća/, TLO, (g) => {
+    for (let i = 0; i < 16; i++) {
+      const r = 0.05 + (i % 5) * 0.075;
+      d(g, 'kugla', m([0xc8702a, 0xe0a03a, 0xa84a24, 0x8a8a34][i % 4]), Math.cos(i * 2.4) * r, 0.26 - r * 0.55, Math.sin(i * 2.4) * r, 0.13, 0.025, 0.08, i * 0.7, i, 0.4);
+    }
+  }],
+  [/^kobasica/, false, (g) => {
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      d(g, 'kugla', m(0xb8402c, 0.12), Math.cos(a) * 0.2, Math.sin(a) * 0.16 + 0.08, 0, 0.085);
+    }
+    for (const s of [-1, 1]) d(g, 'stozac', m(0xe8c89a), s * 0.2, 0.18, 0, 0.03, 0.08, 0.03);
+    for (let i = 1; i < 6; i += 2) d(g, 'kocka', m(0x7a2418), Math.cos(Math.PI + (i / 6) * Math.PI) * 0.2, Math.sin(Math.PI + (i / 6) * Math.PI) * 0.16 + 0.08, 0.08, 0.07, 0.016, 0.02, 0, 0, 0.6);
+  }],
+  [/^zrno bisera/, false, (g) => {
+    d(g, 'kugla', m(0xfaf4ee, 0.35), 0, 0, 0, 0.17);
+    d(g, 'kugla', m(0xffffff, 0.8), -0.06, 0.07, 0.13, 0.035);
+    d(g, 'prsten', m(0xf8d8e8, 0.6), 0, 0, 0, 0.26, 0.26, 0.15, Math.PI / 2.3);
+  }],
+  [/^grumen gline/, TLO, (g) => {
+    d(g, 'stijena', m(0xb0683e), 0, 0.15, 0, 0.23, 0.17, 0.2);
+    d(g, 'kugla', m(0xc07a4a), 0.13, 0.1, 0.1, 0.12, 0.09, 0.11);
+    d(g, 'kugla', m(0xa05a34), -0.13, 0.09, 0.07, 0.1, 0.08, 0.1);
+  }],
+  [/^plavi lan/, TLO, (g) => {
+    for (const [x, z, h] of [[0, 0, 0.5], [0.12, 0.05, 0.4], [-0.11, 0.06, 0.43], [0.02, -0.12, 0.36]]) {
+      d(g, 'valjak', m(0x6a9a4a), x, h / 2, z, 0.012, h, 0.012);
+      for (let i = 0; i < 5; i++) d(g, 'kugla', m(0x5f8af0, 0.3), x + Math.cos(i * 1.257) * 0.06, h, z + Math.sin(i * 1.257) * 0.06, 0.05, 0.018, 0.05);
+      d(g, 'kugla', m(0xfaf0c0, 0.4), x, h + 0.02, z, 0.025);
+    }
+  }],
+  [/^crveni mak/, TLO, (g) => {
+    for (const [x, z, h] of [[0, 0, 0.5], [0.15, 0.06, 0.38]]) {
+      d(g, 'valjak', m(0x5a8a3a), x, h / 2, z, 0.014, h, 0.014);
+      for (let i = 0; i < 4; i++) d(g, 'kugla', m(i % 2 ? 0xe0302a : 0xf04436, 0.25), x + Math.cos(i * 1.571) * 0.075, h + 0.03, z + Math.sin(i * 1.571) * 0.075, 0.085, 0.05, 0.085);
+      d(g, 'kugla', m(0x1a1418), x, h + 0.06, z, 0.04);
+    }
+  }],
+  [/^žuti maslačak/, TLO, (g) => {
+    for (const [x, z, h] of [[0, 0, 0.34], [0.14, 0.05, 0.26], [-0.12, 0.08, 0.24]]) {
+      d(g, 'valjak', m(0x7aa04a), x, h / 2, z, 0.014, h, 0.014);
+      d(g, 'kugla', m(0xf0b820, 0.35), x, h, z, 0.09, 0.045, 0.09);
+      d(g, 'kugla', m(0xffe04a, 0.45), x, h + 0.03, z, 0.06, 0.035, 0.06);
+    }
+    for (let i = 0; i < 6; i++) d(g, 'stozac', m(0x5f9a3a), Math.cos(i * 1.047) * 0.13, 0.04, Math.sin(i * 1.047) * 0.13, 0.035, 0.24, 0.012, Math.sin(i * 1.047) * 1.3, 0, -Math.cos(i * 1.047) * 1.3);
+  }],
+  [/^glinena ptica/, TLO, (g) => {
+    d(g, 'valjak', m(0xc8703e), 0, 0.04, 0, 0.12, 0.07, 0.12);
+    d(g, 'kugla', m(0xc8703e), 0, 0.23, 0, 0.17, 0.16, 0.23, 0.2);
+    d(g, 'kugla', m(0xc8703e), 0, 0.42, 0.14, 0.11);
+    d(g, 'stozac', m(0xf2c238), 0, 0.41, 0.27, 0.035, 0.1, 0.035, Math.PI / 2);
+    d(g, 'valjak', m(0x3a62b8), 0, 0.3, -0.24, 0.04, 0.18, 0.04, -1);
+    for (const s of [-1, 1]) {
+      d(g, 'kugla', m(0x3a62b8), s * 0.14, 0.25, -0.02, 0.04, 0.09, 0.15, 0.2);
+      d(g, 'kugla', m(0xfaf6ee, 0.5), s * 0.09, 0.44, 0.18, 0.025);
+    }
+    for (let i = 0; i < 3; i++) d(g, 'stozac', m(0xd8382e), 0, 0.54, 0.17 - i * 0.05, 0.022, 0.08, 0.022, -0.2 - i * 0.2);
+  }],
+  [/^vreća žita/, TLO, (g) => {
+    d(g, 'vreca', m(0xd0b078), 0, 0, 0, 0.24, 0.42, 0.22);
+    d(g, 'prsten', m(0x8a5a34), 0, 0.34, 0, 0.085, 0.085, 0.2, Math.PI / 2);
+    for (let i = 0; i < 9; i++) d(g, 'kugla', m(0xe8bc4a, 0.15), 0.2 + (i % 4) * 0.045, 0.02, 0.1 + Math.sin(i * 2) * 0.09, 0.022, 0.016, 0.034, 0, i);
+  }],
+  [/^komad leda/, false, (g) => {
+    const led = m(0xa8dcf4, 0.25, { transparent: true, opacity: 0.85 });
+    d(g, 'kristal', led, 0, 0.02, 0, 0.17, 0.26, 0.15, 0.1, 0.3, 0.2);
+    d(g, 'kristal', led, 0.15, -0.07, 0.05, 0.1, 0.16, 0.1, 0, 0, -0.5);
+    d(g, 'kristal', m(0xf0fbff, 0.5), -0.13, -0.06, 0.04, 0.08, 0.14, 0.08, 0, 0, 0.5);
+  }],
+  [/^topla pogača/, TLO, (g) => {
+    d(g, 'valjak', m(0xf4efe2), 0, 0.02, 0, 0.32, 0.03, 0.32);
+    d(g, 'kugla', m(0xd89a4a, 0.08), 0, 0.09, 0, 0.27, 0.12, 0.27);
+    for (const r of [-0.6, 0.6]) d(g, 'kocka', m(0xf4d090), 0, 0.2, 0, 0.4, 0.025, 0.03, 0, r);
+    for (let i = 0; i < 3; i++) d(g, 'kugla', m(0xffffff, 0.3, { transparent: true, opacity: 0.45 }), -0.1 + i * 0.1, 0.34 + (i % 2) * 0.1, 0, 0.035, 0.09, 0.02);
+  }],
+  [/^zlatni ključ/, false, (g) => {
+    const z = m(ZLATO, 0.55);
+    d(g, 'debeliPrsten', z, 0, 0.17, 0, 0.1, 0.1, 0.1);
+    d(g, 'valjak', z, 0, -0.06, 0, 0.028, 0.34, 0.028);
+    d(g, 'kocka', z, 0.06, -0.2, 0, 0.1, 0.035, 0.04);
+    d(g, 'kocka', z, 0.05, -0.12, 0, 0.08, 0.035, 0.04);
+    d(g, 'kristal', m(0xf08a3a, 0.6), 0, 0.17, 0, 0.05);
+  }],
+  [/^sedmi kamen/, TLO, (g) => {
+    d(g, 'stijena', m(0xb8b2c4), 0, 0.2, 0, 0.32, 0.22, 0.26, 0.2, 0.4);
+    for (let i = 0; i < 7; i++) d(g, 'kugla', m(0xffe08a, 0.6), -0.18 + i * 0.06, 0.24 + Math.sin(i) * 0.03, 0.27 - Math.abs(i - 3) * 0.012, 0.018);
+  }],
+  [/^slamka/, TLO, (g) => {
+    for (let i = 0; i < 4; i++) d(g, 'valjak', m(i % 2 ? 0xe8c454 : 0xd0a83a, 0.1), (i - 1.5) * 0.05, 0.05 + i * 0.012, 0, 0.014, 0.5, 0.014, Math.PI / 2, 0, 0.3 + i * 0.25);
+  }],
+  [/^vunena dlaka/, TLO, (g) => {
+    for (let i = 0; i < 9; i++) d(g, 'kugla', m(i % 2 ? 0xc87848 : 0xe0a070), Math.cos(i * 2.4) * 0.1, 0.1 + (i % 3) * 0.05, Math.sin(i * 2.4) * 0.1, 0.085);
+    for (let i = 0; i < 4; i++) d(g, 'prsten', m(0xf0c8a0), Math.cos(i * 1.7) * 0.13, 0.17, Math.sin(i * 1.7) * 0.1, 0.05, 0.05, 0.08, i, i);
+  }],
+  [/^zrno pšenice/, false, (g) => {
+    d(g, 'kugla', m(0xe8b848, 0.3), 0, 0, 0, 0.1, 0.18, 0.09);
+    d(g, 'kocka', m(0xb07a24), 0, 0, 0.088, 0.014, 0.26, 0.012);
+    for (const s of [-1, 0, 1]) d(g, 'valjak', m(0xf4d880, 0.2), s * 0.035, 0.24, 0, 0.006, 0.16, 0.006, 0, 0, s * -0.25);
+  }],
+  [/^vrč mlijeka/, TLO, (g) => {
+    d(g, 'valjak', m(0x4a7ab0), 0, 0.17, 0, 0.17, 0.3, 0.17);
+    d(g, 'valjak', m(0x5a8ac0), 0, 0.36, 0, 0.13, 0.1, 0.13);
+    d(g, 'valjak', m(0xffffff, 0.3), 0, 0.41, 0, 0.115, 0.02, 0.115);
+    d(g, 'debeliPrsten', m(0x4a7ab0), 0.2, 0.22, 0, 0.09, 0.11, 0.08);
+    for (let i = 0; i < 6; i++) d(g, 'kugla', m(0xf4f4ea), Math.cos(i * 1.047) * 0.17, 0.18, Math.sin(i * 1.047) * 0.17, 0.028);
+  }],
   [/^gramofonska ploča/, false, (g) => {
     d(g, 'valjak', m(0x1d1d24, 0.15), 0, 0, 0, 0.32, 0.025, 0.32, Math.PI / 2);
     for (const r of [0.17, 0.23, 0.29]) d(g, 'prsten', m(0x4a4a58, 0.2), 0, 0, 0.014, r, r, 0.12);

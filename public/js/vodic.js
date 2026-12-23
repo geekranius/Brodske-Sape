@@ -7,6 +7,7 @@ export const NOVOSTI = [
   { quest: 'zb_q_disk', od: 2, icon: '🎮', name: 'Mini igre', opis: 'Kratke igre za zvjezdice i nagrade.' },
   { quest: 'trz_prvi', od: 2, icon: '🧺', name: 'Tržnica', opis: 'Kupuj, prodaj i cjenkaj se na štandovima.' },
   { quest: 'kn_vjetar', od: 3, icon: '📖', name: 'Priča „Izgubljene stranice”', opis: 'Duga priča koja vodi do Gajne i Šume Striborove.' },
+  { quest: 'bs_dolazak', od: 3, icon: '🚌', name: 'Dolina basni', opis: 'Bibliobusom među životinje iz basni: kurjaka, kopuna, ždrala i Satira.' },
   { quest: 'vino_dobrodoslica', od: 3, icon: '🍇', name: 'Vinogorje', opis: 'Brežuljci iznad Broda i put prema Dilju i Papuku.' },
   { quest: 'dv_sape', od: 4, icon: '🌲', name: 'Divljina', opis: 'Skupljaj, izrađuj i sagradi svoj dom.' },
   { quest: 'dv_cuda', od: 4, icon: '🎪', name: 'Osam čuda Divljine', opis: 'Klavir za šape, top, dinosaur, leteći tanjur…' },

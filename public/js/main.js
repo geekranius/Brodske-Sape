@@ -15,6 +15,7 @@ import { createDivljinaWorld } from './divljina-svijet.js';
 import { createSklonistaWorld, addSklonistaEntrance } from './sklonista-svijet.js';
 import { createGajnaWorld } from './gajna.js';
 import { createStriborWorld } from './stribor.js';
+import { createBasneWorld } from './basne.js';
 import { addKrajevi } from './krajevi-mjesta.js';
 import { addPapukEntrance } from './zima.js';
 import { createPohodWorld, createPredvorjeWorld, addPohodPortal, addDubokiUlazi } from './pohod-svijet.js';
@@ -122,6 +123,8 @@ const gajnaWorld = createGajnaWorld(scene);
 gajnaWorld.root.visible = false;
 const striborWorld = createStriborWorld(scene);
 striborWorld.root.visible = false;
+const basneWorld = createBasneWorld(scene);
+basneWorld.root.visible = false;
 addKrajevi({ brod: world, poloj: polojWorld, vinogorje: vinogorjeWorld });
 const predvorjeWorld = createPredvorjeWorld(scene);
 predvorjeWorld.root.visible = false;
@@ -134,7 +137,7 @@ addZabavaProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorj
 const pohodWorld = createPohodWorld(scene);
 pohodWorld.root.visible = false;
 const nepomicne = [];
-for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, predvorjeWorld]) {
+for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, basneWorld, predvorjeWorld]) {
   uljepsajPrirodu(w.root);
   if (w === sklonistaWorld) w.spoji(); // tek kad su krošnje zamijenjene, da ne ostanu stare kugle u spojenoj mreži
   shareMaterials(w.root);
@@ -507,7 +510,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld, gajna: gajnaWorld, stribor: striborWorld, predvorje: predvorjeWorld, pohod: pohodWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld, gajna: gajnaWorld, stribor: striborWorld, basne: basneWorld, predvorje: predvorjeWorld, pohod: pohodWorld },
     ui,
     audio,
     net,
@@ -653,7 +656,7 @@ window.addEventListener('pagehide', (e) => {
 
 // igra je mogla stati u bilo kojem kraju: iza početnog ekrana opet je Trg
 function svijetBroda() {
-  for (const w of [polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld]) w.root.visible = false;
+  for (const w of [polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, basneWorld, predvorjeWorld, pohodWorld]) w.root.visible = false;
   world.root.visible = true;
   scene.fog = new THREE.Fog(world.fog.color, world.fog.near, world.fog.far);
   world.skyRig.zadanaTama = null;
@@ -980,4 +983,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { crtaj, stanjePlatna, pocetna, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { crtaj, stanjePlatna, pocetna, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, gajnaWorld, striborWorld, basneWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

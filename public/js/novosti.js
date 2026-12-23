@@ -40,6 +40,11 @@ export const NOVO = [
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
   },
   {
+    id: 'basne', od: '2026-12-24T00:30:00Z', icon: '🦊', ime: 'Dolina basni',
+    opis: 'Uđi u bibliobus i pomozi životinjama iz basni. Ondje te čekaju kurjak, kopun, ždral i Satir.',
+    korak: 'Uđi u Tenin bibliobus', probao: (p) => !!p.flags?.visitedBasne, kamo: () => lik('bs_tena_brod'),
+  },
+  {
     id: 'duboke', od: '2026-12-23T20:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,
     opis: 'Dug put pod zemlju: otimači, zagonetke, škrinje i bos koji čuva relikviju. Možeš i {sam|sama}!',
     korak: 'Uđi u Ledene dubine', probao: (p) => Object.keys(p.pohodi?.dub || {}).length > 0,
@@ -143,7 +148,7 @@ export function zaPovratnika(progress, { zadnjiPut = 0, razina = 1, sad = Date.n
 /** Cijeli popis za izbornik. */
 export const sveNovosti = (sad = Date.now()) => NOVO.filter((n) => n.vrijedi?.(sad) ?? true);
 
-const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'divljina', 'sklonista']);
+const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'divljina', 'sklonista']);
 const MIRNO_S = 2.5; // pas toliko stoji i ništa ne radi prije nego što se prozor pokaže
 const STIGAO_M = 6;
 

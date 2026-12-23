@@ -2,6 +2,7 @@
 // Zone (otkrića), likovi, sporedni questovi i kosti. Glavna priča je u knjiga-sadrzaj.js.
 // Likovi su iz priča, a tekstovi i zadaci su napisani za igru.
 import { ST } from './krajevi-teren.js';
+import { NOVE_ZONE, NOVE_BONES, NOVI_LIKOVI, NOVI_QUESTOVI } from './stribor-nove-sadrzaj.js';
 
 export const ST_SPAWN = { x: 0, z: 80, ry: Math.PI };
 export const ST_IZLAZ = { x: 0, z: 88 }; // otvorena knjiga na rubu šume
@@ -29,6 +30,7 @@ export const ST_ZONES = [
     fact: 'U pustom Legen-gradu živi div Regoč. Brojio je kamenje sve dok nije upoznao Kosjenku.' },
   { id: 'st_jaglac', name: 'Jaglačeva livada', rect: [62, -30, 98, 0], color: '#e0c84a',
     fact: 'Jaglac je žuti proljetni cvijet. Po njemu je ime dobio Jaglenac, mali brat hrabre Rutvice.' },
+  ...NOVE_ZONE,
   { id: 'stribor', name: 'Šuma Striborova', rect: [-200, -200, 200, 200], color: '#5a6a9a' },
 ];
 
@@ -36,6 +38,7 @@ export const ST_BONES = [
   [-12, 74], [14, 70], [-26, 52], [-62, 48], [-56, 72], [28, 70], [66, 74], [72, 56], [22, 44], [-24, 42],
   [-10, 6], [14, 0], [22, -20], [-20, -30], [-60, -28], [-74, 14], [-98, 28], [-72, -36], [-66, -82], [-30, -56],
   [30, -58], [54, -84], [80, -62], [92, -6], [52, 2],
+  ...NOVE_BONES,
 ];
 
 const L = (o) => ({ region: 'stribor', kind: 'human', ...o });
@@ -98,6 +101,7 @@ export const ST_NPCS = [
     busy: ['Šuma još nije mirna. Pomozi onima koji te trebaju, pa se vrati.'],
     lockedLines: ['Dobrodošla, šapo. Moja je priča ostala bez kraja.', 'Vrati Domaće baki, spasi polja i upali oganj na krčevini. Tada ćemo razgovarati.'],
     thanks: ['Vrata šume su ti uvijek otvorena. Samo otvori knjigu.'] }),
+  ...NOVI_LIKOVI,
 ];
 
 export const ST_QUESTS = [
@@ -144,6 +148,7 @@ export const ST_QUESTS = [
     reward: { bones: 280, xp: 320, treat: 'medenjak', qty: 2 },
     done: 'Jaglenac je stigao prije tebe i sad tvrdi da je on našao psa.',
   },
+  ...NOVI_QUESTOVI,
 ];
 
 export const ST_TOCKE = ST;

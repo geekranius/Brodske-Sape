@@ -9,13 +9,15 @@ const { ALL_NPCS, ALL_QUESTS, QUEST_BY_ID, ITEMS, TREATS, ACHIEVEMENTS, FAST_TRA
 const { KN_QUESTS, KN_NPCS, KN_UKUPNO, KN_ACHIEVEMENTS, KN_PAMTI, KN_KNJIGA, KN_POVRATAK } = await js('knjiga-sadrzaj.js');
 const { GJ_QUESTS, GJ_NPCS, GJ_ZONES, GJ_SPAWN, GJ_PLOCE } = await js('gajna-sadrzaj.js');
 const { ST_QUESTS, ST_NPCS, ST_ZONES, ST_SPAWN, ST_IZLAZ } = await js('stribor-sadrzaj.js');
+const { BS_QUESTS, BS_NPCS, BS_ZONES, BS_SPAWN, BS_POVRATAK, BS_KIPOVI, BS_PAMTI, BS_ACHIEVEMENTS } = await js('basne-sadrzaj.js');
+const { BS_STAZE, bsTlo } = await js('basne-teren.js');
 const { NavGrid } = await js('pathfind.js');
 const { meetsRequire } = await js('ui.js');
-const { GJ_STAZE, ST_STAZE, gjTlo, stTlo } = await js('krajevi-teren.js');
+const { ST, GJ_STAZE, ST_STAZE, gjTlo, stTlo } = await js('krajevi-teren.js');
 const { REGIONS } = await js('hostcore.js');
 
 const NPC = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
-const QUESTOVI = [...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS];
+const QUESTOVI = [...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS, ...BS_QUESTS];
 const regijaKoraka = (q, s) => s.region || (s.npc && NPC[s.npc]?.region) || q.region;
 
 test('svaki korak ima uputu i sve što spominje postoji', () => {
@@ -56,18 +58,18 @@ test('priča ima 12 dijelova koji se otključavaju redom', () => {
 });
 
 test('tekstovi nemaju ćirilicu, a postignuća i sjećanja su povezana', () => {
-  assert.ok(!/[\u0400-\u04FF]/.test(JSON.stringify([QUESTOVI, KN_NPCS, GJ_NPCS, ST_NPCS, GJ_ZONES, ST_ZONES, GJ_PLOCE, KN_PAMTI])));
-  for (const a of KN_ACHIEVEMENTS) assert.ok(ACHIEVEMENTS.includes(a), a.id);
+  assert.ok(!/[\u0400-\u04FF]/.test(JSON.stringify([QUESTOVI, KN_NPCS, GJ_NPCS, ST_NPCS, BS_NPCS, BS_ZONES, BS_PAMTI, GJ_ZONES, ST_ZONES, GJ_PLOCE, KN_PAMTI])));
+  for (const a of [...KN_ACHIEVEMENTS, ...BS_ACHIEVEMENTS]) assert.ok(ACHIEVEMENTS.includes(a), a.id);
   const zastavice = new Set(ALL_QUESTS.flatMap((q) => q.steps.flatMap((s) => [s.setFlag, ...(s.opcije || []).map((o) => o.setFlag)])));
-  for (const [id, l] of Object.entries(KN_PAMTI)) {
+  for (const [id, l] of Object.entries({ ...KN_PAMTI, ...BS_PAMTI })) {
     assert.ok(NPC[id], id);
     for (const [f] of l) assert.ok(zastavice.has(f), `${id}: nitko ne postavlja ${f}`);
   }
-  for (const n of [...ST_NPCS, ...GJ_NPCS]) for (const f of [n.requiresFlag, n.hideIfFlag]) if (f) assert.ok(zastavice.has(f), `${n.id}: ${f}`);
+  for (const n of [...ST_NPCS, ...GJ_NPCS, ...BS_NPCS]) for (const f of [n.requiresFlag, n.hideIfFlag]) if (f) assert.ok(zastavice.has(f), `${n.id}: ${f}`);
 });
 
 test('novi krajevi su poznati poslužitelju, karti i brzom putovanju', () => {
-  for (const r of ['gajna', 'stribor']) {
+  for (const r of ['gajna', 'stribor', 'basne']) {
     assert.ok(REGIONS.includes(r));
     assert.ok(REGION_INFO[r].lockHint);
     assert.ok(FAST_TRAVEL.some((f) => f.region === r));
@@ -111,21 +113,36 @@ test('do svakog cilja na Gajni vodi put, i prije i poslije vode', () => {
 });
 
 test('do svakog cilja u Šumi Striborovoj vodi put', () => {
-  assert.deepEqual(nedostizni(worlds.stribor, ST_SPAWN, [...ciljevi('stribor'), ST_IZLAZ]), []);
+  const w = worlds.stribor;
+  assert.deepEqual(nedostizni(w, ST_SPAWN, [...ciljevi('stribor'), ST_IZLAZ]), []);
+  // zid župana Jurine zaustavlja psa dok quest ne kaže drukčije
+  const { x, z } = ST.vrt;
+  assert.ok(w.isBlocked(x, z + 6.5, 0.42, stTlo(x, z + 6.5)));
+  w.setZid(true);
+  assert.ok(!w.isBlocked(x, z + 6.5, 0.42, stTlo(x, z + 6.5)));
+  assert.deepEqual(nedostizni(w, ST_SPAWN, [{ id: 'sredina vrta', x, z }]), []);
+  w.setZid(false);
+  assert.ok(w.isBlocked(x, z + 6.5, 0.42, stTlo(x, z + 6.5)));
+});
+
+test('do svakog cilja u Dolini basni vodi put, i prije i poslije questova', () => {
+  const w = worlds.basne;
+  assert.deepEqual(nedostizni(w, BS_SPAWN, ciljevi('basne')), []);
+  assert.deepEqual(BS_KIPOVI.map((k) => k.quest).sort(), BS_QUESTS.filter((q) => !['bs_dolazak', 'bs_vecer'].includes(q.id)).map((q) => q.id).sort(), 'svaka basna ima svoj kip');
 });
 
 test('novi ciljevi u starim krajevima su dostupni', () => {
-  const nasi = new Set([...KN_QUESTS, ...GJ_QUESTS].map((q) => q.id));
+  const nasi = new Set([...KN_QUESTS, ...GJ_QUESTS, ...BS_QUESTS].map((q) => q.id));
   for (const [r, od] of [['brod', { x: 0, z: 20 }], ['vinogorje', { x: 0, z: 60 }], ['poloj', { x: 0, z: 56 }], ['ramarin', { x: -52, z: 66 }], ['dilj', { x: 0, z: 118 }]]) {
-    const popis = ciljevi(r).filter((c) => nasi.has(c.id.split('#')[0]) || c.id.startsWith('kn_') || c.id.startsWith('gj_'));
-    if (r === 'brod') popis.push({ id: 'knjiga', ...KN_KNJIGA }, { id: 'povratak', ...KN_POVRATAK });
+    const popis = ciljevi(r).filter((c) => nasi.has(c.id.split('#')[0]) || c.id.startsWith('kn_') || c.id.startsWith('gj_') || c.id.startsWith('bs_'));
+    if (r === 'brod') popis.push({ id: 'knjiga', ...KN_KNJIGA }, { id: 'povratak', ...KN_POVRATAK }, { id: 'povratak bibliobusom', ...BS_POVRATAK });
     assert.ok(popis.length, r);
     assert.deepEqual(nedostizni(worlds[r], od, popis), [], r);
   }
 });
 
 test('staze su prohodne, a Čardak se može popeti', () => {
-  for (const [staze, tlo] of [[GJ_STAZE, gjTlo], [ST_STAZE, stTlo]]) {
+  for (const [staze, tlo] of [[GJ_STAZE, gjTlo], [ST_STAZE, stTlo], [BS_STAZE, bsTlo]]) {
     for (const s of staze) {
       for (let i = 0; i < s.pts.length - 1; i++) {
         const [ax, az] = s.pts[i];
@@ -150,7 +167,7 @@ test('staze su prohodne, a Čardak se može popeti', () => {
 
 test('dostave se mogu stići trkom, ali nisu prelagane', () => {
   const lose = [];
-  for (const q of KN_QUESTS) {
+  for (const q of QUESTOVI) {
     q.steps.forEach((s, i) => {
       if (s.type !== 'dostava') return;
       const put = new NavGrid(worlds[regijaKoraka(q, s)]).findPath(s.od.x, s.od.z, s.do.x, s.do.z);
