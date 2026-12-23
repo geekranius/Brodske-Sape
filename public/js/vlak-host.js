@@ -61,7 +61,7 @@ export class VlakHost {
       if (!Object.hasOwn(POSTAJA, String(msg.p))) return;
       const P = POSTAJA[msg.p];
       if (!P.mjestoPerona || Math.hypot(P.mjestoPerona.x - p.x, P.mjestoPerona.z - p.z) > 30) return;
-      if (!slobodnoOdmoriste(msg.p, this.vlakovi)) return ne('Vlakić već čeka na sporednom kolosijeku.');
+      if (!slobodnoOdmoriste(msg.p, this.vlakovi)) return ne('Vlakić već stoji uz peron. Priđi mu i sjedni!');
       let naj = null;
       let min = Infinity;
       for (const v of this.vlakovi) {

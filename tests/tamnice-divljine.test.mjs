@@ -488,3 +488,20 @@ test('svih deset ulaza stoji na velikoj karti: s mjesta dolaska se hodom dođe p
     assert.ok(W.colliders.some((c) => Math.hypot((c.minX + c.maxX) / 2 - e.x, (c.minZ + c.maxZ) / 2 - e.z) < 6), `${s.id}: ulaz nije sagrađen`);
   }
 });
+
+test('nakon povratka u tamnicu quest vodi do prvih zatvorenih vrata, a ne u dvoranu iza njih', async () => {
+  const { Game } = await js('game.js');
+  for (const spec of D.DVT_SPECS) {
+    const { t, game } = pas(spec.id);
+    const q = P.DVT_QUESTS.find((x) => x.id === spec.id);
+    const sad = (step) => Game.prototype.korakSad.call({ region: game.region, tamnice: { byId: { [spec.id]: t } } }, q, { step });
+    // 'open' je prolaz bez vrata: kroz njega se samo prođe
+    const vrata = ['g1', 'g2'].filter((id) => t.gates[id].kind !== 'open').map((id) => ({ g1: 1, g2: 2 })[id]);
+    assert.equal(sad(3), vrata[0] ?? 3, spec.id);
+    t.gates.g1.latched = true;
+    assert.equal(sad(3), vrata.includes(2) ? 2 : 3, spec.id);
+    t.gates.g2.latched = true;
+    assert.equal(sad(3), 3, spec.id);
+    assert.equal(sad(0), 0, `${spec.id}: ulaz`);
+  }
+});

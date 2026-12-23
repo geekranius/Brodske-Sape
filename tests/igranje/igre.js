@@ -138,6 +138,20 @@
     }
   });
 
+  // Prvak svih igara: strelica vodi od igre do igre dok ne bude 12 zvjezdica
+  bot.posebno.zb_prvak = async (q, s, gotov) => {
+    const { ZABAVA } = await import('/js/zabava-sadrzaj.js');
+    const ukupno = () => Object.keys(ZABAVA).reduce((n, i) => n + g().zabava.stanje(i).m, 0);
+    for (let k = 0; k < 20 && !gotov(); k++) {
+      const t = g().questTarget(q, false);
+      const id = Object.keys(ZABAVA).find((i) => ZABAVA[i].region === t.region && ZABAVA[i].start.x === t.x && ZABAVA[i].start.z === t.z);
+      if (!id) { bot.nalaz('strelica', `ne vodi ni do jedne igre: ${JSON.stringify(t)}`); return; }
+      const prije = ukupno();
+      await bot.posebno[`zb_${id}`](q, s, () => gotov() || ukupno() > prije);
+      if (ukupno() === prije) { bot.nalaz('igra', `${id}: bot ne može do sljedeće zvjezdice, ukupno ${prije}`); return; }
+    }
+  };
+
   bot.posebno.ig_zabe = async (q, s, gotov) => {
     const G = g();
     await doMjesta(q, 1.2);

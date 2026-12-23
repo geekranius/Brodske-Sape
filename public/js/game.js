@@ -55,6 +55,8 @@ import { Bozic } from './bozic.js';
 import { Novosti } from './novosti.js';
 import { Vlak } from './vlak.js';
 import { Istrazivanje } from './divljina-istrazivanje.js';
+import { sljedeciTabor } from './divljina-krajevi.js';
+import { sljedecaIgra } from './zabava-logika.js';
 import { Sklonista } from './sklonista.js';
 import { Krajevi } from './krajevi.js';
 import { KN_UKUPNO } from './knjiga-sadrzaj.js';
@@ -2245,7 +2247,9 @@ export class Game {
       if (!step) continue;
       if (stepRegion(q, step) !== this.region && q.id !== sel) continue;
       let progress = 0;
-      let text = stepText(q, st.step, st);
+      const sad = this.korakSad(q, st);
+      let text = stepText(q, sad, st);
+      if (sad !== st.step) text += ' · vrata su se opet zatvorila';
       if (step.type === 'riddle') {
         const n = st.riddleIndex || 0;
         text = `${step.title} (${n}/${step.count})`;
@@ -2290,7 +2294,7 @@ export class Game {
       const selected = q.id === sel;
       // udaljenost i smjer za svaki quest (ravna crta do cilja, bez obilaska puta: jeftino i stabilno)
       const where = this.questWhere(q);
-      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, st.step) : '', progress, selected, story: !!q.story, ...where });
+      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, sad) : '', progress, selected, story: !!q.story, ...where });
     }
     // glavna priča još nije počela: pokaži kamo ići
     const sn = this.storyNextGiver();
@@ -4521,10 +4525,22 @@ export class Game {
   }
 
   // Sljedeći cilj odabranog questa: { x, z, label, region }.
+  /**
+   * Redni broj koraka na koji treba pokazati. Tamnica se nakon izlaska ili osvježavanja složi ispočetka, a quest
+   * ostane gdje je bio: dok su vrata ranije dvorane zatvorena, vodi se do nje, a ne u zid.
+   */
+  korakSad(q, st) {
+    const step = q.steps[st.step];
+    const T = step?.type === 'flag' && stepRegion(q, step) === this.region && this.tamnice?.byId[this.region];
+    if (!T) return st.step;
+    const i = q.steps.findIndex((s, k) => k < st.step && s.type === 'flag' && T.vrataZatvorena(s.flag));
+    return i < 0 ? st.step : i;
+  }
+
   questTarget(q, route = true) {
     const st = this.progress.quests[q.id];
     if (!st || st.status !== 'active') return null;
-    const step = q.steps[st.step];
+    const step = q.steps[this.korakSad(q, st)];
     if (!step) return null;
     const region = stepRegion(q, step);
     const near = (list) => {
@@ -4570,7 +4586,9 @@ export class Game {
         if (step.cilj === 'tamnica') {
           const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
           if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
-        } else if (step.cilj === 'stand') t = { ...t, ...this.trgovci?.sljedeciStand(region === this.region ? this.pos : null) };
+        } else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
+        else if (step.cilj === 'igra') t = { ...t, ...sljedecaIgra(this.progress.zabava, this.region, this.pos, (r) => this.regionUnlocked(r)) };
+        else if (step.cilj === 'stand') t = { ...t, ...this.trgovci?.sljedeciStand(region === this.region ? this.pos : null) };
         break;
       case 'coopPlates':
         t = near(step.plates.map((p) => ({ x: p.x, z: p.z, label: 'daska' })));
@@ -4624,7 +4642,7 @@ export class Game {
         break;
     }
     if (!t) return null;
-    if (route && region === this.region && this.world.routeVia) {
+    if (route && (t.region || region) === this.region && this.world.routeVia) {
       const via = this.world.routeVia(this.pos, t);
       if (via) t = { ...t, ...via, finalX: t.x, finalZ: t.z };
     }

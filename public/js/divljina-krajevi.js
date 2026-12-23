@@ -43,6 +43,14 @@ export const TABORI = [
   { id: 'tab_gljive', kraj: 'gljive', name: 'Kućica na panju', icon: '🍄', x: -330, z: 10, r: 26 },
 ];
 
+/** Najbliži tabor koji pas još nije našao: strelica „Karte osam krajeva” vodi od jednog do drugog. */
+export function sljedeciTabor(progress, pos = null) {
+  const bio = new Set(progress.visited || []);
+  const d = (t) => (pos ? Math.hypot(t.x - pos.x, t.z - pos.z) : 0);
+  const t = TABORI.filter((x) => !bio.has(`dv_${x.id}`)).sort((a, b) => d(a) - d(b))[0];
+  return t ? { x: t.x, z: t.z, label: t.name } : null;
+}
+
 // Znamenitosti: velika mjesta koja se vide izdaleka i nagrađuju otkriće. r = ravni krug.
 export const ZNAMENITOSTI = [
   { id: 'vrh', kraj: 'snijeg', name: 'Bijeli vrh', x: 40, z: -650, r: 9 },
