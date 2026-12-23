@@ -106,6 +106,7 @@ export class Cuda {
     if (g.mounted) return 'Prvo sjaši s konja.';
     if (g.gradnja?.build) return 'Prvo završi gradnju.';
     if (g.vlak?.sjedim) return 'Prvo siđi s vlaka.';
+    if (g.letenje?.vozi) return 'Prvo sleti.';
     return '';
   }
 

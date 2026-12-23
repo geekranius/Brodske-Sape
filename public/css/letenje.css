@@ -1,0 +1,23 @@
+/* letenje avionom i zmajem: brzina, visina i turbo ispod gornje trake */
+#letHud{position:absolute; top:62px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:4px; min-width:190px; max-width:min(420px,72vw); padding:7px 16px 8px; background:rgba(12,20,32,.86); border:1px solid rgba(143,199,255,.6); border-radius:14px; box-shadow:var(--shadow); pointer-events:none; zoom:var(--hud-scale,1); z-index:3}
+#letHud.hidden, body.razgovor #letHud{display:none}
+#letHud b{font-size:20px; line-height:1.15; color:#fff; font-variant-numeric:tabular-nums; white-space:nowrap}
+#letHud small{font-size:13px; color:var(--cream); text-align:center}
+#letHud i{font-style:normal; font-weight:700; font-size:15px; color:#ffd23f; font-variant-numeric:tabular-nums}
+#letHud .letTraka{width:100%; height:9px; border-radius:6px; background:rgba(255,255,255,.16); overflow:hidden}
+#letHud .letTraka s{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#ff9a3d,#ffd23f)}
+@media (max-width:760px),(max-height:520px){
+  #letHud{padding:4px 11px 5px; min-width:140px}
+  #letHud b{font-size:16px}
+  #letHud i{font-size:13px}
+  #letHud small{font-size:11.5px}
+}
+/* uspravan mobitel: ispod minikarte, desno od praćenja zadatka (kao čuda i mini igre) */
+@media (max-width:600px) and (orientation:portrait){
+  #letHud{top:calc(206px / var(--hud-scale,1)); left:auto; right:8px; transform:none; max-width:calc((100vw - 176px) / var(--hud-scale,1)); box-sizing:border-box}
+  #letHud b{white-space:normal; text-align:center}
+}
+/* u zraku se ne gradi, a sat Divljine stoji na istom mjestu */
+body.uLetu #dvDno, body.uLetu #dvSat{display:none}
+/* poruka uz [E] stoji ispod letjelice, a ne preko nje */
+body.uDivljini.uLetu #interactPrompt{bottom:max(9%, calc(env(safe-area-inset-bottom) + 34px))}

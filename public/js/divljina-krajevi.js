@@ -191,7 +191,17 @@ export const METE = [
   { id: 'meta_3', kraj: 'dine', x: 404, z: 282, r: 4 },
 ];
 // Mjesta na kojima ništa ne raste, a tlo ostaje kakvo jest (izlaz tobogana prema jezeru).
-export const CISTO = [{ x: 66, z: 420, r: 6 }, { x: 66, z: 430, r: 6 }];
+// Mete na koje se slijeće zmajem (letenje-podaci.js): obojeni krug na travi, tlo ostaje kakvo jest.
+export const METE_ZMAJA = [
+  { id: 'm_aero', x: 92, z: 238, r: 9 },
+  { id: 'm_vid', x: 157, z: 103, r: 9 },
+  { id: 'm_vrh', x: 93, z: -327, r: 9 },
+  { id: 'm_gnijezdo', x: 480, z: 143, r: 9 },
+];
+export const CISTO = [{ x: 66, z: 420, r: 6 }, { x: 66, z: 430, r: 6 }, ...METE_ZMAJA];
+
+// Aerodromi (letenje.js): ravan i prazan pravokutnik w × d, dulja strana je pista.
+export const AERODROMI = [{ id: 'aerodrom', kraj: 'more', name: 'Livadski aerodrom', icon: '✈️', x: 185, z: 310, w: 124, d: 36, r: 40 }];
 
 // Igrališta zajedničkih događanja (dogadanja.js): ravan i prazan krug polumjera r. `v` je vrsta događanja.
 export const IGRALISTA = [

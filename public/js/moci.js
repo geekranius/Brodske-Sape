@@ -123,6 +123,7 @@ export class Moci {
     if (this.zagonetke()) return 'Ovdje moći kretanja spavaju, inače bi preskočile zagonetke.';
     if (g.mounted) return 'Prvo sjaši s konja.';
     if (g.vlak?.sjedim) return 'Prvo siđi s vlakića.';
+    if (g.letenje?.vozi) return 'Prvo sleti.';
     return '';
   }
 

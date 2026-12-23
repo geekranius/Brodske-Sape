@@ -8,7 +8,7 @@
 // krajeva iz divljina-krajevi.js. Ništa se ne računa unaprijed za cijeli svijet: visine se pune
 // kad ih netko prvi put zatraži, a stabla i ukrasi po komadima od 64 m (komad(kx, kz)).
 import {
-  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, IGRALISTA, CISTO,
+  SVIJET, STARI_RUB, KRAJEVI, KRAJ, JEZERO2, OTOCI, OAZA, LEDENO, TABORI, ZNAMENITOSTI, ULAZI, NOVE_PARCELE, PUTEVI, KIPOVI, SKRINJE, CUDA, METE, IGRALISTA, CISTO, AERODROMI,
 } from './divljina-krajevi.js';
 import { prugaUdaljenost, tloUzPrugu } from './vlak-pruga.js';
 import { mostUdaljenost } from './mostovi.js';
@@ -329,6 +329,7 @@ function blizuKomada(x, z) {
   const kutija = (ax, az, bx, bz, m) => bx > x0 - m && ax < x1 + m && bz > z0 - m && az < z1 + m;
   b = {
     parcele: PARCELE.filter((p) => kutija(p.x0, p.z0, p.x0 + PARCELA.size, p.z0 + PARCELA.size, M)),
+    aerodromi: AERODROMI.filter((a) => kutija(a.x - a.w / 2, a.z - a.d / 2, a.x + a.w / 2, a.z + a.d / 2, M)),
     krugovi: NOVI_KRUGOVI.filter((c) => kutija(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r, M)),
     putevi: ODSJECCI.filter(([ax, az, bx, bz]) => kutija(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), M)),
   };
@@ -355,13 +356,19 @@ function doParcele(p, x, z) {
   const dz = Math.max(p.z0 - z, 0, z - (p.z0 + PARCELA.size));
   return Math.hypot(dx, dz);
 }
+const doAerodroma = (a, x, z) => Math.hypot(Math.max(Math.abs(x - a.x) - a.w / 2, 0), Math.max(Math.abs(z - a.z) - a.d / 2, 0));
 const krugH = new Map();
 const visinaKruga = (c) => {
   if (!krugH.has(c)) krugH.set(c, Math.max(1.2, prirodno(c.x, c.z)));
   return krugH.get(c);
 };
 function ravnaj(x, z, h) {
-  const { parcele, krugovi } = blizuKomada(x, z);
+  const { parcele, krugovi, aerodromi } = blizuKomada(x, z);
+  for (const a of aerodromi) {
+    const d = doAerodroma(a, x, z);
+    if (d <= 0) return visinaKruga(a);
+    if (d < 16) h += (visinaKruga(a) - h) * smooth(16, 0, d);
+  }
   // novi krajevi: širi, blaži prijelaz; unutar ravnog mjesta ništa drugo ne mijenja visinu
   for (const c of krugovi) {
     const d = Math.hypot(x - c.x, z - c.z) - c.r;
@@ -604,8 +611,9 @@ export const PRUGA_SLOBODNO = 3;
 /** Je li mjesto slobodno za nešto polumjera rad (nije na parceli, stazi, taboru, ulazu ni u vodi). */
 export function slobodnoTlo(x, z, rad = 1) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 756) return false;
-  const { parcele, krugovi } = blizuKomada(x, z);
+  const { parcele, krugovi, aerodromi } = blizuKomada(x, z);
   for (const p of parcele) if (doParcele(p, x, z) < 3 + rad) return false;
+  for (const a of aerodromi) if (doAerodroma(a, x, z) < 3 + rad) return false;
   for (const c of krugovi) if (Math.hypot(x - c.x, z - c.z) < c.r + 2 + rad) return false;
   for (const c of CISTO) if (Math.hypot(x - c.x, z - c.z) < c.r + rad) return false;
   if (putUdaljenost(x, z) < 2 + rad) return false;

@@ -112,7 +112,7 @@ export class Napadaci {
 
   // ------------------------------------------------------------ gdje je sigurno
   jeSigurno(x, z) {
-    if (parcelaAt(x, z)) return true;
+    if (parcelaAt(x, z) || this.g.letenje?.vozi) return true;
     return this.sigurno.some((o) => Math.hypot(o.x - x, o.z - z) < o.r);
   }
   // prve šetnje su mirne: otimači dolaze tek nakon questa „Šape u divljini”

@@ -181,7 +181,7 @@ export class Novosti {
     return g.started && !g.traveling && OTVORENO.has(g.region)
       && !ui.dialogueOpen && !ui.chatOpen && !ui.modalOpen && !g.pokreti?.otvoren
       && !g.moci?.natjecanje() && !g.koraci?.nosi && !g.zvijezde?.moj && !g.dogadanja?.pomaze
-      && !g.mounted && !g.vlak?.sjedim && !g.swimming && g.grounded
+      && !g.mounted && !g.vlak?.sjedim && !g.letenje?.vozi && !g.swimming && g.grounded
       && !g.gradnja?.build && !(g.region === 'divljina' && g.gradnja?.noc?.aktivna)
       && !g.keys?.size && Math.hypot(g.vel.x, g.vel.z) < 0.2;
   }
