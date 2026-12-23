@@ -23,6 +23,7 @@ import { TREATS } from './content.js';
 
 const V = new THREE.Vector3();
 const POZORNICE = { ...GRAD, ...KRAJ }; // događanja koja sama donose svoje igralište
+const POZIV_STOJI = 20000; // koliko dugo poziv stoji na vrhu ekrana
 const PRVI = { bones: 60, xp: 70 }; // dodatno kad se neko događanje isproba prvi put
 const uzvik = (ime) => (/[!?]$/.test(ime) ? ime : `${ime}!`); // „Skok u grožđe!” već ima uskličnik
 const mmss = (ms) => {
@@ -58,6 +59,7 @@ export class Dogadanja {
       if (!b) return;
       ev.preventDefault();
       if (b.dataset.dog === 'kreni') this.kreni();
+      else if (b.dataset.dog === 'skrij') this.skrijPoziv();
       else if (b.dataset.dog === 'zovi') this.pozovi(b.dataset.v);
     };
     this.hud.addEventListener('click', this.klik);
@@ -1047,6 +1049,16 @@ export class Dogadanja {
   }
 
   // ------------------------------------------------------------ traka na vrhu
+  /** Poziv na događanje stoji najviše 20 sekundi ili dok ga igrač ne zatvori. Poslije ga pamti ploča. */
+  pozivVidljiv(id, sad = Date.now()) {
+    if (this.poziv?.id !== id) this.poziv = { id, od: sad, skriven: false };
+    if (sad - this.poziv.od >= POZIV_STOJI) this.poziv.skriven = true;
+    return !this.poziv.skriven;
+  }
+  skrijPoziv() {
+    if (this.poziv) this.poziv.skriven = true;
+    this.crtajHud(this.hudPodaci());
+  }
   hudPodaci() {
     const g = this.g;
     const e = this.e;
@@ -1057,6 +1069,7 @@ export class Dogadanja {
     if (e.faza === 'kraj') return this.st.ceka?.id === e.id ? { b: '🎁 Otvori svoju škrinju', m: `[E] · još ${jos}` } : null;
     // u gradu ima i drugog posla: poziv stoji dok se skuplja društvo, a poslije ga pamti ploča
     if (!tu && !this.uDivljini && (g.novak || g.moci?.natjecanje() || (e.faza === 'traje' && this.t > 30))) return null;
+    if (!tu && !this.pozivVidljiv(e.id)) return null;
     if (!tu) return { b: `${D.icon} ${D.name}`, m: e.faza === 'najava' ? `počinje za ${jos}` : `traje još ${jos} · ${e.n}/${e.cilj}`, gumb: true };
     if (e.faza === 'najava') return { b: `${D.icon} ${D.name}`, m: `Počinje za ${jos}. ${D.kako}`, k: (Date.now() - this.najavaOd) / Math.max(1, e.do - this.najavaOd) };
     const R = this.R;
@@ -1092,7 +1105,7 @@ export class Dogadanja {
   crtajHud(h) {
     // čuda i mini igre imaju svoju traku na istom mjestu
     if (h && document.body.classList.contains?.('cudoHud')) h = null;
-    const txt = h ? `<b>${h.b}</b>${h.k != null ? `<div class="dogTraka${h.ok ? ' ok' : ''}"><s style="width:${Math.round(Math.max(0, Math.min(1, h.k)) * 100)}%"></s></div>` : ''}${h.m ? `<small>${keyText(h.m)}</small>` : ''}${h.gumb ? `<button type="button" class="dogGumb" data-dog="kreni">Kreni 🐾${this.naDodir() ? '' : ' (N)'}</button>` : ''}` : '';
+    const txt = h ? `<b>${h.b}</b>${h.k != null ? `<div class="dogTraka${h.ok ? ' ok' : ''}"><s style="width:${Math.round(Math.max(0, Math.min(1, h.k)) * 100)}%"></s></div>` : ''}${h.m ? `<small>${keyText(h.m)}</small>` : ''}${h.gumb ? `<button type="button" class="dogGumb" data-dog="kreni">Kreni 🐾${this.naDodir() ? '' : ' (N)'}</button><button type="button" class="dogZatvori" data-dog="skrij" aria-label="Zatvori poziv">✕</button>` : ''}` : '';
     if (txt === this.hudTxt) return;
     this.hudTxt = txt;
     this.hud.innerHTML = txt;

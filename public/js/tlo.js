@@ -27,6 +27,7 @@ export function kartaTla(world) {
   if (world?.tlo) return world.tlo; // svijet koji se učitava po komadima sam zna boju tla
   if (karte.has(world)) return karte.get(world);
   if (!renderer || !world?.root || !world.bounds) return null;
+  if (renderer.getContext?.().isContextLost?.()) return null; // bez grafike bi karta ostala zauvijek prazna
   const b = world.bounds;
   const W = b.maxX - b.minX;
   const H = b.maxZ - b.minZ;
