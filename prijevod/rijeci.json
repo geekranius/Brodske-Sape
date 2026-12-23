@@ -679,7 +679,8 @@
  },
  "krajevi.js": {
   "SKELA": "RAFT",
-  "questTag:ZANIMLJIVOST": "DID YOU KNOW"
+  "questTag:ZANIMLJIVOST": "DID YOU KNOW",
+  "questTag:BIBLIOBUS": "BOOKMOBILE"
  },
  "papuk.js": {
   "CILJ": "FINISH"
@@ -889,5 +890,30 @@
   "${0} bodova": "${0} points",
   "${0}. mjesto": "place ${0}",
   "· ${0}. mjesto": "· place ${0}"
+ },
+ "basne-sadrzaj.js": {
+  "name:Tena": "Tena",
+  "name:Satir": "Satir",
+  "title:Zdenac i vika u stihovima": "The Well and the Shouting in Verse",
+  "label:kobasica": "sausage",
+  "label:kamilica": "camomile",
+  "label:Hvala": "Thank you",
+  "ZDENAC": "THE WELL",
+  "PAS I SLIKA": "DOG AND REFLECTION",
+  "KOPUN I BISER": "ROOSTER AND PEARL",
+  "LASTAVICA": "THE SWALLOW",
+  "role:pas s brvna": "dog from the footbridge",
+  "Hva… hvaaa… HVALAAAUUU!": "Tha… thaaa… THAAAANK YOUUUU!",
+  "Kurjak": "The wolf",
+  "Vrba": "The willow",
+  "Lastavica": "The swallow"
+ },
+ "stribor-nove-sadrzaj.js": {
+  "name:Jagor": "Jagor",
+  "name:Bagan": "Bagan",
+  "label:slamka": "straw"
+ },
+ "bibliobus.js": {
+  "BIBLIOBUS": "BOOKMOBILE"
  }
 }

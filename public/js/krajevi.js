@@ -6,9 +6,10 @@ import { NPC_BY_ID, REGION_INFO } from './content.js';
 import { meetsRequire } from './ui.js';
 import { GJ_SPAWN, GJ_POVRATAK_POLOJ, GJ_PLOCE } from './gajna-sadrzaj.js';
 import { ST_SPAWN, ST_IZLAZ } from './stribor-sadrzaj.js';
+import { BS_SPAWN, BS_POVRATAK, BS_KIPOVI } from './basne-sadrzaj.js';
 import { KN_KNJIGA, KN_POVRATAK, KN_SVJETILJKE, KN_QUESTS } from './knjiga-sadrzaj.js';
 
-const REGIJE = { gajna: ['visitedGajna', 'gajna_gost'], stribor: ['visitedStribor', 'stribor_gost'] };
+const REGIJE = { gajna: ['visitedGajna', 'gajna_gost'], stribor: ['visitedStribor', 'stribor_gost'], basne: ['visitedBasne', 'basne_gost'] };
 const SUMRAK = 0.32; // u priči je uvijek predvečerje
 
 export class Krajevi {
@@ -70,10 +71,26 @@ export class Krajevi {
     }
     stribor?.setNasip?.(f.st_brana);
     stribor?.setOganj?.(f.st_oganj);
+    stribor?.setMlin?.(f.st_mlin);
+    if (stribor?.setZid?.(f.st_zid)) stribor._nav = null; // njuška smije kroz vrt
+    this.dolinaBasni(f);
+  }
+
+  /** Dolina basni: zdenac, mreže, ptica na brdu, drveće, kipovi i fenjeri u Kolu basni. */
+  dolinaBasni(f) {
+    const w = this.game.worlds.basne;
+    if (!w?.setZdenac) return;
+    w.setZdenac(f.bs_zdenac);
+    w.setMreze(!f.bs_mreze_van);
+    w.setPtica(f.bs_ptica_gore);
+    w.setDrvece(f.bs_drvece_doma, f.izb_drvece_ostaje);
+    w.setFenjeri(f.bs_predstava);
+    for (const k of BS_KIPOVI) w.setKip(k.quest, this.game.progress.quests?.[k.quest]?.status === 'done');
   }
 
   travelDialogue(npc) {
     const g = this.game;
+    if (npc.id.startsWith('bs_tena')) return this.bibliobus(npc);
     const naGajnu = npc.travel === 'gajna';
     const cilj = naGajnu ? GJ_SPAWN : GJ_POVRATAK_POLOJ;
     g.ui.openDialogue({
@@ -86,6 +103,27 @@ export class Krajevi {
         { label: naGajnu ? 'Plovimo na Gajnu ⛴️' : 'Natrag na Poloj ⛴️', primary: true, action: () => {
           g.ui.closeDialogue();
           g.travelTo(npc.travel, { ...cilj, text: naGajnu ? 'Skela klizi niz Savu prema Gajni…' : 'Skela polako plovi uz Savu prema Poloju…', icon: '⛴️' });
+        } },
+        { label: 'Kasnije', action: () => g.ui.closeDialogue() },
+      ],
+    });
+    return true;
+  }
+
+  bibliobus(npc) {
+    const g = this.game;
+    const onamo = npc.travel === 'basne';
+    const cilj = onamo ? BS_SPAWN : BS_POVRATAK;
+    g.ui.openDialogue({
+      npc,
+      questTag: 'BIBLIOBUS',
+      lines: onamo
+        ? ['Bibliobus vozi u Dolinu basni. Tamo životinje pričaju, a ljudi za promjenu slušaju.', 'Sjedni do prozora. Knjige ne grizi, one su za čitanje!']
+        : ['Natrag u Brod? Može. Knjige se i tamo već vesele.', 'Dolina te čeka kad god se poželiš vratiti.'],
+      options: [
+        { label: onamo ? 'Vozimo se u Dolinu basni 🚌' : 'Natrag u Brod 🚌', primary: true, action: () => {
+          g.ui.closeDialogue();
+          g.travelTo(npc.travel, { ...cilj, text: onamo ? 'Tuu-tuu! Bibliobus juri uz Savu prema Davoru…' : 'Bibliobus se vraća u Brod, a knjige poskakuju…', icon: '🚌' });
         } },
         { label: 'Kasnije', action: () => g.ui.closeDialogue() },
       ],
@@ -125,6 +163,10 @@ export class Krajevi {
 
   /** Nakon svakog dijela priče: tko i gdje daje sljedeći. */
   onQuest(q) {
+    if (q.region === 'basne') {
+      this.primijeni(false); // u Kolu basni stane novi kip
+      if (q.id === 'bs_vecer') this.game.unlock('basne_vecer');
+    }
     if (!q.lanac) return;
     const g = this.game;
     if (q.id === 'kn_vecer') {

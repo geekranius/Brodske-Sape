@@ -143,6 +143,10 @@ export const ST = {
   brana: { x: 34, z: 34 },
   most: { x: 0, z: 26 },
   most2: { x: 76, z: 12 },
+  mlin: { x: -92, z: 33.5 },
+  vrt: { x: -8, z: -64 },
+  stala: { x: 90, z: 61 },
+  mokos: { x: -58, z: 84 },
 };
 export const ST_VODA = 0;
 export const ST_RIJEKA = [[-130, 16], [-72, 20], [-40, 28], [-16, 28], [0, 26], [20, 25], [36, 24], [58, 16], [76, 12], [130, 18]];
@@ -169,8 +173,10 @@ function stVisina(x, z) {
 const ST_PLATOI = [
   { ...ST.rub, r: 9 }, { ...ST.koliba, r: 11 }, { ...ST.polja, r: 17 }, { ...ST.hrast, r: 11 }, { ...ST.krcevina, r: 9 },
   { ...ST.zdenac, r: 8 }, { ...ST.legen, r: 15 }, { ...ST.jaglac, r: 10 },
+  { x: -88, z: 38.5, r: 9 }, { ...ST.vrt, r: 11 }, { ...ST.stala, r: 11 }, { ...ST.mokos, r: 5 },
 ].map((p) => ({ x: p.x, z: p.z, r: p.r, h: stVisina(p.x, p.z) }));
-export const stMreza = new Mreza((x, z) => ravnina(ST_PLATOI, x, z, stVisina(x, z)));
+// uz rijeku se tlo ne ravna, da obala i korito ostanu isti
+export const stMreza = new Mreza((x, z) => (distPolyline(ST_RIJEKA, x, z) < 8 ? stVisina(x, z) : ravnina(ST_PLATOI, x, z, stVisina(x, z))));
 
 // dva drvena mosta preko Zlovode (idu u smjeru sjever-jug)
 export const ST_MOSTOVI = [{ ...ST.most, w: 3.4, d: 17 }, { ...ST.most2, w: 3, d: 17 }].map((m) => ({
@@ -193,5 +199,9 @@ export const ST_STAZE = [
   { id: 'zdenac', w: 2, pts: [[-46, -30], [-50, -44], [-56, -60]] },
   { id: 'legen', w: 2.4, pts: [[10, -22], [24, -36], [40, -50], [50, -58]] },
   { id: 'jaglac', w: 2, pts: [[14, -14], [36, -12], [58, -12], [70, -14]] },
+  { id: 'mlin', w: 2, pts: [[-56, 58], [-68, 52], [-80, 44]] },
+  { id: 'mokos', w: 1.8, pts: [[-80, 48], [-72, 62], [-62, 79]] },
+  { id: 'vrt', w: 2, pts: [[-13, -17], [-16, -30], [-13, -42], [-8, -53]] },
+  { id: 'stala', w: 1.9, pts: [[68, 56], [78, 59], [86, 60.5]] },
   { id: 'most2', w: 2, pts: [[64, 46], [72, 32], [76, 22], [76, 2], [78, -6]] },
 ];

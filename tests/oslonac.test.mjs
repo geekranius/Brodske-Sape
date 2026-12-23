@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as L from '../public/js/gradnja-logika.js';
 import { zastoPada, stojiNa, NAJVISE_KATOVA } from '../public/js/oslonac.js';
 import { mjestoOslonca, komad, oznakaKomada } from '../public/js/copor-teren.js';
-import { praznoTlo, pisiTlo, otvoriTlo, stupciPolja } from '../public/js/tlo-parcele.js';
+import { praznoTlo, pisiTlo, otvoriTlo, stupciPolja, kocka, mozeKocka, pomakniKocke, postaviKocku } from '../public/js/tlo-parcele.js';
 
 const P = (x, z) => z * 16 + x;
 const dio = (id, x, z, l = 0, r = 0, s = 0) => ({ id, c: P(x, z), l, r, m: 'drvo', s });
@@ -123,4 +123,38 @@ test('puna parcela: provjera je dovoljno brza za svaki kadar', () => {
   const t = performance.now();
   for (let i = 0; i < 50; i++) zastoPada(m, dio('pod', 1, 1, 1));
   assert.ok((performance.now() - t) / 50 < 8);
+});
+
+test('kopanje: podrum smije, a zadnja zemlja koja nosi kuću ostaje', () => {
+  const kuca = [];
+  for (let x = 5; x < 9; x++) for (let z = 5; z < 9; z++) kuca.push(dio('pod', x, z));
+  for (let i = 5; i < 9; i++) kuca.push(dio('zid', i, 5, 0, 0), dio('zid', i, 8, 0, 2));
+  const st = { tlo: '', baze: {}, voda: [], dijelovi: kuca, res: {} };
+  const iskopaj = (x, z) => stupciPolja(P(x, z)).map((i) => pomakniKocke(st, [kocka(i, -1)], -1).length).reduce((a, b) => a + b);
+  for (let x = 5; x < 9; x++) for (let z = 5; z < 9; z++) assert.equal(iskopaj(x, z), 4, `podrum ${x},${z}`);
+  // zemlja oko kuće: sve se ne može maknuti, jer bi kuća ostala u zraku
+  let ostalo = 0;
+  for (let k = 4; k < 10; k++) for (const [x, z] of [[k, 4], [k, 9], [4, k], [9, k]]) iskopaj(x, z);
+  const t = otvoriTlo(st);
+  for (let i = 0; i < 1024; i++) if (t.h[i] === 0 && /drži gradnju/.test(mozeKocka(t, i, -1, -1) || '')) ostalo++;
+  assert.ok(ostalo >= 1, 'zadnja zemlja se ne da iskopati');
+  for (const d of kuca) assert.equal(zastoPada([{ dijelovi: kuca.filter((x) => x !== d), t }], d), null);
+});
+
+test('kopanje: tunel pod stupom traži drugi oslonac, a kocka koja viri nosi', () => {
+  const h = praznoTlo();
+  for (const i of stupciPolja(P(3, 3))) h[i] = 3;
+  const st = { tlo: pisiTlo(h), baze: { [P(3, 3)]: 3 }, voda: [], dijelovi: [dio('stup', 3, 3)], res: {} };
+  const s = stupciPolja(P(3, 3));
+  assert.equal(pomakniKocke(st, s.map((i) => kocka(i, 2)), -1).length, 3, 'četvrti stupac brda drži stup');
+  assert.equal(pomakniKocke(st, [kocka(s[3], 0), kocka(s[3], 1)], -1).length, 2, 'ispod kocke koja nosi smije tunel');
+  const g = praznoTlo();
+  postaviKocku(g, s[0], 5, true);
+  const t = { h: g, baze: { [P(3, 3)]: 6 }, mokro: null };
+  assert.ok(stoji([], dio('pod', 3, 3), t));
+});
+
+test('kopanje: što je već lebdjelo ne brani zemlju', () => {
+  const st = { tlo: '', baze: {}, voda: [], dijelovi: [dio('blok', 5, 5, 6)], res: {} };
+  assert.equal(stupciPolja(P(5, 5)).filter((i) => pomakniKocke(st, [kocka(i, -1)], -1).length).length, 4);
 });

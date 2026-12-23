@@ -27,6 +27,7 @@ export const ZVUK_REGIJA = {
   divljina: R({ vjetar: 0.32, lisce: 0.3, cvrcci: 0.2 }, { ptica: 8, djetlic: 1, kukavica: 0.8, zaba: 1.5 }),
   gajna: R({ vjetar: 0.3, cvrcci: 0.35 }, { ptica: 7, zaba: 2.5, caplja: 0.8, patka: 1, konjDaleko: 0.5 }),
   stribor: R({ lisce: 0.4, vjetar: 0.2, cvrcci: 0.3 }, { ptica: 3, kukavica: 1.2, djetlic: 0.6, zvono: 0.3 }),
+  basne: R({ vjetar: 0.26, cvrcci: 0.3, lisce: 0.15 }, { ptica: 7, kokos: 0.5, zvono: 0.35, bumbar: 0.8 }),
   predvorje: R({ vjetar: 0.3 }, { zvono: 0.6, ptica: 1.5 }),
   pohod: R({ spilja: 0.45, vjetar: 0.15 }, { kapljica: 2.5, kamencic: 0.8 }),
 };
@@ -113,6 +114,15 @@ export const ZVUK_ZONA = {
   st_zdenac: R({ vjetar: 0.6 }, { kapljica: 2, sokol: 0.6 }),
   st_legen: R({ vjetar: 0.6 }, { kamencic: 1.5, vrana: 1 }),
   st_polja: R({ cvrcci: 0.6 }, { ptica: 5, bumbar: 1.5 }),
+  // Dolina basni
+  bs_davor: R({}, { zvono: 1.2, galeb: 0.8, kokos: 0.8 }),
+  bs_gaj: R({ lisce: 0.5 }, { djetlic: 2, kukavica: 1.2 }),
+  bs_dvor: R({}, { kokos: 6 }),
+  bs_lan: R({ cvrcci: 0.6 }, { ptica: 9, bumbar: 2 }),
+  bs_stijena: R({ vjetar: 0.45 }, { sokol: 0.8, kamencic: 0.8 }),
+  bs_bara: R({}, { zaba: 7, caplja: 2, riba: 1.5 }),
+  bs_hoda: R({ lisce: 0.65 }, { ptica: 6, djetlic: 1.5 }),
+  bs_brdo: R({ vjetar: 0.8 }, { sokol: 1 }),
   // Labirint
   lab_strasila: R({}, { vrana: 3 }),
 };
@@ -275,13 +285,14 @@ export const TEME = {
   // ---- ostali svjetovi
   gajna: { ime: 'Konji na Gajni', root: 50, ljestvica: DUR, tempo: 108, mjera: 3, akordi: [0, 3, 4, 0, 3, 0, 4, 0], vodi: 'tambura', pratnja: 'valcer', pratnjaIns: 'gitara', bas: 'valcer', gustoca: 0.7, drugi: 'frula' },
   stribor: { ime: 'U Šumi Striborovoj', root: 52, ljestvica: DORSKI, tempo: 90, mjera: 3, akordi: [0, 6, 0, 3, 0, 6, 4, 0], vodi: 'frula', pratnja: 'zbor', bas: 'bordun', gustoca: 0.5, drugi: 'harfa', ritam: [[0, 'praporci', 0.2]] },
+  basne: { ime: 'Bibliobus u Dolini basni', root: 55, ljestvica: DUR, tempo: 104, mjera: 4, akordi: [0, 4, 5, 3, 0, 3, 4, 0], vodi: 'klarinet', pratnja: 'pizz', bas: 'korak', gustoca: 0.7, drugi: 'zvizduk', ritam: [[1, 'drvce', 0.4], [3, 'drvce', 0.4]] },
   sklonista: { ime: 'Netko te čeka', root: 53, ljestvica: DUR, tempo: 112, mjera: 4, akordi: [0, 0, 3, 0, 5, 1, 4, 0], vodi: 'marimba', pratnja: 'bumcika', bas: 'korak', gustoca: 0.75, drugi: 'zvizduk', ritam: [[1, 'zvecka', 0.5], [3, 'zvecka', 0.5]] },
   predvorje: { ime: 'Čopor se okuplja', root: 50, ljestvica: DORSKI, tempo: 78, mjera: 4, akordi: [0, 6, 3, 0, 0, 6, 4, 0], vodi: 'zbor', pratnja: 'harfa', bas: 'dugi', gustoca: 0.4, drugi: 'frula', ritam: [[0, 'bubanj', 0.7], [2.5, 'bubanj', 0.4]] },
 };
 
 export const TEMA_REGIJE = {
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'divljina', sklonista: 'sklonista',
-  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'predvorje', pohod: 'podzemlje', gajna: 'gajna', stribor: 'stribor',
+  katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'predvorje', pohod: 'podzemlje', gajna: 'gajna', stribor: 'stribor', basne: 'basne',
   dt_krijesnice: 'podzemlje', dt_medvjed: 'podzemlje', dt_hrast: 'dv_prasuma', dt_zrcala: 'dv_kristal', dt_rudnik: 'podzemlje',
   dt_hram: 'jelas', dt_kula: 'predvorje', dt_vilinske: 'dv_gljive', dt_ledenica: 'dv_snijeg', dt_srce: 'podzemlje',
 };

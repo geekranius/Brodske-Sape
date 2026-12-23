@@ -231,20 +231,21 @@ test('više gradilišta: svako čuva svoju zemlju, a stara lopata se pretvori i 
   assert.equal(q.tlo, prvo);
 });
 
+const van = (t, mokro, k) => K.mozeVan(K.putVan(t, mokro), t, k);
 test('izlaz iz rupe: put van postoji samo kocku po kocku', () => {
   const t = K.praznoTlo();
   const suho = new Uint8Array(1024);
   for (let a = 9; a < 12; a++) for (let b = 9; b < 12; b++) t[i(a, b)] = -3;
-  assert.equal(K.putVan(t, suho)[i(10, 10)], 0, 'jama od 3 m');
-  assert.equal(K.putVan(t, suho)[i(20, 20)], 1);
-  assert.equal(K.putVan(t, suho.map((_, k) => (t[k] < 0 ? 1 : 0)))[i(10, 10)], 1, 'iz punog bazena se ispliva');
+  assert.equal(van(t, suho, i(10, 10)), false, 'jama od 3 m');
+  assert.equal(van(t, suho, i(20, 20)), true);
+  assert.equal(van(t, suho.map((_, k) => (t[k] < 0 ? 1 : 0)), i(10, 10)), true, 'iz punog bazena se ispliva');
   t[i(12, 10)] = -2;
   t[i(13, 10)] = -1;
-  assert.equal(K.putVan(t, suho)[i(10, 10)], 1, 'stube');
+  assert.equal(van(t, suho, i(10, 10)), true, 'stube');
   const zid = K.praznoTlo();
   for (let a = 5; a < 10; a++) for (let b = 5; b < 10; b++) if (a === 5 || a === 9 || b === 5 || b === 9) zid[i(a, b)] = 3;
-  assert.equal(K.putVan(zid, suho)[i(7, 7)], 0, 'ograđen zemljom');
-  assert.equal(K.putVan(zid, suho)[i(5, 5)], 1, 's vrha zida se siđe');
+  assert.equal(van(zid, suho, i(7, 7)), false, 'ograđen zemljom');
+  assert.equal(van(zid, suho, i(5, 5)), true, 's vrha zida se siđe');
 });
 
 test('izlaz iz rupe: uvijek nađe slobodno mjesto, i kad je uz rub zid ili je iskopana cijela parcela', () => {
@@ -276,4 +277,148 @@ test('izlaz iz rupe: uvijek nađe slobodno mjesto, i kad je uz rub zid ili je is
   assert.ok(W.izlazIzRupe(x, z, y0 - 1).y > y0 - 0.1);
   W.postaviTlo(4, '', null);
   assert.equal(W.izlazIzRupe(x, z, y0), null);
+});
+
+// ---------------------------------------------------------------- sa strane: udubine, tuneli, kocke koje vise
+const suho = new Uint8Array(1024);
+const C = (x, z, y) => K.kocka(i(x, z), y);
+/** Parcela s jamom 6 × 6 (dno na -5) i tunelom iz nje prema istoku na visini -5 do ruba x = 20. */
+const sTunelom = () => {
+  const st = L.novoStanje();
+  const jama = [];
+  for (let x = 4; x < 10; x++) for (let z = 4; z < 10; z++) jama.push(i(x, z));
+  puta(st, jama, -1, 5);
+  const tunel = [];
+  for (let x = 10; x < 20; x++) tunel.push(C(x, 6, -5));
+  assert.equal(K.pomakniKocke(st, tunel, -1).length, 10);
+  return st;
+};
+
+test('sa strane: tunel, udubina i kocka koja viri, zapis i povratak', () => {
+  const st = sTunelom();
+  const t = K.citajTlo(st.tlo);
+  assert.equal(t[i(12, 6)], 0, 'površina ostaje');
+  assert.ok(!K.puna(t, i(12, 6), -5) && K.puna(t, i(12, 6), -4) && K.puna(t, i(12, 6), -6));
+  assert.equal(K.podStupca(t, i(12, 6), -5), -5);
+  assert.equal(K.podStupca(t, i(12, 6), 0), 0);
+  assert.equal(K.stropStupca(t, i(12, 6), -5), -4);
+  assert.equal(K.stropStupca(t, i(12, 6), 0), Infinity);
+  assert.ok(K.valjanoTlo(st.tlo));
+  assert.equal(K.pisiTlo(K.citajTlo(st.tlo)), st.tlo);
+  assert.equal(L.popraviStanje(JSON.parse(JSON.stringify(st))).tlo, st.tlo, 'napredak');
+  // kocka na bok stijenke visi iznad dna jame
+  K.pomakniKocke(st, [C(9, 5, -2)], 1);
+  const b = K.citajTlo(st.tlo);
+  assert.equal(b[i(9, 5)], -1);
+  assert.equal(K.podStupca(b, i(9, 5), -5), -5);
+  // makni je: stupac je opet običan
+  K.pomakniKocke(st, [C(9, 5, -2)], -1);
+  assert.equal(K.citajTlo(st.tlo)[i(9, 5)], -5);
+  // probijen strop: tunel je na tom mjestu otvoren
+  K.pomakniKocke(st, [-1, -2, -3, -4].map((y) => C(15, 6, y)), -1);
+  assert.equal(K.citajTlo(st.tlo)[i(15, 6)], -5);
+  assert.match(K.mozeKocka(K.otvoriTlo(st), i(15, 6), -5, -1), /nema zemlje/);
+  assert.equal(K.citajTlo('k'.repeat(1024) + '|zzzzzzz').sup?.size || 0, 0, 'pokvaren zapis se zanemari');
+});
+
+test('sa strane: ↩️ vrati tunel i kocku, a zatrpano je netaknuta parcela', () => {
+  const st = sTunelom();
+  const prije = { tlo: st.tlo, voda: [], poslije: '' };
+  K.pomakniKocke(st, [C(20, 6, -5), C(21, 6, -5)], -1);
+  K.pomakniKocke(st, [C(8, 8, -1)], 1);
+  K.vratiTlo(st, prije);
+  assert.equal(st.tlo, prije.tlo);
+  const { kopaj, dodaj } = K.razlikaTla(K.citajTlo(st.tlo), K.praznoTlo());
+  assert.equal(kopaj.length, 0);
+  assert.equal(dodaj.length, 36 * 5 + 10);
+  K.pomakniKocke(st, dodaj, 1);
+  assert.equal(st.tlo, '');
+});
+
+test('sa strane: voda ne može poplaviti tunel, ni obrnuto', () => {
+  const st = sTunelom();
+  st.kanta = true;
+  assert.match(K.mozeVodu(st, 2 * K.P2 + 2), /tunel/);
+  const b = L.novoStanje();
+  puta(b, polje(0), -1, 4);
+  b.voda = [0];
+  assert.match(K.mozeKocka(K.otvoriTlo(b), i(2, 0), -3, -1), /Iza je voda/);
+  assert.equal(K.mozeKocka(K.otvoriTlo(b), i(2, 0), -1, -1), null, 'odozgo se bazen i dalje širi');
+  assert.match(K.mozeKocka(K.otvoriTlo(b), i(0, 0), 0, 1), /voda/);
+});
+
+test('sa strane: ispod kuće se kopa tunel, a u kuću se ne dodaje', () => {
+  const st = L.novoStanje();
+  st.dijelovi.push({ id: 'pod', c: 0, l: 0, r: 0, m: 'drvo' });
+  K.pomakniKocke(st, [C(0, 0, -3)], -1);
+  assert.equal(st.baze[0], 0);
+  assert.equal(K.citajTlo(st.tlo)[0], 0);
+  assert.match(K.mozeKocka(K.otvoriTlo(st), 0, 0, 1), /gradnja/);
+});
+
+test('ciljanje sa strane: bok, strop i kocka u tunelu', () => {
+  const t = K.citajTlo(sTunelom().tlo);
+  const bok = K.zrakaTla(t, { x: 6, y: -2.5, z: 6.5 }, { x: 1, y: 0, z: 0 });
+  assert.deepEqual([bok.i, bok.k, bok.n, bok.ny], [i(10, 6), -3, [-1, 0], 0]);
+  const kraj = K.zrakaTla(t, { x: 6, y: -4.5, z: 6.5 }, { x: 1, y: 0, z: 0 });
+  assert.deepEqual([kraj.i, kraj.k, kraj.x], [i(20, 6), -5, 20]);
+  const strop = K.zrakaTla(t, { x: 12.5, y: -4.5, z: 6.5 }, { x: 0, y: 1, z: 0 });
+  assert.deepEqual([strop.i, strop.k, strop.ny], [i(12, 6), -4, -1]);
+  // 3 × 3 ne kopa ispod šapa
+  const z = K.zahvatSaStrane(t, i(10, 8), -5, 'x', -1, 3, -5).map((q) => K.odKocke(q)[1]);
+  assert.equal(Math.min(...z), -5);
+  assert.equal(z.length, 9);
+});
+
+test('mreža s tunelima: svaka ploha između zemlje i zraka je nacrtana točno jednom', () => {
+  const t = K.praznoTlo();
+  for (let k = 0; k < 500; k++) t[(k * 7919) % 1024] = ((k * 31) % 20) - 9;
+  for (let k = 0; k < 900; k++) K.postaviKocku(t, (k * 6151) % 1024, ((k * 17) % 25) - 10, k % 3 === 0);
+  assert.ok(t.sup.size > 100);
+  const g = zemljaGeo({ x0: 0, z0: 0 }, 0, t, (x, z, c) => c.setRGB(0.2, 0.5, 0.1));
+  const p = g.attributes.position.array;
+  const n = g.attributes.normal.array;
+  const id = g.index.array;
+  const ima = { gore: 0, dolje: 0, strane: 0 };
+  for (let k = 0; k < id.length; k += 3) {
+    const [a, b, c] = [id[k] * 3, id[k + 1] * 3, id[k + 2] * 3];
+    const u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];
+    const v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+    const s = ((u[1] * v[2] - u[2] * v[1]) * n[a] + (u[2] * v[0] - u[0] * v[2]) * n[a + 1] + (u[0] * v[1] - u[1] * v[0]) * n[a + 2]) / 2;
+    assert.ok(s > 0, 'trokut gleda na pravu stranu');
+    ima[n[a + 1] > 0 ? 'gore' : n[a + 1] < 0 ? 'dolje' : 'strane'] += s;
+  }
+  const treba = { gore: 0, dolje: 0, strane: 0 };
+  const P = (x, z, y) => K.puna(t, i(x, z), y);
+  for (let z = -1; z < 32; z++) for (let x = -1; x < 32; x++) for (let y = -11; y < 16; y++) {
+    if (z >= 0 && P(x, z, y) !== P(x + 1, z, y)) treba.strane++;
+    if (x >= 0 && P(x, z, y) !== P(x, z + 1, y)) treba.strane++;
+    if (x < 0 || z < 0) continue;
+    if (P(x, z, y) && !P(x, z, y + 1)) treba.gore++;
+    if (!P(x, z, y) && P(x, z, y + 1)) treba.dolje++;
+  }
+  for (const k of Object.keys(treba)) assert.ok(Math.abs(ima[k] - treba[k]) < 0.05, `${k}: ${ima[k]} umjesto ${treba[k]}`);
+});
+
+test('svijet: kroz tunel se hoda, strop zaustavi glavu, a po travi iznad njega se hoda kao i prije', () => {
+  const p = T.PARCELE[4];
+  const y0 = T.visinaParcele(p);
+  const t = K.citajTlo(sTunelom().tlo);
+  W.postaviTlo(4, 'tunel', t, suho);
+  const [x, z] = [p.x0 + 12.5, p.z0 + 6.5];
+  assert.ok(Math.abs(W.groundHeight(x, z) - y0) < 0.01, 'trava');
+  assert.ok(Math.abs(W.tloIspod(x, z, y0 - 5) - (y0 - 5)) < 0.01, 'dno tunela');
+  assert.ok(Math.abs(W.stropNad(x, z, y0 - 5) - (y0 - 4)) < 0.01);
+  assert.equal(W.stropNad(x, z, y0), Infinity);
+  assert.equal(W.isBlocked(x, z, 0.42, y0 - 5), null, 'pas stane u tunel visok jednu kocku');
+  assert.ok(W.isBlocked(x, z + 0.8, 0.42, y0 - 5), 'zid tunela');
+  assert.ok(!W.isBlocked(x, z, 0.42, y0));
+  assert.equal(W.uRupi(x, z, y0 - 5), 'duboko');
+  const van1 = W.izlazIzRupe(x, z, y0 - 5);
+  assert.ok(Math.abs(van1.y - y0) < 0.3);
+  // drugi izlaz sa stubama: gumb više ne treba
+  for (let k = 0; k < 5; k++) for (let y = -5 + k; y < 0; y++) K.postaviKocku(t, i(20 + k, 6), y, false);
+  W.postaviTlo(4, 'stube', t, suho);
+  assert.equal(W.uRupi(x, z, y0 - 5), 'plitko');
+  W.postaviTlo(4, '', null);
 });

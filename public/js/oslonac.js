@@ -5,7 +5,7 @@
 // postrance (na susjedno polje) dodaje 2. Preko NAJDALJE dio se ne može postaviti, pa most ili balkon
 // smije stršati tri polja, a za više treba zid ili stup. Ono što već stoji nikad se ne ruši samo.
 import { DIJELOVI, DIO_IDS, KAT, MAX_KAT } from './gradnja-podaci.js';
-import { P2, bazaPolja, mokroPolje, stupciPolja } from './tlo-parcele.js';
+import { P2, bazaPolja, kopijaTla, mokroPolje, postaviKocku, poljeStupca, puna, razlijVodu, stupciPolja } from './tlo-parcele.js';
 
 export const NAJVISE_KATOVA = 10; // novi dijelovi; stare više kuće (do MAX_KAT) ostaju
 export const NAJVISE_METARA = 30; // od ravnog tla, i kad se gradi na brdu
@@ -40,7 +40,8 @@ function visina(id) {
  * Jedino mjesto na kojem oslonac čita zapis zemlje.
  */
 export function dodirZemlje(t, c, y) {
-  return t ? stupciPolja(c).some((i) => t.h[i] >= y) : y <= 0;
+  // kocka pod y ili kocka u kojoj je y: u tunelu ispod gradnje zemlje više nema
+  return t ? stupciPolja(c).some((i) => puna(t.h, i, Math.ceil(y) - 1) || puna(t.h, i, Math.floor(y))) : y <= 0;
 }
 /** Koliko daleko od zemlje je dio koji počinje na visini y: 0 na njoj, 2 uz nju, inače Infinity. */
 function odZemlje(m, c, y, l) {
@@ -139,18 +140,20 @@ function izracunaj(cvorovi) {
   return M;
 }
 
-// obris se provjerava svaki kadar, a gradnja se mijenja rijetko
-const pamti = new WeakMap();
+// obris se provjerava svaki kadar, a gradnja i zemlja se mijenjaju rijetko
+const pamti = [];
+const PAMTI = 4;
 const RED = new Map(DIO_IDS.map((id, i) => [id, i]));
 function stanje(mjesta) {
   const cvorovi = mjesta.flatMap((m) => m.dijelovi.map((d) => cvor(m, d)));
   let h = cvorovi.length;
   for (const n of cvorovi) h = (Math.imul(h, 31) + n.x * 7919 + n.z * 104729 + n.dno * 26 + n.d.r * 5 + (n.d.s || 0) * 613 + RED.get(n.d.id) * 1291) | 0;
-  const zemlja = mjesta.map((m) => (m.t ? m.t.h.join() + m.t.mokro?.join('') : '')).join('|');
-  const staro = pamti.get(mjesta[0].dijelovi);
-  if (staro && staro.h === h && staro.zemlja === zemlja) return staro.M;
+  const zemlja = mjesta.map((m) => (m.oy || 0) + (m.t ? `${m.t.h.join()}|${m.t.h.sup ? [...m.t.h.sup].join(';') : ''}|${m.t.mokro?.join('') || ''}` : '')).join('|');
+  const staro = pamti.find((p) => p.h === h && p.zemlja === zemlja);
+  if (staro) return staro.M;
   const M = izracunaj(cvorovi);
-  pamti.set(mjesta[0].dijelovi, { h, zemlja, M });
+  pamti.unshift({ h, zemlja, M });
+  pamti.length = Math.min(pamti.length, PAMTI);
   return M;
 }
 
@@ -188,6 +191,31 @@ export function stojiNa(mjesta, d) {
   for (const l of izracunaj(cvorovi(d)).values()) for (const n of l) if (n.k === Infinity && prije.has(n.d) && !DIJELOVI[n.d.id].zidni) out.push(n.d);
   return out;
 }
+/**
+ * Koji bi dio ostao u zraku kad se iskopa kocka (stupac i, visina y)? Vrati ga ili null.
+ * t = { h, baze, mokro, voda, polja }, kao u mozeKocka. Ono što je i prije lebdjelo se ne broji.
+ */
+export function padaBezZemlje(t, i, y) {
+  const c = poljeStupca(i);
+  const x = c % P2;
+  const z = (c / P2) | 0;
+  const blizu = [[0, 0], ...SMJER].filter(([dx, dz]) => x + dx >= 0 && x + dx < P2 && z + dz >= 0 && z + dz < P2).flatMap(([dx, dz]) => t.polja.get((z + dz) * P2 + x + dx) || []);
+  if (!blizu.length) return null;
+  const h = kopijaTla(t.h);
+  postaviKocku(h, i, y, false);
+  // gradnja ostaje na svojoj visini i kad se ispod nje kopa
+  const baze = { ...t.baze, ...(t.polja.has(c) ? { [c]: bazaPolja(t.h, t.baze, t.mokro, c) } : null) };
+  const poslije = { h, baze, mokro: t.voda?.length ? razlijVodu(h, t.voda) : t.mokro };
+  const A = { t: { h: t.h, baze, mokro: t.mokro } };
+  const B = { t: poslije };
+  if (!blizu.some((d) => { const n = cvor(A, d); return odZemlje(A, d.c, n.dno, d.l) !== odZemlje(B, d.c, n.dno, d.l); })) return null;
+  const dijelovi = [...t.polja.values()].flat();
+  const prije = new Set();
+  for (const l of stanje([{ ...A, dijelovi }]).values()) for (const n of l) if (n.k < Infinity) prije.add(kljucDijela(n.d));
+  for (const l of stanje([{ ...B, dijelovi }]).values()) for (const n of l) if (n.k === Infinity && prije.has(kljucDijela(n.d)) && !DIJELOVI[n.d.id].zidni) return n.d;
+  return null;
+}
+const kljucDijela = (d) => `${d.id}|${d.c}|${d.l}|${d.r}|${d.s || 0}`; // zapamćeno stanje može držati starije kopije dijelova
 /** Je li dio previsoko? baza = visina tla ili temelja u tom polju. */
 export function previsoko(l, baza = 0) {
   if (l >= Math.min(NAJVISE_KATOVA, MAX_KAT)) return `Najviše ${NAJVISE_KATOVA} katova.`;

@@ -17,7 +17,7 @@ const izgleda = (t) => {
   return /[čćžšđ]/i.test(c) || /\p{L}{2,} \p{L}{2,}/u.test(c) || /\p{L}{3,}[?!:.,] /u.test(t);
 };
 // oznake spola u podacima; ispis ide kroz spolPsa()
-const NIJE_ZA_IGRACA = ['mojpas.js: ženka', 'mojpas.js: muško', 'sklonista-podaci.js: ženka', 'sklonista-podaci.js: muško'];
+const NIJE_ZA_IGRACA = ['mojpas.js: ženka', 'mojpas.js: muško', 'sklonista-podaci.js: ženka', 'sklonista-podaci.js: muško', 'govor.js: jakša'];
 
 // polja koja se ispisuju i kad su jedna riječ
 const ISPIS = /^(name|label|ime|title|text|hint|opis|short|questTag|outsideLabel|prompt|naslov|tekst|naziv|skupina)$/;
