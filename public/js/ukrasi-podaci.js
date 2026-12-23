@@ -10,11 +10,14 @@
 //   uvjet  — osvaja se igrom: { razina }, { questovi } ili { bozic } (božićne zvjezdice)
 //   eur    — „Podrži igru”: cijena u eurima, kupuje odrasla osoba izvan igre (Ko-fi)
 import { ZAREZ } from './jezik.js';
+import { BOJA_RANIJIH, PALETA, STIL_RANIJIH, UKRASI_STIL } from './ukrasi-stil-podaci.js';
 
 export const UTORI = [
   { id: 'glava', name: 'Glava', icon: '🎩' },
+  { id: 'usi', name: 'Uši', icon: '👂' },
   { id: 'oci', name: 'Oči', icon: '🕶️' },
   { id: 'vrat', name: 'Vrat', icon: '🎀' },
+  { id: 'tijelo', name: 'Odjeća', icon: '👕' },
   { id: 'leda', name: 'Leđa', icon: '🦋' },
   { id: 'sape', name: 'Šape', icon: '👢' },
   { id: 'rep', name: 'Rep', icon: '🎗️' },
@@ -41,7 +44,7 @@ export const UKRASI_PAS = {
   v_licitar: { utor: 'vrat', name: 'Licitarsko srce', icon: '❤️', uvjet: { razina: 5 }, opis: 'crveno srce s bijelim šarama' },
 
   l_ruksak: { utor: 'leda', name: 'Mali ruksak', icon: '🎒', kosti: 300, opis: 'ruksak za izlet na Dilj' },
-  l_plast: { utor: 'leda', name: 'Plašt junaka', icon: '🦸', kosti: 500, opis: 'crveni plašt koji vijori' },
+  l_plast: { utor: 'leda', name: 'Plašt junaka', icon: '🦸', kosti: 500, opis: 'plašt koji vijori' },
   l_andjeo: { utor: 'leda', name: 'Bijela krila', icon: '🕊️', uvjet: { razina: 35 }, opis: 'velika pernata krila' },
   l_leptir: { utor: 'leda', name: 'Leptirova krila', icon: '🦋', eur: 3, opis: 'šarena krila koja mašu' },
   l_zmaj: { utor: 'leda', name: 'Zmajeva krila', icon: '🐉', eur: 5, opis: 'velika zmajeva krila s kandžama' },
@@ -138,7 +141,11 @@ export const UKRASI_PAS = {
   a_snijeg: { utor: 'aura', name: 'Snježna kugla', icon: '⛄', eur: 3, opis: 'oko psa stalno sniježi' },
   a_srca: { utor: 'aura', name: 'Oblak srca', icon: '💞', eur: 3, opis: 'oko psa se dižu srca' },
   a_rune: { utor: 'aura', name: 'Čarobni krug', icon: '🔯', eur: 5, opis: 'svijetli krug koji se vrti pod šapama' },
+  ...UKRASI_STIL,
 };
+for (const [stil, ids] of Object.entries(STIL_RANIJIH)) for (const id of ids) UKRASI_PAS[id].stil = stil;
+for (const [id, boja] of Object.entries(BOJA_RANIJIH)) UKRASI_PAS[id].boja = boja;
+for (const u of Object.values(UKRASI_PAS)) u.stil ||= 's';
 
 // ---------------------------------------------------------------- ukrasi za dom (Divljina)
 // Isti id je dio gradnje (DIJELOVI u gradnja-podaci.js). Kad ga imaš, postavljaš ga besplatno i
@@ -200,11 +207,19 @@ export const dijeloviUkrasa = () => Object.fromEntries(Object.entries(UKRASI_KUC
 }]));
 
 // ---------------------------------------------------------------- stanje (progress.ukrasi)
+// nosi = { utor: id }, boje = { id: slovo iz PALETA }, izgledi = tri spremljena izgleda (ili null)
+export const IZGLEDA = 3;
+const cisteBoje = (o) => Object.fromEntries(Object.entries(o || {}).filter(([id, b]) => smijeBoja(id, b)));
+const cistoNosi = (o) => Object.fromEntries(Object.entries(o || {}).filter(([utor, id]) => Object.hasOwn(UKRASI_PAS, id) && UKRASI_PAS[id].utor === utor));
+export const smijeBoja = (id, b) => Object.hasOwn(UKRASI_PAS, id) && UKRASI_PAS[id].boja !== undefined && Object.hasOwn(PALETA, b);
 export function popraviUkrase(s) {
-  const out = { ima: {}, nosi: {}, javljeno: {} };
+  const izgledi = Array.isArray(s?.izgledi) ? s.izgledi : [];
+  const out = {
+    ima: {}, nosi: cistoNosi(s?.nosi), javljeno: {}, boje: cisteBoje(s?.boje),
+    izgledi: Array.from({ length: IZGLEDA }, (_, i) => (izgledi[i]?.nosi ? { nosi: cistoNosi(izgledi[i].nosi), boje: cisteBoje(izgledi[i].boje) } : null)),
+  };
   for (const id of Object.keys(s?.ima || {})) if (UKRASI[id]?.kosti && s.ima[id]) out.ima[id] = 1;
   for (const id of Object.keys(s?.javljeno || {})) if (UKRASI[id]) out.javljeno[id] = 1;
-  for (const [utor, id] of Object.entries(s?.nosi || {})) if (UKRASI_PAS[id]?.utor === utor) out.nosi[utor] = id;
   return out;
 }
 
@@ -240,13 +255,47 @@ export function kupiKostima(st, progress, id) {
   return null;
 }
 
-// ---------------------------------------------------------------- mreža: „g_gusar,l_plast”
-export const nosiTekst = (nosi) => Object.values(nosi || {}).filter((id) => UKRASI_PAS[id]).join(',');
+/** Što je na psu, zajedno s bojama: { utor: id, …, boje: { utor: slovo } } (boje samo ako ih ima). */
+export function izgledPsa({ nosi = {}, boje = {} } = {}) {
+  const b = {};
+  for (const [utor, id] of Object.entries(nosi)) if (id && boje[id]) b[utor] = boje[id];
+  return Object.keys(b).length ? { ...nosi, boje: b } : { ...nosi };
+}
+/** Nasumičan izgled: iz svakog popisa jedan ukras ili ništa. imaju = { utor: [id, …] } */
+export function nasumicno(imaju, slucaj = Math.random) {
+  const nosi = {};
+  const boje = {};
+  const slova = Object.keys(PALETA);
+  const iz = (l) => l[Math.floor(slucaj() * l.length)];
+  for (const [utor, l] of Object.entries(imaju)) {
+    if (!l.length || slucaj() < 0.25) continue;
+    nosi[utor] = iz(l);
+    if (UKRASI_PAS[nosi[utor]].boja !== undefined) boje[nosi[utor]] = iz(slova);
+  }
+  return { nosi, boje };
+}
+
+// ---------------------------------------------------------------- mreža: „g_gusar,l_plast,b_gaol”
+// Zadnji dio su boje: redni broj utora kao slovo pa slovo boje. Starija igra ga preskoči.
+export function nosiTekst(nosi) {
+  const l = UTORI.map((u) => nosi?.[u.id]).filter((id) => UKRASI_PAS[id]);
+  const b = UTORI.map((u, i) => (nosi?.boje?.[u.id] ? String.fromCharCode(97 + i) + nosi.boje[u.id] : '')).join('');
+  if (b) l.push(`b_${b}`);
+  return l.join(',');
+}
 export function nosiIzTeksta(s) {
   const out = {};
   for (const id of String(s || '').split(',')) {
     const u = Object.hasOwn(UKRASI_PAS, id) ? UKRASI_PAS[id] : null;
     if (u) out[u.utor] = id;
+    else if (id.startsWith('b_')) {
+      const boje = {};
+      for (let i = 2; i + 1 < id.length; i += 2) {
+        const utor = UTORI[id.charCodeAt(i) - 97]?.id;
+        if (utor && smijeBoja(out[utor], id[i + 1])) boje[utor] = id[i + 1];
+      }
+      if (Object.keys(boje).length) out.boje = boje;
+    }
   }
   return out;
 }

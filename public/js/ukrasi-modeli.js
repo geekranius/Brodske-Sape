@@ -3,9 +3,14 @@
 // iz opreme, a ukras za vrat izgled ogrlice; oprema i dalje vrijedi.
 import * as THREE from 'three';
 import { updateDogEquipment } from './models.js';
+import { spojiPoMaterijalu } from './spoji.js';
 import { DUGA, slikaLeptir, slikaMarama } from './ukrasi-slike.js';
 import { dodaj, geo, krila, kugla, kutija, masna, mat, matSlika, obruc, okoVrata, plocha, stozac, t0, valjak, VRAT } from './ukrasi-alati.js';
 import { GRADI_PODRSKA, USI_VAN } from './ukrasi-podrska.js';
+import { GRADI_STIL, USI_VAN_STIL, VRH_REPA } from './ukrasi-stil.js';
+import { GRADI_ODJECA } from './ukrasi-odjeca.js';
+import { UKRASI_PAS } from './ukrasi-podaci.js';
+import { PALETA } from './ukrasi-stil-podaci.js';
 
 // zavrnuti obod gusarskog šešira: najviši je u sredini, a prema stranama se spušta
 function gusarObod(R, dolje, gore) {
@@ -22,8 +27,8 @@ function gusarObod(R, dolje, gore) {
 
 const GRADI = {
   // ------------------------------------------------------------ glava
-  g_kapica(g) {
-    const k = dodaj(g, stozac(0.13, 0.3), mat(0x4fb0ff), 0, 0.36, 0);
+  g_kapica(g, i, boja) {
+    const k = dodaj(g, stozac(0.13, 0.3), mat(boja), 0, 0.36, 0);
     for (const [y, r] of [[-0.08, 0.108], [0.02, 0.064]]) dodaj(k, obruc(r, 0.014), mat(0xffe14d), 0, y, 0, Math.PI / 2);
     dodaj(k, kugla(0.045), mat(0xff5f8a), 0, 0.16, 0);
   },
@@ -158,12 +163,12 @@ const GRADI = {
       return t;
     }), m, 0, 0.64, 0.61);
   },
-  v_masna(g) {
+  v_masna(g, i, boja) {
     okoVrata(g, 0.028, mat(0x2b2440));
-    masna(g, mat(0x6a3fd0), 0, 0.63, 0.61, 1.3);
+    masna(g, mat(boja), 0, 0.63, 0.61, 1.3);
   },
-  v_sal(g) {
-    const a = mat(0xd9452b);
+  v_sal(g, n, boja) {
+    const a = mat(boja);
     const b = mat(0xf7efe2);
     okoVrata(g, 0.056, a);
     for (let i = 0; i < 9; i++) dodaj(g, geo('salPruga', () => new THREE.TorusGeometry(VRAT.R, 0.058, 8, 5, 0.3)), b, 0, VRAT.y, VRAT.z, VRAT.nagib, 0, (i / 9) * Math.PI * 2);
@@ -269,8 +274,8 @@ const GRADI = {
   },
 
   // ------------------------------------------------------------ rep (prvi dio repa, prema -z)
-  r_masna(g) {
-    masna(g, mat(0xff5f9a), 0, 0.075, -0.12, 1.15);
+  r_masna(g, i, boja) {
+    masna(g, mat(boja), 0, 0.075, -0.12, 1.15);
   },
   r_prsten(g) {
     const p = dodaj(g, obruc(0.105, 0.016), new THREE.MeshBasicMaterial({ color: 0x7df0ff }), 0, 0, -0.14);
@@ -282,27 +287,58 @@ const GRADI = {
   },
 };
 
-Object.assign(GRADI, GRADI_PODRSKA);
+Object.assign(GRADI, GRADI_PODRSKA, GRADI_STIL, GRADI_ODJECA);
+for (const id of USI_VAN_STIL) USI_VAN.add(id);
 
-const NA = { glava: (p) => [p.head], oci: (p) => [p.head], vrat: (p) => [p.body], leda: (p) => [p.body], aura: (p) => [p.body], rep: (p) => [p.tail.children[0] || p.tail], sape: (p) => p.legs.map((l) => l.saka) };
+const NA = { glava: (p) => [p.head], usi: (p) => [p.earL, p.earR], tijelo: (p) => [p.body, ...p.legs.map((l) => l.pivot)], oci: (p) => [p.head], vrat: (p) => [p.body], leda: (p) => [p.body], aura: (p) => [p.body], rep: (p) => [p.tail.children[0] || p.tail], sape: (p) => p.legs.map((l) => l.saka) };
 
-/** Skini stare i stavi nove ukrase. nosi = { utor: id } */
+// Ukras od stotinjak dijelova (cvijeće, runo) bio bi stotinjak poziva crtanja. Ako se na njemu ništa
+// ne miče, dijelovi istog materijala postanu jedan. Gotov se pamti i dijeli među psima, osim odjeće,
+// koja je krojena po psu.
+const GOTOVI = new Map();
+const mice = (g) => {
+  let da = false;
+  g.traverse((o) => {
+    if (Object.hasOwn(o, 'onBeforeRender')) da = true;
+  });
+  return da;
+};
+function napravi(id, i, boja, p) {
+  const kljuc = `${id}|${i}|${boja}`;
+  const pamti = !id.startsWith('d_') && !id.startsWith('h_');
+  if (pamti && GOTOVI.has(kljuc)) return GOTOVI.get(kljuc).clone();
+  const g = new THREE.Group();
+  GRADI[id](g, i, boja, p);
+  if (mice(g)) return g;
+  spojiPoMaterijalu(g);
+  if (pamti) GOTOVI.set(kljuc, g.clone());
+  return g;
+}
+const oslobodi = (g) => g.traverse((o) => {
+  if (o.userData.spojeno && g.userData.svoj) o.geometry.dispose();
+});
+
+/** Skini stare i stavi nove ukrase. nosi = { utor: id, boje: { utor: slovo } } */
 export function staviUkrase(root, nosi = {}, kapa = false) {
   const p = root.userData.parts;
   if (!p) return;
-  for (const g of root.userData.ukrasi || []) g.removeFromParent();
+  for (const g of root.userData.ukrasi || []) {
+    g.removeFromParent();
+    oslobodi(g);
+  }
   root.userData.ukrasi = [];
   root.userData.trag = nosi.trag || '';
   for (const [utor, id] of Object.entries(nosi)) {
-    const gradi = Object.hasOwn(GRADI, id) ? GRADI[id] : null;
-    if (!gradi || !NA[utor]) continue;
-    NA[utor](p).forEach((kamo, i) => {
-      const g = new THREE.Group();
+    if (!Object.hasOwn(GRADI, id) || !NA[utor]) continue;
+    const boja = PALETA[nosi.boje?.[utor]]?.hex ?? UKRASI_PAS[id].boja;
+    (VRH_REPA.has(id) ? [p.tailSegs[2]] : NA[utor](p)).forEach((kamo, i) => {
+      const g = napravi(id, i, boja, p);
       g.name = `ukras_${id}`;
-      gradi(g, i);
+      g.userData.svoj = utor === 'tijelo' || utor === 'usi';
       // ukras za šape je nacrtan od kuka: vrati ga za položaj koljena i skočnog zgloba
       const l = utor === 'sape' ? p.legs[i] : null;
       if (l) g.position.set(0, -l.kolj.position.y - l.saka.position.y, -l.kolj.position.z - l.saka.position.z);
+      if (utor === 'leda' && nosi.tijelo) g.position.y = 0.05; // preko odjeće, da ne viri kroz nju
       kamo.add(g);
       root.userData.ukrasi.push(g);
     });
@@ -323,7 +359,7 @@ export function staviUkrase(root, nosi = {}, kapa = false) {
   if (p.tag) p.tag.visible = !vrat;
 }
 
-/** Oprema i ukrasi zajedno: ukras za glavu i vrat prekrije izgled opreme na tom mjestu. */
+/** Oprema i ukrasi zajedno: ukras prekrije izgled opreme na tom mjestu. */
 export function obuciPsa(root, equipped = {}, nosi = {}) {
   const e = { ...equipped };
   if (nosi.glava) delete e.hat;
@@ -332,6 +368,7 @@ export function obuciPsa(root, equipped = {}, nosi = {}) {
     delete e.charm;
   }
   if (nosi.sape) delete e.boots;
+  if (nosi.tijelo) delete e.vest;
   updateDogEquipment(root, e);
   staviUkrase(root, nosi, !!e.hat);
 }
