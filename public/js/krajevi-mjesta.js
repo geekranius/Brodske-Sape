@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { Graditelj, lam } from './krajevi-alati.js';
 import { otvorenaKnjiga } from './stribor.js';
+import { dodajBibliobus } from './bibliobus.js';
+import { BS_BUS_BROD } from './basne-sadrzaj.js';
 import { KN_KNJIGA, KN_SVJETILJKE, KN_KIPOVI } from './knjiga-sadrzaj.js';
 
 const B = (a, b, c) => new THREE.BoxGeometry(a, b, c);
@@ -154,10 +156,18 @@ export function addSkelaPoloj(world) {
   G.natpis(['SKELA', 'za Gajnu'], 83.6, 64.6, -0.3, { bg: '#2f4a5a', color: '#ffffff' });
 }
 
+/** Bibliobus za Dolinu basni, na livadi istočno od Ivanina vrta. */
+export function addBibliobusBrod(world) {
+  if (!world?.root) return;
+  const G = dogradnja(world, 'bibliobus');
+  dodajBibliobus(G, BS_BUS_BROD.x, BS_BUS_BROD.z, Math.PI / 2);
+}
+
 /** Dodaje sve nove kutke; vraća dijelove koje questovi mijenjaju. */
 export function addKrajevi(worlds) {
   addBrlicevac(worlds.vinogorje);
   addSkelaPoloj(worlds.poloj);
   const kuca = addKucaBrlic(worlds.brod);
   if (worlds.brod) worlds.brod.kucaBrlic = kuca;
+  addBibliobusBrod(worlds.brod);
 }

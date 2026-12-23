@@ -178,7 +178,7 @@ body.touchMode #chatInputWrap button{width:40px; height:36px; font-size:17px}
   font-size:10px; letter-spacing:1.4px; font-weight:900; color:#211503; background:var(--amber);
   padding:4px 9px; border-radius:999px;
 }
-.dlgText{font-size:15px; line-height:1.55; margin:10px 0 12px; min-height:46px; color:rgba(247,239,226,.92)}
+.dlgText{white-space:pre-line; font-size:15px; line-height:1.55; margin:10px 0 12px; min-height:46px; color:rgba(247,239,226,.92)}
 .dlgText .say{display:block}
 .dlgActions{display:flex; gap:9px; flex-wrap:wrap}
 .dlgBtn{
