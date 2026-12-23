@@ -689,6 +689,7 @@ export const SITNICE_SLOT = 180;
 export const SITNICE_SLOTOVA = 3; // toliko zadnjih slotova leži na tlu (9 minuta)
 export const SITNICE_KOMAD = 32;
 export const SITNICE_PO_KOMADU = 2; // po slotu
+export const SITNICE_UDIO = 0.85; // toliki dio ih stvarno padne na tlo (igrači su javili da ih je previše)
 export const HRPA_SANSA = 0.1; // velika hrpa daje više komada odjednom
 export const HRPA_N = 4;
 export const SITNICE_PO_PREDJELU = {
@@ -743,7 +744,8 @@ export function sitniceKomada(slot, kx, kz) {
     if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 1.6)) continue;
     out.push({ key: `${slot}:${kx},${kz}:${out.length}`, id, n: hrpa ? HRPA_N : 1, x, z });
   }
-  return out;
+  // prvi tabor je pošteđen: početnik tu uči skupljati i mora naći dovoljno za prvi zadatak
+  return out.filter((s) => r() < SITNICE_UDIO || Math.hypot(s.x - MJESTA.vatriste.x, s.z - MJESTA.vatriste.z) < 70);
 }
 const IMA_GRANE = new Set(['breza', 'hrast']);
 

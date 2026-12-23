@@ -3129,7 +3129,10 @@ export class Game {
       if (w?.root) w.root.visible = rid === region;
     }
     this.world.root?.updateMatrixWorld(); // skriveni krajevi se inače ne preračunavaju (matrice.js)
-    if (prevRegion !== region) oslobodiKraj(this.scene, this.worlds[prevRegion]?.root);
+    if (prevRegion !== region) {
+      oslobodiKraj(this.scene, this.worlds[prevRegion]?.root);
+      this.worlds[prevRegion]?.napusti?.();
+    }
     this.applyFog();
     const sp = opts.pos || SPAWNS[region] || SPAWN;
     // y ima samo teleport do igrača (kat kuće, krov, most); inače pas stoji na tlu
