@@ -9,6 +9,7 @@ import { opisStvari, gdjeNabaviti } from './trznice-logika.js';
 import { createSpotMarker, createBeacon } from './models.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { oduzmi } from './gradnja-logika.js';
+import { RECEPTI } from './gradnja-podaci.js';
 
 const DOHVAT = 2.7;
 
@@ -76,6 +77,26 @@ export class Koraci {
 
   fali(step) {
     return step.treba.filter((t) => this.ima(t) < t.n);
+  }
+
+  /** Najbliže mjesto gdje pas u Divljini skuplja ono što mu za predaju fali, ili null (tada strelica vodi do lika). */
+  gdjeSkupiti(step) {
+    const g = this.g;
+    const { gradnja } = g;
+    if (g.region !== 'divljina' || !gradnja?.sakupljanje) return null;
+    if (this.skupi?.step === step && g.time - this.skupi.at < 1.5 && g.time >= this.skupi.at) return this.skupi.t;
+    const { res } = gradnja.st;
+    let t = null;
+    const f = this.fali(step).find((x) => x.kind === 'dv');
+    if (f) {
+      // ono što se izrađuje traži se preko sastojaka
+      const r = RECEPTI.find((x) => x.daje?.[f.id]);
+      const id = r ? Object.keys(r.iz).find((k) => (res[k] || 0) < r.iz[k]) : f.id;
+      const m = id && gradnja.sakupljanje.nadji(id);
+      if (m?.x != null) t = { x: m.x, z: m.z, label: m.tekst };
+    }
+    this.skupi = { step, at: g.time, t };
+    return t;
   }
 
   donesi(npc, q, st, step) {

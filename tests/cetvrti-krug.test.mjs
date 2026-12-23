@@ -91,3 +91,49 @@ test('tipke u uputama: nijedna ne ostane u uglatim zagradama', async () => {
     for (const [z] of readFileSync(new URL(f, mapa), 'utf8').matchAll(/\(\[[A-Z][a-z]*\](?: ili [^)]*)?\)/g)) assert.doesNotMatch(keyText(z), /\[/, `${f}: ${z}`);
   }
 });
+
+test('utrka: škrinja je uvijek nadohvat, i kad pas stoji na cilju', () => {
+  const a = P.IGRALISTE.kanjon;
+  for (const s of [a, ...P.STAZA]) {
+    const [x, z] = P.skrinjaUtrke({ x: s.x + 2, z: s.z - 2 });
+    assert.ok(Math.hypot(a.x + x - s.x, a.z + z - s.z) < 1, `kod (${s.x}, ${s.z})`);
+  }
+});
+
+test('štandovi: strelica vodi do najbližeg na kojem pas još nije bio', async () => {
+  const { Trgovci } = await js('trgovci.js');
+  const T = await js('trgovci-podaci.js');
+  const st = { posjeceno: [] };
+  const pos = { ...T.standNa('kanjon') };
+  const kamo = () => Trgovci.prototype.sljedeciStand.call({ st }, pos);
+  const vidjeno = new Set();
+  for (let i = 0; i < T.STANDOVI.length; i++) {
+    const s = kamo();
+    const k = T.STANDOVI.find((x) => T.standNa(x).x === s.x && T.standNa(x).z === s.z);
+    if (!i) assert.equal(k, 'kanjon');
+    assert.ok(!vidjeno.has(k));
+    vidjeno.add(k);
+    st.posjeceno.push(k);
+    Object.assign(pos, s);
+  }
+  assert.equal(kamo(), null);
+});
+
+test('predaja u Divljini: strelica vodi do stvari koja fali, a za izrađeno do sastojka', async () => {
+  const { Koraci } = await js('koraci.js');
+  const res = {};
+  const trazeno = [];
+  const g = { region: 'divljina', time: 0, gradnja: { st: { res }, sakupljanje: { nadji: (id) => { trazeno.push(id); return { x: 1, z: 2, tekst: id }; } } } };
+  const k = new Koraci(g);
+  const korak = { treba: [{ kind: 'dv', id: 'uze', n: 2 }, { kind: 'dv', id: 'grancica', n: 8 }] };
+  const pitaj = () => { g.time += 5; return k.gdjeSkupiti(korak)?.label ?? null; };
+  assert.equal(pitaj(), 'travka');
+  k.gdjeSkupiti(korak);
+  assert.equal(trazeno.length, 1, 'traženje po velikoj karti ne ide svaki kadar');
+  res.travka = 3;
+  assert.equal(pitaj(), null); // sastojci su tu: izradi
+  res.uze = 2;
+  assert.equal(pitaj(), 'grancica');
+  res.grancica = 8;
+  assert.equal(pitaj(), null);
+});

@@ -137,9 +137,9 @@ export const DOG_QUESTS = [
     id: 'dv_trgovci', region: 'divljina', title: 'Osam štandova', giver: 'dv_vita',
     text: 'Obiđi štandove u taborima Divljine.',
     steps: [
-      { type: 'flag', title: 'Pogledaj robu na četiri štanda', flag: 'dv_trg_4', region: 'divljina', x: TAB.kanjon.x, z: TAB.kanjon.z + 11,
-        how: 'U svakom taboru štand je na rubu, blizu putokaza. Priđi trgovcu i pritisni [E]. Najbliži su Rudarski tabor na istoku i Kućica na panju na zapadu.' },
-      { type: 'flag', title: 'Pogledaj robu na svih osam štandova', flag: 'dv_trg_8', region: 'divljina', x: TAB.snijeg.x, z: TAB.snijeg.z + 11,
+      { type: 'flag', title: 'Pogledaj robu na četiri štanda', flag: 'dv_trg_4', cilj: 'stand', region: 'divljina', x: TAB.kanjon.x, z: TAB.kanjon.z + 11,
+        how: 'U svakom taboru štand je na rubu, blizu putokaza. Priđi trgovcu i pritisni [E]. Strelica te vodi do najbližeg štanda na kojem još nisi {bio|bila}.' },
+      { type: 'flag', title: 'Pogledaj robu na svih osam štandova', flag: 'dv_trg_8', cilj: 'stand', region: 'divljina', x: TAB.snijeg.x, z: TAB.snijeg.z + 11,
         how: 'Tabore vidiš na velikoj karti ([M]), a do njih vozi i vlakić. Na ploči događanja piše koje si štandove već {obišao|obišla}.' },
       vrati('dv_vita', 'Glasnica Vita', 'Vita stoji pokraj ploče događanja na Vatrištu.'),
     ],

@@ -219,6 +219,11 @@
     const gotov = () => st.status !== 'active' || st.step !== i0;
     G.selectQuest(q.id, true);
     const cilj = () => G.questTarget(q, false);
+    if (B.ui.dialogueOpen) { // razgovor koji je igra sama otvorila
+      rec('razgovor', `otvorio se sam: ${B.ui.dlg?.npc?.name}: ${B.ui.dlg?.lines?.[0]}`, { info: true });
+      await bot.razgovor(bot.birajZa(q));
+      if (gotov()) return true;
+    }
     const p = bot.posebno[`${q.id}:${s.flag || st.step}`] || bot.posebno[s.flag];
     if (p) { await p(q, s, gotov); return gotov(); }
     const t0 = cilj();
@@ -228,7 +233,7 @@
       if (s.type === 'talk' || s.type === 'izbor' || s.type === 'riddle' || s.type === 'talkMany' || s.type === 'donesi') {
         let id = s.npc || q.giver;
         if (s.type === 'talkMany') id = s.targets.map((x) => B.NPCS.find((n) => n.id === x)).filter((n) => !(st.talked || []).includes(n.id)).sort((a, b) => (a.region === G.region ? 0 : 1) - (b.region === G.region ? 0 : 1) || Math.hypot(a.x - G.pos.x, a.z - G.pos.z) - Math.hypot(b.x - G.pos.x, b.z - G.pos.z))[0].id;
-        if (s.type === 'donesi') { const f = G.koraci.fali(s); if (f.length) { if (!(await bot.kupi(s, f))) return false; continue; } }
+        if (s.type === 'donesi') { const f = G.koraci.fali(s); if (f.length) { if (!(await (f[0].kind === 'dv' ? bot.skupi(q, s) : bot.kupi(s, f)))) return false; continue; } }
         if (!(await bot.lik(id, q))) return false;
         if (k > 6) { rec('petlja', `razgovor ne pomiče korak „${s.title}”`); return false; }
       } else if (s.type === 'spots' || s.type === 'dig' || s.type === 'hiddenSpots') {

@@ -345,7 +345,7 @@
     const uspjeh = d.e?.uspjeh;
     bot.nalaz('događanje', `${v}: ${uspjeh ? 'uspjelo' : 'NIJE uspjelo'} ${d.e?.n}/${d.e?.cilj} za ${(G.time - od).toFixed(0)} od ${M.D.DOGADANJA[v].traje} s${m.zapeo ? `, zapeo ${m.zapeo}×` : ''}`, { info: !!uspjeh });
     if (!d.st.ceka) return false;
-    const [sx, sz] = M.D.SKRINJA[v]; const a = M.D.IGRALISTE[v];
+    const [sx, sz] = d.mjestoSkrinje(); const a = M.D.IGRALISTE[v];
     await bot.idi({ x: a.x + sx, z: a.z + sz, label: 'škrinja' }, { r: 1.8, max: 40 });
     const e = await bot.e(/otvori svoju škrinju/);
     if (e !== true) bot.nalaz('škrinja', `${v}: ${JSON.stringify(e)} ${JSON.stringify(G.interactionCandidates().map((q) => q.prompt))}`);
@@ -359,6 +359,26 @@
       const v = REDOM().find((x) => !g().dogadanja.st.vrste[x]);
       if (!v) break;
       await bot.dogadanje(v);
+    }
+  };
+  for (const v of ['prasuma', 'cvijet', 'gljive', 'jezero']) bot.posebno[`dv_dog_${v}`] = async (q, s, gotov) => { for (let k = 0; k < 3 && !gotov(); k++) await bot.dogadanje(v); };
+
+  // štandovi: idi kamo pokazuje strelica, svaki put bi morala voditi do novog trgovca
+  for (const f of ['dv_trg_4', 'dv_trg_8']) bot.posebno[f] = async (q, s, gotov) => {
+    const bio = new Set();
+    for (let k = 0; k < 10 && !gotov(); k++) {
+      const t = g().questTarget(q, false);
+      const kljuc = `${t.x.toFixed(0)},${t.z.toFixed(0)}`;
+      if (bio.has(kljuc)) { bot.nalaz('strelica', `opet vodi do već posjećenog štanda (${t.label})`); return; }
+      bio.add(kljuc);
+      if (g().region !== 'divljina' || da(t.x, t.z) > 120) await bot.kraj('divljina', t);
+      await bot.idi({ x: t.x, z: t.z, label: t.label }, { r: 2.2 });
+      const e = await bot.e(/razgovor|štand|trgov/);
+      if (e !== true) bot.nalaz('E ne radi', `štand ${t.label}: ${g().interactionCandidates().map((x) => x.prompt).join(' | ')}`);
+      await bot.razgovor();
+      if (k === 1) await bot.kadar('stand');
+      B.ui.closeAllModals();
+      await bot.tik(5);
     }
   };
 })();

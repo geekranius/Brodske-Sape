@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {
   DOGADANJA, DOG_IDS, IGRALISTE, NAJAVA, KRAJ_MS, MIN_TRUD, JETI, jetiNa, VATRE, KISA, zvjezdica, zvjezdiceNa, STAZA, VRATA_R, HRPE, SMECE, KANTE,
-  NOSI_NAJVISE, DRVA, PODIJ, BOJE, podij, poljeNa, sjemeOd, dolazak, SKRINJA, nagradaZa, popraviDogadanja, popisDaje,
+  NOSI_NAJVISE, DRVA, PODIJ, BOJE, podij, poljeNa, sjemeOd, dolazak, SKRINJA, skrinjaUtrke, nagradaZa, popraviDogadanja, popisDaje,
 } from './dogadanja-podaci.js';
 import { VATRISTE_DOG, skitnicaNa } from './dogadanja-sadrzaj.js';
 import { napraviOvcu, napraviVatru, napraviZvjezdicu, napraviHrpu, napraviSmece, napraviTeret, napraviVrata } from './dogadanja-modeli.js';
@@ -278,7 +278,7 @@ export class Dogadanja {
     const p = this.kod();
     const do_ = (lx, lz) => Math.hypot(p.x - lx, p.z - lz);
     if (this.e.faza === 'kraj' && this.st.ceka?.id === this.e.id) {
-      const [sx, sz] = SKRINJA[this.e.v];
+      const [sx, sz] = this.mjestoSkrinje();
       const d = do_(sx, sz);
       if (d < 3) out.push({ d: d - 1, prompt: 'otvori svoju škrinju', run: () => this.otvori() });
     }
@@ -489,8 +489,22 @@ export class Dogadanja {
     document.body.classList.remove('dogHudOn');
   }
 
+  /**
+   * Gdje čeka škrinja, prema sredini igrališta. Utrka kroz kanjon duga je 270 m, pa škrinja čeka kod
+   * vrata koja su psu bila najbliža kad je utrka završila.
+   */
+  mjestoSkrinje() {
+    if (this.e.v !== 'kanjon') return SKRINJA[this.e.v];
+    if (this.skrMjesto?.id !== this.e.id) this.skrMjesto = { id: this.e.id, m: skrinjaUtrke(this.g.pos) };
+    return this.skrMjesto.m;
+  }
+
   /** Kamo vode strelica i zvijezda na karti: iduća vrata utrke, vatra, kante… */
   cilj() {
+    if (this.e?.faza === 'kraj' && this.st.ceka?.id === this.e.id && this.naIgralistu(20)) {
+      const [x, z] = this.mjestoSkrinje();
+      return { x: this.A.x + x, z: this.A.z + z, region: 'divljina', label: 'tvoja škrinja', questTitle: DOGADANJA[this.e.v].name };
+    }
     if (!this.R || !this.naIgralistu(10)) return null;
     const a = this.A;
     const na = (x, z, label) => ({ x: a.x + x, z: a.z + z, region: 'divljina', label, questTitle: DOGADANJA[this.e.v].name });
@@ -547,7 +561,7 @@ export class Dogadanja {
       return;
     }
     if (!this.skr) {
-      const [x, z] = SKRINJA[this.e.v];
+      const [x, z] = this.mjestoSkrinje();
       this.skr = createChest();
       this.skr.position.set(this.A.x + x, this.tlo(x, z), this.A.z + z);
       this.skr.userData.razmakIgnore = true;

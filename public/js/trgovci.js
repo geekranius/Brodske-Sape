@@ -1,7 +1,7 @@
 // Štandovi u taborima Divljine i kola putujućeg trgovca (podaci: trgovci-podaci.js). Plaća se kostima,
 // resursima iz Šapne torbe ili žetonima sa zajedničkih događanja. Zaliha je svakom psu svoja.
 import * as THREE from 'three';
-import { TRGOVCI, STANDOVI, stankaNa, STANKA_MS, izaTezge, zastoNe, kljucPonude, popraviTrgovce, danasKupljeno } from './trgovci-podaci.js';
+import { TRGOVCI, STANDOVI, standNa, stankaNa, STANKA_MS, izaTezge, zastoNe, kljucPonude, popraviTrgovce, danasKupljeno } from './trgovci-podaci.js';
 import { RESURSI } from './gradnja-podaci.js';
 import { dodaj, kapacitetTorbe, ukupno } from './gradnja-logika.js';
 import { ITEMS, TREATS } from './content.js';
@@ -47,6 +47,14 @@ export class Trgovci {
     this.g.ui.showModal('trgovciModal');
     this.posjet(npc.trgovina);
     return true;
+  }
+
+  /** Najbliži štand na kojem pas još nije bio: strelica questa vodi od jednog do drugog. */
+  sljedeciStand(pos = null) {
+    const svi = STANDOVI.filter((k) => !this.st.posjeceno.includes(k)).map((k) => ({ ...standNa(k), label: TRGOVCI[k].name }));
+    const d = (s) => (pos ? Math.hypot(s.x - pos.x, s.z - pos.z) : 0);
+    const s = svi.sort((a, b) => d(a) - d(b))[0];
+    return s ? { x: s.x, z: s.z, label: s.label } : null;
   }
 
   posjet(kraj) {
