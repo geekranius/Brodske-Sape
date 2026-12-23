@@ -9,16 +9,19 @@ export class Daljina {
   constructor() {
     this.lista = [];
     this.sume = [];
+    this.sitno = [];
     this.korijen = null;
     this.i = 0;
     this.sat = 0;
     this.omjer = 130; // vidi se do udaljenosti polumjer × omjer
     this.sumaDo = 55; // metara do ruba komada šume
+    this.sitnoDo = 55; // metara do ruba komada trave, cvijeća i paprati
     this.p = new THREE.Vector3();
   }
 
   setKvaliteta(gfx) {
     this.omjer = gfx === 'ultra' ? 190 : gfx === 'high' ? 130 : gfx === 'medium' ? 85 : 60;
+    this.sitnoDo = gfx === 'ultra' ? 90 : gfx === 'high' ? 65 : gfx === 'medium' ? 42 : 28;
     this.sumaDo = gfx === 'ultra' ? 90 : gfx === 'high' ? 55 : gfx === 'medium' ? 28 : 10;
   }
 
@@ -27,7 +30,9 @@ export class Daljina {
     this.sat = 0;
     this.lista.length = 0;
     this.sume.length = 0;
+    this.sitno.length = 0;
     korijen.traverse((o) => {
+      if (o.isInstancedMesh && o.geometry.userData.sitno) this.sitno.push(o);
       if (o.isInstancedMesh && (o.geometry.userData.daleko || o.geometry.userData.blizu)) this.sume.push(o);
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.frustumCulled) return;
       const g = o.geometry;
@@ -48,6 +53,12 @@ export class Daljina {
       const u = o.geometry.userData;
       if (u.daleko && d > this.sumaDo * 1.08) o.geometry = u.daleko;
       else if (u.blizu && d < this.sumaDo) o.geometry = u.blizu;
+    }
+    for (const o of this.sitno) {
+      if (!o.boundingSphere) o.computeBoundingSphere();
+      const s = o.boundingSphere;
+      const d = this.p.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(kamera.position) - s.radius;
+      if (o.layers.mask === 0 ? d < this.sitnoDo : d > this.sitnoDo * 1.06) o.layers.mask = o.layers.mask ? 0 : 1;
     }
     const n = Math.min(PO_SLICI, this.lista.length);
     for (let k = 0; k < n; k++) {

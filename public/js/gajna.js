@@ -6,6 +6,7 @@ import { attachPhysics } from './physics.js';
 import { makeWaterMaterial } from './water.js';
 import { createHorse } from './likovi.js';
 import { Graditelj, slucajni, zauzetaMjestaIz, lam } from './krajevi-alati.js';
+import { busenGeo, cvijetGeo, raslinjeMat } from './prizori.js';
 import { podolac, crnaSvinja, pticaBare } from './krajevi-zivotinje.js';
 import {
   GJ, GJ_BOUNDS, GJ_SUHO, GJ_PUNO, GJ_SAVA, GJ_BARE, GJ_KANAL, GJ_MOL, GJ_MOSTIC, GJ_STAZE,
@@ -297,13 +298,12 @@ export function createGajnaWorld(scene) {
     if (naVodi(x, z, 0) || naStaziOd(GJ_STAZE, x, z, 0.3) || naGjMolu(x, z)) continue;
     busen.push({ x, z, s: 0.6 + rnd() * 0.8, r: rnd() * 6 });
   }
-  const vlat = new THREE.ConeGeometry(0.16, 0.5, 4);
   const naTlu = (dy) => (p, d) => {
     d.position.y = gjTlo(p.x, p.z) + dy * p.s;
     d.rotation.y = p.r;
     d.scale.setScalar(p.s);
   };
-  G.mnogo(vlat, 0x8fae4c, busen, naTlu(0.2), false);
+  G.mnogo(busenGeo(), raslinjeMat(), busen, naTlu(0), false);
   const cvijece = [[], [], []];
   for (let i = 0; i < 480; i++) {
     const x = -112 + rnd() * 224;
@@ -311,7 +311,7 @@ export function createGajnaWorld(scene) {
     if (naVodi(x, z, 0) || naStaziOd(GJ_STAZE, x, z, 0.4)) continue;
     cvijece[i % 3].push({ x, z, s: 0.8 + rnd() * 0.5, r: 0 });
   }
-  cvijece.forEach((l, i) => G.mnogo(new THREE.SphereGeometry(0.085, 6, 5), [0xffffff, 0xf0c83a, 0xb070c8][i], l, naTlu(0.3), false));
+  cvijece.forEach((l, i) => G.mnogo(cvijetGeo(...[[0xffffff], [0xf7d24a, 0xd98a1e], [0xb070c8, 0xf4e08a]][i]), raslinjeMat(), l, naTlu(0), false));
   const trska = [];
   for (const b of GJ_BARE) for (let i = 0; i < 130; i++) {
     const a = rnd() * 6.283;

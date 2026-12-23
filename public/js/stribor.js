@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { attachPhysics } from './physics.js';
 import { makeWaterMaterial } from './water.js';
 import { Graditelj, slucajni, zauzetaMjestaIz, lam } from './krajevi-alati.js';
+import { busenGeo, cvijetGeo, klasGeo, raslinjeMat } from './prizori.js';
 import { ST, ST_BOUNDS, ST_VODA, ST_MOSTOVI, ST_STAZE, ST_RIJEKA, stMreza, stTlo, naStMostu, naStaziOd, distPolyline, glatko } from './krajevi-teren.js';
 import { ST_ZONES, ST_SPAWN, ST_IZLAZ, ST_OGNJISTE, ST_OGANJ, ST_NPCS, ST_QUESTS, ST_BONES } from './stribor-sadrzaj.js';
 import { KN_QUESTS } from './knjiga-sadrzaj.js';
@@ -287,7 +288,7 @@ export function createStriborWorld(scene) {
   G.mnogo(C(0.07, 0.1, 0.42, 7), 0xe8e0d0, gljive, naTlu(0.2), false);
   const klobuk = new THREE.SphereGeometry(0.26, 10, 6, 0, 6.283, 0, Math.PI / 2);
   [[0x6ad8e8, 0x2a7a90], [0xc88af0, 0x6a3a98], [0xf0a060, 0x8a4a1a]].forEach(([b, e], i) => G.mnogo(klobuk, sjaj(b, e), gljive.filter((g, k) => k % 3 === i), naTlu(0.38), false));
-  G.mnogo(new THREE.ConeGeometry(0.15, 0.55, 4), 0x5a9468, mjesta(1500, suho), naTlu(0.22), false);
+  G.mnogo(busenGeo(0x3f7458, 0x86c492), raslinjeMat(), mjesta(1500, suho), naTlu(0), false);
   // žito na Zlatnim poljima
   const zito = [];
   for (let i = 0; i < 2600; i++) {
@@ -297,7 +298,7 @@ export function createStriborWorld(scene) {
     const z = ST.polja.z + Math.sin(a) * r;
     if (slobodno(x, z, 1.7) && !naStaziOd(ST_STAZE, x, z, 0.5)) zito.push({ x, z, s: 0.8 + rnd() * 0.4, r: rnd() * 6 });
   }
-  G.mnogo(new THREE.ConeGeometry(0.09, 0.95, 4), 0xe0b84a, zito, naTlu(0.42), false);
+  G.mnogo(klasGeo(), raslinjeMat(), zito, naTlu(0), false);
   const jaglaci = [];
   for (let i = 0; i < 420; i++) {
     const a = rnd() * 6.283;
@@ -306,7 +307,7 @@ export function createStriborWorld(scene) {
     const z = ST.jaglac.z + Math.sin(a) * r;
     if (slobodno(x, z, 1) && !naStaziOd(ST_STAZE, x, z, 0.4)) jaglaci.push({ x, z, s: 0.8 + rnd() * 0.5, r: 0 });
   }
-  G.mnogo(new THREE.SphereGeometry(0.11, 7, 5), sjaj(0xffe04a, 0x5a4a0a), jaglaci, naTlu(0.3), false);
+  G.mnogo(cvijetGeo(0xffe45c, 0xf09a1c), raslinjeMat(0x3a300a), jaglaci, naTlu(0), false);
 
   // krijesnice
   {
