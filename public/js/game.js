@@ -73,7 +73,7 @@ import { Energija, najvisaEnergija } from './energija.js';
 import { Napredak } from './napredak.js';
 import { Ukrasi } from './ukrasi.js';
 import { obuciPsa } from './ukrasi-modeli.js';
-import { nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
+import { izgledPsa, nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
 import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
@@ -1436,6 +1436,7 @@ export class Game {
   removeRemote(id) {
     const r = this.remotes.get(id);
     if (!r) return;
+    obuciPsa(r.mesh); // odjeća je krojena po psu, pa ide s njim iz memorije
     oslobodi(r.mesh);
     this.scene.remove(r.mesh);
     if (r.pet) this.scene.remove(r.pet.mesh);
@@ -1781,7 +1782,7 @@ export class Game {
 
   // oprema i ukrasi na vlastitom psu (ukras je samo izgled)
   obuci() {
-    obuciPsa(this.dog, this.progress.equipped, this.ukrasi ? this.ukrasi.nosi : popraviUkrase(this.progress.ukrasi).nosi);
+    obuciPsa(this.dog, this.progress.equipped, izgledPsa(this.ukrasi ? this.ukrasi.st : popraviUkrase(this.progress.ukrasi)));
   }
 
   equipItem(id) {

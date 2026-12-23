@@ -40,6 +40,12 @@ export const NOVO = [
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
   },
   {
+    id: 'ukrasi', od: '2026-12-23T23:45:00Z', icon: '👗', ime: 'Puno novih ukrasa',
+    opis: 'Obuci psa! Odjeća, šeširi, naušnice i krila, a mnogima biraš i boju.',
+    korak: 'Otvori 🎒 pa Ukrasi', probao: (p) => !!p.ukrasi?.nosi?.tijelo || !!p.ukrasi?.nosi?.usi,
+    kamo: () => lik('cico'),
+  },
+  {
     id: 'duboke', od: '2026-12-23T20:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,
     opis: 'Dug put pod zemlju: otimači, zagonetke, škrinje i bos koji čuva relikviju. Možeš i {sam|sama}!',
     korak: 'Uđi u Ledene dubine', probao: (p) => Object.keys(p.pohodi?.dub || {}).length > 0,
