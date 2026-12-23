@@ -4534,7 +4534,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return [...(this.gradnja?.zaKartu() || []), ...FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste');
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste' || p.id === 'dv_sport');
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     })];
   }

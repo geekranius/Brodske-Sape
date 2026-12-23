@@ -1,5 +1,6 @@
 // Divljina: zone (s otkrićima), likovi, questovi za početak, postignuća i mjesta za brzo putovanje.
 // Ne uvozi content.js (content.js uvozi ovo), pa nema kružnog uvoza.
+import { SPORT_NPCS, SPORT_QUESTS, SPORT_ACHIEVEMENTS } from './sport-sadrzaj.js';
 import { VLAK_NPCS, VLAK_QUESTS, VLAK_ACHIEVEMENTS } from './vlak-sadrzaj.js';
 import { MJESTA, DV_SPAWN } from './divljina-teren.js';
 import { DVT_ULAZ_ZONE } from './tamnice-divljine-podaci.js';
@@ -410,6 +411,9 @@ DV_QUESTS.push(...VLAK_QUESTS);
 // zajednička događanja, štandovi u taborima i skitnice
 DV_NPCS.push(...DOG_NPCS);
 DV_QUESTS.push(...DOG_QUESTS);
+// Sportski svijet
+DV_NPCS.push(...SPORT_NPCS);
+DV_QUESTS.push(...SPORT_QUESTS);
 
 export const DV_ACHIEVEMENTS = [
   { id: 'dv_krajevi', icon: '🗺️', name: 'Osam krajeva', desc: 'Nađi tabore u svih osam krajeva Divljine.' },
@@ -426,4 +430,5 @@ export const DV_ACHIEVEMENTS = [
   ...CUDA_ACHIEVEMENTS,
   ...VLAK_ACHIEVEMENTS,
   ...DOG_ACHIEVEMENTS,
+  ...SPORT_ACHIEVEMENTS,
 ];

@@ -3,10 +3,12 @@
 //                        W.stalniSudar(kolider)  sudari (odmah, i kad je pas daleko)
 //                        W.mjesto(x, z, () => grupa, { doseg, r, spoji })  izgled, napravi se tek kad je pas blizu
 //                        W.gy(x, z) visina tla, W.updaters.push((dt, t) => …) ono što se miče
-//                        Najlakše: const A = alat({ id, x, z }, W) iz divljina-mjesta.js.
+//                        Najlakše: igraliste(W, { id, x, z }, (A) => …) i dijelovi iz sport-modeli.js.
 //  igra                → klasa jedne utakmice (što smije imati piše u sport.js, uz klasu Utakmica)
 import { SPORTOVI } from './sport-popis.js';
 import { PROSTOR } from './divljina-krajevi.js';
+import { igraliste, stupPrijave } from './sport-modeli.js';
+import { trgSporta } from './sport-trg.js';
 import { nogometSvijet, Nogomet } from './sport-nogomet.js';
 import { kosarkaSvijet, Kosarka } from './sport-kosarka.js';
 import { skateSvijet, Skate } from './sport-skate.js';
@@ -17,7 +19,12 @@ export const SPORT_IGRE = {
   skate: { svijet: skateSvijet, igra: Skate },
 };
 
-/** Sva igrališta Sportskog svijeta (zove divljina-svijet.js). */
+/** Sva igrališta Sportskog svijeta i stup za prijavu uz svako (zove divljina-svijet.js). */
 export function dodajSportove(W) {
-  for (const s of SPORTOVI) if ((s.region || 'divljina') === 'divljina') SPORT_IGRE[s.id]?.svijet?.(W, PROSTOR[s.prostor]);
+  trgSporta(W);
+  for (const s of SPORTOVI) {
+    if ((s.region || 'divljina') !== 'divljina') continue;
+    SPORT_IGRE[s.id]?.svijet?.(W, PROSTOR[s.prostor]);
+    igraliste(W, { id: `sp_${s.id}`, ...s.prijava }, (A) => stupPrijave(A, s), { doseg: 260, r: 3 });
+  }
 }

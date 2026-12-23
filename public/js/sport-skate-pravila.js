@@ -11,7 +11,7 @@ export const ZVJEZDICE = [3000, 15000, 40000]; // sam: toliko bodova za 1, 2 i 3
 export const SKATE = {
   id: 'skate', name: 'Skateboarding', icon: '🛹', prostor: 'skate',
   opis: 'Rampe, ograde i trikovi! Spajaj poteze u kombinacije i skupi najviše bodova.',
-  kako: ['Na rubu rampe pritisni [Skok]. U zraku [1] okreće dasku, a držanje [2] je hvat.', '[3] uz ogradu kliže po njoj. [4] nakon doskoka drži ravnotežu i spaja kombinaciju.', 'Lijevo i desno vrte psa. Kad se napuni ⭐, u zraku pritisni [5]!'],
+  kako: ['Na rubu rampe pritisni [Skok]. U zraku pritisni Okret daske ili drži Hvat.', 'Klizanje: pritisni iznad ograde. Balans nakon doskoka spaja kombinaciju.', 'Lijevo i desno vrte psa. Kad se napuni ⭐, u zraku pritisni Posebni!'],
   prijava: { x: P.x, z: P.z - 27 },
   ekipe: 0, po: { min: 2, max: 4, zadano: 4 }, sam: true,
   statsi: { okretnost: 3, skok: 3, brzina: 2, izdrzljivost: 1, taktika: 1 },

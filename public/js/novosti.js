@@ -28,6 +28,12 @@ export const NOVO = [
     treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_dora'),
   },
   {
+    id: 'sport', od: '2026-12-24T00:30:00Z', icon: '🏅', ime: 'Sportski svijet',
+    opis: 'Nogomet i košarka na pravim terenima! Igraj s prijateljima, protiv njih ili protiv botova.',
+    korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => !!p.flags?.sp_igra,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
+  },
+  {
     id: 'copori', od: '2026-12-23T23:30:00Z', icon: '🏘️', ime: 'Čopori', razina: 5,
     opis: 'Osnuj čopor s prijateljima! Zajedno gradite, imate svoj štand i okupljate se uz vatru.',
     korak: 'Otvori ☰ i odaberi Moj čopor', probao: (p) => (p.copor?.primljeno?.length || 0) > 0,

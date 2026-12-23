@@ -31,3 +31,4 @@ export const SPORTOVI = [
   SKATE,
 ];
 export const SPORT = Object.fromEntries(SPORTOVI.map((s) => [s.id, s]));
+export const PLOCA = { x: 906, z: -8 }; // ploča sa svim sportovima na Trgu sporta
