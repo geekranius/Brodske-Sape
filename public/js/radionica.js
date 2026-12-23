@@ -13,7 +13,7 @@ import { TREE, BRANCHES, DOG_HOME, startNode, canAllocate, canRemove, treeFx, tr
 import { fxLines, fxAttrs, sumFx, PCT_STATS } from './fx.js';
 import { TreeView } from './stablopanel.js';
 import { cistiStavku, neMozeSeDati } from './razmjena-podaci.js';
-import { opremaFx, smijeNositi } from './oprema-logika.js';
+import { opremaFx, smijeNositi, ucinakRazine, oslabi } from './oprema-logika.js';
 import { itemBonusLines } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -99,10 +99,15 @@ export class Radionica {
   statSources(equipped = this.p.equipped || {}) {
     const out = [];
     for (const fx of treeFx(this.p.tree.n, this.g.dogId)) out.push({ src: 'stablo', fx });
-    for (const fx of opremaFx(equipped)) out.push({ src: 'oprema', fx });
+    const ucinak = (id) => ucinakRazine(id, this.p.itemMods[id], this.g.levelInfo.level);
+    for (const fx of opremaFx(equipped, ucinak)) out.push({ src: 'oprema', fx });
     const craft = this.craft;
     for (const id of Object.values(equipped)) {
-      for (const fx of itemExtraFx(id, this.p.itemMods[id], craft)) out.push({ src: 'ukrasi', fx });
+      const m = this.p.itemMods[id];
+      if (!m) continue;
+      // ojačanje pojačava sam predmet, pa stari s njim; dragulji, rune i začaravanje ne stare
+      if (m.u) for (const fx of itemExtraFx(id, { u: m.u }, craft)) out.push({ src: 'ukrasi', fx: oslabi(fx, ucinak(id)) });
+      for (const fx of itemExtraFx(id, { ...m, u: 0 }, craft)) out.push({ src: 'ukrasi', fx });
     }
     const cs = {};
     for (const k of PCT_STATS) if (craft[k]) cs[k] = craft[k];
