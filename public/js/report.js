@@ -20,7 +20,7 @@ export const REPORT_KINDS = [
 ];
 const KIND = Object.fromEntries(REPORT_KINDS.map((k) => [k.id, k]));
 const DOG_NAME = Object.fromEntries(DOGS.map((d) => [d.id, d.name]));
-const REGION_NAME = { brod: 'Slavonski Brod', poloj: 'Poloj', ramarin: 'Ranč Ramarin', vinogorje: 'Brodsko vinogorje', dilj: 'Dilj gora', papuk: 'Papuk', gajna: 'Gajna', stribor: 'Šuma Striborova', divljina: 'Divljina', sklonista: 'Dolina skloništa' };
+const REGION_NAME = { brod: 'Slavonski Brod', poloj: 'Poloj', ramarin: 'Ranč Ramarin', vinogorje: 'Brodsko vinogorje', dilj: 'Dilj gora', papuk: 'Papuk', gajna: 'Gajna', stribor: 'Šuma Striborova', basne: 'Dolina basni', divljina: 'Divljina', sklonista: 'Dolina skloništa' };
 
 const $ = (id) => document.getElementById(id);
 function esc(s) {

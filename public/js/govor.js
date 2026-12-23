@@ -76,9 +76,11 @@ export function naDijelove(text, najvise = NAJVISE_SLOGOVA) {
 }
 
 // ------------------------------------------------------------------ glas lika
-const MUSKA_NA_A = new Set(['luka', 'joza', 'jura', 'borna', 'nikola', 'matija', 'ilija', 'toma', 'andrija', 'ivica', 'braca', 'stipa', 'mata']);
+const MUSKA_NA_A = new Set(['luka', 'joza', 'jura', 'borna', 'nikola', 'matija', 'ilija', 'toma', 'andrija', 'ivica', 'braca', 'stipa', 'mata', 'grga', 'jakša', 'jurina']);
 const DIJETE = /dijete|dječa|djevojčic|\bmali\b|\bmala\b|brat\b|najmlađi|klinac|štene|snjegovića|crvene kovanice/;
 const ZIVOTINJE = { cat: 1.75, parrot: 1.85, owl: 1.02, horse: 0.8, rabbit: 1.8, dog: 1.2 };
+// likovi iz basni (basne-likovi.js), prema vrsti
+const IZ_BASNI = { satir: 0.92, kopun: 1.35, zdral: 1.3, kurjak: 0.82, ptica: 1.85, stablo: 0.78, koza: 1.5, krava: 0.86, bagan: 1.9 };
 
 /** Spol iz imena: hrvatska ženska imena završavaju na -a, muške iznimke su popisane. */
 export function jeZenski(npc) {
@@ -99,7 +101,7 @@ export function glasGovora(npc) {
   const r = slucajno(hash(izvorno(npc.name) || npc.id || ''));
   r();
   const opis = `${izvorno(npc.name) || ''} ${izvorno(npc.role) || ''}`.toLowerCase();
-  const ziv = ZIVOTINJE[npc.kind];
+  const ziv = ZIVOTINJE[npc.kind] || IZ_BASNI[npc.vrsta];
   const malo = 0.93 + r() * 0.14;
   if (ziv) return glas(ziv * malo);
   if (/^div\b/.test(opis)) return glas(0.7);

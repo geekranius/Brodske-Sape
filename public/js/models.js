@@ -8,6 +8,7 @@ import { oblici, prsluk } from './oprema-modeli.js';
 import { ozivi, NOGA } from './pas-zivot.js';
 export { DOG_POSES } from './pas-zivot.js';
 import { createHuman, createHorse, obliKvadar } from './likovi.js';
+import { createBasna } from './basne-likovi.js';
 import { stvoriPredmet, stvoriHumak, stvoriSnop } from './predmeti.js';
 import { izvorno } from './jezik.js';
 export { createHuman, createHorse } from './likovi.js';
@@ -761,6 +762,9 @@ export function createNPC(npc) {
       break;
     case 'biker':
       model = createBiker(npc);
+      break;
+    case 'basna':
+      model = createBasna(npc);
       break;
     default:
       model = createHuman(npc);
