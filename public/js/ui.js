@@ -267,6 +267,10 @@ export class UI {
       if (b && this.questDetailId) this.onQuestDetailAction?.(this.questDetailId, b.dataset.qd);
     });
     this.el.trackerBody.addEventListener('mousedown', (e) => e.stopPropagation());
+    this.el.questList.addEventListener('toggle', (e) => {
+      const id = e.target.dataset?.dio;
+      if (id) this._qOtvoreno?.set(id, e.target.open);
+    }, true); // „toggle” se ne penje do popisa
     this.el.questList.addEventListener('click', (e) => {
       const det = e.target.closest('[data-detail]');
       if (det) {
@@ -422,6 +426,9 @@ export class UI {
     this.el.dogBadgeBreed.textContent = `${dog.breed} · ${dog.age}`;
     this.el.levelPill.innerHTML = `Razina ${data.level}${data.zvijezde ? ` ⭐${data.zvijezde}` : ''} · ${escapeHtml(data.levelName)}${data.attrPoints ? ` <span class="ptsDot" title="Slobodni bodovi osobina (C)">+${data.attrPoints}</span>` : ''}${data.ceka ? ` <span class="ptsDot dar" title="Nagrade te čekaju (X)">🎁${data.ceka}</span>` : ''}`;
     this.el.xpFill.style.width = `${Math.round(data.xpPercent * 100)}%`;
+    // tko još uči osnove vidi manje gumba (izbornik.js, css: body.pocetnik)
+    document.body.classList.toggle('pocetnik', !!data.pocetnik);
+    document.body.classList.toggle('bezSuljanja', !!data.pocetnik && data.region === 'brod'); // u gradu za njega nema posla
     this.el.boneCount.textContent = data.bones;
     this.el.achCount.textContent = `${data.achGot}/${data.achTotal}`;
     this.el.questCount.textContent = `${data.questDone}/${data.questTotal}`;
@@ -484,7 +491,7 @@ export class UI {
     }
     let html;
     if (!items || items.length === 0) {
-      html = `<div class="muted">Priđi nekom liku i pritisni <b>E</b> za razgovor. Likovi s <b>!</b> imaju zadatak.</div>`;
+      html = `<div class="muted">Priđi nekom liku i pritisni <b>${keyText('[E]')}</b> za razgovor. Likovi s <b>!</b> imaju zadatak.</div>`;
     } else {
       // udaljenost i strelica se ne pišu u HTML: mijenjaju se na mjestu (inače bi klik „pobjegao” dok se redak crta ponovo)
       html = items
@@ -619,7 +626,8 @@ export class UI {
         el.style.position = 'absolute';
         setTimeout(() => el.remove(), 420);
       },
-      najvise: () => (document.body.classList.contains('touchMode') ? (window.innerHeight <= 520 ? 1 : 2) : 3),
+      // na mobitelu jedna po jedna: dvije bi prekrile psa
+      najvise: () => (document.body.classList.contains('touchMode') ? 1 : 3),
       // na mobitelu ih razgovor sakrije, a čestitka za novu razinu stoji na istom mjestu
       skriveno: () => document.body.classList.contains('touchMode') && (this.dialogueOpen || document.getElementById('lvlBanner')?.classList.contains('hidden') === false),
     });
@@ -1042,7 +1050,7 @@ export class UI {
       this.el.collections.innerHTML = '';
       return;
     }
-    this.el.collections.innerHTML = `<div class="panelTitle">Zbirke · kopaj rupe s blagom (F pa E)</div>
+    this.el.collections.innerHTML = `<div class="panelTitle">${keyText('Zbirke · kopaj rupe s blagom (F pa E)')}</div>
       <div class="colGrid">${list
         .map((c) => {
           const n = c.have.length;
@@ -1540,15 +1548,27 @@ export class UI {
           ${st?.status === 'active' ? (progress.selectedQuest === q.id ? '<div class="qFollow on">🧭 Pratiš ovaj quest · F pokazuje trag</div>' : `<button type="button" class="qFollow" data-follow="${q.id}">🧭 Prati ovaj quest</button>`) : ''}
         </div>`;
     };
-    const order = (q) => {
-      const st = progress.quests?.[q.id];
-      if (st?.status === 'active') return 0;
-      if (!st && meetsRequire(q, progress)) return 1;
-      if (!st) return 2;
-      return 3;
-    };
+    // sklopivi dijelovi: igrač otvori što ga zanima, a to ostane otvoreno i kad se popis osvježi
+    this._qOtvoreno ||= new Map();
+    const dio = (id, naslov, broj, tijelo, { otvoren = false, cls = '' } = {}) => `<details class="qSection qDio ${cls}" data-dio="${id}"${this._qOtvoreno.get(id) ?? otvoren ? ' open' : ''}>
+      <summary class="qSectionHead">${naslov} <span>${broj}</span></summary>${tijelo}</details>`;
 
     let html = `<div class="qSummary">Dovršeno <b>${doneCount}</b> / ${ALL_QUESTS.length} questova</div>`;
+    // ono što pas upravo radi uvijek je prvo
+    const uTijeku = ALL_QUESTS.filter((q) => progress.quests?.[q.id]?.status === 'active')
+      .sort((a, b) => (b.id === progress.selectedQuest) - (a.id === progress.selectedQuest));
+    if (uTijeku.length) html += `<div class="qSection"><div class="qSectionHead">🐾 Radiš sada <span>${uTijeku.length}</span></div>${uTijeku.map(card).join('')}</div>`;
+    // glavna priča
+    const story = ALL_QUESTS.filter((q) => q.story).sort((a, b) => a.story - b.story);
+    const storyDone = story.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
+    html += `<div class="qSection story"><div class="qSectionHead">📖 Glavna priča: Put kući <span>${storyDone}/${story.length}</span></div>
+      <div class="qStoryBar"><i style="width:${Math.round((storyDone / story.length) * 100)}%"></i></div>`;
+    // samo poglavlje koje je na redu; aktivno je već gore
+    const naRedu = story.find((q) => !progress.quests?.[q.id]);
+    if (naRedu && !uTijeku.some((q) => q.story)) html += card(naRedu);
+    const procitana = story.filter((q) => progress.quests?.[q.id]?.status === 'done');
+    if (procitana.length) html += dio('prica', '✓ Dovršena poglavlja', procitana.length, procitana.map(card).join(''), { cls: 'story' });
+    html += '</div>';
     // „Što sada?”: najviše tri jasna koraka na vrhu dugog popisa
     const pr = this.onPrijedlozi?.() || [];
     const ci = this.onCiljevi?.();
@@ -1564,13 +1584,6 @@ export class UI {
         <div class="dailyFoot">${escapeHtml(c.opis)} ${escapeHtml(REGION_INFO[c.kraj]?.short || c.kraj)} · oko ${c.xp} XP</div></div><button type="button" class="qFollow" data-vodi="${c.id}">🧭 Vodi me</button></div>`).join('');
       html += '</div></div>';
     }
-    // glavna priča
-    const story = ALL_QUESTS.filter((q) => q.story).sort((a, b) => a.story - b.story);
-    const storyDone = story.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
-    html += `<div class="qSection story"><div class="qSectionHead">📖 Glavna priča: Put kući <span>${storyDone}/${story.length}</span></div>
-      <div class="qStoryBar"><i style="width:${Math.round((storyDone / story.length) * 100)}%"></i></div>`;
-    html += story.map(card).join('');
-    html += '</div>';
     // dnevni zadaci
     const d = progress.daily;
     if (d && d.tasks) {
@@ -1581,60 +1594,57 @@ export class UI {
         if (!def) continue;
         const pct = Math.round(((t.n || 0) / def.goal) * 100);
         const nTxt = def.goal >= 45 ? `${Math.floor(t.n || 0)}/${def.goal}` : `${t.n || 0}/${def.goal}`;
-        html += `<div class="dailyItem${t.done ? ' done' : ''}"><div class="dailyIcon">${def.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(def.title)}</div>
+        html += `<div class="dailyItem${t.done ? ' done' : ''}"><div class="dailyIcon">${def.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(keyText(def.title))}</div>
           <div class="trackProgress"><i style="width:${pct}%"></i></div></div><div class="dailyN">${t.done ? '✓' : nTxt}</div></div>`;
       }
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
     for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'divljina', 'sklonista', 'predvorje']) {
-      const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region).sort((a, b) => order(a) - order(b));
-      const done = list.filter((q) => progress.quests?.[q.id]?.status === 'done').length;
-      html += `<div class="qSection"><div class="qSectionHead">${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)} <span>${done}/${list.length}</span></div>`;
-      html += list.map(card).join('');
-      html += '</div>';
+      const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region);
+      const { slobodni, zakljucani, gotovi } = razvrstajQuestove(list, progress);
+      let tijelo = slobodni.map(card).join('');
+      if (zakljucani.length) tijelo += dio(`${region}-zak`, '🔒 Otključat će se kasnije', zakljucani.length, zakljucani.map(card).join(''));
+      if (gotovi.length) tijelo += dio(`${region}-got`, '✓ Dovršeno', gotovi.length, gotovi.map(card).join(''));
+      html += dio(region, `${REGION_INFO[region]?.icon || ''} ${escapeHtml(REGION_INFO[region]?.name || region)}`, `${gotovi.length}/${list.length}`, tijelo);
     }
     // mini igre na otvorenom: zvjezdice, rekordi, igra dana i knjiga riba
     const zab = popisZabave(progress);
-    html += `<div class="qSection zabPopis"><div class="qSectionHead">🎮 Mini igre <span>★ ${zab.reduce((n, z) => n + z.m, 0)}/${zab.length * 3}</span></div>`;
-    html += zab.map((z) => `<div class="dailyItem${z.m >= 3 ? ' done' : ''}"><div class="dailyIcon">${z.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(z.name)} · ${escapeHtml(REGION_INFO[z.region]?.short || z.region)}${z.dana ? `<span class="zabDana">${z.odigrana ? 'igra dana ✓' : 'igra dana: dodatna nagrada'}</span>` : ''}</div>
-      <div class="dailyFoot">${escapeHtml(keyText(z.kratko))}${z.rekord ? ` Rekord: ${escapeHtml(z.rekord)}.` : ''}</div>${z.id === 'pecanje' ? `<div class="zabRibe">${knjigaRiba(progress).map((r) => `<span class="${r.n ? 'ima' : ''}">${r.n ? `${escapeHtml(r.ime)} ${r.kg} kg` : '???'}</span>`).join('')}</div>` : ''}</div><div class="dailyN">${z.zv}</div></div>`).join('');
-    html += '</div>';
+    html += dio('zabava', '🎮 Mini igre', `★ ${zab.reduce((n, z) => n + z.m, 0)}/${zab.length * 3}`, zab.map((z) => `<div class="dailyItem${z.m >= 3 ? ' done' : ''}"><div class="dailyIcon">${z.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(z.name)} · ${escapeHtml(REGION_INFO[z.region]?.short || z.region)}${z.dana ? `<span class="zabDana">${z.odigrana ? 'igra dana ✓' : 'igra dana: dodatna nagrada'}</span>` : ''}</div>
+      <div class="dailyFoot">${escapeHtml(keyText(z.kratko))}${z.rekord ? ` Rekord: ${escapeHtml(z.rekord)}.` : ''}</div>${z.id === 'pecanje' ? `<div class="zabRibe">${knjigaRiba(progress).map((r) => `<span class="${r.n ? 'ima' : ''}">${r.n ? `${escapeHtml(r.ime)} ${r.kg} kg` : '???'}</span>`).join('')}</div>` : ''}</div><div class="dailyN">${z.zv}</div></div>`).join(''), { cls: 'zabPopis' });
     // otkrića: mjesta sa zanimljivostima (Dilj gora, Papuk, Gajna, Šuma Striborova, Divljina)
     const seen = new Set(progress.visited || []);
     for (const [zones, title, hint] of [[DILJ_ZONES, 'Otkrića na Dilju', 'Istraži puteljke Dilj gore.'], [PAPUK_ZONES, 'Otkrića na Papuku', 'Istraži staze i vrhove Papuka.'], [GJ_ZONES, 'Otkrića na Gajni', 'Istraži pašnjak, bare i nasip.'], [ST_ZONES, 'Otkrića u Šumi Striborovoj', 'Istraži svijet iz knjige.'], [REGION_ZONES.divljina, 'Otkrića u Divljini', 'Istraži krajeve velike Divljine.']]) {
       const places = zones.filter((z) => z.fact);
       if (!places.length) continue;
       const found = places.filter((z) => seen.has(z.id)).length;
-      html += `<div class="qSection"><div class="qSectionHead">🗺️ ${title} <span>${found}/${places.length}</span></div>`;
-      html += places.map((z) => (seen.has(z.id)
+      html += dio(`otk-${places[0].id}`, `🗺️ ${title}`, `${found}/${places.length}`, places.map((z) => (seen.has(z.id)
         ? `<div class="dailyItem done"><div class="dailyIcon">📍</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(z.name)}</div><div class="dailyFoot">${escapeHtml(z.fact)}</div></div></div>`
-        : `<div class="dailyItem"><div class="dailyIcon">❔</div><div class="dailyBody"><div class="dailyTitle">Neotkriveno mjesto</div><div class="dailyFoot">${hint}</div></div></div>`)).join('');
-      html += '</div>';
+        : `<div class="dailyItem"><div class="dailyIcon">❔</div><div class="dailyBody"><div class="dailyTitle">Neotkriveno mjesto</div><div class="dailyFoot">${hint}</div></div></div>`)).join(''));
     }
     // tajne i glasine (sve regije)
     const tj = progress.tajne || {};
     const tFound = new Set(tj.found || []);
     const tHeard = new Set(tj.heard || []);
-    html += `<div class="qSection"><div class="qSectionHead">🗝️ Tajne i glasine <span>${tFound.size}/${TAJNE.length}</span></div>`;
-    html += TAJNE.map((t) => (tFound.has(t.id)
+    html += dio('tajne', '🗝️ Tajne i glasine', `${tFound.size}/${TAJNE.length}`, TAJNE.map((t) => (tFound.has(t.id)
       ? `<div class="dailyItem done"><div class="dailyIcon">${t.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(t.name)}</div><div class="dailyFoot">${escapeHtml(t.nalaz)}</div></div></div>`
       : tHeard.has(t.id)
         ? `<div class="dailyItem"><div class="dailyIcon">👂</div><div class="dailyBody"><div class="dailyTitle">Glasina: ${escapeHtml(t.name)} · ${escapeHtml(REGION_INFO[t.region]?.short || t.region)}</div><div class="dailyFoot">${escapeHtml(t.glasina)} ${escapeHtml(keyText('Na mjestu njuši [F], pa kopaj [E].'))}</div></div></div>`
-        : '<div class="dailyItem"><div class="dailyIcon">❔</div><div class="dailyBody"><div class="dailyTitle">Neispričana tajna</div><div class="dailyFoot">Razgovaraj s likovima i pitaj „Čuješ li kakve glasine?”.</div></div></div>')).join('');
-    html += '</div>';
+        : '<div class="dailyItem"><div class="dailyIcon">❔</div><div class="dailyBody"><div class="dailyTitle">Neispričana tajna</div><div class="dailyFoot">Razgovaraj s likovima i pitaj „Čuješ li kakve glasine?”.</div></div></div>')).join(''));
     this.el.questList.innerHTML = html;
   }
 
   renderAchievements(progress) {
     const got = new Set(progress.achievements || []);
-    this.el.achList.innerHTML = ACHIEVEMENTS.map((a) => {
+    // osvojena gore; kod ostalih piše što treba napraviti
+    const red = [...ACHIEVEMENTS].sort((a, b) => got.has(b.id) - got.has(a.id));
+    this.el.achList.innerHTML = `<div class="qSummary">Osvojeno <b>${got.size}</b> / ${ACHIEVEMENTS.length}</div>` + red.map((a) => {
       const unlocked = got.has(a.id);
       return `<div class="achItem ${unlocked ? 'got' : 'locked'}">
         <div class="achIcon">${a.icon}</div>
         <div>
           <div class="achName">${escapeHtml(a.name)}</div>
-          <div class="achDesc">${unlocked ? escapeHtml(a.desc) : 'Još nije otključano.'}</div>
+          <div class="achDesc">${escapeHtml(keyText(this.rod(a.desc)))}</div>
         </div>
       </div>`;
     }).join('');
@@ -1912,6 +1922,17 @@ export function rodTeksta(text, fem) {
   return text.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, m, z) => (fem ? z : m));
 }
 
+/** Questovi jednog kraja za popis: što pas može uzeti, što još čeka i što je gotovo (aktivni stoje na vrhu prozora). */
+export function razvrstajQuestove(list, progress) {
+  const out = { slobodni: [], zakljucani: [], gotovi: [] };
+  for (const q of list) {
+    const st = progress.quests?.[q.id]?.status;
+    if (st === 'done') out.gotovi.push(q);
+    else if (!st) out[meetsRequire(q, progress) ? 'slobodni' : 'zakljucani'].push(q);
+  }
+  return out;
+}
+
 export function meetsRequire(quest, progress) {
   if (!quest.require) return true;
   const req = quest.require;
@@ -1950,7 +1971,7 @@ export function stepText(quest, index, state) {
 // Tipke u tekstovima questova pišu se kao [E], [F], [B], [Shift], [Skok].
 // Na tipkovnici ostaju slova, a na mobitelu postaju imena gumba na ekranu.
 const KEY_NAMES = {
-  E: ['E', 'gumb E'],
+  E: ['E', 'gumb 🐾'],
   F: ['F', 'gumb 👃 njuh'],
   B: ['B', 'gumb 📣 laj'],
   Shift: ['Shift', 'gumb 🏃 trk'],
@@ -1964,9 +1985,13 @@ const NA_DODIR = { F: '👃', B: '📣', M: '🗺️', T: '🗺️', I: '🎒', 
 const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock', M: 'KeyM', T: 'KeyT' };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
-  const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (_, k) => touch ? KEY_NAMES[k][1] : tipke.naziv(KEY_CODES[k]));
+  const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (m, k, i, sve) => {
+    if (!touch) return tipke.naziv(KEY_CODES[k]);
+    const ime = KEY_NAMES[k][1];
+    return m.length < sve.length && /(^|[.!?] )$/.test(sve.slice(0, i)) ? ime[0].toUpperCase() + ime.slice(1) : ime; // „Gumb 👃 …” na početku rečenice
+  });
   // „torba (I)”: na mobitelu nema tipki, pa piše što dodirnuti
-  return touch ? t.replace(/\((E|F|B|M|T|I|C|X|J|K|Y|O)\)/g, (_, k) => `(${NA_DODIR[k] || KEY_NAMES[k][1]})`) : t;
+  return touch ? t.replace(/\(F (\p{L}+) E\)/gu, '(👃 $1 🐾)').replace(/\([^()]*\bB\b[^()]*🎭\)/gu, '(🎭)').replace(/\((E|F|B|M|T|I|C|X|J|K|Y|O)\)/g, (_, k) => `(${NA_DODIR[k] || KEY_NAMES[k][1]})`) : t;
 }
 
 function npcName(id) {

@@ -30,7 +30,7 @@ test('čita samo hrvatski glas koji radi na uređaju', () => {
 test('tekst s ekrana postane govor bez sličica i kratica', () => {
   const t = (a, b) => assert.equal(tekstZaCitanje(a), b);
   t('Pritisni [E] 🐾 <b>sad</b>', 'Pritisni E sad');
-  t('Idi do lika Vesna (ima ❓ iznad glave) i pritisni gumb E.', 'Idi do lika Vesna (ima upitnik iznad glave) i pritisni gumb E.');
+  t('Idi do lika Vesna (ima ❓ iznad glave) i pritisni gumb 🐾.', 'Idi do lika Vesna (ima upitnik iznad glave) i pritisni gumb radnja.');
   t('🧭 strelica i gumb 👃 njuh pokazuju put.', 'strelica i gumb njuh pokazuju put.');
   t('Otvori torbu (🎒).', 'Otvori torbu (gumb torba).');
   t('Nađi plakate (0/4) · +140 🦴, +90 XP', 'Nađi plakate (0 od 4), 140 kostiju, plus 90 bodova iskustva');

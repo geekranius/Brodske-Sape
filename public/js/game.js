@@ -627,13 +627,14 @@ export class Game {
       const kamo = sn && sn.giver ? `${sn.giver.name} te čeka${sn.zone ? ` (${sn.zone})` : ''}.` : 'Priđi liku s oznakom ! i pritisni E.';
       this.ui.toast({ icon: '🐾', title: `Bok, ${playerName}!`, text: `${DOG_BY_ID[dogId].name} je ${spreman(dogId)}. ${kamo} ${this.isTouch() ? 'Dodirni 👃' : 'Pritisni F'} i njuška će te odvesti.`, ms: 11000 });
     }
-    this.ui.addChat({ sys: true, text: `Dobrodošli u Brodske šape. Ti si ${playerName}, a s tobom je ${DOG_BY_ID[dogId].name}.` });
+    // na mobitelu je chat uzak i reže tekst, a isto već piše u pozdravu
+    if (!this.isTouch()) this.ui.addChat({ sys: true, text: `Dobrodošli u Brodske šape. Ti si ${playerName}, a s tobom je ${DOG_BY_ID[dogId].name}.` });
     if (isNew) {
-      // na mobitelu je chat uzak i reže upute, pa novi igrač kretanje dobije i kao obavijest
+      // na mobitelu je chat uzak i reže upute, pa novi igrač kretanje dobije kao obavijest
       if (this.isTouch()) this.ui.toast({ icon: '🕹️', title: 'Kako se krećeš', text: 'Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru.', ms: 9000 });
-      this.ui.addChat({ sys: true, text: this.isTouch() ? 'Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru. 👃 = trag do cilja, 🗺️ = karta.' : 'Klikni mišem za kameru. Esc oslobađa miš. F = trag do cilja. H = pomoć.' });
-    } else {
-      this.ui.addChat({ sys: true, text: this.isTouch() ? '🗺️ = karta · 📜 = questovi · 👃 = trag do odabranog questa.' : 'T = karta i brzo putovanje · R = odaberi quest · F = trag do odabranog questa.' });
+      else this.ui.addChat({ sys: true, text: 'Klikni mišem za kameru. Esc oslobađa miš. F = trag do cilja. H = pomoć.' });
+    } else if (!this.isTouch()) {
+      this.ui.addChat({ sys: true, text: 'T = karta i brzo putovanje · R = odaberi quest · F = trag do odabranog questa.' });
     }
     this.updateTracker();
     this.netHandlers = [];
@@ -1999,6 +2000,8 @@ export class Game {
       skillPoints: this.progress.skillPoints || 0,
       xpPercent: lv.pct,
       zvijezde: lv.zvijezde,
+      pocetnik: this.pocetnik,
+      region: this.region,
       ceka: this.put?.ceka || 0,
       bones: this.progress.bones || 0,
       achGot: got,
