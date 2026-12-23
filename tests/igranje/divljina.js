@@ -299,6 +299,59 @@
       const c = d.R.pod.polja.map((b, i) => ({ b, x: (i % P.n + 0.5) * P.polje - h, z: (Math.floor(i / P.n) + 0.5) * P.polje - h })).filter((q) => q.b === d.R.pod.trazi).map((q) => ({ ...q, d: Math.hypot(q.x - x, q.z - z) })).sort((a, b) => a.d - b.d)[0];
       if (c.d > 0.7) prema(d.A.x + c.x, d.A.z + c.z, c.d > 2); else pusti();
     },
+    // Gajna, Šuma Striborova, Vinogorje i Dilj (krajska.js); bot ide kamo pokazuje igra
+    caplja: async (G, d) => {
+      if (d.R.faza !== 'slobodno') return pusti();
+      naCilj(d, 0.6);
+    },
+    domaci: async (G, d) => naCilj(d, 0.4),
+    kaca: async (G, d) => {
+      const c = naCilj(d, 0.9);
+      if (c && c.dd < 1.2 && d.R.kod?.smije && G.grounded) skok();
+    },
+    jezevi: async (G, d, m) => {
+      if (d.R.javili.length) return naCilj(d, 0.4);
+      // nitko se ne javlja: zalaj pa prijeđi na drugu stranu proplanka
+      if (G.time - (m.lavez || 0) > 1.2) { m.lavez = G.time; m.kut = (m.kut || 0) + 2.2; G.bark(); }
+      prema(d.A.x + Math.cos(m.kut) * 6, d.A.z + Math.sin(m.kut) * 6, false);
+    },
+    // Brod (gradska.js)
+    kolo: async (G, d) => {
+      const { koloNa, KOLO } = window.__grad;
+      const k = koloNa(d.t);
+      if (k.hop) { pusti(); if (G.grounded && !d.R.uzeto.has(k.stih)) skok(); return; }
+      const { x, z } = d.kod(); const korak = (Math.PI * 2) / KOLO.svjetala;
+      const kut = Math.atan2(z, x); const sv = k.kut + Math.round((kut - k.kut) / korak) * korak + k.smjer * 0.15;
+      const cx = Math.cos(sv) * KOLO.r; const cz = Math.sin(sv) * KOLO.r;
+      if (Math.hypot(cx - x, cz - z) > 0.4) prema(d.A.x + cx, d.A.z + cz, Math.hypot(cx - x, cz - z) > 1.5); else pusti();
+    },
+    bubnjevi: async (G, d, m) => {
+      const { bubnjeviNa, BUBNJEVI } = window.__grad;
+      const q = bubnjeviNa(d.R.seme, d.t);
+      const b = q.faza === 'ponovi' ? BUBNJEVI[q.niz[d.R.red]] : null;
+      const c = b || { x: 0, z: 0 }; // dok sluša i između udaraca čeka u sredini
+      const { x, z } = d.kod();
+      // do bubnja ide preko sredine, da ne stane na krivi
+      const preko = b && Math.hypot(x, z) > 1.6 && Math.hypot(c.x - x, c.z - z) > 2.2 && !m.sredina;
+      if (Math.hypot(x, z) < 1.6) m.sredina = true;
+      if (m.red !== d.R.red) { m.red = d.R.red; m.sredina = false; }
+      const t = preko ? { x: 0, z: 0 } : c;
+      if (Math.hypot(t.x - x, t.z - z) > 0.5) prema(d.A.x + t.x, d.A.z + t.z, true); else pusti();
+    },
+    vrane: async (G, d) => { const c = naCilj(d, 3); if (c && d.R.blizu) G.bark(); },
+    splav: async (G, d) => {
+      const c = d.grad.cilj(d);
+      if (c) return prema(d.A.x + c.x, d.A.z + c.z);
+      pusti();
+      const q = window.__grad.rukNa(d.t);
+      if (q.ruk && !d.R.uzeto.has(q.i)) { const e = await bot.e(/povuci konop/); if (e?.krivo) bot.nalaz('krivi E', `uz konop E nudi „${e.krivo}”`); }
+    },
+  };
+  const naCilj = (d, r) => {
+    const c = d.grad.cilj(d);
+    if (!c) { pusti(); return null; }
+    if (da(d.A.x + c.x, d.A.z + c.z) > r) prema(d.A.x + c.x, d.A.z + c.z, da(d.A.x + c.x, d.A.z + c.z) > 1.4); else pusti();
+    return c;
   };
   const nosi = async (x, z, r, izraz) => {
     if (da(x, z) > r) { prema(x, z); return; }
@@ -311,16 +364,24 @@
     if (i) i.run(); else prema(x, z, false);
   };
 
-  bot.dogadanje = (v) => uzivo(async () => {
+  bot.dogadanje = (v, zove = true) => uzivo(async () => {
     const M = await ucitaj();
     window.__dog = M.D;
     const G = g(); const d = G.dogadanja;
-    const pl = M.S.VATRISTE_DOG.ploca;
+    window.__grad ||= await import('/js/gradska-podaci.js');
+    const reg = M.D.regijaDog(v);
+    const lik = B.NPCS.find((n) => n.id === M.D.DOGADANJA[v].lik);
+    const pl = lik || (reg === 'brod' ? window.__grad.PLOCA_BROD : M.S.VATRISTE_DOG.ploca);
+    if (G.region !== reg) await bot.kraj(reg, pl); // stanje događanja stiže tek u svom kraju
+    if (!zove) while (!d.e) await bot.tik(10);
     while (d.e?.faza === 'kraj' || (!d.e && Date.now() < d.odmorDo)) await bot.tik(10);
     if (!d.e) {
-      if (G.region !== 'divljina' || da(pl.x, pl.z) > 60) await bot.kraj('divljina', pl);
-      if (!(await doE(pl.x, pl.z + 1.6, /ploču događanja/, 0.8))) return false;
-      const b = document.querySelector(`#dogModal [data-dog="zovi"][data-v="${v}"]`);
+      if (G.region !== reg || da(pl.x, pl.z) > 60) await bot.kraj(reg, pl);
+      if (lik) {
+        if (!(await doE(lik.x, lik.z, new RegExp(lik.name), 1.9))) return false;
+        await bot.razgovor((q) => q.options.findIndex((o) => o.label.includes(lik.pocni)));
+      } else if (!(await doE(pl.x + (reg === 'brod' ? Math.sin(pl.ry) * 1.6 : 0), pl.z + (reg === 'brod' ? Math.cos(pl.ry) : 1) * 1.6, /ploču događanja/, 0.8))) return false;
+      const b = lik ? { click() {} } : document.querySelector(`#dogModal [data-dog="zovi"][data-v="${v}"]`);
       if (!b || b.disabled) { bot.nalaz('ploča', `ne mogu pozvati ${v}`); G.ui.closeAllModals(); return false; }
       b.click();
       for (let k = 0; k < 150 && !d.e; k++) await bot.tik(1);
@@ -329,10 +390,12 @@
     v = d.e.v; // već najavljeno: igraj što jest
     G.ui.closeAllModals();
     await bot.tik(30);
-    document.querySelector('#dogHud [data-dog="kreni"]')?.click();
+    const kreni = document.querySelector('#dogHud [data-dog="kreni"]');
+    if (!kreni && !d.naIgralistu(10)) bot.nalaz('kreni', `nema gumba Kreni, na ekranu: „${d.hud.innerText.replace(/\n/g, ' ')}”, ${d.e?.faza}`);
+    kreni?.click();
     for (let k = 0; k < 300 && (k < 10 || G.traveling); k++) await bot.tik(1);
     for (let k = 0; k < 300 && !d.e; k++) await bot.tik(1); // nakon skoka igra ponovno pita što se događa
-    if (!d.naIgralistu(6)) bot.nalaz('kreni', `gumb Kreni nije doveo na igralište: ${v}`);
+    if (!d.naIgralistu(10)) bot.nalaz('kreni', `gumb Kreni nije doveo na igralište: ${v}`);
     while (d.e?.faza === 'najava') await bot.tik(5);
     const od = G.time; const m = {}; let slika = false; let mj = { x: G.pos.x, z: G.pos.z, t: G.time };
     while (d.e?.faza === 'traje' && G.time - od < 260) {

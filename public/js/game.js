@@ -4973,7 +4973,7 @@ export class Game {
     this.sniff = { x: v.x, z: v.z, fx: v.x, fz: v.z, until: this.time + 12 + (this.getStats().reveal || 0), label: v.tko, quest: v.naslov };
     this.sniffRouteAt = 0;
     this.audio.tone(880, 0.1, 'sine', 0.1);
-    this.ui.toast({ icon: '🐽', title: `Trag: ${v.tko}`, text: `${v.cilj ? v.korak : v.naslov} · ${Math.round(d)} m${extra}` });
+    this.ui.toast({ icon: '🐽', tema: 'njuh', title: `Trag: ${v.tko}`, text: `${v.cilj ? v.korak : v.naslov} · ${Math.round(d)} m${extra}` });
     return true;
   }
 
@@ -5075,7 +5075,7 @@ export class Game {
         this.ui.toast({ icon: '🏁', title: `Ovdje je START · ${qt.questTitle}`, text: `${hint}${extra}`, ms: 7000 });
         return;
       }
-      this.ui.toast({ icon: '🐽', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m.${awayNote}${extra}`, ms: away ? 7000 : 4800 });
+      this.ui.toast({ icon: '🐽', tema: 'njuh', title: `Trag: ${qt.label}`, text: `${qt.questTitle} · ${Math.round(d)} m.${awayNote}${extra}`, ms: away ? 7000 : 4800 });
       return;
     }
     // ovdje nema ništa za odabrani quest: prvo lik koji ovdje ima novi zadatak, inače kamo otputovati
@@ -5094,7 +5094,7 @@ export class Game {
         this.sniff = { x: giver.x, z: giver.z, fx: giver.x, fz: giver.z, until: this.time + sniffTime, label: giver.name };
         this.sniffRouteAt = 0;
         this.audio.tone(880, 0.1, 'sine', 0.1);
-        this.ui.toast({ icon: '🐽', title: `Trag: ${giver.name} ima zadatak`, text: `${Math.round(gd)} m odavde.${awayNote}${extra}`, ms: 7000 });
+        this.ui.toast({ icon: '🐽', tema: 'njuh', title: `Trag: ${giver.name} ima zadatak`, text: `${Math.round(gd)} m odavde.${awayNote}${extra}`, ms: 7000 });
         return;
       }
       this.sniff = null;
@@ -5115,7 +5115,7 @@ export class Game {
         this.sniff = { x: sn.giver.x, z: sn.giver.z, fx: sn.giver.x, fz: sn.giver.z, until: this.time + sniffTime, label: sn.giver.name, quest: sn.quest.title };
         this.sniffRouteAt = 0;
         this.audio.tone(880, 0.1, 'sine', 0.1);
-        this.ui.toast({ icon: '🐽', title: `Trag: ${sn.giver.name}`, text: `📖 ${sn.quest.title} · ${Math.round(d)} m${extra}` });
+        this.ui.toast({ icon: '🐽', tema: 'njuh', title: `Trag: ${sn.giver.name}`, text: `📖 ${sn.quest.title} · ${Math.round(d)} m${extra}` });
         return;
       }
     }
@@ -5168,7 +5168,7 @@ export class Game {
     }
     this.sniff = { x: best.x, z: best.z, fx: best.x, fz: best.z, until: this.time + sniffTime, label: best.label };
     this.audio.tone(880, 0.1, 'sine', 0.1);
-    this.ui.toast({ icon: '🐽', title: `Trag: ${best.label}`, text: `Udaljeno ${Math.round(bestD)} m.${extra}` });
+    this.ui.toast({ icon: '🐽', tema: 'njuh', title: `Trag: ${best.label}`, text: `Udaljeno ${Math.round(bestD)} m.${extra}` });
   }
 
   // ------------------------------------------------------------ voda / zone / kosti

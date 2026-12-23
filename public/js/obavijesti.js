@@ -31,6 +31,7 @@ export class RedObavijesti {
   }
 
   dodaj(o, sad) {
+    if (this.prazno) this.zadnjiSat = sad; // dok je prazno, nitko ne otkucava
     if (o.usput) {
       this.usput.push({ o, od: sad });
       return;
@@ -40,8 +41,11 @@ export class RedObavijesti {
     if (!this.skriveno() && !this.red.length && this.oslobodi(o, sad)) this.stavi(o, sad);
     else {
       this.red.push({ o, od: sad });
-      // u dugoj gužvi otpadne najstarija koja nije o questu
-      if (this.red.length > NAJVISE_U_REDU) this.red.splice(Math.max(0, this.red.findIndex((r) => r.o.kind !== 'quest')), 1);
+      // u dugoj gužvi otpadne najstarija koja nije ni o questu ni novi cilj
+      if (this.red.length > NAJVISE_U_REDU) {
+        const manjeVazna = this.red.findIndex((r) => r.o.kind !== 'quest' && r.o.tema !== 'cilj');
+        this.red.splice(Math.max(0, manjeVazna), 1);
+      }
     }
   }
 
@@ -65,8 +69,17 @@ export class RedObavijesti {
   }
 
   otkucaj(sad) {
+    // dok je razgovor preko njih, porukama vrijeme stoji: inače isteknu prije nego što ih itko vidi
+    const proslo = sad - (this.zadnjiSat ?? sad);
+    this.zadnjiSat = sad;
+    if (this.skriveno()) {
+      for (const v of this.vidljive) {
+        v.od += proslo;
+        v.do += proslo;
+      }
+      return;
+    }
     for (let i = this.vidljive.length - 1; i >= 0; i--) if (sad >= this.vidljive[i].do) this.makni(i);
-    if (this.skriveno()) return;
     // jedna po jedna: tko čeka, dobije mjesto tek kad je prethodna bila dovoljno dugo na ekranu
     if (this.red.length) {
       const zadnja = this.vidljive[this.vidljive.length - 1];

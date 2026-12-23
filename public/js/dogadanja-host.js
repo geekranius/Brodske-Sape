@@ -81,7 +81,7 @@ export class DogadanjaHost {
   zovi(client, v) {
     const ne = (razlog) => this.host.send(client, { t: 'dog_ne', razlog });
     if (!this.moguca().includes(v)) return;
-    if (this.e) return ne(`Već je pozvano: ${DOGADANJA[this.e.v].name}. Dođi i ti!`);
+    if (this.e) return ne(`Već je pozvano „${DOGADANJA[this.e.v].name}”. Dođi i ti!`);
     if (this.sat() < this.krajAt + ODMOR) return ne('Psi se još odmaraju. Pokušaj za pola minute.');
     this.vreca = this.vreca.filter((x) => x !== v);
     this.najavi(v, client.player.name);

@@ -27,6 +27,7 @@
     for (let i = 0; i < n; i++) {
       if (bot.zivo) await uRitmu();
       g().update(DT, g().time);
+      if (brojac % 6 === 0) bot.mobitel?.otkucaj(DT * 6000);
       if (brojac % 30 === 0) g().world?.prijeCrtanja?.(g().camera, 'low'); // svijet oko kamere učita se tek pri crtanju, a bot ne crta
       if (++brojac % 240 === 0) await cekaj();
     }
@@ -37,8 +38,28 @@
   const stariToast = B.ui.toast.bind(B.ui);
   B.ui.toast = (o) => {
     bot.log.push(`${g() ? g().time.toFixed(0) : 0}s ${o.icon || ''} ${o.title}: ${o.text || ''}`);
+    mobitel?.dodaj(o, g() ? g().time * 1000 : 0);
     return stariToast(o);
   };
+  // Isti red kakav bi imao položen mobitel (jedna poruka odjednom), ali po satu igre: što dijete ne bi vidjelo?
+  let mobitel = null;
+  import('/js/obavijesti.js').then(({ RedObavijesti }) => {
+    const vidio = new Map(); // element → kad je izašao, koliko se vidio
+    mobitel = new RedObavijesti({
+      pokazi: (o) => { const el = { o, s: 0 }; vidio.set(el, o); return el; },
+      ukloni: (el) => { vidio.delete(el); if (el.s < 1500 && el.o.kind === 'quest') rec('obavijest', `vidjela se samo ${(el.s / 1000).toFixed(1)} s: ${el.o.title}`); },
+      najvise: () => 1,
+      skriveno: () => B.ui.dialogueOpen,
+    });
+    const dodaj = mobitel.dodaj.bind(mobitel);
+    mobitel.dodaj = (o, sad) => {
+      const prije = mobitel.red.map((r) => r.o);
+      dodaj(o, sad);
+      const sada = new Set([...mobitel.red, ...mobitel.vidljive].map((r) => r.o));
+      for (const x of prije) if (!sada.has(x) && !(o.tema && x.tema === o.tema)) rec('obavijest', `ispala iz reda: ${x.title}`, { tekst2: x.kind || 'obična' });
+    };
+    bot.mobitel = { otkucaj(dt) { if (!B.ui.dialogueOpen) for (const el of vidio.keys()) el.s += dt; mobitel.otkucaj(g().time * 1000); } };
+  });
 
   const stani = () => { for (const k of ['KeyW', 'ShiftLeft', 'Space']) g().keys.delete(k); };
 
@@ -53,6 +74,7 @@
     while (G.time - od < max) {
       if (dok?.()) { stani(); return { ok: true, s: G.time - od }; }
       if (G.region !== reg) { stani(); return { ok: true, s: G.time - od, regija: true }; }
+      if (G.traveling) { stani(); await cekaj(100); await tik(2); continue; } // putovanje ide pravim tempom
       if (B.ui.dialogueOpen) { stani(); return { ok: false, razgovor: true, s: G.time - od }; }
       const c = typeof cilj === 'function' ? cilj() : cilj;
       if (!c) { stani(); return { ok: false, s: G.time - od }; }
@@ -87,7 +109,7 @@
           G.keys.add('Space'); G.jumpQueued = G.time; await tik(8); G.keys.delete('Space');
           if (zapeo % 2 === 0) { sX = (zapeo % 4 ? 1 : -1) * 1.2; sOd = G.time + 0.6; }
           putAt = -9;
-          if (zapeo === 6) rec('zapeo', `pas zapinje na putu do ${c.label || ''} (${c.x.toFixed(1)}, ${c.z.toFixed(1)})`);
+          if (zapeo === 6) rec('zapeo', `pas zapinje na putu do ${c.label || ''} (${c.x.toFixed(1)}, ${c.z.toFixed(1)})`, { prozor: [...document.querySelectorAll('.modal:not(.hidden)')].map((m) => m.id).join() || (B.ui.modalOpen ? 'neki' : ''), y: +G.pos.y.toFixed(2), umor: !!en?.umoran });
           if (zapeo > 25) break;
         }
         zadnji = { x: G.pos.x, z: G.pos.z, t: G.time };
