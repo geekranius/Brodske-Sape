@@ -54,6 +54,7 @@ import { Racun } from './racun.js';
 import { RacunPanel } from './racunpanel.js';
 import { devAktivan, devUlaz } from './developer.js';
 import { postaviDevPanel } from './devpanel.js';
+import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -507,6 +508,7 @@ net.on('joined', (m) => {
   }
   platform.attach(game);
   ui.hideLobby();
+  if (usporedi(lobbyInfo?.version, net.verzija) < 0) game.ui.toast({ icon: '🕰️', title: 'Domaćin ima stariju verziju', text: PORUKE.domacinStari, ms: 12000 });
   ui.setCamHint(false);
   try {
     if (platform.touchEnabled()) throw new Error('dodir');
@@ -719,6 +721,14 @@ async function boot() {
   else mode = status?.mode === 'cloud' ? 'cloud' : 'static';
   const cloudBase = mode === 'cloud' ? location.origin : CONFIG.cloudUrl || '';
   const version = status?.version || '';
+  net.verzija = version;
+  if (mode === 'cloud') {
+    pratiVerziju({
+      moja: version,
+      dohvati: async () => (await (await fetch('api/status', { cache: 'no-store' })).json()).version,
+      javi: () => ui.toast({ icon: '✨', title: 'Nova verzija', text: PORUKE.izasla, ms: 15000 }),
+    });
+  }
 
   // korisnički računi: na Cloudflareu isti Worker, inače adresa iz Node servera ili config.js
   const racunBase = mode === 'cloud' ? location.origin : mode === 'node' ? status?.racunUrl || '' : CONFIG.racunUrl || '';

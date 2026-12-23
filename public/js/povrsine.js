@@ -373,7 +373,12 @@ if ( uPov.x > - 0.5 ) {
 	}
 	if ( sloj == 1 || sloj == 2 || sloj == 7 ) {
 		// lokve u udubinama ravnog tla
-		float ravno = smoothstep( 0.97, 0.995, dot( normalize( vNormal ), viewMatrix[ 1 ].xyz ) );
+		#ifdef FLAT_SHADED
+			vec3 povGore = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); // plošno sjenčanje nema vNormal
+		#else
+			vec3 povGore = normalize( vNormal );
+		#endif
+		float ravno = smoothstep( 0.97, 0.995, dot( povGore, viewMatrix[ 1 ].xyz ) );
 		float n = povSum( vPovW.xz * 0.23 + 4.0 ) * 0.62 + povSum( vPovW.xz * 0.71 ) * 0.26 + povSum( vPovW.xz * 2.3 ) * 0.12;
 		float prag = 0.86 - uPovMokro * ( sloj == 7 ? 0.22 : 0.34 );
 		float vlazno = smoothstep( prag - 0.2, prag, n ) * ravno;

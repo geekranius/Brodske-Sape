@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { KATAKOMBE_ZONES, KATAKOMBE_SPAWN, DUNGEON_RULES, ITEMS } from './content.js';
 import { rastSRazinom } from './nagrade.js';
+import { odjeniTamnicu } from './ruho-tamnice.js';
 
 export const KAT_F = 1.95; // visina gornje razine: sa sanduka (1,0 m) je doskoči i pas s najslabijim skokom
 const WATER_Y = KAT_F - 0.35;
@@ -321,6 +322,13 @@ export function createKatakombeWorld(scene) {
     }
   });
 
+  odjeniTamnicu({
+    root, updaters, W: 11.1, H: WALL_H - 1, baklje: torchPos.map(([x, z, base]) => [x, base, z]),
+    dionice: [{ z1: -26, z2: 23, y: 0 }, { z1: -60, z2: -26, y: KAT_F }, { z1: -94, z2: -70, y: KAT_F }],
+    poprecni: [[10, 0, 3], [-10, 0, 2], [-32, KAT_F, 2], [-52, KAT_F, 2], [-80, KAT_F, 3]].map(([z, y, hw]) => ({ z, y, hw })),
+    stil: { rub: 0xa08c6e, stup: 'kamen', visi: 'lijana', visiBoja: 0x5f8a42, sjaj: 0xff9a3c, prasina: 0xffdca0 },
+  });
+
   // ---------------- natpisi na zidovima (upute za klince)
   const plaque = (text, x, y, z, ry) => {
     const c = document.createElement('canvas');
@@ -395,6 +403,7 @@ export function createKatakombeWorld(scene) {
     bounds,
     fog: { color: 0x15110d, near: 16, far: 52 },
     mood: 'cave',
+    svjetlo: { sunce: 0xffe0bc, nebo: 0xe0dcd0, tlo: 0x5c5040 },
     noAmbient: true,
     noExplore: true,
     waterY: WATER_Y,

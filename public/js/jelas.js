@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { circleCollider } from './physics.js';
 import { JELAS_ZONES, JELAS_SPAWN, JELAS_ENTRANCE } from './content.js';
 import { canvasTex } from './tamnica.js';
+import { trskaGeo, raslinjeMat } from './prizori.js';
+
+const slucaj = (i) => { const v = Math.sin(i * 127.1 + 4.7) * 43758.5453; return v - Math.floor(v); };
 
 const QUIET = { x1: -11.5, z1: -43, x2: 11.5, z2: -17 }; // kolonija čaplji
 const BACK = { x: 0, z: -14.5 }; // kamo se pas vrati kad preplaši ptice
@@ -176,7 +179,7 @@ export const JELAS = {
     m.st.sw.javi = 0;
     m.send('t:javi', { v: 0 });
   },
-  decor: ({ root, colliders, lam, box }) => {
+  decor: ({ root, colliders, lam, box, spec }) => {
     // ribnjaci s obje strane (iza trstike)
     const water = new THREE.MeshLambertMaterial({ color: 0x4d8a9a, transparent: true, opacity: 0.92, emissive: 0x0b2a33 });
     for (const sx of [-1, 1]) {
@@ -185,6 +188,44 @@ export const JELAS = {
       w.position.set(sx * 51, 0.02, -34);
       w.userData.razmakIgnore = true;
       root.add(w);
+    }
+    // prava trstika ispred i iznad ravnih zidova, da rub ribnjaka ne izgleda kao ograda
+    {
+      const mjesta = [];
+      const red = (x1, z1, x2, z2, nx, nz) => {
+        const n = Math.round(Math.hypot(x2 - x1, z2 - z1) / 0.55);
+        for (let i = 0; i <= n; i++) {
+          const k = slucaj(mjesta.length);
+          mjesta.push([x1 + ((x2 - x1) * i) / n + nx * k * 0.3, z1 + ((z2 - z1) * i) / n + nz * k * 0.3, 0.8 + slucaj(mjesta.length + 0.5) * 0.45, k * 6.28]);
+        }
+      };
+      for (const s of [-1, 1]) red(s * 11.85, 23.5, s * 11.85, -91.5, -s, 0);
+      red(-11.5, 23.9, 11.5, 23.9, 0, -1);
+      red(-11.5, -91.9, 11.5, -91.9, 0, 1);
+      for (const g of spec.gates) if (g.kind !== 'none') for (const s of [-1, 1]) for (const st of [-1, 1]) {
+        const rub = (g.x || 0) + s * ((g.w || 4) / 2 + 0.25);
+        red(rub, g.z + st * 0.45, s * 11.6, g.z + st * 0.45, 0, st * 0.5);
+      }
+      // komadi od 20 m: ono što je iza kamere se ne crta
+      const komadi = new Map();
+      for (const m of mjesta) {
+        const k = Math.floor(m[1] / 20);
+        if (!komadi.has(k)) komadi.set(k, []);
+        komadi.get(k).push(m);
+      }
+      const o = new THREE.Object3D();
+      for (const dio of komadi.values()) {
+        const im = new THREE.InstancedMesh(trskaGeo(), raslinjeMat(), dio.length);
+        dio.forEach(([x, z, v, ry], i) => {
+          o.position.set(x, 0, z);
+          o.rotation.set(0, ry, 0);
+          o.scale.set(1, v, 1);
+          o.updateMatrix();
+          im.setMatrixAt(i, o.matrix);
+        });
+        im.userData.razmakIgnore = true;
+        root.add(im);
+      }
     }
     // drvena staza kroz koloniju
     const plank = lam(0x9a7a4e);
