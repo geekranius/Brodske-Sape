@@ -20,4 +20,6 @@
 /* u zraku se ne gradi, a sat Divljine stoji na istom mjestu */
 body.uLetu #dvDno, body.uLetu #dvSat{display:none}
 /* poruka uz [E] stoji ispod letjelice, a ne preko nje */
-body.uDivljini.uLetu #interactPrompt{bottom:max(9%, calc(env(safe-area-inset-bottom) + 34px))}
+body.uDivljini.uLetu:not(.touchMode) #interactPrompt{bottom:max(9%, calc(env(safe-area-inset-bottom) + 34px))}
+/* na dodir: u zraku ostaju samo palica, trk (turbo), skok (zamah) i radnja */
+body.uLetu #touchUI :is(.tSniff,.tBark,.tPokret,.tSulj){display:none}

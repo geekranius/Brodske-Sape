@@ -237,7 +237,10 @@ export class UtrkaAviona extends Let {
   stanje() {
     const { u } = this;
     const od = u.sastav.length;
-    if (this.vrijeme != null) return `🏁 ${sek(this.vrijeme)} s${od > 1 ? ` · ${this.mjestoSad()}. mjesto` : ''}`;
+    if (this.vrijeme != null) {
+      const mj = od > 1 ? ` · ${this.mjestoSad()}. mjesto` : '';
+      return `🏁 ${sek(this.vrijeme)} s${mj}`;
+    }
     return `${od > 1 ? `${this.mjestoSad()}/${od} · ` : ''}⭕ ${this.k}/${this.staza.kolutovi.length} · ${sek(Math.max(0, u.t))} s`;
   }
   hud() {

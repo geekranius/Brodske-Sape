@@ -850,5 +850,15 @@
   "Neriješeno": "Draw",
   "Botovi": "Bots",
   "Kako": "How"
+ },
+ "letenje.js": {
+  "broncu": "bronze",
+  "srebro": "silver",
+  "zlato": "gold"
+ },
+ "sport-letenje.js": {
+  "${0} bodova": "${0} points",
+  "${0}. mjesto": "place ${0}",
+  "· ${0}. mjesto": "· place ${0}"
  }
 }
