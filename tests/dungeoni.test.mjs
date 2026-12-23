@@ -141,3 +141,30 @@ test('nagrade rastu s razinom, a najam se isplati jednom tamnicom', async () => 
   }
   assert.ok(D.nagradaDuboke({ razina: 20, danas: 3 }).bones < D.nagradaDuboke({ razina: 20 }).bones / 2);
 });
+
+test('relikvije: samo iz škrinje bosa, jače od obične opreme iste razine i vezane uz razinu', async () => {
+  const O = await import('../public/js/oprema-podaci.js');
+  const rel = Object.values(O.OSNOVE).filter((o) => o.relikvija);
+  assert.deepEqual(rel.map((o) => o.id).sort(), Object.values(D.RELIKVIJE).flat().sort());
+  assert.deepEqual(Object.keys(D.RELIKVIJE), D.DUBOKE_IDS);
+  for (const [mjesto, par] of Object.entries(D.RELIKVIJE)) {
+    assert.equal(new Set(par.map((id) => O.OSNOVE[id].relikvija)).size, 1, `${mjesto}: jedna moć po tamnici`);
+    for (const osnova of par) for (const razina of [5, 10, 30, 50]) {
+      const id = O.noviPredmet({ razina, rarity: D.rijetkostRelikvije(razina), osnova });
+      const r = O.rastaviId(id);
+      assert.ok(r, id);
+      assert.equal(r.moc, razina < 10 ? null : O.OSNOVE[osnova].relikvija, id); // epska još nema posebnu moć
+      if (r.moc) assert.ok(!O.rastaviId(id.replace(osnova, 'krt_cha')), 'moć relikvije ne ide na drugi predmet');
+    }
+  }
+  // ni dvadeset tisuća običnih nalaza ne da relikviju
+  for (let i = 0; i < 20000; i++) assert.ok(!/rel_/.test(O.noviPredmet({ razina: 1 + (i % 50), rarity: ['rare', 'epic', 'legendary', 'mythic'][i % 4] })));
+});
+
+test('relikvija: prvi put sigurna, peti put bez nje opet sigurna, nakon tri tamnice u danu rijetka', () => {
+  assert.equal(D.sansaRelikvije({ prvi: true }), 1);
+  assert.equal(D.sansaRelikvije({ bez: D.RELIKVIJA_JAMSTVO }), 1);
+  assert.ok(D.sansaRelikvije({ izazov: 5 }) > D.sansaRelikvije({ izazov: 0 }));
+  assert.ok(D.sansaRelikvije({ bez: 9, danas: 3 }) < 0.1);
+  assert.equal(D.rijetkostRelikvije(6), 'epic');
+});

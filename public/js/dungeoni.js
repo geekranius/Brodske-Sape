@@ -30,7 +30,7 @@ export const DUBOKE = {
     ulaz: { region: 'divljina', x: 374, z: 368, ry: -0.86 }, gdje: 'u Zlatnim dinama',
     boss: 'Car Zlatozub', opis: 'Palača pod pijeskom otvara se samo ekipi. Car Zlatozub ima sve osim prijatelja.' },
   oluja: { id: 'oluja', ime: 'Dvorac oluje', icon: '⛈️', tema: 'oblaci', od: 30, min: 2, boja: 0x9fc8ff, kamen: 0x9aa6c0,
-    ulaz: { region: 'dilj', x: 17, z: 70, ry: 0 }, gdje: 'na Dilj gori, iznad podnožja',
+    ulaz: { region: 'dilj', x: -46, z: 10, ry: 0 }, gdje: 'na Dilj gori, uz zapadnu stazu',
     boss: 'Gromovnik Tutnjko', opis: 'Portal vodi visoko iznad Dilja. Gromovnik Tutnjko grmi, a zapravo samo zove društvo.' },
 };
 export const DUBOKE_IDS = Object.keys(DUBOKE);

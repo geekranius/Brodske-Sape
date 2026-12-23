@@ -44,7 +44,7 @@ export const DUB_NPCS = [
       'Na kraju čeka bos. Nije zao, samo predugo nema s kim igrati. Tko ga razveseli, dobije relikviju!',
       'Možeš ući {sam|sama}, s prijateljima ili s unajmljenim psom. Ideš li?',
     ],
-    thanks: ['Sedam tamnica, sedam nasmijanih bosova! O tebi ću napisati knjigu.'],
+    thanks: ['Vidimo se dolje! Ponesi svjetiljku i dobru volju.'],
     busy: ['Ulaz je odmah pokraj mene. Zapneš li, odmori se uz vatru i nastavi poslije.'],
     lockedLines: ['Ovdje je duboko i mračno. Vrati se na razini 6, pa idemo dolje.'],
   },
@@ -61,6 +61,7 @@ export const DUB_QUESTS = [
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],
     reward: { bones: 260, xp: 360, skillPoint: 1 },
+    thanks: ['{Izašao|Izašla} si, i to s relikvijom! Moja karta napokon ima prvu kvačicu.'],
     done: 'Prva duboka tamnica je na Nerinoj karti, a relikvija je tvoja!',
   },
   {
@@ -72,6 +73,7 @@ export const DUB_QUESTS = [
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],
     reward: { bones: 200, xp: 300 },
+    thanks: ['Čujem da si {otvorio|otvorila} škrinju do koje ja nisam mogla. Svaka čast!'],
     done: 'Kocka te voli! Ili je to ipak bila vještina.',
   },
   {
@@ -83,6 +85,7 @@ export const DUB_QUESTS = [
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],
     reward: { bones: 600, xp: 800, skillPoint: 1 },
+    thanks: ['Tri bosa! Kažu da se u tamnicama sada čuje smijeh.'],
     done: 'Tri bosa se opet smiju. Nera već crta put do ostalih.',
   },
   {
@@ -94,6 +97,7 @@ export const DUB_QUESTS = [
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],
     reward: { bones: 1500, xp: 2000, skillPoint: 2 },
+    thanks: ['Sedam tamnica, sedam nasmijanih bosova! O tebi ću napisati knjigu.'],
     done: 'Svih sedam bosova maše repom. Dublje od toga ne ide nitko!',
   },
 ];

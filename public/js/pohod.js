@@ -781,6 +781,7 @@ export class Pohod {
     const sad = vodja ? e : this.izbor;
     if (a === 'vrsta') {
       this.izbor.vrsta = v;
+      if (v === 'duboka' && !this.p.vid.includes(this.izbor.mjesto)) this.izbor.mjesto = this.p.vid[0] || 'led';
       if (this.izbor.zeli < this.minPasa(this.izbor)) this.izbor.zeli = 2;
       if (vodja) this.salji('postavke', { vrsta: v, mjesto: this.izbor.mjesto });
     } else if (a === 'mjesto') {
