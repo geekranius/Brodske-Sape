@@ -10,7 +10,7 @@ test('sjenilo površina ima granu za oštre bridove', () => {
   const i = s.lastIndexOf('#ifdef FLAT_SHADED', s.indexOf('vec3 povGore'));
   assert.ok(i > 0);
   const grana = s.slice(i, s.indexOf('#else', i)).replace(/\/\/.*/g, '');
-  assert.match(grana, /dFdx\(vViewPosition\)/);
+  assert.match(grana, /dFdx\(\s*vViewPosition\s*\)/);
   assert.doesNotMatch(grana, /vNormal/);
 });
 
