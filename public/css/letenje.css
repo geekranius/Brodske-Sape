@@ -23,3 +23,5 @@ body.uLetu #dvDno, body.uLetu #dvSat{display:none}
 body.uDivljini.uLetu:not(.touchMode) #interactPrompt{bottom:max(9%, calc(env(safe-area-inset-bottom) + 34px))}
 /* na dodir: u zraku ostaju samo palica, trk (turbo), skok (zamah) i radnja */
 body.uLetu #touchUI :is(.tSniff,.tBark,.tPokret,.tSulj){display:none}
+/* isto na zaslonu računala: pločice koje u zraku ništa ne rade */
+body.uLetu #tipkeHud :is([data-tipka="nos"],[data-tipka="glas"],[data-tipka="ples"],[data-tipka="polako"]){display:none}
