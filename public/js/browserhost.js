@@ -24,6 +24,8 @@ export class BrowserHost {
     this.host = new GameHost({
       najvise: this.granica(),
       store: world.progress,
+      svijet: world.svijet,
+      onSvijet: () => this.saveSoon(),
       version,
       onSave: () => this.saveSoon(),
       lobbyExtra: () => ({ serverName: world.name, mode: 'browser', room: world.room, lan: [] }),

@@ -63,6 +63,15 @@ export function kljucImena(ime) {
     .replace(/[\s_.-]+/g, '');
 }
 
+/**
+ * Stalni ključ igrača za ono što ostaje u svijetu (gradilišta, čopori): račun, a bez računa pas i ime.
+ * Zapisan je pri ulasku, jer se ime na javnom serveru može zamijeniti.
+ */
+export function kljucIgraca(p) {
+  if (!p) return '';
+  return p.kljuc || (p.racun ? `r:${p.racun}` : `p:${p.dogId}:${kljucImena(p.name)}`);
+}
+
 // Ulaznicu je potpisao Cloudflare; server je ne može provjeriti sam pa pita Worker.
 export async function provjeriUlaznicu(base, ulaznica, soba) {
   let r;
@@ -118,6 +127,8 @@ export function progressSummary(dogId, row) {
  * @param {object} opts
  * @param {object} opts.store            { [dogId]: { name, data, updated } } — mijenja se na mjestu
  * @param {() => void} opts.onSave       pozove se kad se napredak promijeni
+ * @param {object} [opts.svijet]        { gradilista, copori, t }: što trajno stoji u svijetu; mijenja se na mjestu
+ * @param {() => void} [opts.onSvijet]   pozove se kad se svijet promijeni (spremanje odgađa onaj tko ga prima)
  * @param {() => object} [opts.lobbyExtra]  dodatna polja za lobby poruku (lan adrese, ime servera…)
  * @param {(password:string, client) => string|null} [opts.checkPassword]  vrati poruku greške ili null
  * @param {(client, msg) => boolean} [opts.onExtra]  poruke koje jezgra ne zna (most za Šapa po šapa)
@@ -135,6 +146,8 @@ export class GameHost {
   constructor(opts) {
     this.opts = opts;
     this.store = opts.store;
+    this.svijet = opts.svijet || {};
+    for (const k of ['gradilista', 'copori']) if (!this.svijet[k] || typeof this.svijet[k] !== 'object') this.svijet[k] = {};
     this.version = opts.version || '';
     this.clients = new Set();
     this.players = new Map();
@@ -152,6 +165,12 @@ export class GameHost {
     this.gradska = new DogadanjaHost(this, undefined, 'brod'); // i u Brodu
     this.krajska = KRAJ_REGIJE.map((r) => new DogadanjaHost(this, undefined, r)); // Gajna i Šuma Striborova
     this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
+  }
+
+  /** Gradilišta ili čopori su se promijenili: spremi svijet. */
+  svijetPromijenjen() {
+    this.svijet.t = Date.now();
+    this.opts.onSvijet?.();
   }
 
   get accounts() {
@@ -689,6 +708,7 @@ export class GameHost {
       dio: msg.dio === 1, // igra zna primiti samo promjene (vidi tick)
       darovi: new Map(),
     };
+    p.kljuc = kljucIgraca(p);
     if (this.javno) this.zaNepoznate(p);
     name = p.name;
     this.players.set(client.id, p);
