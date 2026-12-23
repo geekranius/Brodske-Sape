@@ -5,6 +5,8 @@
 .logoVeliki{font-size:clamp(66px,7.6vw,118px); color:var(--amber2); padding-top:.3em}
 .logoVeliki::after{content:""; display:block; height:.13em; margin:.13em .03em 0; background:var(--traka) 0 0/auto 100% repeat-x; border-radius:.03em; box-shadow:0 0 0 .022em #10233c, 0 .06em .1em rgba(6,13,25,.4)}
 
+/* mobitel: povlačenje prsta prema dolje ne osvježava stranicu */
+html,body{overscroll-behavior:none}
 #lobby{position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:none;
   background:linear-gradient(90deg,rgba(9,20,37,.5),rgba(9,20,37,0) 34%), linear-gradient(0deg,rgba(9,20,37,.62),rgba(9,20,37,0) 34%)}
 .lobbyInner{position:relative; height:100%; min-height:420px; display:grid; gap:0 28px; padding:26px 32px;
