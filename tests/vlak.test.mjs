@@ -6,6 +6,7 @@ import { sviSvjetovi } from './pomoc/svjetovi.mjs';
 
 const { worlds, js } = await sviSvjetovi();
 const P = await js('vlak-pruga.js');
+const { POSTAJA } = P;
 const L = await js('vlak-logika.js');
 const { VlakHost } = await js('vlak-host.js');
 const M = await js('mostovi.js');
@@ -13,6 +14,7 @@ const S = await js('vlak-sadrzaj.js');
 const { staticEntities } = await js('razmak.js');
 const { TRZNICE } = await js('trznice-sadrzaj.js');
 const { KRAJEVI } = await js('divljina-krajevi.js');
+const { Vlak } = await js('vlak.js');
 const W = worlds.divljina;
 const NASE = new Set(['most', 'peron', 'stup', 'ograda']);
 
@@ -263,4 +265,19 @@ test('njuška zaobilazi vlakić koji stoji u postaji', async () => {
     [x, z] = [bx, bz];
   }
   assert.deepEqual(nav.cost, cijene, 'mreža ostaje čista kad vlakić ode');
+});
+
+test('strelica questa stane na peronu gdje [E] nudi vlakić, a zvono samo kad vlakića nema', () => {
+  for (const [id, P] of Object.entries(POSTAJA)) {
+    const M_ = P.mjestoPerona;
+    const v = L.parkiraj({ i: 0, o: null, u: [], k: 0, v: 0 }, id);
+    const uredaj = (vlakovi) => Object.assign(Object.create(Vlak.prototype, { ovdje: { value: true }, sjedim: { value: null, writable: true } }), {
+      vlakovi, p: {}, q: {},
+      g: { mounted: false, pos: M_, world: { vlak: { postaje: [{ id, zvono: { x: M_.x, z: M_.z } }] } } },
+    });
+    const sVlakom = uredaj([v]).interactions().map((x) => x.prompt);
+    assert.equal(sVlakom.length, 1, `${id}: ${sVlakom}`);
+    assert.match(sVlakom[0], /vozi vlakić/, id);
+    assert.match(uredaj([]).interactions()[0].prompt, /pozvoni/, id);
+  }
 });

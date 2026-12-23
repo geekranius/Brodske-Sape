@@ -349,9 +349,9 @@ DV_QUESTS.push(
     id: 'dv_krajevi', region: 'divljina', title: 'Karta osam krajeva', giver: 'dv_mara',
     text: 'Obiđi tabore u svim krajevima velike Divljine.',
     steps: [
-      { type: 'flag', title: 'Nađi prva 3 tabora', flag: 'dv_tabora_3', region: 'divljina', x: M_.tab_kanjon.x, z: M_.tab_kanjon.z,
+      { type: 'flag', title: 'Nađi prva 3 tabora', flag: 'dv_tabora_3', region: 'divljina', cilj: 'tabor', x: M_.tab_kanjon.x, z: M_.tab_kanjon.z,
         how: 'Od Vatrišta idu utabani putevi. Najbliži su Rudarski tabor na istoku i Kućica na panju na zapadu, a Planinarski dom je na sjeveru. Redoslijed biraš ti.' },
-      { type: 'flag', title: 'Nađi svih 8 tabora', flag: 'dv_tabora_8', region: 'divljina', x: M_.tab_more.x, z: M_.tab_more.z,
+      { type: 'flag', title: 'Nađi svih 8 tabora', flag: 'dv_tabora_8', region: 'divljina', cilj: 'tabor', x: M_.tab_more.x, z: M_.tab_more.z,
         how: 'Još neotkrivene tabore na velikoj karti ([M]) vidiš kao 🔒. Svaki tabor ima vatru, zastavu i lika koji zna dio Munjine priče.' },
       { type: 'talk', title: 'Javi se Mari na Vatrištu', npc: 'dv_mara', how: 'Mara stoji kod Vatrišta. Najbrže je brzim putovanjem s karte ([M]).' },
     ],

@@ -27,6 +27,7 @@
     for (let i = 0; i < n; i++) {
       if (bot.zivo) await uRitmu();
       g().update(DT, g().time);
+      if (brojac % 30 === 0) g().world?.prijeCrtanja?.(g().camera, 'low'); // svijet oko kamere učita se tek pri crtanju, a bot ne crta
       if (++brojac % 240 === 0) await cekaj();
     }
   };
@@ -281,6 +282,8 @@
         const r = await bot.idi(t, { r: 1.4, dok: gotov });
         if (gotov()) break;
         if (!r.ok) { rec('nedostupno', `ne stignem do „${s.title}”`, r); return false; }
+        const dalje = cilj();
+        if (dalje && t && Math.hypot(dalje.x - t.x, dalje.z - t.z) > 5 && k < 12) continue; // strelica već vodi na iduće mjesto
         const l = G.interactionCandidates();
         if (window.__preskoci && (!l.length || k > 1)) {
           // sama igra se ne igra: provjeri se put do nje, uputa i ostatak questa
