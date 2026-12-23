@@ -38,6 +38,7 @@ function odigraj(s, n, v, sjeme) {
           p.vidi = { ...po[Math.min(po.length - 1, i)], stani: 3.5 };
         } else if (s.igra === 'ples') p.vidi = z.gleda ? null : i ? null : { ...kamenje(s)[red[z.dalje]], stani: 0.3 };
         else p.vidi = { ...z.gdje(), stani: s.igra === 'iskra' ? 0.2 : 3 };
+        if (s.igra === 'crta') p.vidi = { ...(z.nosi ? s.tocke[s.crte[z.n][1]] : z.i), stani: 0.5 };
       }
       if (!p.vidi) return;
       const d = d2(p, p.vidi);
@@ -90,6 +91,18 @@ test('u plesu tko pretrči preko krivog kamena ne griješi, a tko stane, gleda i
   assert.deepEqual(z.red, red);
 });
 
+test('u crtanju svjetlo bez psa izblijedi i vrati se, a svaki pokušaj ima više vremena', () => {
+  const s = zadaci.find((x) => x.s.igra === 'crta').s;
+  const z = new ZvjezdaniZadatak(s, slucaj(3));
+  const a = s.tocke[s.crte[0][0]];
+  const traje = () => { let t = 0; do { z.korak(DT, [{ x: a.x, z: a.z }]); t += DT; } while (z.nosi && t < 60); return t; };
+  const prvi = traje();
+  assert.ok(prvi < 20);
+  assert.equal(z.n, 0);
+  assert.deepEqual([z.i.x, z.i.z], [a.x, a.z]);
+  assert.ok(traje() > prvi * 1.3);
+});
+
 test('slika stanja je dovoljno mala i poslužitelj je prosljeđuje samo psima u istom kraju', () => {
   for (const { s } of zadaci) {
     const z = new ZvjezdaniZadatak(s, slucaj(9));
@@ -108,7 +121,7 @@ test('slika stanja je dovoljno mala i poslužitelj je prosljeđuje samo psima u 
 });
 
 test('poglavlja idu redom, svako traži svoju razinu i vraća svoju zvijezdu', () => {
-  const p = { quests: { kn_gajna: { status: 'done' } }, flags: {}, xp: 0 };
+  const p = { quests: { kn_gajna: { status: 'done' }, kn_knjiga: { status: 'done' } }, flags: {}, xp: 0 };
   ZV_QUESTS.forEach((q, i) => {
     assert.equal(QUEST_BY_ID[q.id], q);
     assert.equal(q.zv, i + 1);
@@ -120,7 +133,7 @@ test('poglavlja idu redom, svako traži svoju razinu i vraća svoju zvijezdu', (
     p.quests[q.id] = { status: 'done' };
     const zad = q.steps.filter((s) => s.type === 'zvijezda');
     assert.ok(zad.length, q.id);
-    assert.equal(zad.filter((s) => s.setFlag === `zv_${s.zvijezda}` && ZVIJEZDE_PSA.some((z) => z.id === s.zvijezda)).length, 1, q.id);
+    assert.equal(zad.filter((s) => s.setFlag === (q.id === 'zv_finale' ? 'zv_cijeli' : `zv_${s.zvijezda}`) && ZVIJEZDE_PSA.some((z) => z.id === s.zvijezda)).length, 1, q.id);
     // XP poglavlja ne smije preskočiti cijeli razmak do sljedećeg
     if (ZV_RAZINE[i + 1]) assert.ok(q.reward.xp < LEVELS[ZV_RAZINE[i + 1] - 1].xp - LEVELS[ZV_RAZINE[i] - 1].xp);
     for (const s of q.steps) {
@@ -154,7 +167,7 @@ test('krugovi su prohodni, a do svih mjesta vodi put', () => {
     }
     const giver = NPC_BY_ID[q.giver];
     const od = giver.region === r ? giver : null;
-    for (const p of [...(s.spots || []), ...(s.points || []), ...(s.put || []), ...(s.x != null ? [s] : [])]) {
+    for (const p of [...(s.spots || []), ...(s.points || []), ...(s.put || []), ...(s.tocke || []), ...(s.x != null ? [s] : [])]) {
       if (zid(p.x, p.z)) lose.push(`${q.id}#${i}: (${p.x}, ${p.z}) u prepreci`);
       if (!od) continue;
       const put = n.findPath(od.x, od.z, p.x, p.z);

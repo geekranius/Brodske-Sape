@@ -1,4 +1,4 @@
-// Bot za priču „Zvijezde Velikog Psa”: iskra, ples, straža i pratnja. Vidi samo ono što vidi i igrač
+// Bot za priču „Zvijezde Velikog Psa”: iskra, ples, straža, pratnja i crta. Vidi samo ono što vidi i igrač
 // (sliku stanja), sam trči i laje. S dva psa podijele strane.
 (() => {
   const bot = window.__bot;
@@ -22,6 +22,7 @@
       let cilj = null;
       let dovoljno = 0.5;
       if (s.igra === 'iskra') { cilj = i; dovoljno = 0.4; }
+      if (s.igra === 'crta') { cilj = x.c ? s.tocke[s.crte[x.n][1]] : i; dovoljno = 0.8; if (!cilj) { await bot.tik(3); continue; } }
       if (s.igra === 'ples') {
         if (x.d < 0) { if (!bot.red || bot.red.ponovio) bot.red = { l: [], z: -1 }; if (x.l !== bot.red.z) { if (x.l >= 0) bot.red.l.push(x.l); bot.red.z = x.l; } await bot.tik(1); continue; }
         if (bot.red) bot.red.ponovio = true;
