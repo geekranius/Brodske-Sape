@@ -177,6 +177,19 @@ export function odsjecci(tekst) {
   return van;
 }
 
+// Umetnuti izraz u atributu (class="kart ${x ? 'sel' : ''}") nije tekst, osim u natpisima.
+const U_ATRIBUTU = /\s([\w-]+)="[^"]*$/;
+const NATPIS = /^(title|placeholder|aria-label|alt|label|data-tip|content)$/;
+/** Izrazi niza u kojima se smije prevoditi. */
+function prohodni(n) {
+  let prije = '';
+  return n.izrazi.filter((_, i) => {
+    prije += (i ? 'x' : '') + n.dijelovi[i];
+    const m = U_ATRIBUTU.exec(prije);
+    return !m || NATPIS.test(m[1]);
+  });
+}
+
 const spoji = (n) => n.dijelovi.map((d, i) => (i ? `\${${i - 1}}` : '') + d).join('');
 
 // Nizovi koji nikad nisu tekst: imena polja, usporedbe, putanje do modula.
@@ -195,7 +208,7 @@ export function tekstoviSkripte(src) {
         const t = spoji(n);
         for (const [a, b] of odsjecci(t)) van.push({ tekst: t.slice(a, b), niz: n });
       }
-      for (const e of n.izrazi) obidi(e.nizovi);
+      for (const e of prohodni(n)) obidi(e.nizovi);
     }
   };
   obidi(nizovi(src));
@@ -205,13 +218,14 @@ export function tekstoviSkripte(src) {
 /** Izmjene za englesku inačicu skripte. nadji(tekst, niz) vraća prijevod ili undefined. */
 export function izmjeneSkripte(src, nadji) {
   const izmjene = [];
-  const izraz = (e) => {
+  const izraz = (e, prolaz) => {
     const m = [];
-    for (const n of e.nizovi) niz(n, m);
+    if (prolaz) for (const n of e.nizovi) niz(n, m);
     return primijeni(src, m, e.od, e.do);
   };
   const niz = (n, u) => {
     const t = spoji(n);
+    const smiju = prohodni(n);
     let novi = '';
     let kraj = 0;
     let ista = true;
@@ -225,7 +239,7 @@ export function izmjeneSkripte(src, nadji) {
       }
     }
     if (ista) {
-      for (const e of n.izrazi) for (const x of e.nizovi) niz(x, u);
+      for (const e of smiju) for (const x of e.nizovi) niz(x, u);
       return;
     }
     novi += t.slice(kraj);
@@ -234,7 +248,7 @@ export function izmjeneSkripte(src, nadji) {
     if (n.izrazi.length) {
       kod = novi.split(/(\$\{\d+\})/).map((d) => {
         const m = /^\$\{(\d+)\}$/.exec(d);
-        return m && n.izrazi[+m[1]] ? '${' + izraz(n.izrazi[+m[1]]) + '}' : kodiraj(d, '`');
+        return m && n.izrazi[+m[1]] ? '${' + izraz(n.izrazi[+m[1]], smiju.includes(n.izrazi[+m[1]])) + '}' : kodiraj(d, '`');
       }).join('');
     } else kod = kodiraj(novi, q);
     u.push([n.od, n.do, q + kod + q]);

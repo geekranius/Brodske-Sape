@@ -14,7 +14,8 @@
   "bova": "buoy",
   "bove": "buoys",
   "obruč": "hoop",
-  "obruča": "hoops"
+  "obruča": "hoops",
+  "cilj": "finish"
  },
  "citanje.js": {
   "njuh": "sniff",
@@ -50,7 +51,8 @@
   "short:IZD": "END",
   "short:NJU": "SCE",
   "short:PAM": "SMA",
-  "statName:skok": "jump"
+  "statName:skok": "jump",
+  "statName:plivanje": "swimming"
  },
  "stribor-sadrzaj.js": {
   "name:Legen-grad": "Legen Town",
@@ -67,7 +69,8 @@
   "label:markacija": "trail mark",
   "label:granje": "branches",
   "label:vrganj": "porcini",
-  "label:plovak": "float"
+  "label:plovak": "float",
+  "role:gljivarica": "mushroom picker"
  },
  "dilj.js": {
   "LUGARNICA": "FORESTER'S LODGE"
@@ -104,18 +107,22 @@
   "jedinica:kuglica": "bauble",
   "ime:CRVENO": "RED",
   "ime:ZELENO": "GREEN",
-  "ime:PLAVO": "BLUE"
+  "ime:PLAVO": "BLUE",
+  "jedinica:zvjezdica": "star",
+  "jedinica:ovca": "sheep"
  },
  "dogadanja.js": {
   "taborima": "the camps",
-  "${0}. ${1} i odmah si tamo": "${0}. ${1} and you’re there at once"
+  "${0}. ${1} i odmah si tamo": "${0}. ${1} and you’re there at once",
+  "kopaj": "dig"
  },
  "dungeon.js": {
   "dotakni ${0} ${1}": "touch ${0} ${1}"
  },
  "explore.js": {
   "rupa": "hole",
-  "rupe": "holes"
+  "rupe": "holes",
+  "trosi:rupa": "rupa"
  },
  "gajna-sadrzaj.js": {
   "GAJNA": "GAJNA",
@@ -157,7 +164,11 @@
   "dana": "days",
   "dan": "day",
   "Mini-igra": "Mini game",
-  "trag": "trail"
+  "trag": "trail",
+  "label:daska": "plank",
+  "sjena": "shadow",
+  "iskopaj": "dig up",
+  "label:kost": "bone"
  },
  "golf.js": {
   "name:Cik-cak": "Zigzag",
@@ -176,7 +187,10 @@
   "name:kukuruz": "corn",
   "name:sjenica": "little shadow",
   "opis:ukras": "decoration",
-  "name:Zastava": "Flag"
+  "name:Zastava": "Flag",
+  "name:daska": "plank",
+  "name:grm": "bush",
+  "name:stijena": "rock"
  },
  "gradnja.js": {
   "DIVLJINA": "THE WILDS",
@@ -186,11 +200,16 @@
   "${0}. kat": "storey ${0}",
   "besplatno": "free",
   "puna": "full",
-  "prazna": "empty"
+  "prazna": "empty",
+  "okreni": "turn",
+  "vrati": "undo",
+  "razina ${3}": "level ${3}"
  },
  "gradska-podaci.js": {
   "jedinica:vrana": "crow",
-  "jedinica:potez": "pull"
+  "jedinica:potez": "pull",
+  "jedinica:korak": "step",
+  "jedinica:udarac": "beat"
  },
  "gradska.js": {
   "konop": "rope"
@@ -205,7 +224,9 @@
   "kreni: ${0}": "start: ${0}"
  },
  "jelas.js": {
-  "off:zatvorena": "closed"
+  "off:zatvorena": "closed",
+  "label:ustave": "sluices",
+  "label:brojanje": "counting"
  },
  "knjiga-sadrzaj.js": {
   "PROLJEĆE": "SPRING",
@@ -217,19 +238,25 @@
   "stranica": "page",
   "perje": "feathers",
   "bijes": "imp",
-  "label:stranica": "page"
+  "label:stranica": "page",
+  "label:svrake": "magpies",
+  "label:daska": "plank",
+  "label:voda": "water",
+  "label:svjetiljka": "lamp"
  },
  "ledena.js": {
   "svirala ${0}": "pipe ${0}",
   "ventil": "valve",
-  "ventile": "valves"
+  "ventile": "valves",
+  "zatvoren": "closed"
  },
  "lobbyhost.js": {
   "nikad": "never",
   "radi": "running",
   "pas": "dog",
   "psa": "dogs",
-  "novi": "new"
+  "novi": "new",
+  "spremno": "ready"
  },
  "map.js": {
   "S": "N"
@@ -239,7 +266,10 @@
   "orao": "eagle",
   "pas": "dog",
   "lijevo": "left",
-  "desno": "right"
+  "desno": "right",
+  "label:mozaik": "mosaic",
+  "label:terme": "baths",
+  "label:kipovi": "statues"
  },
  "maze.js": {
   "crveno": "red",
@@ -263,7 +293,9 @@
   "solidan": "solid"
  },
  "mojpaspanel.js": {
-  "fotografija ${3}": "photo ${3}"
+  "fotografija ${3}": "photo ${3}",
+  "muško": "male",
+  "ženka": "female"
  },
  "napadaci.js": {
   "${0} odustaje": "${0} gives up",
@@ -272,7 +304,10 @@
  },
  "napredak-podaci.js": {
   "bod": "point",
-  "boda": "points"
+  "boda": "points",
+  "speed:brzina": "speed",
+  "swim:plivanje": "swimming",
+  "jump:skok": "jump"
  },
  "napredak.js": {
   "${11} slave${12}": "${11} glory${12}",
@@ -284,10 +319,13 @@
   "name:epsko": "epic",
   "name:legendarno": "legendary",
   "name:mitsko": "mythic",
-  "name:pradavno": "ancient"
+  "name:pradavno": "ancient",
+  "name:rijetko": "rare"
  },
  "oprema.js": {
-  "najnovije": "newest"
+  "najnovije": "newest",
+  "sve": "all",
+  "otrcano": "worn"
  },
  "papuk-sadrzaj.js": {
   "label:kvarc": "quartz",
@@ -363,10 +401,17 @@
   "crveni": "red",
   "plavi": "blue",
   "zeleni": "green",
-  "žuti": "yellow"
+  "žuti": "yellow",
+  "ime:plava": "blue",
+  "ime:zelena": "green",
+  "ime:crvena": "red",
+  "ime:bijela": "white"
  },
  "tamnica.js": {
-  "NATPIS": "INSCRIPTION"
+  "NATPIS": "INSCRIPTION",
+  "okreni": "turn",
+  "blago": "treasure",
+  "dotakni ${0} ${1}": "touch ${0} ${1}"
  },
  "tamnice-divljine.js": {
   "zvijezda ${0}": "star ${0}",
@@ -394,7 +439,9 @@
   "charm:privjesak": "charm"
  },
  "trznice.js": {
-  "${0} zahvaljuje.": "${0} says thank you."
+  "${0} zahvaljuje.": "${0} says thank you.",
+  "rasprodano": "sold out",
+  "ispunjeno": "done"
  },
  "trznice-sadrzaj.js": {
   "label:lampion": "lantern"
@@ -406,7 +453,16 @@
   "${0}raz. ${1}": "${0}lvl ${1}",
   "koraka": "steps",
   "korak": "step",
-  "razlika": "difference"
+  "razlika": "difference",
+  "osobine:osobine": "attributes",
+  "stablo:stablo": "tree",
+  "sada": "now",
+  "novo": "new",
+  "potvrdi": "confirm",
+  "neotkriveno": "undiscovered",
+  "poslastice:poslastice": "treats",
+  "ukrasi:ukrasi": "cosmetics",
+  "zanat:zanat": "crafting"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD"
@@ -432,23 +488,31 @@
   "TISAK": "NEWSSTAND",
   "SLADOLED": "ICE CREAM",
   "VRT": "GARDEN",
-  "LIVADA": "MEADOW"
+  "LIVADA": "MEADOW",
+  "cilj": "destination"
  },
  "zabava-sadrzaj.js": {
   "jed:bodova": "points",
   "jed:rundi": "rounds",
   "jed:golova": "goals",
-  "jed:grozdova": "bunches"
+  "jed:grozdova": "bunches",
+  "ime:crvena": "red",
+  "ime:plava": "blue",
+  "ime:zelena": "green"
  },
  "zabava.js": {
   "pravila: ${0}": "rules: ${0}",
-  "igraj: ${0}": "play: ${0}"
+  "igraj: ${0}": "play: ${0}",
+  "pas": "dog"
  },
  "zima.js": {
   "MEDALJE": "MEDALS",
   "${0}. mjesto.": "Place ${0}.",
   "PRIJAVE ${0}": "SIGN-UP ${0}",
-  "POBJEDNICI": "WINNERS"
+  "POBJEDNICI": "WINNERS",
+  "pas": "dog",
+  "psa": "dogs",
+  "sanjke": "sleigh"
  },
  "zvijezde.js": {
   "prijatelju": "a friend",
@@ -481,5 +545,57 @@
  },
  "zvijezde-logika.js": {
   "tvoj red": "tvoj red"
+ },
+ "krajska-podaci.js": {
+  "jedinica:pero": "feather",
+  "jedinica:ulov": "catch",
+  "jedinica:grozd": "bunch"
+ },
+ "loznica.js": {
+  "zatvoren": "closed",
+  "ventile": "valves",
+  "ventil": "valve",
+  "label:vagonet": "trolley",
+  "label:okretnica": "turntable",
+  "label:lokomotiva": "locomotive"
+ },
+ "questovi-dodatak.js": {
+  "label:svrake": "magpies"
+ },
+ "main.js": {
+  "psa": "a dog"
+ },
+ "napadaci-podaci.js": {
+  "jugozapadno": "southwest",
+  "zapadno": "west",
+  "sjeverozapadno": "northwest"
+ },
+ "platform.js": {
+  "skok": "jump",
+  "radnja": "action",
+  "njuh": "sniff",
+  "laj": "bark",
+  "trk": "run"
+ },
+ "racun.js": {
+  "preglednik": "browser"
+ },
+ "radionica.js": {
+  "nosi": "worn",
+  "besplatno": "free"
+ },
+ "vrijeme.js": {
+  "${0} min": "${0} min"
+ },
+ "worldstore.js": {
+  "svijet": "world"
+ },
+ "index.html": {
+  "lozinka": "password",
+  "razgovaraj": "talk",
+  "QUEST": "QUEST",
+  "kretanje": "move",
+  "kamera": "camera",
+  "ti": "you"
  }
 }

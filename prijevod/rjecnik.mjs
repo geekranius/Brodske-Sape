@@ -1,7 +1,7 @@
 // Rječnik i engleske datoteke igre. Koristi ga server.mjs (prevodi pri posluživanju) i
 // cloudflare/scripts/ugradi-datoteke.mjs (prevodi pri objavi).
 //   en/*.json    { "hrvatski": "English" } za cijelu igru
-//   rijeci.json  { "datoteka.js": { "riječ": "word", "polje:riječ": "word" } } za kratke riječi koje su
+//   rijeci.json  { "datoteka.js": { "riječ": "word", "polje:riječ": "word", "funkcija:riječ": "word" } } za kratke riječi koje su
 //                drugdje oznaka ili imaju više značenja; ima prednost pred en/
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -25,7 +25,7 @@ export const SAMO_HRVATSKI = /^(devpanel|developer|konzola|sklonista-admin|gresk
 export function zaDatoteku(ime) {
   const svoje = RIJECI[ime] || {};
   return (tekst, niz) => {
-    const polje = niz ? niz.kljuc || (niz.prije === '(' && niz.prije2 === 'T' ? 'T' : '') : '';
+    const polje = niz ? niz.kljuc || (niz.prije === '(' ? niz.prije2 : '') : '';
     return svoje[`${polje}:${tekst}`] ?? svoje[tekst] ?? RJECNIK.get(tekst);
   };
 }
