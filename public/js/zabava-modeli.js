@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ZABAVA, BOJE, RUKAVICE } from './zabava-sadrzaj.js';
 import { rupe, hrpe, plocaSredina } from './zabava-logika.js';
-import { circleCollider } from './physics.js';
+import { boxCollider, circleCollider } from './physics.js';
 
 export const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const sjaj = (c, op = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1, side: THREE.DoubleSide });
@@ -198,11 +198,20 @@ function dodajHrpe(w, def, ref) {
   });
 }
 
+const DASKE_Y = 0.2;
 function dodajDaske(w, def) {
   const { x, z } = def.start;
   const drvo = lam(0xa9804f);
-  for (let i = 0; i < 7; i++) {
-    const m = dio(new THREE.BoxGeometry(2.3, 0.1, 0.55), drvo, x, 0.05, z - 0.9 + i * 0.6);
+  const L = 5 * 0.6;
+  // pas stoji na daskama, a ne u njima
+  w.colliders.push(boxCollider(x, z - 1.2 + L / 2, 2.3, L, 0, DASKE_Y, { top: true, kind: 'most' }));
+  for (const o of [-0.85, 0.85]) {
+    const g = dio(new THREE.BoxGeometry(0.16, 0.3, L), lam(0x7d5a34), x + o, DASKE_Y - 0.23, z - 1.2 + L / 2);
+    g.userData.razmakIgnore = true;
+    w.root.add(g);
+  }
+  for (let i = 0; i < 5; i++) {
+    const m = dio(new THREE.BoxGeometry(2.3, 0.1, 0.55), drvo, x, DASKE_Y - 0.05, z - 0.9 + i * 0.6);
     m.receiveShadow = true;
     m.userData.razmakIgnore = true;
     w.root.add(m);
@@ -256,6 +265,23 @@ export function diskMesh(zlatni) {
   o.rotation.x = Math.PI / 2;
   g.add(o);
   return g;
+}
+/** Uskličnik iznad plovka kad riba zagrize: vidi se i kad igrač ne gleda natpis na vrhu. */
+export function usklicnik() {
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+  const k = c.getContext('2d');
+  k.fillStyle = '#ffc83d';
+  k.beginPath();
+  k.arc(32, 32, 30, 0, Math.PI * 2);
+  k.fill();
+  k.fillStyle = '#3a2408';
+  k.font = '900 46px system-ui, sans-serif';
+  k.textAlign = 'center';
+  k.textBaseline = 'middle';
+  k.fillText('!', 32, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  s.scale.setScalar(0.9);
+  return s;
 }
 export const metaMesh = (boja) => {
   const g = new THREE.Group();

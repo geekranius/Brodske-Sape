@@ -2,7 +2,7 @@
 // Prsluk se kroji prema tijelu baš tog psa, pa jednako dobro stoji vitkom Balti i punijem huskiju.
 import * as THREE from 'three';
 
-const OS_Y = 0.66; // visina osi trupa od tla (pas veličine 1)
+export const OS_Y = 0.66; // visina osi trupa od tla (pas veličine 1)
 
 const OD = -0.3; // prsluk seže od kukova do ramena
 const DO = 0.19;
@@ -34,6 +34,7 @@ export function krpa(trup, z0, z1, a0, a1, m) {
   const nz = Math.max(2, Math.round(Math.abs(z1 - z0) / 0.045));
   const na = Math.max(2, Math.round(Math.abs(a1 - a0) / 0.2));
   const poz = [];
+  const uv = []; // slika na tkanini: gore = prema glavi, gledano izvana
   const idx = [];
   for (let i = 0; i <= nz; i++) {
     const z = z0 + ((z1 - z0) * i) / nz;
@@ -44,6 +45,7 @@ export function krpa(trup, z0, z1, a0, a1, m) {
       const napeto = polumjer(trup, OD, a) * (1 - t) + polumjer(trup, DO, a) * t - 0.03 * Math.sin(Math.PI * t);
       const R = Math.max(polumjer(trup, z, a), napeto) + m;
       poz.push(Math.sin(a) * R, OS_Y + Math.cos(a) * R, z);
+      uv.push(1 - j / na, i / nz);
       if (i < nz && j < na) {
         const q = i * (na + 1) + j;
         idx.push(q, q + na + 1, q + 1, q + 1, q + na + 1, q + na + 2);
@@ -52,6 +54,7 @@ export function krpa(trup, z0, z1, a0, a1, m) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
