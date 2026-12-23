@@ -29,7 +29,7 @@ body.touchMode .dsSavjet{bottom:12px; width:40vw; font-size:12px}
 /* dok pas vozi, ostalo ne smeta */
 body.naDasci #interactPrompt, body.naDasci #questTracker, body.naDasci #helpHint{display:none !important}
 /* u Divljini su gumbi za trikove na mjestu donje trake */
-body.uDivljini.naDasci #mociBar{display:flex}
+body.uDivljini.naDasci #mociBar, body.sportIgra.naDasci #mociBar{display:flex !important}
 body.naDasci #dvDno{display:none !important}
 /* dok pas stvarno vozi, obavijesti na mobitelu ne pokrivaju stazu (na startu i na kraju se vide) */
 body.voziDasku.touchMode #toasts{visibility:hidden}

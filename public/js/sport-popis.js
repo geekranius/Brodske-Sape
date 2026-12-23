@@ -28,6 +28,7 @@ import { SKATE } from './sport-skate-pravila.js';
 import { OLIMPIJSKI } from './sport-olimp-pravila.js';
 import { STOLNI } from './sport-stolni-pravila.js';
 import { UTRKE } from './sport-utrke-pravila.js';
+import { AVIONI, ZMAJEVI } from './sport-letenje-pravila.js';
 
 export const SPORTOVI = [
   NOGOMET,
@@ -38,6 +39,8 @@ export const SPORTOVI = [
   ...UTRKE,
   ...OLIMPIJSKI,
   STOLNI,
+  AVIONI,
+  ZMAJEVI,
 ];
 export const SPORT = Object.fromEntries(SPORTOVI.map((s) => [s.id, s]));
 export const PLOCA = { x: 906, z: -8 }; // ploča sa svim sportovima na Trgu sporta

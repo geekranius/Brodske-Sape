@@ -46,6 +46,39 @@
   };
   const dok = async (uvjet, max, f) => { const od = g().time; while (uvjet() && g().time - od < max) { await f?.(); await bot.tik(1); } pusti(); };
 
+  // ---------------------------------------------------------------- letenje (zadatak „Pas pilot”)
+  const leti = (f) => {
+    const s = g().letenje.v.s;
+    const c = f(s);
+    const e0 = Math.atan2(c.x - s.x, c.z - s.z) - s.ry;
+    const e = Math.atan2(Math.sin(e0), Math.cos(e0));
+    pusti();
+    for (const t of (s.naTlu ? ['KeyW'] : [...(e > 0.06 ? ['KeyA'] : e < -0.06 ? ['KeyD'] : []), ...(c.y > s.y + 2 ? ['KeyW'] : c.y < s.y - 0.6 ? ['KeyS'] : [])])) drzi(t, true);
+  };
+  const letZadatak = (izraz, dx, dz, cilj) => async (q, s, gotov) => {
+    const L = await import('/js/letenje-podaci.js');
+    const tlo = (x, z) => g().world.groundHeight(x, z);
+    if (g().region !== 'divljina') await bot.kraj('divljina', L.naAerodromu(dx, dz));
+    for (let k = 0; k < 6 && !gotov(); k++) {
+      if (!g().letenje.vozi && !(await doE(L.AERO.x + dx, L.AERO.z + dz, izraz, 1.6))) return;
+      await dok(() => g().letenje.vozi && !gotov(), 200, () => leti((l) => cilj(L, tlo, l)));
+      await bot.kadar(`let_${s.flag}`);
+    }
+    g().letenje.prekini();
+    await bot.tik(40);
+  };
+  bot.posebno.dv_let_avion = letZadatak(/sjedni u avion/, -13, 6, () => ({ x: 400, z: 420, y: 90 }));
+  bot.posebno.dv_let_kolutovi = letZadatak(/sjedni u avion/, -13, 6, (L, tlo) => {
+    const k = L.KOLUTOVI[g().letenje.krug?.i || 0];
+    return { x: k.x, z: k.z, y: Math.max(0, tlo(k.x, k.z)) + k.h - 1.2 };
+  });
+  const naMetu = letZadatak(/poleti zmajem/, 24, 8, (L, tlo, s) => {
+    const m = L.METE_ZMAJA[0];
+    return { x: m.x, z: m.z, y: tlo(m.x, m.z) + Math.hypot(m.x - s.x, m.z - s.z) * 0.16 };
+  });
+  bot.posebno.dv_let_zmaj = naMetu;
+  bot.posebno.dv_let_meta = naMetu;
+
   cudo('klavir', async (c, gotov, M) => {
     if (!(await doE(c.x, c.z + 6.4, /odsviraj/, 1.6))) return 'bez pjesme';
     const C = g().cuda;

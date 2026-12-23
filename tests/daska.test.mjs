@@ -1,6 +1,7 @@
 // Snowboard i skateboard: trikovi, fizika vožnje, Velika staza, snowpark i skate park.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Voznja } from '../public/js/daska-fizika.js';
 import * as S from '../public/js/staza-daske.js';
 import * as P from '../public/js/sport-skate-pravila.js';
@@ -122,4 +123,10 @@ test('skate botovi: teži skupe više, ostaju u parku i ne zapnu', () => {
     return zbroj / 6;
   });
   assert.ok(prosjek[0] > 1000 && prosjek[0] < prosjek[1] && prosjek[1] < prosjek[2], prosjek.join(' '));
+});
+
+test('gumbi za trikove vide se i dok traje sport u Sportskom svijetu', () => {
+  // sport.css za vrijeme igre skriva traku moći, a na dasci su na njoj trikovi
+  const css = readFileSync(new URL('../public/css/daska.css', import.meta.url), 'utf8');
+  assert.match(css, /body\.sportIgra\.naDasci #mociBar\s*\{\s*display:\s*flex !important/);
 });

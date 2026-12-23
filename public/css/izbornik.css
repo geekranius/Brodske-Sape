@@ -103,6 +103,12 @@ body.proba .izbRacun{display:block}
 @media (max-width:560px){ .izbMreza{grid-template-columns:repeat(3,1fr); gap:8px} .izbKut{font-size:13px; padding:14px 3px 11px} }
 @media (max-height:520px){ .izbMreza{grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:7px} .izbKut{padding:9px 4px 8px; font-size:12.5px} .izbKut i{font-size:25px} }
 
+/* upit prije osvježavanja stranice */
+#osvjeziModal{z-index:95}
+.osvCard{width:min(440px,92vw); text-align:center}
+.osvCard p{margin:10px 0; font-size:16px; line-height:1.4}
+.osvCard .dlgBtn{display:block; width:100%; min-height:48px; margin-top:10px; text-align:center}
+
 /* mobitel: veći gumbi, pas je mali krug s razinom */
 .tMenu{gap:8px}
 .tMenu button{width:46px; height:46px; border:0; border-radius:50%; background:rgba(15,29,49,.8); font-size:21px}
@@ -162,9 +168,8 @@ body:not(.uDivljini) .tMenu .tDv{display:none}
 /* zamućivanje slike iza prozora mobitelu je najskuplji dio otvaranja */
 body.touchMode .modal,body.touchMode #touchUI button{backdrop-filter:none}
 body.touchMode .modal{background:rgba(6,13,25,.78)}
-/* u Divljini donje trake nema, pa je ☰ gore */
+/* ☰ je u donjoj traci; gore se pokaže samo kad trake nema (tipke-hud.css) */
 .hudSve{display:none}
-body.uDivljini:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
 
 /* „Što je novo” (novosti.js) */
 .novoCard{width:min(600px,94vw)}

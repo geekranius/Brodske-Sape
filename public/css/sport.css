@@ -52,7 +52,9 @@
 body.touchMode #sportTraka kbd,body.touchMode #sportIzlaz kbd,body.touchMode #sportIzlaz span{display:none}
 
 /* dok traje utakmica, na zaslonu je samo ono što za nju treba */
-body.sportIgra #dvTraka,body.sportIgra #dvDno,body.sportIgra #dvSat,body.sportIgra #mociBar,body.sportIgra #questTracker,body.sportIgra #interactPrompt,body.sportIgra #helpHint,body.sportIgra #dogHud{display:none !important}
+body.sportIgra #dvTraka,body.sportIgra #dvDno,body.sportIgra #dvSat,body.sportIgra #mociBar,body.sportIgra #questTracker,body.sportIgra #interactPrompt,body.sportIgra #helpHint,body.sportIgra #tipkeHud,body.sportIgra #dogHud{display:none !important}
+/* poruke ne smiju prekriti igru: vidi se samo zadnja */
+body.sportIgra #toasts .toast:not(:last-child){display:none}
 /* mobitel: potezi su pod desnim palcem, uz skok i trk; ostali gumbi miruju */
 body.sportIgra #touchUI .tAct,body.sportIgra #touchUI .tSniff,body.sportIgra #touchUI .tBark,body.sportIgra #touchUI .tPokret,body.sportIgra #touchUI .tSulj,body.sportIgra #touchUI .tDv{display:none !important}
 body.touchMode #sportTraka{left:auto; right:calc((env(safe-area-inset-right) + 178px) / var(--hud-scale,1)); bottom:calc((env(safe-area-inset-bottom) + 12px) / var(--hud-scale,1)); transform:none; display:grid; grid-template-columns:repeat(2,auto); gap:7px; z-index:60}

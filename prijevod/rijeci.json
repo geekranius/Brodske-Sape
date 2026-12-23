@@ -521,7 +521,9 @@
   "prazno": "empty",
   "kupljeno": "bought",
   "putuj": "travel",
-  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}"
+  "<b>${1} ${2} · rang ${3}</b> ${4}": "<b>${1} ${2} · rank ${3}</b> ${4}",
+  "razmaknicu": "Space",
+  "razmaknica": "Space"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD",
@@ -797,22 +799,6 @@
   "Rune": "Runes",
   "Snaga": "Power"
  },
- "utrke.js": {
-  "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
-  "KRUG ${0}": "LAP ${0}",
-  "Klizanje…": "Drifting…",
-  "U zavjetrini!": "Slipstream!",
-  "🏁 Cilj!": "🏁 Finish!",
-  "🥇 Pobjeda!": "🥇 Victory!",
-  "vozi…": "racing…"
- },
- "utrke-modeli.js": {
-  "${0} PRIJAVA": "${0} SIGN UP"
- },
- "trikovi.js": {
-  "ime:Klizanje": "Grind",
-  "ime:Salto": "Flip"
- },
  "ukrasi-stil-podaci.js": {
   "name:crvena": "red",
   "name:narančasta": "orange",
@@ -828,6 +814,16 @@
   "name:bijela": "white",
   "name:crna": "black",
   "name:smeđa": "brown"
+ },
+ "tipke-hud.js": {
+  "hodaj": "walk",
+  "trk": "run",
+  "skok": "jump",
+  "radnja": "action",
+  "njuh": "sniff",
+  "laj": "bark",
+  "pokreti": "moves",
+  "šuljaj": "sneak"
  },
  "sport-ekipna-prikaz.js": {
   "Uzmi": "Take",
@@ -865,7 +861,34 @@
   "puno": "full",
   "Neriješeno": "Draw",
   "Botovi": "Bots",
-  "Kako": "How"
+  "Kako": "How",
+  "${0}. mjesto": "Place ${0}"
+ },
+ "utrke.js": {
+  "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
+  "KRUG ${0}": "LAP ${0}",
+  "Klizanje…": "Drifting…",
+  "U zavjetrini!": "Slipstream!",
+  "🏁 Cilj!": "🏁 Finish!",
+  "🥇 Pobjeda!": "🥇 Victory!",
+  "vozi…": "racing…"
+ },
+ "utrke-modeli.js": {
+  "${0} PRIJAVA": "${0} SIGN UP"
+ },
+ "trikovi.js": {
+  "ime:Klizanje": "Grind",
+  "ime:Salto": "Flip"
+ },
+ "letenje.js": {
+  "broncu": "bronze",
+  "srebro": "silver",
+  "zlato": "gold"
+ },
+ "sport-letenje.js": {
+  "${0} bodova": "${0} points",
+  "${0}. mjesto": "place ${0}",
+  "· ${0}. mjesto": "· place ${0}"
  },
  "sport-olimp.js": {
   "salto": "somersault",

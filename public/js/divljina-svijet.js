@@ -16,10 +16,11 @@ import {
   ZEMLJA, VISINE, visinaVrha, visinaTla, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele, parcelaAt,
   putUdaljenost, komad, komadNa, komadNaX, komadIzvora, sportski, sportskaVoda, prostorNa,
 } from './divljina-teren.js';
-import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO, IGRALISTA, PROSTORI, SPORT_VODE } from './divljina-krajevi.js';
+import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO, IGRALISTA, AERODROMI, PROSTORI, SPORT_VODE } from './divljina-krajevi.js';
 import { Rasuto } from './divljina-rasuto.js';
 import { spojiNepomicno } from './spoji.js';
 import { dodajMjesta } from './divljina-mjesta.js';
+import { dodajLetenje } from './letenje-modeli.js';
 import { dodajCuda } from './cuda-modeli.js';
 import { dodajDogadanja } from './dogadanja-modeli.js';
 import { dodajSportove } from './sport-igre.js';
@@ -29,6 +30,7 @@ import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
 import { DIONICE, prugaUdaljenost } from './vlak-pruga.js';
 import { zemljaGeo, vodaGeo, ZemljaSudari } from './tlo-kocke.js';
+import { S, putVan, stupac } from './tlo-parcele.js';
 import { mostUdaljenost, naMostu } from './mostovi.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -355,6 +357,7 @@ export function createDivljinaWorld(scene) {
     ZEMLJA.set(id, h);
     Z.sudari.h = h;
     Z.sudari.mokro = mokro;
+    Z.van = null;
     Z.trava ||= new Map(); // boje travnjaka se ne mijenjaju, pa se računaju jednom
     const g = zemljaGeo(p, y0, h, (x, z, out) => {
       const k = x * 10000 + z;
@@ -389,10 +392,55 @@ export function createDivljinaWorld(scene) {
     return out;
   }
   /** Zemljana stijenka tik ispred psa: { rise, c } (koliko je viša od šapa) ili null. */
-  function stijenka(x, z, dx, dz, footY, r = 0.42) {
+  function stijenka(x, z, dx, dz, footY, r = 0.42, d = 0.2) {
     if (!zemljaParcela.size) return null;
-    const c = blockedAt(zemljaOko(x + dx * 0.2, z + dz * 0.2, r), x + dx * 0.2, z + dz * 0.2, r, footY);
+    const c = blockedAt(zemljaOko(x + dx * d, z + dz * d, r), x + dx * d, z + dz * d, r, footY);
     return c ? { rise: c.h - footY, c } : null;
+  }
+  /**
+   * Je li pas u rupi: 'duboko' (hodom se ne može van), 'plitko' (ispod ruba, ali put postoji) ili null.
+   * Tko stoji na podu kuće iznad podruma nije u rupi.
+   */
+  function uRupi(x, z, footY) {
+    if (!zemljaParcela.size) return null;
+    const Z = zemljaParcela.get(parcelaAt(x, z)?.id);
+    if (!Z) return null;
+    const { p, y0, h, mokro } = Z.sudari;
+    const i = stupac(Math.floor(x - p.x0), Math.floor(z - p.z0));
+    if (i < 0) return null;
+    if (footY > y0 + h[i] + 0.6 && !mokro[i] && footY > y0 - 0.5) return null;
+    Z.van ||= putVan(h, mokro);
+    if (!Z.van[i]) return 'duboko';
+    return footY < y0 - 0.5 ? 'plitko' : null;
+  }
+  /** Najbliže slobodno mjesto izvan rupe na koje pas može stati: { x, y, z } ili null. */
+  function izlazIzRupe(x, z, footY, r = 0.42) {
+    const Z = zemljaParcela.get(parcelaAt(x, z)?.id);
+    const stanje = uRupi(x, z, footY);
+    if (!stanje) return null;
+    const { p, y0, h, mokro } = Z.sudari;
+    const mjesta = [];
+    const OKO = 6; // i izvan parcele, ako je iskopana do ruba
+    for (let b = -OKO; b < S + OKO; b++) {
+      for (let a = -OKO; a < S + OKO; a++) {
+        const i = stupac(a, b);
+        if (i >= 0 && (!Z.van[i] || mokro[i])) continue;
+        const cx = p.x0 + a + 0.5;
+        const cz = p.z0 + b + 0.5;
+        mjesta.push({ i, x: cx, z: cz, d: (cx - x) ** 2 + (cz - z) ** 2 });
+      }
+    }
+    mjesta.sort((a, b) => a.d - b.d);
+    for (const m of mjesta) {
+      let y = m.i >= 0 ? y0 + h[m.i] : world.groundHeight(m.x, m.z);
+      // iz plitke rupe na rub, ne na drugu stubu u istoj rupi; vani ne u susjednu rupu ili vodu
+      if (stanje === 'plitko' && y < footY + 0.5) continue;
+      if (y < y0 - 0.5 && (m.i < 0 || footY > y - 0.5)) continue;
+      if (m.i < 0 && isWater(m.x, m.z)) continue;
+      y = Math.max(y, world.supportAt(m.x, m.z, y, r));
+      if (!world.isBlocked(m.x, m.z, r, y + 0.01)) return { x: m.x, y, z: m.z };
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- voda: jezero i potok
@@ -657,6 +705,7 @@ export function createDivljinaWorld(scene) {
     }
     rupa.value.set(-HALF + (kx - Q.prstena) * KOMAD, -HALF + (kz - Q.prstena) * KOMAD, -HALF + (kx + Q.prstena + 1) * KOMAD, -HALF + (kz + Q.prstena + 1) * KOMAD);
   }
+  const VIDIK = 690; // malo manje od dosega kamere (main.js)
   const smjer = new THREE.Vector3();
   /** Zove se prije svakog crtanja: učita komade oko kamere i probere što se vidi. */
   function prijeCrtanja(camera, gfx = 'high', scene = null) {
@@ -672,9 +721,11 @@ export function createDivljinaWorld(scene) {
       world.fog.near = Q.magla[0];
       world.fog.far = Q.magla[1];
     }
-    if (scene?.fog && scene.fog.far !== Q.magla[1]) {
-      scene.fog.near = Q.magla[0];
-      scene.fog.far = Q.magla[1];
+    // iz zraka se vidi dalje: magla se odmakne kako se kamera diže iznad tla
+    if (scene?.fog) {
+      const visoko = Math.min(1, Math.max(0, camera.position.y - gy(cx, cz) - 14) / 70);
+      scene.fog.near = Q.magla[0] * (1 + visoko);
+      scene.fog.far = Math.min(VIDIK, Q.magla[1] * (1 + 0.55 * visoko));
     }
     // novi raspored tek kad kamera zađe dovoljno u susjedni komad (bez skakanja na granici)
     const daleko = srediste ? Math.max(Math.abs(cx - (-HALF + (srediste[0] + 0.5) * KOMAD)), Math.abs(cz - (-HALF + (srediste[1] + 0.5) * KOMAD))) : Infinity;
@@ -1125,6 +1176,7 @@ export function createDivljinaWorld(scene) {
   // ---------------------------------------------------------------- tabori i znamenitosti
   const nalazi = dodajMjesta({ mjesto, stalniSudar, gy, updaters });
   const cuda = dodajCuda({ mjesto, stalniSudar, gy, updaters, root });
+  const letenje = dodajLetenje({ mjesto, stalniSudar, gy, updaters, root });
   const dogadanja = dodajDogadanja({ mjesto, stalniSudar, gy, updaters, root });
   dodajSportove({ mjesto, stalniSudar, gy, updaters, root, noc: () => world.noc || 0 });
   const vlak = dodajPrugu({ mjesto, stalniSudar, gy });
@@ -1146,7 +1198,7 @@ export function createDivljinaWorld(scene) {
     return sportskaVoda(x, z)?.razina ?? VODA_Y;
   }
   const zonaPoId = Object.fromEntries(DV_ZONES.map((z) => [z.id, z]));
-  const krugovi = [...TABORI, ...ZNAMENITOSTI, ...CUDA, ...IGRALISTA].map((m) => ({ x: m.x, z: m.z, r: Math.max(16, m.r + 4), zona: zonaPoId[`dv_${m.id}`] })).filter((m) => m.zona);
+  const krugovi = [...TABORI, ...ZNAMENITOSTI, ...CUDA, ...IGRALISTA, ...AERODROMI].map((m) => ({ x: m.x, z: m.z, r: Math.max(16, m.r + 4), zona: zonaPoId[`dv_${m.id}`] })).filter((m) => m.zona);
   const STARE = DV_ZONES.filter((z) => !z.kraj && !z.ulaz && !z.sport && z.id !== 'divljina');
   const ULAZNE = DV_ZONES.filter((z) => z.ulaz); // ulazi u tamnice, u starom i novom dijelu
   const uZoni = (zone, x, z) => x >= zone.rect[0] && x <= zone.rect[2] && z >= zone.rect[1] && z <= zone.rect[3];
@@ -1212,7 +1264,7 @@ export function createDivljinaWorld(scene) {
     },
     vaultTarget: (x, z, dx, dz, r, footY, maxRise) => vaultTarget(zemljaOko(x, z, DOSEG, kolideriOko(x, z, DOSEG)), x, z, dx, dz, r, footY, maxRise),
     roads: [],
-    noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 })), ...PROSTORI.map((p) => ({ x: p.x, z: p.z, w: p.w, d: p.d }))],
+    noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 })), ...AERODROMI, ...PROSTORI.map((p) => ({ x: p.x, z: p.z, w: p.w, d: p.d }))],
     naPruzi: (x, z) => prugaUdaljenost(x, z) < 3.6, // tu nema kopanja
     groundHeight: (x, z) => gy(x, z) + (x > 880 ? skateTlo(x, z) + nasipU(x, z) : 0), // rampe skate parka, brda i nasipi trkaćih staza
     navProzor,
@@ -1233,6 +1285,7 @@ export function createDivljinaWorld(scene) {
     mjesto,
     nalazi,
     cuda,
+    letenje, // aerodrom, zmajišta, mete i kolutovi
     dogadanja, // igrališta zajedničkih događanja i kola putujućeg trgovca
     vlak, // postaje i putokazi pruge
     // boja tla i trava za ambient.js (umjesto slike cijelog svijeta odozgo)
@@ -1240,6 +1293,7 @@ export function createDivljinaWorld(scene) {
       boja: tloBoja,
       trava(x, z) {
         if (prugaUdaljenost(x, z) < 2 || prostorNa(x, z)) return null;
+        if (AERODROMI.some((a) => Math.abs(x - a.x) < a.w / 2 && Math.abs(z - a.z) < a.d / 2)) return null;
         const c = tloBoja(x, z);
         return c[1] > c[0] * 1.06 && c[1] > c[2] * 1.12 ? c : null;
       },
@@ -1251,11 +1305,13 @@ export function createDivljinaWorld(scene) {
     name: 'Divljina',
     noc: 0,
     // mjesta gdje je pas siguran (napadači tamo ne dolaze)
-    sigurno: [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, r: 26 }, ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r })), ...[...CUDA, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, r: c.r + 12 }))],
+    sigurno: [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, r: 26 }, ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r })), ...[...CUDA, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, r: c.r + 12 })), ...AERODROMI.map((a) => ({ x: a.x, z: a.z, r: a.w / 2 + 12 }))],
     // za gradnju
     postaviTlo,
     postaviVrh,
     stijenka,
+    uRupi,
+    izlazIzRupe,
     zemljaOko,
     imaZemlje: () => zemljaParcela.size > 0,
     naKopanom: (x, z) => zemljaParcela.has(parcelaAt(x, z)?.id),

@@ -22,8 +22,14 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'letenje', od: '2026-12-24T00:31:00Z', icon: '✈️', ime: 'Letenje Divljinom',
+    opis: 'Sjedni u avion ili raširi zmaja i leti iznad cijele Divljine. Utrkuj se s drugima!',
+    korak: 'Kod pilotkinje Zore sjedni u avion', probao: (p) => (p.letenje?.gotovo?.length || 0) > 0,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('dv_zora'),
+  },
+  {
     id: 'sport', od: '2026-12-24T00:30:00Z', icon: '🏅', ime: 'Sportski svijet',
-    opis: 'Nogomet i košarka na pravim terenima! Igraj s prijateljima, protiv njih ili protiv botova.',
+    opis: 'Nogomet, košarka, skateboard i utrke auta, motora i bicikala! Igraj s prijateljima ili protiv botova.',
     korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => !!p.flags?.sp_igra,
     treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
   },
@@ -205,7 +211,7 @@ export class Novosti {
     return g.started && !g.traveling && OTVORENO.has(g.region)
       && !ui.dialogueOpen && !ui.chatOpen && !ui.modalOpen && !g.pokreti?.otvoren
       && !g.moci?.natjecanje() && !g.koraci?.nosi && !g.zvijezde?.moj && !g.dogadanja?.pomaze
-      && !g.mounted && !g.vlak?.sjedim && !g.swimming && g.grounded
+      && !g.mounted && !g.vlak?.sjedim && !g.letenje?.vozi && !g.swimming && g.grounded
       && !g.gradnja?.build && !(g.region === 'divljina' && g.gradnja?.noc?.aktivna)
       && !g.keys?.size && Math.hypot(g.vel.x, g.vel.z) < 0.2;
   }

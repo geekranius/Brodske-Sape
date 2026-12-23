@@ -230,3 +230,50 @@ test('više gradilišta: svako čuva svoju zemlju, a stara lopata se pretvori i 
   L.prebaciGradiliste(q, 3);
   assert.equal(q.tlo, prvo);
 });
+
+test('izlaz iz rupe: put van postoji samo kocku po kocku', () => {
+  const t = K.praznoTlo();
+  const suho = new Uint8Array(1024);
+  for (let a = 9; a < 12; a++) for (let b = 9; b < 12; b++) t[i(a, b)] = -3;
+  assert.equal(K.putVan(t, suho)[i(10, 10)], 0, 'jama od 3 m');
+  assert.equal(K.putVan(t, suho)[i(20, 20)], 1);
+  assert.equal(K.putVan(t, suho.map((_, k) => (t[k] < 0 ? 1 : 0)))[i(10, 10)], 1, 'iz punog bazena se ispliva');
+  t[i(12, 10)] = -2;
+  t[i(13, 10)] = -1;
+  assert.equal(K.putVan(t, suho)[i(10, 10)], 1, 'stube');
+  const zid = K.praznoTlo();
+  for (let a = 5; a < 10; a++) for (let b = 5; b < 10; b++) if (a === 5 || a === 9 || b === 5 || b === 9) zid[i(a, b)] = 3;
+  assert.equal(K.putVan(zid, suho)[i(7, 7)], 0, 'ograđen zemljom');
+  assert.equal(K.putVan(zid, suho)[i(5, 5)], 1, 's vrha zida se siđe');
+});
+
+test('izlaz iz rupe: uvijek nađe slobodno mjesto, i kad je uz rub zid ili je iskopana cijela parcela', () => {
+  const p = T.PARCELE[4];
+  const y0 = T.visinaParcele(p);
+  const suho = new Uint8Array(1024);
+  const x = p.x0 + 10.5;
+  const z = p.z0 + 10.5;
+  const t = K.praznoTlo();
+  t[i(10, 10)] = -10; // jama 1 × 1
+  W.postaviTlo(4, 'jama', t, suho);
+  assert.equal(W.uRupi(x, z, y0 - 10), 'duboko');
+  assert.equal(W.uRupi(x, z, y0), null, 'na podu iznad rupe');
+  assert.equal(W.uRupi(x + 3, z, y0), null);
+  let m = W.izlazIzRupe(x, z, y0 - 10);
+  assert.ok(Math.abs(m.y - y0) < 0.3 && Math.hypot(m.x - x, m.z - z) < 1.5);
+  // kuća oko jame: zidovi pokriju sve do 4 m od nje
+  const zid = { type: 'box', cx: x, cz: z, hw: 4, hd: 4, cos: 1, sin: 0, h: y0 + 3, minX: x - 4, maxX: x + 4, minZ: z - 4, maxZ: z + 4 };
+  W.colliders.push(zid);
+  m = W.izlazIzRupe(x, z, y0 - 10);
+  W.colliders.pop();
+  assert.ok(Math.max(Math.abs(m.x - x), Math.abs(m.z - z)) > 4.4);
+  W.postaviTlo(4, 'sve', new Int8Array(1024).fill(-8), suho);
+  m = W.izlazIzRupe(x, z, y0 - 8);
+  assert.ok(m.x < p.x0 || m.z < p.z0, 'izvan parcele');
+  assert.ok(!W.isBlocked(m.x, m.z, 0.42, m.y + 0.01));
+  W.postaviTlo(4, 'plitko', new Int8Array(1024).map((_, k) => (k === i(10, 10) ? -1 : 0)), suho);
+  assert.equal(W.uRupi(x, z, y0 - 1), 'plitko');
+  assert.ok(W.izlazIzRupe(x, z, y0 - 1).y > y0 - 0.1);
+  W.postaviTlo(4, '', null);
+  assert.equal(W.izlazIzRupe(x, z, y0), null);
+});

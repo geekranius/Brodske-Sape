@@ -315,6 +315,7 @@ export class Sportovi {
     if (g.gradnja?.build) return 'Prvo završi gradnju.';
     if (g.vlak?.sjedim) return 'Prvo siđi s vlaka.';
     if (g.cuda?.vozi) return 'Prvo završi vožnju.';
+    if (g.letenje?.vozi && !this.run) return 'Prvo sleti.';
     if (g.koraci?.nosi) return 'Prvo dostavi paket koji nosiš.';
     if (!this.run && g.moci?.natjecanje?.()) return 'Prvo završi igru koju igraš.';
     return '';
@@ -322,6 +323,7 @@ export class Sportovi {
   pocni(m) {
     if (!SPORT[m.sport] || !SPORT_IGRE[m.sport]) return;
     this.prekini();
+    this.g.letenje?.prekini(); // tko je u međuvremenu poletio, vraća se na tlo
     this.g.ui.closeAllModals();
     if (this.g.suljanje) this.g.toggleSuljanje(false);
     const u = new Utakmica(this, m);

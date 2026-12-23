@@ -428,6 +428,7 @@ export class Sakupljanje {
   }
   izvoriBlizu(r) {
     const { pos } = this.g;
+    if (this.g.letenje?.vozi) return []; // iz zraka se ne grebe
     if (this.w.izvoriBlizu) return this.w.izvoriBlizu(pos.x, pos.z, r);
     return this.w.izvori.filter((s) => Math.hypot(s.x - pos.x, s.z - pos.z) < r);
   }
