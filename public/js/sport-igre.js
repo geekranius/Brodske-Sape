@@ -11,10 +11,12 @@ import { igraliste, stupPrijave } from './sport-modeli.js';
 import { trgSporta } from './sport-trg.js';
 import { nogometSvijet, Nogomet } from './sport-nogomet.js';
 import { kosarkaSvijet, Kosarka } from './sport-kosarka.js';
+import { skateSvijet, Skate } from './sport-skate.js';
 
 export const SPORT_IGRE = {
   nogomet: { svijet: nogometSvijet, igra: Nogomet },
   kosarka: { svijet: kosarkaSvijet, igra: Kosarka },
+  skate: { svijet: skateSvijet, igra: Skate },
 };
 
 /** Sva igrališta Sportskog svijeta i stup za prijavu uz svako (zove divljina-svijet.js). */

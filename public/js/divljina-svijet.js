@@ -6,6 +6,7 @@
 // (pun oblik blizu, rjeđa mreža dalje), sudari i popis onoga što raste. Iza njega se do magle
 // vidi jedna gruba mreža cijelog svijeta. Znamenitosti se grade kad im se pas prvi put približi.
 import * as THREE from 'three';
+import { skateTlo } from './sport-skate-pravila.js';
 import { makeWaterMaterial } from './water.js';
 import { circleCollider, boxCollider, blockedAt, supportAt, depenetrate, vaultTarget, BEZ_ZEMLJE } from './physics.js';
 import { NavGrid } from './pathfind.js';
@@ -1212,7 +1213,7 @@ export function createDivljinaWorld(scene) {
     roads: [],
     noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 })), ...PROSTORI.map((p) => ({ x: p.x, z: p.z, w: p.w, d: p.d }))],
     naPruzi: (x, z) => prugaUdaljenost(x, z) < 3.6, // tu nema kopanja
-    groundHeight: gy,
+    groundHeight: (x, z) => gy(x, z) + (x > 880 ? skateTlo(x, z) : 0), // rampe skate parka
     navProzor,
     isWater,
     waterSurfaceAt,

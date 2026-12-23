@@ -5,6 +5,7 @@ import * as T from '../public/js/papuk-teren.js';
 import * as F from '../public/js/zima-fizika.js';
 import * as N from '../public/js/zima-nove.js';
 import * as S from '../public/js/papuk-sadrzaj.js';
+import { POKRET_BY_ID } from '../public/js/pokreti.js';
 import { bobStaza, bobTocka, BOB, uzBobStazu } from '../public/js/bob-staza.js';
 
 const dt = 1 / 60;
@@ -60,91 +61,208 @@ test('snowpark: rampe su visoke koliko treba i ne smetaju zelenoj stazi', () => 
   assert.ok(!uzBobStazu(T.PARK.x, 0));
 });
 
-test('snowboard: trikovi nose bodove, ponavljanje manje, a loš doskok ništa', () => {
-  const pi = Math.PI;
-  const pola = N.ocijeniTrik(pi, 0);
-  assert.ok(pola.ok && pola.bodovi > N.ocijeniTrik(0, 0).bodovi);
-  assert.ok(N.ocijeniTrik(2 * pi, 0).bodovi > pola.bodovi);
-  assert.ok(N.ocijeniTrik(pi, 0.5).bodovi > pola.bodovi);
-  assert.ok(N.ocijeniTrik(pi, 0, [pola.ime]).bodovi < pola.bodovi);
-  assert.deepEqual([N.ocijeniTrik(pi / 2, 0).ok, N.ocijeniTrik(pi / 2, 0).bodovi], [false, 0]);
-  // bez palice se daska sama poravna
-  let k = 0.9 * pi;
-  for (let i = 0; i < 30; i++) k = N.okretUZraku(k, 0, dt);
-  assert.ok(Math.abs(k - pi) < 0.01);
-  // pet samih ravnih letova je bronca, pet različitih trikova uz brzu vožnju zlato
-  const zbroj = (trikovi) => trikovi.reduce(({ b, vec }, [kut, hvat]) => {
-    const o = N.ocijeniTrik(kut, hvat, vec);
-    return { b: b + o.bodovi, vec: [...vec, o.ime] };
-  }, { b: 0, vec: [] }).b + N.bodoviVremena(14.5);
-  assert.equal(medalja('daska', zbroj(Array(5).fill([0, 0]))), 0);
-  assert.equal(medalja('daska', zbroj([[pi, 0], [2 * pi, 0], [2 * pi, 0.5], [pi, 0.5], [0, 0.5]])), 2);
+test('klizalište je dvostruko veće, a zajedno s tribinama stane do bob staze', () => {
+  const L = T.LED;
+  assert.ok((L.x2 - L.x1) * (L.z2 - L.z1) >= 2 * 32 * 18);
+  assert.ok(T.ARENA_VAN.x1 < L.x1 && T.ARENA_VAN.x2 > L.x2 && T.ARENA_VAN.z1 < L.z1 && T.ARENA_VAN.z2 > L.z2);
+  for (let x = L.x1; x <= L.x2; x += 2) for (let z = L.z1; z <= L.z2; z += 2) assert.ok(Math.abs(T.papukTlo(x, z)) < 0.04, `led nije ravan kod ${x},${z}`);
+  for (const p of bobStaza().pts) assert.ok(p.x - BOB.pol > T.ARENA_VAN.x2 || p.z < T.ARENA_VAN.z1, 'bob staza prolazi kroz tribinu');
 });
 
-test('umjetničko klizanje: program je isti za isti krug, na ledu i s piruetom na kraju', () => {
+test('umjetničko klizanje: program je isti za isti krug, na ledu i s finalom na kraju', () => {
   for (let seed = 1; seed < 40; seed++) {
     const p = N.program(seed);
     assert.deepEqual(p, N.program(seed));
     assert.equal(p.length, N.PLES.n);
-    assert.equal(p.at(-1).v, 'pirueta');
-    for (const f of p) assert.ok(T.naLedu(f.x, f.z) && N.FIGURE[f.v]);
+    assert.equal(p[0].niz.length, 2, 'prvi niz je kratak');
+    assert.equal(p.at(-1).ime, 'Veliko finale');
+    for (const f of p) assert.ok(T.naLedu(f.x, f.z) && f.niz.every((i) => N.POTEZI[i]));
   }
+  for (const p of N.POTEZI) assert.ok(POKRET_BY_ID[p.pokret]?.f, `${p.ime} nema kretnju`);
   const f = N.program(1)[0];
   assert.equal(N.ocjenaFigure(f, f.idealno), 10);
-  assert.ok(N.ocjenaFigure(f, f.idealno + 2) < 10);
+  assert.ok(N.ocjenaFigure(f, f.idealno + 2) < 10 && N.ocjenaFigure(f, f.idealno, 1) < 10);
   assert.equal(N.ocjenaFigure(f, f.idealno + N.PLES.rok + 1), 0);
-  assert.ok(N.suci(100).every((x) => x <= 10) && N.suci(0).every((x) => x >= 1));
+  assert.ok(N.suci(118).every((x) => x <= 10) && N.suci(0).every((x) => x >= 1));
+});
+
+test('klizanje: potezi vrijede samo redom i u krugu, a krivi odnose bodove', () => {
+  const n = new N.Nastup(N.program(3));
+  const f = n.f;
+  assert.equal(n.treba, -1);
+  assert.equal(n.pritisni(4).vrsta, 'stil');
+  assert.equal(n.pritisni(4).vrsta, 'slobodno', 'jedan bod za stil po figuri');
+  n.korak(dt, f.x, f.z);
+  assert.equal(n.treba, f.niz[0]);
+  assert.equal(n.pritisni((f.niz[0] + 1) % 5).vrsta, 'slobodno', 'pritisak pri ulasku u krug nije greška');
+  for (let i = 0; i < 30; i++) n.korak(dt, f.x, f.z);
+  assert.equal(n.pritisni((f.niz[0] + 1) % 5).vrsta, 'krivo');
+  assert.equal(n.pritisni(f.niz[0]).vrsta, 'tocno');
+  const kraj = n.pritisni(f.niz[1]);
+  assert.deepEqual([kraj.vrsta, kraj.b], ['gotovo', 10 - N.PLES.greska]);
+  assert.equal(n.fi, 1);
+  // tko ne stigne, izgubi figuru, ali nastup ide dalje
+  let propala = null;
+  for (let i = 0; i < 60 * 20 && !propala; i++) propala = n.korak(dt, 0, 0);
+  assert.ok(propala && n.fi === 2);
+});
+
+/** Klizač s vremenom reakcije: od kruga do kruga, u krugu pritišće redom. */
+function nastupi(seed, reakcija, grijesi) {
+  const n = new N.Nastup(N.program(seed));
+  const r = N.rng(seed);
+  const c = { vx: 0, vz: 0, x: T.LED.x1 + 12, z: T.LED.z1 + 3 };
+  let ceka = 0;
+  while (n.f) {
+    const f = n.f;
+    const tx = f.x - c.x - c.vx * 0.6;
+    const tz = f.z - c.z - c.vz * 0.6;
+    const d = Math.hypot(tx, tz) || 1;
+    F.korakLeda(c, n.u ? null : { x: tx / d, z: tz / d }, dt);
+    c.x += c.vx * dt;
+    c.z += c.vz * dt;
+    const prije = n.u;
+    n.korak(dt, c.x, c.z);
+    ceka = !prije && n.u ? reakcija * 1.3 : ceka - dt;
+    if (!n.u || ceka > 0) continue;
+    ceka = reakcija;
+    n.pritisni(r() < grijesi ? (n.treba + 1) % 5 : n.treba);
+  }
+  return n.bodovi;
+}
+test('klizanje: spor početnik dobije broncu, a brz i točan pas zlato', () => {
+  const prosjek = (...a) => Array.from({ length: 20 }, (_, i) => nastupi(i + 1, ...a)).reduce((x, y) => x + y) / 20;
+  assert.equal(medalja('ples', prosjek(1.05, 0.25)), 0);
+  assert.equal(medalja('ples', prosjek(0.4, 0)), 2);
+});
+
+const H = N.HOKEJ;
+const pas = (id, tim, x, z, ry = tim ? -Math.PI / 2 : Math.PI / 2) => ({ id, tim, x, z, vx: 0, vz: 0, ry });
+/** Utakmica bez botova i pauze, s pakom kod zadanog psa. */
+function namjesti(psi, kod = null) {
+  const h = new N.HokejIgra(5);
+  h.slozi = () => {};
+  h.korak(dt, psi);
+  if (kod) h.daj(kod);
+  return h;
+}
+
+test('hokej: pak se uzme tipkom, nosi ispred psa i oduzme protivniku', () => {
+  const a = pas('a', 0, H.x - 1.8, H.z);
+  const b = pas('b', 1, H.x + 9, H.z + 9);
+  const h = namjesti([a, b]);
+  h.pak = { x: H.x, z: H.z, vx: 0, vz: 0 };
+  assert.equal(h.uzmi(b), false, 'predaleko');
+  assert.equal(h.uzmi(a), true);
+  a.z += 5;
+  for (let i = 0; i < 30; i++) h.korak(dt, [a, b]);
+  assert.ok(Math.hypot(h.pak.x - a.x - H.ispred, h.pak.z - a.z) < 0.1, 'pak je ispred njuške');
+  Object.assign(b, { x: a.x + 2, z: a.z });
+  h.finta(a);
+  assert.equal(h.uzmi(b), false, 'finta čuva pak');
+  for (let i = 0; i < 60; i++) h.korak(dt, [a, b]);
+  assert.equal(h.uzmi(b), true);
+  assert.equal(h.ima, 'b');
+  assert.equal(h.uzmi(a), false, 'pas kojem je oduzet pak malo pričeka');
+});
+
+test('hokej: dodavanje stigne do suigrača', () => {
+  const a = pas('a', 0, H.x - 8, H.z);
+  const c = pas('c', 0, H.x + 3, H.z + 5);
+  const h = namjesti([a, c], a);
+  assert.equal(h.dodaj(c), false, 'bez paka nema dodavanja');
+  for (let i = 0; i < 20; i++) h.korak(dt, [a, c]);
+  assert.equal(h.dodaj(a), true);
+  for (let i = 0; i < 120 && h.ima !== 'c'; i++) h.korak(dt, [a, c]);
+  assert.equal(h.ima, 'c');
+});
+
+/** Koliko od 60 udaraca uđe u gol s te udaljenosti, u sredinu ili u ugao. */
+function udarci(daleko, ugao) {
+  let golova = 0;
+  for (let s = 1; s <= 60; s++) {
+    const x = H.gol[1] - daleko;
+    const a = pas('a', 0, x, H.z, Math.atan2(daleko - H.ispred, ugao));
+    const h = new N.HokejIgra(s);
+    h.slozi = () => {};
+    h.korak(dt, [a]);
+    h.daj(a);
+    for (let i = 0; i < 30; i++) h.korak(dt, [a]);
+    h.puc(a, a.ry, 0.8);
+    for (let i = 0; i < 90; i++) if (h.korak(dt, [a]) === 0) { golova++; break; }
+  }
+  return golova;
+}
+test('hokej: vratar obrani sredinu i dalek puc, a ugao izbliza prolazi', () => {
+  assert.ok(udarci(9, 0) <= 6, `u sredinu ${udarci(9, 0)}/60`);
+  assert.ok(udarci(20, 2.1) <= 15, `iz daljine ${udarci(20, 2.1)}/60`);
+  assert.ok(udarci(7, 2.1) >= 35, `u ugao ${udarci(7, 2.1)}/60`);
 });
 
 function utakmica(seed, igra) {
   const h = new N.HokejIgra(seed);
-  const ja = { tim: 0, x: 55, z: N.HOKEJ.z, vx: 0, vz: 0 };
+  const ja = pas('ja', 0, 62, H.z);
   let ceka = 0;
   while (h.t > 0) {
-    if (igra) {
-      const k = h.pak;
-      const gx = N.HOKEJ.gol[1];
-      let ax = k.x - gx;
-      let az = k.z - N.HOKEJ.z;
-      const L = Math.hypot(ax, az) || 1;
-      ax /= L;
-      az /= L;
-      const iza = (ja.x - k.x) * ax + (ja.z - k.z) * az > 0.3;
-      const tx = k.x + (iza ? 0 : ax * 2) - ja.x;
-      const tz = k.z + (iza ? 0 : az * 2 + 1) - ja.z;
-      const d = Math.hypot(tx, tz) || 1;
-      F.korakLeda(ja, { x: tx / d, z: tz / d }, dt);
-      ja.x = Math.max(T.LED.x1 + 0.5, Math.min(T.LED.x2 - 0.5, ja.x + ja.vx * dt));
-      ja.z = Math.max(T.LED.z1 + 0.5, Math.min(T.LED.z2 - 0.5, ja.z + ja.vz * dt));
-      ceka -= dt;
-      if (iza && ceka < 0 && k.x > 58 && h.udari(ja, Math.atan2(gx - k.x, N.HOKEJ.z - k.z))) ceka = 1;
+    ceka -= dt;
+    const nosi = h.ima === 'ja';
+    let tx = h.pak.x + h.pak.vx * 0.3;
+    let tz = h.pak.z + h.pak.vz * 0.3;
+    if (nosi) {
+      tx = H.gol[1] - 1;
+      tz = H.z + (ja.z > H.z ? 2.2 : -2.2);
+      if (igra && ceka < 0 && H.gol[1] - ja.x < 8 && h.puc(ja, ja.ry, 0.8)) ceka = 0.8;
+    } else if (igra && ceka < 0 && h.ima?.[0] === 'b') {
+      h.uzmi(ja);
+      ceka = 0.8;
     }
+    const d = Math.hypot(tx - ja.x, tz - ja.z) || 1;
+    F.korakLeda(ja, igra ? { x: (tx - ja.x) / d, z: (tz - ja.z) / d } : null, dt, nosi ? H.nosi : 1);
+    ja.x = Math.max(T.LED.x1 + 0.5, Math.min(T.LED.x2 - 0.5, ja.x + ja.vx * dt));
+    ja.z = Math.max(T.LED.z1 + 0.5, Math.min(T.LED.z2 - 0.5, ja.z + ja.vz * dt));
+    if (Math.hypot(ja.vx, ja.vz) > 0.5) ja.ry = Math.atan2(ja.vx, ja.vz);
     h.korak(dt, [ja]);
     assert.ok(h.pak.x >= T.LED.x1 && h.pak.x <= T.LED.x2 && h.pak.z >= T.LED.z1 && h.pak.z <= T.LED.z2, 'pak je izletio s leda');
+    assert.ok(Object.values(h.pak).every(Number.isFinite));
   }
   return h;
 }
+test('hokej: tko igra zabija, a tko samo stoji gubi', () => {
+  const zbroj = (igra) => {
+    let moji = 0;
+    let tudi = 0;
+    for (let s = 1; s <= 12; s++) {
+      const h = utakmica(s, igra);
+      moji += h.gol[0] / 12;
+      tudi += h.gol[1] / 12;
+    }
+    return [moji, tudi];
+  };
+  const [moji, tudi] = zbroj(true);
+  assert.ok(moji >= 2 && moji > tudi + 1, `prosjek ${moji.toFixed(1)} : ${tudi.toFixed(1)}`);
+  const [m2, t2] = zbroj(false);
+  assert.ok(m2 < 1 && t2 > m2, `bez igre ${m2.toFixed(1)} : ${t2.toFixed(1)}`);
+});
 
-test('hokej: tko puca na gol zabija, momčad bez igrača dobije bota', () => {
-  let moji = 0;
-  let tudi = 0;
-  for (let s = 1; s <= 12; s++) {
-    const h = utakmica(s, true);
-    moji += h.gol[0];
-    tudi += h.gol[1];
-    assert.deepEqual(h.botovi.map((b) => b.tim), [1]);
-  }
-  assert.ok(moji / 12 >= 1.5 && moji > tudi, `prosjek ${(moji / 12).toFixed(1)} : ${(tudi / 12).toFixed(1)}`);
-  const h = new N.HokejIgra(1);
-  h.slozi([{ tim: 0 }]);
-  h.slozi([{ tim: 0 }, { tim: 1 }]);
-  assert.equal(h.botovi.length, 0);
+test('hokej: botovi popune momčadi, a kad dođe osam pasa, nema ih', () => {
+  const momcadi = (a, b) => {
+    const h = new N.HokejIgra(1);
+    h.psi = [...Array.from({ length: a }, (_, i) => pas(`p${i}`, 0, 60, 100 + i)), ...Array.from({ length: b }, (_, i) => pas(`c${i}`, 1, 80, 100 + i))];
+    h.slozi();
+    assert.equal(new Set(h.botovi.map((x) => x.id)).size, h.botovi.length);
+    return [0, 1].map((tim) => h.botovi.filter((x) => x.tim === tim).length);
+  };
+  assert.deepEqual(momcadi(1, 0), [1, 2]);
+  assert.deepEqual(momcadi(1, 1), [1, 1]);
+  assert.deepEqual(momcadi(3, 1), [0, 2]);
+  assert.deepEqual(momcadi(4, 4), [0, 0]);
+  assert.equal(H.momcad * 2, H.najvise);
 });
 
 test('nove igre: start, medalje i quest za svaku, a nova disciplina je i u Zimskim igrama', () => {
   const mjesta = Object.values(S.ZIMSKI_SPORTOVI).map((d) => S.startSporta(d));
   mjesta.forEach((a, i) => mjesta.forEach((b, k) => i < k && assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 4.6, `startovi ${i} i ${k} su preblizu`)));
-  for (const id of ['daska', 'bob', 'ples', 'hokej']) assert.equal(S.ZIMSKI_SPORTOVI[id].rewards.length, 3);
-  for (const id of ['daska', 'bob', 'ples']) assert.ok(S.IGRE.discipline.includes(id));
+  for (const id of ['daska', 'spust', 'bob', 'ples', 'hokej']) assert.equal(S.ZIMSKI_SPORTOVI[id].rewards.length, 3);
+  for (const id of ['spust', 'bob', 'ples']) assert.ok(S.IGRE.discipline.includes(id));
   assert.ok(!S.IGRE.discipline.includes('hokej'), 'hokej je momčadski pa nije u Igrama');
 });

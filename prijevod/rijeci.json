@@ -703,6 +703,10 @@
  "zima-nove.js": {
   "ime:Luk": "Curve"
  },
+ "trikovi.js": {
+  "ime:Klizanje": "Grind",
+  "ime:Salto": "Flip"
+ },
  "zima-nove-igre.js": {
   "plavi": "blue",
   "crveni": "red",

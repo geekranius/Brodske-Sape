@@ -787,11 +787,14 @@ export class Platform {
     // RB kratko = ljubimac; držan RB + A/B/X/Y ili LB = moći
     const rb = b(5) && !busy;
     if (rb && !this.pad.prev[5]) this.pad.combo = false;
-    if (!b(5) && this.pad.prev[5] && this.pad.combo === false && !busy) tap('KeyL', 'l');
+    const vozi = game.daska?.vozi;
+    if (!b(5) && this.pad.prev[5] && !vozi && this.pad.combo === false && !busy) tap('KeyL', 'l');
     // gumbi -> iste tipke kao na tipkovnici
+    if (vozi && b(5) !== !!this.pad.prev[5]) game.daska.gumb(5, b(5));
     for (const [i, map] of Object.entries(PAD_BUTTONS)) {
       const now = b(Number(i));
       const was = !!this.pad.prev[i];
+      if (vozi && now !== was && game.daska.gumb(Number(i), now)) continue;
       if (now && !was && rb && Number(i) <= 4) {
         this.pad.combo = true;
         game.moci?.koristi(Number(i));
@@ -802,7 +805,10 @@ export class Platform {
         else if (Number(i) === 2 && game.ui.dialogueOpen) press('Digit2', '2');
         else if (Number(i) === 3 && game.ui.dialogueOpen) press('Digit3', '3');
         else press(map.code, map.key);
-      } else if (!now && was) release(map.code, map.key);
+      } else if (!now && was) {
+        if (Number(i) <= 4) game.moci?.pusti(Number(i));
+        release(map.code, map.key);
+      }
     }
     this.pad.prev = pad.buttons.map((x) => x.pressed);
   }

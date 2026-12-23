@@ -28,6 +28,12 @@ export const NOVO = [
     treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
   },
   {
+    id: 'ledena', od: '2026-12-23T23:45:00Z', icon: '🏒', ime: 'Novi hokej i klizanje', razina: 6,
+    opis: 'Klizalište je dvostruko veće! Otmi pak, dodaj i pucaj, ili izvedi salto na ledu.',
+    korak: 'Dora te vodi na led', probao: (p) => !!p.zima?.led,
+    treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_dora'),
+  },
+  {
     id: 'copori', od: '2026-12-23T23:30:00Z', icon: '🏘️', ime: 'Čopori', razina: 5,
     opis: 'Osnuj čopor s prijateljima! Zajedno gradite, imate svoj štand i okupljate se uz vatru.',
     korak: 'Otvori ☰ i odaberi Moj čopor', probao: (p) => (p.copor?.primljeno?.length || 0) > 0,
@@ -85,9 +91,15 @@ export const NOVO = [
     kamo: (p, tu) => lik(p.flags?.visitedDilj && (tu.kraj === 'dilj' || !p.flags?.visitedVinogorje) ? 'dilj_neda' : 'vino_rezika'),
   },
   {
+    id: 'trikovi', od: '2026-12-24T00:00:00Z', icon: '🛹', ime: 'Trikovi na dasci',
+    opis: 'Na Papuku te čeka Velika staza za snowboard, a u Sportskom svijetu skate park. Spajaj trikove!',
+    korak: 'Maks te vozi na start', probao: (p) => p.zima?.best?.spust != null || !!p.sport?.skate?.i,
+    treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_maks'),
+  },
+  {
     id: 'zimske', od: '2026-12-23T15:00:00Z', icon: '🏂', ime: 'Nove zimske igre',
     opis: 'Na Papuku vozi bob s prijateljima, skači na snowboardu, pleši na ledu i igraj hokej!',
-    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
+    korak: 'Nives te vozi na bob stazu', probao: (p) => ['bob', 'daska', 'spust', 'ples', 'hokej'].some((id) => p.zima?.best?.[id] != null),
     treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_nives'),
   },
   {

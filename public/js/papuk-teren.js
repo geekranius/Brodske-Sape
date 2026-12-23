@@ -3,6 +3,8 @@
 // Koordinate: -z je sjever (uzbrdo, prema vrhu), +z jug (dolina sa selom i arenom).
 // Visina je uvijek ispod 38 m (server pamti visinu psa samo do 40 m).
 
+import { naStaziDaske, tloStaze } from './staza-daske.js';
+
 export const PAPUK_BOUNDS = { minX: -116, maxX: 116, minZ: -122, maxZ: 128 };
 
 // važna mjesta
@@ -12,7 +14,7 @@ export const MJESTA = {
   dolje: { x: -5, z: 78 }, // donja stanica žičare
   gore: { x: -5, z: -100 }, // gornja stanica žičare
   vrh: { x: -62, z: -110 }, // vrh Papuk (953 m)
-  arena: { x: 62, z: 104 }, // Ledena arena (klizalište, olimpijske igre)
+  arena: { x: 69, z: 105 }, // Ledena arena (klizalište, olimpijske igre)
   stenara: { x: -78, z: 100 }, // štenara zaprege
   rupnica: { x: -98, z: -40 }, // kameni stupovi (Rupnica)
   jankovac: { x: 96, z: -92 }, // smrznuti slap Skakavac i jezero
@@ -92,10 +94,11 @@ export function naSkakaonici(x, z, pad = 0) {
 }
 
 // ---------------- klizalište u Ledenoj areni (ravan led)
-export const LED = { x1: 46, z1: 96, x2: 78, z2: 114 };
+// dvostruko veće od prvog (32 × 18 m), da hokej može igrati osam pasa
+export const LED = { x1: 46, z1: 92, x2: 92, z2: 118 };
 export const naLedu = (x, z) => x > LED.x1 && x < LED.x2 && z > LED.z1 && z < LED.z2;
 // arena: tribine oko klizališta (prsten između LED i ARENA_VAN)
-export const ARENA_VAN = { x1: 38, z1: 88, x2: 86, z2: 122 };
+export const ARENA_VAN = { x1: 38, z1: 84, x2: 99, z2: 126 };
 
 // ---------------- ravna mjesta (kuće, likovi, platoi)
 const RAVNO = [
@@ -196,8 +199,19 @@ export function rampa(x, z) {
   return 0;
 }
 
+// ograde između rampi: a, b = [x, z, visina]
+const parkOgrada = (x, z1, z2, vrsta) => ({ a: [x, z1, tloMreze(x, z1) + 0.6], b: [x, z2, tloMreze(x, z2) + 0.6], vrsta });
+export const PARK_SINE = [parkOgrada(-78, -48, -37, 'cijev'), parkOgrada(-70, -22, -11, 'trupac'), parkOgrada(-78, 3, 14, 'cijev'), parkOgrada(-74, 26, 34, 'kutija')];
+/** Snowpark za vožnju na dasci (daska-fizika.js); tu je svijet ravan kao i staza. */
+export const SNOWPARK = {
+  vrsta: 'snijeg', visina: (x, z) => tloMreze(x, z) + rampa(x, z), sine: PARK_SINE,
+  granice: { x1: PARK.x - 7.4, x2: PARK.x + 7.4, z1: PARK.zStart - 4, z2: PARK.zCilj + 7 },
+  start: { x: PARK.x, z: PARK.zStart, h: 0 },
+};
+
 /** Visina tla na Papuku: na skakaonici točna formula (glatko zaletište i prag), drugdje mreža. */
 export function papukTlo(x, z) {
+  if (naStaziDaske(x)) return tloStaze(x, z);
   if (Math.abs(x - SKOK.x) < SKOK.w / 2 && z > SKOK.zVrh - 5 && z < SKOK.zDno) return teren(x, z);
   return tloMreze(x, z) + rampa(x, z);
 }
@@ -248,7 +262,7 @@ export const STAZE = [
   { id: 'zicara', w: 2.8, pts: [[0, 104], [-4, 92], [-5, 82]] },
   { id: 'stenara', w: 2.6, pts: [[-30, 120], [-48, 110], [-64, 104], [-76, 104]] },
   { id: 'spilja', w: 2.2, pts: [[-76, 104], [-90, 96], [-100, 88]] },
-  { id: 'skok', w: 2.6, pts: [[40, 104], [62, 86], [80, 74], [88, 66]] },
+  { id: 'skok', w: 2.6, pts: [[37, 104], [37, 84], [46, 78], [66, 78], [80, 74], [88, 66]] },
   { id: 'gore', w: 2.6, pts: [[-5, -96], [6, -102], [18, -104]] },
   { id: 'vrh', w: 2.2, pts: [[-12, -100], [-30, -104], [-48, -108], [-58, -110]] },
 ];
