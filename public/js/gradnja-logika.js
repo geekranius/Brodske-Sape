@@ -48,6 +48,7 @@ export function novoStanje() {
     gotovo: {}, // prvi put: šapice, dom, noć… (za questove i savjete)
     noc: { zadnja: -1, ukradeno: 0, ocjena: '' },
     traka: popraviTraku(null), // traka s dijelovima (kao u Minecraftu)
+    brza: popraviBrzu(null), // traka izvan gradilišta: { p: mjesto moći } ili { h: jelo }
   };
 }
 
@@ -78,6 +79,7 @@ export function popraviStanje(s) {
   out.sapSkrivene = {};
   for (const k of Object.keys(s.sapSkrivene || {})) if (SAPICE[k] && k !== 'bose' && s.sapSkrivene[k]) out.sapSkrivene[k] = true;
   out.hrana = valjanoJelo(s.hrana) ? s.hrana : null;
+  out.brza = popraviBrzu(s.brza, s);
   out.vj = { ...(s.vj || {}) };
   out.nacrti = { ...(s.nacrti || {}) };
   out.gotovo = { ...(s.gotovo || {}) };
@@ -192,6 +194,32 @@ export function valjanoJelo(k) {
 // traka (kao u Minecraftu): 7 mjesta, svako { d: dio, m?: materijal } ili { h: jelo }
 export const TRAKA_MJESTA = 7;
 export const TRAKA_POCETNA = ['zid', 'pod', 'vrata', 'prozor', 'krov', 'baklja', 'sanduk'];
+// Izvan gradilišta: šapice su na 1, a ovo su mjesta 2–9.
+export const BRZA_MJESTA = 8;
+export const MOCI_MJESTA = 5; // četiri moći i velika moć (moci.js)
+/** Bez zapisa: moći redom, pa hrana koju je pas već imao na staroj traci. */
+export function popraviBrzu(t, staro = null) {
+  const ulaz = Array.isArray(t)
+    ? t
+    : [...Array.from({ length: MOCI_MJESTA }, (_, p) => ({ p })), ...[staro?.hrana, ...(Array.isArray(staro?.traka) ? staro.traka : []).map((x) => x?.h)].filter(valjanoJelo).map((h) => ({ h }))];
+  const bilo = new Set();
+  return Array.from({ length: BRZA_MJESTA }, (_, i) => {
+    // dvostruko ispadne prije brojanja mjesta samo kod starog zapisa; u novom svako mjesto ostaje gdje jest
+    if (!Array.isArray(t)) while (ulaz[i] && bilo.has(ulaz[i].h ?? ulaz[i].p)) ulaz.splice(i, 1);
+    const x = ulaz[i];
+    const cist = x && Number.isInteger(x.p) && x.p >= 0 && x.p < MOCI_MJESTA ? { p: x.p } : x && valjanoJelo(x.h) ? { h: x.h } : null;
+    const k = cist && (cist.h ?? cist.p);
+    if (!cist || bilo.has(k)) return null;
+    bilo.add(k);
+    return cist;
+  });
+}
+/** Stavi { p } ili { h } (ili null) na mjesto; ako je već drugdje, mjesta se zamijene. */
+export function staviNaBrzu(brza, i, x) {
+  const od = x ? brza.findIndex((y) => y && y.p === x.p && y.h === x.h) : -1;
+  if (od >= 0) brza[od] = brza[i];
+  brza[i] = x;
+}
 export function popraviTraku(t) {
   const out = [];
   if (Array.isArray(t)) {
@@ -621,6 +649,7 @@ export function mozePostaviti(st, { id, c, l, r, m, s = 0 }, ctx = {}) {
     if (!M) return 'Odaberi materijal.';
     if ((ctx.level || 1) < M.level) return `Za ${M.name} treba razina psa ${M.level}.`;
   }
+  if (d.copor && !ctx.copor) return 'Ovo se gradi samo na gradilištu čopora.';
   if (d.teren || d.voda) return null; // teren se provjerava posebno
   if (l < 0 || l >= MAX_KAT) return `Najviše ${MAX_KAT} katova.`;
   if (st.dijelovi.length >= GRANICA_DIJELOVA) return `Parcela je puna (${GRANICA_DIJELOVA} dijelova). Sruši nešto prije gradnje.`;

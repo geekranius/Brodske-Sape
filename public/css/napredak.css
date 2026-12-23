@@ -19,7 +19,8 @@
 .mocBtn.tresi{animation:mocTresi .25s linear}
 @keyframes mocSpremno{40%{transform:scale(1.14); border-color:#fff}}
 @keyframes mocTresi{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-body.uDivljini #mociBar{bottom:124px}
+/* u Divljini su moći na donjoj traci (gradnja.css) */
+body.uDivljini #mociBar{display:none}
 body.touchMode .mocTipka{display:none}
 /* dodir: moći su uz gumbe za kretanje. Položeno stupac lijevo od njih, uspravno red odmah iznad njih.
    zoom množi i udaljenosti od ruba, zato se dijele s --mz */
@@ -127,9 +128,6 @@ body.hudOff #xpPop{display:none}
   body.touchMode #toasts{top:calc(env(safe-area-inset-top) + 300px)}
   body.touchMode #questTracker{top:calc(env(safe-area-inset-top) + 158px)}
   body.touchMode #dogBadge{flex-wrap:wrap; max-width:100%}
-}
-@media (orientation:landscape) and (max-height:500px){
-  body.touchMode.uDivljini #mociBar{bottom:calc((env(safe-area-inset-bottom) + 64px) / var(--mz))}
 }
 /* čestitka i obavijesti stoje na istom mjestu: na mobitelu se ne crtaju jedna preko druge */
 body.touchMode:has(#lvlBanner:not(.hidden)) #toasts{visibility:hidden}

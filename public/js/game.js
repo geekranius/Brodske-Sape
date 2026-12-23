@@ -63,6 +63,7 @@ import { Krajevi } from './krajevi.js';
 import { KN_UKUPNO } from './knjiga-sadrzaj.js';
 import { Igraci } from './igraci.js';
 import { Razmjena } from './razmjena.js';
+import { CoporIgraca } from './copor.js';
 import { Pohod } from './pohod.js';
 import { POMOCNICI, pasPomocnik } from './pomocnici.js';
 import { Moci } from './moci.js';
@@ -773,6 +774,8 @@ export class Game {
     this.igraci = new Igraci(this);
     // razmjena stvari s drugim igračem
     this.razmjena = new Razmjena(this);
+    // čopori: stalne ekipe sa zajedničkim gradilištem i štandom
+    this.copori = new CoporIgraca(this);
     this.pokreti = new Pokreti(this);
     // Pohodi čopora: ekipe u predvorju, nasumične tamnice i co-op svjetovi
     this.pohod = new Pohod(this);
@@ -801,6 +804,7 @@ export class Game {
       KeyJ: () => this.openWorkshop(),
       Comma: () => this.ukrasi?.otvori(),
       KeyG: () => this.gradnja?.tipkaG(),
+      Period: () => this.copori?.toggle(),
       Tab: () => this.ui.toggleAchievements(this.progress),
       KeyY: () => this.igraci?.toggle(),
       KeyZ: () => this.pohod?.toggle(),
@@ -898,7 +902,7 @@ export class Game {
         if (e.code === 'KeyK' || e.code === 'KeyJ') this.ui.closeAllModals();
         if (e.code === 'KeyC' || e.code === 'KeyX') this.ui.closeAllModals();
         if (e.code === 'KeyT' || e.code === 'KeyN' || e.code === 'KeyM' || e.code === 'KeyO') this.ui.closeAllModals();
-        if (e.code === 'KeyH' || e.code === 'Comma') this.ui.closeAllModals();
+        if (e.code === 'KeyH' || e.code === 'Comma' || e.code === 'Period') this.ui.closeAllModals();
         if (e.key?.toLowerCase() === 'y' || e.key?.toLowerCase() === 'z') this.ui.closeAllModals();
         return;
       }
@@ -979,6 +983,9 @@ export class Game {
         case 'Comma':
           this.ukrasi?.otvori();
           break;
+        case 'Period':
+          this.copori?.toggle();
+          break;
         case 'KeyL':
           this.togglePet();
           break;
@@ -999,8 +1006,8 @@ export class Game {
           this.ui.openChat();
           break;
         case 'Escape':
-          if (this.ui.dialogueOpen) this.ui.closeDialogue();
           this.ui.setCamHint(false);
+          if (!e.repeat) this.platform?.izbornik?.otvori();
           break;
         case 'Space':
           e.preventDefault();
@@ -1247,6 +1254,7 @@ export class Game {
     this.trznice?.dispose();
     this.igraci?.dispose();
     this.razmjena?.dispose();
+    this.copori?.dispose();
     this.pokreti?.dispose();
     this.pohod?.dispose();
     this.moci?.dispose();
@@ -5751,6 +5759,7 @@ export class Game {
     cuvar.korak('trznice', () => this.trznice?.update());
     cuvar.korak('igraci', () => this.igraci?.update(dt));
     cuvar.korak('razmjena', () => this.razmjena?.update());
+    cuvar.korak('copori', () => this.copori?.update());
     cuvar.korak('pokreti', () => this.pokreti?.update(dt));
     cuvar.korak('pohod', () => this.pohod?.update(dt));
     cuvar.korak('moci', () => this.moci?.update(dt));

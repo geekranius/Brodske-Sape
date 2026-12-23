@@ -570,7 +570,6 @@ export class Moci {
   }
 
   crtajTraku() {
-    const div = this.g.region === 'divljina';
     const imaIsta = this.razina >= MJESTA[0];
     this.bar.classList.toggle('hidden', !imaIsta);
     document.body.classList.toggle('imaMoci', imaIsta);
@@ -580,7 +579,7 @@ export class Moci {
       x.ikona.textContent = m ? m.def.icon : zaklj ? '🔒' : '＋';
       x.b.classList.toggle('prazno', !m);
       x.b.classList.toggle('zaklj', zaklj);
-      x.tipka.textContent = `${div ? 'Num ' : ''}${i + 1}`;
+      x.tipka.textContent = String(i + 1);
       x.b.title = m ? `${m.def.name} (${i + 1}): ${m.def.desc}` : zaklj ? `Otključava se na razini ${i === 4 ? VELIKA_RAZINE[0] : MJESTA[i]}` : 'Prazno mjesto: odaberi moć (X)';
       x.sig = '';
     });
@@ -613,6 +612,7 @@ export class Moci {
   }
 
   zatresi(i) {
+    if (this.g.gradnja?.uDivljini) this.g.gradnja.brza.zatresi(i); // u Divljini su moći na donjoj traci
     const b = this.gumbi[i].b;
     b.classList.remove('tresi');
     void b.offsetWidth;

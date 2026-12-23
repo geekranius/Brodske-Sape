@@ -1,0 +1,43 @@
+/* ---------- Čopori ---------- */
+.coporCard{width:min(860px,97vw); height:min(94vh,800px); display:flex; flex-direction:column; overflow:hidden}
+.cpTabovi{display:flex; gap:6px; flex:none; overflow-x:auto; margin-bottom:10px}
+.cpTabovi .zTab{white-space:nowrap; padding:8px 12px; font-size:15px}
+.cpTijelo{flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; font-size:15px; line-height:1.4}
+.cpTijelo h3{margin:16px 0 8px; font-size:16px}
+.cpRed{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:14px; padding:9px 12px; margin-bottom:7px}
+.cpRed.moj,.cpGlava{border-color:var(--amber)}
+.cpRoba{align-items:flex-start}
+.cpNisko{padding:6px 12px}
+.cpTko{flex:1; min-width:0; overflow-wrap:anywhere}
+.cpTko small{display:block; opacity:.75; font-size:15px}
+.cpGrb{flex:none; display:inline-grid; place-items:center; width:40px; height:40px; border-radius:12px; font-size:22px}
+.cpUloga{background:rgba(255,255,255,.07)}
+.cpGumbi{display:flex; align-items:center; gap:7px; flex-wrap:wrap; justify-content:flex-end}
+.cpKut .cpGumbi,.cpBlag .cpGumbi,.cpDno,.cpTijelo > .cpGumbi{justify-content:flex-start; margin-top:8px}
+.cpTijelo .dlgBtn:disabled,.cpZnak:disabled,.cpBoja:disabled{opacity:.4; cursor:not-allowed}
+.cpKut,.cpBlag{border:1px solid var(--line); border-radius:14px; padding:11px 13px; margin-bottom:8px; background:rgba(255,255,255,.03)}
+.cpBlag span{display:block; opacity:.75}
+.cpUvod{opacity:.85; margin:8px 0}
+.cpPrazno{opacity:.65; padding:8px 2px; margin:0}
+.cpUpoz{color:var(--amber2); font-weight:700}
+.cpTko small.cpUpoz{opacity:1}
+.cpCrta{height:8px; border-radius:8px; background:rgba(255,255,255,.12); margin:6px 0; overflow:hidden}
+.cpCrta i{display:block; height:100%; background:var(--amber)}
+.cpBiraj{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:9px}
+.cpBiraj select{flex:1; min-width:130px; min-height:44px; font-size:16px; border-radius:12px; padding:6px 10px; background:#16294a; color:var(--cream); border:1px solid var(--line)}
+.cpZnak,.cpBoja{width:44px; height:44px; border-radius:12px; border:2px solid transparent; font-size:22px; cursor:pointer; background:rgba(255,255,255,.07)}
+.cpZnak.on,.cpBoja.on{border-color:#fff}
+.cpRacun{margin-top:6px; font-size:15px}
+.cpRacun summary{cursor:pointer; opacity:.8}
+.cpRacun div{display:flex; justify-content:space-between; gap:12px; max-width:340px; padding:2px 0}
+.cpTorba{margin-top:10px}
+#coporKartica{position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 124px); transform:translateX(-50%); z-index:55; display:flex; align-items:center; gap:10px;
+  width:max-content; max-width:94vw; padding:9px 13px; border-radius:16px; border:1px solid var(--amber); background:rgba(15,29,49,.95); color:var(--cream); font-size:15px; box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#coporKartica.hidden{display:none}
+#coporKartica .cpGrb{width:28px; height:28px; font-size:16px; vertical-align:middle}
+#coporKartica .dlgBtn{white-space:nowrap}
+@media (max-width:640px){
+  .coporCard{height:96vh; padding:12px}
+  .cpRed{flex-wrap:wrap}
+  .cpRed > .cpGumbi{flex-basis:100%; justify-content:flex-start}
+}

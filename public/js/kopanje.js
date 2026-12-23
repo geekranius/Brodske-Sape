@@ -34,7 +34,7 @@ export class Kopanje {
   udji(smjer = -1) {
     const { d, g } = this;
     if (!d.uDivljini || g.mounted) return;
-    if (d.st.plot == null || d.mojPlot == null) {
+    if ((d.st.plot == null || d.mojPlot == null) && d.copor.odaberi() == null) {
       g.ui.toast({ icon: '⛏️', title: 'Kopa se na vlastitoj parceli', text: 'Stani na slobodnu parcelu (zeleni rub) i dodirni 🏡 Uzmi parcelu.' });
       return;
     }
@@ -69,12 +69,17 @@ export class Kopanje {
   osvjeziGumb() {
     const { d, g } = this;
     const b = (this.gumb ||= d.dno.querySelector('#dvKopaj'));
-    const on = d.st.plot != null && !d.build && !d.grebe && !g.mounted && d.naMojojParceli();
+    const on = !d.build && !d.grebe && !g.mounted && this.naSvome();
     const k = `${on}|${DODIR()}`;
     if (k === this.gumbK) return;
     this.gumbK = k;
     b.classList.toggle('hidden', !on);
     b.innerHTML = `⛏️ Kopaj zemlju${DODIR() ? '' : ' (T)'}<small>rupa, brdo ili bazen</small>`;
+  }
+  /** Stoji li pas na zemlji koju smije kopati: svojoj ili svojeg čopora. */
+  naSvome() {
+    const { d } = this;
+    return (d.st.plot != null && d.naMojojParceli()) || d.copor.naKopnu();
   }
   /** Gumb iz reda iznad trake; vrati true ako je bio za zemlju. */
   akcija(a) {
@@ -90,7 +95,7 @@ export class Kopanje {
     const { d } = this;
     if (code === 'KeyT') {
       if (this.radi) d.izlazIzGradnje();
-      else if (d.st.plot != null && !this.g.mounted && (d.build || d.naMojojParceli())) this.udji(-1);
+      else if (!this.g.mounted && ((d.build && d.st.plot != null) || this.naSvome())) this.udji(-1);
       else return false;
       return true;
     }
@@ -146,6 +151,8 @@ export class Kopanje {
    */
   cilj(z, smjer, krizic = false) {
     const { d, g } = this;
+    const ne = d.copor.u != null && d.copor.razlogZemlje();
+    if (ne) return { razlog: ne };
     const p = PARCELE[d.mojPlot];
     const h = this.stupci();
     let i;
@@ -175,7 +182,7 @@ export class Kopanje {
       if (smjer > 0 && i >= 0 && y0 + h[i] > g.pos.y + 0.6 && kocka(0) >= 0) i = kocka(0);
       y = y0 + (h[i] || 0);
     }
-    if (i < 0) return { razlog: 'Kopa se samo na tvojoj parceli (zlatni rub).' };
+    if (i < 0) return { razlog: d.copor.u == null ? 'Kopa se samo na tvojoj parceli (zlatni rub).' : 'Kopa se samo unutar gradilišta čopora.' };
     const razlog = mozeStupac(otvoriTlo(d.st), i, smjer);
     return { i, y, n, razlog };
   }
@@ -185,13 +192,16 @@ export class Kopanje {
   pocni(smjer, zraka = null, krizic = false) {
     this.prekini();
     const { d, g } = this;
+    const naCoporu = d.copor.u == null ? d.copor.odaberi(zraka?.()) : null;
+    if (naCoporu != null) return d.copor.uMjestu(naCoporu, () => this.pocni(smjer, zraka, krizic));
+    if (d.mojPlot == null || d.st.plot == null) return false;
     const c = this.cilj(zraka?.() || null, smjer, krizic);
     if (c.razlog) {
       g.audio.error?.();
       g.ui.toast({ icon: '⛏️', title: 'Ne može ovdje', text: c.razlog });
       return false;
     }
-    this.potez = { smjer, razina: this.stupci()[c.i] + smjer, y: c.y, n: c.n, i: c.i, od: g.time, zraka, ispred: !!c.ispred, prije: { tlo: d.st.tlo, voda: [...d.st.voda] } };
+    this.potez = { cop: d.copor.u, smjer, razina: this.stupci()[c.i] + smjer, y: c.y, n: c.n, i: c.i, od: g.time, zraka, ispred: !!c.ispred, prije: { tlo: d.st.tlo, voda: [...d.st.voda] } };
     this.pomakni(c.i);
     return true;
   }
@@ -207,7 +217,9 @@ export class Kopanje {
     if (this.potez.zraka && !this.potez.ispred && !g.moveDir && Math.hypot(x - g.pos.x, z - g.pos.z) > 0.6) g.ry = Math.atan2(x - g.pos.x, z - g.pos.z);
     // kuća se crta iznova samo ako je kopano baš ispod nje
     const puna = new Set(d.st.dijelovi.map((q) => q.c));
-    if (popis.some((k) => puna.has(poljeStupca(k)))) d.renderMoj();
+    const ispodKuce = popis.some((k) => puna.has(poljeStupca(k)));
+    if (d.copor.u != null) d.copor.poKopanju(popis, smjer, ispodKuce);
+    else if (ispodKuce) d.renderMoj();
     else d.osvjeziTlo(d.mojPlot);
     if (g.time - (this.zvukT ?? -1) > 0.11) {
       this.zvukT = g.time;
@@ -215,7 +227,7 @@ export class Kopanje {
       g.effects.burst(new THREE.Vector3(x, visinaParcele(p) + razina + (smjer < 0 ? 1.1 : 0.2), z), 0x7a5634, 8, 2.4, { up: 2 });
     }
     d.st.gotovo.kopanje = true;
-    d.timers.sync = 0.8; // drugima ide tek kad se ruka malo smiri
+    if (d.copor.u == null) d.timers.sync = 0.8; // drugima ide tek kad se ruka malo smiri
     d.spremi();
   }
   /** Držani prst ili miš: nove kocke na istoj visini, a na mjestu sve dublje (ili više). */
@@ -256,6 +268,10 @@ export class Kopanje {
   prekini() {
     const q = this.potez;
     this.potez = null;
+    if (q?.cop != null) {
+      this.d.copor.krajPoteza(q.cop, q.prije.tlo);
+      return;
+    }
     const { st } = this.d;
     if (!q || q.prije.tlo === st.tlo) return;
     this.d.povijest = [...(this.d.povijest || []).slice(-29), { ...q.prije, poslije: String(st.voda) }];
