@@ -1826,11 +1826,13 @@ const KEY_NAMES = {
   Skok: ['razmaknica', 'gumb ⤒ skok'],
   G: ['G', '🎒 na traci'],
   Sulj: ['Caps Lock', 'gumb 🐢 šuljaj'],
+  M: ['M', 'gumb 🗺️'],
+  T: ['T', 'gumb 🗺️'],
 };
-const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock' };
+const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock', M: 'KeyM', T: 'KeyT' };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
-  return String(text || '').replace(/\[(E|F|B|G|Shift|Skok|Sulj)\]/g, (_, k) => touch ? KEY_NAMES[k][1] : tipke.naziv(KEY_CODES[k]));
+  return String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (_, k) => touch ? KEY_NAMES[k][1] : tipke.naziv(KEY_CODES[k]));
 }
 
 function npcName(id) {

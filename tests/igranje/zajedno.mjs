@@ -1,5 +1,7 @@
 // Dva bota u dva preglednika na istom serveru prođu questove za više pasa: predvorje, ekipa, pohodi.
 //   NODE_PATH=$(npm root -g) [PSI=roxy,mo] [SAVE=/tmp/x.json] node tests/igranje/zajedno.mjs copor_zov copor_oblaci …
+// brodska_noc („Brod dolazi”): PRIJATELJ=pomaze (zadano), grad (drugi pas je u gradu) ili stoji (drugi pas samo
+// stoji kod mosta). Prvi pas u sva tri slučaja mora moći dovršiti quest.
 // Pohodi teku u stvarnom vremenu. Nikad ne dira pravi save.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -58,8 +60,47 @@ try {
     return r.every((x) => x.ok);
   };
 
+  const most = async (kako) => {
+    // SAVE može već imati gotov quest: kreni od početka, s dovoljno drugih questova
+    await svi(({ i, kako: k }) => {
+      const G = window.__brod.game;
+      window.__bot.zivo = true;
+      if (!i || k === 'pomaze') { G.progress.quests.brodska_noc = { status: 'active', step: 0, collected: {} }; G.selectQuest('brodska_noc', true); }
+    }, { kako });
+    return svi(async ({ i, kako: k }) => {
+      const G = window.__brod.game; const bot = window.__bot;
+      const Q = window.__brod.QUESTS.find((x) => x.id === 'brodska_noc');
+      const st = G.progress.quests.brodska_noc;
+      const dok = Date.now() + 150000;
+      await bot.kraj('brod', i && k === 'grad' ? null : { x: 70, z: 92 });
+      if (i && k !== 'pomaze') {
+        if (k === 'stoji') await bot.idi({ x: 70, z: 92 }, { r: 1.2 });
+        while (Date.now() < dok - 20000 && !window.__dosta) await bot.tik(5);
+        return true;
+      }
+      while (st.status === 'active' && Date.now() < dok) {
+        const s = Q.steps[st.step];
+        const m = s.plates?.[i] || s.bells?.[i] || { x: s.x + (i ? 1.5 : -1.5), z: s.z };
+        const korak = st.step;
+        await bot.idi(m, { r: 0.8, dok: () => st.step !== korak, trk: true });
+        for (let n = 0; n < 40 && st.step === korak && st.status === 'active'; n++) { if (s.bells && n % 20 === i * 5) G.bark(); await bot.tik(3); }
+      }
+      return st.status === 'done';
+    }, { kako });
+  };
+
   for (const id of process.argv.slice(2)) {
     const t = Date.now();
+    if (id === 'brodska_noc') {
+      const kako = process.env.PRIJATELJ || 'pomaze';
+      const gotov = most(kako);
+      if (kako !== 'pomaze') { await str[0].waitForFunction(() => window.__brod.game.progress.quests.brodska_noc?.status === 'done', null, { timeout: 160000, polling: 500 }).catch(() => {}); await str[1].evaluate(() => { window.__dosta = true; }); }
+      const r = await gotov;
+      if (!r.every(Boolean)) lose++;
+      console.log(`${r.every(Boolean) ? '✅' : '❌'} brodska_noc (${kako}) ${JSON.stringify(r)} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
+      for (const [i, p] of str.entries()) for (const l of await p.evaluate(() => window.__bot.log.filter((x) => /Bundaš|Daske|Zvona|sredini|Brod/.test(x)))) console.log(`      ${psi[i]} ${l}`);
+      continue;
+    }
     // prihvati i dođi do koraka koji traži ekipu
     const korak = (a) => str[a].evaluate((q) => window.__brod.game.progress.quests[q]?.status === 'done' ? 'gotov' : window.__brod.game.progress.quests[q]?.step ?? 'novi', id);
     let ok = true;

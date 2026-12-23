@@ -2459,10 +2459,20 @@ export class Game {
     const npcEntry = this.nearestNpc();
     // lik koji baš sada čeka psa (upitnik) ide prije ploče mini igre ili bunara pokraj njega,
     // a lik s novim questom (uskličnik) kad pas stoji bliže njemu nego sredini ploče
-    if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z) - ({ '?': 2.5, '!': 1.2 }[npcEntry.markerKind] || 0), prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
+    // (osim kad je pas stigao na mjesto koje traži odabrani quest: tada ga novi quest ne prekida)
+    const prednost = npcEntry && !(npcEntry.markerKind === '!' && this.naMjestuQuesta()) ? { '?': 2.5, '!': 1.2 }[npcEntry.markerKind] || 0 : 0;
+    if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z) - prednost, prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
     for (const it of this.extraInteractions()) out.push(it);
     out.sort((a, b) => a.d - b.d);
     return out;
+  }
+
+  /** Stoji li pas na mjestu koje traži korak odabranog questa (ploča, stroj, start igre), a ne kod lika. */
+  naMjestuQuesta() {
+    const q = QUEST_BY_ID[this.progress.selectedQuest];
+    const st = q && this.progress.quests[q.id];
+    const s = st?.status === 'active' ? q.steps[st.step] : null;
+    return s?.type === 'flag' && s.x != null && (s.region || 'brod') === this.region && Math.hypot(s.x - this.pos.x, s.z - this.pos.z) < 4;
   }
 
   // Dodatne radnje (kopanje, mini golf, izgubljene stvari…). Svaki sustav dodaje svoje.
@@ -3221,7 +3231,7 @@ export class Game {
     const h = this.coopHelper;
     if (!h.mesh.visible) {
       h.mesh.visible = true;
-      this.ui.toast({ icon: '🐕', title: 'Djedov Bundaš ti pomaže', text: 'Nema drugog psa? Stari Bundaš preuzima drugu dasku i drugo zvono. S prijateljem je, naravno, zabavnije!' });
+      this.ui.toast({ icon: '🐕', title: 'Djedov Bundaš ti pomaže', text: this.coopPrijatelj ? 'Prijatelj je zauzet? Stari Bundaš uskače na drugu dasku i drugo zvono.' : 'Nema drugog psa kod mosta? Stari Bundaš preuzima drugu dasku i drugo zvono. S prijateljem je, naravno, zabavnije!' });
     }
     const hp = h.mesh.position;
     let tx = this.pos.x;
@@ -3283,11 +3293,17 @@ export class Game {
       this.hideCoopHelper();
       return;
     }
-    let others = [...this.remotes.values()].filter((r) => r.region === 'brod' && r.mesh.visible);
     const d2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
-    if (others.length === 0) {
-      // nitko nije tu: djedov Bundaš preuzima ulogu drugog psa
-      others = [this.coopHelperUpdate(dt, step, d2)];
+    // pomaže samo prijatelj koji je kod mosta: tko je u gradu ili je ostavio igru, ne smije zaustaviti priču
+    const m = step.plates?.[0] || step.bells?.[0] || step;
+    const blizu = this.coopPrijatelj ? 45 : 32;
+    let others = [...this.remotes.values()].filter((r) => r.region === 'brod' && r.mesh.visible && d2(r.mesh.position.x, r.mesh.position.z, m.x, m.z) < blizu);
+    this.coopPrijatelj = others.length > 0;
+    const jaTu = d2(this.pos.x, this.pos.z, m.x, m.z) < 16;
+    this.coopCeka = others.length && jaTu ? (this.coopCeka || 0) + dt : 0;
+    if (!others.length || this.coopCeka > 40) {
+      // nema nikoga (ili prijatelj samo stoji): djedov Bundaš preuzima ulogu drugog psa
+      others.push(this.coopHelperUpdate(dt, step, d2));
     } else {
       this.hideCoopHelper();
     }

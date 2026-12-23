@@ -2,6 +2,8 @@
 //   node tests/igranje/prodi.mjs trz_prvi trz_srca …      (zadani redoslijed)
 //   SLIKE=/tmp/slike  spremi sliku svakog mjesta i razgovora
 //   PRESKOCI=1        igre i gradnju koje bot ne zna igrati označi kao gotove (piše „preskočeno”)
+//   UZIVO=1  odmah ispisuje što bot nađe (korisno kod dugih questova)
+//   DOG=krijes,jezero  kojim redom zove događanja u Divljini (idu pravim tempom, po 2–4 min)
 //   SAVE=/tmp/x.json  učita i spremi napredak bota (nastavak gdje je stao), PAS=roxy
 // Traži Playwright (nije ovisnost igre): NODE_PATH=$(npm root -g). Nikad ne dira pravi save.
 import { spawn } from 'node:child_process';
@@ -19,7 +21,8 @@ const SAVE = process.env.SAVE || '';
 const questovi = process.argv.slice(2);
 
 const server = spawn('node', ['server.mjs'], { cwd: korijen, env: { ...process.env, RACUNI: '0', PORT, DATA_DIR: mkdtempSync(join(tmpdir(), 'bot-')) }, stdio: 'ignore' });
-const kraj = async (kod) => { await br?.close().catch(() => {}); server.kill(); process.exit(kod); };
+let gasim = false;
+const kraj = async (kod) => { gasim = true; await br?.close().catch(() => {}); server.kill(); process.exit(kod); };
 let br;
 try {
   await new Promise((r) => setTimeout(r, 900));
@@ -28,6 +31,8 @@ try {
   await p.route('**/*', (r) => (r.request().url().startsWith(`http://localhost:${PORT}`) || /^(data|blob):/.test(r.request().url()) ? r.continue() : r.abort()));
   const greske = [];
   p.on('pageerror', (e) => greske.push(String(e.stack || e).slice(0, 400)));
+  if (process.env.UZIVO) p.on('console', (m) => { if (m.text().startsWith('BOT ')) console.log(m.text()); });
+  server.on('exit', (kod, znak) => { if (!gasim) console.log(`server je stao: ${kod} ${znak}`); });
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) greske.push(m.text().slice(0, 300)); });
   await p.addInitScript(() => { localStorage.setItem('bs_gfx', 'low'); });
   await p.goto(`http://localhost:${PORT}/`);
@@ -41,7 +46,8 @@ try {
   }
   // slike moraju postojati prije bota
   if (process.env.SLIKE) mkdirSync(process.env.SLIKE, { recursive: true });
-  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js']) if (existsSync(join(ovdje, f))) await p.addScriptTag({ path: join(ovdje, f) });
+  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js']) if (existsSync(join(ovdje, f))) await p.addScriptTag({ path: join(ovdje, f) });
+  if (process.env.DOG) await p.evaluate((l) => { window.__dogRed = l.split(','); }, process.env.DOG);
   if (process.env.PRESKOCI) await p.evaluate(() => { window.__preskoci = true; });
   if (process.env.SLIKE) {
     let n = 0;
