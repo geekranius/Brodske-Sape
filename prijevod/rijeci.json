@@ -240,7 +240,8 @@
   "postavi": "place",
   "kopaj": "dig",
   "dodaj": "add",
-  "T:izrada": "craft"
+  "T:izrada": "craft",
+  "prazno": "empty"
  },
  "gradska-podaci.js": {
   "jedinica:vrana": "crow",
@@ -686,7 +687,8 @@
  },
  "brza-traka.js": {
   "ime:hrana": "food",
-  "preslabe: ${0}": "too weak: ${0}"
+  "preslabe: ${0}": "too weak: ${0}",
+  "ime:moć": "power"
  },
  "pohod-logika.js": {
   "ime:Tama": "Darkness"
