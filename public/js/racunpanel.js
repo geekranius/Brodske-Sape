@@ -1,4 +1,5 @@
 // Lobby: prijava, novi račun i postavke računa (prijenos starog napretka, lozinka, odjava, brisanje).
+import { PORUKE_BEZ } from './posluzitelj.js';
 import { uzPoruku } from './greske.js';
 import { DOGS, DOG_BY_ID } from './content.js';
 import { progressSummary } from './hostcore.js';
@@ -153,7 +154,11 @@ export class RacunPanel {
       this.render();
       if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
     } catch (err) {
-      if (this.racun.signedIn) this.msg(err.message, true, err);
+      if (!this.racun.signedIn) return;
+      if (!err.nedostupan) return this.msg(err.message, true, err);
+      this.psi = this.racun.sazeciSUredaja();
+      this.render();
+      this.msg(PORUKE_BEZ.lobi(Object.keys(this.psi).length > 0));
     }
   }
 
@@ -181,7 +186,7 @@ export class RacunPanel {
       await this.refresh();
       if (novi) this.showWelcome(zajednica, email);
     } catch (err) {
-      this.msg(err.message, true, err);
+      this.msg(err.message, true, err.nedostupan ? null : err);
     } finally {
       this.busy = false;
       $('racunGo').disabled = false;

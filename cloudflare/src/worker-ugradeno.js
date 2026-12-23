@@ -1,6 +1,6 @@
 // Isti Worker, ali datoteke igre su ugrađene u kod (umjesto Workers Static Assets).
 import worker, { Soba } from './worker.js';
-import DATOTEKE, { OTISCI } from './datoteke.gen.js';
+import DATOTEKE, { OTISCI, PAKET } from './datoteke.gen.js';
 
 export { Soba };
 
@@ -18,8 +18,16 @@ const MIME = {
   woff2: 'font/woff2',
   txt: 'text/plain; charset=utf-8',
 };
+// tekstovi su u paketu (prvi red: [putanja, duljina, otisak]), slike i zvuk u DATOTEKE
+const TEKST = new Map();
+{
+  let od = PAKET.indexOf('\n') + 1;
+  for (const [p, duljina] of JSON.parse(PAKET.slice(0, od))) TEKST.set(p, [od, (od += duljina)]);
+}
 const cache = new Map();
 function bytes(p) {
+  if (p === '/paket.txt') return PAKET;
+  if (TEKST.has(p)) return PAKET.slice(...TEKST.get(p));
   if (!cache.has(p)) cache.set(p, Uint8Array.from(atob(DATOTEKE[p]), (c) => c.charCodeAt(0)));
   return cache.get(p);
 }
@@ -30,8 +38,8 @@ const ASSETS = {
     if (p.endsWith('/')) p += 'index.html';
     // popis otisaka za sw.js: jednim zahtjevom sazna što se od zadnjeg puta promijenilo
     if (p === '/popis.json') return Response.json(OTISCI, { headers: { 'cache-control': 'no-store' } });
-    if (!DATOTEKE[p] && DATOTEKE[p + '.html']) p += '.html';
-    if (!DATOTEKE[p]) return new Response('Nema te datoteke.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (!OTISCI[p] && OTISCI[p + '.html']) p += '.html';
+    if (!OTISCI[p]) return new Response('Nema te datoteke.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const ext = p.split('.').pop();
     const headers = {
       'content-type': MIME[ext] || 'application/octet-stream',

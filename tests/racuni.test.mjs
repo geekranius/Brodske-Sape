@@ -32,14 +32,17 @@ async function svijet() {
   };
   globalThis.fetch = async (url, o = {}) => {
     const u = aktivan;
+    u.zahtjevi++;
     if (u.bezVeze) throw new Error('nema veze');
+    // Cloudflare kad je dnevna kvota potrošena: stranica s greškom 1027, bez našeg JSON-a
+    if (u.odbija) return new Response('<html>error code: 1027</html>', { status: u.odbija });
     const r = await worker.fetch(new Request(url, { method: o.method, headers: { ...o.headers, 'cf-connecting-ip': u.ip }, body: o.body }), env, { waitUntil: (p) => p?.catch?.(() => {}) });
     if (u.odgovorSeGubi) throw new Error('veza je pukla prije odgovora');
     return r;
   };
   const satSada = Date.now;
   const uredaj = (ip) => {
-    const u = { ip, spremnik: new Map(), pomak: 0, bezVeze: false, odgovorSeGubi: false };
+    const u = { ip, spremnik: new Map(), pomak: 0, bezVeze: false, odgovorSeGubi: false, odbija: 0, zahtjevi: 0 };
     // na uređaju: spremište, sat i mreža su njegovi dok radnja traje
     u.na = async (fn) => {
       aktivan = u;
@@ -48,6 +51,7 @@ async function svijet() {
     };
     u.zatvori = () => {
       clearTimeout(u.r?.saveTimer);
+      clearTimeout(u.r?.kopijaTimer);
       u.r = null;
     };
     u.spremi = (data) =>
@@ -60,6 +64,7 @@ async function svijet() {
         } finally {
           Date.now = satSada;
           clearTimeout(r.saveTimer);
+          clearTimeout(r.kopijaTimer);
         }
       });
     return u;
@@ -202,4 +207,119 @@ test('kopija iz starije verzije igre i dalje vrijedi', opt, async () => {
   A.spremnik.set('bs_racun_cekanje', JSON.stringify({ racun, dogId: 'roxy', data: { xp: 130 }, t: Date.now() + 1000 }));
   assert.equal(await kreni(A), 130);
   assert.equal(A.spremnik.has('bs_racun_cekanje'), false);
+});
+
+for (const [ime, kvar] of [['kvota potrošena (429)', { odbija: 429 }], ['kvar (503)', { odbija: 503 }], ['bez odgovora', { bezVeze: true }]]) {
+  test(`poslužitelj ne radi, ${ime}: igra se s uređaja, a napredak kasnije stigne na račun`, opt, async () => {
+    const { A, B } = await dvaUredaja();
+    await kreni(A);
+    await A.spremi({ xp: 100 });
+    A.zatvori();
+    Object.assign(A, kvar);
+    const start = await A.na((r) => r.startGame('roxy', ''));
+    assert.deepEqual([start.data.xp, start.bezPosluzitelja, start.ime], [100, true, 'Proba Jedan']);
+    await A.spremi({ xp: 180 });
+    A.zatvori(); // osvježena stranica dok poslužitelja još nema
+    assert.equal(await kreni(A), 180);
+    const poruke = [];
+    A.r.net = { emit: (t) => poruke.push(t) };
+    await A.spremi({ xp: 220 });
+    Object.assign(A, { odbija: 0, bezVeze: false });
+    await A.spremi({ xp: 230 });
+    assert.deepEqual(poruke, ['racun_opet']);
+    assert.equal(await kreni(B), 230, 'drugi uređaj vidi napredak s računa');
+  });
+}
+
+test('poslužitelj ne radi: pas kojeg nema na uređaju ne kreće ispočetka', opt, async () => {
+  const { A, B } = await dvaUredaja();
+  await kreni(B, 'mo');
+  await B.spremi({ xp: 900 });
+  await kreni(A);
+  A.zatvori();
+  A.odbija = 429;
+  await assert.rejects(kreni(A, 'mo'), (e) => e.nedostupan && /Na računu je siguran.*Roxy/.test(e.message));
+  A.odbija = 0;
+  assert.equal(await kreni(A, 'mo'), 900);
+});
+
+test('poslužitelj ne radi: ne pita ga se sve češće, a kopija na uređaju je uvijek zadnja', opt, async () => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  A.odbija = 429;
+  const razmaci = [];
+  for (let i = 1; i <= 8; i++) {
+    await A.spremi({ xp: i });
+    razmaci.push(Math.round((A.r.opetOd - Date.now()) / 1000));
+  }
+  assert.deepEqual(razmaci, [8, 16, 32, 64, 128, 256, 300, 300]);
+  const prije = A.zahtjevi;
+  await A.na(async (r) => {
+    r.save({ xp: 9 });
+    await r.flush(true); // kartica u pozadini ili zatvorena
+    clearTimeout(r.saveTimer);
+    clearTimeout(r.kopijaTimer);
+  });
+  assert.equal(A.zahtjevi, prije);
+  A.zatvori();
+  assert.equal(await kreni(A), 9);
+});
+
+test('igralo se na oba uređaja bez veze: igrač bira, ništa se ne briše samo', opt, async () => {
+  for (const odabir of [true, false]) {
+    const { A, B } = await dvaUredaja();
+    await kreni(A);
+    await A.spremi({ xp: 100 });
+    A.odbija = 429;
+    await A.spremi({ xp: 400 });
+    await kreni(B);
+    await B.spremi({ xp: 150 });
+    A.odbija = 0;
+    await A.spremi({ xp: 410 });
+    assert.equal(A.r.game.lost, true, 'račun čuva ono s drugog uređaja');
+    await A.spremi({ xp: 420 });
+    const pitanja = [];
+    A.r.pitaj = async (o) => pitanja.push([o.ovdje.xp, o.racun.xp]) && odabir;
+    assert.equal(await kreni(A), odabir ? 420 : 150);
+    assert.deepEqual(pitanja, [[420, 150]]);
+  }
+});
+
+test('napredak drugog psa koji je ostao na uređaju ode na račun pri otvaranju igre', opt, async () => {
+  const { A, B } = await dvaUredaja();
+  await kreni(A, 'mo');
+  A.odbija = 503;
+  await A.spremi({ xp: 70 });
+  A.zatvori();
+  A.odbija = 0;
+  await A.na((r) => r.me());
+  for (let i = 0; i < 20; i++) await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(await kreni(B, 'mo'), 70);
+});
+
+test('puna memorija uređaja: ne ostaje stara kopija kao da je zadnja', opt, async () => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  await A.spremi({ xp: 100 });
+  const set = A.spremnik.set.bind(A.spremnik);
+  A.spremnik.set = () => { throw new Error('QuotaExceededError'); };
+  await A.spremi({ xp: 200 });
+  A.spremnik.set = set;
+  assert.deepEqual(await A.na((r) => r.psiNaUredaju()), []);
+  assert.equal(await kreni(A), 200);
+});
+
+test('stanje poslužitelja: odbijanje i tišina vrijede kao Cloudflare, a 404 kao obični hosting', async () => {
+  const { stanjePosluzitelja } = await import('../public/js/posluzitelj.js');
+  const m = new Map();
+  const spremnik = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+  const s = (r) => stanjePosluzitelja({ spremnik, dohvati: async () => { if (!r) throw new Error('mreža'); return r; } });
+  assert.deepEqual(await s(null), { status: null, odmaraSe: false }, 'nepoznata adresa bez odgovora');
+  assert.equal((await s(new Response('1027', { status: 429 }))).status.mode, 'cloud');
+  assert.deepEqual(await s(new Response('', { status: 404 })), { status: null, odmaraSe: false });
+  await s(Response.json({ game: 'brodske-sape', mode: 'cloud', version: '9.9.9' }));
+  for (const r of [null, new Response('', { status: 503 })]) {
+    const o = await s(r);
+    assert.deepEqual([o.status.version, o.odmaraSe], ['9.9.9', true]);
+  }
 });

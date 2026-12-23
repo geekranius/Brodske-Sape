@@ -250,6 +250,7 @@ export class PlayPanel {
         world: w,
         base: this.env.base,
         racunBase: this.env.racunBase,
+        lokalniRacun: this.env.lokalniRacun,
         version: this.version,
         drive: this.drive,
         onStatus: (s, a, b) => this.hostStatus(s, a, b),
@@ -293,6 +294,7 @@ export class PlayPanel {
       el.textContent = 'Igra je otvorena bez Cloudflarea, pa se prijatelji ne mogu spojiti kodom.';
     } else if (s === 'ponovno') {
       this.ui.setServerState('', 'soba se ponovno spaja…');
+      el.textContent = 'Igrati možeš odmah. Prijatelji će se moći spojiti kad se poslužitelj javi.';
     } else if (s === 'greska') {
       this.ui.setServerState('bad', 'soba nije dostupna');
       el.innerHTML = `<span class="badText">${esc(a)}</span> Igrati možeš sam/a, ali se prijatelji sada ne mogu spojiti.`;

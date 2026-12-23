@@ -1,0 +1,36 @@
+// Ugrađena objava: iz jednog paketa Worker mora izrezati točno one datoteke koje su u public/.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as nodeModule from 'node:module';
+
+const put = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
+
+test('ugrađena objava: datoteke, paket i popis se slažu', { skip: !nodeModule.registerHooks && 'treba noviji Node 22' }, async () => {
+  execFileSync(process.execPath, [put('cloudflare/scripts/ugradi-datoteke.mjs')]);
+  nodeModule.registerHooks({ resolve: (s, c, n) => (s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{}', shortCircuit: true } : n(s, c)) });
+  const worker = (await import('../cloudflare/src/worker-ugradeno.js')).default;
+  const uzmi = (p) => worker.fetch(new Request('https://igra.test' + p), {}, {});
+  const popis = await (await uzmi('/popis.json')).json();
+  for (const p of Object.keys(popis)) {
+    const r = await uzmi(p);
+    assert.equal(r.status, 200, p);
+    assert.equal(r.headers.get('x-otisak'), popis[p], p);
+    const izvor = put('public' + p);
+    if (p !== '/index.html' && existsSync(izvor)) assert.ok(Buffer.from(await r.arrayBuffer()).equals(readFileSync(izvor)), p);
+  }
+  // kako paket čita service worker
+  const t = await (await uzmi('/paket.txt')).text();
+  let od = t.indexOf('\n') + 1;
+  for (const [p, duljina, otisak] of JSON.parse(t.slice(0, od))) {
+    assert.equal(otisak, popis[p], p);
+    if (p === '/js/main.js') assert.equal(t.slice(od, od + duljina), readFileSync(put('public/js/main.js'), 'utf8'));
+    od += duljina;
+  }
+  assert.equal(od, t.length);
+  const html = await (await uzmi('/')).text();
+  assert.match(html, /css\/sve\.css/);
+  assert.ok(!html.includes('href="css/style.css"') && html.includes("j.src='js/main.js'"));
+});

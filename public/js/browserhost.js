@@ -6,7 +6,7 @@ import { putWorld, worldUpdated, exportJson } from './worldstore.js';
 import { HostBridge } from './hostbridge.js';
 
 export class BrowserHost {
-  constructor({ world, base, racunBase, version, drive, onStatus, onPlayers }) {
+  constructor({ world, base, racunBase, lokalniRacun, version, drive, onStatus, onPlayers }) {
     this.world = world;
     this.base = base;
     this.drive = drive;
@@ -23,6 +23,7 @@ export class BrowserHost {
       joinExtra: (dogId) => this.bridge.joinExtra(dogId),
       // korisnički računi: ime i napredak igrača dolaze s računa, server samo provjerava ulaznicu
       verifyTicket: racunBase ? (u) => provjeriUlaznicu(racunBase, u, world.room) : null,
+      lokalniRacun,
     });
     this.bridge = new HostBridge({ base, world, host: this.host, onSave: () => this.saveSoon() });
     // obavijesti lobby kad se netko spoji ili ode
