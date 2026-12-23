@@ -30,6 +30,7 @@ import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
 import { DIONICE, prugaUdaljenost } from './vlak-pruga.js';
 import { zemljaGeo, vodaGeo, ZemljaSudari } from './tlo-kocke.js';
+import { S, putVan, stupac } from './tlo-parcele.js';
 import { mostUdaljenost, naMostu } from './mostovi.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -356,6 +357,7 @@ export function createDivljinaWorld(scene) {
     ZEMLJA.set(id, h);
     Z.sudari.h = h;
     Z.sudari.mokro = mokro;
+    Z.van = null;
     Z.trava ||= new Map(); // boje travnjaka se ne mijenjaju, pa se računaju jednom
     const g = zemljaGeo(p, y0, h, (x, z, out) => {
       const k = x * 10000 + z;
@@ -390,10 +392,55 @@ export function createDivljinaWorld(scene) {
     return out;
   }
   /** Zemljana stijenka tik ispred psa: { rise, c } (koliko je viša od šapa) ili null. */
-  function stijenka(x, z, dx, dz, footY, r = 0.42) {
+  function stijenka(x, z, dx, dz, footY, r = 0.42, d = 0.2) {
     if (!zemljaParcela.size) return null;
-    const c = blockedAt(zemljaOko(x + dx * 0.2, z + dz * 0.2, r), x + dx * 0.2, z + dz * 0.2, r, footY);
+    const c = blockedAt(zemljaOko(x + dx * d, z + dz * d, r), x + dx * d, z + dz * d, r, footY);
     return c ? { rise: c.h - footY, c } : null;
+  }
+  /**
+   * Je li pas u rupi: 'duboko' (hodom se ne može van), 'plitko' (ispod ruba, ali put postoji) ili null.
+   * Tko stoji na podu kuće iznad podruma nije u rupi.
+   */
+  function uRupi(x, z, footY) {
+    if (!zemljaParcela.size) return null;
+    const Z = zemljaParcela.get(parcelaAt(x, z)?.id);
+    if (!Z) return null;
+    const { p, y0, h, mokro } = Z.sudari;
+    const i = stupac(Math.floor(x - p.x0), Math.floor(z - p.z0));
+    if (i < 0) return null;
+    if (footY > y0 + h[i] + 0.6 && !mokro[i] && footY > y0 - 0.5) return null;
+    Z.van ||= putVan(h, mokro);
+    if (!Z.van[i]) return 'duboko';
+    return footY < y0 - 0.5 ? 'plitko' : null;
+  }
+  /** Najbliže slobodno mjesto izvan rupe na koje pas može stati: { x, y, z } ili null. */
+  function izlazIzRupe(x, z, footY, r = 0.42) {
+    const Z = zemljaParcela.get(parcelaAt(x, z)?.id);
+    const stanje = uRupi(x, z, footY);
+    if (!stanje) return null;
+    const { p, y0, h, mokro } = Z.sudari;
+    const mjesta = [];
+    const OKO = 6; // i izvan parcele, ako je iskopana do ruba
+    for (let b = -OKO; b < S + OKO; b++) {
+      for (let a = -OKO; a < S + OKO; a++) {
+        const i = stupac(a, b);
+        if (i >= 0 && (!Z.van[i] || mokro[i])) continue;
+        const cx = p.x0 + a + 0.5;
+        const cz = p.z0 + b + 0.5;
+        mjesta.push({ i, x: cx, z: cz, d: (cx - x) ** 2 + (cz - z) ** 2 });
+      }
+    }
+    mjesta.sort((a, b) => a.d - b.d);
+    for (const m of mjesta) {
+      let y = m.i >= 0 ? y0 + h[m.i] : world.groundHeight(m.x, m.z);
+      // iz plitke rupe na rub, ne na drugu stubu u istoj rupi; vani ne u susjednu rupu ili vodu
+      if (stanje === 'plitko' && y < footY + 0.5) continue;
+      if (y < y0 - 0.5 && (m.i < 0 || footY > y - 0.5)) continue;
+      if (m.i < 0 && isWater(m.x, m.z)) continue;
+      y = Math.max(y, world.supportAt(m.x, m.z, y, r));
+      if (!world.isBlocked(m.x, m.z, r, y + 0.01)) return { x: m.x, y, z: m.z };
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------- voda: jezero i potok
@@ -1263,6 +1310,8 @@ export function createDivljinaWorld(scene) {
     postaviTlo,
     postaviVrh,
     stijenka,
+    uRupi,
+    izlazIzRupe,
     zemljaOko,
     imaZemlje: () => zemljaParcela.size > 0,
     naKopanom: (x, z) => zemljaParcela.has(parcelaAt(x, z)?.id),
