@@ -1006,11 +1006,13 @@ export function createDivljinaWorld(scene) {
   // put za njušku: mreža od 240 m oko psa (cijeli svijet bi bio prevelik)
   let nav = null;
   function navProzor(x, z) {
-    if (nav && Math.abs(x - nav.cx) < 45 && Math.abs(z - nav.cz) < 45) return nav.g;
+    // novi zidovi na parceli ili božićni bor: mreža se složi iznova, ali najviše jednom u 4 s
+    const isto = nav && (nav.n === colliders.length || performance.now() - nav.kad < 4000);
+    if (isto && Math.abs(x - nav.cx) < 45 && Math.abs(z - nav.cz) < 45) return nav.g;
     const R = 120;
     const b = { minX: Math.max(bounds.minX, x - R), maxX: Math.min(bounds.maxX, x + R), minZ: Math.max(bounds.minZ, z - R), maxZ: Math.min(bounds.maxZ, z + R) };
     const kol = kolideriOko(x, z, R);
-    nav = { cx: x, cz: z, g: new NavGrid({ bounds: b, isWater: (px, pz) => isWater(px, pz) && !naMostu(px, pz), navCost: (px, pz) => (putUdaljenost(px, pz) < 2 ? 1 : 2), colliders: kol }) };
+    nav = { cx: x, cz: z, n: colliders.length, kad: performance.now(), g: new NavGrid({ bounds: b, isWater: (px, pz) => isWater(px, pz) && !naMostu(px, pz), navCost: (px, pz) => (putUdaljenost(px, pz) < 2 ? 1 : 2), colliders: kol }) };
     return nav.g;
   }
   const tloBoja = (x, z) => {

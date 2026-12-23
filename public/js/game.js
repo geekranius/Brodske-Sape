@@ -4777,7 +4777,7 @@ export class Game {
   // Sljedeća točka puta do cilja (x, z) i put za otiske. Bez mreže: vrata/most iz routeVia.
   navStep(tx, tz, label = '') {
     const nav = this.navFor(this.world);
-    const pts = nav ? nav.findPath(this.pos.x, this.pos.z, tx, tz) : null;
+    const pts = nav ? nav.findPath(this.pos.x, this.pos.z, tx, tz, this.vlak?.naPutu()) : null;
     if (pts && pts.length) {
       const next = pts.find(([x, z]) => Math.hypot(x - this.pos.x, z - this.pos.z) > 1.2) || pts[pts.length - 1];
       return { x: next[0], z: next[1], pts };

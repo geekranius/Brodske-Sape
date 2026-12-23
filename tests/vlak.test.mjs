@@ -245,3 +245,22 @@ test('postignuća i zadatak: sve što kod otključava stvarno postoji', async ()
   assert.ok(QUEST_BY_ID.dv_vlak && NPC_BY_ID.dv_franjo);
   for (const s of QUEST_BY_ID.dv_vlak.steps) if (s.type === 'flag') assert.ok(kod_.includes(`setFlag('${s.flag}')`), s.flag);
 });
+
+test('njuška zaobilazi vlakić koji stoji u postaji', async () => {
+  const { NavGrid } = await import('../public/js/pathfind.js');
+  const nav = new NavGrid({ bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }, colliders: [] });
+  const cijene = nav.cost.slice();
+  const vlak = [-5, 0, 5].map((z) => ({ x: 0, z, sx: 0, sz: 1, uz: 2.8, bok: 1.8 }));
+  assert.equal(nav.findPath(-10, 0, 10, 0).length, 2, 'bez vlakića ravno');
+  const put = nav.findPath(-10, 0, 10, 0, vlak);
+  let [x, z] = [-10, 0];
+  for (const [bx, bz] of put) {
+    for (let k = 0; k <= 40; k++) {
+      const px = x + ((bx - x) * k) / 40;
+      const pz = z + ((bz - z) * k) / 40;
+      assert.ok(Math.abs(px) > 1.32 || Math.abs(pz) > 7.6, `kroz vlakić na ${px.toFixed(1)}, ${pz.toFixed(1)}`);
+    }
+    [x, z] = [bx, bz];
+  }
+  assert.deepEqual(nav.cost, cijene, 'mreža ostaje čista kad vlakić ode');
+});

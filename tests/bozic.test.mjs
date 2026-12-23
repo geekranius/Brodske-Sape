@@ -257,3 +257,31 @@ test('modeli su štedljivi za mobitel', () => {
   });
   assert.ok(M.napraviPoklon(1, 2).children.length === 1);
 });
+
+test('njuška u Divljini zaobilazi bor koji je izrastao tijekom igre', () => {
+  const w = worlds.divljina;
+  const { x, z } = B.BOR_DIVLJINA;
+  const kroz = () => {
+    const put = [[x - 6, z], ...w.navProzor(x, z).findPath(x - 6, z, x + 6, z)];
+    return put.slice(1).some(([bx, bz], i) => {
+      const [ax, az] = put[i];
+      return Array.from({ length: 41 }, (_, k) => Math.hypot(ax + ((bx - ax) * k) / 40 - x, az + ((bz - az) * k) / 40 - z)).some((d) => d < B.BOR_DIVLJINA.r);
+    });
+  };
+  const sat = performance.now;
+  let t = sat.call(performance);
+  performance.now = () => t;
+  try {
+    assert.equal(kroz(), true, 'prije Božića je tu ravan put');
+    uDoba(BADNJAK, () => {
+      const g = igra();
+      t += 5000;
+      assert.equal(kroz(), false);
+      g.bozic.dispose();
+    });
+    t += 5000;
+    assert.equal(kroz(), true, 'poslije Božića opet ravno');
+  } finally {
+    performance.now = sat;
+  }
+});

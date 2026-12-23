@@ -6,7 +6,7 @@
 // Pravila koja ne smiju puknuti (čuva ih tests/energija.test.mjs):
 //  • sve što se mjeri na vrijeme (izazovi, dostave, igre, sportovi) nikad ne umori psa,
 //    pa vremena i medalje vrijede kao i prije;
-//  • u tamnicama i pohodima, i dok pas bježi od otimača, trošak je upola manji;
+//  • u tamnicama i pohodima, dok pas bježi od otimača i dok gradi prvu kućicu, trošak je upola manji;
 //  • energija se nikad ne puni dok pas trči: ni najjači pas ne trči beskonačno.
 
 export const EN = {
@@ -98,6 +98,9 @@ function sredi(s, u) {
 const snagaUmora = (s, max, najmanje) => (s.iscrpljen ? najmanje : najmanje + (1 - najmanje) * stegni(s.e / (max * EN.umor), 0, 1));
 export const mnoziSkok = (s, max) => snagaUmora(s, max, EN.skokUmoran);
 export const mnoziTrk = (s, max) => snagaUmora(s, max, EN.trkUmoran);
+
+/** Dok mladi pas u Divljini skuplja za prvu kućicu, trči amo-tamo po materijal: trošak je upola manji. */
+export const gradiPrviDom = (g) => g.region === 'divljina' && (g.levelInfo?.level ?? 99) < 10 && g.progress?.quests?.dv_dom?.status !== 'done';
 
 const ODMOR_POZE = new Set(['sit', 'lie']);
 
@@ -192,7 +195,7 @@ export class Energija {
     return {
       max: this.max,
       mjereno: !!(g.moci?.natjecanje() || g.koraci?.nosi || g.dogadanja?.radi || g.zvijezde?.radim),
-      lagano: !!(g.moci?.zagonetke() || g.pohod?.L || g.gradnja?.nap?.susret),
+      lagano: !!(g.moci?.zagonetke() || g.pohod?.L || g.gradnja?.nap?.susret || gradiPrviDom(g)),
     };
   }
 
