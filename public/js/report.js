@@ -3,6 +3,7 @@
 // Ako server nije dostupan, igrač može istu prijavu otvoriti izravno na GitHubu.
 import { QUEST_BY_ID, DOGS } from './content.js';
 import { redact, uredaj, zadnje, zadnjeGreske } from './greske.js';
+import { uJpeg } from './snimka.js';
 
 const REPO_URL = 'https://github.com/geekranius/brodske-sape';
 const SLUZBENI = 'https://brodske-sape.paw-to-paw.com';
@@ -24,7 +25,7 @@ function esc(s) {
 }
 
 export class Report {
-  constructor({ ui, getGame, getPlatform, base, version, mode }) {
+  constructor({ ui, getGame, getPlatform, base, version, mode, snimi }) {
     this.ui = ui;
     this.getGame = getGame;
     this.getPlatform = getPlatform || (() => null);
@@ -34,6 +35,9 @@ export class Report {
     this.kind = 'bug';
     this.greska = null; // greška koju igrač prijavljuje jednim gumbom
     this.sending = false;
+    this.snimi = snimi || (() => null);
+    this.slika = null; // { stanje: 'ceka' | 'gotova' | 'nema', url } slika ekrana iz trenutka otvaranja
+    this.saSlikom = false; // igrač je označio da se slika šalje
     this.zadnjaObavijest = 0;
     this.gumbiUProzorima();
     window.addEventListener('bs-prijava', (e) => this.open('bug', e.detail?.greska));
@@ -83,6 +87,7 @@ export class Report {
   ponudi(greska) {
     if (this.isOpen || Date.now() - this.zadnjaObavijest < 5 * 60 * 1000) return;
     this.zadnjaObavijest = Date.now();
+    const snimka = this.uhvati(); // sada, dok se još vidi što je puklo
     document.querySelector('.greskaTraka')?.remove();
     const t = document.createElement('div');
     t.className = 'greskaTraka';
@@ -90,11 +95,51 @@ export class Report {
     t.innerHTML = '<span>🐞 Nešto je puklo u igri.</span><button type="button" class="repSendBtn" data-da>Prijavi</button><button type="button" class="bugX" data-ne aria-label="Zatvori">✕</button>';
     t.querySelector('[data-da]').addEventListener('click', () => {
       t.remove();
-      this.open('bug', greska);
+      this.open('bug', greska, snimka);
     });
     t.querySelector('[data-ne]').addEventListener('click', () => t.remove());
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 15000);
+  }
+
+  uhvati() {
+    try {
+      return this.snimi();
+    } catch {
+      return null; // prijava mora raditi i bez slike
+    }
+  }
+
+  // slika se složi u pozadini, a igrač je vidi prije nego što odluči hoće li je poslati
+  pripremiSliku(snimka) {
+    this.saSlikom = false;
+    const s = (this.slika = { stanje: snimka ? 'ceka' : 'nema', url: '' });
+    if (!snimka) return;
+    uJpeg(snimka)
+      .catch(() => '')
+      .then((url) => {
+        s.url = url;
+        s.stanje = url ? 'gotova' : 'nema';
+        if (this.slika === s) this.prikaziSliku();
+      });
+  }
+
+  prikaziSliku() {
+    const el = $('repSlika');
+    if (!el) return;
+    const s = this.slika;
+    el.classList.toggle('hidden', !s || s.stanje === 'nema');
+    if (!s || s.stanje === 'nema') return;
+    if (s.stanje === 'ceka') {
+      el.innerHTML = '<div class="repSlikaCeka">📷 Pripremam sliku ekrana…</div>';
+      return;
+    }
+    el.innerHTML = `<label class="repChk"><input type="checkbox" id="repSaSlikom"${this.saSlikom ? ' checked' : ''}> 📷 Pošalji i ovu sliku ekrana</label>
+      <button type="button" class="repSlikaGumb" aria-label="Povećaj sliku ekrana" title="Povećaj"><img alt="Slika ekrana koja se šalje uz prijavu"></button>
+      <small>Vidi je samo autor igre i briše se nakon 60 dana. Chat i imena igrača nisu na njoj.</small>`;
+    el.querySelector('img').src = s.url;
+    el.querySelector('input').addEventListener('change', (e) => (this.saSlikom = e.target.checked));
+    el.querySelector('.repSlikaGumb').addEventListener('click', () => el.classList.toggle('velika'));
   }
 
   context() {
@@ -158,8 +203,9 @@ export class Report {
   }
 
   // Otvara se iznad svega što je već otvoreno, pa se igrač poslije vrati točno gdje je bio.
-  open(kind, greska = null) {
+  open(kind, greska = null, snimka = null) {
     this.ensureModal();
+    if (!this.isOpen) this.pripremiSliku(snimka || this.uhvati());
     if (kind && KIND[kind]) this.kind = kind;
     this.greska = greska;
     const g = this.getGame?.();
@@ -184,6 +230,7 @@ export class Report {
       body.innerHTML = done.url
         ? `<div class="repDone"><div class="repBig">🎉</div><h3>${done.postojeca ? `Hvala! Tvoja prijava je dodana uz #${done.broj}.` : `Hvala! Prijava #${done.broj} je na GitHubu.`}</h3>
            <p>Autor igre i ostali igrači sada je vide. Tamo možeš pratiti odgovore i kad bude riješena.</p>
+           ${done.slika === false ? '<p>Slika ekrana ovaj put nije spremljena, ali prijava jest.</p>' : ''}
            <p><a href="${esc(done.url)}" target="_blank" rel="noopener">Otvori prijavu #${done.broj} ↗</a></p>
            <button type="button" class="ghostBtn" data-new>Pošalji još jednu</button></div>`
         : `<div class="repDone"><div class="repBig">📬</div><h3>Hvala! Prijava je spremljena.</h3>
@@ -214,6 +261,7 @@ export class Report {
       <input id="repWeb" class="repHp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="repChk"><input type="checkbox" id="repCtx" checked> Priloži podatke iz igre <small>(pomaže kod bugova)</small></label>
       <details class="repCtxBox"><summary>Što se šalje?</summary><pre>${esc(this.contextText(ctx))}</pre></details>
+      <div id="repSlika" class="repSlika"></div>
       ${ime ? `<label class="repChk"><input type="checkbox" id="repSign"> Potpiši me imenom iz igre: <b>${esc(ime)}</b></label>` : ''}
       <div class="repNote">🔒 Prijava je <b>javna</b> na GitHubu. Ne upisuj pravo ime i prezime, adresu, mail ni broj telefona. Ako imaš manje od 16 godina, pitaj roditelja da pogleda prije slanja.</div>
       <div id="repMsg" class="repMsg"></div>
@@ -237,6 +285,7 @@ export class Report {
     ['repTitle', 'repText', 'repCtx'].forEach((id) => $(id).addEventListener('input', upd));
     $('repCtx').addEventListener('change', upd);
     upd();
+    this.prikaziSliku();
     $('repSend').addEventListener('click', () => this.send());
   }
 
@@ -250,6 +299,7 @@ export class Report {
       <textarea id="repText" maxlength="2000" rows="3" placeholder="npr. Odabrao/la sam fotografiju iz galerije"></textarea>
       <input id="repWeb" class="repHp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <details class="repCtxBox"><summary>Što se šalje?</summary><pre>${esc([g.stog, this.contextText(ctx)].filter(Boolean).join('\n\n'))}</pre></details>
+      <div id="repSlika" class="repSlika"></div>
       <div class="repNote">🔒 Prijava je <b>javna</b> na GitHubu. Ne upisuj ime i prezime, adresu, mail ni broj telefona.</div>
       <div id="repMsg" class="repMsg"></div>
       <div class="repBtns">
@@ -257,6 +307,7 @@ export class Report {
         <button type="button" class="ghostBtn" data-drugo>Prijavi nešto drugo</button>
       </div>`;
     body.querySelector('[data-drugo]').addEventListener('click', () => this.open('bug'));
+    this.prikaziSliku();
     $('repSend').addEventListener('click', () => this.send());
   }
 
@@ -292,6 +343,7 @@ export class Report {
   async send() {
     if (this.sending) return;
     const d = this.collect();
+    if (this.saSlikom && this.slika?.url) d.slika = this.slika.url;
     if (!d.greska && d.naslov.length < 4) return this.msg('Napiši naslov (barem 4 slova).');
     if (!d.greska && d.opis.length < 10) return this.msg('Opiši malo više (barem 10 znakova), da autor zna što misliš.');
     this.sending = true;
@@ -301,6 +353,7 @@ export class Report {
       const r = await fetch(this.base + '/api/prijedlozi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Server ne odgovara.');
+      this.saSlikom = false; // iduća prijava opet pita
       this.render(j);
       this.getGame?.()?.ui?.toast?.({ icon: '🐞', title: 'Hvala na prijavi!', text: j.url ? `Prijava #${j.broj} je na GitHubu.` : 'Prijava je spremljena.' });
     } catch (err) {
