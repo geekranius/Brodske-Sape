@@ -1,0 +1,14 @@
+{
+ "Server ne može provjeriti prijavu (nema interneta). Pokušaj ponovno.": "The server can't check your sign-in (no internet). Try again.",
+ "Prijava nije valjana. Prijavi se ponovno.": "Your sign-in isn't valid. Sign in again.",
+ "Prijava je za drugu sobu. Spoji se ponovno.": "That sign-in is for another room. Connect again.",
+ "[igra] veza pukla, čekam povratak: ${0} [${1}]": "[game] connection lost, waiting for return: ${0} [${1}]",
+ "${0} (${1}) je napustio/la igru.": "${0} (${1}) has left the game.",
+ "[igra] greška u poruci": "[game] error in a message",
+ "Nepoznat pas.": "Unknown dog.",
+ "Prijavi se svojim računom pa uđi u igru.": "Sign in with your account, then enter the game.",
+ "Ušao/la si u igru sa svojim računom na drugom mjestu.": "You've entered the game with your account somewhere else.",
+ "${0} već igra s tim psom. Odaberi drugog psa.": "${0} is already playing with that dog. Choose another dog.",
+ "${0} dolazi u igru s psom ${1}.": "${0} joins the game with the dog ${1}.",
+ "[igra] pridružen: ${0} [${1}] (${2} ukupno)": "[game] joined: ${0} [${1}] (${2} in total)"
+}
