@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { izmjene, primijeni, zbijeno } from '../../prijevod/rjecnik.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.resolve(dir, '../../public');
@@ -38,12 +39,12 @@ const pokreni = `<script>(function(){
 var m=${JSON.stringify([...moduli].map((p) => p.slice(1)))},s=navigator.serviceWorker,g=0,O='bs_opet',S=window.sessionStorage;
 function pao(){if(window.__brod||g>1)return;g=2;var n;try{n=+S.getItem(O)||0;S.setItem(O,n+1)}catch(e){return}
 if(n>1)return;if(!n)return location.reload();
-fetch('popis.json',{cache:'no-store'}).then(function(r){if(r.ok)return caches.delete('brodske-sape-v1').then(function(){return s&&s.getRegistration()}).then(function(r){return r&&r.unregister()}).then(function(){location.reload()})}).catch(function(){})}
+fetch('/popis.json',{cache:'no-store'}).then(function(r){if(r.ok)return caches.delete('brodske-sape-v1').then(function(){return s&&s.getRegistration()}).then(function(r){return r&&r.unregister()}).then(function(){location.reload()})}).catch(function(){})}
 addEventListener('error',function(e){if(e.error instanceof SyntaxError||/import|export|module/i.test(e.message||''))pao()});
 addEventListener('load',function(){setTimeout(function(){if(window.__brod)try{S.removeItem(O)}catch(e){}},15000)});
 function k(){if(g)return;g=1;m.forEach(function(p){var l=document.createElement('link');l.rel='modulepreload';l.href=p;document.head.appendChild(l)});var j=document.createElement('script');j.type='module';j.src='js/main.js';j.onerror=pao;document.body.appendChild(j)}
 if(!s||s.controller)return k();
-s.addEventListener('controllerchange',k);setTimeout(k,6000);s.register('sw.js').catch(k);
+s.addEventListener('controllerchange',k);setTimeout(k,6000);s.register('/sw.js').catch(k);
 })()</script>`;
 // verzija skripti na stranici; poslužitelj zna već imati noviju
 const verzija = JSON.parse(fs.readFileSync(path.resolve(dir, '../../package.json'), 'utf8')).version;
@@ -85,5 +86,28 @@ const sadrzaj = tekstovi.map((p) => Buffer.from(files[p], 'base64').toString());
 const paket = JSON.stringify(tekstovi.map((p, i) => [p, sadrzaj[i].length, otisci[p]])) + '\n' + sadrzaj.join('');
 for (const p of tekstovi) delete files[p];
 otisci['/paket.txt'] = otisak(paket);
-fs.writeFileSync(out, '// Generirano, ne uređivati.\nexport default ' + JSON.stringify(files) + ';\nexport const OTISCI = ' + JSON.stringify(otisci) + ';\nexport const PAKET = ' + JSON.stringify(paket) + ';\n');
+
+// Engleska igra (/en/) su iste datoteke s drugim tekstom, pa se uz paket šalju samo izmjene: prvi red je
+// popis [putanja, duljina, otisak engleske, otisak hrvatske], a iza njega izmjene svake datoteke.
+// Nanose ih worker-ugradeno.js i sw.js. Što nije ovdje, na engleskom je ista datoteka iz korijena.
+const skripte = () => tekstovi.map((p, i) => [p.split('/').pop(), sadrzaj[i], p]).filter(([, , p]) => /^\/js\/[^/]+\.js$/.test(p));
+const red = [];
+const blokovi = [];
+tekstovi.forEach((p, i) => {
+  const l = izmjene(p, sadrzaj[i], skripte);
+  if (!l) return;
+  const engleska = primijeni(sadrzaj[i], l);
+  const blok = JSON.stringify(zbijeno(sadrzaj[i], l));
+  otisci['/en' + p] = otisak(engleska);
+  red.push([p, blok.length, otisci['/en' + p], otisci[p]]);
+  blokovi.push(blok);
+});
+const izmjeneEn = JSON.stringify(red) + '\n' + blokovi.join('');
+otisci['/en/izmjene.txt'] = otisak(izmjeneEn);
+const manifest = '/manifest.webmanifest';
+const manifestHr = Buffer.from(files[manifest], 'base64').toString();
+const manifestEn = primijeni(manifestHr, izmjene(manifest, manifestHr));
+files['/en' + manifest] = Buffer.from(manifestEn).toString('base64');
+otisci['/en' + manifest] = otisak(manifestEn);
+fs.writeFileSync(out, '// Generirano, ne uređivati.\nexport default ' + JSON.stringify(files) + ';\nexport const OTISCI = ' + JSON.stringify(otisci) + ';\nexport const PAKET = ' + JSON.stringify(paket) + ';\nexport const IZMJENE_EN = ' + JSON.stringify(izmjeneEn) + ';\n');
 console.log(`Ugrađeno ${Object.keys(otisci).length} datoteka u ${path.relative(process.cwd(), out)}`);

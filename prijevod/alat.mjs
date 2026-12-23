@@ -275,6 +275,7 @@ export function rasponiHtml(html) {
   const cisto = html.replace(/<(script|style)\b[^]*?<\/\1>|<!--[^]*?-->/gi, (m) => ' '.repeat(m.length));
   return odsjecci(cisto);
 }
+const ADRESA = 'https://brodske-sape.paw-to-paw.com/';
 /** Umetnute skripte se prevode kao skripte; `lang` i jezik stranice postaju engleski. */
 export function izmjeneHtml(html, nadji) {
   const izmjene = [];
@@ -287,7 +288,11 @@ export function izmjeneHtml(html, nadji) {
     const od = m.index + 8;
     for (const [a, b, t] of izmjeneSkripte(m[1], nadji)) izmjene.push([od + a, od + b, t]);
   }
-  const lang = html.indexOf('lang="hr"');
-  if (lang > 0) izmjene.push([lang, lang + 9, 'lang="en"']);
+  for (const [hr, en] of [['rel="canonical" href="' + ADRESA, 'rel="canonical" href="' + ADRESA + 'en/'], ['og:url" content="' + ADRESA, 'og:url" content="' + ADRESA + 'en/'], ['hr_HR', 'en_GB']]) {
+    const i = html.indexOf(hr);
+    if (i > 0) izmjene.push([i, i + hr.length, en]);
+  }
+  const lang = /<html[^>]*?lang="hr"/.exec(html);
+  if (lang) izmjene.push([lang.index + lang[0].length - 3, lang.index + lang[0].length - 1, 'en']);
   return izmjene.sort((x, y) => x[0] - y[0]);
 }

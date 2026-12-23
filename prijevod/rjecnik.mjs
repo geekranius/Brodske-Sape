@@ -89,3 +89,19 @@ export const engleski = (putanja, tekst, sveSkripte) => {
   const l = izmjene(putanja, tekst, sveSkripte);
   return l && primijeni(tekst, l);
 };
+
+export { primijeni };
+
+/** Izmjene u kraćem zapisu za objavu: [koliko prepisati, koliko preskočiti, novo, …], bez zajedničkog početka i kraja. */
+export function zbijeno(tekst, l) {
+  const van = [];
+  let a = 0;
+  for (let [p, k, t] of l) {
+    while (p < k && t && tekst[p] === t[0]) [p, t] = [p + 1, t.slice(1)];
+    while (p < k && t && tekst[k - 1] === t.at(-1)) [k, t] = [k - 1, t.slice(0, -1)];
+    if (p === k && !t) continue;
+    van.push(p - a, k - p, t);
+    a = k;
+  }
+  return van;
+}

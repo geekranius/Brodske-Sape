@@ -27,7 +27,8 @@
   "munja": "lightning",
   "izbornik": "menu",
   "skok": "jump",
-  "pokreti": "moves"
+  "pokreti": "moves",
+  " upitnik ": " question mark "
  },
  "content.js": {
   "label:zvonce": "bell",

@@ -1,21 +1,23 @@
-// „Čitaj mi”: tekst naglas pročita hrvatski glas samog uređaja (speechSynthesis), za djecu koja
+import { JEZIK } from './jezik.js';
+
+// „Čitaj mi”: tekst naglas pročita glas samog uređaja (speechSynthesis), za djecu koja
 // još ne čitaju. Koristi se samo glas koji radi na uređaju: neki preglednici imaju i mrežne
-// glasove, a oni bi svaku rečenicu poslali svom poslužitelju. Bez hrvatskog glasa se ne čita,
+// glasove, a oni bi svaku rečenicu poslali svom poslužitelju. Bez glasa na jeziku igre se ne čita,
 // jer bi engleski glas hrvatski tekst izgovorio nerazumljivo.
 
-const HRVATSKI = /^hr([-_]|$)/i;
+const NAS_JEZIK = new RegExp(`^${JEZIK}([-_]|$)`, 'i');
 const NAJDULJE = 180; // Chrome dugačak tekst prekine nakon petnaestak sekundi, pa se čita dio po dio
 const TISINA = 5000; // glas koji se u tom roku ne javi, ne radi
 
-/** 'ima', 'mreza' (hrvatski samo preko interneta) ili 'nema'. */
+/** 'ima', 'mreza' (glas našeg jezika samo preko interneta) ili 'nema'. */
 export function stanjeGlasa(glasovi) {
-  const hr = (glasovi || []).filter((v) => HRVATSKI.test(v.lang || ''));
-  return hr.some((v) => v.localService) ? 'ima' : hr.length ? 'mreza' : 'nema';
+  const nasi = (glasovi || []).filter((v) => NAS_JEZIK.test(v.lang || ''));
+  return nasi.some((v) => v.localService) ? 'ima' : nasi.length ? 'mreza' : 'nema';
 }
 
 export function odaberiGlas(glasovi) {
-  const hr = (glasovi || []).filter((v) => v.localService && HRVATSKI.test(v.lang || ''));
-  return hr.find((v) => v.default) || hr.find((v) => /enhanced|premium|poboljšan/i.test(v.name || '')) || hr[0] || null;
+  const nasi = (glasovi || []).filter((v) => v.localService && NAS_JEZIK.test(v.lang || ''));
+  return nasi.find((v) => v.default) || nasi.find((v) => /enhanced|premium|poboljšan/i.test(v.name || '')) || nasi[0] || null;
 }
 
 // znakovi koji u uputi stoje umjesto riječi
@@ -96,7 +98,7 @@ export class Citac {
     for (const f of this.slusaci) f(this);
   }
 
-  /** Pročitaj; prekida ono što se čitalo. Vrati false ako uređaj ne može čitati hrvatski. */
+  /** Pročitaj; prekida ono što se čitalo. Vrati false ako uređaj ne može čitati na jeziku igre. */
   citaj(text, { izvor = '', visina = 1, brzina = 0.95, glasnoca = 1 } = {}) {
     this.stani();
     const komadi = naKomade(tekstZaCitanje(text));
