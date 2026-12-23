@@ -18,7 +18,7 @@ import { LOKALNO } from './jezik.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
-const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal', 'coporModal', 'izbornikModal', 'cudaModal', 'dogModal', 'trgovciModal', 'novostiModal'];
+const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal', 'coporModal', 'izbornikModal', 'cudaModal', 'dogModal', 'trgovciModal', 'novostiModal', 'osvjeziModal'];
 const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES, basne: BS_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
@@ -1726,9 +1726,9 @@ export class UI {
       })
     );
     crtajKrajeve(vrste.find((v) => v.krajevi.some((r) => r.id === viewRegion))?.id);
+    this.crtajGumbCilja(); // prije karte: ispod gumba se ne piše
     this.drawMapCanvas();
     const points = data.points.filter((p) => p.region === viewRegion);
-    this.crtajGumbCilja();
     // popis točaka: gore kamo pas već može, a neotkriveno je sklopljeno
     const otvorena = points.filter((p) => p.unlocked);
     const zatvorena = points.filter((p) => !p.unlocked);
@@ -1748,9 +1748,11 @@ export class UI {
   /** Gumb „Cilj” na karti: jedan dodir pokaže kamo treba ići, i kad je cilj u drugom kraju. */
   crtajGumbCilja() {
     const b = this.el.mapModal.querySelector('.mapCilj');
+    const vodi = this.el.mapModal.querySelector('.mapVodi');
     const d = this.mapData;
     const t = d.target && d.worlds[d.target.region] ? d.target : null;
     b.classList.toggle('hidden', !t);
+    vodi.classList.toggle('hidden', !t);
     if (!t) return;
     const kraj = t.region === this.mapView ? '' : d.regions.find((r) => r.id === t.region)?.short;
     b.textContent = `★ Cilj: ${[t.label, kraj].filter(Boolean).join(' · ')}`;
@@ -1783,7 +1785,7 @@ export class UI {
     const zones = (REGION_ZONES[viewRegion] || []).map((z) => ({ ...z, visited: visited.has(z.id) }));
     const points = data.points.filter((p) => p.region === viewRegion);
     const target = data.target && data.target.region === viewRegion ? data.target : null;
-    const slika = drawFullMap(ctx, W, H, { world, zones, points, target, gumbi: [{ x1: W - 60, y1: H - 164, x2: W, y2: H }, ...(target || data.target ? [{ x1: 0, y1: 0, x2: Math.min(W, 260), y2: 56 }] : [])], pogled: this.mapPogled, player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) });
+    const slika = drawFullMap(ctx, W, H, { world, zones, points, target, gumbi: [{ x1: W - 60, y1: H - 164, x2: W, y2: H }, ...(data.target ? [{ x1: 0, y1: 0, x2: Math.min(W, (canvas.parentElement.querySelector('.mapVodi')?.offsetWidth || 120) + (canvas.parentElement.querySelector('.mapCilj')?.offsetWidth || 200) + 24), y2: 60 }] : [])], pogled: this.mapPogled, zadaci: (data.zadaci || []).filter((q) => q.region === viewRegion), ...(viewRegion === data.region ? { put: data.put, stvari: data.stvari, skrinje: data.skrinje, staza: data.staza } : {}), player: viewRegion === data.region ? data.player : null, players: (data.players || []).filter((p) => p.region === viewRegion) });
     this.mapHits = slika.hits;
     this.mapPogled = slika.pogled;
     // teren Divljine crta se po malo: dok je karta otvorena, dovrši ga
@@ -1843,6 +1845,7 @@ export class UI {
       if (!p || put >= 8 || prsti.size || e.type !== 'pointerup') return;
       const hit = this.pogodiNaKarti(p);
       if (hit?.igrac) this.mapData?.onPlayer?.(hit.igrac);
+      else if (hit?.zadatak) this.mapData?.onZadatak?.(hit.zadatak);
       else if (hit?.skupina) {
         // približi toliko da se mjesta iz skupine razdvoje
         const xs = hit.skupina.map((c) => c.x);
@@ -1865,6 +1868,7 @@ export class UI {
       this.mapPogled = { x: t.x, z: t.z, s: Math.max(this.mapPogled?.s || 0, 1.6) };
       this.crtajKartuUskoro();
     });
+    canvas.parentElement.querySelector('.mapVodi')?.addEventListener('click', () => this.mapData?.onVodi?.());
     canvas.parentElement.querySelector('.mapZum')?.addEventListener('click', (e) => {
       const z = e.target.closest('[data-zum]')?.dataset.zum;
       if (z === 'ja') {

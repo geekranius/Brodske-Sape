@@ -74,3 +74,22 @@ test('popis mjesta u Divljini složen je po skupinama i ništa se ne izgubi', ()
   assert.deepEqual(s.map((x) => x.naslov), ['', 'Tabori', 'Velike igračke', 'Događanja', 'Ulazi u tamnice']);
   assert.equal(s.flatMap((x) => x.lista).length, points.length);
 });
+
+test('velika karta: zadaci se ne preklapaju, praćeni cilj se uvijek može dodirnuti, a dodir zna do kojeg zadatka vodi', () => {
+  const zadaci = [
+    { vrsta: 'quest', quest: 'pracen', x: -200, z: -60, naziv: 'Praćeni', pracen: true },
+    { vrsta: 'quest', quest: 'drugi', x: -190, z: -52, naziv: 'Drugi zadatak' },
+    ...points.map((p, i) => ({ vrsta: 'lik', oznaka: ['!', '!s', '★', '?'][i % 4], quest: `q${i}`, x: p.x + 3, z: p.z, naziv: `Lik ${i}` })),
+    { vrsta: 'lik', oznaka: null, quest: null, x: 0, z: 0, naziv: 'Bez zadatka' },
+  ];
+  for (const [W, H] of [[650, 280], [380, 350], [860, 560]]) for (const f of [0.2, 1, 3, 8]) {
+    const pogled = { ...pocetniPogled(B, W, H, { x: -200, z: -60 }) };
+    pogled.s *= f;
+    const { hits, nazivi } = drawFullMap(ctx, W, H, { world: { bounds: B }, points, zones, zadaci, pogled, target: { x: -200, z: -60, label: 'Cilj', questId: 'pracen' }, player: { x: -260, z: -70, ry: 0 }, stvari: [{ x: 5, z: 5, kind: 'vlak' }], skrinje: [{ x: 9, z: 9 }] });
+    assert.ok(hits.some((h) => h.zadatak === 'pracen'));
+    assert.ok(!hits.some((h) => h.zadatak === null || h.zadatak === undefined && !h.id && !h.skupina));
+    const z = hits.filter((h) => h.r === 18);
+    z.forEach((a, i) => z.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 14, `${W}×${H} ×${f}: zadaci jedan preko drugoga`)));
+    nazivi.forEach((a, i) => nazivi.slice(i + 1).forEach((b) => assert.ok(!sijeku(a.kutija, b.kutija))));
+  }
+});

@@ -22,6 +22,12 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'ledena', od: '2026-12-23T23:45:00Z', icon: '🏒', ime: 'Novi hokej i klizanje', razina: 6,
+    opis: 'Klizalište je dvostruko veće! Otmi pak, dodaj i pucaj, ili izvedi salto na ledu.',
+    korak: 'Dora te vodi na led', probao: (p) => !!p.zima?.led,
+    treba: (p) => !!p.flags?.visitedPapuk, prije: 'kad te Lana s Dilja odvede na Papuk', kamo: () => lik('papuk_dora'),
+  },
+  {
     id: 'copori', od: '2026-12-23T23:30:00Z', icon: '🏘️', ime: 'Čopori', razina: 5,
     opis: 'Osnuj čopor s prijateljima! Zajedno gradite, imate svoj štand i okupljate se uz vatru.',
     korak: 'Otvori ☰ i odaberi Moj čopor', probao: (p) => (p.copor?.primljeno?.length || 0) > 0,
@@ -43,6 +49,12 @@ export const NOVO = [
     id: 'basne', od: '2026-12-24T00:30:00Z', icon: '🦊', ime: 'Dolina basni',
     opis: 'Uđi u bibliobus i pomozi životinjama iz basni. Ondje te čekaju kurjak, kopun, ždral i Satir.',
     korak: 'Uđi u Tenin bibliobus', probao: (p) => !!p.flags?.visitedBasne, kamo: () => lik('bs_tena_brod'),
+  },
+  {
+    id: 'ukrasi', od: '2026-12-23T23:45:00Z', icon: '👗', ime: 'Puno novih ukrasa',
+    opis: 'Obuci psa! Odjeća, šeširi, naušnice i krila, a mnogima biraš i boju.',
+    korak: 'Otvori 🎒 pa Ukrasi', probao: (p) => !!p.ukrasi?.nosi?.tijelo || !!p.ukrasi?.nosi?.usi,
+    kamo: () => lik('cico'),
   },
   {
     id: 'duboke', od: '2026-12-23T20:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,

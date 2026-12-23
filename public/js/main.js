@@ -63,6 +63,7 @@ import { naMomJeziku } from './poruke.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
 import { imeProbe, pripremiProbu } from './proba.js';
+import { cuvajOdOsvjezavanja, dozvoliOdlazak } from './osvjezi.js';
 import { progressSummary } from './hostcore.js';
 
 const canvas = document.getElementById('scene');
@@ -742,7 +743,10 @@ slikaStala.id = 'slikaStala';
 slikaStala.className = 'hidden';
 slikaStala.innerHTML = '<b>🐾 Vraćam sliku…</b><button type="button" class="dlgBtn primary hidden">Osvježi igru</button>';
 document.body.appendChild(slikaStala);
-slikaStala.querySelector('button').addEventListener('click', () => location.reload());
+slikaStala.querySelector('button').addEventListener('click', () => {
+  dozvoliOdlazak();
+  location.reload();
+});
 let slikaTimer = null;
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
@@ -817,12 +821,37 @@ async function uRacun() {
   await napustiProbu('?racun=novi');
 }
 
-async function napustiProbu(upit) {
+async function spremiPrijeOdlaska() {
   game?.spremiNaOdlasku();
   await new Promise((ok) => setTimeout(ok, 50)); // poruka do servera u ovoj kartici
   await playPanel?.bh?.flush();
+  dozvoliOdlazak();
+}
+
+async function napustiProbu(upit) {
+  await spremiPrijeOdlaska();
   location.assign(location.pathname + upit);
 }
+
+// F5 i Ctrl+R usred igre: prvo pitaj
+const osvOstani = document.getElementById('osvOstani');
+cuvajOdOsvjezavanja({
+  uIgri: () => !!game,
+  imaGoste: () => (playPanel?.bh?.guestCount || 0) > (game ? 1 : 0), // i domaćin je u popisu dok igra
+  otvoreno: () => !document.getElementById('osvjeziModal').classList.contains('hidden'),
+  sakrij: () => ui.closeModal('osvjeziModal'),
+  pokazi: (gosti) => {
+    game.pustiSve();
+    document.getElementById('osvGosti').classList.toggle('hidden', !gosti);
+    ui.showModal('osvjeziModal');
+    osvOstani.focus();
+  },
+});
+osvOstani.addEventListener('click', () => ui.closeModal('osvjeziModal'));
+document.getElementById('osvIzadi').addEventListener('click', async () => {
+  await spremiPrijeOdlaska().catch(() => dozvoliOdlazak());
+  location.reload();
+});
 
 // Igrač sam izlazi na početni ekran. Njegov server radi dalje, pa prijatelji mogu nastaviti igrati.
 function naPocetnu() {
@@ -939,6 +968,10 @@ function crtaj() {
   const stedi = platform.gfx === 'medium';
   renderer.shadowMap.autoUpdate = !stedi;
   if (stedi && (rednaSlika = !rednaSlika)) renderer.shadowMap.needsUpdate = true;
+  // Three.js podatke predmeta šalje grafici jednom po „slici”, a sjene broje kao dio sljedeće. Tko je
+  // u međuvremenu dobio nove spremnike (kamenje kad ga je više od 32), ostao bi bez njih na slikama
+  // bez sjena, i po zaslonu bi bljeskale velike krhotine. Zato svaka slika počinje novim brojem.
+  renderer.info.render.frame++;
   if (slika && platform.slojSlike) slika.crtaj(scene, camera, world.skyRig);
   else renderer.render(scene, camera);
 }

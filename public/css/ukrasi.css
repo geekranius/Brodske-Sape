@@ -6,6 +6,17 @@
 .ukPas{display:grid; grid-template-columns:minmax(220px,340px) 1fr; gap:16px; min-height:0; flex:1}
 .ukSoba{display:flex; flex-direction:column; align-items:center; gap:8px; border:1px solid var(--line); border-radius:18px; padding:12px; background:radial-gradient(circle at 50% 42%,rgba(255,206,122,.2),rgba(255,255,255,.02) 70%); align-self:start}
 .ukSoba canvas{width:100%; max-width:320px; aspect-ratio:1}
+.ukAlati{display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; min-width:0}
+.ukBoje{display:flex; flex-wrap:wrap; justify-content:center; gap:6px}
+.ukBoje button{width:28px; height:28px; padding:0; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:var(--b); color:#fff; text-shadow:0 0 3px #000,0 0 3px #000; font-size:14px; line-height:1; cursor:pointer}
+.ukBoje button.on{border-color:#fff; box-shadow:0 0 0 2px var(--amber)}
+.ukIzgledi{display:flex; flex-wrap:wrap; justify-content:center; gap:6px}
+.ukIzgledi span{display:flex}
+.ukIzgledi .ghostBtn{padding:6px 8px; min-height:34px}
+.ukIzgledi .ghostBtn:first-child{border-radius:10px 0 0 10px}
+.ukIzgledi .ghostBtn:last-child{border-radius:0 10px 10px 0; border-left:0}
+.ukIzgledi .ghostBtn:disabled{opacity:.4}
+.ukStilovi button{padding:6px 11px; font-size:12.5px}
 .ukSoba small{color:rgba(247,239,226,.65); font-size:12px; text-align:center}
 .ukDesno{display:flex; flex-direction:column; min-height:0; min-width:0}
 .ukUtori{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; flex:none}
@@ -52,13 +63,30 @@
 @media (max-width:760px),(max-height:520px){
   .ukrasiCard{height:94vh}
   .ukPas{grid-template-columns:minmax(120px,30%) 1fr; gap:10px}
-  .ukSoba{padding:6px}
+  .ukSoba{padding:6px; max-height:100%; overflow:auto}
+  .ukUtori{flex-wrap:nowrap; overflow-x:auto; margin-bottom:7px}
+  .ukUtori button{flex:none}
   .ukGrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+}
+@media (max-height:520px){
+  .ukTabs{margin-bottom:6px}
+  .ukPas{grid-template-columns:minmax(200px,32%) 1fr}
+  .ukSoba canvas{max-width:118px}
+  .ukBoje{gap:4px}
+  .ukBoje button{width:24px; height:24px}
+  .ukAlati{gap:5px}
+  .ukAlati .ukGumbi{gap:4px; margin:0}
+  .ukAlati .ukGumbi button{padding:4px 7px; font-size:12px; min-height:32px}
 }
 @media (max-width:560px) and (orientation:portrait){
   .ukPas{grid-template-columns:1fr; grid-template-rows:auto 1fr}
-  .ukSoba{flex-direction:row; flex-wrap:wrap; justify-content:center; align-self:stretch}
-  .ukSoba canvas{width:min(46vw,190px)}
-  .ukSoba small{flex:1; min-width:110px}
+  .ukSoba{flex-direction:row; justify-content:center; align-self:stretch}
+  .ukSoba canvas{width:min(36vw,160px); flex:none}
+  .ukSoba .ukAlati{flex:1}
+  .ukBoje{gap:5px}
+  .ukBoje button{width:25px; height:25px}
+  .ukAlati .ukGumbi{gap:5px; margin:0}
+  .ukAlati .ukGumbi button{padding:5px 8px; font-size:12px; min-height:34px}
+  .ukIzgledi .ghostBtn{padding:5px 6px; font-size:12px}
 }
 .ukCijene button{padding:6px 11px; font-size:12.5px}

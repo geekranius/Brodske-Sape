@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const kes = new Map();
-function slika(key, w, h, crtaj) {
+export function slika(key, w, h, crtaj) {
   let t = kes.get(key);
   if (!t) {
     const c = document.createElement('canvas');
@@ -29,7 +29,7 @@ export function sapa(c, x, y, r, boja) {
   elipsa(0.23, -0.55, 0.21, 0.31, 0.1);
   elipsa(0.62, -0.18, 0.2, 0.28, 0.4);
 }
-function srce(c, x, y, r, boja) {
+export function srce(c, x, y, r, boja) {
   c.fillStyle = boja;
   c.beginPath();
   c.moveTo(x, y + r * 0.9);
@@ -37,7 +37,7 @@ function srce(c, x, y, r, boja) {
   c.bezierCurveTo(x + r * 0.7, y - r * 1.2, x + r * 1.6, y - r * 0.2, x, y + r * 0.9);
   c.fill();
 }
-function zvijezda(c, x, y, r, boja) {
+export function zvijezda(c, x, y, r, boja) {
   c.fillStyle = boja;
   c.beginPath();
   for (let i = 0; i < 10; i++) {
@@ -247,6 +247,29 @@ export const slikaZaslon = () => slika('zaslon', 160, 140, (c, w, h) => {
   c.fillText('ŠAPE 1987', 8, 20);
 });
 
+// marama s kostima i kockasta zastava
+export const slikaKocke = (vrsta, boja) => slika(`${vrsta}${boja}`, 128, 128, (c, w, h) => {
+  c.fillStyle = `#${boja.toString(16).padStart(6, '0')}`;
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#ffffff';
+  if (vrsta === 'kocke') for (let i = 0; i < 24; i++) c.fillRect((i % 6) * 21.4, Math.floor(i / 6) * 32, i % 2 === Math.floor(i / 6) % 2 ? 21.4 : 0, 32);
+  else for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) kost(c, 16 + x * 32 + (y % 2) * 16, 16 + y * 32, 9);
+});
+function kost(c, x, y, r) {
+  c.lineCap = 'round';
+  c.strokeStyle = c.fillStyle = '#ffffff';
+  c.lineWidth = r * 0.5;
+  c.beginPath();
+  c.moveTo(x - r * 0.7, y + r * 0.4);
+  c.lineTo(x + r * 0.7, y - r * 0.4);
+  c.stroke();
+  for (const [a, b] of [[-0.95, 0.25], [-0.7, 0.75], [0.95, -0.25], [0.7, -0.75]]) {
+    c.beginPath();
+    c.arc(x + a * r, y + b * r, r * 0.34, 0, 7);
+    c.fill();
+  }
+}
+
 // sličice za trag iza psa: [koliko boja, crtaj(c, i)]
 const krugT = (c, x, y, r, b) => {
   c.fillStyle = b;
@@ -343,6 +366,121 @@ const TRAG = {
     c.fillRect(0, 0, 64, 64);
     crtaT(c, 'rgba(255,255,255,.9)', 2, [[32, 4], [32, 60]]);
     crtaT(c, 'rgba(255,255,255,.9)', 2, [[4, 32], [60, 32]]);
+  }],
+  t_ruze: [2, (c, i) => {
+    const b = [['#e8274a', '#a8122f', '#ff6f86'], ['#ff9fc0', '#e0608f', '#ffd0e0']][i];
+    for (let k = 0; k < 5; k++) krugT(c, 32 + Math.cos(k * 1.257) * 14, 30 + Math.sin(k * 1.257) * 14, 14, b[k % 2 ? 0 : 2]);
+    krugT(c, 32, 30, 15, b[0]);
+    c.strokeStyle = b[1];
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let a = 0; a < 11; a += 0.3) c.lineTo(32 + Math.cos(a) * a * 1.15, 30 + Math.sin(a) * a * 1.15);
+    c.stroke();
+    crtaT(c, '#3f9a45', 6, [[14, 56], [26, 48]]);
+  }],
+  t_leptirici: [3, (c, i) => {
+    const b = [['#ff7ac0', '#ffd0e8'], ['#7ab8ff', '#d8ecff'], ['#ffc23f', '#fff0b8']][i];
+    for (const s of [-1, 1]) {
+      c.fillStyle = b[0];
+      c.beginPath();
+      c.ellipse(32 + s * 15, 23, 14, 18, s * 0.6, 0, 7);
+      c.ellipse(32 + s * 11, 45, 10, 12, -s * 0.5, 0, 7);
+      c.fill();
+      krugT(c, 32 + s * 17, 21, 6, b[1]);
+    }
+    crtaT(c, '#3a2440', 5, [[32, 16], [32, 52]]);
+  }],
+  t_dijamanti: [3, (c, i) => {
+    const b = [['#7fe8ff', '#d8fbff', '#3fb0d8'], ['#ff9fe0', '#ffe0f6', '#d85fb0'], ['#c0a0ff', '#ece0ff', '#8a60e0']][i];
+    const lik = (boja, t) => {
+      c.fillStyle = boja;
+      c.beginPath();
+      for (const [x, y] of t) c.lineTo(x, y);
+      c.fill();
+    };
+    lik(b[0], [[16, 10], [48, 10], [62, 26], [32, 60], [2, 26]]);
+    lik(b[1], [[16, 10], [48, 10], [42, 26], [22, 26]]);
+    lik(b[2], [[42, 26], [62, 26], [32, 60]]);
+  }],
+  t_lopte: [1, (c) => {
+    krugT(c, 32, 32, 28, '#ffffff');
+    c.strokeStyle = '#22242c';
+    c.lineWidth = 3;
+    c.stroke();
+    const p = (x, y, r, k) => {
+      c.fillStyle = '#22242c';
+      c.beginPath();
+      for (let j = 0; j < 5; j++) c.lineTo(x + Math.sin(k + j * 1.257) * r, y - Math.cos(k + j * 1.257) * r);
+      c.fill();
+    };
+    p(32, 32, 10, 0);
+    for (let j = 0; j < 5; j++) {
+      const a = j * 1.257;
+      p(32 + Math.sin(a) * 24, 32 - Math.cos(a) * 24, 7, a + 0.63);
+      crtaT(c, '#22242c', 2.5, [[32 + Math.sin(a) * 10, 32 - Math.cos(a) * 10], [32 + Math.sin(a) * 18, 32 - Math.cos(a) * 18]]);
+    }
+  }],
+  t_dim: [3, (c, i) => {
+    const b = ['rgba(120,130,150,.75)', 'rgba(170,178,195,.75)', 'rgba(90,96,115,.75)'][i];
+    for (const [x, y, r] of [[22, 38, 17], [42, 36, 16], [32, 23, 16], [33, 40, 16]]) krugT(c, x, y, r, b);
+  }],
+  t_lubanje: [1, (c) => {
+    crtaT(c, '#f7f3e8', 8, [[10, 48], [54, 60]]);
+    crtaT(c, '#f7f3e8', 8, [[54, 48], [10, 60]]);
+    krugT(c, 32, 25, 20, '#f7f3e8');
+    c.fillRect(22, 36, 20, 13);
+    for (const x of [24, 40]) krugT(c, x, 26, 6, '#2a2630');
+    c.fillRect(30, 34, 4, 5);
+    for (const x of [28, 35]) c.fillRect(x, 43, 2, 6);
+  }],
+  t_vocke: [4, (c, i) => {
+    if (i === 0) {
+      krugT(c, 20, 46, 13, '#e0202f');
+      krugT(c, 45, 48, 13, '#e0202f');
+      crtaT(c, '#4f8a3a', 4, [[20, 36], [36, 8], [45, 37]]);
+    } else if (i === 1) {
+      crtaT(c, '#ffd83f', 16, [[14, 18], [22, 40], [48, 50]]);
+      crtaT(c, '#7a5a20', 5, [[13, 11], [13, 14]]);
+    } else if (i === 2) {
+      c.fillStyle = '#2f9a45';
+      c.beginPath();
+      c.arc(32, 20, 30, 0, Math.PI);
+      c.fill();
+      c.fillStyle = '#ff4f5f';
+      c.beginPath();
+      c.arc(32, 20, 24, 0, Math.PI);
+      c.fill();
+      for (const x of [20, 32, 44]) krugT(c, x, 29, 2.5, '#2a1a1a');
+    } else {
+      krugT(c, 32, 36, 24, '#ff9a2f');
+      krugT(c, 24, 28, 6, '#ffc27a');
+      crtaT(c, '#4faa45', 7, [[34, 12], [46, 7]]);
+    }
+  }],
+  t_pikseli: [4, (c, i) => {
+    c.fillStyle = ['#7dff8a', '#5fd0ff', '#ff6fd0', '#ffe14d'][i];
+    ['.#....#.', '..#..#..', '.######.', '##.##.##', '########', '#.####.#', '#.#..#.#', '...##...'].forEach((r, y) => [...r].forEach((z, x) => z === '#' && c.fillRect(x * 8, y * 8, 8, 8)));
+  }],
+  t_konfeti: [4, (c, i) => {
+    const b = ['#ff5a7a', '#4fc0ff', '#ffd83f', '#7fe08a'];
+    [[14, 16, 0.4], [44, 12, 1.2], [30, 34, 2.2], [12, 50, 0.9], [50, 46, 2.8]].forEach(([x, y, a], k) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      c.fillStyle = b[(k + i) % 4];
+      c.fillRect(-8, -4, 16, 8);
+      c.restore();
+    });
+  }],
+  t_kapi: [2, (c, i) => {
+    c.fillStyle = ['#5fc0ff', '#a8e4ff'][i];
+    c.beginPath();
+    c.moveTo(32, 4);
+    c.bezierCurveTo(44, 24, 54, 32, 54, 42);
+    c.arc(32, 42, 22, 0, Math.PI);
+    c.bezierCurveTo(10, 32, 20, 24, 32, 4);
+    c.fill();
+    krugT(c, 23, 42, 6, '#ffffff');
   }],
 };
 export const slikaTraga = (vrsta, i = 0) => slika(`trag${vrsta}${i}`, 64, 64, (c) => TRAG[vrsta][1](c, i));

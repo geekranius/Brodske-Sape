@@ -643,7 +643,7 @@ export function createPapukWorld(scene) {
   // natpis iznad ulaza
   {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.1), textBoard(['❄ LEDENA ARENA ❄'], { w: 7, h: 1.1, bg: '#1f4f7a', size: 60 }));
-    s.position.set(ARENA_VAN.x1 + 1, 4.2, 105);
+    s.position.set(ARENA_VAN.x1 + 1, 4.2, (LED.z1 + LED.z2) / 2);
     s.rotation.y = -Math.PI / 2;
     root.add(s);
     for (const z of [100.5, 109.5]) {
@@ -654,7 +654,7 @@ export function createPapukWorld(scene) {
   // zastave Zimskih igara (svaka u drugoj boji) i plamen igara
   const flagCols = [0x2f7fc1, 0xf2a541, 0x1d1d1d, 0x3fb950, 0xd0302a];
   flagCols.forEach((c, i) => {
-    const x = 44 + i * 9;
+    const x = 45 + i * 12;
     const z = ARENA_VAN.z1 - 1.5;
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 6, 6), steel);
     p.position.set(x, 3, z);
