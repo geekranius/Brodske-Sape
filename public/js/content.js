@@ -38,6 +38,9 @@ import { ZV_QUESTS, ZV_ITEMS, ZV_ACHIEVEMENTS, ZV_PAMTI } from './zvijezde-sadrz
 import { KN_NPCS, KN_QUESTS, KN_ITEMS, KN_ACHIEVEMENTS, KN_PAMTI, KN_KNJIGA } from './knjiga-sadrzaj.js';
 export { GJ_ZONES, GJ_SPAWN, GJ_BONES } from './gajna-sadrzaj.js';
 export { ST_ZONES, ST_SPAWN, ST_BONES } from './stribor-sadrzaj.js';
+// Dolina basni: Relkovićeve basne i priče nadahnute Vitezovim zavičajem
+import { BS_NPCS, BS_QUESTS, BS_ITEMS, BS_ACHIEVEMENTS, BS_REGION_INFO, BS_FAST_TRAVEL, BS_PAMTI } from './basne-sadrzaj.js';
+export { BS_ZONES, BS_SPAWN, BS_BONES } from './basne-sadrzaj.js';
 
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
@@ -565,7 +568,7 @@ ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS, ...DUB_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...ZABAVA_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TRZ_ACHIEVEMENTS);
-ACHIEVEMENTS.push(...KN_ACHIEVEMENTS, ...ZV_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...KN_ACHIEVEMENTS, ...ZV_ACHIEVEMENTS, ...BS_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -714,7 +717,7 @@ Object.assign(ITEMS, {
   hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
   collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
 });
-Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, DOG_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS, ZV_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, DOG_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS, ZV_ITEMS, BS_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -1335,8 +1338,10 @@ FAST_TRAVEL.push(
   { id: 'st_rub', region: 'stribor', zone: 'st_rub', name: 'Rub Šume Striborove', icon: '📖', x: 3, z: 78, ry: Math.PI },
   { id: 'st_hrast', region: 'stribor', zone: 'st_hrast', name: 'Striborov hrast', icon: '🌳', x: 3.5, z: 1, ry: Math.PI },
   { id: 'st_legen', region: 'stribor', zone: 'st_legen', name: 'Legen-grad', icon: '🏯', x: 49, z: -54, ry: Math.PI },
+  { id: 'st_mlin', region: 'stribor', zone: 'st_mlin', name: 'Nevin mlin', icon: '❄️', x: -82, z: 45.4, ry: -2.4 },
   { id: 'kn_vrt', region: 'brod', zone: 'ivanin_vrt', name: 'Kuća Brlić i Ivanin vrt', icon: '📖', x: KN_KNJIGA.x + 9, z: 23, ry: Math.PI },
   { id: 'kn_brlicevac', region: 'vinogorje', zone: 'vino_brlicevac', name: 'Brlićevac', icon: '🌹', x: 50, z: 69.6, ry: Math.PI },
+  ...BS_FAST_TRAVEL,
   ...DV_FAST_TRAVEL,
   ...DVT_FAST_TRAVEL,
   ...DUB_FAST_TRAVEL,
@@ -1356,6 +1361,7 @@ export const REGION_INFO = {
 REGION_INFO.gajna = { name: 'Gajna', short: 'Gajna', loc: 'Gajni', icon: '🌾', lockHint: 'Skelar Blaž na jugoistoku Poloja vozi na Gajnu. Prije toga prati priču „Izgubljene stranice” (knjižničarka Zlata u Brodu).' };
 REGION_INFO.stribor = { name: 'Šuma Striborova', short: 'Striborova šuma', loc: 'Šumi Striborovoj', icon: '📖', lockHint: 'Skupi stranice stare knjige za knjižničarku Zlatu u Brodu, pa uđi u knjigu.' };
 REGION_INFO.papuk = { name: 'Papuk', short: 'Papuk', loc: 'Papuku', icon: '❄️', lockHint: 'Spašavateljica Lana kod planinarskog doma na Dilju vodi na Papuk (razina 6).' };
+REGION_INFO.basne = BS_REGION_INFO;
 REGION_INFO.divljina = DV_REGION_INFO;
 Object.assign(REGION_INFO, DVT_REGION_INFO);
 REGION_INFO.sklonista = SK_REGION_INFO;
@@ -2418,11 +2424,12 @@ ALL_QUESTS.push(...ZABAVA_QUESTS);
 ALL_NPCS.push(...TRZ_NPCS);
 ALL_QUESTS.push(...TRZ_QUESTS);
 ALL_QUESTS.push(...POHOD_QUESTS, ...DUB_QUESTS);
-ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS, ...KRAJSKI_LIKOVI);
-ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS);
+ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS, ...KRAJSKI_LIKOVI, ...BS_NPCS);
+ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS, ...BS_QUESTS);
 ALL_QUESTS.push(...ZV_QUESTS);
 dodajPamti(KN_PAMTI);
 dodajPamti(ZV_PAMTI);
+dodajPamti(BS_PAMTI);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 razradiQuestove(QUEST_BY_ID);
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));
@@ -2437,7 +2444,7 @@ export const DIG = {
   seeDist: 10,
   sniffDist: 34,
   sniffShow: 45,
-  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30, papuk: 18, gajna: 22, stribor: 22, divljina: 90 },
+  perRegion: { brod: 22, poloj: 20, ramarin: 22, vinogorje: 26, dilj: 30, papuk: 18, gajna: 22, stribor: 22, basne: 24, divljina: 90 },
   // poslastice koje se mogu iskopati, po regiji
   treats: {
     brod: ['kolacic', 'buhtla', 'medenjak'],
@@ -2448,6 +2455,7 @@ export const DIG = {
     papuk: ['medenjak', 'kolacic', 'zvjezdica'],
     gajna: ['riblja', 'suseno', 'kolacic'],
     stribor: ['zvjezdica', 'medenjak', 'sapica'],
+    basne: ['kolacic', 'suseno', 'medenjak'],
   },
   // rijetki nalazi (oprema i privjesci) po regiji
   rare: {
@@ -2459,6 +2467,7 @@ export const DIG = {
     papuk: ['hat_vunena'],
     gajna: ['charm_acorn'],
     stribor: ['charm_clover'],
+    basne: ['charm_acorn'],
   },
 };
 

@@ -176,7 +176,7 @@
   /** Nauči vještinu ako ima bodova (kad quest to traži, npr. jači lavež). */
   bot.vjestina = (id) => { const G = g(); G.ui.closeAllModals(); return G.stablo?.nauci?.(id); };
 
-  const PRIJEVOZ = { poloj: [['brod', 'kapetan']], vinogorje: [['brod', 'duro']], dilj: [['vinogorje', 'dilj_sanja_vino']], papuk: [['dilj', 'papuk_lana_dilj']], divljina: [['brod', 'dv_tin_brod']], sklonista: [['brod', 'sk_nika_brod']], gajna: [['poloj', 'gj_blaz_poloj']], ramarin: [['poloj', 'dado']] };
+  const PRIJEVOZ = { poloj: [['brod', 'kapetan']], vinogorje: [['brod', 'duro']], dilj: [['vinogorje', 'dilj_sanja_vino']], papuk: [['dilj', 'papuk_lana_dilj']], divljina: [['brod', 'dv_tin_brod']], sklonista: [['brod', 'sk_nika_brod']], gajna: [['poloj', 'gj_blaz_poloj']], basne: [['brod', 'bs_tena_brod']], ramarin: [['poloj', 'dado']] };
 
   /** Put u drugi kraj: karta ako je otvorena, inače prijevoznik. */
   bot.kraj = async (reg, blizu = null) => {
@@ -201,7 +201,7 @@
       const n = B.NPCS.find((x) => x.id === npc);
       await bot.idi(n, { r: 1.9 });
       if ((await bot.e(new RegExp(n.name))) !== true) { rec('prijevoz', `ne mogu razgovarati: ${n.name}`); return false; }
-      await bot.razgovor((d) => d.options.findIndex((o) => /[⛵🚜🏍⛴🥾❄🛷⛰]/u.test(o.label)));
+      await bot.razgovor((d) => d.options.findIndex((o) => /[⛵🚜🏍⛴🥾❄🛷⛰🚌]/u.test(o.label)));
       for (let i = 0; i < 40 && (i < 3 || G.traveling); i++) { await cekaj(100); await tik(2); }
       await tik(20);
       if (G.region === reg) return true;

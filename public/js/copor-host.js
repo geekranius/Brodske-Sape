@@ -15,7 +15,7 @@ import { PARCELE } from './divljina-teren.js';
 import { DIJELOVI, VJESTINE, NACRTI, GRANICA_DIJELOVA, KAT } from './gradnja-podaci.js';
 import { mozePostaviti, valjanDio, bezZida, cijenaZa } from './gradnja-logika.js';
 import {
-  DNO, VRH, STUPACA, P2, citajTlo, pisiTlo, pomakniStupce, vratiTlo, zapamtiBazu, ocistiBaze, snimiZemlju, mozeVodu, vodaIzKante, otvoriTlo, mokroPolje,
+  DNO, VRH, STUPACA, KOCAKA, P2, citajTlo, pisiTlo, postaviKocku, odKocke, pomakniKocke, pomakniStupce, vratiTlo, zapamtiBazu, ocistiBaze, snimiZemlju, mozeVodu, vodaIzKante, otvoriTlo, mokroPolje,
 } from './tlo-parcele.js';
 import { komad, izKomada, uKomadu, razmak, oznakaKomada, zaprekaZemlje, komadiSeSijeku, STRANE } from './copor-teren.js';
 import { cistiStavku } from './razmjena-podaci.js';
@@ -642,22 +642,25 @@ const RADNJE = {
     }
     const { rec, plot } = g;
     const smjer = m.v > 0 ? 1 : -1;
-    const popis = (Array.isArray(m.s) ? m.s : []).slice(0, ZAHVAT_NAJVISE).filter((i) => Number.isInteger(i) && i >= 0 && i < STUPACA);
+    // k = kocke; s = vrhovi stupaca (igrač s verzijom prije kopanja sa strane)
+    const poKocki = Array.isArray(m.k);
+    const popis = (poKocki ? m.k : Array.isArray(m.s) ? m.s : []).slice(0, ZAHVAT_NAJVISE).filter((i) => Number.isInteger(i) && i >= 0 && i < (poKocki ? KOCAKA : STUPACA));
     this.slika(rec);
     const st = this.zemlja(rec, plot);
     const v = [...st.voda];
     // isti stupac može biti u popisu više puta (ide sve dublje)
-    const gotovo = pomakniStupce(st, popis, smjer);
+    const gotovo = (poKocki ? pomakniKocke : pomakniStupce)(st, popis, smjer);
     if (gotovo.length) {
       this.spremiZemlju(rec, plot, st);
       const { n } = c.cl[p.kljuc];
       const now = Date.now();
       let z = rec.pov.at(-1);
-      if (!(z?.o === 't' && z.n === n && now - z.t < POTEZ_MS)) {
-        z = { o: 't', g: plot, n, d: {}, v };
+      const polje = poKocki ? 'k' : 'd'; // promjene po kocki ili po stupcu
+      if (!(z?.o === 't' && z[polje] && z.n === n && now - z.t < POTEZ_MS)) {
+        z = { o: 't', g: plot, n, [polje]: {}, v };
         this.zapisi(rec, z);
       }
-      for (const i of gotovo) z.d[i] = (z.d[i] || 0) + smjer;
+      for (const i of gotovo) z[polje][i] = (z[polje][i] || 0) + smjer;
       z.p = [...st.voda];
       z.t = now;
       this.spremi();
@@ -709,7 +712,8 @@ const RADNJE = {
       if (z.o === 'w') st.voda = z.v;
       else {
         const h = citajTlo(st.tlo);
-        for (const [i, n] of Object.entries(z.d)) h[i] = Math.max(DNO, Math.min(VRH, h[i] - n));
+        for (const [k, n] of Object.entries(z.k || {})) if (n) postaviKocku(h, ...odKocke(Number(k)), n < 0);
+        for (const [i, n] of Object.entries(z.d || {})) h[i] = Math.max(DNO, Math.min(VRH, h[i] - n));
         vratiTlo(st, { tlo: pisiTlo(h), voda: z.v, poslije: String(z.p) });
       }
       this.spremiZemlju(rec, z.g, st);

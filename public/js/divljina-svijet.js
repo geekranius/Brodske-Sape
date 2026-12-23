@@ -30,7 +30,7 @@ import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
 import { DIONICE, prugaUdaljenost } from './vlak-pruga.js';
 import { zemljaGeo, vodaGeo, ZemljaSudari } from './tlo-kocke.js';
-import { S, putVan, stupac } from './tlo-parcele.js';
+import { S, VRH, mozeVan, podStupca, putVan, stupac } from './tlo-parcele.js';
 import { mostUdaljenost, naMostu } from './mostovi.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -391,6 +391,12 @@ export function createDivljinaWorld(scene) {
     for (const Z of zemljaParcela.values()) Z.sudari.oko(x, z, r, out);
     return out;
   }
+  const zemljaNa = (x, z) => (zemljaParcela.size ? zemljaParcela.get(parcelaAt(x, z)?.id)?.sudari : null);
+  /** Tlo pod šapama: u tunelu njegovo dno, inače isto što i groundHeight. */
+  const tloIspod = (x, z, footY) => zemljaNa(x, z)?.pod(x, z, footY) ?? gy(x, z);
+  /** Donja ploha zemlje iznad psa (tunel, udubina), ili Infinity pod vedrim nebom. */
+  const stropNad = (x, z, footY, r = 0.42) => zemljaNa(x, z)?.strop(x, z, footY, r) ?? Infinity;
+  const uZemlji = (x, y, z) => zemljaNa(x, z)?.uZemlji(x, y, z) ?? y < gy(x, z);
   /** Zemljana stijenka tik ispred psa: { rise, c } (koliko je viša od šapa) ili null. */
   function stijenka(x, z, dx, dz, footY, r = 0.42, d = 0.2) {
     if (!zemljaParcela.size) return null;
@@ -408,9 +414,9 @@ export function createDivljinaWorld(scene) {
     const { p, y0, h, mokro } = Z.sudari;
     const i = stupac(Math.floor(x - p.x0), Math.floor(z - p.z0));
     if (i < 0) return null;
-    if (footY > y0 + h[i] + 0.6 && !mokro[i] && footY > y0 - 0.5) return null;
+    if (footY > y0 + podStupca(h, i, footY - y0) + 0.6 && !mokro[i] && footY > y0 - 0.5) return null;
     Z.van ||= putVan(h, mokro);
-    if (!Z.van[i]) return 'duboko';
+    if (!mozeVan(Z.van, h, i, footY - y0)) return 'duboko';
     return footY < y0 - 0.5 ? 'plitko' : null;
   }
   /** Najbliže slobodno mjesto izvan rupe na koje pas može stati: { x, y, z } ili null. */
@@ -424,7 +430,7 @@ export function createDivljinaWorld(scene) {
     for (let b = -OKO; b < S + OKO; b++) {
       for (let a = -OKO; a < S + OKO; a++) {
         const i = stupac(a, b);
-        if (i >= 0 && (!Z.van[i] || mokro[i])) continue;
+        if (i >= 0 && (!mozeVan(Z.van, h, i, VRH) || mokro[i])) continue;
         const cx = p.x0 + a + 0.5;
         const cz = p.z0 + b + 0.5;
         mjesta.push({ i, x: cx, z: cz, d: (cx - x) ** 2 + (cz - z) ** 2 });
@@ -1310,6 +1316,9 @@ export function createDivljinaWorld(scene) {
     postaviTlo,
     postaviVrh,
     stijenka,
+    tloIspod,
+    stropNad,
+    uZemlji,
     uRupi,
     izlazIzRupe,
     zemljaOko,
