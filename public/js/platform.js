@@ -501,7 +501,7 @@ export class Platform {
       <div class="tStickZone"><div class="tStick"><div class="tKnob"></div></div></div>
       <div class="tBtns">
         <button type="button" class="tBtn tJump" data-code="Space" data-hold="1">⤒<small>skok</small></button>
-        <button type="button" class="tBtn tAct" data-code="KeyE">E<small>radnja</small></button>
+        <button type="button" class="tBtn tAct" data-code="KeyE">🐾<small>radnja</small></button>
         <button type="button" class="tBtn tSniff" data-code="KeyF">👃<small>njuh</small></button>
         <button type="button" class="tBtn tBark" data-code="KeyB">📣<small>laj</small></button>
         <button type="button" class="tBtn tPokret" data-pokreti title="Pokreti psa">🎭<small>pokreti</small></button>

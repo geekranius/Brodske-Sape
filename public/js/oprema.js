@@ -276,6 +276,10 @@ export class Oprema {
   }
 
   alatna(el, osvjezi) {
+    // poredak i čišćenje imaju smisla tek kad u torbi ima što birati
+    const ima = this.p.inventory.equipment.length > 5 || !!this.filtar || !!this.o.auto;
+    el.classList.toggle('hidden', !ima);
+    if (!ima) return;
     const n = this.p.inventory.equipment.filter(jeNaden).length;
     const smece = zaCiscenje(this.p, 'common').length;
     const opt = (v, t, sad) => `<option value="${v}" ${v === sad ? 'selected' : ''}>${t}</option>`;

@@ -178,3 +178,40 @@ body.uDivljini:not(.touchMode) .hudSve{display:inline-flex; align-items:center; 
 .novoDno{margin:12px 0 0; font-size:13.5px; opacity:.85; text-align:center}
 @media (max-width:460px){ .novoRed{grid-template-columns:36px 1fr; gap:4px 10px} .novoRed > i{font-size:28px} .novoRed .miniBtn,.novoRed small{grid-column:2; justify-self:start} }
 @media (max-height:520px){ .novoUvod{font-size:14.5px; margin-bottom:8px} .novoRed{padding:7px 10px} }
+
+/* ---------- Jednostavnije za klince: manje odjednom, čitljivija slova ---------- */
+body.touchMode .naTipke, body:not(.touchMode) .naDodir{display:none}
+.naTipke.helpNote{margin:0 0 12px}
+.helpVise{margin-top:14px}
+.helpVise > summary, .qDio > summary{cursor:pointer; list-style:none; min-height:44px}
+.helpVise > summary::-webkit-details-marker, .qDio > summary::-webkit-details-marker{display:none}
+.helpVise > summary{display:flex; align-items:center; font-weight:800; color:var(--amber2)}
+.helpVise > summary::after, .qDio > summary::after{content:"▸"; margin-left:10px; transition:transform .15s}
+.helpVise[open] > summary::after, .qDio[open] > summary::after{transform:rotate(90deg)}
+.qDio{margin-bottom:8px}
+.qDio > summary{padding:0 14px; border-radius:14px; background:rgba(255,255,255,.05); font-size:14px; letter-spacing:0; text-transform:none}
+.qDio > summary span{margin-left:auto; font-size:13px}
+.qDio > :not(summary){margin-top:10px}
+.qDio .qDio > summary{background:none; color:rgba(247,239,226,.7)}
+.achItem.locked .achName{color:rgba(247,239,226,.75)}
+.izbSve{background:rgba(255,206,122,.12); color:var(--amber2)}
+body.pocetnik .dockBtn.kasnije{display:none}
+body.bezSuljanja .tSulj{display:none}
+body.touchMode .helpGrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.touchMode .helpGrid b{font-size:15px}
+body.touchMode .helpGrid span, body.touchMode .helpNote{font-size:13.5px}
+/* slova na mobitelu: sučelje je smanjeno na 80 %, pa 15 px na ekranu znači 12 */
+body.touchMode #trackerBody{font-size:14.5px}
+body.touchMode .trackTitle, body.touchMode .trackHow{font-size:15px}
+body.touchMode #questTracker{width:270px}
+body.touchMode .toast, body.touchMode.hudToastsCompact .toast{max-width:310px}
+body.touchMode .toast b{font-size:16px}
+body.touchMode .toast span, body.touchMode.hudToastsCompact .toast span{font-size:15px; color:rgba(247,239,226,.85)}
+/* početnik ne može slučajno zatvoriti jedinu uputu */
+body.touchMode.pocetnik .trkBtns [data-trk="sort"], body.touchMode.pocetnik .trkBtns [data-trk="hide"]{display:none}
+body.touchMode #trackerBody{max-height:42vh}
+@media (orientation:portrait){
+  body.touchMode #questTracker{width:min(270px,66vw)}
+  body.touchMode #trackerBody{max-height:24vh}
+  body.touchMode #toasts{top:calc(env(safe-area-inset-top) + 350px)} /* ispod kutije „Tvoj put” */
+}
