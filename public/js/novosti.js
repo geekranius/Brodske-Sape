@@ -6,6 +6,7 @@ import { jeBozic, BOR_BROD } from './bozic-podaci.js';
 import { DOGADANJA, GRAD_IDS, regijaDog, SVA_DOG } from './dogadanja-podaci.js';
 import { PLOCA_BROD } from './gradska-podaci.js';
 import { DVT } from './tamnice-divljine-podaci.js';
+import { PARCELE } from './divljina-teren.js';
 import { POHOD_ULAZ } from './pohod-sadrzaj.js';
 
 const STANKA = 2 * 24 * 3600 * 1000; // tko još nema zapis: novosti iz zadnja dva dana igranja lako je propustio
@@ -67,6 +68,15 @@ export const NOVO = [
     id: 'zvijezde', od: '2026-12-23T01:37:00Z', razina: 28, icon: '🌠', ime: 'Zvijezde Velikog Psa',
     opis: 'Velika nova priča: vrati zvijezde na nebo! Za pse od 28. razine.',
     korak: 'Zvjezdana ima zadatak za tebe', probao: (p) => !!p.quests?.zv_mirzam, kamo: () => lik('dv_zvjezdana'),
+  },
+  {
+    id: 'kopanje', od: '2026-12-23T22:00:00Z', icon: '⛏️', ime: 'Kopaj i gradi brda',
+    opis: 'Na svojoj parceli kopaš rupe i slažeš brda, kocku po kocku. Može i bazen!',
+    korak: 'Na svojoj parceli dodirni ⛏️ Kopaj zemlju', probao: (p) => !!p.divljina?.gotovo?.kopanje,
+    kamo: (p) => {
+      const { x, z } = PARCELE[p.divljina?.plot] || PARCELE[0];
+      return { tko: 'Parcele za gradnju', kraj: 'divljina', x, z };
+    },
   },
   {
     id: 'vlakic', od: '2026-12-22T18:36:00Z', icon: '🚂', ime: 'Vlakić kroz Divljinu',

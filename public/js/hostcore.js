@@ -43,7 +43,7 @@ const OBJ_MAX_REGIJA = { divljina: 300 };
 const OBJ_OSOBNO = /^dv\d+$/; // izgrebeni izvori koje još šalju stare verzije igre
 // Divljina: gradnja igrača (parcela putuje s psom) i sjene koje vidi cijela regija
 const PARCELA_BROJ = 48;
-const GRADNJA_MAX = 40000;
+const GRADNJA_MAX = 48000;
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'dig', ...POKRET_IDS];

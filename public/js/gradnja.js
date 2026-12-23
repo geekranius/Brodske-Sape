@@ -1,5 +1,5 @@
 // Divljina u igri: skupljanje sitnica, grebanje izvora šapicama, izrada, gradnja na parceli
-// (dijelovi po mreži, katovi, lopata, voda), farma, sanduci, noćne sjene i stablo Divljine.
+// (dijelovi po mreži, katovi, zemlja u kockama, voda), farma, sanduci, noćne sjene i stablo Divljine.
 // Gradnja se sprema u napredak psa (progress.divljina) i ide svima preko hosta ('gradnja'),
 // pa se dom vidi na svakom serveru. Sjene računa vlasnik parcele i šalje ih drugima ('sjene').
 import * as THREE from 'three';
@@ -11,12 +11,16 @@ import {
 import {
   popraviStanje, ukupno, kapacitetTorbe, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
   mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, izdrzeJos, sapiceZa, sapiceZaGrebanje, udioSapica,
-  mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti, vrhoviPolja, mozeLopatom, lopata, mozeVodu,
+  mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti,
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, zakljucanDio, zidIza, rubZida, bezZida,
 } from './gradnja-logika.js';
 import {
-  PARCELE, PARCELA, MREZA, CELL, MJESTA, osnovaVrha, visinaVrha, visinaParcele, parcelaAt, komadIzvora, doba, tama, DAN,
+  PARCELE, PARCELA, CELL, MJESTA, visinaParcele, parcelaAt, komadIzvora, doba, tama, DAN,
 } from './divljina-teren.js';
+import {
+  citajTlo, razlijVodu, bazaPolja, mokroPolje, stupciPolja, poljeStupca, zapamtiBazu, ocistiBaze, mozeVodu, vodaIzKante, VODA_ISPOD,
+} from './tlo-parcele.js';
+import { Kopanje } from './kopanje.js';
 import { dioModel, obrisModel, okvirPolja, mat } from './gradnja-modeli.js';
 import { BEZ_UKRASA } from './physics.js';
 import {
@@ -35,7 +39,6 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const resIme = (id, n = 1) => `${RESURSI[id]?.icon || ''} ${n > 1 ? `${n}× ` : ''}${RESURSI[id]?.name || id}`;
 const popisRes = (o) => Object.entries(o).map(([k, v]) => `${RESURSI[k]?.icon || ''} ${v} ${RESURSI[k]?.name || k}`).join(', ');
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
-const HALF = MREZA.size / 2;
 
 // kartice izrade; recept s nepoznatom karticom ide pod „Ostalo”
 const TABOVI_IZRADE = [['sapice', '🐾 Šapice'], ['materijali', '🧱 Materijali'], ['hrana', '🥧 Hrana'], ['ostalo', '✨ Ostalo']];
@@ -75,6 +78,7 @@ export class Gradnja {
         this.svjetlaPool.push(l);
       }
     }
+    this.kopanje = new Kopanje(this); // zemlja u kockama: alat, ciljanje i gumbi (kopanje.js)
     this.nap = new Napadaci(this); // otimači i gosti (napadaci.js)
     const on = (type, fn) => {
       game.net.on?.(type, fn);
@@ -264,7 +268,7 @@ export class Gradnja {
     if (!this.imaDio('zid')) return 'Na traci dolje dodirni 🧱 Zid i gradi ga ispred psa (✅ ili E). 🐾 na traci vraća običnu šapu.';
     if (!this.imaDio('panj')) return 'Sagradi radni panj na svojoj parceli. Na njemu radiš daske i slamnate blokove.';
     if (!this.imaDio('baklja') && !this.imaDio('lanterna')) return 'Prije mraka postavi baklje. Sjenice ne ulaze u svjetlo.';
-    if (!this.imaDio('gredica')) return 'Gredica daje hranu. Uz vodu raste dvostruko brže: iskopaj rupu lopatom i ulij vodu iz kante.';
+    if (!this.imaDio('gredica')) return 'Gredica daje hranu. Uz vodu raste dvostruko brže: iskopaj rupu (⛏️) i ulij vodu iz kante.';
     if (this.level < 4) return 'Na razini 4 možeš izraditi kožnate šapice za hrastove u Hrastovoj šumi.';
     if (this.level < 7) return 'Na razini 7 dolaze kremene šapice za stijene na Kamenom brijegu. Kamen je jači od drva!';
     return 'Nacrte za željezne kandže i kristalne šapice prodajem ja. Kristali su u žilama rude kod špiljice.';
@@ -279,17 +283,29 @@ export class Gradnja {
   plotInfo(id) {
     return PARCELE[id] || null;
   }
-  // središte polja c parcele i visina dna kata 0 (najviši od četiri kuta, pa ništa ne propada)
+  /** Zemlja na parceli: { h, baze, mokro } ili null dok je ravna. */
+  tlo(id) {
+    const d = id === this.mojPlot && this.st.plot != null ? this.st : this.parcele.get(id)?.data;
+    if (!d?.tlo) return null;
+    const k = `${d.tlo}|${d.voda}`;
+    this.tloC ||= new Map();
+    let t = this.tloC.get(id);
+    if (t?.k !== k) {
+      const h = citajTlo(d.tlo);
+      t = { k, h, mokro: razlijVodu(h, d.voda) };
+      this.tloC.set(id, t);
+    }
+    t.baze = d.baze;
+    return t;
+  }
+  // središte polja c parcele i visina dna kata 0 (najviši stupac u polju, ili visina na kojoj gradnja već stoji)
   poljeSvijet(P, c) {
     const p = PARCELE[P];
     const [cx, cz] = cxz(c);
     const x = p.x0 + cx * CELL + CELL / 2;
     const z = p.z0 + cz * CELL + CELL / 2;
-    const [ix0, iz0] = [Math.round((p.x0 + HALF) / CELL), Math.round((p.z0 + HALF) / CELL)];
-    const ix = ix0 + cx;
-    const iz = iz0 + cz;
-    const y = Math.max(visinaVrha(ix, iz), visinaVrha(ix + 1, iz), visinaVrha(ix, iz + 1), visinaVrha(ix + 1, iz + 1));
-    return { x, z, y };
+    const t = this.tlo(P);
+    return { x, z, y: visinaParcele(p) + (t ? bazaPolja(t.h, t.baze, t.mokro, c) : 0) };
   }
   // faze za mrežu i modele (rast usjeva, nahranjene kokoši)
   faze() {
@@ -307,44 +323,24 @@ export class Gradnja {
   renderMoj() {
     if (this.mojPlot == null) return;
     const ime = this.g.playerName || this.progress.name || 'Ja';
-    this.postaviParcelu(this.mojPlot, { ja: true, ime, data: { dijelovi: this.st.dijelovi, teren: this.st.teren, voda: this.st.voda, faze: this.faze() } });
+    this.postaviParcelu(this.mojPlot, { ja: true, ime, data: { dijelovi: this.st.dijelovi, tlo: this.st.tlo, baze: this.st.baze, voda: this.st.voda, faze: this.faze() } });
   }
   postaviParcelu(id, info) {
     if (!this.w || id == null || !PARCELE[id]) return;
     const prev = this.parcele.get(id);
-    if (prev) this.ocistiParcelu(prev);
-    const P = { id, ...info, grupa: new THREE.Group(), cols: [], svjetla: [], zvona: [], odbija: [], plamen: [], kokosi: [], zastave: [], vrhovi: [] };
+    if (prev) this.ocistiParcelu(prev, true);
+    const P = { id, ...info, grupa: new THREE.Group(), cols: [], svjetla: [], zvona: [], odbija: [], plamen: [], kokosi: [], zastave: [] };
     P.grupa.name = `parcela${id}`;
     this.parcele.set(id, P);
-    const p = PARCELE[id];
-    const ix0 = Math.round((p.x0 + HALF) / CELL);
-    const iz0 = Math.round((p.z0 + HALF) / CELL);
-    const W = STRANA + 1;
-    // teren
-    for (const [k, v] of Object.entries(P.data.teren || {})) {
-      const i = Number(k);
-      const vx = i % W;
-      const vz = Math.floor(i / W);
-      this.w.postaviVrh(ix0 + vx, iz0 + vz, osnovaVrha(ix0 + vx, iz0 + vz) + v * 0.5, v);
-      P.vrhovi.push([ix0 + vx, iz0 + vz]);
-    }
-    // voda u iskopanim rupama
-    const razina = visinaParcele(p) - 0.25;
-    for (const c of P.data.voda || []) {
-      const [cx, cz] = cxz(c);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(0x4fa3c7, { transparent: true, opacity: 0.82 }));
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(p.x0 + cx * CELL + 1, razina, p.z0 + cz * CELL + 1);
-      m.userData.razmakIgnore = true;
-      P.grupa.add(m);
-    }
+    this.osvjeziTlo(id);
+    const t = this.tlo(id);
     // dijelovi
     const pod = new Set(P.data.dijelovi.filter((d) => d.id === 'pod').map((d) => `${d.c}:${d.l}`));
     for (const d of P.data.dijelovi) {
       const s = this.poljeSvijet(id, d.c);
       const y = s.y + d.l * KAT;
       const naPodu = d.id !== 'pod' && mjesta(d.id, d.r).some((m) => m === 'f' || m === 't') && d.id !== 'blok' && pod.has(`${d.c}:${d.l}`);
-      const m = dioModel(d, { x: s.x, z: s.z, y }, { prizemlje: d.l === 0, naPodu, faza: P.data.faze?.[`${d.c}:${d.l}`] || 0, boja: P.ja ? 0xd0302a : 0x3a7ad0, uSusjeda: DIJELOVI[d.id].zidni && zidIza(P.data.dijelovi, d.c, d.l, d.r) === 'susjed', portret: () => this.g.ukrasi?.portret(P.ja ? this.g.selfId : P.peer) });
+      const m = dioModel(d, { x: s.x, z: s.z, y }, { prizemlje: d.l === 0 && !(t && this.praznoIspod(t, d.c)), naPodu, faza: P.data.faze?.[`${d.c}:${d.l}`] || 0, boja: P.ja ? 0xd0302a : 0x3a7ad0, uSusjeda: DIJELOVI[d.id].zidni && zidIza(P.data.dijelovi, d.c, d.l, d.r) === 'susjed', portret: () => this.g.ukrasi?.portret(P.ja ? this.g.selfId : P.peer) });
       m.group.userData.dio = d;
       P.grupa.add(m.group);
       const izd = MATERIJALI[d.m]?.izd ?? 6;
@@ -368,34 +364,38 @@ export class Gradnja {
     this.root.add(P.grupa);
     this.w.oznaciParcelu(id, P.ime, !!P.ja);
   }
-  ocistiParcelu(P) {
+  /** Je li ispod gradnje iskopano (podrum, bazen): tada nema temelja. */
+  praznoIspod(t, c) {
+    const baza = bazaPolja(t.h, t.baze, t.mokro, c);
+    return stupciPolja(c).some((i) => t.h[i] < baza);
+  }
+  ocistiParcelu(P, opet = false) {
     this.root?.remove(P.grupa);
-    P.grupa.traverse((o) => {
-      if (o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.material?.transparent) o.geometry.dispose();
-    });
     const set = new Set(P.cols);
     const list = this.w.colliders;
     for (let i = list.length - 1; i >= 0; i--) if (set.has(list[i])) list.splice(i, 1);
-    for (const [ix, iz] of P.vrhovi) this.w.postaviVrh(ix, iz, osnovaVrha(ix, iz), 0);
+    if (opet) return; // odmah se crta iznova
+    this.w.postaviTlo(P.id, null, null);
+    this.tloC?.delete(P.id);
     this.w.oznaciParcelu(P.id, null);
     this.parcele.delete(P.id);
   }
+  /** Zemlja i voda parcele u svijetu (dijelovi ostaju kakvi jesu). */
+  osvjeziTlo(id) {
+    const t = this.tlo(id);
+    this.w.postaviTlo(id, t?.k, t?.h || null, t?.mokro);
+  }
   vodaFn() {
-    const self = this;
-    const fn = (x, z) => {
+    const stupac = (x, z) => {
       const p = parcelaAt(x, z);
-      if (!p) return false;
-      const P = self.parcele.get(p.id);
-      if (!P || !P.data.voda?.length) return false;
-      const c = poljeOd(Math.floor((x - p.x0) / CELL), Math.floor((z - p.z0) / CELL));
-      if (!P.data.voda.includes(c)) return false;
-      return self.w.groundHeight(x, z) < visinaParcele(p) - 0.55;
+      const t = p && this.tlo(p.id);
+      return t ? t.mokro[Math.floor(z - p.z0) * PARCELA.size + Math.floor(x - p.x0)] === 1 : false;
     };
-    fn.razina = (x, z) => {
+    stupac.razina = (x, z) => {
       const p = parcelaAt(x, z);
-      return p ? visinaParcele(p) - 0.25 : 0;
+      return p ? visinaParcele(p) - VODA_ISPOD : 0;
     };
-    return fn;
+    return stupac;
   }
 
   // ------------------------------------------------------------ mreža
@@ -467,7 +467,7 @@ export class Gradnja {
     this.dno = document.createElement('div');
     this.dno.id = 'dvDno';
     this.dno.className = 'hidden';
-    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
+    this.dno.innerHTML = '<button type="button" id="dvUzmi" class="hidden"></button><button type="button" id="dvBrzo" class="hidden"></button><button type="button" id="dvKopaj" class="hidden"></button><div id="gradnjaBar" class="hidden"></div><div id="dvAkcije" class="hidden"></div><div id="dvMeni" class="hidden"></div><div id="dvTraka"></div>';
     document.body.appendChild(this.dno);
     stani(this.dno);
     this.bar = this.dno.querySelector('#gradnjaBar');
@@ -475,12 +475,15 @@ export class Gradnja {
     this.trakaEl = this.dno.querySelector('#dvTraka');
     this.uzmiBtn = this.dno.querySelector('#dvUzmi');
     this.akc.innerHTML = `
+      <button type="button" data-g="kopaj" class="gTlo" title="R: kopaj">⛏️<small>kopaj</small></button>
+      <button type="button" data-g="dodaj" class="gTlo" title="R: dodaj">⛰️<small>dodaj</small></button>
+      <button type="button" data-g="velicina" class="gTlo gVel" title="Q: veličina"></button>
       <button type="button" data-g="odozgo" class="gOdozgo" title="V: pogled odozgo">🔭<small>odozgo</small></button>
-      <button type="button" data-g="gore" title="Q: više">▲<small>više</small></button>
-      <button type="button" data-g="dolje" title="Z: niže">▼<small>niže</small></button>
-      <button type="button" data-g="okreni" title="R: okreni">🔄<small>okreni</small></button>
+      <button type="button" data-g="gore" class="gDio" title="Q: više">▲<small>više</small></button>
+      <button type="button" data-g="dolje" class="gDio" title="Z: niže">▼<small>niže</small></button>
+      <button type="button" data-g="okreni" class="gDio" title="R: okreni">🔄<small>okreni</small></button>
       <button type="button" data-g="vrati" title="U: vrati zadnje">↩️<small>vrati</small></button>
-      <button type="button" data-g="rusenje" class="gRus" title="X: sruši">🧹<small>ruši</small></button>
+      <button type="button" data-g="rusenje" class="gRus gDio" title="X: sruši">🧹<small>ruši</small></button>
       <button type="button" data-g="postavi" class="gGo" title="E: postavi">✅<small>postavi</small></button>`;
     this.dno.addEventListener('click', (e) => {
       const b = e.target.closest('[data-g]');
@@ -496,6 +499,10 @@ export class Gradnja {
     this.brzoBtn.addEventListener('click', (e) => {
       e.preventDefault();
       if (this.brzo) this.izradiKomada(this.brzo, 1);
+    });
+    this.dno.querySelector('#dvKopaj').addEventListener('click', (e) => {
+      e.preventDefault();
+      this.kopanje.udji(-1);
     });
     this.slot = 0;
     this.brza = new BrzaTraka(this); // dodir, držanje i mali izbornik (šapice, hrana)
@@ -524,11 +531,17 @@ export class Gradnja {
         clearTimeout(this.tap.timer);
         this.tap.gotov = true;
         this.vuce = null;
+        this.kopanje.prekini();
         return;
       }
       clearTimeout(this.tap?.timer);
       const t = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
       const b = this.build;
+      if (this.kopanje.radi) {
+        this.tap = t;
+        if (document.pointerLockElement !== cv) this.kopanje.dodir(t, zrakaIz, e.pointerType === 'mouse');
+        return;
+      }
       if (document.pointerLockElement !== cv) {
         const z = zrakaIz(t.x, t.y);
         const p = z && this.pogodak(z);
@@ -557,6 +570,10 @@ export class Gradnja {
     this.onTapMove = (e) => {
       const t = this.tap;
       if (!t || t.id !== e.pointerId || t.gotov) return;
+      if (this.kopanje.radi) {
+        this.kopanje.povuci(t, e);
+        return;
+      }
       const pomak = Math.hypot(e.clientX - t.x, e.clientY - t.y);
       if (pomak > 10) {
         clearTimeout(t.timer);
@@ -574,6 +591,10 @@ export class Gradnja {
       this.tap = null;
       if (t) clearTimeout(t.timer);
       if (t?.id === e.pointerId) this.vuce = null;
+      if (this.kopanje.radi) {
+        if (t?.id === e.pointerId) this.kopanje.pusti(t, e.target === cv && document.pointerLockElement !== cv);
+        return;
+      }
       if (!t || t.gotov || t.id !== e.pointerId || !this.build) return;
       if (document.pointerLockElement === cv) return; // s uhvaćenim mišem cilja se križićem
       const b = this.build;
@@ -599,12 +620,14 @@ export class Gradnja {
     this.onTapOdustani = () => {
       this.tap = null;
       this.vuce = null;
+      this.kopanje.prekini();
       if (this.build) this.build.pin = null;
     };
     this.onTapCancel = () => {
       clearTimeout(this.tap?.timer);
       this.tap = null;
       this.vuce = null;
+      this.kopanje.prekini();
     };
     if (cv) {
       cv.addEventListener('pointerdown', this.onTapDown);
@@ -911,7 +934,7 @@ export class Gradnja {
   napuniKantu() {
     this.st.kanta = true;
     this.g.audio.splash?.();
-    this.g.ui.toast({ icon: '💧', title: 'Kanta je puna', text: '🎒 na traci → Gradnja → Teren → Kanta vode, i izlij je (✅) u iskopanu rupu na svojoj parceli.' });
+    this.g.ui.toast({ icon: '💧', title: 'Kanta je puna', text: '🎒 na traci → Gradnja → Teren → Kanta vode, i izlij je (✅) u iskopanu rupu (⛏️) na svojoj parceli. Voda se razlije po cijeloj rupi.' });
     this.spremi();
   }
   dodajXp(n) {
@@ -962,10 +985,8 @@ export class Gradnja {
   }
   uzVodu(c) {
     const [cx, cz] = cxz(c);
-    for (const w of this.st.voda) {
-      const [wx, wz] = cxz(w);
-      if (Math.abs(wx - cx) <= 2 && Math.abs(wz - cz) <= 2) return true;
-    }
+    const t = this.st.voda.length ? this.tlo(this.mojPlot) : null;
+    if (t) for (let z = cz - 2; z <= cz + 2; z++) for (let x = cx - 2; x <= cx + 2; x++) if (poljeOd(x, z) >= 0 && mokroPolje(t.mokro, poljeOd(x, z))) return true;
     if (this.mojPlot == null || !this.w) return false;
     const s = this.poljeSvijet(this.mojPlot, c);
     for (let a = 0; a < 8; a++) if (this.w.isWater(s.x + Math.cos(a * 0.785) * 4, s.z + Math.sin(a * 0.785) * 4)) return true;
@@ -1124,6 +1145,7 @@ export class Gradnja {
       return;
     }
     const D = DIJELOVI[dio] ? dio : 'zid';
+    this.kopanje.prekini();
     const zak = zakljucanDio(this.st, D, this.level, this.imaUkras);
     if (zak) {
       g.ui.toast({ icon: '🔒', title: DIJELOVI[D].name, text: zak });
@@ -1147,7 +1169,12 @@ export class Gradnja {
     }
     if (mat0 && MATERIJALI[mat0] && DIJELOVI[D].mat && this.level >= MATERIJALI[mat0].level) traka[i].m = mat0;
     this.slot = i + 1;
-    const mt = DIJELOVI[D].mat ? (traka[i].m && this.level >= MATERIJALI[traka[i].m].level ? traka[i].m : this.najboljiMat()) : this.najboljiMat();
+    this.pokreniGradnju(D, traka[i].m, uTraku);
+  }
+  /** Uđi u gradnju s dijelom D (kopanje ulazi ovuda bez mjesta na traci). */
+  pokreniGradnju(D, m, uTraku = false) {
+    const { g } = this;
+    const mt = DIJELOVI[D].mat ? (m && this.level >= MATERIJALI[m].level ? m : this.najboljiMat()) : this.najboljiMat();
     const stari = this.build;
     this.build = { dio: D, mat: mt, rot: stari && stari.dio === D ? stari.rot : 0, kat: null, cilj: null, razlog: '', obris: stari?.obris || null, kljuc: stari?.kljuc || '', pin: stari?.pin || null };
     this.prekiniGrebanje();
@@ -1156,9 +1183,11 @@ export class Gradnja {
     this.akc.classList.remove('hidden');
     this.akc.classList.remove('rusim');
     document.body.classList.add('gradim');
+    this.kopanje.uGradnji();
     this.osvjeziBar(true);
   }
   izlazIzGradnje() {
+    this.kopanje.izlaz();
     this.slot = 0;
     this.postaviOdozgo(false);
     this.oznaci(null);
@@ -1218,13 +1247,14 @@ export class Gradnja {
     g.audio.success?.();
     const s = this.poljeSvijet(id, c);
     g.effects.burst(new THREE.Vector3(s.x, s.y + 0.8, s.z), 0xffe08a, 18, 3, { up: 2.5 });
-    g.ui.toast({ icon: '🏡', title: `Parcela ${id + 1} je tvoja!`, text: 'Rub je sad zlatan. Dolje na traci dodirni 🧱 Zid i gradi ispred psa (✅). Dom putuje s tobom na svaki server.', kind: 'quest', ms: 9000 });
+    g.ui.toast({ icon: '🏡', title: `Parcela ${id + 1} je tvoja!`, text: 'Rub je sad zlatan. Na traci dodirni 🧱 Zid i gradi, ili ⛏️ Kopaj pa napravi rupu ili brdašce. Dom putuje s tobom na svaki server.', kind: 'quest', ms: 9000 });
     this.dodajXp(2);
     this.posalji();
     this.promjena();
     this.osvjeziUzmi(true);
   }
   osvjeziUzmi(force = false) {
+    this.kopanje.osvjeziGumb();
     const g = this.g;
     let id = null;
     if (this.uDivljini && this.st.plot == null && !g.mounted) {
@@ -1260,6 +1290,7 @@ export class Gradnja {
   // tipke u Divljini (vrati true ako je tipka potrošena): 1 šapa, 2–8 traka, 9 izrada, 0 hrana
   onKey(code) {
     if (!this.uDivljini) return false;
+    if (this.kopanje.onKey(code)) return true;
     if (this.brza.onKey(code)) return true;
     if (!this.build) return false;
     const b = this.build;
@@ -1338,6 +1369,7 @@ export class Gradnja {
     return t && t.l != null ? t.l * 4 + ((t.s || 0) >> 2) : 0;
   }
   barAkcija(a) {
+    if (this.kopanje.akcija(a)) return true;
     const map = { postavi: 'KeyE', srusi: 'KeyX', okreni: 'KeyR', gore: 'KeyQ', dolje: 'KeyZ', mat: 'KeyM', vrati: 'KeyU' };
     if (map[a]) return this.onKey(map[a]);
     if (a === 'rusenje' && this.build) {
@@ -1421,14 +1453,29 @@ export class Gradnja {
     }
     // dodir u prazno gađa kat na kojem pas stoji (gore u kući gradiš na svom katu, kao u Fortniteu)
     const naMojoj = this.mojPlot != null && parcelaAt(g.pos.x, g.pos.z)?.id === this.mojPlot;
-    const katPsa = naMojoj ? Math.max(0, Math.min(MAX_KAT - 1, Math.floor((g.pos.y - y0 + 0.4) / KAT))) : 0;
+    // na brdu ili u rupi se katovi broje od tla tog polja, a ne od ruba parcele
+    const temelj = (x, zz) => {
+      const p = plotId != null && PARCELE[plotId];
+      const c = p ? poljeOd(Math.floor((x - p.x0) / CELL), Math.floor((zz - p.z0) / CELL)) : -1;
+      return c >= 0 ? this.poljeSvijet(plotId, c).y : y0;
+    };
+    const katPsa0 = naMojoj ? Math.max(0, Math.min(MAX_KAT - 1, Math.floor((g.pos.y - y0 + 0.4) / KAT))) : 0;
+    const zemlja = b.kat == null ? this.kopanje.naZemlji(z) : null;
+    if (zemlja && !(hit && hit.h.distance < zemlja.t)) {
+      // zraka pogađa kopano tlo: dio ide baš na tu kocku
+      const t = this.poljeSvijet(plotId, poljeStupca(zemlja.i)).y;
+      const kat = D.mini ? 0 : Math.max(0, Math.min(MAX_KAT - 1, Math.floor((zemlja.y - t + 0.4) / KAT)));
+      const out = { x: zemlja.x, z: zemlja.z, y0: t, od: kat, odU: kat * 4 };
+      return Math.hypot(out.x - g.pos.x, out.z - g.pos.z) > 16 ? null : out;
+    }
+    const katPsa = zemlja ? 0 : katPsa0;
     const yk = b.kat != null ? y0 + (D.mini ? b.kat * 0.5 : b.kat * KAT) : y0 + katPsa * KAT;
     const tlo = this.presjek(z, yk);
     let out;
     if (hit && (!tlo || hit.h.distance < tlo.t + 0.01)) {
       const n = hit.h.face ? hit.h.face.normal.clone().transformDirection(hit.h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
       const q = hit.h.point.clone().addScaledVector(n, 0.3);
-      const vis = Math.max(0, q.y - y0);
+      const vis = Math.max(0, q.y - temelj(q.x, q.z));
       out = { x: q.x, z: q.z, od: Math.min(MAX_KAT - 1, Math.floor(vis / KAT)), odU: Math.min(MAX_KAT * 4 - 1, Math.floor(vis / 0.5)), dio: hit.dio, y0 };
     } else if (tlo) out = { x: tlo.x, z: tlo.z, y0, ravnina: true, od: b.kat == null ? katPsa : undefined, odU: b.kat == null ? katPsa * 4 : undefined };
     else return null;
@@ -1550,7 +1597,7 @@ export class Gradnja {
       }
     }
     const r = rubni || (D.zidni && tocka) ? r0 : (r0 + b.rot) % 4;
-    if (D.teren || D.voda) return { plotId, c, r, l: 0, teren: true };
+    if (D.voda) return { plotId, c, r, l: 0, teren: true };
     if (D.mini) {
       // četvrtina polja u kojoj je točka ispred psa
       const q = (tx - p.x0 - cx * CELL >= CELL / 2 ? 1 : 0) + (tz - p.z0 - cz * CELL >= CELL / 2 ? 2 : 0);
@@ -1615,7 +1662,7 @@ export class Gradnja {
     if (!b) return;
     const D = DIJELOVI[b.dio];
     const cijena = D.teren || D.voda ? (D.cijena || {}) : cijenaZa(this.st, b.dio, b.mat);
-    const key = `${b.dio}|${b.mat}|${b.kat}|${b.razlog}|${this.zal().kljuc}|${b.cilj?.l}|${b.cilj?.s}|${!!b.pin}|${!!b.rusenje}|${b.oznacen ? `${b.oznacen.id}:${b.oznacen.c}:${b.oznacen.l}` : ''}`;
+    const key = `${b.dio}|${b.mat}|${b.kat}|${b.razlog}|${this.zal().kljuc}|${b.cilj?.l}|${b.cilj?.s}|${!!b.pin}|${!!b.rusenje}|${this.kopanje.velicina}|${this.odozgo}|${b.oznacen ? `${b.oznacen.id}:${b.oznacen.c}:${b.oznacen.l}` : ''}`;
     if (!force && key === this.barKey) return;
     this.barKey = key;
     const z = this.zal();
@@ -1624,7 +1671,11 @@ export class Gradnja {
       const usput = imam < n && z.plan({ [id]: n }).ok; // napravi se samo od sirovina
       return `<span class="gChip ${imam >= n || usput ? 'ok' : 'no'}" title="${ESC(RESURSI[id]?.g || '')}">${RESURSI[id]?.icon || ''} ${n} <small>${usput ? '🛠️' : `(${imam})`}</small></span>`;
     };
-    const visina = D.teren || D.voda ? '' : D.mini
+    if (this.kopanje.radi) {
+      this.bar.innerHTML = this.kopanje.barHtml();
+      return;
+    }
+    const visina = D.voda ? '' : D.mini
       ? `${String(((b.kat ?? this.miniVisina()) * 0.5).toFixed(1)).replace('.', ZAREZ)} m`
       : `${(b.kat ?? b.cilj?.l ?? 0) + 1}. kat`;
     if (b.rusenje) {
@@ -1645,6 +1696,12 @@ export class Gradnja {
   updateGradnja() {
     const b = this.build;
     if (!b) return;
+    if (this.kopanje.radi) {
+      this.oznaci(null);
+      this.kopanje.update();
+      this.osvjeziBar();
+      return;
+    }
     const g = this.g;
     // kat (cijeli katovi) i visina sitnih kocki (pola metra) se ne miješaju
     if (!!DIJELOVI[b.dio].mini !== !!b.bioMini) {
@@ -1657,8 +1714,7 @@ export class Gradnja {
     const D = DIJELOVI[b.dio];
     let razlog = t.razlog || '';
     if (!razlog && t.c != null) {
-      if (D.teren) razlog = mozeLopatom(this.st, t.c, D.teren, { nekoNaPolju: this.psaNaPolju(t, true) }) || '';
-      else if (D.voda) razlog = mozeVodu(this.st, t.c) || '';
+      if (D.voda) razlog = mozeVodu(this.st, t.c) || '';
       else {
         if (D.dom && this.st.plot == null) {
           const zauzeta = this.parcele.get(t.plotId);
@@ -1682,21 +1738,21 @@ export class Gradnja {
     }
     b.razlog = razlog;
     // obris
-    const kljuc = `${b.dio}|${b.mat}|${t.r}|${D.teren || D.voda ? 't' : ''}|${D.mini ? t.s : ''}`;
+    const kljuc = `${b.dio}|${b.mat}|${t.r}|${D.voda ? 't' : ''}|${D.mini ? t.s : ''}`;
     if (kljuc !== b.kljuc) {
       b.obris?.group.removeFromParent();
       b.kljuc = kljuc;
-      b.obris = D.teren || D.voda ? okvirPolja() : obrisModel({ id: b.dio, r: t.r ?? 0, m: b.mat, s: t.s || 0 }, { x: 0, z: 0, y: 0 });
+      b.obris = D.voda ? okvirPolja() : obrisModel({ id: b.dio, r: t.r ?? 0, m: b.mat, s: t.s || 0 }, { x: 0, z: 0, y: 0 });
       this.w.root.add(b.obris.group);
     }
     if (t.c != null && t.plotId != null) {
       const s = this.poljeSvijet(t.plotId, t.c);
       const y = s.y + (t.l || 0) * KAT;
       b.obris.zid?.(zidIza(this.st.dijelovi, t.c, t.l, t.r) === 'susjed');
-      if (D.teren || D.voda) {
+      if (D.voda) {
         b.obris.group.position.set(s.x, s.y + 0.02, s.z);
         b.obris.group.rotation.set(0, 0, 0);
-        b.obris.strelica.rotation.x = D.teren < 0 ? Math.PI : 0;
+        b.obris.strelica.rotation.x = Math.PI;
         b.obris.strelica.position.y = 1.0 + Math.sin(g.time * 4) * 0.15;
       } else {
         // obris se gradi u (0,0,0) pa se pomakne; okretanje je već u modelu
@@ -1732,7 +1788,7 @@ export class Gradnja {
       this.w.root.add(this.oznOkvir);
     }
   }
-  psaNaPolju(t, prizemlje = false) {
+  psaNaPolju(t) {
     const s = this.poljeSvijet(t.plotId, t.c);
     const y = s.y + (t.l || 0) * KAT;
     const D = DIJELOVI[this.build?.dio] || {};
@@ -1746,7 +1802,6 @@ export class Gradnja {
         continue;
       }
       if (Math.abs(p.x - s.x) > 1.25 || Math.abs(p.z - s.z) > 1.25) continue;
-      if (prizemlje) return true;
       if (D.zidni || D.tepih) return false;
       if (p.y + 0.9 < y || p.y > y + KAT - 0.2) continue;
       if (['pod', 'jazbina', 'gredica', 'cvijece'].includes(this.build?.dio)) continue;
@@ -1765,6 +1820,10 @@ export class Gradnja {
     const g = this.g;
     const b = this.build;
     if (!b) return;
+    if (this.kopanje.radi) {
+      this.kopanje.jednom(1);
+      return;
+    }
     this.updateGradnja();
     const t = b.cilj;
     if (b.razlog || !t || t.c == null) {
@@ -1773,24 +1832,8 @@ export class Gradnja {
       return;
     }
     const D = DIJELOVI[b.dio];
-    if (D.teren) {
-      lopata(this.st, t.c, D.teren);
-      g.audio.dig?.();
-      const s = this.poljeSvijet(t.plotId, t.c);
-      g.effects.burst(new THREE.Vector3(s.x, s.y + 0.3, s.z), 0x7a5634, 14, 3, { up: 2.5 });
-      this.dodajXp(1);
-      this.promjena();
-      return;
-    }
     if (D.voda) {
-      const i = this.st.voda.indexOf(t.c);
-      if (i >= 0) {
-        this.st.voda.splice(i, 1);
-        this.st.kanta = true;
-      } else {
-        this.st.voda.push(t.c);
-        this.st.kanta = false;
-      }
+      vodaIzKante(this.st, t.c);
       g.audio.splash?.();
       this.dodajXp(1);
       this.promjena();
@@ -1805,6 +1848,7 @@ export class Gradnja {
     const d = { id: b.dio, c: t.c, l: t.l, r: t.r };
     if (D.mat) d.m = b.mat;
     if (D.mini) d.s = t.s;
+    zapamtiBazu(this.st, t.c);
     this.st.dijelovi.push(d);
     this.povijest = [...(this.povijest || []).slice(-29), d];
     b.skrij = true; // na mobitelu obris nestane dok opet ne dodirneš (ne visi iznad novog dijela)
@@ -1823,9 +1867,13 @@ export class Gradnja {
   srusi() {
     const b = this.build;
     // kao u Fortniteu: ruši se točno dio na koji ciljaš (crveni okvir)
-    if (b) this.cilj();
+    if (b && !this.kopanje.radi) this.cilj();
     if (b?.oznacen && this.st.plot != null && this.st.dijelovi.includes(b.oznacen)) {
       this.srusiDio(b.oznacen);
+      return;
+    }
+    if (this.kopanje.radi) {
+      this.kopanje.jednom(-1);
       return;
     }
     const g = this.g;
@@ -1858,12 +1906,16 @@ export class Gradnja {
     const pov = this.povijest || [];
     while (pov.length) {
       const d = pov.pop();
+      if (d.tlo != null) {
+        this.kopanje.vrati(d);
+        return;
+      }
       if (this.st.dijelovi.includes(d) && !DIJELOVI[d.id].dom) {
         this.srusiDio(d);
         return;
       }
     }
-    this.g.ui.toast({ icon: '↩️', title: 'Nema što vratiti', text: 'Vraćaš samo ono što si upravo sagradio.' });
+    this.g.ui.toast({ icon: '↩️', title: 'Nema što vratiti', text: 'Vraćaš samo ono što si upravo {sagradio|sagradila}.' });
   }
   srusiDio(d) {
     const g = this.g;
@@ -1884,6 +1936,7 @@ export class Gradnja {
     // slike s tog zida se skinu zajedno s njim (besplatno ih vratiš na drugi zid)
     const pale = bezZida(this.st.dijelovi);
     if (pale.length) this.st.dijelovi = this.st.dijelovi.filter((x) => !pale.includes(x));
+    ocistiBaze(this.st);
     if (D.dom) {
       const P = this.parcele.get(this.mojPlot);
       if (P) this.ocistiParcelu(P);
@@ -2360,6 +2413,7 @@ export class Gradnja {
 
   trackerItem() {
     if (!this.uDivljini) return null;
+    if (this.kopanje.radi) return this.kopanje.trackerItem();
     if (this.build) return { title: `🔨 Gradnja: ${DIJELOVI[this.build.dio].name}`, step: this.build.razlog || (document.body.classList.contains('touchMode') ? '👆 dodir gradi · drži prst na dijelu = sruši · ↩️ vrati · 🔄 okreni · 🐾 gotovo' : 'križić cilja · klik ili E postavi · desni klik ili X sruši · R okreni · Q/Z visina · 1 šapa · 2–8 traka · 0 hrana'), progress: Math.min(1, this.st.dijelovi.length / GRANICA_DIJELOVA) };
     if (this.grebe) return { title: `🐾 Grebeš: ${IZVORI[this.grebe.s.tip].name}`, step: `${this.grebe.ukupno - this.grebe.ostalo}/${this.grebe.ukupno} · pomakni se za prekid`, progress: 1 - this.grebe.ostalo / this.grebe.ukupno };
     if (this.noc.aktivna) return { title: '🌙 Noć u Divljini', step: `Sjene: ${this.sjene.size} · otjerano ${this.noc.otjerano} · ukradeno ${this.noc.ukradeno}. Laj (B) na sjene!`, progress: doba().t };
@@ -2538,7 +2592,7 @@ export class Gradnja {
         const lock = !!zak;
         out += `<div class="dvCard ${lock ? 'lock' : ''}"><b>${D.icon} ${ESC(D.name)}</b><small>${ESC(D.opis)}</small>${zak ? `<em>🔒 ${ESC(zak)}</em>` : ''}
           <div class="dvChips">${Object.entries(c).map(([k, v]) => this.chip(k, v)).join('') || '<span class="gChip ok">besplatno</span>'}</div>
-          <div class="dvBtns"><button type="button" data-a="gradi" data-v="${id}" data-w="${D.mat ? mt : ''}" ${lock ? 'disabled' : ''}>${lock ? '🔒 zaključano' : this.st.traka.some((x) => x.d === id) ? '✋ Uzmi (već na traci)' : '✋ Stavi na traku'}</button>${lock || Object.keys(this.zal().plan(c).fali).length === 0 ? '' : this.gumbTrazi('d', id, D.mat ? mt : '')}</div></div>`;
+          <div class="dvBtns"><button type="button" data-a="gradi" data-v="${id}" data-w="${D.mat ? mt : ''}" ${lock ? 'disabled' : ''}>${lock ? '🔒 zaključano' : D.teren && !this.ciljMjesto ? `${D.icon} Kreni` : this.st.traka.some((x) => x.d === id) ? '✋ Uzmi (već na traci)' : '✋ Stavi na traku'}</button>${lock || Object.keys(this.zal().plan(c).fali).length === 0 ? '' : this.gumbTrazi('d', id, D.mat ? mt : '')}</div></div>`;
       }
       out += '</div>';
       if (gr.id === 'uredenje') out += '<div class="dvBtns"><button type="button" data-a="ukrasi">🎨 Svi ukrasi za dom</button></div>';
@@ -2620,7 +2674,8 @@ export class Gradnja {
       <p><b>Krovovi i stepenice:</b> kosi i strmi krov, vanjski i unutarnji kut (okreće se prema četvrtini polja koju dodirneš), sljeme, ravni krov (terasa) i krov kule. Stepenice: obične, niske (pola kata), rampa i zavojite. Stepenice se penju od psa prema mjestu koje dodirneš. Zidovi: pola zida, zabat i luk.</p>
       <p><b>Otključavanje:</b> novi dijelovi dolaze s razinom psa, vještinom 📐 Arhitekt (stablo Divljine → Graditelj) i nacrtom Kula kod mlinara Stipe. U 🎒 → Gradnja piše što kojem dijelu treba.</p>
       <p><b>Kocke:</b> skupina Kocke ima malu kocku (1 × 1 × 1 m) i ploču (pola kocke). Stavljaš ih u četvrtinu polja ispred psa i slažeš jednu na drugu. <b>Q</b>/<b>Z</b> mijenja visinu po pola metra, a na ploču pas može skočiti kao na stepenicu.</p>
-      <p><b>Teren i voda:</b> lopatom spuštaš ili podižeš tlo za pola metra. U jezeru napuni kantu (E) i izlij je u rupu iskopanu dvaput.</p>
+      <p><b>⛏️ Kopanje i brda:</b> na svojoj parceli dodirni <b>⛏️ Kopaj</b> (ili tipku <b>T</b>). Dodir makne kocku zemlje, a <b>⛰️ dodaj</b> je stavi. <b>Drži prst</b> i vuci pa kopaš bez prestanka. <b>1×1 / 3×3</b> mijenja veličinu. Zemlja se ne troši: do 10 m u dubinu i 15 m u visinu. Na računalu: lijevi klik kopa, desni dodaje, <b>R</b> to zamijeni, <b>Q</b> mijenja veličinu. Iz rupe izađeš tako da hodaš prema stijenci.</p>
+      <p><b>Podrum i bazen:</b> smiješ kopati i ispod kuće, ona ostaje gdje je. Bazen: napuni kantu u jezeru (E), pa je izlij u rupu (🎒 → Gradnja → Teren) i voda se razlije po cijeloj rupi.</p>
       <p><b>Noć:</b> svakih 16 minuta padne 4 minute mraka. Sjene kradu iz sanduka. Laj (<b>B</b>), postavi baklje, zvono i strašila, a vrijedne stvari spremi u željeznu škrinju ili jazbinu.</p>
       <p><b>Lopovi:</b> izvan Vatrišta i parcela psa mogu presresti lisac, svraka, vepar i drugi. Na vrhu ekrana piše kako se od koga brani. Uvijek pomaže bijeg trkom do parcele ili Vatrišta. Ukradeno te čeka u skrovištu, a sve o njima je u kartici 🦊 Lopovi.</p>
       <p><b>Kontroler:</b> LT otvara izradu i dijelove, X postavi, R3 sruši, RB sljedeći dio na traci, križić lijevo/desno mijenja dio, gore/dolje visinu.</p>
@@ -2661,6 +2716,11 @@ export class Gradnja {
         break;
       }
       case 'gradi':
+        if (DIJELOVI[v]?.teren && !this.ciljMjesto) {
+          this.zatvoriProzor();
+          this.kopanje.udji(DIJELOVI[v].teren);
+          return;
+        }
         this.udjiUGradnju(v, w, true);
         this.zatvoriProzor();
         return;

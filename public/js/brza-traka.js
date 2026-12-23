@@ -251,5 +251,5 @@ export class BrzaTraka {
 }
 
 /** Kratko ime dijela za usko mjesto na traci. */
-const KRATKO = { prozor: 'Prozor', klupa: 'Klupa', krevet: 'Krevet', cvijece: 'Cvijeće', skrinja: 'Škrinja', kucica: 'Kućica', zvono: 'Zvono' };
-export const kratkoIme = (id) => KRATKO[id] || DIJELOVI[id].name.replace('Lopata: ', '');
+const KRATKO = { prozor: 'Prozor', klupa: 'Klupa', krevet: 'Krevet', cvijece: 'Cvijeće', skrinja: 'Škrinja', kucica: 'Kućica', zvono: 'Zvono', lopata_gore: 'Dodaj', lopata_dolje: 'Kopaj' };
+export const kratkoIme = (id) => KRATKO[id] || DIJELOVI[id].name;

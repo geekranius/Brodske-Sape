@@ -24,7 +24,6 @@
  "Parcela je puna (${0} dijelova). Sruši nešto prije gradnje.": "The plot is full (${0} parts). Knock something down before building.",
  "Kamen doma već stoji na tvojoj parceli.": "There's already a Home Stone on your plot.",
  "Već imaš krevet.": "You already have a bed.",
- "Jazbina ide u rupu: prvo lopatom iskopaj polje barem dvaput.": "A burrow goes in a hole: first dig the square at least twice with the shovel.",
  "Najviše 4 kokošinjca.": "4 henhouses at most.",
  "Tu je voda. Prvo postavi pod (most) ili odaberi drugo polje.": "There's water here. First place a floor (bridge) or choose another square.",
  "Ovo visi na zidu: dodirni puni zid (ne prozor ni vrata).": "This hangs on a wall: tap a solid wall (not a window or door).",
@@ -38,10 +37,8 @@
  "Prvo ukloni vodu (kanta na istom mjestu).": "First remove the water (the bucket on the same spot).",
  "Dublje ne ide: tu je tvrda stijena.": "No deeper: there's hard rock here.",
  "Više ne ide: brdo bi se odronilo.": "No higher: the hill would slide down.",
- "Treba ti vreća zemlje. Dobiješ je kad lopatom kopaš rupu, ili kod Mlinara Stipe.": "You need a sack of soil. You get it when you dig a hole with the shovel, or from Stipe the Miller.",
  "Na tom polju je pas. Pomakni se pa kopaj.": "There's a dog on that square. Move, then dig.",
  "Voda se lije samo na tvojoj parceli.": "You can only pour water on your own plot.",
  "Kanta je prazna. Napuni je na jezeru ili potoku (stani u vodu i pritisni E).": "The bucket is empty. Fill it at the lake or stream (stand in the water and press E).",
- "Voda ne bi ostala ovdje. Prvo lopatom iskopaj rupu (dvaput dolje).": "Water wouldn't stay here. First dig a hole with the shovel (twice down).",
  "Na tom polju nešto stoji.": "Something is standing on that square."
 }
