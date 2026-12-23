@@ -43,7 +43,7 @@ export const ZABAVA = {
     region: 'poloj', icon: '🎣', name: 'Pecanje na Savi', giver: 'zb_nada', flag: 'zb_pecanje',
     start: { x: 24, z: 69.8 }, c: { x: 24, z: 69.8 }, r: 2.4, plovak: { x: 24, z: 75.4 },
     prag: [3, 6, 10], jed: 'vrsta',
-    kratko: 'Kad plovak potone, povuci. Svaku ribu upišeš u knjigu i pustiš natrag.',
+    kratko: 'Kad plovak potone, pritisni [E]. Zatim vuci dok je riba mirna, a pusti je dok se otima.',
   },
 };
 export const ZABAVA_IDS = Object.keys(ZABAVA);
@@ -157,7 +157,7 @@ export const ZABAVA_NPCS = [
     idle: ['Kečiga je rijetka i zaštićena. Zato je samo pozdravimo i pustimo.', 'Som voli duboku vodu i dug spavanac. Kao i ja.'],
     intro: [
       'Pišem knjigu o savskim ribama. Svaku ulovimo, izmjerimo i pustimo natrag. Pomogneš mi?',
-      'Sjedni na daske i pritisni [E]. Kad plovak potone, brzo opet [E]! Onda drži i puštaj tipku za skok ([Skok]) tako da šapa ostane na zelenom dijelu. Trebam tri različite vrste.',
+      'Sjedni na daske i pritisni [E]. Kad plovak potone, opet [E]! Onda pritišći [E] dok piše VUCI, a stani kad piše PUSTI. Trebam tri različite vrste.',
     ],
     thanks: ['Tri vrste u jednom danu! U Savi ih ima još, a u knjizi ima mjesta za deset.'],
     busy: ['Stani na daske uz vodu i pritisni [E]. Trebam tri različite vrste ribe.'],
@@ -188,7 +188,7 @@ export const ZABAVA_QUESTS = [
   quest('rukavice', 4, 'Šest pari rukavica', 'Pod snijegom na Papuku je dvanaest rukavica. Spoji ih u parove.', 'Nađi svih 6 parova rukavica',
     'Pritisni [E] na okrugloj ploči, pa otkapaj hrpe snijega ([E]) po dvije. Zapamti gdje je koja rukavica.', 'Snježana stoji uz hrpe snijega, blizu dolaska na Papuk. Pritisni [E].', { bones: 180, xp: 170 }, 'Cijeli razred opet može grudati.'),
   quest('pecanje', 2, 'Knjiga o ribama', 'Ribička Nada piše knjigu o savskim ribama. Pomozi joj upoznati tri vrste.', 'Upoznaj 3 različite ribe',
-    'Stani na daske uz vodu i pritisni [E]. Kad plovak potone, opet [E]. Zatim drži i puštaj tipku za skok ([Skok]) da šapa ostane na zelenom.', 'Nada je na obali, istočno od pristaništa. Pritisni [E].', { bones: 160, xp: 150 }, 'Na prvoj stranici knjige piše: „Uz pomoć jednog mokrog psa”.'),
+    'Stani na daske uz vodu i pritisni [E]. Kad plovak potone, opet [E]. Zatim pritišći [E] dok piše VUCI, a stani kad piše PUSTI.', 'Nada je na obali, istočno od pristaništa. Pritisni [E].', { bones: 160, xp: 150 }, 'Na prvoj stranici knjige piše: „Uz pomoć jednog mokrog psa”.'),
   {
     id: 'zb_q_prvak', region: 'brod', title: 'Prvak svih igara', giver: 'zb_zrinka', require: { level: 5, quest: 'zb_q_ploce' },
     text: 'Svaka mini igra daje do tri zvjezdice. Zrinka želi vidjeti pravog prvaka.',

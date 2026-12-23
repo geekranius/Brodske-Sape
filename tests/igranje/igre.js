@@ -108,7 +108,7 @@
   });
   bot.posebno.zb_pecanje = zabava('pecanje', async (r, m, G) => {
     if (r.faza === 'grize' && r.f > 0.35) G.interact();
-    if (r.faza === 'borba') { const b = r.borba; if (b.m + b.mv * 0.25 < b.z) G.keys.add('Space'); else G.keys.delete('Space'); } else G.keys.delete('Space');
+    if (r.faza === 'borba') { if (r.borba.vuci) G.interact(); }
   });
 
   bot.posebno.zb_ploce = async (q, s, gotov) => poSatuBota(async () => {
