@@ -1162,7 +1162,7 @@ export class Tamnica {
   }
   /** Ima li tamnica vrata s ovom zastavicom koja u ovom prolazu još nitko nije otvorio. */
   vrataZatvorena(flag) {
-    return Object.values(this.gates).some((gt) => gt.flag === flag && gt.kind !== 'open' && !gt.latched) // 'open' je prolaz bez vrata;
+    return Object.values(this.gates).some((gt) => gt.flag === flag && gt.kind !== 'open' && !gt.latched); // 'open' je prolaz bez vrata
   }
   gateOpen(id) {
     return !!this.gates[id]?.latched;
