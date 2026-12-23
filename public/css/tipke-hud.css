@@ -1,0 +1,42 @@
+/* Tipke psa na zaslonu računala (tipke-hud.js). Na dodir ih zamjenjuju okrugli gumbi. */
+#tipkeHud{position:absolute; right:var(--tipke-desno,248px); bottom:var(--tipke-dno,16px); display:grid; grid-template-columns:repeat(2,64px); gap:4px; zoom:var(--hud-scale,1); opacity:var(--hud-op,1)}
+#tipkeHud[data-mjesto="iznad"]{grid-template-columns:repeat(4,64px)}
+#tipkeHud[data-mjesto="nema"], body.touchMode #tipkeHud, body.hudOff #tipkeHud, body.hudNoTipke #tipkeHud, body.gradim #tipkeHud, body.uVlaku #tipkeHud{display:none}
+body.razgovor #tipkeHud{visibility:hidden}
+.tipka{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:1px; height:54px; padding:0 2px 4px; box-sizing:border-box; border:0; border-radius:14px; background:var(--panel); color:var(--cream); font:800 12px/1 Nunito,system-ui,sans-serif; overflow:hidden}
+button.tipka{cursor:pointer; pointer-events:auto; touch-action:none}
+button.tipka:hover{background:var(--panel2)}
+.tipka kbd{width:100%; margin-bottom:auto; padding:2px 0; border-radius:12px 12px 4px 4px; background:rgba(255,206,122,.18); color:var(--amber2); font:900 11.5px/14px Nunito,system-ui,sans-serif; text-align:center; white-space:nowrap}
+.tipka[data-tipka="gore"] kbd{font-size:10.5px; letter-spacing:-.2px}
+.tipka i{font-style:normal; font-size:17px; line-height:18px}
+.tipka small{font-size:12px; line-height:13px}
+.tipka.down, .tipka.on, body.imaRadnju .tipka[data-tipka="akcija"]{background:rgba(242,165,65,.92); color:#241505}
+.tipka.down kbd, .tipka.on kbd, body.imaRadnju .tipka[data-tipka="akcija"] kbd{background:rgba(255,255,255,.4); color:#241505}
+body.pasUmoran .tipka[data-tipka="brzo"]{opacity:.5}
+body.bezSuljanja .tipka[data-tipka="polako"]{display:none}
+body.hudEdit #tipkeHud{pointer-events:auto; cursor:grab; outline:2px dashed rgba(255,206,122,.85); outline-offset:3px; touch-action:none; opacity:1}
+body.hudEdit .tipka{pointer-events:none}
+body.hudEdit #tipkeHud::after{content:"✋ " attr(data-hud-name); position:absolute; left:6px; top:-24px; font-size:11px; font-weight:800; color:#241505; background:var(--amber2); padding:2px 8px; border-radius:999px; white-space:nowrap; pointer-events:none}
+#tipkeHud.hudMoved{position:fixed}
+
+/* donja traka: širinu gumba i broj stupaca računa tipke-hud.js */
+body:not(.touchMode) #helpHint{display:grid; grid-template-columns:repeat(var(--dock-n,auto-fit),var(--dock,48px)); gap:0}
+body.pocetnik #helpHint .kasnije{display:none}
+body:not(.touchMode) .dockBtn{width:auto; margin:0 1px; height:46px}
+body.dockNatpisi:not(.touchMode) .dockBtn{height:54px; padding-bottom:14px}
+body.dockNatpisi .dockBtn span{left:0; right:0; bottom:4px; transform:none; padding:0; background:none; font-size:12px; line-height:13px; opacity:1; text-align:center}
+html[lang="en"] body.dockNatpisi .dockBtn span{font-size:10.5px}
+body.dockNatpisi #helpHint .dockBtn b{right:4px; top:3px; bottom:auto}
+/* moći stoje iznad donje trake */
+body:not(.touchMode) #mociBar{bottom:72px}
+body.dockNatpisi:not(.touchMode) #mociBar{bottom:80px}
+/* u Divljini sredinu dna drži traka sa šapicama i moćima, pa izbornici stoje lijevo dolje */
+body.uDivljini:not(.touchMode) #helpHint{left:16px; bottom:16px; transform:none}
+body:not(.touchMode) #chatWrap{bottom:var(--chat-dno,16px)}
+/* bez donje trake ☰ stoji gore */
+body.gradim:not(.touchMode) .hudSve, body.hudNoHelp:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
+body.gradim:not(.touchMode) #helpHint, body.hudNoHelp:not(.touchMode) #helpHint, body.hudOff:not(.touchMode) #helpHint, body.uVlaku #helpHint{display:none}
+@media (max-width:980px){
+  body:not(.touchMode) #helpHint{display:none}
+  body:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
+}
