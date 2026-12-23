@@ -67,6 +67,7 @@ const stranica = async () => {
 /** Uđi u igru kao igrač: odaberi psa i klikni gumb. */
 const udi = async () => {
   await p.waitForFunction(() => window.__brod?.racun?.signedIn && window.__brod.playPanel, null, { timeout: 120000 });
+  if (PAS === 'moj') await p.evaluate(async () => { const C = await import('/js/content.js'); C.DOG_BY_ID.moj.izgled ||= (await import('/js/mojpas.js')).ZADANI_IZGLED; });
   await p.evaluate((pas) => { window.__brodPause = true; window.__brod.ui.selectDog?.(pas); window.__brod.ui.selectedDog = pas; window.__brod.ui.refreshJoinState(); }, PAS);
   const od = Date.now();
   while (!(await p.evaluate(() => !!window.__brod.game))) {

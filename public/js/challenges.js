@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { boxCollider } from './physics.js';
 import { createHoop, makeNameTag, createBeacon } from './models.js';
-import { CHALLENGES, MEDALS } from './content.js';
+import { CHALLENGES, MEDALS, graniceMedalja } from './content.js';
 
 const MEDAL_COLORS = [0xcd7f32, 0xd7dde3, 0xffc83d];
 const PAD_R = 2.2;
@@ -310,9 +310,11 @@ export function num(n, d = 1) {
   return Number(n).toFixed(d).replace('.', ',');
 }
 
-export function medalFor(ch, t) {
+export function medalFor(ch, t, dogId) {
   let m = -1;
-  for (let i = 0; i < ch.times.length; i++) if (t <= ch.times[i] + 1e-6) m = i;
+  graniceMedalja(ch, dogId).forEach((g, i) => {
+    if (t <= g + 1e-6) m = i;
+  });
   return m;
 }
 
@@ -416,6 +418,21 @@ export class Challenges {
     return (p.challenges[id] = p.challenges[id] || { best: null, medal: -1, tries: 0 });
   }
 
+  granice(ch) {
+    return graniceMedalja(ch, this.game.dogId);
+  }
+
+  /** Najbolje vrijeme od prije vrijedi i kad se granice promijene: medalja koju pas po njima ima stigne sama. */
+  uskladi() {
+    this.uskladeno = true;
+    for (const ch of Object.values(CHALLENGES)) {
+      const best = ch.times && this.game.progress.challenges?.[ch.id]?.best;
+      if (!best) continue;
+      const m = medalFor(ch, best, this.game.dogId);
+      if (m > (this.rec(ch.id).medal ?? -1)) this.award(ch.id, m, best);
+    }
+  }
+
   inBrod() {
     return this.game.region === 'brod';
   }
@@ -450,7 +467,7 @@ export class Challenges {
     g.ui.toast({
       icon: ch.icon,
       title: `${ch.name}: {spreman|spremna} si!`,
-      text: `Vrijeme kreće čim izađeš iz kruga. Prati strelice i svjetlosni stup${ch.finish ? ', a završavaš u krugu 🏁 CILJ' : ', pa natrag u startni krug'}. ${MEDALS.map((m, i) => `${m.icon} ${num(ch.times[i], ch.times[i] % 1 ? 1 : 0)} s`).join(' · ')}${best ? ` · tvoje najbolje ${num(best, 1)} s` : ''}`,
+      text: `Vrijeme kreće čim izađeš iz kruga. Prati strelice i svjetlosni stup${ch.finish ? ', a završavaš u krugu 🏁 CILJ' : ', pa natrag u startni krug'}. ${MEDALS.map((m, i) => `${m.icon} ${num(this.granice(ch)[i], this.granice(ch)[i] % 1 ? 1 : 0)} s`).join(' · ')}${best ? ` · tvoje najbolje ${num(best, 1)} s` : ''}`,
     });
   }
 
@@ -460,7 +477,7 @@ export class Challenges {
     const ch = m && CHALLENGES[m[1]];
     if (!ch || !ch.start || !ch.gates) return '';
     const mi = MEDALS.findIndex((x) => x.id === m[2]);
-    const need = mi >= 0 && ch.times ? ` Za ${MEDALS[mi].icon} treba ti ispod ${num(ch.times[mi], ch.times[mi] % 1 ? 1 : 0)} s.` : '';
+    const need = mi >= 0 && ch.times ? ` Za ${MEDALS[mi].icon} treba ti ispod ${num(this.granice(ch)[mi], this.granice(ch)[mi] % 1 ? 1 : 0)} s.` : '';
     const what = ch.kind === 'swim' ? 'bove' : 'obruča';
     const armed = this.run?.id === ch.id;
     return `${armed ? 'Izazov je spreman: izađi iz kruga i trči.' : `Stani u krug i pritisni ${this.game.isTouch?.() ? 'gumb E' : 'E'} (kreni).`} Vrijeme kreće kad izađeš iz kruga, prođi kroz ${ch.gates.length} ${what} do 🏁 CILJA.${need}`;
@@ -499,6 +516,7 @@ export class Challenges {
   update(dt) {
     const g = this.game;
     if (!this.props) return;
+    if (!this.uskladeno && this.inBrod() && g.started && !g.traveling) this.uskladi();
     const t = g.time;
     // animacija (samo kad je pas u Brodu)
     if (this.inBrod()) {
@@ -685,10 +703,10 @@ export class Challenges {
       ? 'izađi iz kruga za start'
       : run.next < n ? `${what} ${run.next + 1}/${n}` : ch.finish ? '🏁 u ciljni krug' : '🏁 natrag u krug';
     let cls = 'gold';
-    if (el > ch.times[2]) cls = 'silver';
-    if (el > ch.times[1]) cls = 'bronze';
-    if (el > ch.times[0]) cls = 'late';
-    const html = `<b>${ch.icon} ${ch.name}</b><span class="chTime ${cls}">${num(el, 1)} s</span><span>${stage}</span><small>${MEDALS.map((m, i) => `${m.icon} ${num(ch.times[i], ch.times[i] % 1 ? 1 : 0)}`).join('  ')}</small>`;
+    if (el > this.granice(ch)[2]) cls = 'silver';
+    if (el > this.granice(ch)[1]) cls = 'bronze';
+    if (el > this.granice(ch)[0]) cls = 'late';
+    const html = `<b>${ch.icon} ${ch.name}</b><span class="chTime ${cls}">${num(el, 1)} s</span><span>${stage}</span><small>${MEDALS.map((m, i) => `${m.icon} ${num(this.granice(ch)[i], this.granice(ch)[i] % 1 ? 1 : 0)}`).join('  ')}</small>`;
     if (html !== this.lastText) {
       this.el.innerHTML = html;
       this.lastText = html;
@@ -707,10 +725,10 @@ export class Challenges {
     r.tries = (r.tries || 0) + 1;
     const newBest = r.best == null || t < r.best;
     if (newBest) r.best = Math.round(t * 100) / 100;
-    const medal = medalFor(ch, t);
+    const medal = medalFor(ch, t, g.dogId);
     g.effects.confetti?.(new THREE.Vector3(g.pos.x, 1.4, g.pos.z));
     if (medal < 0) {
-      const miss = t - ch.times[0];
+      const miss = t - this.granice(ch)[0];
       g.audio?.error?.();
       g.ui.toast({ icon: '⏱️', title: `${ch.name}: ${num(t, 1)} s`, text: `Do bronce fali ${num(miss, 1)} s. ${this.statLine(ch)} ${ch.help}` });
       g.saveSoon();
@@ -756,7 +774,7 @@ export class Challenges {
       g.ui.toast({
         icon: M.icon,
         title: `${ch.name}: ${M.name}!`,
-        text: `${timeText}+${bones} 🦴 · +${xp} XP${sp ? ` · +${sp} bod vještine` : ''}${medal < 2 ? ` · Sljedeće: ${MEDALS[medal + 1].icon} ${ch.times ? `${num(ch.times[medal + 1], ch.times[medal + 1] % 1 ? 1 : 0)} s` : 'više zvono'}` : ''}`,
+        text: `${timeText}+${bones} 🦴 · +${xp} XP${sp ? ` · +${sp} bod vještine` : ''}${medal < 2 ? ` · Sljedeće: ${MEDALS[medal + 1].icon} ${ch.times ? `${num(this.granice(ch)[medal + 1], this.granice(ch)[medal + 1] % 1 ? 1 : 0)} s` : 'više zvono'}` : ''}`,
         kind: 'quest',
       });
       g.ui.addChat({ sys: true, text: `${M.icon} ${g.playerName}: ${ch.name} · ${M.name}${t != null ? ` (${num(t, 1)} s)` : ''}` });
@@ -780,7 +798,7 @@ export class Challenges {
       const r = this.rec(ch.id);
       const got = r.medal >= 0 ? `${MEDALS[r.medal].icon} ${MEDALS[r.medal].name}` : 'još bez medalje';
       const best = r.best != null ? `, najbolje ${num(r.best, 1)} s` : '';
-      const goal = ch.times ? MEDALS.map((m, i) => `${m.icon} ${num(ch.times[i], ch.times[i] % 1 ? 1 : 0)} s`).join(' · ') : `zadnji skok do zvona ${towerRises().map((r, i) => `${MEDALS[i].icon} ${num(r, 2)} m`).join(' · ')}`;
+      const goal = ch.times ? MEDALS.map((m, i) => `${m.icon} ${num(this.granice(ch)[i], this.granice(ch)[i] % 1 ? 1 : 0)} s`).join(' · ') : `zadnji skok do zvona ${towerRises().map((r, i) => `${MEDALS[i].icon} ${num(r, 2)} m`).join(' · ')}`;
       const stat = ch.stat === 'jump' ? `skok ${num(s.jump, 2)}×, skočiš oko ${num(jumpReach(s.jump, s.flags.has('doublejump')), 2)} m uvis` : `${ch.statName} ${num(s[ch.stat], 2)}×`;
       lines.push(`${ch.icon} ${ch.name}: ${got}${best}. Cilj: ${goal}. Sada imaš: ${stat}.`);
     }

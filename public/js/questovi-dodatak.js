@@ -106,7 +106,7 @@ export function dodajPamti(popis) {
 
 /** Zahvala za baš taj posao, kad lik daje više questova ili inače nema svoju rečenicu. */
 export const ZAHVALE = {
-  izazov_trk: ['Uh, vjetar mi je odnio kapu kad si {projurio|projurila}! Riva je tvoja.', 'Bronca je početak. Srebro čeka ispod 7,1 sekunde.'],
+  izazov_trk: ['Uh, vjetar mi je odnio kapu kad si {projurio|projurila}! Riva je tvoja.', 'Bronca je početak. Srebro čeka kad malo potreniraš.'],
   izazov_skok: ['Čula sam zvono do Trga! Tko se popne na toranj, taj zna gledati prije skoka.', 'Iznad brončanog su još dva zvona. Kad god poželiš.'],
   izazov_plivanje: ['Tri bove, a jedva si {mokar|mokra} iza ušiju! Dobro, malo više od toga.', 'Otresi se, ali molim te, ne pokraj mene.'],
   trojac: ['Trk, skok i plivanje, i to sve srebrno. To u Brodu nije napravio nitko prije tebe!', 'Ova ogrlica je stajala u vitrini i čekala. Danas je tvoja.'],

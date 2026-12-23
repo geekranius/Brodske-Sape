@@ -1873,6 +1873,17 @@ export const CHALLENGES = {
   },
 };
 
+/**
+ * Granice medalja za ovog psa. Vrijeme je obrnuto razmjerno brzini, pa pas koji je po prirodi sporiji od
+ * najbržeg dobije razmjerno više vremena za srebro i zlato: svaki pas treba jednako vježbe. Bronca je ista za sve.
+ */
+const NAJBRZI = Math.max(...DOGS.map((d) => d.stats.speed));
+export function graniceMedalja(ch, dogId) {
+  if (ch.stat !== 'speed') return ch.times;
+  const k = NAJBRZI / (DOGS.find((d) => d.id === dogId)?.stats.speed || NAJBRZI);
+  return ch.times.map((t, i) => (i ? Math.round(t * k * 10) / 10 : t));
+}
+
 export const CHALLENGE_NPCS = [
   {
     id: 'ana', name: 'Trenerica Ana', role: 'izazovi s medaljama', kind: 'human', emoji: '🏅',
@@ -1903,7 +1914,7 @@ export const CHALLENGE_QUESTS = [
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 120, xp: 160 },
-    done: 'Riva je istrčana. Srebro je ispod 7,1 s, a zlato ispod 6,5 s.',
+    done: 'Riva je istrčana. Srebro čeka psa koji još malo potrenira, a zlato pravog šampiona.',
   },
   {
     id: 'izazov_skok', region: 'brod', title: 'Toranj spretnosti', giver: 'ana',
@@ -1935,9 +1946,9 @@ export const CHALLENGE_QUESTS = [
     text: 'Osvoji srebrnu medalju 🥈 u sve tri utrke: Sprint po Rivi, Toranj spretnosti i Savski maraton. Za to pas mora biti jači: rasporedi bodove osobina (C) i nosi dobru opremu.',
     intro: ['Tri bronce? Sad pravi izazov: srebro u trčanju, skoku i plivanju.', 'To ne ide bez treninga. Rasporedi bodove osobina, nosi pravu opremu i uzmi poslasticu prije starta.'],
     steps: [
-      { type: 'flag', title: 'Sprint po Rivi: stigni do CILJ-a za manje od 7,1 s 🥈', how: 'Stani u zeleni krug ▶ START na Rivi i pritisni [E]. Trči ([Shift]) kroz 3 obruča do 🏁 CILJ-a. Presporo? Digni Spretnost (C), obuj teniserke ili pojedi kolačić prije starta.', flag: 'iz_trk_srebro', region: 'brod', x: -78, z: 74 },
+      { type: 'flag', title: 'Sprint po Rivi: osvoji srebro 🥈', how: 'Stani u zeleni krug ▶ START na Rivi i pritisni [E]. Trči ([Shift]) kroz 3 obruča do 🏁 CILJ-a. Vrijeme za srebro ovisi o tvom psu i piše uz štopericu. Presporo? Digni Spretnost (C), obuj teniserke ili pojedi kolačić prije starta.', flag: 'iz_trk_srebro', region: 'brod', x: -78, z: 74 },
       { type: 'flag', title: 'Toranj spretnosti: zazvoni srebrnim zvonom 🥈', how: 'Srebrno zvono je na četvrtoj platformi, iznad brončanog. Skači ([Skok]) gore. Ne dobaciš? Digni Spretnost (C), obuj planinarske čizme ili pojedi medenjak.', flag: 'iz_skok_srebro', region: 'brod', x: 65, z: 19.6 },
-      { type: 'flag', title: 'Savski maraton: vrati se u CILJ za manje od 20 s 🥈', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Oplivaj 3 bove pa natrag u 🏁 CILJ. Presporo? Digni Izdržljivost (C) ili nađi savsku školjku.', flag: 'iz_plivanje_srebro', region: 'brod', x: 38, z: 79.3 },
+      { type: 'flag', title: 'Savski maraton: osvoji srebro 🥈', how: 'Stani u zeleni krug ▶ START na šetnici i pritisni [E]. Oplivaj 3 bove pa natrag u 🏁 CILJ za manje od 20 s. Presporo? Digni Izdržljivost (C) ili nađi savsku školjku.', flag: 'iz_plivanje_srebro', region: 'brod', x: 38, z: 79.3 },
       { type: 'talk', title: 'Javi se Ani', npc: 'ana' },
     ],
     reward: { bones: 400, xp: 500, skillPoint: 1, item: 'collar_trojac' },
