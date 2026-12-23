@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../public/js/gradnja-logika.js';
+import { DIJELOVI } from '../public/js/gradnja-podaci.js';
 import { TREATS } from '../public/js/content.js';
 import { Hrana, jelo, popisJela, uzalud } from '../public/js/hrana.js';
 import { brojZaMjesto, mjestoZaBroj } from '../public/js/brza-traka.js';
@@ -27,15 +28,17 @@ test('šapice: sklonjene se ne nude i pas ih uzme samo kad druge ne mogu', () =>
   assert.equal(L.sapiceZaGrebanje(st, 'ruda'), null);
 });
 
-test('traka: hrana preživi spremanje, nepoznato i dvostruko ispadne', () => {
-  const st = L.popraviStanje({ hrana: 'r:kolac', traka: [{ d: 'zid' }, { h: 't:kolacic' }, { h: 't:kolacic' }, { h: 'r:kamen' }, { h: '<b>' }, { h: 'r:mrkva' }] });
-  assert.equal(st.hrana, 'r:kolac');
+test('traka za gradnju ima samo dijelove: hrana s nje prijeđe na slobodna mjesta obične trake', () => {
+  const brza = [{ p: 0 }, null, { p: 2 }, null, null, null, null, null];
+  const st = L.popraviStanje({ hrana: 'r:kolac', brza, traka: [{ d: 'zid', m: 'drvo' }, { h: 't:kolacic' }, { h: 'r:kolac' }, { h: 'r:kamen' }, { d: 'luk' }] });
   assert.equal(st.traka.length, L.TRAKA_MJESTA);
-  assert.deepEqual(st.traka.filter((x) => x.h).map((x) => x.h), ['t:kolacic', 'r:mrkva']);
-  assert.deepEqual(L.popraviStanje(JSON.parse(JSON.stringify(st))).traka, st.traka);
-  assert.equal(L.popraviStanje({ hrana: 'r:kamen' }).hrana, null);
-  for (const id of Object.keys(TREATS)) assert.ok(L.valjanoJelo(`t:${id}`), id);
-  for (const id of L.HRANA_RES) assert.ok(jelo(`r:${id}`), id);
+  assert.ok(st.traka.every((x) => DIJELOVI[x.d] && !x.h));
+  assert.deepEqual(st.traka.slice(0, 2), [{ d: 'zid', m: 'drvo' }, { d: 'luk' }], 'odabrani dijelovi ostaju prvi');
+  assert.deepEqual(st.brza, [{ p: 0 }, { h: 'r:kolac' }, { p: 2 }, { h: 't:kolacic' }, null, null, null, null]);
+  assert.ok(!('hrana' in st));
+  const opet = L.popraviStanje(JSON.parse(JSON.stringify(st)));
+  assert.deepEqual([opet.traka, opet.brza], [st.traka, st.brza]);
+  assert.equal(new Set(L.TRAKA_POCETNA).size, 2 * L.TRAKA_RED, 'oba reda su puna i bez igračeva izbora');
 });
 
 function igra({ energija = null, treats = {}, res = {}, buffs = [] } = {}) {
@@ -109,6 +112,8 @@ test('obična traka: stari zapis dobije moći i svoju hranu, a svako mjesto pre�
 test('tipke: na obje trake brojevi idu redom kako stoje gumbi', () => {
   const red = (gradnja) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => mjestoZaBroj(n, gradnja));
   assert.deepEqual(red(false), [0, 'b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'meni']);
-  assert.deepEqual(red(true), [0, 1, 2, 3, 4, 5, 6, 7, 'hrana', 'meni']);
+  assert.deepEqual(red(true), [1, 2, 3, 4, 5, 6, 7, 8, 9, 'meni']);
   for (const g of [false, true]) assert.deepEqual(red(g).map(brojZaMjesto), [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]);
+  assert.equal(mjestoZaBroj(1, true, true), 10);
+  assert.equal(brojZaMjesto(18), '⇧9');
 });

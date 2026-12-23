@@ -242,6 +242,8 @@
   "kopaj": "dig",
   "dodaj": "add",
   "T:izrada": "craft",
+  "T:gotovo": "done",
+  "T:dijelovi": "parts",
   "prazno": "empty"
  },
  "gradska-podaci.js": {
