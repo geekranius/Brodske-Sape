@@ -1,6 +1,7 @@
 // Curling, atletika, plivanje, skokovi u vodu, veslanje i stolni tenis: pravila, botovi i utjecaj statsa psa.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as C from '../public/js/curling-logika.js';
 import * as O from '../public/js/olimp-logika.js';
 import { StolniIgra, StolniBot, STOL, gdjeLopta } from '../public/js/stolni-logika.js';
@@ -56,6 +57,14 @@ test('curling: cijela utakmica botova završi, a stanje preko mreže je isto', (
   assert.notEqual(I.bod[0], I.bod[1], 'neriješeno se razrješava dodatnim endom');
 });
 
+test('curling: poruka domaćina ne gazi polja stanja', () => {
+  const kod = readFileSync(new URL('../public/js/sport-curling.js', import.meta.url), 'utf8');
+  const omot = kod.match(/posalji\(\{ (\w+): 's', \.\.\.this\.igra\.stanje\(\), (.*)\}\);/);
+  const kljucevi = [omot[1], ...[...omot[2].matchAll(/(?:^|, )(\w): /g)].map((m) => m[1])];
+  const stanje = new C.CurlingIgra({ format: 'brza', seed: 1 }).stanje();
+  assert.deepEqual(kljucevi, ['vrsta', 'd', 'w', 'n']);
+  for (const k of kljucevi) assert.ok(!(k in stanje), `polje ${k} se gazi`);
+});
 test('curling je i na Papuku i u Sportskom svijetu', () => {
   assert.equal(CURLING_P.region, 'papuk');
   assert.equal(CURLING.prostor, 'curling');

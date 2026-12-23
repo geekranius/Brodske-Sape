@@ -12,7 +12,7 @@ export const TRCANJE = {
   id: 'trcanje', name: 'Trčanje', icon: '🏃', prostor: 'atletika', prijava: { x: A.x - 24, z: A.z + 55 },
   opis: 'Sprint, prepone i zavoj na pravoj atletskoj stazi. Trči lijeva, desna, lijeva, desna!',
   kako: [
-    'Pritišći naizmjence A i D, ili tipke 1 i 2: lijeva pa desna šapa.',
+    'Lijeva pa desna šapa, naizmjence: A i D, tipke 1 i 2 ili gumbi na zaslonu.',
     'Čekaj znak za start. Tko krene prerano, gubi vrijeme.',
     'Preko prepone skoči tik ispred nje: [Skok].',
     'Na 200 metara čuvaj dah za ravninu.',
@@ -25,7 +25,7 @@ export const SKOK_DALJ = {
   id: 'dalj', name: 'Skok u dalj', icon: '🦘', prostor: 'atletika', prijava: { x: A.x, z: A.z + 55 },
   opis: 'Zaleti se, odrazi se prije bijele crte i poleti u pijesak. Imaš tri pokušaja.',
   kako: [
-    'Zalet: pritišći naizmjence A i D, ili tipke 1 i 2.',
+    'Zalet: naizmjence A i D, tipke 1 i 2 ili gumbi na zaslonu.',
     'Pred crtom drži [Skok] i pusti kad je kut u zelenom polju.',
     'Mjeri se od crte. Tko je prijeđe, tom pokušaj ne vrijedi.',
   ],
@@ -35,7 +35,7 @@ export const BACANJE_KOPLJA = {
   id: 'koplje', name: 'Bacanje koplja', icon: '🎯', prostor: 'atletika', prijava: { x: A.x + 24, z: A.z + 55 },
   opis: 'Zalet, pravi kut i koplje leti preko travnjaka. Vrijedi najbolje od tri bacanja.',
   kako: [
-    'Zalet: pritišći naizmjence A i D, ili tipke 1 i 2.',
+    'Zalet: naizmjence A i D, tipke 1 i 2 ili gumbi na zaslonu.',
     'Pred crtom drži [Skok] i pusti kad je kut u zelenom polju.',
     'Bacanje preko crte ne vrijedi.',
   ],
@@ -73,7 +73,7 @@ export const VESLANJE = {
   kako: [
     'Drži [Skok] da povučeš vesla, a pusti u zelenom polju.',
     'Pričekaj da se vesla vrate, pa povuci opet.',
-    'Vjetar okreće čamac. Kormilari s A i D i ostani među bovama.',
+    'Vjetar okreće čamac. Kormilari lijevo i desno i ostani među bovama.',
   ],
   ...natjecanje,
   staze: [{ id: 'm120', name: '120 m', icon: '🚣' }, { id: 'm240', name: '240 m', icon: '🌊' }],

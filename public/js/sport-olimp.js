@@ -461,7 +461,7 @@ export class Olimpijska {
     }
     const bl = this.bljesak && this.g.time - this.bljesak.t < 0.5 ? this.bljesak.x : '';
     if (this.id === 'trcanje') {
-      const m = this.kriviTekst() || (n.S.prepone ? 'A i D naizmjence, preko prepone: [Skok]' : 'A i D naizmjence, što ravnomjernije!');
+      const m = this.kriviTekst() || (n.S.prepone ? 'Lijeva pa desna šapa, preko prepone: [Skok]' : 'Lijeva pa desna šapa, što ravnomjernije!');
       return { b: `${br(u.t, 1)} s · ${this.mojeMjesto()}. mjesto`, m, k: n.x / n.S.m, mjera: { k: steg(n.tempo / 6), od: n.umor ? 0.66 : 0.76, do: n.umor ? 0.82 : 1 } };
     }
     if (this.id === 'dalj' || this.id === 'koplje') {
@@ -470,18 +470,18 @@ export class Olimpijska {
       const naj = ukupno(this.id, mojL);
       return {
         b: `Pokušaj ${this.pokusaj + 1}/${this.D.pokusaja}${naj ? ` · ${br(naj)} m` : ''}`,
-        m: kut ? `Kut ${Math.round(n.kut)}°, pusti u zelenom!` : n.doCrte > 9 ? 'Zalet: A i D naizmjence' : `Do crte ${Math.max(0, n.doCrte).toFixed(0)} m. Drži [Skok]!`,
+        m: kut ? `Kut ${Math.round(n.kut)}°, pusti u zelenom!` : n.doCrte > 9 ? 'Zalet: lijeva pa desna šapa' : `Do crte ${Math.max(0, n.doCrte).toFixed(0)} m. Drži [Skok]!`,
         mjera: kut ? { k: n.kut / n.Z.najKut, od: a / n.Z.najKut, do: b / n.Z.najKut } : { k: steg(n.tempo / 6), od: 0.76, do: 1 },
       };
     }
     if (this.id === 'plivanje') {
       const [a, b] = n.zeleno;
-      const m = this.kriviTekst() || bl || (n.faza === 'blok' ? 'Skoči: [Skok]' : n.zrak < 0.2 ? 'Udahni! Tipka 2' : n.trebaOkret && !n.okrenuo ? 'Okret: [Skok]' : 'Zaveslaj u zelenom: [Skok]');
+      const m = this.kriviTekst() || bl || (n.faza === 'blok' ? 'Skoči: [Skok]' : n.zrak < 0.2 ? 'Udahni!' : n.trebaOkret && !n.okrenuo ? 'Okret: [Skok]' : 'Zaveslaj u zelenom: [Skok]');
       return { b: `${br(u.t, 1)} s · ${this.mojeMjesto()}. mjesto`, m: `${m} · zrak ${Math.round(n.zrak * 100)} %`, k: n.x / n.S.m, mjera: n.faza === 'voda' ? { k: steg(n.fi / 1.2), od: a / 1.2, do: b / 1.2 } : null };
     }
     if (this.id === 'veslanje') {
       const [a, b] = n.zeleno;
-      const m = this.kriviTekst() || (n.udario && n.t - n.udario < 1.2 ? 'Bova! Kormilari s A i D' : bl || (n.dah < 0.2 ? 'Umor! Veslaj polako.' : n.vuce ? 'Pusti u zelenom!' : 'Drži [Skok] i povuci'));
+      const m = this.kriviTekst() || (n.udario && n.t - n.udario < 1.2 ? 'Bova! Kormilari lijevo i desno' : bl || (n.dah < 0.2 ? 'Umor! Veslaj polako.' : n.vuce ? 'Pusti u zelenom!' : 'Drži [Skok] i povuci'));
       return { b: `${br(u.t, 1)} s · ${this.mojeMjesto()}. mjesto`, m, k: n.x / n.S.m, mjera: { k: steg(n.k / 1.15), od: a / 1.15, do: b / 1.15 } };
     }
     const [a, b] = n.zeleno;

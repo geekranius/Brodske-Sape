@@ -7,9 +7,9 @@ export const STOLNI = {
   id: 'stolni', name: 'Stolni tenis', icon: '🏓', prostor: 'stolni', prijava: { x: P.x, z: P.z - 16 },
   opis: 'Brze izmjene preko mreže. Topspin, rezani udarac, smeč i lob, sam ili u paru.',
   kako: [
-    'Pomiči se s A i D do mjesta gdje loptica stiže.',
-    'Udari kad je mjera u zelenom polju: [Skok] ili tipke 1 do 4.',
-    'Dok udaraš, drži A ili D i loptica ide na tu stranu.',
+    'Pomiči se lijevo i desno do mjesta gdje loptica stiže.',
+    'Udari kad je mjera u zelenom polju: [Skok] ili gumbi 1 do 4.',
+    'Dok udaraš, drži lijevo ili desno i loptica ide na tu stranu.',
     'Visoku lopticu smečiraj, a na tuđi smeč odgovori lobom.',
   ],
   ekipe: 2, po: { min: 1, max: 2, zadano: 1 },

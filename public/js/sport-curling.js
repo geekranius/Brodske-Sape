@@ -112,10 +112,10 @@ export class Curling {
   objavi() {
     if (!this.vodim) return;
     this.slao = this.g.time;
-    this.u.posalji({ k: 's', ...this.igra.stanje(), d: this.zadnji || null, w: this.igra.mete.map((x) => (x > 0 ? 1 : 0)), n: this.namjeraBota || null });
+    this.u.posalji({ vrsta: 's', ...this.igra.stanje(), d: this.zadnji || null, w: this.igra.mete.map((x) => (x > 0 ? 1 : 0)), n: this.namjeraBota || null });
   }
   primi(od, s) {
-    if (s.k === 's' && od === this.u.voditeljId && !this.vodim) {
+    if (s.vrsta === 's' && od === this.u.voditeljId && !this.vodim) {
       this.igra.primi(s);
       this.igra.mete = s.w || [0, 0];
       if (s.n) this.tudji = { cilj: s.n[0], v: s.n[1], rot: s.n[2] };
@@ -123,7 +123,7 @@ export class Curling {
         this.dog = s.d[0];
         this.dogadaj({ t: s.d[1], tim: s.d[2], bodova: s.d[3], v: s.d[4] });
       }
-    } else if (s.k === 'r') this.potez(od, s);
+    } else if (s.vrsta === 'r') this.potez(od, s);
   }
   /** Radnja jednog psa: moja ili s mreže. Pravila provjerava domaćin. */
   potez(id, s) {
@@ -141,7 +141,7 @@ export class Curling {
   }
   radim(s) {
     this.potez(this.u.jaId, s);
-    this.u.posalji({ k: 'r', ...s });
+    this.u.posalji({ vrsta: 'r', ...s });
   }
   pusti(g, preciznost) {
     const e = this.igra.pusti(g, preciznost);
@@ -293,7 +293,7 @@ export class Curling {
       this.tezina = steg(this.tezina + gd * dt * 0.3 * brzo, 0.05, 1);
       if (g.time - (this.javioCilj || 0) > 0.35) {
         this.javioCilj = g.time;
-        this.u.posalji({ k: 'r', a: 'c', ...this.namjera() });
+        this.u.posalji({ vrsta: 'r', a: 'c', ...this.namjera() });
       }
       if (skok && g.time - this.pocetak > 0.4) {
         this.igla = null;
