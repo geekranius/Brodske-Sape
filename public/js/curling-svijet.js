@@ -62,7 +62,7 @@ export function dodajCurling(m, { textBoard, gy }) {
     g.add(o);
     return o;
   };
-  ravno(new THREE.PlaneGeometry(M.w, M.d), 0xeaf7fd, 0, 0, VISINA).material.emissive.setHex(0x1c2a30);
+  ravno(new THREE.PlaneGeometry(M.w, M.d), 0xd3ecfa, 0, 0, VISINA).material.emissive.setHex(0x1c2a30);
   for (let i = 0; i < m.staza; i++) {
     const x = -(i - (m.staza - 1) / 2) * RAZMAK_STAZA;
     const W = STAZA.pola * 2;
