@@ -99,6 +99,7 @@ export function pticaBare(vrsta, faza = 0) {
   const vrat = new THREE.Group();
   vrat.position.set(0, V.h + 0.24, 0.24);
   g.add(vrat);
+  g.userData.vrat = vrat;
   dio(vrat, noga, V.tijelo, 0, V.vrat / 2, 0.04, 0.05, V.vrat, 0.05, 0.15);
   dio(vrat, kugla, vrsta === 'patka' ? 0x1f6a48 : V.tijelo, 0, V.vrat + 0.05, 0.09, 0.08, 0.085, 0.1);
   if (vrsta === 'zlicarka') {

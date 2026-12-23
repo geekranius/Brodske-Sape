@@ -1,7 +1,7 @@
 // Ciljevi za iskusnog psa: questovi se potroše oko 28. razine, a razina ima 50. Zato „Što sada?”
 // (vodic.js) poslije questova predlaže ono što pas još nije prošao ili danas nije igrao: tamnice,
 // zajednička događanja i mini igre. Čista logika, bez DOM-a i Three.js.
-import { LEVELS, ITEMS } from './content.js';
+import { LEVELS, ITEMS, NPC_BY_ID } from './content.js';
 import { rastSRazinom, danasnjiDan } from './nagrade.js';
 import { nagradaRazine, otkljucano, razinaIzXp, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { ZABAVA, ZABAVA_IDS } from './zabava-sadrzaj.js';
@@ -13,6 +13,14 @@ export const CILJEVI_OD = 10; // niže razine imaju dovoljno questova
 
 const dvije = (n) => String(n).padStart(2, '0');
 const isoDan = (d) => `${d.getFullYear()}-${dvije(d.getMonth() + 1)}-${dvije(d.getDate())}`;
+
+/** Gdje se događanje poziva: ploča na Trgu, lik u kraju ili igralište u Divljini. */
+function gdjePozvati(v) {
+  const lik = NPC_BY_ID[DOGADANJA[v].lik];
+  if (lik) return { opis: `Pokreće ga ${lik.name}`, korak: `${lik.name} čeka na tebe: razgovaraj i zaigraj`, x: lik.x, z: lik.z };
+  if (regijaDog(v) === 'brod') return { opis: 'Pozovi ga s ploče na Trgu', korak: 'Dođi na Trg pobjede i pozovi događanje s ploče', x: PLOCA_BROD.x, z: PLOCA_BROD.z };
+  return { opis: 'Pozovi ga s ploče na igralištu', korak: 'Dođi na igralište i pozovi događanje s ploče', x: IGRALISTE[v].x, z: IGRALISTE[v].z };
+}
 
 /**
  * Popis ciljeva, najbolji prvi, iz svake skupine najviše jedan.
@@ -42,9 +50,9 @@ export function ciljevi(progress, { razina, region = 'brod', pos = { x: 0, z: 0 
 
   const d = najbolji(DOG_REGIJE.flatMap((r) => dogadanjaSada(sad.getTime(), r)).filter((v) => !danas[`dog_${v}`]).map((v) => ({
     id: `dogadanje:${v}`, icon: DOGADANJA[v].icon, title: DOGADANJA[v].name, novo: !progress.dogadanja?.vrste?.[v],
-    opis: `Zajedničko događanje ${DOGADANJA[v].gdje}. Pozovi ga s ploče ${regijaDog(v) === 'brod' ? 'na Trgu' : 'na igralištu'}, možeš i {sam|sama}.`,
-    korak: `Dođi ${regijaDog(v) === 'brod' ? 'na Trg pobjede' : 'na igralište'} i pozovi događanje s ploče`,
-    xp: Math.round(55 * rast), kraj: regijaDog(v), ...(regijaDog(v) === 'brod' ? { x: PLOCA_BROD.x, z: PLOCA_BROD.z } : { x: IGRALISTE[v].x, z: IGRALISTE[v].z }),
+    opis: `Zajedničko događanje ${DOGADANJA[v].gdje}. ${gdjePozvati(v).opis}, možeš i {sam|sama}.`,
+    korak: gdjePozvati(v).korak,
+    xp: Math.round(55 * rast), kraj: regijaDog(v), x: gdjePozvati(v).x, z: gdjePozvati(v).z,
   })));
 
   const dnevna = igraDana(dan);

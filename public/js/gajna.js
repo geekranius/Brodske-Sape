@@ -13,6 +13,7 @@ import {
   gjMreza, gjTlo, naGjMolu, naGjMosticu, naStaziOd, distPolyline, glatko,
 } from './krajevi-teren.js';
 import { GJ_ZONES, GJ_SPAWN, GJ_NPCS, GJ_QUESTS, GJ_BONES, GJ_PLOCE, GJ_KOTACI, GJ_GNIJEZDO } from './gajna-sadrzaj.js';
+import { KRAJSKI_LIKOVI } from './krajska-podaci.js';
 import { KN_QUESTS } from './knjiga-sadrzaj.js';
 
 const USTAVA_Z = -64.4;
@@ -275,7 +276,7 @@ export function createGajnaWorld(scene) {
   }
 
   // ---------------- raslinje
-  const slobodno = zauzetaMjestaIz('gajna', GJ_NPCS, [...GJ_QUESTS, ...KN_QUESTS], [...GJ_BONES, ...GJ_PLOCE, GJ_SPAWN, GJ_GNIJEZDO]);
+  const slobodno = zauzetaMjestaIz('gajna', [...GJ_NPCS, ...KRAJSKI_LIKOVI], [...GJ_QUESTS, ...KN_QUESTS], [...GJ_BONES, ...GJ_PLOCE, GJ_SPAWN, GJ_GNIJEZDO]);
   const naVodi = (x, z, pad) => GJ_BARE.some((b) => Math.hypot((x - b.x) / (b.rx + pad), (z - b.z) / (b.rz + pad)) < 1.25) || distPolyline(GJ_KANAL, x, z) < 4 + pad;
   const gradjevine = [[-58, 29, 9], [10, 4, 12], [-60, -65, 10], [80, -52, 7], [88, 74, 10], [-50, 53, 8], [-66, 42, 6], [-84, 84, 10]];
   const okoGradnje = (x, z) => gradjevine.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);

@@ -1,10 +1,11 @@
-// Zajednička događanja na serveru (jedan raspored za Divljinu, drugi za Brod): kad što počinje, koliko je zajedno napravljeno i tko je
+// Zajednička događanja na serveru (jedan raspored za Divljinu, drugi za Brod, a krajevi samo na poziv): kad što počinje, koliko je zajedno napravljeno i tko je
 // pomogao. Server broji potez samo psu koji je stvarno na igralištu i ne češće nego što se može.
 import {
   DOGADANJA, DOG_IDS, dogadanjaSada, IGRALISTE, NAJAVA, KRAJ_MS, PAUZA, PRVO, ODMOR, ciljZa, naMjestu, sjemeOd, rng,
-  GRAD_IDS, VATRE, VATRA_HP, HRPE, STAZA, SMECE, NOSI_NAJVISE, TOR, OVCA, PODIJ, KISA, jetiNa,
+  NAJAVA_SAM, imaRaspored, VATRE, VATRA_HP, HRPE, STAZA, SMECE, NOSI_NAJVISE, TOR, OVCA, PODIJ, KISA, jetiNa,
 } from './dogadanja-podaci.js';
 import { gradskiPotez } from './gradska-podaci.js';
+import { krajskiPotez } from './krajska-podaci.js';
 
 const JAVLJAJ = 200; // ms između dvije poruke o stanju
 
@@ -46,7 +47,7 @@ export class DogadanjaHost {
   /** Sljedeće po redu: sva se izredaju prije nego što se ijedno ponovi. */
   iduce() {
     if (!this.vreca.length) {
-      this.vreca = [...(this.regija === 'brod' ? GRAD_IDS : DOG_IDS)];
+      this.vreca = [...(this.regija === 'divljina' ? DOG_IDS : this.moguca())];
       for (let i = this.vreca.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [this.vreca[i], this.vreca[j]] = [this.vreca[j], this.vreca[i]];
@@ -89,7 +90,7 @@ export class DogadanjaHost {
   najavi(v, tko = '') {
     const now = this.sat();
     this.sljedece = null;
-    this.e = { id: `${v}-${now.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, v, faza: 'najava', do: now + NAJAVA, cilj: ciljZa(v, 1), n: 0, s: new Map(), zadnji: new Map(), uzeto: new Map(), uspjeh: false };
+    this.e = { id: `${v}-${now.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, v, faza: 'najava', do: now + (!imaRaspored(this.regija) && this.igraci().length < 2 ? NAJAVA_SAM : NAJAVA), cilj: ciljZa(v, 1), n: 0, s: new Map(), zadnji: new Map(), uzeto: new Map(), uspjeh: false };
     this.promjena = true;
     if (tko) this.javi({ t: 'dog_zove', v, tko });
   }
@@ -153,9 +154,10 @@ export class DogadanjaHost {
     } else if (e.v === 'gljive') {
       if (uzeto.set.has(i) || Math.abs(t - (i * PODIJ.runda + PODIJ.gledaj)) > 2) return;
       uzeto.set.add(i);
-    } else if (this.regija === 'brod') {
+    } else if (this.regija !== 'divljina') {
       const a = IGRALISTE[e.v];
-      if (!gradskiPotez(e.v, { i, x: p.x - a.x, z: p.z - a.z, t, seme: sjemeOd(e.id), uzeto })) return;
+      const potez = this.regija === 'brod' ? gradskiPotez : krajskiPotez;
+      if (!potez(e.v, { i, x: p.x - a.x, z: p.z - a.z, t, seme: sjemeOd(e.id), uzeto })) return;
     }
     e.zadnji.set(p.id, now);
     this.dodaj(e, p.id, n);
@@ -308,11 +310,11 @@ export class DogadanjaHost {
       }
       return;
     }
-    if (!this.e && !this.sljedece) {
+    if (!this.e && !this.sljedece && imaRaspored(this.regija)) {
       this.sljedece = { v: this.iduce(), kad: now + PRVO };
       this.promjena = true;
     }
-    if (!this.e && now >= this.sljedece.kad) this.najavi(this.sljedece.v);
+    if (!this.e && this.sljedece && now >= this.sljedece.kad) this.najavi(this.sljedece.v);
     const e = this.e;
     if (e) {
       if (e.faza === 'traje') {
@@ -329,7 +331,7 @@ export class DogadanjaHost {
         else {
           this.e = null;
           this.krajAt = now;
-          this.sljedece = { v: this.iduce(), kad: now + PAUZA };
+          if (imaRaspored(this.regija)) this.sljedece = { v: this.iduce(), kad: now + PAUZA };
           this.promjena = true;
         }
       }
