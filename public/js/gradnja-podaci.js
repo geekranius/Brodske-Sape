@@ -41,7 +41,7 @@ export const RESURSI = {
   staklo: { name: 'staklo', icon: '🔲', g: 'peci pijesak u glinenoj peći', mat: true },
   sipka: { name: 'željezna šipka', icon: '🔩', g: 'peci rudu u glinenoj peći', mat: true },
   platno: { name: 'platno', icon: '🧵', g: 'izradi od pamuka na radnom panju', mat: true },
-  zemlja: { name: 'vreća zemlje', icon: '🟤', g: 'dobiješ kad lopatom kopaš rupu', mat: true },
+  zemlja: { name: 'vreća zemlje', icon: '🟤', g: 'dobiješ kad kopaš (⛏️) na svojoj parceli', mat: true },
   // farma i hrana
   mrkva: { name: 'mrkva', icon: '🥕', g: 'uzgoji u gredici', hrana: true },
   klip: { name: 'klip kukuruza', icon: '🌽', g: 'uzgoji u gredici', hrana: true },
@@ -169,7 +169,7 @@ export const DIJELOVI = {
   // spremišta
   sanduk: { name: 'Sanduk', icon: '📦', grupa: 'korisno', level: 1, cijena: { daska: 4 }, spremiste: 200, opis: 'spremi 200 stvari; sjene ga mogu opljačkati' },
   skrinja: { name: 'Željezna škrinja', icon: '🧰', grupa: 'korisno', level: 12, cijena: { sipka: 3, daska: 4 }, spremiste: 300, zakljucano: true, opis: 'zaključana: sjene je ne mogu otvoriti' },
-  jazbina: { name: 'Jazbina', icon: '🕳️', grupa: 'korisno', level: 3, cijena: { daska: 2, slama: 4 }, spremiste: 120, skriveno: true, rupa: true, opis: 'skrovište u rupi (prvo iskopaj rupu lopatom): sjene ga ne vide' },
+  jazbina: { name: 'Jazbina', icon: '🕳️', grupa: 'korisno', level: 3, cijena: { daska: 2, slama: 4 }, spremiste: 120, skriveno: true, rupa: true, opis: 'skrovište u rupi od 2 × 2 kocke (⛏️): sjene ga ne vide' },
   // svjetlo i obrana
   baklja: { name: 'Baklja', icon: '🔥', grupa: 'obrana', level: 1, cijena: { grancica: 2, smola: 1 }, svjetlo: 4, opis: 'krug svjetla od 4 m koji sjenice ne prelaze' },
   lanterna: { name: 'Lanterna', icon: '🏮', grupa: 'obrana', level: 9, cijena: { staklo: 1, sipka: 1, smola: 1 }, svjetlo: 7, opis: 'krug svjetla od 7 m' },
@@ -187,11 +187,16 @@ export const DIJELOVI = {
   stol: { name: 'Stol', icon: '🪑', grupa: 'ukrasi', level: 2, cijena: { daska: 3 }, opis: 'drveni stol s dvije klupice' },
   kamin: { name: 'Kamin', icon: '🧱', grupa: 'ukrasi', level: 8, cijena: { cigla: 6, kamen: 4 }, svjetlo: 5, opis: 'topli kamin: krug svjetla od 5 m, sjene ga se boje' },
   // teren i voda
-  lopata_gore: { name: 'Lopata: podigni', icon: '⛰️', grupa: 'teren', level: 1, teren: 1, cijena: { zemlja: 1 }, opis: 'podigne tlo za 0,5 m (troši vreću zemlje)' },
-  lopata_dolje: { name: 'Lopata: iskopaj', icon: '🕳️', grupa: 'teren', level: 1, teren: -1, opis: 'spusti tlo za 0,5 m i daje vreću zemlje' },
-  voda: { name: 'Kanta vode', icon: '💧', grupa: 'teren', level: 2, voda: true, opis: 'napuni iskopanu rupu vodom (napuni kantu na jezeru ili potoku)' },
+  lopata_gore: { name: 'Dodaj zemlju', icon: '⛰️', grupa: 'teren', level: 1, teren: 1, opis: 'kocka zemlje od 1 m: složi brdo, zid ili stube (do 15 m)' },
+  lopata_dolje: { name: 'Kopaj', icon: '⛏️', grupa: 'teren', level: 1, teren: -1, opis: 'iskopa kocku zemlje od 1 m: rupa, bazen ili podrum (do 10 m)' },
+  voda: { name: 'Kanta vode', icon: '💧', grupa: 'teren', level: 2, voda: true, opis: 'napuni cijelu iskopanu rupu vodom: bazen! (kantu napuni na jezeru ili potoku)' },
   // slike, namještaj i drugi ukrasi doma (ukrasi-podaci.js). Uvijek na kraju: mreža šalje redni broj dijela.
   ...dijeloviUkrasa(),
+  // samo na gradilištu čopora (copor.js). Novi dio ide iza ovih.
+  cp_stand: { name: 'Štand', icon: '🏪', grupa: 'copor', copor: true, level: 1, cijena: { daska: 6, uze: 2 }, opis: 'prodavaonica čopora: članovi izlažu, a kupuje tko god dođe' },
+  cp_klupa: { name: 'Zanatska klupa', icon: '⚒️', grupa: 'copor', copor: true, level: 1, cijena: { daska: 8, kamencic: 4 }, opis: 'otvara radionicu: izrada opreme, kovačnica, dragulji i rune' },
+  cp_vatra: { name: 'Vatra okupljanja', icon: '🏕️', grupa: 'copor', copor: true, level: 1, cijena: { kamencic: 8, grancica: 6 }, svjetlo: 6, opis: 'ovdje se cijeli čopor okupi (jedna po čoporu)' },
+  cp_stijeg: { name: 'Stijeg čopora', icon: '🚩', grupa: 'copor', copor: true, level: 1, cijena: { grancica: 3, travka: 4 }, opis: 'stijeg u boji čopora s vašim znakom' },
 };
 export const DIO_IDS = Object.keys(DIJELOVI);
 export const GRUPE = [
@@ -205,6 +210,7 @@ export const GRUPE = [
   { id: 'ukrasi', name: 'Ukrasi', icon: '🌷' },
   { id: 'teren', name: 'Teren', icon: '⛰️' },
   { id: 'uredenje', name: 'Slike i namještaj', icon: '🖼️' },
+  { id: 'copor', name: 'Čopor', icon: '🐾' },
 ];
 
 export function cijenaDijela(id, mat) {

@@ -1,7 +1,7 @@
 // Divljina: oblik terena (dol, šuma, brijeg, jezero, močvare), potok, parcele i mjesta izvora.
 // Čista matematika bez Three.js: dijele je svijet (divljina-svijet.js), gradnja (gradnja.js),
-// sadržaj i testovi. Teren je mreža od 2 m (ista kao mreža gradnje), pa lopata mijenja točno
-// jedan vrh mreže, a pas uvijek hoda po istoj plohi koja se crta.
+// sadržaj i testovi. Teren je mreža od 2 m (ista kao mreža gradnje), a pas uvijek
+// hoda po istoj plohi koja se crta. Na parcelama se zemlja kopa i slaže u kockama od 1 m.
 // Koordinate: -z je sjever, +z jug, +x istok, -x zapad.
 //
 // Svijet je 1600 × 1600 m. U sredini je prvotna Divljina (od -200 do 200), a oko nje osam novih
@@ -409,7 +409,7 @@ export function osnovaVrha(ix, iz) {
 }
 
 // Visine u vrhovima mreže, red po red od sjevera. NaN = još nije izračunato (visinaVrha to napravi).
-// Jedan niz za cijelu igru: lopata (postaviVrh u svijetu) piše u njega, a osnovaVrha() ostaje čista.
+// Jedan niz za cijelu igru. Kopanje na parcelama ga ne dira (vidi ZEMLJA).
 export const VISINE = new Float32Array(N * N).fill(NaN);
 export function visinaVrha(ix, iz) {
   const i = iz * N + ix;
@@ -418,11 +418,27 @@ export function visinaVrha(ix, iz) {
   return (VISINE[i] = osnovaVrha(ix, iz));
 }
 
+// Iskopana i nasuta zemlja na parcelama: id parcele → 32 × 32 stupca od 1 m (tlo-parcele.js).
+// Upisuje ih svijet (postaviTlo), a visinaTla() ih čita, pa ih poštuju svi koji hodaju po tlu.
+export const ZEMLJA = new Map();
+/** Visina zemlje na izmijenjenoj parceli, ili null ako tu nema izmijenjene parcele. */
+function visinaZemlje(x, z) {
+  for (const [id, h] of ZEMLJA) {
+    const p = PARCELE[id];
+    if (x >= p.x0 && z >= p.z0 && x < p.x0 + PARCELA.size && z < p.z0 + PARCELA.size) return visinaParcele(p) + h[Math.floor(z - p.z0) * PARCELA.size + Math.floor(x - p.x0)];
+  }
+  return null;
+}
+
 /**
  * Visina tla na (x, z), ista triangulacija kao mesh tla:
  * dijagonala svakog polja ide od (ix, iz+1) do (ix+1, iz).
  */
 export function visinaTla(x, z) {
+  if (ZEMLJA.size) {
+    const y = visinaZemlje(x, z);
+    if (y !== null) return y;
+  }
   const half = MREZA.size / 2;
   const fx = Math.min(MREZA.seg - 1e-6, Math.max(0, (x + half) / CELL));
   const fz = Math.min(MREZA.seg - 1e-6, Math.max(0, (z + half) / CELL));

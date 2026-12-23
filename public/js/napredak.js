@@ -346,7 +346,7 @@ export class Napredak {
         <p>${esc(v.desc)}</p><div class="mocBroj">${mocRedci(vb).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
         ${dalje ? `<div class="mocDalje">${vr ? 'Jača' : 'Otključava se'} na ${dalje}. razini</div>` : ''}</div>
       <div class="mocMreza">${kart}</div>
-      <div class="zNote">Moći koristiš tipkama 1–5 ili dodirom na traku (u Divljini Num 1–5, na kontroleru RB + gumb). U izazovima, igrama i tamnicama sa zagonetkama moći kretanja ne rade. Vanjski čvorovi stabla vještina (K) jačaju moći i skraćuju čekanje.</div>`;
+      <div class="zNote">Moći koristiš tipkama 1–5 ili dodirom na traku (u Divljini su na donjoj traci na mjestima 2–9, na kontroleru RB + gumb). U izazovima, igrama i tamnicama sa zagonetkama moći kretanja ne rade. Vanjski čvorovi stabla vještina (K) jačaju moći i skraćuju čekanje.</div>`;
   }
 
   html_maj() {

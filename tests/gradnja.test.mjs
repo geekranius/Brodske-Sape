@@ -1,6 +1,6 @@
 // Divljina: otvoreni svijet s grebanjem, izradom, gradnjom, farmom i noćnim sjenama.
 // Provjerava da se od nule (bose šape) može doći do svakog recepta i dijela gradnje, da pravila
-// gradnje, lopate i vode drže, da se gradnja ispravno šalje mrežom, da parcele i izvori ne
+// gradnje drže (kopanje: kopanje.test.mjs), da se gradnja ispravno šalje mrežom, da parcele i izvori ne
 // stoje jedni na drugima ni u vodi te da su questovi Divljine jasni (lik, mjesto, „Kako”).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import { sviSvjetovi } from './pomoc/svjetovi.mjs';
 const { worlds, js } = await sviSvjetovi();
 const P = await js('gradnja-podaci.js');
 const L = await js('gradnja-logika.js');
+const K = await js('tlo-parcele.js');
 const T = await js('divljina-teren.js');
 const S = await js('divljina-sadrzaj.js');
 const { REGIONS } = await js('hostcore.js');
@@ -24,7 +25,7 @@ function izvoriResursa() {
   for (const t of P.STIPE_TRGOVINA) daj(t.id, 0);
   for (const u of Object.values(P.USJEVI)) daj(u.daje, 0);
   for (const [id] of P.KOKOS.daje) daj(id, 0);
-  daj('zemlja', 0); // lopata dolje
+  daj('zemlja', 0); // kopanje
   daj('krhotina', 0); // otjerane sjene
   return out;
 }
@@ -179,44 +180,25 @@ test('veće parcele i visoke kuće: 16 × 16 polja, 16 katova, host pušta psa g
   assert.ok(JSON.stringify(pun).length < 120000, 'spremanje');
 });
 
-test('lopata i voda: rupa, brdo, granice i kanta', () => {
-  const st = L.novoStanje();
-  const c = 5 * L.STRANA + 5;
-  assert.equal(L.mozeLopatom(st, c, -1), null);
-  L.lopata(st, c, -1);
-  assert.equal(st.res.zemlja, 1);
-  assert.match(L.mozeVodu(st, c), /Kanta je prazna/);
-  st.kanta = true;
-  assert.match(L.mozeVodu(st, c), /iskopaj/);
-  L.lopata(st, c, -1);
-  assert.equal(L.mozeVodu(st, c), null);
-  st.voda.push(c);
-  assert.match(L.mozeLopatom(st, c, -1), /voda/);
-  // brdo traži zemlju
-  const st2 = L.novoStanje();
-  assert.match(L.mozeLopatom(st2, 0, 1), /zemlje/);
-  st2.res.zemlja = 99;
-  for (let i = 0; i < L.TEREN_MAX; i++) L.lopata(st2, 0, 1);
-  assert.match(L.mozeLopatom(st2, 0, 1), /odronilo/);
-  // ne kopa se uz gradnju
-  const st3 = L.novoStanje();
-  st3.dijelovi.push({ id: 'pod', c: 30, l: 0, r: 0, m: 'drvo' });
-  assert.match(L.mozeLopatom(st3, 31, -1), /stoji/);
-});
-
 test('mreža i spremanje: sažeta gradnja se vrati ista, a loši podaci se odbace', () => {
   const st = L.novoStanje();
   st.dijelovi.push({ id: 'zid', c: 3, l: 1, r: 2, m: 'kamen' }, { id: 'gredica', c: 40, l: 0, r: 0 });
-  st.teren = { 7: -2, 20: 3 };
+  const h = K.praznoTlo();
+  h[70] = -2;
+  h[900] = 3;
+  st.tlo = K.pisiTlo(h);
+  st.baze = { 40: 2 };
   st.voda = [9];
   const r = L.rasklopi(L.sazmi(st, { '40:0': 6 }));
   assert.deepEqual(r.dijelovi.map((d) => [d.id, d.c, d.l, d.r, d.m || null]), [['zid', 3, 1, 2, 'kamen'], ['gredica', 40, 0, 0, null]]);
-  assert.deepEqual(r.teren, { 7: -2, 20: 3 });
+  assert.equal(r.tlo, st.tlo);
+  assert.deepEqual(r.baze, { 40: 2 });
   assert.deepEqual(r.voda, [9]);
   assert.equal(r.faze['40:0'], 6);
-  const los = L.rasklopi({ d: [[999, 1, 1, 1, 0], [0, -5, 0, 0, 0], 'x'], t: [[9999, 1], [1, 99]], w: [-1, 500, 'a'] });
+  const los = L.rasklopi({ d: [[999, 1, 1, 1, 0], [0, -5, 0, 0, 0], 'x'], z: 'kkk', b: [[1, 2]], w: [-1, 500, 'a'] });
   assert.equal(los.dijelovi.length, 0);
-  assert.deepEqual(los.teren, {});
+  assert.equal(los.tlo, '');
+  assert.deepEqual(los.baze, {});
   assert.deepEqual(los.voda, []);
   // stari save bez Divljine i pokvaren save
   assert.deepEqual(L.popraviStanje(undefined), L.novoStanje());

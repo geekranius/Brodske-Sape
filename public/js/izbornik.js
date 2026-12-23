@@ -16,13 +16,15 @@ const STAVKE = [
   { kod: 'KeyG', ikona: '🏗️', ime: 'Gradnja', samo: 'uDivljini' },
   { kod: 'Tab', ikona: '🏅', ime: 'Postignuća', kasnije: true },
   { kod: 'KeyY', ikona: '👥', ime: 'Igrači' },
+  { kod: 'Period', ikona: '🏘️', ime: 'Moj čopor', kasnije: true },
   { kod: 'KeyZ', ikona: '🐾', ime: 'Pohodi čopora', kasnije: true, samo: 'imaPohode' },
   { kod: 'Enter', ikona: '💬', ime: 'Chat' },
   { kod: 'KeyL', ikona: '🐶', ime: 'Ljubimac', kasnije: true },
   { kod: 'KeyP', ikona: '📱', ime: 'Šapa po šapa', kasnije: true },
   { kod: 'KeyH', ikona: '❓', ime: 'Pomoć i tipke' },
 ];
-const nazivTipke = (kod) => (kod === 'Comma' && tipke.naziv(kod) === 'Comma' ? ',' : tipke.naziv(kod));
+const ZNAK_TIPKE = { Comma: ',', Period: '.' };
+const nazivTipke = (kod) => (ZNAK_TIPKE[kod] && tipke.naziv(kod) === kod ? ZNAK_TIPKE[kod] : tipke.naziv(kod));
 const slovo = (kod) => (kod.startsWith('Key') ? kod.slice(3).toLowerCase() : kod);
 
 export class Izbornik {
@@ -43,7 +45,8 @@ export class Izbornik {
         <button type="button" class="miniBtn" data-izb="zaslon">⛶ Cijeli zaslon</button>
         <button type="button" class="miniBtn" data-izb="sakrij">👁 Sakrij sučelje</button>
         <button type="button" class="miniBtn" data-izb="greska">🐞 Bug ili ideja</button>
-      </div></div>`;
+      </div>
+      <button type="button" class="miniBtn izbIzlaz" data-izb="pocetna">🚪 Izađi na početni ekran<small>Napredak se sam spremi.</small></button></div>`;
     document.body.appendChild(this.el);
     this.el.addEventListener('mousedown', (e) => e.target === this.el && this.zatvori());
     this.el.addEventListener('click', (e) => {
@@ -56,6 +59,7 @@ export class Izbornik {
       if (kod) this.pokreni(kod);
       else if (radnja === 'novosti') platform.game?.novosti?.otvori();
       else if (radnja === 'racun') platform.uRacun?.();
+      else if (radnja === 'pocetna') platform.naPocetnu?.();
       else if (radnja === 'postavke') platform.openSettings();
       else if (radnja === 'zaslon') platform.toggleFullscreen();
       else if (radnja === 'sakrij') platform.hud.toggleAll();
