@@ -9,7 +9,7 @@ import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
-import { povecaj } from './karta-raspored.js';
+import { povecaj, skupineKrajeva } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
@@ -1648,8 +1648,9 @@ export class UI {
     const info = data.regions.find((r) => r.id === viewRegion);
     this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
     // kartice regija
-    this.el.mapRegions.innerHTML = data.regions
-      .map((r) => `<button type="button" class="regionTab${r.id === viewRegion ? ' sel' : ''}${r.unlocked ? '' : ' locked'}" data-region="${r.id}" ${r.unlocked ? '' : `title="${escapeHtml(r.lockHint)}"`}>${r.unlocked ? r.icon : '🔒'} ${escapeHtml(r.short)}${r.id === data.region ? ' · ovdje si' : ''}</button>`)
+    const kartica = (r) => `<button type="button" class="regionTab${r.id === viewRegion ? ' sel' : ''}${r.unlocked ? '' : ' locked'}" data-region="${r.id}" ${r.unlocked ? '' : `title="${escapeHtml(r.lockHint)}"`}>${r.unlocked ? r.icon : '🔒'} ${escapeHtml(r.short)}${r.id === data.region ? ' · ovdje si' : ''}</button>`;
+    this.el.mapRegions.innerHTML = skupineKrajeva(data.regions)
+      .map((s) => `<div class="mapSkupina ${s.id}" role="group" aria-label="${s.naslov}"><div class="mapSkupinaIme">${s.naslov}</div><div class="mapKartice">${s.krajevi.map(kartica).join('')}</div></div>`)
       .join('');
     this.el.mapRegions.querySelectorAll('[data-region]').forEach((b) =>
       b.addEventListener('click', () => {

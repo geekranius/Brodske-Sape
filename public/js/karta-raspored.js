@@ -123,3 +123,12 @@ export function rasporediNatpise(natpisi, zauzeto, W, H, mjeri) {
   }
   return out;
 }
+
+/** Krajevi otvoreni svakom psu od prve razine, ovim redom. Na karti stoje prvi i odvojeno od priče. */
+export const UVIJEK_DOSTUPNI = ['sklonista', 'divljina'];
+
+/** Kartice krajeva na karti: prvo uvijek dostupni, zatim oni koji se otvaraju kroz priču i razine. */
+export const skupineKrajeva = (krajevi) => [
+  { id: 'uvijek', naslov: 'Uvijek dostupno', krajevi: UVIJEK_DOSTUPNI.map((id) => krajevi.find((r) => r.id === id)).filter(Boolean) },
+  { id: 'prica', naslov: 'Priča i napredak', krajevi: krajevi.filter((r) => !UVIJEK_DOSTUPNI.includes(r.id)) },
+];
