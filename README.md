@@ -413,7 +413,7 @@ Questovi s tržnica (9) vode do Velikog sajma na Savi. Novi koraci u questovima:
 
 | Izazov | Gdje | Što odlučuje | 🥉 / 🥈 / 🥇 |
 |---|---|---|---|
-| 🏃 **Sprint po Rivi** | šetnica uz Savu, tri obruča | brzina: Spretnost, teniserke, šilterica, vještina Brzina, kolačić | 7,8 / 7,1 / 6,5 s |
+| 🏃 **Sprint po Rivi** | šetnica uz Savu, tri obruča | brzina: Spretnost, teniserke, šilterica, vještina Brzina, kolačić | 10,5 / 7,1 / 6,5 s (srebro i zlato: sporiji psi razmjerno više) |
 | 🤸 **Toranj spretnosti** | pet platformi na livadi, zvona na vrhu | skok: Spretnost, planinarske čizme, kaciga, medenjak, Akrobat (dvostruki skok) | zadnji skok 1,75 / 2,15 / 2,7 m |
 | 🏊 **Savski maraton** | sa šetnice oko tri bove i natrag | plivanje: Izdržljivost, savska školjka, vještina Plivač | 23 / 20 / 17 s |
 
