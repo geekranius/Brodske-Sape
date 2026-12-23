@@ -89,7 +89,7 @@ export class Ultra {
   // Glatko tijelo imaju psi na svakoj kvaliteti; slojeve prave dlake samo Visoka i Ultra.
   obuciPse(camera) {
     let obuci = 1; // najviše jedan novi pas po slici, da igra ne zastane
-    const doma = this.radi ? 45 : this.kvaliteta === 'low' ? 14 : 28;
+    const doma = this.radi ? 45 : this.kvaliteta === 'low' ? 24 : 40;
     for (const p of this.psi) {
       const d = p.getWorldPosition(this.v).distanceTo(camera.position);
       if (p.userData.krzno === undefined) {

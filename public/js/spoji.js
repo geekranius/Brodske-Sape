@@ -158,6 +158,39 @@ export function spojiPoMaterijalu(grupa) {
   return manje;
 }
 
+/**
+ * Kutija s popisom materijala crta se jednom za svaku stranu, i kad su strane iste. Ovdje se strane
+ * istog materijala poredaju jedna do druge: kuća je dva poziva crtanja umjesto šest.
+ */
+export function sazmiStrane(grupa) {
+  let manje = 0;
+  grupa.traverse((o) => {
+    const staro = o.geometry?.groups;
+    if (!o.isMesh || o.isInstancedMesh || !Array.isArray(o.material) || !o.geometry.index) return;
+    const razni = [...new Set(staro.map((s) => o.material[s.materialIndex]))];
+    if (razni.length >= staro.length || razni.some((m) => !m || m.transparent)) return;
+    const geo = o.geometry.clone();
+    const iz = geo.index.array;
+    const u = new iz.constructor(iz.length);
+    geo.clearGroups();
+    let n = 0;
+    razni.forEach((m, i) => {
+      const od = n;
+      for (const s of staro) {
+        if (o.material[s.materialIndex] !== m) continue;
+        u.set(iz.subarray(s.start, s.start + s.count), n);
+        n += s.count;
+      }
+      geo.addGroup(od, n - od, i);
+    });
+    geo.setIndex(new THREE.BufferAttribute(u, 1));
+    o.geometry = geo;
+    o.material = razni.length > 1 ? razni : razni[0];
+    manje += staro.length - razni.length;
+  });
+  return manje;
+}
+
 /** Lik (pas, čovjek): dijelovi istog zgloba postanu jedna mreža. zglobovi = grupe koje se miču. */
 export function spojiLik(root, zglobovi) {
   root.updateMatrixWorld(true);

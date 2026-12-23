@@ -11,7 +11,7 @@ import { napraviOvcu, napraviVatru, napraviZvjezdicu, napraviHrpu, napraviSmece,
 import { RESURSI } from './gradnja-podaci.js';
 import { dodaj } from './gradnja-logika.js';
 import { createChest } from './models.js';
-import { udioZaDanas, napomenaUdjela, danasnjiDan } from './nagrade.js';
+import { udioZaDanas, rastSRazinom, napomenaUdjela, danasnjiDan } from './nagrade.js';
 import { keyText } from './ui.js';
 
 const V = new THREE.Vector3();
@@ -377,6 +377,7 @@ export class Dogadanja {
     this.st.vrste[c.v] = (this.st.vrste[c.v] || 0) + 1;
     this.st.ukupno++;
     this.st.zetoni += n.zetoni;
+    if (c.uspjeh) g.dailyEvent?.('quest');
     const dobio = [`+${n.zetoni} 🎟️`];
     let puno = false;
     for (const [id, k] of Object.entries(n.res)) {
@@ -386,7 +387,7 @@ export class Dogadanja {
     }
     g.gradnja?.spremi();
     g.rewardSimple({
-      bones: n.bones + (prvi ? PRVI.bones : 0), xp: n.xp + (prvi ? PRVI.xp : 0), icon: '🎁', title: poslano ? 'Škrinja je stigla za tobom' : `Tvoja škrinja: ${D.name}`,
+      bones: n.bones + (prvi ? PRVI.bones : 0), xp: Math.round(n.xp * rastSRazinom(g.levelInfo.level)) + (prvi ? PRVI.xp : 0), icon: '🎁', title: poslano ? 'Škrinja je stigla za tobom' : `Tvoja škrinja: ${D.name}`,
       text: g.ui.rod?.(`${dobio.join(', ')}${puno ? '. Šapna torba je puna, pa nije sve stalo' : ''}${napomenaUdjela(udio) ? `.${napomenaUdjela(udio)}` : ''}`) ?? dobio.join(', '),
     });
     if (prvi || (c.uspjeh && udio >= 1 && Math.random() < 0.35)) g.oprema?.nagradi('skrinja');

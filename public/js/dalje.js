@@ -5,6 +5,12 @@ import * as THREE from 'three';
 const PO_SLICI = 500; // koliko predmeta provjeri u jednoj slici
 const OSVJEZI = 4; // svakih koliko sekundi ponovno popiše svijet (novi likovi, gradnja)
 
+const sitan = (o) => {
+  const g = o.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  return g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.075;
+};
+
 export class Daljina {
   constructor() {
     this.lista = [];
@@ -16,12 +22,15 @@ export class Daljina {
     this.omjer = 130; // vidi se do udaljenosti polumjer × omjer
     this.sumaDo = 55; // metara do ruba komada šume
     this.sitnoDo = 55; // metara do ruba komada trave, cvijeća i paprati
+    this.likDo = 160; // metara do lika (čovjek, pas, životinja)
+    this.likSat = 0;
     this.p = new THREE.Vector3();
   }
 
   setKvaliteta(gfx) {
     this.omjer = gfx === 'ultra' ? 190 : gfx === 'high' ? 130 : gfx === 'medium' ? 85 : 60;
     this.sitnoDo = gfx === 'ultra' ? 90 : gfx === 'high' ? 65 : gfx === 'medium' ? 42 : 28;
+    this.likDo = gfx === 'ultra' ? 220 : gfx === 'high' ? 160 : gfx === 'medium' ? 120 : 90;
     this.sumaDo = gfx === 'ultra' ? 90 : gfx === 'high' ? 55 : gfx === 'medium' ? 28 : 10;
   }
 
@@ -39,6 +48,46 @@ export class Daljina {
       if (!g.boundingSphere) g.computeBoundingSphere();
       if (g.boundingSphere.radius > 0) this.lista.push(o);
     });
+  }
+
+  /**
+   * Likovi nisu dio svijeta nego scene, pa se gase cijeli. Obučeni pas (krzno.js) još je bliže bez
+   * očiju i pandža: od njih se u daljini ionako ništa ne vidi, a svaki dio je poziv crtanja.
+   */
+  gasiLikove(dt, likovi, kamera) {
+    this.likSat += dt;
+    if (this.likSat < 0.3) return;
+    this.likSat = 0;
+    for (const lik of likovi) {
+      if (!lik.visible) continue;
+      const d = lik.position.distanceTo(kamera.position);
+      const prije = lik.userData.dalje;
+      const n = d > this.likDo * (prije?.n === 2 ? 1 : 1.05) ? 2 : lik.userData.krzno && d > (prije?.n ? 24 : 26) ? 1 : 0;
+      if (!n && !prije) continue;
+      const ugaseno = new Set(prije?.ugaseno.filter((o) => o.layers.mask === 0));
+      lik.traverse((o) => {
+        if (!o.isMesh) return;
+        const gasi = n === 2 || (n === 1 && !o.isSkinnedMesh && sitan(o));
+        if (gasi && o.layers.mask) {
+          o.userData.sloj = o.layers.mask;
+          o.layers.mask = 0;
+          ugaseno.add(o);
+        } else if (!gasi && ugaseno.has(o)) {
+          o.layers.mask = o.userData.sloj ?? 1;
+          ugaseno.delete(o);
+        }
+      });
+      // dio skinut dok je lik bio daleko (oprema) mora se vidjeti kad se opet stavi
+      for (const o of ugaseno) {
+        let r = o;
+        while (r && r !== lik) r = r.parent;
+        if (r) continue;
+        o.layers.mask = o.userData.sloj ?? 1;
+        ugaseno.delete(o);
+      }
+      if (n) lik.userData.dalje = { n, ugaseno: [...ugaseno] };
+      else delete lik.userData.dalje;
+    }
   }
 
   update(dt, korijen, kamera) {

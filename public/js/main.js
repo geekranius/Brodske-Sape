@@ -26,7 +26,7 @@ import { createLabirintWorld, addMazeEntrance } from './maze.js';
 import { addChallengeProps } from './challenges.js';
 import { createTamniceWorlds, addNoveRazine } from './razine.js';
 import { shareMaterials } from './optimize.js';
-import { spojiPoMaterijalu } from './spoji.js';
+import { spojiPoMaterijalu, sazmiStrane } from './spoji.js';
 import { ukljuciIzgled, javiKameru } from './izgled.js';
 import { uljepsajPrirodu } from './priroda.js';
 import { postaviRendererTla } from './tlo.js';
@@ -125,6 +125,7 @@ for (const w of [world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld
   uljepsajPrirodu(w.root);
   if (w === sklonistaWorld) w.spoji(); // tek kad su krošnje zamijenjene, da ne ostanu stare kugle u spojenoj mreži
   shareMaterials(w.root);
+  sazmiStrane(w.root);
   // tržnice i kuće s mnogo sitnih dijelova: manje poziva crtanja (važno za mobitel)
   w.root.traverse((o) => { if (o.userData.nepomicno) nepomicne.push(o); });
 }
@@ -766,6 +767,7 @@ function crtaj() {
   game?.world?.prijeCrtanja?.(camera, platform.gfx || platform.settings.gfx, scene);
   daljina.setKvaliteta(platform.gfx || platform.settings.gfx);
   daljina.update((sad - zadnjaSlika) / 1000, game?.world?.root, camera);
+  if (game) daljina.gasiLikove((sad - zadnjaSlika) / 1000, game.likovi(), camera);
   ultra.update((sad - zadnjaSlika) / 1000, game ? game.world : world, camera);
   zadnjaSlika = sad;
   // srednja grafika (mobitel): sjene se osvježe svaku drugu sliku, to je u gradu trećina posla

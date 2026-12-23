@@ -17,7 +17,7 @@ import { korakSanjki, korakLeda, odskok, zvjezdice } from './zima-fizika.js';
 import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
-import { udioZaDanas, napomenaUdjela } from './nagrade.js';
+import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
 
 const PAD_R = 2.2;
 const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
@@ -938,7 +938,7 @@ export class Zima {
     if (medalja >= 0) rw = IGRE.nagrade[medalja];
     const udio = udioZaDanas(g.progress, `zi_${K.e}`);
     const bones = Math.round(rw.bones * st.bones * udio);
-    const xp = Math.round(rw.xp * st.xp * udio);
+    const xp = Math.round(rw.xp * st.xp * udio * rastSRazinom(g.levelInfo.level));
     g.progress.bones = (g.progress.bones || 0) + bones;
     g.addXp(xp);
     const podij = por.slice(0, 3).map((s, i) => `${['🥇', '🥈', '🥉'][i]} ${s.name}`).join('  ');

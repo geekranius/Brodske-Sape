@@ -1276,7 +1276,7 @@ export const DAILY_TASKS = [
   { id: 'kosti', icon: '🦴', title: 'Skupi 5 kostiju', type: 'bone', goal: 5, reward: { bones: 60, xp: 50 } },
   { id: 'lavez', icon: '🔊', title: 'Zalaj 15 puta', type: 'bark', goal: 15, reward: { bones: 40, xp: 40 } },
   { id: 'sprint', icon: '💨', title: 'Pretrči 400 m sprintom (Shift)', type: 'sprint', goal: 400, reward: { bones: 50, xp: 50 } },
-  { id: 'quest', icon: '📜', title: 'Dovrši jedan quest ili poglavlje', type: 'quest', goal: 1, reward: { bones: 90, xp: 80 } },
+  { id: 'quest', icon: '📜', title: 'Dovrši quest, tamnicu, pohod ili događanje', type: 'quest', goal: 1, reward: { bones: 90, xp: 80 } },
   { id: 'njuh', icon: '👃', title: 'Njuškaj 5 puta (F)', type: 'sniff', goal: 5, reward: { bones: 40, xp: 40 } },
   { id: 'poslastica', icon: '🍪', title: 'Pojedi 2 poslastice', type: 'treat', goal: 2, reward: { bones: 50, xp: 40 } },
   { id: 'emocije', icon: '🎭', title: 'Izvedi 3 pokreta (drži B, 6–0 ili 🎭)', type: 'emote', goal: 3, reward: { bones: 35, xp: 35 } },

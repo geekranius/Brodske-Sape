@@ -19,7 +19,7 @@ import {
 } from './zabava-modeli.js';
 import { createGoat, createBirdFlock } from './models.js';
 import { keyText } from './ui.js';
-import { udioZaDanas, napomenaUdjela } from './nagrade.js';
+import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
 
 export { addZabavaProps };
 
@@ -197,7 +197,7 @@ export class Zabava {
     this.opet = { id, do: g.time + 15 };
     const udio = n ? udioZaDanas(g.progress, `zb_${id}`) : 1;
     const bones = Math.round(NAGRADA[n].bones * udio) + novih * NOVA_ZVJEZDICA.bones;
-    const xp = Math.round(NAGRADA[n].xp * udio) + novih * NOVA_ZVJEZDICA.xp;
+    const xp = Math.round(NAGRADA[n].xp * udio * rastSRazinom(g.levelInfo.level)) + novih * NOVA_ZVJEZDICA.xp;
     if (n) {
       const dalje = n < 3 ? ` Za ${ZV(n + 1)} treba ${def.manje ? 'najviše ' : ''}${def.prag[n]} ${def.jed}.` : '';
       g.rewardSimple({ bones, xp, icon: def.icon, title: `${def.name}: ${ZV(n)}`, text: `${opis}${rekord && prije != null ? ' Novi rekord!' : ''}${dalje}${napomenaUdjela(udio)}` });
