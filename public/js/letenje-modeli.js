@@ -128,7 +128,7 @@ export function napraviZmaj(i = 0) {
 
 // ------------------------------------------------------------------ mjesta u svijetu
 export function natpis(A, x, z, linije, bg, ry = 0) {
-  A.valjak(0.09, 0.11, 2.2, 0x6b4a2e, x, 1.1, z, 7);
+  A.valjak(0.09, 0.11, 1.6, 0x6b4a2e, x, 0.8, z, 7);
   const [c, s] = [Math.cos(ry), Math.sin(ry)];
   A.kutija(3.3, 1.05, 0.1, 0x6b4a2e, x, 2.1, z, ry);
   A.ploca(linije, x + s * 0.07, 2.1, z + c * 0.07, ry, 3.1, 0.9, bg);
@@ -201,7 +201,7 @@ function zmajiste(z, i, W) {
   A.g.add(o);
   for (const s of [-1, 1]) stap(A.g, [s * 0.9, 0, -1.4], [s * 0.3, 2, -0.9], 0.05, 0x8a5a32);
   const kut = 2.3;
-  A.valjak(0.08, 0.1, 1.9, 0x6b4a2e, kut, 0.95, -2, 7);
+  A.valjak(0.08, 0.1, 1.36, 0x6b4a2e, kut, 0.68, -2, 7);
   A.kutija(2, 0.72, 0.08, 0x6b4a2e, kut, 1.7, -2);
   A.ploca(['🪁 ZMAJ', 'pogodi metu'], kut, 1.7, -2.06, Math.PI, 1.85, 0.6, '#7a3a8a');
   return A;

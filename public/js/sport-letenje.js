@@ -76,7 +76,7 @@ class Let {
   /** Voditelj završava kad su svi igrači gotovi ili kad im istekne vrijeme. */
   provjeriKraj() {
     const { u } = this;
-    if (!u.voditelj || u.faza !== 'igra') return;
+    if (!u.voditelj || u.faza !== 'igra' || u.t < (this.najkrace || 0)) return;
     const gotovi = this.ljudi.filter((n) => this.gotovJe(this.rez[n.id]));
     if (gotovi.length) this.prviGotovAt ??= u.t;
     if (gotovi.length < this.ljudi.length && u.t < this.najdulje && !(gotovi.length && u.t > this.prviGotovAt + CEKAJ)) return;
@@ -276,6 +276,7 @@ export class ZmajNaMetu extends Let {
     this.bodovi = [];
     this.S = startZmaja(this.ja);
     this.botovi = u.sastav.flatMap((n, i) => (n.bot ? [{ id: n.id, i, S: startZmaja(i), letovi: letoviBota(n.s, u.p.tezina, sjemeBota(u.sjeme, i)) }] : []));
+    this.najkrace = this.botovi.length ? KOLO_S * (KOLA - 1) + LET_S + u.sastav.length * 0.8 : 0; // i botovi odlete svoje
     this.L.natjecaj = { ceka: false, hud: () => this.stanje(), zmajSletio: (sto, s) => this.sletio(sto, s) };
     this.naStart();
     this.crtajBotove(0);

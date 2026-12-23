@@ -33,7 +33,7 @@ const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * 
 export function putanja(staza, i, tlo) {
   const S = startUtrke(i);
   const y0 = tlo(S.x, S.z);
-  const T = [{ x: S.x, y: y0, z: S.z }, { x: S.x + 45, y: y0 + 1, z: PISTA.z + SPORT_AERO.z }];
+  const T = [{ x: S.x, y: y0, z: S.z }, { x: S.x + 45, y: y0 + 1, z: S.z }];
   // svaki bot prolazi malo sa strane, da ne lete jedan kroz drugoga
   const bok = ((i % 3) - 1) * KOLUT_R * 0.45;
   staza.kolutovi.forEach((k, n, l) => {
@@ -116,8 +116,8 @@ export function letoviBota(s, tezina, r) {
     return { x: META_SPORT.x + Math.sin(a) * d, z: META_SPORT.z + Math.cos(a) * d, d, b: bodoviSlijetanja(d, s.preciznost) };
   });
 }
-export const KOLO_S = 27; // bot kreće u novi let svakih toliko sekundi
-export const LET_S = 17; // i toliko leti
+export const KOLO_S = 16; // bot kreće u novi let svakih toliko sekundi
+export const LET_S = 12.5; // i toliko leti
 export const zvjezdiceZmaja = (b) => (b >= 255 ? 3 : b >= 195 ? 2 : b >= 100 ? 1 : 0);
 
 // ------------------------------------------------------------------ zapisi za odabir sporta

@@ -377,7 +377,7 @@ export class Letenje {
       this.toast('✋', 'Stani malo', 'Ovdje dalje ne može. Okreni se lijevo ili desno pa opet naprijed.');
       this.ton(150, 0.2, 'square', 0.08, 0, -40);
     }
-    if (!s.naTlu && s.najvisa >= 40 && !this.st.gotovo.includes('avion')) this.zavrsi('avion', '✈️', 'Iznad oblaka!', '{Popeo|Popela} si se na 40 metara. Odavde se vidi pola Divljine.');
+    if (!this.natjecaj && !s.naTlu && s.najvisa >= 40 && !this.st.gotovo.includes('avion')) this.zavrsi('avion', '✈️', 'Iznad oblaka!', '{Popeo|Popela} si se na 40 metara. Odavde se vidi pola Divljine.');
     if (!s.naTlu && !this.natjecaj) this.tickKolutovi(dt);
   }
 
