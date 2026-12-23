@@ -14,5 +14,10 @@
  "Vodi psa kroz pravi Slavonski Brod: questovi, tamnice, mini igre i Divljina s prijateljima. Besplatno, u pregledniku.": "Play as a dog in the real town of Slavonski Brod, Croatia: quests, dungeons, mini-games and a wild open world with friends. Free, in your browser.",
  "Brodske šape: ti si pas, cijeli Brod je tvoj": "Brodske šape: you're a dog, and the whole town is yours",
  "Igra se ponovno otvori na odabranom jeziku. Napredak ostaje.": "The game reopens in the language you choose. Your progress stays.",
- "Preglednik pamti tvoje ime, psa i jezik za idući put (localStorage). Jezik pamti i u kolačiću, da mailovi i poruke stignu na jeziku koji si odabrao/la. Igra ne koristi kolačiće za praćenje ni oglase.": "The browser remembers your name, dog and language for next time (localStorage). It also keeps the language in a cookie, so that emails and messages arrive in the language you chose. The game doesn't use tracking cookies or ads."
+ "Preglednik pamti tvoje ime, psa i jezik za idući put (localStorage). Jezik pamti i u kolačiću, da mailovi i poruke stignu na jeziku koji si odabrao/la. Igra ne koristi kolačiće za praćenje ni oglase.": "The browser remembers your name, dog and language for next time (localStorage). It also keeps the language in a cookie, so that emails and messages arrive in the language you chose. The game doesn't use tracking cookies or ads.",
+ "ZAGONETKA": "RIDDLE",
+ "ZAGONETKA ${0}": "RIDDLE ${0}",
+ "PITANJE": "QUESTION",
+ "Sigurno? ${0}": "Sure? ${0}",
+ "prekini: ${0}": "stop: ${0}"
 }

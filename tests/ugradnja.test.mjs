@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as nodeModule from 'node:module';
@@ -21,6 +22,7 @@ test('ugrađena objava: datoteke, paket i popis se slažu', { skip: !nodeModule.
     const izvor = put('public' + p);
     // skriptama i stilovima objava makne razmake ako ima esbuild; ostalo mora biti isto
     if (/\.(js|css)$/.test(p)) assert.ok((await r.text()).length > 20, p);
+    else if (p.startsWith('/en/')) continue;
     else if (p !== '/index.html' && existsSync(izvor)) assert.ok(Buffer.from(await r.arrayBuffer()).equals(readFileSync(izvor)), p);
   }
   // kako paket čita service worker
@@ -32,6 +34,18 @@ test('ugrađena objava: datoteke, paket i popis se slažu', { skip: !nodeModule.
     od += duljina;
   }
   assert.equal(od, t.length);
+  // engleska igra: izmjene su zapisane za svaku datoteku, a sve ostalo je isto kao u korijenu
+  const iz = await (await uzmi('/en/izmjene.txt')).text();
+  const red = JSON.parse(iz.slice(0, iz.indexOf('\n')));
+  assert.ok(red.length > 100);
+  for (const [p, , otisak, osnova] of red) {
+    assert.equal(osnova, popis[p], p);
+    assert.equal(otisak, createHash('sha256').update(await (await uzmi('/en' + p)).text()).digest('base64url').slice(0, 16), p);
+  }
+  assert.match(await (await uzmi('/en/')).text(), /<html[^>]* lang="en"/);
+  assert.equal((await uzmi('/en/css/sve.css')).headers.get('x-otisak'), popis['/css/sve.css']);
+  assert.equal((await uzmi('/en/privatnost')).status, 200);
+  assert.equal((await uzmi('/en?soba=ABC')).headers.get('location'), '/en/?soba=ABC');
   const html = await (await uzmi('/')).text();
   assert.match(html, /css\/sve\.css/);
   assert.ok(!html.includes('href="css/style.css"') && html.includes("j.src='js/main.js'"));

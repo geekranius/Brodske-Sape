@@ -20,6 +20,7 @@ export function prevoditelj(rjecnik) {
       re: new RegExp('^' + d.map((x, i) => (i % 2 ? '([^]+?)' : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$'),
       redom: d.filter((_, i) => i % 2),
       stalno: d.filter((_, i) => i % 2 === 0).join('').length,
+      zarez: hr.includes(', '),
       en,
     });
   }
@@ -30,7 +31,10 @@ export function prevoditelj(rjecnik) {
     if (!t || dubina > 3) return t;
     const e = tocno.get(t);
     if (e !== undefined) return e;
+    const popis = t.includes(', ');
     for (const o of obrasci) {
+      // „+2 razina, +30 kostiju” nije „${0} kostiju”, nego popis koji se prevodi dio po dio
+      if (popis && o.stalno < 12 && !o.zarez) continue;
       const m = o.re.exec(t);
       if (!m) continue;
       const dio = Object.fromEntries(o.redom.map((n, i) => [n, prevedi(m[i + 1], dubina + 1)]));

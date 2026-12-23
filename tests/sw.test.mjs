@@ -6,6 +6,8 @@ import vm from 'node:vm';
 
 const KOD = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 const ADRESA = 'https://igra.test';
+// na engleskom se razlikuju stranica i prvih deset skripti; izmjena im samo doda „ EN”
+const PREVEDENO = (i) => i <= 10;
 const IMENA = ['/index.html', ...Array.from({ length: 30 }, (_, i) => `/js/d${i}.js`)];
 
 /** Izdanje u kojem se od broja razlikuju sve datoteke (`sve`) ili samo tri. */
@@ -41,6 +43,8 @@ class Spremnik {
   }
 }
 
+const engleska = (v) => ({ tekst: v.tekst + ' EN', otisak: v.otisak + '-en' });
+
 /** Poslužitelj i preglednik oko pravog sw.js; `pokreni()` je novi SW nad istim spremnikom. */
 function svijet() {
   const s = { izdanje: izdanje(1), kvar: null, zahtjevi: [], spremnik: new Spremnik() };
@@ -51,12 +55,19 @@ function svijet() {
     if (kvar === 'mreza') throw new TypeError('nema mreže');
     if (kvar) return new Response('error code: 1027', { status: kvar });
     const d = s.izdanje;
-    if (p === '/popis.json') return Response.json({ ...Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.otisak])), '/paket.txt': 'x' });
+    const en = Object.entries(d).filter((_, i) => PREVEDENO(i));
+    if (p === '/popis.json') return Response.json({ ...Object.fromEntries([...Object.entries(d).map(([k, v]) => [k, v.otisak]), ...en.map(([k, v]) => ['/en' + k, engleska(v).otisak])]), '/paket.txt': 'x', '/en/izmjene.txt': 'y' });
+    if (p === '/en/izmjene.txt') {
+      const blokovi = en.map(([, v]) => JSON.stringify([v.tekst.length, 0, ' EN']));
+      return new Response(JSON.stringify(en.map(([k, v], i) => [k, blokovi[i].length, engleska(v).otisak, v.otisak])) + '\n' + blokovi.join(''));
+    }
     if (p === '/paket.txt') {
       const popis = Object.entries(d).map(([k, v]) => [k, v.tekst.length, v.otisak]);
       return new Response(JSON.stringify(popis) + '\n' + Object.values(d).map((v) => v.tekst).join(''));
     }
-    const f = d[p === '/' ? '/index.html' : p];
+    const put = p.endsWith('/') ? p + 'index.html' : p;
+    const hr = put.replace(/^\/en/, '');
+    const f = put !== hr && PREVEDENO(IMENA.indexOf(hr)) ? engleska(d[hr]) : d[hr];
     return f ? new Response(f.tekst, { headers: { 'x-otisak': f.otisak } }) : new Response('', { status: 404 });
   };
   s.pokreni = () => {
@@ -83,9 +94,9 @@ function svijet() {
       return r.ok ? tekst : `greška ${r.status}`;
     };
     /** Otvori igru: stranica pa sve skripte. Vraća sve različite verzije koje je dobila. */
-    s.otvori = async () => {
-      const dobio = [await uzmi('/', 'navigate')];
-      for (const p of IMENA.slice(1)) dobio.push(await uzmi(p, 'cors'));
+    s.otvori = async (korijen = '') => {
+      const dobio = [await uzmi(korijen + '/', 'navigate')];
+      for (const p of IMENA.slice(1)) dobio.push(await uzmi(korijen + p, 'cors'));
       await new Promise((ok) => setTimeout(ok, 20)); // spremanje u pozadini
       return dobio;
     };
@@ -94,6 +105,7 @@ function svijet() {
   return s;
 }
 const tekstovi = (d) => Object.values(d).map((v) => v.tekst);
+const naEngleskom = (d) => Object.values(d).map((v, i) => (PREVEDENO(i) ? engleska(v) : v).tekst);
 
 test('prvi posjet uzme paket, a igra se poslije otvara i bez poslužitelja', async () => {
   const s = svijet();
@@ -155,4 +167,41 @@ test('u spremniku ostaju samo zadnje dvije verzije', async () => {
   const kljucevi = [...s.spremnik.mapa.keys()];
   assert.equal(kljucevi.length, 2 * IMENA.length + 1);
   assert.ok(!kljucevi.some((k) => /-[12]$/.test(k)));
+});
+
+test('engleska igra: prvi posjet uzme paket i izmjene, a poslije radi i bez poslužitelja', async () => {
+  const s = svijet();
+  assert.deepEqual(await s.otvori('/en'), naEngleskom(izdanje(1)));
+  assert.deepEqual(s.zahtjevi.sort(), ['/en/izmjene.txt', '/paket.txt', '/popis.json']);
+  s.kvar = () => 'mreza';
+  s.pokreni();
+  assert.deepEqual(await s.otvori('/en'), naEngleskom(izdanje(1)));
+});
+
+test('promjena jezika ne skida ponovno ono što je isto, a oba jezika rade bez poslužitelja', async () => {
+  const s = svijet();
+  await s.otvori();
+  s.zahtjevi = [];
+  assert.deepEqual(await s.otvori('/en'), naEngleskom(izdanje(1)));
+  assert.ok(!s.zahtjevi.includes('/paket.txt'));
+  s.kvar = () => 503;
+  s.pokreni();
+  assert.deepEqual(await s.otvori('/en'), naEngleskom(izdanje(1)));
+  assert.deepEqual(await s.otvori(), tekstovi(izdanje(1)));
+});
+
+test('nova objava na engleskom: prekid ostavlja cijelu staru, a hrvatska ostaje spremljena', async () => {
+  const s = svijet();
+  await s.otvori();
+  await s.otvori('/en');
+  s.izdanje = izdanje(2);
+  s.kvar = (p) => (p === '/en/izmjene.txt' ? 'mreza' : null);
+  s.pokreni();
+  assert.deepEqual(await s.otvori('/en'), naEngleskom(izdanje(1)));
+  s.kvar = null;
+  s.pokreni();
+  assert.deepEqual(await s.otvori('/en'), naEngleskom(izdanje(2)));
+  s.kvar = () => 'mreza';
+  s.pokreni();
+  assert.deepEqual(await s.otvori(), tekstovi(izdanje(1)));
 });

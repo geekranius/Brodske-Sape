@@ -129,7 +129,8 @@
  },
  "gajna-sadrzaj.js": {
   "GAJNA": "GAJNA",
-  "label:roda": "stork"
+  "label:roda": "stork",
+  "label:zvonce": "bell"
  },
  "gajna.js": {
   "SKELA": "RAFT"
@@ -171,7 +172,8 @@
   "label:daska": "plank",
   "sjena": "shadow",
   "iskopaj": "dig up",
-  "label:kost": "bone"
+  "label:kost": "bone",
+  "outsideLabel:koza": "goat"
  },
  "golf.js": {
   "name:Cik-cak": "Zigzag",
@@ -193,7 +195,25 @@
   "name:Zastava": "Flag",
   "name:daska": "plank",
   "name:grm": "bush",
-  "name:stijena": "rock"
+  "name:stijena": "rock",
+  "name:travka": "grass",
+  "name:perce": "feather",
+  "name:slama": "straw",
+  "name:bobice": "berries",
+  "name:smola": "resin",
+  "name:kamen": "stone",
+  "name:kremen": "flint",
+  "name:glina": "clay",
+  "name:pijesak": "sand",
+  "name:kristal": "crystal",
+  "name:pamuk": "cotton",
+  "name:mahovina": "moss",
+  "name:gljiva": "mushroom",
+  "name:staklo": "glass",
+  "name:mrkva": "carrot",
+  "name:jaje": "egg",
+  "name:breza": "birch",
+  "name:hrast": "oak"
  },
  "gradnja.js": {
   "DIVLJINA": "THE WILDS",
@@ -217,7 +237,8 @@
   "jedinica:udarac": "beat"
  },
  "gradska.js": {
-  "konop": "rope"
+  "konop": "rope",
+  "label:vrana": "crow"
  },
  "igrice-sadrzaj.js": {
   "crveni": "red",
@@ -446,7 +467,8 @@
  "trznice.js": {
   "${0} zahvaljuje.": "${0} says thank you.",
   "rasprodano": "sold out",
-  "ispunjeno": "done"
+  "ispunjeno": "done",
+  "predaj": "hand in"
  },
  "trznice-sadrzaj.js": {
   "label:lampion": "lantern"
@@ -470,7 +492,8 @@
   "zanat:zanat": "crafting",
   "Otključaj": "Unlock",
   "🔓 Otključaj": "🔓 Unlock",
-  "prazno": "empty"
+  "prazno": "empty",
+  "kupljeno": "bought"
  },
  "vinogorje.js": {
   "VINOGRAD": "VINEYARD",
@@ -521,11 +544,15 @@
   "POBJEDNICI": "WINNERS",
   "pas": "dog",
   "psa": "dogs",
-  "sanjke": "sleigh"
+  "sanjke": "sleigh",
+  "questTag:ZANIMLJIVOST": "FUN FACT",
+  "start: ${0}": "start: ${0}",
+  "prijavljen": "signed up"
  },
  "zvijezde.js": {
   "prijatelju": "a friend",
-  "${0}. val sjena": "Shadow wave ${0}"
+  "${0}. val sjena": "Shadow wave ${0}",
+  "label:zvijezda": "star"
  },
  "zadnjesobe.js": {
   "upravo": "just now"
@@ -585,7 +612,8 @@
   "njuh": "sniff",
   "laj": "bark",
   "trk": "run",
-  "pokreti": "moves"
+  "pokreti": "moves",
+  "spojen": "connected"
  },
  "racun.js": {
   "preglednik": "browser"
@@ -612,7 +640,8 @@
   "SKELA": "RAFT"
  },
  "krajevi.js": {
-  "SKELA": "RAFT"
+  "SKELA": "RAFT",
+  "questTag:ZANIMLJIVOST": "FUN FACT"
  },
  "papuk.js": {
   "CILJ": "FINISH"
@@ -622,5 +651,12 @@
   "plastika": "plastic",
   "staklo": "glass",
   "ostalo": "other"
+ },
+ "brza-traka.js": {
+  "ime:hrana": "food",
+  "preslabe: ${0}": "too weak: ${0}"
+ },
+ "pohod-logika.js": {
+  "ime:Tama": "Darkness"
  }
 }

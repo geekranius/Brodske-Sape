@@ -167,12 +167,17 @@ export const POSLUZITELJ = {
   'Račun i napredak u igri ostaju. Ponovno se pridružiti možeš u igri: ⚙️ Račun.': 'The account and game progress stay. You can join again in the game: ⚙️ Account.',
 
   // tjedni mail
-  '+${0} postignuća': '+${0} achievements',
-  '+${0} questova': '+${0} quests',
+  '+${0} razina': 'level +${0}',
+  '${0} kostiju': 'bones ${0}',
+  '+${0} postignuća': 'achievements +${0}',
+  '+${0} questova': 'quests +${0}',
   '+${0} XP': '+${0} XP',
   'ovaj tjedan: ${0}': 'this week: ${0}',
   '(ovaj tjedan: ${0})': '(this week: ${0})',
   '<b>${0}</b>: razina ${1} (${2}), ${3}/${4} questova, ${5} 🦴, ${6} postignuća${7}': '<b>${0}</b>: level ${1} (${2}), ${3}/${4} quests, ${5} 🦴, ${6} achievements${7}',
+  '<b>${0}</b>: razina ${1} (${2}), ${3}/${4} questova, ${5} 🦴, ${6} postignuća': '<b>${0}</b>: level ${1} (${2}), ${3}/${4} quests, ${5} 🦴, achievements: ${6}',
+  '- ${0}: razina ${1}, ${2}/${3} questova, ${4} kostiju (ovaj tjedan: ${5})': '- ${0}: level ${1}, ${2}/${3} quests, ${4} bones (this week: ${5})',
+  '- ${0}: razina ${1}, ${2}/${3} questova, ${4} kostiju': '- ${0}: level ${1}, ${2}/${3} quests, ${4} bones',
   'Evo što su psi računa <b>${0}</b> napravili ovaj tjedan u igri <b>Brodske šape</b>:': "Here's what the dogs of the account <b>${0}</b> did this week in the game <b>Brodske šape</b>:",
   'Psi računa <b>${0}</b> ovaj tjedan su odmarali. Ovo je stanje u igri <b>Brodske šape</b>:': "The dogs of the account <b>${0}</b> had a rest this week. Here's how things stand in the game <b>Brodske šape</b>:",
   'Nastavi igrati': 'Keep playing',
@@ -279,4 +284,5 @@ export const POSLUZITELJ = {
   'Najviše 50 kodova zahvale dnevno.': 'At most 50 thank-you codes a day.',
   'Nema tog skloništa.': 'No such shelter.',
   'U azilu od ${0}': 'In the shelter since ${0}',
+  'Spremi novu lozinku': 'Save the new password',
 };

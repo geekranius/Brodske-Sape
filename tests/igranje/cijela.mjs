@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import * as nodeModule from 'node:module';
 import { noviD1 } from '../pomoc/d1.mjs';
 import { datoteka } from '../pomoc/datoteke.mjs';
-import { ostaciHrvatskog, skupljajTekstove } from '../pomoc/hrvatski.mjs';
+import { hrvatskiIzrazi, natrag, ostaciHrvatskog, skupljajTekstove, zaEngleski } from '../pomoc/hrvatski.mjs';
 import { satStranice } from './sat.mjs';
 
 const { chromium } = nodeModule.createRequire(import.meta.url)('playwright');
@@ -67,6 +67,11 @@ const stranica = async () => {
   p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
   await p.goto(ADRESA + KORIJEN);
 };
+// bot traži natpise po hrvatskom, a u engleskoj igri ih prije toga vrati na hrvatski
+const skripta = (f) => {
+  const s = readFileSync(join(ovdje, f), 'utf8');
+  return JEZIK === 'en' ? zaEngleski(s) : s;
+};
 /** Uđi u igru kao igrač: odaberi psa i klikni gumb. */
 const udi = async () => {
   await p.waitForFunction(() => window.__brod?.racun?.signedIn && window.__brod.playPanel, null, { timeout: 120000 });
@@ -78,7 +83,8 @@ const udi = async () => {
     await new Promise((r) => setTimeout(r, 1000));
     if (Date.now() - od > 90000) throw new Error('ne mogu ući u igru: ' + (await p.evaluate(() => document.body.innerText.slice(0, 500))));
   }
-  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js']) await p.addScriptTag({ content: readFileSync(join(ovdje, f), 'utf8').replaceAll("import('/js/", `import('${KORIJEN}js/`) });
+  if (JEZIK === 'en') await p.evaluate(hrvatskiIzrazi, natrag());
+  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js']) await p.addScriptTag({ content: skripta(f) });
   await p.evaluate(async () => { window.__uvjet = (await import(new URL('js/ui.js', location.href))).meetsRequire; });
 };
 // tekstovi u kojima je ostalo hrvatskog
