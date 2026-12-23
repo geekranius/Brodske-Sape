@@ -14,7 +14,7 @@ const L = await js('gradnja-logika.js');
 const imaSqlite = await import('node:sqlite').then(() => true, () => false);
 
 test('ukrasi: jedan način nabave, bez statsa, barem sto za podršku', () => {
-  const smije = new Set(['utor', 'name', 'icon', 'opis', 'kosti', 'uvjet', 'eur', 'zidni', 'tepih']);
+  const smije = new Set(['utor', 'name', 'icon', 'opis', 'kosti', 'uvjet', 'eur', 'zidni', 'tepih', 'stil', 'boja']);
   for (const [id, u] of Object.entries(U.UKRASI)) {
     assert.equal(['kosti', 'uvjet', 'eur'].filter((k) => u[k]).length, 1, id);
     for (const k of Object.keys(u)) assert.ok(smije.has(k), `${id}: polje ${k}`);
@@ -27,7 +27,8 @@ test('ukrasi: jedan način nabave, bez statsa, barem sto za podršku', () => {
   assert.ok(U.UKRAS_IDS.every((id) => !U.smijeSeDati(id)) && U.smijeSeDati('ball'));
   // najduži mogući izgled stane u mrežnu poruku (hostcore: 200 znakova)
   const najduzi = Object.fromEntries(U.UTORI.map((u) => [u.id, Object.keys(U.UKRASI_PAS).filter((id) => U.UKRASI[id].utor === u.id).sort((a, b) => b.length - a.length)[0]]));
-  assert.ok(U.nosiTekst(najduzi).length <= 200);
+  najduzi.boje = Object.fromEntries(U.UTORI.map((u) => [u.id, 'a']));
+  assert.match(U.nosiTekst(najduzi), /^[a-z_,]{0,200}$/);
 });
 
 test('ukrasi: svaki ukras za psa ima model na svakom psu i skida se bez ostatka', async () => {
@@ -48,6 +49,34 @@ test('ukrasi: svaki ukras za psa ima model na svakom psu i skida se bez ostatka'
       assert.equal(mesevi(pas).size, prije, `${def.id}: ${id} ostavlja dijelove`);
     }
   }
+});
+
+test('ukrasi: stilovi, boje i nasumičan izgled', async () => {
+  const { PALETA } = await js('ukrasi-stil-podaci.js');
+  for (const { id: utor } of U.UTORI) {
+    const l = Object.entries(U.UKRASI_PAS).filter(([, u]) => u.utor === utor);
+    for (const stil of ['z', 'm', 's']) assert.ok(l.some(([, u]) => u.stil === stil && !u.eur), `${utor}: nema besplatnog u stilu ${stil}`);
+  }
+  for (const [id, u] of Object.entries(U.UKRASI_PAS)) assert.ok(['z', 'm', 's'].includes(u.stil), id);
+  for (const b of Object.keys(PALETA)) assert.match(b, /^[a-z]$/, 'boja ide mrežom kao jedno slovo');
+  // boja prijeđe mrežu, a pokvarena ili tuđa se preskoči
+  const st = U.popraviUkrase({ nosi: { glava: 'g_masna', oci: 'o_povez' }, boje: { g_masna: 'g', o_povez: 'a', nema: 'a', g_dama: 'z' }, izgledi: [{ nosi: { glava: 'g_dama', rep: 'g_dama' }, boje: { g_dama: 'b' } }, 'x', null, {}] });
+  assert.deepEqual(st.boje, { g_masna: 'g' });
+  assert.deepEqual(st.izgledi, [{ nosi: { glava: 'g_dama' }, boje: { g_dama: 'b' } }, null, null]);
+  const n = U.izgledPsa(st);
+  assert.deepEqual(n, { glava: 'g_masna', oci: 'o_povez', boje: { glava: 'g' } });
+  assert.deepEqual(U.nosiIzTeksta(U.nosiTekst(n)), n);
+  assert.deepEqual(U.nosiIzTeksta('g_masna,b_azzzqa'), { glava: 'g_masna' });
+  // obojeni ukras je stvarno druge boje
+  const { createDog } = await js('models.js');
+  const { DOGS } = await js('content.js');
+  const { staviUkrase } = await js('ukrasi-modeli.js');
+  const pas = createDog(DOGS[0]);
+  const boje = (nosi) => { staviUkrase(pas, nosi); const s = new Set(); pas.userData.ukrasi.forEach((g) => g.traverse((x) => x.isMesh && s.add(x.material.uuid))); return [...s].join(); };
+  for (const [id, u] of Object.entries(U.UKRASI_PAS)) if (u.boja !== undefined) assert.notEqual(boje({ [u.utor]: id }), boje({ [u.utor]: id, boje: { [u.utor]: 'e' } }), id);
+  const r = U.nasumicno({ glava: ['g_masna'], oci: [], rep: ['r_mis'] }, () => 0.5);
+  assert.deepEqual(r.nosi, { glava: 'g_masna', rep: 'r_mis' });
+  assert.ok(U.smijeBoja('r_mis', r.boje.r_mis));
 });
 
 test('ukrasi za dom: besplatno postavljanje samo ako ih imaš, slika traži puni zid', () => {

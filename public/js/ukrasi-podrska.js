@@ -2,65 +2,11 @@
 // Prostor: glava (0,0,0) = sredina glave, tjeme je na y 0,18, oči na (±0,08, 0,055, 0,18), njuška
 // prema +z. Vrat, leđa i sjaj su u prostoru tijela (leđa na y 0,9, rep na -z). Šape: g po nozi.
 import * as THREE from 'three';
-import { dodaj, geo, krila, kugla, kutija, mat, obruc, okoVrata, plocha, stozac, t0, valjak, VRAT } from './ukrasi-alati.js';
+import {
+  cijev, cvijet, dodaj, dvo, geo, grupa, krila, krug, kugla, kupola, kutija, luk, mat, naVratu, niz, obruc, oblik, okoVrata, okt, PI, plocha, plamen, rast, sjaj,
+  kruzi, remenje, srce, srebro, staklo, stozac, sv, valjak, VRAT, zivo, zlato, zvijezda,
+} from './ukrasi-alati.js';
 import { DUGA } from './ukrasi-slike.js';
-
-const PI = Math.PI;
-const dvo = { side: THREE.DoubleSide };
-const sjaj = (b, k = 0.5) => mat(b, { emissive: b, emissiveIntensity: k });
-const zlato = () => mat(0xf2c14e, { emissive: 0x4a3200 });
-const srebro = () => mat(0xc9d0da, { emissive: 0x1c2026 });
-const staklo = (b, o = 0.35) => mat(b, { transparent: true, opacity: o, depthWrite: false });
-const okt = (r) => geo(`okt${r}`, () => new THREE.OctahedronGeometry(r));
-const kupola = (r, kut = PI / 2) => geo(`kup${r}|${kut}`, () => new THREE.SphereGeometry(r, 18, 10, 0, PI * 2, 0, kut));
-const cijev = (r1, r2, h, s = 20) => geo(`cij${r1}|${r2}|${h}|${s}`, () => new THREE.CylinderGeometry(r1, r2, h, s, 1, true));
-const luk = (R, r, k) => obruc(R, r, k);
-const krug = (n, f) => {
-  for (let i = 0; i < n; i++) f((i / n) * PI * 2, i);
-};
-const rast = (m, x, y, z) => {
-  m.scale.set(x, y, z);
-  return m;
-};
-const grupa = (g, x = 0, y = 0, z = 0) => {
-  const k = new THREE.Group();
-  k.position.set(x, y, z);
-  g.add(k);
-  return k;
-};
-// pokret: prvi dio modela svaku sliku namjesti cijelu grupu
-const zivo = (m, f) => {
-  m.onBeforeRender = () => f(t0());
-  f(0);
-  return m;
-};
-const oblik = (key, crtaj, d = 0.02) => geo(key, () => {
-  const s = new THREE.Shape();
-  crtaj(s);
-  const e = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 });
-  e.translate(0, 0, -d / 2);
-  return e;
-});
-const zvijezda = (r, d = 0.02) => oblik(`zv${r}|${d}`, (s) => {
-  for (let i = 0; i < 10; i++) {
-    const a = PI / 2 + (i * PI) / 5;
-    const q = i % 2 ? r * 0.45 : r;
-    if (i) s.lineTo(Math.cos(a) * q, Math.sin(a) * q);
-    else s.moveTo(Math.cos(a) * q, Math.sin(a) * q);
-  }
-}, d);
-const srce = (r, d = 0.02) => oblik(`sr${r}|${d}`, (s) => {
-  s.moveTo(0, -r);
-  s.bezierCurveTo(-r * 1.8, r * 0.1, -r * 0.9, r * 1.3, 0, r * 0.45);
-  s.bezierCurveTo(r * 0.9, r * 1.3, r * 1.8, r * 0.1, 0, -r);
-}, d);
-const cvijet = (g, x, y, z, b, k = 1) => {
-  const c = grupa(g, x, y, z);
-  krug(5, (a) => rast(dodaj(c, kugla(0.028), mat(b), Math.cos(a) * 0.032, Math.sin(a) * 0.032, 0), 1, 1, 0.5));
-  dodaj(c, kugla(0.02), mat(0xffd23f), 0, 0, 0.012);
-  c.scale.setScalar(k);
-  return c;
-};
 
 // ---------------------------------------------------------------- glava
 const GLAVA = {
@@ -356,9 +302,6 @@ const OCI = {
 };
 
 // ---------------------------------------------------------------- vrat
-// točka na obruču oko vrata; a = 0 je sprijeda dolje
-const naVratu = (a, R = VRAT.R) => new THREE.Vector3(Math.sin(a) * R, -Math.cos(a) * R, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), VRAT.nagib).add(new THREE.Vector3(0, VRAT.y, VRAT.z));
-const niz = (n, f) => krug(n, (a, i) => f(naVratu(a), i, a));
 const VRATNI = {
   v_biseri(g) {
     niz(22, (p, i) => dodaj(g, kugla(0.034), mat(0xfff4ea, { emissive: 0x3a302c }), p.x, p.y, p.z).scale.setScalar(i === 0 ? 1.5 : 1));
@@ -444,19 +387,6 @@ const VRATNI = {
 };
 
 // ---------------------------------------------------------------- leđa
-const remenje = (g, b = 0x5a3a24) => {
-  for (const z of [0.1, -0.2]) dodaj(g, obruc(0.265, 0.016), mat(b), 0, 0.67, z);
-};
-const plamen = (g, x, y, z, k = 1, rx = 0) => {
-  const p = grupa(g, x, y, z);
-  p.rotation.x = rx;
-  const v = dodaj(p, stozac(0.05 * k, 0.2 * k, 9), new THREE.MeshBasicMaterial({ color: 0xff7a1f, transparent: true, opacity: 0.7, depthWrite: false }), 0, 0.1 * k, 0);
-  const u = dodaj(p, stozac(0.03 * k, 0.13 * k, 8), new THREE.MeshBasicMaterial({ color: 0xffe25a }), 0, 0.065 * k, 0);
-  v.castShadow = u.castShadow = false;
-  const f = Math.random() * 6;
-  zivo(v, (t) => p.scale.set(1, 1 + Math.sin(t * 13 + f) * 0.22, 1));
-  return p;
-};
 const opnaKrila = (key, tocke) => plocha(key, tocke);
 const LEDA = {
   l_raketa(g) {
@@ -775,21 +705,6 @@ const REP = {
 };
 
 // ---------------------------------------------------------------- sjaj oko psa
-const kruzi = (g, n, napravi, { R = 0.62, y = 0.75, brzina = 0.8, val = 0.12 } = {}) => {
-  for (let i = 0; i < n; i++) {
-    const k = grupa(g);
-    const m = napravi(k, i);
-    k.traverse((o) => {
-      o.castShadow = false;
-    });
-    zivo(m, (t) => {
-      const a = t * brzina + (i / n) * PI * 2;
-      k.position.set(Math.cos(a) * R, y + Math.sin(a * 2 + i) * val, Math.sin(a) * R - 0.02);
-      k.rotation.y = -a;
-    });
-  }
-};
-const sv = (b) => new THREE.MeshBasicMaterial({ color: b });
 const AURA = {
   a_krijesnice(g) {
     for (let i = 0; i < 10; i++) {
