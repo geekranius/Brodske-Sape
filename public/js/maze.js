@@ -1375,6 +1375,7 @@ export class Maze {
       const xp = Math.round(r.xp * mult * rast * stats.xp);
       p.bones = (p.bones || 0) + bones;
       g.addXp(xp);
+      g.dailyEvent?.('quest');
       let itemText = '';
       g.oprema?.nagradi(first ? 'tamnica_prva' : 'tamnica', { sreca: 0.2 * Math.min(3, n - 1) });
       if (first && r.item && ITEMS[r.item]) {

@@ -15,7 +15,7 @@ import {
 } from './cuda-podaci.js';
 import { napraviTanjur, vidiVozilo } from './cuda-modeli.js';
 import { keyText } from './ui.js';
-import { udioZaDanas, napomenaUdjela } from './nagrade.js';
+import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
 
 const PRVI_PUT = { bones: 70, xp: 80 };
 const OPET = { bones: 18, xp: 22 };
@@ -128,7 +128,7 @@ export class Cuda {
       if (this.cilj === id) this.cilj = null;
     } else {
       const udio = udioZaDanas(g.progress, `cudo_${id}`);
-      g.rewardSimple({ bones: Math.round(OPET.bones * (1 + bonus) * udio), xp: Math.round(OPET.xp * (1 + bonus) * udio), icon: c.icon, title, text: `${text}${napomenaUdjela(udio)}` });
+      g.rewardSimple({ bones: Math.round(OPET.bones * (1 + bonus) * udio), xp: Math.round(OPET.xp * (1 + bonus) * udio * rastSRazinom(g.levelInfo.level)), icon: c.icon, title, text: `${text}${napomenaUdjela(udio)}` });
     }
     g.updateTracker();
     g.saveSoon();

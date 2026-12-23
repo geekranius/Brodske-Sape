@@ -1444,10 +1444,17 @@ export class UI {
     let html = `<div class="qSummary">Dovršeno <b>${doneCount}</b> / ${ALL_QUESTS.length} questova</div>`;
     // „Što sada?”: najviše tri jasna koraka na vrhu dugog popisa
     const pr = this.onPrijedlozi?.() || [];
-    if (pr.length) {
-      html += '<div class="qSection stoSada"><div class="qSectionHead">💡 Što sada?</div><div class="dailyList">';
-      html += pr.map(({ q, npc, kraj, novost }) => `<div class="dailyItem"><div class="dailyIcon">${novost?.icon || REGION_INFO[kraj]?.icon || '🐾'}</div><div class="dailyBody"><div class="dailyTitle">${novost ? `Novo: ${escapeHtml(novost.name)}` : escapeHtml(q.title)}</div>
+    const ci = this.onCiljevi?.();
+    if (pr.length || ci?.popis.length) {
+      html += '<div class="qSection stoSada"><div class="qSectionHead">💡 Što sada?</div>';
+      if (ci?.veliko) html += `<div class="stoVeliko">🎯 ${ci.veliko.razina ? `Na <b>${ci.veliko.razina}. razini</b> dobivaš` : 'Sljedeće'}: ${ci.veliko.sto.map(escapeHtml).join(', ')}. Još <b>${ci.veliko.jos.toLocaleString('hr-HR')} XP</b>.</div>`;
+      html += '<div class="dailyList">';
+      // iskusan pas: dva questa i jedan drugi cilj, a kad questova nema, sve su drugi ciljevi
+      const questova = ci?.popis.length ? 2 : 3;
+      html += pr.slice(0, questova).map(({ q, npc, kraj, novost }) => `<div class="dailyItem"><div class="dailyIcon">${novost?.icon || REGION_INFO[kraj]?.icon || '🐾'}</div><div class="dailyBody"><div class="dailyTitle">${novost ? `Novo: ${escapeHtml(novost.name)}` : escapeHtml(q.title)}</div>
         <div class="dailyFoot">${novost ? `${escapeHtml(novost.opis)} ` : ''}${escapeHtml(npc.name)} · ${escapeHtml(REGION_INFO[kraj]?.short || kraj)} · ${q.reward.xp} XP</div></div><button type="button" class="qFollow" data-vodi="${q.id}">🧭 Vodi me</button></div>`).join('');
+      html += (ci?.popis || []).slice(0, 3 - Math.min(questova, pr.length)).map((c) => `<div class="dailyItem"><div class="dailyIcon">${c.icon}</div><div class="dailyBody"><div class="dailyTitle">${escapeHtml(c.title)}</div>
+        <div class="dailyFoot">${escapeHtml(c.opis)} ${escapeHtml(REGION_INFO[c.kraj]?.short || c.kraj)} · oko ${c.xp} XP</div></div><button type="button" class="qFollow" data-vodi="${c.id}">🧭 Vodi me</button></div>`).join('');
       html += '</div></div>';
     }
     // glavna priča

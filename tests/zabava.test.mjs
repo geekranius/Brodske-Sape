@@ -21,7 +21,7 @@ function lazna(region) {
   const poslano = [];
   const game = {
     worlds, region, world: worlds[region], pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, ry: 0, time: 0, grounded: true, keys: new Set(),
-    progress: { flags: {}, quests: {}, achievements: [] }, netHandlers: [], selfId: 'p1', playerName: 'Bot',
+    progress: { flags: {}, quests: {}, achievements: [] }, netHandlers: [], levelInfo: { level: 1 }, selfId: 'p1', playerName: 'Bot',
     net: { on() {}, send: (m) => poslano.push(m) },
     ui: { toast: (t) => toasts.push(t) }, audio: {}, effects: {},
     setFlag(f) { this.progress.flags[f] = true; }, unlock(id) { this.progress.achievements.push(id); },

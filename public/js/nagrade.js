@@ -19,6 +19,6 @@ export function udioZaDanas(progress, id, dan = danasnjiDan()) {
 /** Kratka napomena uz nagradu kad je manja (prazno dok je puna). */
 export const napomenaUdjela = (udio) => (udio < 1 ? ' Danas si ovdje već puno {osvojio|osvojila}, pa je nagrada manja. Sutra je opet puna!' : '');
 
-// Dnevni zadaci i ponovljene tamnice rastu s razinom psa: na 1. razini su kao prije, na 26. dvostruki,
+// Dnevni zadaci, ponovljene tamnice i XP iz sportova, mini igara i događanja rastu s razinom psa: na 1. razini su kao prije, na 26. dvostruki,
 // na 50. gotovo trostruki. Bez toga dnevni zadatak na visokoj razini ne pomakne ni jedan posto.
 export const rastSRazinom = (razina) => 1 + (Math.min(50, Math.max(1, razina)) - 1) * 0.04;

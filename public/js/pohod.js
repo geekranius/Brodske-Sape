@@ -267,6 +267,7 @@ export class Pohod {
     if (TEME_TAMNICA.includes(L.tema) && !p.teme.includes(L.tema)) p.teme.push(L.tema);
     g.progress.bones = (g.progress.bones || 0) + bones;
     g.addXp(xp);
+    g.dailyEvent?.('quest');
     // materijali i nalazi
     const t = Math.min(3, 1 + Math.floor(L.izazov / 4));
     const vrste = ['rubin', 'smaragd', 'safir', 'topaz', 'ametist', 'dijamant'];

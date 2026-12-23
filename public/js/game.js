@@ -79,6 +79,7 @@ import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
 import { prijedlozi } from './vodic.js';
+import { ciljevi, sljedeceVeliko, CILJEVI_OD } from './ciljevi.js';
 import { Oprema } from './oprema.js';
 import { OSNOVE, jeNaden, izgledOpreme, citajIzgled } from './oprema-podaci.js';
 import { hodPoPalici, pratiKamera } from './kretanje.js';
@@ -580,6 +581,7 @@ export class Game {
     this.ui.onTrackerSelect = (id) => this.selectQuest(id);
     this.ui.onQuestDetail = (id) => this.openQuestDetail(id);
     this.ui.onPrijedlozi = () => this.prijedlozi();
+    this.ui.onCiljevi = () => (this.levelInfo.level < CILJEVI_OD ? null : { popis: this.ciljevi(), veliko: sljedeceVeliko(this.progress.xp || 0, this.dogId) });
     this.ui.onVodi = (id) => this.vodiMe(id);
     this.ui.onTrackerSort = () => this.updateTracker();
     this.ui.onQuestDetailAction = (id, act) => {
@@ -2286,8 +2288,8 @@ export class Game {
     const vod = this.vodicCilj();
     if (vod) {
       const here = vod.kraj === this.region;
-      if (here) this._trkPts.set('_vodic', { x: vod.npc.x, z: vod.npc.z });
-      questItems.push({ id: null, vodic: true, title: `💡 Što sada: ${vod.q.title}`, step: `${vod.npc.name} ima zadatak za tebe`, tid: '_vodic', how: here ? keyText('Slijedi strelicu ili pritisni [F] za trag, a kod lika pritisni [E].') : REGION_INFO[vod.kraj]?.lockHint || '', progress: 0, selected: !questItems.some((qi) => qi.selected), ...(here ? this.whereTo(vod.npc.x, vod.npc.z) : { far: REGION_INFO[vod.kraj]?.short || vod.kraj }) });
+      if (here) this._trkPts.set('_vodic', { x: vod.x, z: vod.z });
+      questItems.push({ id: null, vodic: true, title: `💡 Što sada: ${vod.naslov}`, step: vod.korak, tid: '_vodic', how: here ? keyText(`Slijedi strelicu ili pritisni [F] za trag, a ${vod.cilj ? 'na mjestu' : 'kod lika'} pritisni [E].`) : this.kakoDo(vod.kraj), progress: 0, selected: !questItems.some((qi) => qi.selected), ...(here ? this.whereTo(vod.x, vod.z) : { far: REGION_INFO[vod.kraj]?.short || vod.kraj }) });
     }
     // kao u velikim RPG-ovima: najbliži quest gore, questovi u drugim krajevima na dnu
     const sortMode = this.ui.trackerSort?.() || 'dist';
@@ -3852,7 +3854,7 @@ export class Game {
       const stats = this.getStats();
       const udio = udioZaDanas(this.progress, `sport_${a.type}`);
       const bones = Math.round(s.reward.bones * stats.bones * udio);
-      const xp = Math.round(s.reward.xp * stats.xp * udio);
+      const xp = Math.round(s.reward.xp * stats.xp * udio * rastSRazinom(this.levelInfo.level));
       this.progress.bones = (this.progress.bones || 0) + bones;
       this.addXp(xp);
       this.progress.sports[a.type] = (this.progress.sports[a.type] || 0) + 1;
@@ -4843,6 +4845,12 @@ export class Game {
     });
   }
 
+  // tamnice, događanja i mini igre za psa kojem ponestaje questova (ciljevi.js)
+  ciljevi() {
+    return ciljevi(this.progress, { razina: this.levelInfo.level, region: this.region, pos: this.pos, tamnice: TAMNICE_SPECS, otkriven: (r) => this.regionUnlocked(r) })
+      .map((c) => ({ ...c, opis: this.ui.rod(c.opis) }));
+  }
+
   // kamo vodič sada vodi: ono što je igrač odabrao, inače prvi prijedlog kad nema nijednog zadatka
   vodicCilj() {
     const st = this.progress.quests;
@@ -4850,13 +4858,33 @@ export class Game {
     if (!this.putokaz && (this.activity || this.activeQuests().length || this.storyNextGiver())) return null;
     // vlastiti prijedlog ostaje isti dok ga pas ne uzme ili ne promijeni kraj (da strelica ne skače)
     if (!this.putokaz && (!this.vodicAuto || st[this.vodicAuto.id] || this.vodicAuto.region !== this.region)) {
-      const p = this.prijedlozi()[0];
-      this.vodicAuto = p ? { id: p.q.id, region: this.region } : null;
+      const id = this.prijedlozi()[0]?.q.id || (this.levelInfo.level >= CILJEVI_OD && this.ciljevi()[0]?.id);
+      this.vodicAuto = id ? { id, region: this.region } : null;
     }
     const id = this.putokaz || this.vodicAuto?.id;
+    if (id?.includes(':')) return this.vodicDoCilja(id);
     const q = QUEST_BY_ID[id];
     const npc = q && NPC_BY_ID[q.giver];
-    return npc ? { q, npc, kraj: npc.region || 'brod' } : null;
+    return npc ? { naslov: q.title, korak: `${npc.name} ima zadatak za tebe`, tko: npc.name, x: npc.x, z: npc.z, kraj: npc.region || 'brod' } : null;
+  }
+
+  // cilj koji nije quest vrijedi dok ga pas ne odradi (tada nestane s današnjeg popisa)
+  vodicDoCilja(id) {
+    if (this.vodicMeta?.id !== id || this.time - this.vodicMeta.t > 3) {
+      const o = { razina: this.levelInfo.level, region: this.region, pos: this.pos, otkriven: () => true };
+      const [vrsta, sto] = id.split(':');
+      // samo taj cilj: inače bi se zbog druge, bliže tamnice činilo da je gotov
+      const c = ciljevi(this.progress, { ...o, tamnice: vrsta === 'tamnica' ? TAMNICE_SPECS.filter((s) => s.id === sto) : [], samo: id }).find((x) => x.id === id);
+      this.vodicMeta = { id, t: this.time, c };
+    }
+    const { c } = this.vodicMeta;
+    if (!c) {
+      this.putokaz = null;
+      this.vodicAuto = null;
+      return null;
+    }
+    if (c.unutra === this.region) return null;
+    return { cilj: true, naslov: c.title, korak: c.korak, tko: c.title, x: c.x, z: c.z, kraj: c.kraj };
   }
 
   // gumb „Vodi me” u popisu questova
@@ -4872,15 +4900,15 @@ export class Game {
     if (!v) return false;
     if (v.kraj !== this.region) {
       this.sniff = null;
-      this.ui.toast({ icon: '🧭', title: `${v.npc.name} je u ${REGION_INFO[v.kraj]?.loc || v.kraj}`, text: `Otvori kartu (${this.isTouch() ? '🗺️' : 'T'}) i otputuj tamo. ${REGION_INFO[v.kraj]?.lockHint || ''}`, ms: 9000 });
+      this.ui.toast({ icon: '🧭', title: `${v.tko}: ${REGION_INFO[v.kraj]?.short || v.kraj}`, text: `Otvori kartu (${this.isTouch() ? '🗺️' : 'T'}) i otputuj tamo. ${REGION_INFO[v.kraj]?.lockHint || ''}`, ms: 9000 });
       return true;
     }
-    const d = Math.hypot(v.npc.x - this.pos.x, v.npc.z - this.pos.z);
+    const d = Math.hypot(v.x - this.pos.x, v.z - this.pos.z);
     if (d <= 4) return false;
-    this.sniff = { x: v.npc.x, z: v.npc.z, fx: v.npc.x, fz: v.npc.z, until: this.time + 12 + (this.getStats().reveal || 0), label: v.npc.name, quest: v.q.title };
+    this.sniff = { x: v.x, z: v.z, fx: v.x, fz: v.z, until: this.time + 12 + (this.getStats().reveal || 0), label: v.tko, quest: v.naslov };
     this.sniffRouteAt = 0;
     this.audio.tone(880, 0.1, 'sine', 0.1);
-    this.ui.toast({ icon: '🐽', title: `Trag: ${v.npc.name}`, text: `${v.q.title} · ${Math.round(d)} m${extra}` });
+    this.ui.toast({ icon: '🐽', title: `Trag: ${v.tko}`, text: `${v.cilj ? v.korak : v.naslov} · ${Math.round(d)} m${extra}` });
     return true;
   }
 
