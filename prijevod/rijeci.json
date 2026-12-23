@@ -53,7 +53,9 @@
   "short:NJU": "SCE",
   "short:PAM": "SMA",
   "statName:skok": "jump",
-  "statName:plivanje": "swimming"
+  "statName:plivanje": "swimming",
+  "Brod": "A boat",
+  "short:Brod": "Brod"
  },
  "stribor-sadrzaj.js": {
   "name:Legen-grad": "Legen Town",
@@ -173,7 +175,8 @@
   "sjena": "shadow",
   "iskopaj": "dig up",
   "label:kost": "bone",
-  "outsideLabel:koza": "goat"
+  "outsideLabel:koza": "goat",
+  "bova ${0}": "buoy ${0}"
  },
  "golf.js": {
   "name:Cik-cak": "Zigzag",
@@ -213,7 +216,8 @@
   "name:mrkva": "carrot",
   "name:jaje": "egg",
   "name:breza": "birch",
-  "name:hrast": "oak"
+  "name:hrast": "oak",
+  "name:Strašilo": "Scarecrow"
  },
  "gradnja.js": {
   "DIVLJINA": "THE WILDS",
@@ -545,7 +549,7 @@
   "pas": "dog",
   "psa": "dogs",
   "sanjke": "sleigh",
-  "questTag:ZANIMLJIVOST": "FUN FACT",
+  "questTag:ZANIMLJIVOST": "DID YOU KNOW",
   "start: ${0}": "start: ${0}",
   "prijavljen": "signed up"
  },
@@ -604,7 +608,12 @@
  "napadaci-podaci.js": {
   "jugozapadno": "southwest",
   "zapadno": "west",
-  "sjeverozapadno": "northwest"
+  "sjeverozapadno": "northwest",
+  "sjeverno": "north",
+  "sjeveroistočno": "northeast",
+  "istočno": "east",
+  "jugoistočno": "southeast",
+  "južno": "south"
  },
  "platform.js": {
   "skok": "jump",
@@ -641,7 +650,7 @@
  },
  "krajevi.js": {
   "SKELA": "RAFT",
-  "questTag:ZANIMLJIVOST": "FUN FACT"
+  "questTag:ZANIMLJIVOST": "DID YOU KNOW"
  },
  "papuk.js": {
   "CILJ": "FINISH"
@@ -658,5 +667,11 @@
  },
  "pohod-logika.js": {
   "ime:Tama": "Darkness"
+ },
+ "ukrasi-podaci.js": {
+  "name:Trag": "Trail"
+ },
+ "community.js": {
+  "Prijavi se": "Sign up"
  }
 }

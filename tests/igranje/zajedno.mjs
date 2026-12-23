@@ -38,8 +38,8 @@ try {
     p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
     const en = jezici[i] === 'en';
     if (en) await p.addInitScript(skupljajTekstove);
-    await p.addInitScript((j) => { localStorage.setItem('bs_gfx', 'low'); localStorage.setItem('bs_jezik', j); }, en ? 'en' : 'hr');
-    await p.goto(`http://localhost:${PORT}/${en ? 'en/' : ''}`);
+    await p.addInitScript((j) => { window.__brodPause = true; localStorage.setItem('bs_gfx', 'low'); localStorage.setItem('bs_jezik', j); }, en ? 'en' : 'hr');
+    await p.goto(`http://localhost:${PORT}/${en ? 'en/' : ''}`, { waitUntil: 'commit', timeout: 120000 });
     await p.waitForFunction(() => window.__brod?.net?.connected, null, { timeout: 120000 });
     await p.evaluate(() => { window.__brodPause = true; });
     await p.evaluate(([ime, d]) => window.__brod.net.join(ime, d, '', '', null), [`Bot${i + 1}`, pas]);

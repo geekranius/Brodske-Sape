@@ -124,6 +124,12 @@ Tokeni se čuvaju samo kao SHA-256 hash (Node: `data/bridge.json`, preglednik: D
 
 ---
 
+## Jezici
+
+Igra je na hrvatskom (`/`) i engleskom (`/en/`). Jezik se bira na početnom ekranu ili u ⚙️ Postavkama, a prvi put igra sama predloži jezik preglednika. U istoj sobi svatko igra na svom jeziku.
+
+Tekstovi se pišu na hrvatskom u kodu, a engleski stoji u mapi `prijevod/`. Kad dodaš novi tekst, dodaj ga i u `prijevod/en/dodano.json`; `npm test` javi ako prijevod fali. Engleske datoteke nastaju same: `server.mjs` ih prevodi pri posluživanju, a `npm run deploy:ugradeno` pri objavi. Obični `npm run deploy` objavljuje samo hrvatsku igru.
+
 ## Psi
 
 | Pas | Pasmina | Dob | Posebnost |

@@ -81,7 +81,7 @@
         const n = B.NPCS.find((x) => x.id === 'rudi');
         await bot.idi(n, { r: 1.8 });
         G.interact();
-        const ime = { fetch: /loptic|donesi/i, race: /utrk/i, swim: /pliv/i }[t];
+        const ime = { fetch: /loptic|donesi|ball|fetch/i, race: /utrk|race/i, swim: /pliv|swim/i }[t];
         await bot.razgovor((d) => { const i = d.options.findIndex((o) => ime.test(o.label)); return i >= 0 ? i : d.options.length - 1; });
         if (!G.activity) { bot.nalaz('sport', `${t} nije krenuo`); await new Promise((r) => setTimeout(r, 13000)); continue; }
         const od = G.time;

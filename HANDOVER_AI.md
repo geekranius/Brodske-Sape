@@ -204,6 +204,13 @@ Progress schema (current):
 - Never invent facts about real dogs: anything the source does not state goes into `nep` and the UI hides it or labels it as a guess. A failed or suspiciously short list never deletes dogs.
 - Tests: `tests/sklonista.test.mjs` (Worker parts use `node:sqlite`, skipped on Node < 22).
 
+### English version (`/en/`, 1.61)
+- Croatian source stays in the code. `prijevod/alat.mjs` finds string literals and HTML texts, `prijevod/rjecnik.mjs` swaps them for English (`en/*.json` for the whole game, `rijeci.json` per file for short or ambiguous words, keys `field:word` / `function:word`). Data structures and ids must stay identical in both languages.
+- New text: add `"hrvatski": "English"` to `prijevod/en/dodano.json`; `tests/prijevod.test.mjs` fails when one is missing. If one word in a file is both an id and a label, wrap the label in `T('riječ')` (`jezik.js`). `izvorno()` returns the Croatian original for logic that depends on names.
+- Only `js/*.js`, `*.html` and the manifest differ under `/en/`; everything else is an alias of the root file. The embedded deploy ships only the edits (`/en/izmjene.txt`), applied by `worker-ugradeno.js` and `sw.js`.
+- On the wire everything is Croatian: host files (`DOMACIN` in rjecnik.mjs), `server.mjs` and the Worker API. The English receiver translates with `naMomJeziku()` (`poruke.js`, `prijevod/posluzitelj.js`). Mails and Worker pages: `cloudflare/src/jezik.js`, language from the `bs_jezik` cookie or `?j=en`.
+- Bot in English: `JEZIK=en node tests/igranje/cijela.mjs`, mixed room: `JEZICI=hr,en node tests/igranje/zajedno.mjs …`; both print any Croatian left on the English screen.
+
 ## 6. Network protocol (custom WS at `/ws`)
 
 Client → server:

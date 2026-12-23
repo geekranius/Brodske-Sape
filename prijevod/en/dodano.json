@@ -19,5 +19,12 @@
  "ZAGONETKA ${0}": "RIDDLE ${0}",
  "PITANJE": "QUESTION",
  "Sigurno? ${0}": "Sure? ${0}",
- "prekini: ${0}": "stop: ${0}"
+ "prekini: ${0}": "stop: ${0}",
+ "📷 Pripremam sliku ekrana…": "📷 Preparing a screenshot…",
+ "📷 Pošalji i ovu sliku ekrana": "📷 Send this screenshot too",
+ "Povećaj sliku ekrana": "Enlarge the screenshot",
+ "Povećaj": "Enlarge",
+ "Slika ekrana koja se šalje uz prijavu": "Screenshot sent with the report",
+ "Vidi je samo autor igre i briše se nakon 60 dana. Chat i imena igrača nisu na njoj.": "Only the game's author sees it, and it is deleted after 60 days. It doesn't show the chat or players' names.",
+ "Slika ekrana ovaj put nije spremljena, ali prijava jest.": "The screenshot wasn't saved this time, but the report was."
 }
