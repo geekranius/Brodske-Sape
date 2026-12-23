@@ -720,13 +720,17 @@ async function boot() {
   if (status?.game === 'brodske-sape' && status.mode !== 'cloud') mode = 'node';
   else mode = status?.mode === 'cloud' ? 'cloud' : 'static';
   const cloudBase = mode === 'cloud' ? location.origin : CONFIG.cloudUrl || '';
-  const version = status?.version || '';
+  // na sporoj mreži stranica zna raditi sa starijom verzijom dok se nova skida (sw.js)
+  const version = document.documentElement.dataset.verzija || status?.version || '';
   net.verzija = version;
   if (mode === 'cloud') {
+    const javi = () => ui.toast({ icon: '✨', title: 'Nova verzija', text: PORUKE.izasla, ms: 15000 });
+    const zadnja = status?.version || version;
+    if (usporedi(zadnja, version) > 0) javi();
     pratiVerziju({
-      moja: version,
+      moja: zadnja,
       dohvati: async () => (await (await fetch('api/status', { cache: 'no-store' })).json()).version,
-      javi: () => ui.toast({ icon: '✨', title: 'Nova verzija', text: PORUKE.izasla, ms: 15000 }),
+      javi,
     });
   }
 

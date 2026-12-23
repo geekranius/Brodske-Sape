@@ -1,18 +1,27 @@
 // Service worker: igra se može instalirati i pokrenuti iz ikone, i otvara se i kad poslužitelj ne odgovara.
-// Pri svakom otvaranju server jednim popisom (popis.json) kaže otisak svake datoteke. Što se
-// nije promijenilo uzme se iz spremljene kopije, a skida se samo novo. Kad je novoga puno (prvi
-// posjet), sve stigne jednim zahtjevom (paket.txt) umjesto s dvjestotinjak. Bez popisa (drugi
-// hosting) vrijedi staro pravilo: prvo mreža, a spremljena kopija samo kad nema interneta.
+//
+// Server jednim popisom (popis.json) kaže otisak svake datoteke. Spremnik čuva datoteke po otisku, pa
+// stara i nova verzija stoje jedna uz drugu. Nova se počne koristiti tek kad je skinuta cijela: prekid
+// usred skidanja ili objava usred otvaranja nikad ne pomiješaju dvije verzije.
+// Skida se samo što se promijenilo, a kad toga ima puno (prvi posjet), sve stigne jednim zahtjevom
+// (paket.txt). Bez popisa (drugi hosting) vrijedi: prvo mreža, a kopija samo kad nema interneta.
 const CACHE = 'brodske-sape-v1';
 const PAKET = '/paket.txt';
+const CIJELA = '/__cijela-verzija'; // zapis u spremniku: popisi zadnje i pretposljednje potpuno skinute verzije
 const PAKET_OD = 20; // toliko datoteka mora nedostajati da se isplati cijeli paket
+const POPIS_MS = 6000;
+const NADOGRADNJA_MS = 7000; // dulje se na novu verziju ne čeka ako postoji cijela stara
 const ROK_MS = 8000;
-const VRSTE = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json' };
+const VRSTE = { js: 'text/javascript', css: 'text/css', html: 'text/html' };
+const TREBA = (p) => /\.(js|css|woff2)$/.test(p) || p === '/index.html';
 
-let popis = null; // obećanje: { '/js/game.js': otisak, … }, null (hosting bez popisa) ili false (poslužitelj ne odgovara)
-let iz = new Map(); // datoteke iz paketa dok se ne spreme: putanja → { tekst, otisak }
+let verzija = null; // obećanje: { popis, cijela } po kojem se poslužuju datoteke
+let memorija = new Map(); // ključ → { p, tekst, otisak }: datoteke iz paketa dok se ne spreme
 
-async function sRokom(url, o = {}, ms = ROK_MS) {
+const kljuc = (p, otisak) => `${p}?o=${otisak}`;
+const otisakOd = (r) => r?.headers.get('x-otisak');
+
+async function sRokom(url, o, ms) {
   const prekid = new AbortController();
   const t = setTimeout(() => prekid.abort(), ms);
   try {
@@ -21,60 +30,135 @@ async function sRokom(url, o = {}, ms = ROK_MS) {
     clearTimeout(t);
   }
 }
+const nakon = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-function ucitajPopis() {
-  const p = (async () => {
-    let sve;
-    try {
-      const r = await sRokom('popis.json', { cache: 'no-store' });
-      if (r.status === 404) return null;
-      if (!r.ok) return false;
-      sve = await r.json();
-    } catch {
-      return false;
-    }
-    await uzmiPaket(sve).catch(() => {});
-    return sve;
-  })();
-  popis = p;
-  // neuspjeh se ne pamti dugo: kad se poslužitelj vrati, opet vrijedi popis
-  p.then((v) => v || setTimeout(() => popis === p && (popis = null), 30000));
-  return p;
+// ---------------------------------------------------------------- spremnik
+async function izSpremnika(cache, p, otisak) {
+  const m = memorija.get(kljuc(p, otisak));
+  if (m) return odgovorIz(m);
+  const r = await cache.match(kljuc(p, otisak));
+  if (r) return r;
+  // zapis starijih verzija igre: pod samom putanjom
+  const stari = await cache.match(p);
+  return otisakOd(stari) === otisak ? stari : null;
+}
+function odgovorIz({ p, tekst, otisak }) {
+  return new Response(tekst, { headers: { 'content-type': `${VRSTE[p.split('.').pop()] || 'text/plain'}; charset=utf-8`, 'x-otisak': otisak } });
+}
+async function zadnjaCijela(cache) {
+  try {
+    return (await (await cache.match(CIJELA)).json()).sada;
+  } catch {
+    return null;
+  }
+}
+async function upisiCijelu(cache, popis) {
+  const prije = await zadnjaCijela(cache);
+  await cache.put(CIJELA, new Response(JSON.stringify({ sada: popis, prije })));
+  // Ostaje i prošla verzija, jer je možda još otvorena u drugoj kartici. Sve starije ide van.
+  const treba = new Set([CIJELA]);
+  for (const v of [popis, prije]) for (const [p, o] of Object.entries(v || {})) treba.add(kljuc(p, o)).add(p);
+  for (const req of await cache.keys()) {
+    const u = new URL(req.url);
+    if (!treba.has(u.pathname + (u.searchParams.has('o') ? u.search : ''))) await cache.delete(req);
+  }
 }
 
-const otisakKopije = (r) => r?.headers.get('x-otisak');
+// ---------------------------------------------------------------- nova verzija
+/** Popis sa servera; null = hosting bez popisa, false = poslužitelj ne odgovara. */
+async function dohvatiPopis() {
+  try {
+    const r = await sRokom('/popis.json', { cache: 'no-store' }, POPIS_MS);
+    if (r.status === 404) return null;
+    return r.ok ? await r.json() : false;
+  } catch {
+    return false;
+  }
+}
 
-async function uzmiPaket(sve) {
-  if (!sve[PAKET]) return;
-  const cache = await caches.open(CACHE);
-  const imam = new Map((await cache.matchAll()).map((r) => [new URL(r.url || r.headers.get('x-putanja'), location.origin).pathname, otisakKopije(r)]));
-  const fali = Object.keys(sve).filter((p) => /\.(js|css)$/.test(p) && imam.get(p) !== sve[p] && iz.get(p)?.otisak !== sve[p]);
-  if (fali.length < PAKET_OD) return;
+/** Skini sve što verziji nedostaje. Baci grešku ako nešto ne stigne ili je u međuvremenu izašla nova. */
+async function skiniCijelu(cache, popis) {
+  const fali = [];
+  const imam = new Set((await cache.keys()).map((r) => new URL(r.url)).map((u) => u.pathname + u.search));
+  for (const p of Object.keys(popis).filter(TREBA)) {
+    if (memorija.has(kljuc(p, popis[p])) || imam.has(kljuc(p, popis[p]))) continue;
+    if (imam.has(p) && otisakOd(await cache.match(p)) === popis[p]) continue;
+    fali.push(p);
+  }
+  let spremi = Promise.resolve();
+  if (fali.length >= PAKET_OD) {
+    const novo = await uzmiPaket(popis);
+    for (const [k, v] of novo) memorija.set(k, v);
+    spremi = (async () => {
+      for (const [k, v] of novo) await cache.put(k, odgovorIz(v));
+      for (const k of novo.keys()) memorija.delete(k);
+    })();
+  }
+  const red = fali.filter((p) => !memorija.has(kljuc(p, popis[p])));
+  const radnik = async () => {
+    for (let p = red.shift(); p; p = red.shift()) {
+      const r = await fetch(p, { cache: 'no-cache' });
+      if (!r.ok || otisakOd(r) !== popis[p]) throw new Error('druga verzija: ' + p);
+      await cache.put(kljuc(p, popis[p]), r);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, radnik));
+  // zapis da je verzija cijela tek kad je sve stvarno spremljeno
+  return { gotovo: spremi.then(() => upisiCijelu(cache, popis)) };
+}
+
+async function uzmiPaket(popis) {
   const r = await fetch(PAKET, { cache: 'no-store' });
-  if (!r.ok) return;
+  if (!r.ok) throw new Error('paket ' + r.status);
   // prvi red je popis [putanja, duljina, otisak], a iza njega idu same datoteke
   const tekst = await r.text();
-  let kraj = tekst.indexOf('\n');
+  let od = tekst.indexOf('\n') + 1;
   const novo = new Map();
-  for (const [p, duljina, otisak] of JSON.parse(tekst.slice(0, kraj++))) {
-    if (sve[p] === otisak) novo.set(p, { tekst: tekst.slice(kraj, kraj + duljina), otisak });
-    kraj += duljina;
+  for (const [p, duljina, otisak] of JSON.parse(tekst.slice(0, od))) {
+    const dio = tekst.slice(od, (od += duljina));
+    if (dio.length !== duljina) throw new Error('paket nije cijeli');
+    if (TREBA(p) && popis[p] === otisak) novo.set(kljuc(p, otisak), { p, tekst: dio, otisak });
   }
-  iz = novo;
-  spremiPaket(cache, novo).catch(() => {});
+  return novo;
 }
 
-function izPaketa(p) {
-  const d = iz.get(p);
-  return d && new Response(d.tekst, { headers: { 'content-type': `${VRSTE[p.split('.').pop()] || 'text/plain'}; charset=utf-8`, 'x-otisak': d.otisak, 'x-putanja': p } });
+/** Odredi verziju za otvaranje igre. */
+async function odaberiVerziju() {
+  const cache = await caches.open(CACHE);
+  const stara = await zadnjaCijela(cache);
+  for (let i = 0; i < 2; i++) {
+    const popis = await dohvatiPopis();
+    if (!popis) return stara ? { popis: stara, cijela: true } : { popis, cijela: false };
+    // Node server nema paket: datoteke se uzimaju jedna po jedna, kako ih stranica traži
+    if (!popis[PAKET]) return { popis, cijela: false };
+    const skidanje = skiniCijelu(cache, popis);
+    skidanje.then((s) => s.gotovo).catch(() => {});
+    try {
+      const s = await (stara ? Promise.race([skidanje, nakon(NADOGRADNJA_MS)]) : skidanje);
+      // spora mreža: igraj odmah staru verziju, a nova se skida dalje i čeka iduće otvaranje
+      if (!s) return { popis: stara, cijela: true };
+      return { popis, cijela: true };
+    } catch {
+      /* objava usred skidanja ili prekid: još jednom sa svježim popisom */
+    }
+  }
+  return stara ? { popis: stara, cijela: true } : { popis: null, cijela: false };
 }
-async function spremiPaket(cache, novo) {
-  for (const p of novo.keys()) await cache.put(p, izPaketa(p));
-  // stranica s prvog posjeta nije prošla ovuda, a treba za otvaranje bez poslužitelja
-  if (novo.has('/index.html') && !(await cache.match('/'))) await cache.put('/', izPaketa('/index.html'));
-  if (iz === novo) iz = new Map();
+function nova() {
+  const v = odaberiVerziju().catch(() => ({ popis: null, cijela: false }));
+  verzija = v;
+  return v;
+}
+/** Verzija za datoteke otvorene stranice. Preglednik gasi SW kad miruje, pa se tada nastavlja sa spremljenom. */
+function trenutna() {
+  verzija ||= (async () => {
+    const stara = await zadnjaCijela(await caches.open(CACHE)).catch(() => null);
+    return stara ? { popis: stara, cijela: true } : odaberiVerziju();
+  })().catch(() => ({ popis: null, cijela: false }));
+  return verzija;
 }
 
+// ---------------------------------------------------------------- događaji
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -84,36 +168,36 @@ self.addEventListener('activate', (e) => {
       await self.clients.claim();
     })(),
   );
-  // spremanje paketa smije trajati dulje od preuzimanja stranice
-  e.waitUntil((popis || ucitajPopis()).catch(() => {}));
+  // ne u waitUntil: dok aktivacija traje, preglednik ne pušta zahtjeve stranice
+  trenutna();
 });
 
-const kopijaOd = (req, url) => caches.match(req, { cacheName: CACHE, ignoreSearch: url.pathname.endsWith('/') || url.pathname.endsWith('.html') });
-
-async function odgovori(req, url) {
+async function odgovori(req, url, cekaj) {
   const stranica = req.mode === 'navigate';
-  const sve = await (popis || ucitajPopis());
-  const otisak = sve && sve[url.pathname];
-  if (!stranica && otisak) {
-    if (iz.get(url.pathname)?.otisak === otisak) return izPaketa(url.pathname);
-    const kopija = await caches.match(req, { cacheName: CACHE });
-    if (otisakKopije(kopija) === otisak) return kopija;
+  const { popis, cijela } = await (stranica ? nova() : trenutna());
+  const cache = await caches.open(CACHE).catch(() => null);
+  const p = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+  const otisak = popis?.[p];
+  if (cache && otisak && (cijela || !stranica)) {
+    const r = await izSpremnika(cache, p, otisak).catch(() => null);
+    if (r) return r;
   }
-  const stara = await kopijaOd(req, url);
-  // poslužitelj ne odgovara: cijela igra iz spremljene kopije, da se verzije ne miješaju
-  if (sve === false && stara) return stara;
+  const rezerva = async () => cache && (await cache.match(url.pathname, { ignoreSearch: true }));
+  let res;
   try {
-    const res = sve === false || (stranica && stara) ? await sRokom(req, { cache: 'no-cache' }) : await fetch(req, { cache: 'no-cache' });
-    if (res.ok && res.type === 'basic') {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-    }
-    if (stara && (res.status === 429 || res.status >= 500)) return stara;
-    return res;
+    res = popis === false ? await sRokom(req, { cache: 'no-cache' }, ROK_MS) : await fetch(req, { cache: 'no-cache' });
   } catch (err) {
-    if (stara) return stara;
+    const r = await rezerva();
+    if (r) return r;
     throw err;
   }
+  if (res.status === 429 || res.status >= 500) return (await rezerva()) || res;
+  if (cache && res.ok && res.type === 'basic') {
+    // datoteka druge verzije od one koja se poslužuje ne ide u spremnik
+    const k = !popis ? url.pathname : otisakOd(res) === otisak ? kljuc(p, otisak) : null;
+    if (k) cekaj(cache.put(k, res.clone()).catch(() => {}));
+  }
+  return res;
 }
 
 self.addEventListener('fetch', (e) => {
@@ -122,7 +206,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // API, WebSocket i tuđe adrese ne diramo
   if (url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) return;
-  // svako otvaranje stranice traži svjež popis, pa se verzije ne miješaju
-  if (req.mode === 'navigate') ucitajPopis();
-  e.respondWith(odgovori(req, url));
+  // druge stranice (privatnost, nova lozinka…) idu ravno na mrežu
+  if (req.mode === 'navigate' && !/^\/(index\.html)?$/.test(url.pathname)) return;
+  let gotovo;
+  e.waitUntil(new Promise((ok) => (gotovo = ok)));
+  const dalje = [];
+  const odgovor = odgovori(req, url, (o) => dalje.push(o));
+  odgovor.catch(() => {}).then(() => Promise.all(dalje)).then(gotovo);
+  e.respondWith(odgovor);
 });

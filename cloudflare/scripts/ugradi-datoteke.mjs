@@ -31,19 +31,28 @@ const moduli = new Set();
 const html = Buffer.from(files['/index.html'], 'base64').toString();
 // Prvi posjet: stranica pričeka service worker (najviše 6 s), pa on skripte uzme jednim zahtjevom
 // (paket.txt). Bez njega preglednik traži svaku skriptu posebno.
+// Ako se skripte ne slože (objava usred prvog otvaranja, oštećena kopija), stranica se sama osvježi,
+// a drugi put prije toga isprazni spremnik igre. Napredak nije u tom spremniku. Bez poslužitelja se ne prazni.
 const pokreni = `<script>(function(){
-var m=${JSON.stringify([...moduli].map((p) => p.slice(1)))},s=navigator.serviceWorker,g=0;
-function k(){if(g)return;g=1;m.forEach(function(p){var l=document.createElement('link');l.rel='modulepreload';l.href=p;document.head.appendChild(l)});var j=document.createElement('script');j.type='module';j.src='js/main.js';document.body.appendChild(j)}
+var m=${JSON.stringify([...moduli].map((p) => p.slice(1)))},s=navigator.serviceWorker,g=0,O='bs_opet',S=window.sessionStorage;
+function pao(){if(window.__brod||g>1)return;g=2;var n;try{n=+S.getItem(O)||0;S.setItem(O,n+1)}catch(e){return}
+if(n>1)return;if(!n)return location.reload();
+fetch('popis.json',{cache:'no-store'}).then(function(r){if(r.ok)return caches.delete('brodske-sape-v1').then(function(){return s&&s.getRegistration()}).then(function(r){return r&&r.unregister()}).then(function(){location.reload()})}).catch(function(){})}
+addEventListener('error',function(e){if(e.error instanceof SyntaxError||/import|export|module/i.test(e.message||''))pao()});
+addEventListener('load',function(){setTimeout(function(){if(window.__brod)try{S.removeItem(O)}catch(e){}},15000)});
+function k(){if(g)return;g=1;m.forEach(function(p){var l=document.createElement('link');l.rel='modulepreload';l.href=p;document.head.appendChild(l)});var j=document.createElement('script');j.type='module';j.src='js/main.js';j.onerror=pao;document.body.appendChild(j)}
 if(!s||s.controller)return k();
 s.addEventListener('controllerchange',k);setTimeout(k,6000);s.register('sw.js').catch(k);
 })()</script>`;
+// verzija skripti na stranici; poslužitelj zna već imati noviju
+const verzija = JSON.parse(fs.readFileSync(path.resolve(dir, '../../package.json'), 'utf8')).version;
 const GLAVNA = '<script type="module" src="js/main.js"></script>';
 const STILOVI = /(?:<link rel="stylesheet" href="css\/[\w-]+\.css" \/>\s*)+/;
 if (html.split(GLAVNA).length !== 2 || !STILOVI.test(html)) throw new Error('index.html: nema očekivanih oznaka za skripte i stilove');
 // svi stilovi u jednoj datoteci, istim redom
 const stilovi = [...html.match(STILOVI)[0].matchAll(/href="(css\/[\w-]+\.css)"/g)].map((m) => Buffer.from(files['/' + m[1]], 'base64').toString());
 files['/css/sve.css'] = Buffer.from(stilovi.join('\n')).toString('base64');
-files['/index.html'] = Buffer.from(html.replace(STILOVI, '<link rel="stylesheet" href="css/sve.css" />\n').replace(GLAVNA, () => pokreni)).toString('base64');
+files['/index.html'] = Buffer.from(html.replace('<html ', `<html data-verzija="${verzija}" `).replace(STILOVI, '<link rel="stylesheet" href="css/sve.css" />\n').replace(GLAVNA, () => pokreni)).toString('base64');
 
 // otisak sadržaja: po njemu preglednik zna što već ima, pa skida samo ono što se promijenilo
 const otisak = (b) => createHash('sha256').update(b).digest('base64url').slice(0, 16);
