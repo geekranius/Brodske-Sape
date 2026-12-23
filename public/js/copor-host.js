@@ -14,10 +14,11 @@ import {
 import { PARCELE } from './divljina-teren.js';
 import { DIJELOVI, VJESTINE, NACRTI, GRANICA_DIJELOVA, KAT } from './gradnja-podaci.js';
 import { mozePostaviti, valjanDio, bezZida, cijenaZa } from './gradnja-logika.js';
+import { stojiNa } from './oslonac.js';
 import {
   DNO, VRH, STUPACA, P2, citajTlo, pisiTlo, pomakniStupce, vratiTlo, zapamtiBazu, ocistiBaze, snimiZemlju, mozeVodu, vodaIzKante, otvoriTlo, mokroPolje,
 } from './tlo-parcele.js';
-import { komad, izKomada, uKomadu, razmak, oznakaKomada, zaprekaZemlje, komadiSeSijeku, STRANE } from './copor-teren.js';
+import { komad, izKomada, uKomadu, razmak, oznakaKomada, zaprekaZemlje, komadiSeSijeku, STRANE, mjestoOslonca } from './copor-teren.js';
 import { cistiStavku } from './razmjena-podaci.js';
 import { cijenaStavke, podijeli, PONUDE } from './cijene.js';
 
@@ -323,12 +324,24 @@ export class Copori {
     return g.k ? 'zemlja_komad' : null;
   }
   /** Zapreka gradnje dijela na komadu id, ili null. */
-  zastoNeDio(rec, m, id, d) {
+  zastoNeDio(rec, m, id, d, vraca = false) {
     if (!dioZaCopor(d.id) || !valjanDio(d)) return 'dio_ne';
     if (m.k && !uKomadu(m.k, d.c)) return 'izvan';
     if (this.ukupnoDijelova(rec) >= GRANICA_DIJELOVA) return 'puno';
     const st = { ...SLOBODNO_SVE, ...this.zemlja(rec, id), res: cijenaZa({ vj: {} }, d.id, d.m) || {} };
-    return mozePostaviti(st, d, { level: 999, copor: true }) ? 'zauzeto' : null;
+    const ctx = { level: 999, copor: true, bezOslonca: vraca, mjesta: this.zaOslonac(rec, m, id) };
+    if (!mozePostaviti(st, d, ctx)) return null;
+    // stoji li nešto na tom mjestu, ili dio samo nema oslonca
+    return !vraca && !mozePostaviti(st, d, { ...ctx, bezOslonca: true }) ? 'zrak' : 'zauzeto';
+  }
+  /** Komad na kojem se gradi i sva ostala zemlja istog čopora, za oslonac.js. */
+  zaOslonac(rec, m, id) {
+    const c = this.copor(rec.cop);
+    const mj = (r, g, k) => mjestoOslonca(g, k, this.zemlja(r, g));
+    const out = [mj(rec, id, m.k)];
+    for (const plot of c?.grad || []) if (plot !== Number(id)) out.push(mj(this.rec(plot), plot, null));
+    for (const k of c ? this.komadi(c) : []) if (k.id !== Number(id)) out.push(mj(this.rec(k.plot), k.id, k));
+    return out;
   }
   koliko(c, id) {
     return c.grad.reduce((n, plot) => n + Object.values(this.rec(plot)?.d || {}).reduce((s, l) => s + l.filter((a) => a[0] === id).length, 0), 0);
@@ -614,6 +627,8 @@ const RADNJE = {
     const a = l.find((x) => x[6] === m.q);
     if (!a) return 'nema_dijela';
     if (a[7] !== cl.n && !smije(u, 'rusi_tude')) return 'tude';
+    const zem = this.zaOslonac(rec, g, m.g);
+    if (stojiNa(zem, zem[0].dijelovi[l.indexOf(a)]).length) return 'nosi';
     this.slika(rec);
     const now = Date.now();
     // slike i natpisi padnu sa zidom na kojem vise
@@ -715,7 +730,7 @@ const RADNJE = {
       this.spremiZemlju(rec, z.g, st);
     } else if (z.o === '-') {
       if (z.b != null && rec.z?.[z.g] && rec.z[z.g].baze[z.d[0][1]] == null) rec.z[z.g].baze[z.d[0][1]] = z.b;
-      for (const a of z.d) if (!rec.vr.includes(a[6]) && !this.zastoNeDio(rec, this.mjesto(c, z.g), z.g, uDio(a))) (rec.d[z.g] = rec.d[z.g] || []).push(a);
+      for (const a of z.d) if (!rec.vr.includes(a[6]) && !this.zastoNeDio(rec, this.mjesto(c, z.g), z.g, uDio(a), true)) (rec.d[z.g] = rec.d[z.g] || []).push(a);
     } else {
       const s = rec.sl.find((x) => x.id === z.s);
       if (s) {

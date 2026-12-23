@@ -5,6 +5,7 @@
 // gradilište (cz * 16 + cx), samo što se gradi na dijelu polja (vidi uKomadu).
 import { PARCELE, PARCELA, CELL, visinaParcele, osnovaVrha, putUdaljenost, MREZA } from './divljina-teren.js';
 import { prugaUdaljenost } from './vlak-pruga.js';
+import { otvoriTlo } from './tlo-parcele.js';
 
 export const STRANE = [
   { id: 0, ime: 'sjever', dx: 0, dz: -1 },
@@ -117,4 +118,18 @@ export function visinaKomada(k, x, z) {
   const p = PARCELE[k.plot];
   const rub = s.dx > 0 ? x - (p.x0 + PARCELA.size) : s.dx < 0 ? p.x0 - x : s.dz > 0 ? z - (p.z0 + PARCELA.size) : p.z0 - z;
   return h + (visinaParcele(PARCELE[k.susjed]) - h) * Math.max(0, Math.min(1, rub / (k.dub * CELL)));
+}
+/** Najviše tlo u polju sa središtem (x, z) na komadu k. */
+export const visinaPolja = (k, x, z) => Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => visinaKomada(k, x + a, z + b)));
+
+/**
+ * Gradilište (k = null) ili komad za provjeru oslonca (oslonac.js), na zajedničkoj mreži polja: zid
+ * na rubu jednoga nosi krov koji se nastavlja na drugome. st = { dijelovi, tlo, baze, voda }, a t je
+ * već otvoreno tlo ako ga pozivatelj ima.
+ */
+export function mjestoOslonca(id, k, st, t = undefined) {
+  const p = k || PARCELE[id];
+  const m = { dijelovi: st.dijelovi, ox: Math.round(p.x0 / CELL), oz: Math.round(p.z0 / CELL) };
+  if (!k) return { ...m, oy: visinaParcele(p), t: t !== undefined ? t : st.tlo ? otvoriTlo(st) : null };
+  return { ...m, visina: (c) => visinaPolja(k, k.x0 + (c % PARCELA.cells) * CELL + CELL / 2, k.z0 + Math.floor(c / PARCELA.cells) * CELL + CELL / 2) };
 }

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { DIJELOVI, KAT, STANICA_DOSEG, GRANICA_DIJELOVA } from './gradnja-podaci.js';
 import { cijenaZa } from './gradnja-logika.js';
 import { PARCELE, PARCELA, CELL, visinaParcele } from './divljina-teren.js';
-import { komad, izKomada, uKomadu, visinaKomada, vrh } from './copor-teren.js';
+import { komad, izKomada, uKomadu, visinaKomada, visinaPolja, mjestoOslonca, vrh } from './copor-teren.js';
 import { dioZaCopor, BOJE, ZNAKOVI, STENE_DIJELOVA, pravaRazine } from './copor-podaci.js';
 import { S, STUPACA, citajTlo, zapamtiBazu, ocistiBaze } from './tlo-parcele.js';
 import { mat } from './gradnja-modeli.js';
@@ -154,7 +154,13 @@ export class CoporGradnja {
     return this.c.smijem('zemlja') ? '' : 'Zemlju na gradilištu čopora kopaju samo čuvari i vođa.';
   }
   visinaTla(k, x, z) {
-    return Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => visinaKomada(k, x + a, z + b)));
+    return visinaPolja(k, x, z);
+  }
+  /** Mjesto na kojem se gradi i ostala zemlja čopora, za provjeru oslonca; null na vlastitoj parceli. */
+  zaOslonac(id = this.u) {
+    const m = this.mjesta.get(id);
+    if (!m) return null;
+    return [m, ...this.mojaMjesta().filter((x) => x !== m)].map((x) => mjestoOslonca(x.id, x.k, { ...x.z, dijelovi: x.dij }, x.k ? null : this.gr.tlo(x.id)));
   }
   /** Stoji li pas na gradilištu svojeg čopora na kojem se može kopati? */
   naKopnu() {
@@ -243,6 +249,7 @@ export class CoporGradnja {
     const m = this.mjesta.get(d.g);
     if (m.cop !== this.c?.moj?.id) this.reci('Tuđe gradilište', 'Ovdje gradi drugi čopor.');
     else if (d.tko !== this.c.ja?.n && !this.c.smijem('rusi_tude')) this.reci('Nije tvoj dio', 'Tuđe dijelove ruše samo čuvari i vođa. Zamoli njih.');
+    else if (this.gr.nosiJos(d, this.zaOslonac(d.g))) return true;
     else if (d.q != null) this.c.salji('srusi', { g: d.g, q: d.q });
     return true;
   }
