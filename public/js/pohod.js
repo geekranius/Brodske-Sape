@@ -437,7 +437,8 @@ export class Pohod {
     const e = this.moja;
     if (!e || Date.now() - (this.zadnjiPoziv || 0) < 15000) return this.g.ui.toast({ icon: '📣', title: 'Poziv je već poslan', text: 'Pričekaj malo prije novog poziva.' });
     this.zadnjiPoziv = Date.now();
-    this.g.net.chat(`🐾 Tražim ekipu: ${VRSTE[e.vrsta].ime}, izazov ${e.izazov} (${e.clanovi.length}/${e.zeli}). Pritisni Z za pridruživanje!`);
+    if (this.g.javno) this.g.net.send({ t: 'chat', poziv: 1 });
+    else this.g.net.chat(`🐾 Tražim ekipu: ${VRSTE[e.vrsta].ime}, izazov ${e.izazov} (${e.clanovi.length}/${e.zeli}). Pritisni Z za pridruživanje!`);
     this.g.ui.toast({ icon: '📣', title: 'Poziv je u chatu', text: 'Vide ga svi igrači na serveru.' });
   }
 

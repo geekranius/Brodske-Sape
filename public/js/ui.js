@@ -7,6 +7,7 @@ import { snagaPredmeta, razinaPredmeta } from './oprema-logika.js';
 import { tipke } from './tipke.js';
 import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
+import { FRAZE } from './javno.js';
 import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { povecaj, skupineKrajeva, skupineMjesta } from './karta-raspored.js';
@@ -171,6 +172,7 @@ export class UI {
       chatWrap: $('chatWrap'),
       chatInputWrap: $('chatInputWrap'),
       chatInput: $('chatInput'),
+      chatFraze: $('chatFraze'),
       chatSend: $('chatSend'),
       chatClose: $('chatClose'),
       toasts: $('toasts'),
@@ -660,6 +662,11 @@ export class UI {
   openChat() {
     this.chatOpen = true;
     document.body.classList.add('chatOpen');
+    if (this.naFrazu) {
+      this.el.chatFraze.classList.remove('hidden');
+      document.exitPointerLock?.(); // poruka se bira i mišem
+      return;
+    }
     this.el.chatInputWrap.classList.remove('hidden');
     // fokus odmah (dok traje dodir, inače mobitel ne otvori tipkovnicu) i još jednom za svaki slučaj
     this.el.chatInput.focus();
@@ -670,7 +677,27 @@ export class UI {
     this.chatOpen = false;
     document.body.classList.remove('chatOpen');
     this.el.chatInputWrap.classList.add('hidden');
+    this.el.chatFraze.classList.add('hidden');
     this.el.chatInput.blur();
+  }
+
+  /** Javni server: umjesto polja za pisanje gumbi s gotovim porukama. salji = null: opet obični chat. */
+  postaviFraze(salji) {
+    const el = this.el.chatFraze;
+    if (this.chatOpen) this.closeChat();
+    this.naFrazu = salji;
+    if (!salji) return;
+    el.innerHTML = Object.entries(FRAZE).map(([id, t], i) => `<button type="button" data-fraza="${id}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${escapeHtml(t)}</button>`).join('');
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-fraza]');
+      if (!b) return;
+      this.naFrazu?.(b.dataset.fraza);
+      this.closeChat();
+    };
+  }
+
+  odaberiFrazu(i) {
+    this.el.chatFraze.querySelectorAll('[data-fraza]')[i]?.click();
   }
 
   clearChat() {
