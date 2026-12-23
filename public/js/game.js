@@ -371,7 +371,7 @@ export class Game {
     this.oborine = new Oborine(this);
     // zvukovi svijeta, govor likova i glazba po regiji i trenutku
     this.zvuk = new ZvukSvijeta(this);
-    this.ui.onDialogueLine = (npc, text) => this.zvuk.govori(npc, text);
+    this.ui.onDialogueLine = (npc, text, o) => this.zvuk.govori(npc, text, o);
     this.ui.onDialogueClose = () => {
       this.zvuk.utisajGovor();
       this.sugovornik = null;
@@ -833,6 +833,8 @@ export class Game {
         } else if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
           e.preventDefault();
           this.ui.advanceDialogue();
+        } else if (e.code === 'KeyC') {
+          this.ui.prebaciCitanje();
         } else if (e.code === 'Escape') {
           this.ui.closeDialogue();
         }

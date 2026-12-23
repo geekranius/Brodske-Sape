@@ -10,6 +10,7 @@
 
 import { SR, lavez, zavijanje, sapa } from './zvuk-sinteza.js';
 import { SNIMKE, glasPsa, izrezi } from './snimke.js';
+import { citac } from './citanje.js';
 import { RECENICE } from './govor.js';
 
 const LS_KEY = 'bs_zvuk';
@@ -85,7 +86,10 @@ export class Audio {
   // na mobitelu i u Safariju zvuk smije krenuti tek nakon dodira
   otkljucajNaDodir() {
     if (typeof window === 'undefined' || this._otkljucaj) return;
-    this._otkljucaj = () => this.ensure();
+    this._otkljucaj = (e) => {
+      this.ensure();
+      if (this.govor === 'citaj' && e.type !== 'pointerdown') citac.otkljucaj();
+    };
     for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(ev, this._otkljucaj, { capture: true, passive: true });
     // skrivena kartica ili zaključan mobitel: zvuk spava
     document.addEventListener('visibilitychange', () => {
@@ -235,7 +239,7 @@ export class Audio {
   setMuted(m) {
     this.muted = !!m;
     if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : MASTER, this.ctx.currentTime, 0.05);
-    if (this.muted && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    if (this.muted) citac.stani();
     this.spremi();
     return this.muted;
   }
@@ -257,7 +261,7 @@ export class Audio {
 
   setGovor(g) {
     this.govor = g === 'citaj' ? 'citaj' : 'mrmljanje';
-    if (this.govor !== 'citaj' && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    if (this.govor !== 'citaj') citac.stani();
     this.spremi();
   }
 

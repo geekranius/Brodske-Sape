@@ -1,4 +1,5 @@
 // Korisničko sučelje: lobby, HUD, dijalozi, minimapa, modali.
+import { citac } from './citanje.js';
 import { RedObavijesti } from './obavijesti.js';
 import { fxLines } from './fx.js';
 import { POSEBNE, KOMPLETI } from './oprema-podaci.js';
@@ -284,11 +285,12 @@ export class UI {
       });
     });
     this.el.dialogue.addEventListener('mousedown', (e) => {
-      if (e.target.closest('.dlgBtn')) return;
+      if (e.target.closest('.dlgBtn, .citajBtn')) return;
       if (this.dlg?.optionsShown) return;
       this.advanceDialogue();
     });
     this.el.chatLog.addEventListener('mousedown', (e) => e.stopPropagation());
+    this.gumbiCitanja();
   }
 
   // ------------------------------------------------------------ lobby
@@ -545,6 +547,9 @@ export class UI {
     const ahead = d.steps.length - shown.length;
     const steps = shown.map((s) => `<div class="qdStep${s.done ? ' ok' : ''}${s.current ? ' cur' : ''}"><span>${s.done ? '✓' : '▸'}</span><div>${escapeHtml(s.text)}${s.current && d.progress ? `<div class="trackProgress"><i style="width:${Math.round(d.progress * 100)}%"></i></div>` : ''}</div></div>`).join('')
       + (ahead > 0 && d.status === 'active' ? `<div class="qdStep ahead"><span>…</span><div>još ${ahead} ${ahead === 1 ? 'korak' : 'koraka'} nakon ovoga</div></div>` : '');
+    const sad = d.steps.find((s) => s.current);
+    this._qdNaglas = [d.title, d.text, sad && `Sada: ${sad.text}`, d.how].filter(Boolean).map((t) => String(t).replace(/([^.!?…])\s*$/, '$1.')).join(' ');
+    if (!refresh) citac.stani('quest');
     const L = d.loc;
     let loc = '';
     if (L) {
@@ -568,7 +573,7 @@ export class UI {
       ${d.status === 'active' ? `<div class="qdBtns">
         ${d.selected ? '<span class="qFollow on">🧭 Pratiš ovaj quest</span>' : '<button type="button" class="qFollow" data-qd="follow">🧭 Prati ovaj quest</button>'}
         <button type="button" class="qFollow" data-qd="map">🗺️ Pokaži na karti</button>
-        ${L?.here ? `<button type="button" class="qFollow" data-qd="sniff">${keyText('🐽 Njuši trag [F]')}</button>` : ''}
+        ${L?.here ? `<button type="button" class="qFollow" data-qd="sniff">${this.dodir('🐽 Njuši trag', keyText('🐽 Njuši trag [F]'))}</button>` : ''}
       </div>` : ''}`;
     // udaljenost se osvježava sama; ostatak samo kad se nešto stvarno promijeni (da gumbi ne nestanu ispod prsta)
     if (html !== this._qdHtml || !refresh) {
@@ -716,8 +721,57 @@ export class UI {
     d.optionsShown = false;
     this.el.dlgActions.innerHTML = '';
     this.typeText(d.lines[i]);
-    this.onDialogueLine?.(d.npc, d.lines[i]);
+    this.javiRecenicu(this.citajRazgovor);
     this.el.dlgHint.textContent = this.dodir('Dodirni za nastavak', 'E / Space za nastavak');
+  }
+
+  /** Rečenica na ekranu: lik je izgovori ili je pročita „Čitaj mi” (tada i ponuđene odgovore). */
+  javiRecenicu(citaj = null) {
+    const d = this.dlg;
+    if (!d) return;
+    const line = d.lines[d.index] || '';
+    const odgovori = d.index >= d.lines.length - 1 && d.options.length > 1 ? ` Možeš odgovoriti: ${d.options.map((o) => this.rod(o.label).replace(/[.!]?\s*$/, '')).join('. Ili: ')}.` : '';
+    this.onDialogueLine?.(d.npc, line, { citaj, naglas: line + odgovori });
+  }
+
+  /** Gumb ili tipka C: čitaj ovaj razgovor, odnosno prestani (vrijedi do kraja razgovora). */
+  prebaciCitanje() {
+    if (!this.dlg || !citac.ima) return;
+    this.citajRazgovor = !citac.cita;
+    if (this.citajRazgovor) this.javiRecenicu(true);
+    else citac.stani();
+  }
+
+  // 🔊 u razgovoru i u detaljima questa; gumbi se vide samo kad uređaj ima hrvatski glas
+  gumbiCitanja() {
+    const razgovor = $('dlgCitaj');
+    const quest = $('qdCitaj');
+    // u razgovoru dodir inače ide na sljedeću rečenicu
+    for (const v of ['mousedown', 'pointerdown', 'touchstart']) razgovor?.addEventListener(v, (e) => e.stopPropagation(), { passive: true });
+    razgovor?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      razgovor.blur(); // E i razmak i dalje vode razgovor
+      this.prebaciCitanje();
+    });
+    quest?.addEventListener('click', () => {
+      quest.blur();
+      if (citac.cita) citac.stani();
+      else citac.citaj(this._qdNaglas, { izvor: 'quest' });
+    });
+    const osvjezi = () => {
+      document.body.classList.toggle('imaGlas', citac.ima);
+      for (const [b, izvor] of [[razgovor, 'razgovor'], [quest, 'quest']]) {
+        if (!b) continue;
+        const cita = citac.sad?.izvor === izvor;
+        b.classList.toggle('cita', cita);
+        // miš je u razgovoru vezan za kameru, pa na računalu treba i tipka
+        b.innerHTML = (cita ? '⏹ <span>Stani</span>' : '🔊 <span>Čitaj mi</span>') + (b === razgovor ? ` <kbd>${escapeHtml(tipke.naziv('KeyC'))}</kbd>` : '');
+        b.setAttribute('aria-label', cita ? 'Prestani čitati' : 'Čitaj mi naglas');
+      }
+    };
+    citac.naPromjenu(osvjezi);
+    citac.onKvar = () => this.toast({ icon: '🔊', title: 'Glas se nije javio', text: 'Hrvatski glas ovog uređaja trenutačno ne radi. Pokušaj ponovno.' });
+    osvjezi();
   }
 
   typeText(text) {
@@ -810,6 +864,7 @@ export class UI {
     this.el.dialogue.classList.add('hidden');
     this.el.dlgActions.innerHTML = '';
     this.el.dlgText.textContent = '';
+    this.citajRazgovor = null;
     this.onDialogueClose?.();
     if (d?.onClose) d.onClose();
   }
@@ -1392,7 +1447,10 @@ export class UI {
       this.closeMemory();
       return;
     }
-    if (id === 'questDetailModal') this.questDetailId = null;
+    if (id === 'questDetailModal') {
+      this.questDetailId = null;
+      citac.stani('quest');
+    }
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   }

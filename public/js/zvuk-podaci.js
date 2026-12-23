@@ -222,15 +222,6 @@ export function hashStr(s) {
   return h >>> 0;
 }
 
-// tekst za čitanje naglas: bez emojija, oznaka tipki i HTML-a
-export function tekstZaCitanje(text) {
-  return String(text || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\[([^\]]*)\]/g, '$1')
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 // ------------------------------------------------------------------ glazba
 // Svaka regija ima svoju temu: tonalitet, tempo, mjeru, akorde i glavni instrument.

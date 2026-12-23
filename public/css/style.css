@@ -634,8 +634,18 @@ body.touchMode .hudBtns{display:none}
 .bugBtn{width:34px; height:34px; flex:none; padding:0; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--cream); font-size:15px; cursor:pointer}
 .bugBtn:hover{border-color:rgba(242,165,65,.5)}
 .modalHead .bugBtn{margin:0 8px 0 auto}
+/* „Čitaj mi”: velik gumb koji nađe i tko ne čita; bez hrvatskog glasa ga nema */
+.citajBtn{display:none; align-items:center; gap:6px; flex:none; min-height:38px; padding:0 13px; border:0; border-radius:19px; background:#2f7d8f; color:#fff; font:inherit; font-size:14px; font-weight:800; line-height:1; cursor:pointer; pointer-events:auto; white-space:nowrap}
+body.imaGlas .citajBtn{display:inline-flex}
+.citajBtn.cita{background:#b4472f}
+.citajBtn kbd{font:inherit; font-size:12px; padding:3px 6px; border-radius:5px; background:rgba(0,0,0,.28)}
+body.touchMode .citajBtn kbd{display:none}
+.dlgTop .citajBtn{margin-left:auto}
+body.imaGlas .dlgTop .citajBtn + .bugBtn{margin-left:0}
+.modalHead .citajBtn{margin:0 0 0 10px}
 .dlgTop .bugBtn{pointer-events:auto; margin-left:auto}
-.dlgTop .dlgQuestTag:not(.hidden) + .bugBtn{margin-left:0}
+.dlgTop .dlgQuestTag:not(.hidden) ~ :is(.bugBtn,.citajBtn){margin-left:0}
+.dlgTop .dlgQuestTag:not(.hidden){margin-left:auto}
 /* uski zaslon: 🐞 i ✕ su uvijek u kutu prozora, ostatak zaglavlja se prelama */
 @media (max-width:700px){
   .modalHead:has(.bugBtn){position:relative; flex-wrap:wrap; justify-content:flex-start; gap:8px; padding-right:84px; min-height:34px}

@@ -2,10 +2,11 @@
 // glasovi životinja i likova, koraci po podlozi i glazba po trenutku.
 // Sve je sintetizirano Web Audio API-jem; recepti su u zvuk-podaci.js.
 import {
-  zvukMjesta, IZVORI, prostorno, podloga, cestaNa,   tekstZaCitanje, jeNoc, odaberiTemu, jePodzemlje,
+  zvukMjesta, IZVORI, prostorno, podloga, cestaNa, jeNoc, odaberiTemu, jePodzemlje,
 } from './zvuk-podaci.js';
 import { Glazba } from './glazba.js';
 import { HOD } from './zvuk-sinteza.js';
+import { citac } from './citanje.js';
 import { naDijelove, glasGovora, izgovorPlan } from './govor.js';
 
 const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa'];
@@ -81,9 +82,9 @@ export class ZvukSvijeta {
     const tema = odaberiTemu({ region: g.region, akcija, noc, kraj: this.glazbaKraj });
     this.glazba.update(tema, akcija);
     // dok lik govori, glazba je tiša
-    if (g.ui.dialogueOpen && t > (this._duckDo || 0)) {
+    if ((g.ui.dialogueOpen || citac.cita) && t > (this._duckDo || 0)) {
       this._duckDo = t + 0.5;
-      this.a.duck(0.7, 0.45);
+      this.a.duck(0.7, citac.cita ? 0.15 : 0.45);
     }
   }
 
@@ -832,13 +833,14 @@ export class ZvukSvijeta {
 
   // ---------------------------------------------------------------- govor likova
   // Šapski, izmišljeni jezik (govor.js): potiho govorenje koje prati tekst na ekranu.
-  // Ako igrač u postavkama odabere „Čitaj naglas” i uređaj ima hrvatski glas, lik
-  // stvarno izgovori rečenicu (speechSynthesis, bez interneta i bez plaćanja).
-  govori(npc, text, { jacina = 1 } = {}) {
+  // „Čitaj mi” (citanje.js): uz postavku ili gumb u razgovoru rečenicu pročita hrvatski glas
+  // uređaja, a šapski tada šuti. `citaj` je izbor gumbom (true/false), inače vrijedi postavka;
+  // `naglas` je tekst za čitanje kad uz rečenicu ima i ponuđene odgovore.
+  govori(npc, text, { jacina = 1, citaj = null, naglas = text } = {}) {
     const a = this.a;
-    this.usuti();
+    this.utisajGovor();
+    if ((citaj ?? (a.govor === 'citaj' && !a.muted)) && this.citaj(npc, naglas)) return;
     if (!a.ctx || a.muted || a.razina.svijet === 0) return;
-    if (a.govor === 'citaj' && this.citaj(npc, text)) return;
     const dijelovi = naDijelove(text);
     const glas = glasGovora(npc);
     const snimke = a.recenice?.[glas.skup];
@@ -892,33 +894,20 @@ export class ZvukSvijeta {
 
   // quest prihvaćen: lik se kratko i veselo zahvali
   zahvali(npc) {
-    if (npc && this.a.govor !== 'citaj') this.govori(npc, 'Hvala ti, sretno!', { jacina: 1.1 });
-  }
-
-  hrGlas() {
-    if (typeof speechSynthesis === 'undefined') return null;
-    const vs = speechSynthesis.getVoices();
-    return vs.find((v) => /^hr/i.test(v.lang)) || vs.find((v) => /^(bs|sr-Latn|sh)/i.test(v.lang)) || null;
+    if (npc && this.a.govor !== 'citaj' && !citac.cita) this.govori(npc, 'Hvala ti, sretno!', { jacina: 1.1 });
   }
 
   citaj(npc, text) {
-    const v = this.hrGlas();
-    if (!v) return false;
-    const u = new SpeechSynthesisUtterance(tekstZaCitanje(text));
-    u.voice = v;
-    u.lang = v.lang;
-    const gl = glasGovora(npc);
-    u.pitch = Math.max(0.6, Math.min(1.8, gl.visina / 1.35));
-    u.rate = 1;
-    u.volume = Math.min(1, 0.4 + this.a.razina.svijet * 0.2);
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-    return true;
+    return citac.citaj(text, {
+      izvor: 'razgovor',
+      // blaga razlika među likovima; prava visina iz govora na šapskom tu bi samo smetala razumijevanju
+      visina: Math.max(0.85, Math.min(1.25, glasGovora(npc).visina / 1.3)),
+    });
   }
 
   utisajGovor() {
     this.usuti();
-    if (typeof speechSynthesis !== 'undefined' && this.a.govor === 'citaj') speechSynthesis.cancel();
+    citac.stani('razgovor');
   }
 
   // ---------------------------------------------------------------- kraj igre
