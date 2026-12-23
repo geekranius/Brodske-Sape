@@ -46,7 +46,7 @@ export function nizovi(src, od = 0, doKraja = false) {
       const p = i++;
       while (src[i] !== c) i += src[i] === '\\' ? 2 : 1;
       i++;
-      van.push({ od: p, do: i, navodnik: c, dijelovi: [dekodiraj(src.slice(p + 1, i - 1))], izrazi: [], prije, prije2, kljuc: prije === ':' && prije3 !== '?' ? prije2 : '', polje: (prije === '{' || prije === ',') && /^\s*:/.test(src.slice(i, i + 20)) });
+      van.push({ od: p, do: i, navodnik: c, dijelovi: [dekodiraj(src.slice(p + 1, i - 1))], izrazi: [], prije, prije2, kljuc: prije === ':' && prije3 !== '?' ? prije2 : '', polje: (prije === '{' || prije === ',') && /^\s*:/.test(src.slice(i, i + 20)), usporedba: /^\s*(in\b|[=!]==?)/.test(src.slice(i, i + 20)) });
       lex('niz');
       continue;
     }
@@ -197,7 +197,7 @@ const NIJE_TEKST = new Set(['===', '!==', '==', '!=', 'case', 'from', 'import', 
 const OZNAKA_POLJA = new Set(['id', 'kind', 'type', 't', 'v', 'k', 'kljuc', 'region', 'flag', 'setFlag', 'npc', 'giver', 'quest', 'mode', 'cls', 'className', 'class', 'method', 'sex', 'spol', 'font', 'color', 'zone']);
 
 /** Smije li se niz uopće prevoditi (po mjestu u kodu). */
-export const smijeSe = (n) => !n.polje && !NIJE_TEKST.has(n.prije) && !OZNAKA_POLJA.has(n.kljuc);
+export const smijeSe = (n) => !n.polje && !n.usporedba && !NIJE_TEKST.has(n.prije) && !OZNAKA_POLJA.has(n.kljuc);
 
 /** Svi odsječci teksta u skripti: [{ tekst, niz }], za izvoz i provjeru. */
 export function tekstoviSkripte(src) {

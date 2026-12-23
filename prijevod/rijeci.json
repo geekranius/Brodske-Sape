@@ -73,13 +73,15 @@
   "role:gljivarica": "mushroom picker"
  },
  "dilj.js": {
-  "LUGARNICA": "FORESTER'S LODGE"
+  "LUGARNICA": "FORESTER'S LODGE",
+  "zagonetka": "riddle"
  },
  "divljina-krajevi.js": {
   "name:Div-hrast": "Giant Oak"
  },
  "vlak-trasa.js": {
-  "ime:Div-hrast": "Giant Oak"
+  "ime:Div-hrast": "Giant Oak",
+  "Div-hrast": "Giant Oak"
  },
  "divljina-sadrzaj.js": {
   "label:svrake": "magpies"
@@ -203,7 +205,9 @@
   "prazna": "empty",
   "okreni": "turn",
   "vrati": "undo",
-  "razina ${3}": "level ${3}"
+  "razina ${3}": "level ${3}",
+  "odozgo": "top view",
+  "postavi": "place"
  },
  "gradska-podaci.js": {
   "jedinica:vrana": "crow",
@@ -462,10 +466,13 @@
   "neotkriveno": "undiscovered",
   "poslastice:poslastice": "treats",
   "ukrasi:ukrasi": "cosmetics",
-  "zanat:zanat": "crafting"
+  "zanat:zanat": "crafting",
+  "Otključaj": "Unlock",
+  "🔓 Otključaj": "🔓 Unlock"
  },
  "vinogorje.js": {
-  "VINOGRAD": "VINEYARD"
+  "VINOGRAD": "VINEYARD",
+  "VIDIKOVAC": "LOOKOUT"
  },
  "vlak.js": {
   "ravno": "straight",
@@ -575,7 +582,8 @@
   "radnja": "action",
   "njuh": "sniff",
   "laj": "bark",
-  "trk": "run"
+  "trk": "run",
+  "pokreti": "moves"
  },
  "racun.js": {
   "preglednik": "browser"
@@ -597,5 +605,20 @@
   "kretanje": "move",
   "kamera": "camera",
   "ti": "you"
+ },
+ "krajevi-mjesta.js": {
+  "SKELA": "RAFT"
+ },
+ "krajevi.js": {
+  "SKELA": "RAFT"
+ },
+ "papuk.js": {
+  "CILJ": "FINISH"
+ },
+ "dogadanja-modeli.js": {
+  "papir": "paper",
+  "plastika": "plastic",
+  "staklo": "glass",
+  "ostalo": "other"
  }
 }

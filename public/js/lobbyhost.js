@@ -328,6 +328,7 @@ export class PlayPanel {
     const u = new URL(location.href);
     u.search = '';
     u.hash = '';
+    u.pathname = u.pathname.replace(/^\/en\//, '/'); // prijatelj dobije igru na svom jeziku
     u.searchParams.set('soba', this.bh.world.room);
     return u.toString();
   }
