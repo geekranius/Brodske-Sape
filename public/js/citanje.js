@@ -21,7 +21,7 @@ export function odaberiGlas(glasovi) {
 }
 
 // znakovi koji u uputi stoje umjesto riječi
-const GUMBI = { '👃': 'njuh', '📣': 'laj', '🏃': 'trk', '🐢': 'šuljaj', '🗺': 'karta', '🎒': 'torba', '⚡': 'munja', '☰': 'izbornik', '⤒': 'skok', '🎭': 'pokreti' };
+const GUMBI = { '🐾': 'radnja', '👃': 'njuh', '📣': 'laj', '🏃': 'trk', '🐢': 'šuljaj', '🗺': 'karta', '🎒': 'torba', '⚡': 'munja', '☰': 'izbornik', '⤒': 'skok', '🎭': 'pokreti' };
 const ZNAK = Object.keys(GUMBI).join('|');
 
 /** Tekst s ekrana → ono što glas treba izgovoriti: bez sličica, s riječima umjesto znakova. */

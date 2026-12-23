@@ -481,7 +481,7 @@ export class Challenges {
     const need = mi >= 0 && ch.times ? ` Za ${MEDALS[mi].icon} treba ti ispod ${num(this.granice(ch)[mi], this.granice(ch)[mi] % 1 ? 1 : 0)} s.` : '';
     const what = ch.kind === 'swim' ? 'bove' : 'obruča';
     const armed = this.run?.id === ch.id;
-    return `${armed ? 'Izazov je spreman: izađi iz kruga i trči.' : `Stani u krug i pritisni ${this.game.isTouch?.() ? 'gumb E' : 'E'} (kreni).`} Vrijeme kreće kad izađeš iz kruga, prođi kroz ${ch.gates.length} ${what} do 🏁 CILJA.${need}`;
+    return `${armed ? 'Izazov je spreman: izađi iz kruga i trči.' : `Stani u krug i pritisni ${this.game.isTouch?.() ? 'gumb 🐾' : 'E'} (kreni).`} Vrijeme kreće kad izađeš iz kruga, prođi kroz ${ch.gates.length} ${what} do 🏁 CILJA.${need}`;
   }
 
   // pas trči stazu, a izazov nije pokrenut: podsjeti ga na E na startu
@@ -493,7 +493,7 @@ export class Challenges {
       const gt = ch.gates[0];
       if (Math.hypot(gt.x - g.pos.x, gt.z - g.pos.z) > GATE_R[ch.kind]) continue;
       this.unarmedAt = g.time + 40;
-      g.ui.toast({ icon: '⏱️', title: `${ch.name}: vrijeme ne teče`, text: `Izazov nije pokrenut. Vrati se u krug ▶ START i pritisni ${g.isTouch?.() ? 'gumb E' : 'E'} (kreni), pa tek onda trči.`, ms: 6500 });
+      g.ui.toast({ icon: '⏱️', title: `${ch.name}: vrijeme ne teče`, text: `Izazov nije pokrenut. Vrati se u krug ▶ START i pritisni ${g.isTouch?.() ? 'gumb 🐾' : 'E'} (kreni), pa tek onda trči.`, ms: 6500 });
       return;
     }
   }

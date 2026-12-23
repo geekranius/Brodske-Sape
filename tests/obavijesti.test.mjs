@@ -97,7 +97,10 @@ test('na mobitelu upute ne spominju tipke tipkovnice', () => {
   const prije = globalThis.document;
   try {
     globalThis.document = { body: { classList: { contains: (c) => c === 'touchMode' } } };
-    assert.equal(keyText('Otvori torbu (I). Njuškaj (F), pa radi (E).'), 'Otvori torbu (🎒). Njuškaj (👃), pa radi (gumb E).');
+    assert.equal(keyText('Otvori torbu (I). Njuškaj (F), pa radi (E).'), 'Otvori torbu (🎒). Njuškaj (👃), pa radi (gumb 🐾).');
+    assert.equal(keyText('Hodaj. [F] ih osvijetli, pa pritisni [E].'), 'Hodaj. Gumb 👃 njuh ih osvijetli, pa pritisni gumb 🐾.');
+    assert.equal(keyText('[E]'), 'gumb 🐾'); // samostalno, npr. u zagradi iza „razgovor”
+    assert.equal(keyText('Kopaj (F pa E), izvedi 3 pokreta (drži B, 6–0 ili 🎭).'), 'Kopaj (👃 pa 🐾), izvedi 3 pokreta (🎭).');
     globalThis.document = { body: { classList: { contains: () => false } } };
     assert.equal(keyText('Otvori torbu (I).'), 'Otvori torbu (I).');
   } finally {
