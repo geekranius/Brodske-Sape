@@ -11,13 +11,20 @@ import { igraliste, stupPrijave } from './sport-modeli.js';
 import { trgSporta } from './sport-trg.js';
 import { nogometSvijet, Nogomet } from './sport-nogomet.js';
 import { kosarkaSvijet, Kosarka } from './sport-kosarka.js';
-import { avioniSvijet, zmajeviSvijet, UtrkaAviona, ZmajNaMetu } from './sport-letenje.js';
+import { skateSvijet, Skate } from './sport-skate.js';
+import { UtrkaIgra, Gledatelji } from './utrke.js';
+import { stazaSvijet } from './utrke-modeli.js';
+import { UtrkaAviona, ZmajNaMetu } from './sport-letenje.js';
 
 export const SPORT_IGRE = {
   nogomet: { svijet: nogometSvijet, igra: Nogomet },
   kosarka: { svijet: kosarkaSvijet, igra: Kosarka },
-  avioni: { svijet: avioniSvijet, igra: UtrkaAviona },
-  zmajevi: { svijet: zmajeviSvijet, igra: ZmajNaMetu },
+  skate: { svijet: skateSvijet, igra: Skate },
+  auti: { svijet: (W, P) => stazaSvijet('auto', W, P), igra: UtrkaIgra, gledatelji: Gledatelji },
+  motori: { svijet: (W, P) => stazaSvijet('motor', W, P), igra: UtrkaIgra },
+  bicikli: { svijet: (W, P) => stazaSvijet('bicikl', W, P), igra: UtrkaIgra },
+  avioni: { igra: UtrkaAviona },
+  zmajevi: { igra: ZmajNaMetu },
 };
 
 /** Sva igrališta Sportskog svijeta i stup za prijavu uz svako (zove divljina-svijet.js). */

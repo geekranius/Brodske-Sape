@@ -6,10 +6,13 @@
 //   traje   sekundi; bez njega pas ostaje u pokretu dok ne krene ili ga igrač ne prekine
 //   oblak   sličica koja iskoči iznad glave · visina: koliko se podigne pločica s imenom
 //   zvuk    [[sekunda, što], …] (vidi ZVUKOVI u pokretiui.js) · ritam: razmak udaraca glazbe
+//   led     potez na klizalištu: nije na kotačiću pokreta
 //   f(t)    kretnja: kutovi tijela i nogu t sekundi od početka. Bez f vrijedi mirna poza iz models.js.
 // f vraća samo ono što nije 0: rx/ry/rz nagib, okret i valjanje tijela, x/y/z pomak, fl/fr/bl/br
 // noge, kf/kb lakat i koljeno, sf/sb zapešće i skočni zglob (ili po nozi: kfl, sbr…), h/hy/hz glava, rep (brzina mahanja), repx (koliko se rep makne od tla), jezik, piv (točka oko koje se tijelo okreće),
 // tlo (najniža šapa uvijek točno na tlu).
+
+import { POKRETI_DASKE } from './pokreti-daske.js';
 
 const S = Math.sin;
 const PI2 = Math.PI * 2;
@@ -129,9 +132,70 @@ export const POKRETI = [
       return { piv: 'sred', rz: S(t * 11) * 0.12 * (1 - p) + 1.5 * p, y: -0.36 * p, fl: -0.25 * p - trza, fr: 0.12 * p, bl: 0.25 * p + trza, br: -0.1 * p, h: -0.3 * p, rep: 1.2, jezik: p > 0.5 };
     },
   },
+  // potezi na ledu (zima-nove-igre.js): izvode se samo u klizanju i hokeju, pa ih nema na kotačiću
+  {
+    id: 'ledlasta', led: true, icon: '🕊️', name: 'Lasta', traje: 1.1,
+    f: (t) => {
+      const v = od(t, 0, 0.18) * (1 - od(t, 0.85, 1.1));
+      return { piv: 'prednje', rx: 0.42 * v, rz: S(t * 6) * 0.06 * v, fr: -1.5 * v, kfr: 0.2 * v, fl: -0.42 * v, bl: 1.5 * v, br: 0.5 * v, h: -0.75 * v, rep: 3, repx: 0.8 * v, jezik: true };
+    },
+  },
+  {
+    id: 'ledpirueta', led: true, icon: '🌀', name: 'Pirueta', traje: 1.1, visina: 0.45,
+    f: (t) => {
+      const v = od(t, 0, 0.16) * (1 - od(t, 0.88, 1.1));
+      return { rx: -1.22 * v, bl: 1.22 * v, br: 1.22 * v, fl: 0.5 * v, fr: 0.5 * v, kf: -1.5 * v, sf: 0.9 * v, h: 0.95 * v, ry: PI2 * 3 * od(t, 0.05, 1.05), rep: 8, repx: v, jezik: true };
+    },
+  },
+  {
+    id: 'ledaksel', led: true, icon: '💫', name: 'Aksel', traje: 1, visina: 0.7,
+    f: (t) => {
+      const u = stegni((t - 0.1) / 0.72);
+      const z = S(u * Math.PI);
+      return { y: 3.6 * u * (1 - u), ry: PI2 * 2 * od(t, 0.1, 0.84), rz: -0.22 * z, rx: -0.3 * z, fl: -1.1 * z, fr: -0.7 * z, kf: -0.8 * z, bl: 0.6 * z, br: 1.1 * z, h: -0.2 * z, rep: 9, jezik: true };
+    },
+  },
+  {
+    id: 'ledsalto', led: true, icon: '🤸', name: 'Salto', traje: 1.05, visina: 0.9,
+    f: (t) => {
+      const u = stegni((t - 0.1) / 0.78);
+      const z = S(u * Math.PI);
+      return { piv: 'sred', rx: PI2 * od(t, 0.12, 0.88), y: 4 * u * (1 - u), fl: -1.0 * z, fr: -1.0 * z, bl: 1.0 * z, br: 1.0 * z, h: 0.3 * z, rep: 9, jezik: true };
+    },
+  },
+  {
+    id: 'ledpahulja', led: true, icon: '❄️', name: 'Pahulja', traje: 1.15,
+    f: (t) => {
+      const v = od(t, 0, 0.15) * (1 - od(t, 0.92, 1.15));
+      return { piv: 'sred', y: -0.2 * v, ry: PI2 * 2 * od(t, 0.05, 1.05), fl: -1.45 * v, fr: -1.45 * v, bl: 1.45 * v, br: 1.45 * v, h: -0.5 * v, rep: 13, jezik: true };
+    },
+  },
+  {
+    id: 'leduzmi', led: true, icon: '🏒', name: 'Uzmi pak', traje: 0.4,
+    f: (t) => {
+      const v = od(t, 0, 0.1) * (1 - od(t, 0.2, 0.4));
+      return { rx: 0.34 * v, z: 0.3 * v, fl: -1.3 * v, fr: -1.1 * v, bl: 0.7 * v, br: 0.7 * v, h: 0.35 * v, rep: 6 };
+    },
+  },
+  {
+    id: 'ledpuc', led: true, icon: '🥅', name: 'Udarac', traje: 0.5,
+    f: (t) => {
+      const v = od(t, 0, 0.08) * (1 - od(t, 0.22, 0.5));
+      return { ry: 0.9 * v - 0.5 * od(t, 0.08, 0.2) * (1 - od(t, 0.3, 0.5)), rx: -0.2 * v, fl: -1.2 * v, fr: 0.5 * v, bl: 0.4 * v, br: -0.3 * v, h: 0.2 * v, hy: 0.6 * v, rep: 8 };
+    },
+  },
+  {
+    id: 'ledfinta', led: true, icon: '💨', name: 'Finta', traje: 0.6,
+    f: (t) => {
+      const v = S(stegni(t / 0.6) * Math.PI);
+      return { ry: PI2 * od(t, 0.02, 0.5), rz: 0.35 * v, y: 0.12 * v, fl: -0.6 * v, br: 0.6 * v, rep: 10, jezik: true };
+    },
+  },
+  ...POKRETI_DASKE,
 ];
 export const POKRET_BY_ID = Object.fromEntries(POKRETI.map((p) => [p.id, p]));
 export const POKRET_IDS = POKRETI.map((p) => p.id);
+const zaKotacic = (id) => !!POKRET_BY_ID[id] && !POKRET_BY_ID[id].led;
 
 // Kotačić: osam mjesta koja igrač puni po želji. Prvih pet je i na tipkama 6, 7, 8, 9 i 0.
 export const KOTACIC_MJESTA = 8;
@@ -144,11 +208,11 @@ export function popraviKotacic(lista) {
   const van = new Set();
   for (let i = 0; i < KOTACIC_MJESTA; i++) {
     const id = Array.isArray(lista) ? lista[i] : null;
-    const ok = POKRET_BY_ID[id] && !van.has(id);
+    const ok = zaKotacic(id) && !van.has(id);
     out.push(ok ? id : null);
     if (ok) van.add(id);
   }
-  const slobodni = [...KOTACIC_ZADANO, ...POKRET_IDS].filter((id) => !van.has(id));
+  const slobodni = [...KOTACIC_ZADANO, ...POKRET_IDS].filter((id) => zaKotacic(id) && !van.has(id));
   return out.map((id, i) => {
     if (id) return id;
     const j = Math.max(0, slobodni.indexOf(KOTACIC_ZADANO[i]));
@@ -159,7 +223,7 @@ export function popraviKotacic(lista) {
 // stavi pokret na mjesto; ako je već na kotačiću, zamijene se
 export function staviNaKotacic(lista, i, id) {
   const l = popraviKotacic(lista);
-  if (!POKRET_BY_ID[id] || !(i >= 0 && i < KOTACIC_MJESTA)) return l;
+  if (!zaKotacic(id) || !(i >= 0 && i < KOTACIC_MJESTA)) return l;
   const prije = l.indexOf(id);
   if (prije >= 0) l[prije] = l[i];
   l[i] = id;

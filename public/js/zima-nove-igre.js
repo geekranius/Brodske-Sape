@@ -2,27 +2,40 @@
 // Zima (zima.js) vodi start, vrijeme i medalje, a ovdje je ono što je u svakoj igri posebno.
 // Zajednička vožnja i utakmica idu istim putem kao Zimske igre (poruke "obj" u kraju papuk):
 //  • bob:ID  stanje boba (šalje pilot)          bobu:ID  volan i guranje jednog člana posade
-//  • hok:ID  pak i rezultat (šalje domaćin)     hokl:ID  popis igrača     hokp:ID  prijava i udarac
+//  • hok:ID  pak i rezultat (šalje domaćin)     hokl:ID  popis igrača     hokp:ID  prijava i radnja
 import * as THREE from 'three';
 import { bobStaza, bobTocka } from './bob-staza.js';
-import { PARK, LED, uParku } from './papuk-teren.js';
+import { LED, PARK, SNOWPARK } from './papuk-teren.js';
+import { STAZA, VELIKA_STAZA, uSvijet } from './staza-daske.js';
+import { tisuce } from './daskanje.js';
 import { startSporta, ZIMSKI_SPORTOVI } from './papuk-sadrzaj.js';
-import { korakSanjki } from './zima-fizika.js';
 import {
-  BOB_FIZ, noviBob, korakBoba, skreciZajedno, DASKA, okretUZraku, ocijeniTrik, bodoviVremena,
-  PLES, FIGURE, program, ocjenaFigure, suci, HOKEJ, TIMOVI, HokejIgra,
+  BOB_FIZ, noviBob, korakBoba, skreciZajedno,
+  POTEZI, program, Nastup, suci, HOKEJ, TIMOVI, HokejIgra,
 } from './zima-nove.js';
-import { bobMesh, daskaMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
+import { bobMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
 import { createDog } from './models.js';
+import { POKRET_BY_ID } from './pokreti.js';
 import { keyText } from './ui.js';
 import { ZAREZ } from './jezik.js';
 
 export const NOVE_VRSTE = new Set(['bob', 'daska', 'ples', 'hokej']);
 const cist = (id) => String(id ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja';
 const r2 = (n) => Math.round(n * 100) / 100;
+const r1 = (n) => Math.round(n * 10) / 10;
 const SJEDALA = { 1: [0.3], 2: [0.9, -0.7], 3: [1.2, 0, -1.2] };
 const CEKANJE = 25; // koliko sekundi bob čeka posadu
 const P = {};
+// hokej: pet radnji na tipkama 1–5 i koliko sekundi se čeka do iduće
+const RADNJE = [
+  { id: 'uzmi', icon: '🏒', ime: 'Uzmi', ceka: 0.6 },
+  { id: 'dodaj', icon: '🎯', ime: 'Dodaj', ceka: 0.5 },
+  { id: 'puc', icon: '🥅', ime: 'Pucaj', ceka: 0.5 },
+  { id: 'finta', icon: '💨', ime: 'Finta', ceka: 3 },
+  { id: 'juris', icon: '⚡', ime: 'Juriš', ceka: 6 },
+];
+const PUNI = 0.9; // sekundi držanja do najjačeg udarca
+const JURIS = 1.6; // koliko sekundi traje juriš
 
 export class NoveIgre {
   constructor(zima) {
@@ -32,7 +45,7 @@ export class NoveIgre {
     this.bobovi = new Map(); // tuđi bobovi: host → { s, primljeno }
     this.utakmice = new Map(); // tuđe utakmice: host → { s, igraci, primljeno }
     this.tudjiBob = new Map(); // host → mreža boba koju vide ostali
-    this.daske = new Map();
+    this.povratak = null; // nakon velike staze: { od, gotova, id }
     this.krugovi = new Map();
     this.figura = figuraMesh();
     zima.world?.root.add(this.figura);
@@ -169,8 +182,27 @@ export class NoveIgre {
     h.t = s.t;
     h.pak = { x: s.k[0], z: s.k[1], vx: s.k[2], vz: s.k[3] };
     h.vratar = s.v;
-    h.botovi = (s.b || []).map(([tim, x, z]) => ({ tim, x, z }));
+    h.botovi = (s.b || []).map(([tim, x, z], i) => ({ id: `b${i}`, tim, x, z }));
+    h.ima = this.izBroja(r, s.o);
+    if (s.e && s.e[0] !== r.dog) {
+      r.dog = s.e[0];
+      this.dogadaj(r, s.e[1], this.izBroja(r, s.e[2]));
+    }
     if (s.st === 'f') this.krajUtakmice(r);
+  }
+  /** Tko nosi pak ide mrežom kao broj: igrač po redu, 10+ bot, 20+ vratar, −1 nitko. */
+  uBroj(r, id) {
+    if (id == null) return -1;
+    if (id[0] === 'v' && id.length === 2) return 20 + Number(id[1]);
+    const i = r.igraci.findIndex(([x]) => x === id);
+    if (i >= 0) return i;
+    const b = r.igra.botovi.findIndex((x) => x.id === id);
+    return b < 0 ? -1 : 10 + b;
+  }
+  izBroja(r, n) {
+    if (n >= 20) return `v${n - 20}`;
+    if (n >= 10) return `b${n - 10}`;
+    return r.igraci[n]?.[0] ?? null;
   }
   primiIgraca(id, s, t) {
     const r = this.zima.run;
@@ -185,17 +217,18 @@ export class NoveIgre {
     }
     if (i < 0) {
       if (r.igraci.length >= HOKEJ.najvise) return;
-      r.igraci.push([id, s.m ? 1 : 0]);
+      const zeli = s.m ? 1 : 0;
+      const puna = r.igraci.filter(([, tim]) => tim === zeli).length >= HOKEJ.momcad;
+      r.igraci.push([id, puna ? 1 - zeli : zeli]);
       r.udarci.set(id, s.u || 0);
       this.objaviIgrace(r);
       return;
     }
     if ((s.u || 0) > (r.udarci.get(id) || 0)) {
       r.udarci.set(id, s.u);
-      const p = this.tu(id);
-      if (p) r.igra.udari({ x: p.mesh.position.x, z: p.mesh.position.z, tim: r.igraci[i][1] }, Number(s.r) || 0);
+      const p = r.igra.psi.find((x) => x.id === id);
+      if (p) this.izvedi(r, p, s.a, Number(s.r) || 0, Number(s.p) || 0);
     }
-    void t;
   }
 
   // ------------------------------------------------------------ [E] na startu
@@ -229,8 +262,10 @@ export class NoveIgre {
       const u = [...this.utakmice].find(([host, x]) => x.s?.st === 'i' && x.s.t > 8 && g.time - x.primljeno < 4 && this.tu(host) && x.igraci.length < HOKEJ.najvise);
       if (!u) return false;
       const [host, x] = u;
-      const udji = (tim) => ({ label: `Igraj za ${tim ? 'crvene 🔴' : 'plave 🔵'}`, primary: !tim, action: () => { ui.closeDialogue(); this.zima.arm('hokej', null, { host, tim }); } });
-      ui.openDialogue({ npc: { name: 'Hokej', emoji: '🏒' }, questTag: 'HOKEJ', lines: [`Utakmica je u tijeku: Plavi ${x.s.g[0]} : ${x.s.g[1]} Crveni.`, 'Uključi se! Za koga igraš?'], options: [udji(0), udji(1), zatvori] });
+      const broj = [0, 1].map((tim) => x.igraci.filter(([, t]) => t === tim).length);
+      const manja = broj[1] < broj[0] ? 1 : 0; // predloži momčad s manje pasa
+      const udji = (tim) => ({ label: `Igraj za ${tim ? 'crvene 🔴' : 'plave 🔵'}`, primary: tim === manja, action: () => { ui.closeDialogue(); this.zima.arm('hokej', null, { host, tim }); } });
+      ui.openDialogue({ npc: { name: 'Hokej', emoji: '🏒' }, questTag: 'HOKEJ', lines: [`Utakmica je u tijeku: Plavi ${x.s.g[0]} : ${x.s.g[1]} Crveni.`, 'Uključi se! Za koga igraš?'], options: [udji(manja), udji(1 - manja), zatvori] });
       return true;
     }
     return false;
@@ -276,17 +311,31 @@ export class NoveIgre {
       this.zima.world?.root.add(r.mreza);
       if (r.host === this.ja && r.posada.length > 1) this.objaviBob(r);
     } else if (k === 'daska') {
-      Object.assign(r, { s: { v: 0, h: 0 }, bodovi: 0, trikovi: [], si: 0, leti: false, kut: 0, hvat: 0 });
-      r.mreza = daskaMesh();
-      r.mreza.scale.setScalar(1 / Math.max(0.6, g.dog.scale?.x || 1));
-      g.dog.add(r.mreza);
+      const velika = r.d.staza === 'velika';
+      const S = this.zima.world?.naVelikojStazi(velika);
+      this.povratak = null;
+      if (velika) for (const m of [...S.slova, ...S.snjegovici]) m.visible = true;
+      r.bodovi = 0;
+      r.vd = g.daska.kreni({
+        teren: velika ? VELIKA_STAZA : SNOWPARK,
+        uSvijet: velika ? uSvijet : undefined,
+        naDogadaj: (q) => {
+          if (velika && q.tip === 'slovo') S.slova[q.i].visible = false;
+          if (velika && q.tip === 'snjegovic') S.snjegovici[q.i].visible = false;
+        },
+      });
     } else if (k === 'ples') {
-      Object.assign(r, { figure: program(r.olimp ? 104729 * (r.n + 1) : Math.floor(Math.random() * 1e9)), fi: 0, ft: 0, bodovi: 0, mirno: 0, vrti: 0 });
+      r.nastup = new Nastup(program(r.olimp ? 104729 * (r.n + 1) : Math.floor(Math.random() * 1e9)));
+      this.kamera(r, 0.42, 9.5);
       this.zima.ledS.vx = 0;
       this.zima.ledS.vz = 0;
     } else if (k === 'hokej') {
       r.host = opt?.host || this.ja;
       r.tim = opt?.tim || 0;
+      Object.assign(r, { ceka: RADNJE.map(() => 0), puni: null, juris: 0, flash: '', flashDo: 0, dog: 0 });
+      // svaka momčad počinje na svojoj strani, a naprijed je protivnički gol
+      this.zima.teleport(HOKEJ.x + (r.tim ? 8 : -8), HOKEJ.z + (Math.random() - 0.5) * 8, r.tim ? -Math.PI / 2 : Math.PI / 2);
+      this.kamera(r, 0.68, 11.5);
       r.igra = new HokejIgra(Math.floor(Math.random() * 1e9));
       r.igraci = [[this.ja, r.tim]];
       r.udarci = new Map();
@@ -302,13 +351,28 @@ export class NoveIgre {
       }
     }
   }
+  /** Na ledu kamera gleda malo odozgo, da se vide krugovi, pak i suigrači. Poslije se vrati kako je bila. */
+  kamera(r, nagib, daljina) {
+    const g = this.g;
+    r.kamera = { pitch: 0.32, dist: g.dist };
+    g.pitch = nagib;
+    g.dist = Math.max(g.dist, daljina);
+  }
   /** Zove se kad igra stane, svejedno je li gotova ili prekinuta. */
   ocisti(r, gotova) {
+    if (r.kamera) {
+      this.g.pitch = r.kamera.pitch;
+      this.g.dist = r.kamera.dist;
+    }
     if (r.mreza) {
       r.mreza.removeFromParent();
       r.mreza.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     }
     this.figura.visible = false;
+    if (r.d.kind === 'daska') {
+      this.g.daska.ugasi();
+      if (r.d.staza === 'velika') this.povratak = { od: this.g.time, gotova, id: r.d.id, olimp: r.olimp };
+    }
     if (r.d.kind === 'bob' && r.posada.length > 1) {
       const moj = r.host === this.ja;
       if (moj && gotova) {
@@ -332,10 +396,12 @@ export class NoveIgre {
     this.napustiPosadu();
     this.figura.removeFromParent();
     this.hok?.g.removeFromParent();
-    for (const m of [...this.tudjiBob.values(), ...this.daske.values(), ...this.krugovi.values()]) m.removeFromParent();
+    for (const m of [...this.tudjiBob.values(), ...this.krugovi.values()]) m.removeFromParent();
   }
   napustiKraj() {
     this.napustiPosadu();
+    this.povratak = null;
+    this.zima.world?.naVelikojStazi(false);
     this.bobovi.clear();
     this.utakmice.clear();
   }
@@ -409,62 +475,204 @@ export class NoveIgre {
     r.mreza.position.set(P.x, P.y + 0.06, P.z);
     r.mreza.rotation.set(Math.atan(P.nagib), P.h, Math.atan(0.64 * b.u), 'YXZ');
   }
-  /** Snowboard: vožnja po snijegu, odraz s rampe i let. */
-  rideDaska(r, dt, ulaz, stats) {
-    const g = this.g;
-    const brzina = stats?.speed || 1;
-    if (g.jumpQueued != null) {
-      if (g.time - g.jumpQueued < 0.3) r.skokT = g.jumpQueued;
-      g.jumpQueued = null;
-    }
-    if (r.leti) {
-      const h = r.s.h;
-      const desno = ulaz ? -ulaz.x * Math.cos(h) + ulaz.z * Math.sin(h) : 0;
-      r.kut = okretUZraku(r.kut, -desno, dt);
-      if (g.keys.has('Space')) r.hvat += dt;
-      return { vx: Math.sin(h) * r.s.v, vz: Math.cos(h) * r.s.v };
-    }
-    const v = korakSanjki(r.s, g.pos.x, g.pos.z, ulaz, dt, (x, z) => this.zima.gy(x, z), brzina, { polako: !!g.suljanje });
-    if (!ulaz && r.s.v > 0.5) g.ry = r.s.h;
-    const zN = g.pos.z + v.vz * dt;
-    const k = PARK.skokovi.find((q) => g.pos.z < q.z && zN >= q.z && Math.abs(g.pos.x - q.x) < PARK.sir / 2);
-    if (k) {
-      const naVrijeme = r.skokT != null && g.time - r.skokT < 0.5;
-      g.vy = r.s.v * DASKA.odraz + (naVrijeme ? DASKA.naVrijeme : DASKA.bezveze);
-      g.grounded = false;
-      g.lastGrounded = -1;
-      Object.assign(r, { leti: true, letT: 0, kut: 0, hvat: 0, si: PARK.skokovi.indexOf(k) + 1, skokT: null });
-      g.audio?.ui?.();
-    }
-    return v;
-  }
-  /** Hokej: Skok je udarac. */
+  /** Prije koraka po ledu: hokej puni i ispaljuje udarac, klizanje malo koči u krugu. */
   prijeLeda(r, dt) {
     const g = this.g;
-    if (r.d.kind === 'hokej' && g.jumpQueued != null) {
-      if (g.time - g.jumpQueued < 0.2 && g.time - (r.udarioAt || -9) > 0.35) {
-        r.udarioAt = g.time;
-        r.udarac++;
-        g.audio?.noise?.(0.08, 0.14, 1800);
-        if (r.host === this.ja) r.igra.udari({ x: g.pos.x, z: g.pos.z, tim: r.tim }, g.ry);
-        else this.posalji(`hokp:${this.ja}`, { h: r.host, m: r.tim, u: r.udarac, r: r2(g.ry) });
+    if (r.d.kind === 'hokej') {
+      // Skok je isto što i Pucaj: kratko je slab udarac, držanje ga pojača
+      if (g.jumpQueued != null) {
+        if (g.time - g.jumpQueued < 0.2 && !r.puni) this.puniUdarac(r, 'skok');
+        g.jumpQueued = null;
       }
-      g.jumpQueued = null;
+      if (r.puni && ((r.puni.cime === 'skok' && !g.keys.has('Space')) || g.time - r.puni.od > PUNI + 0.6)) this.pucaj(r);
+      return;
     }
-    // u krugu za piruetu led malo koči, inače bi je teško bilo pogoditi
-    const f = r.d.kind === 'ples' && r.figure[r.fi];
-    if (f?.v === 'pirueta' && Math.hypot(g.pos.x - f.x, g.pos.z - f.z) < PLES.r) {
-      const k = Math.exp(-2.6 * dt);
+    // dok igrač slaže niz u krugu, pas mirnije klizi, da ne izleti s leda
+    if (r.nastup?.u) {
+      const k = Math.exp(-1.3 * dt);
       this.zima.ledS.vx *= k;
       this.zima.ledS.vz *= k;
     }
+  }
+  /** Klizanje i hokej ovise o igraču, a ne o opremi: jako brz pas ima samo malu prednost. */
+  brzinaLeda(r, brzina) {
+    if (r?.d.kind === 'ples') return Math.min(brzina, 1.2);
+    if (r?.d.kind !== 'hokej') return brzina;
+    return Math.min(brzina, HOKEJ.brzina) * (r.igra.ima === this.ja ? HOKEJ.nosi : 1) * (r.juris > this.g.time ? HOKEJ.juris : 1);
+  }
+
+  // ------------------------------------------------------------ tipke 1–5
+  /** Što piše na pet gumba: { icon, ime, sek, udio (čekanje), sad (svijetli), ne, puni (snaga udarca) }. */
+  tipke(r) {
+    const t = this.g.time;
+    if (r.d.kind === 'ples') return POTEZI.map((p, i) => ({ icon: p.icon, ime: p.ime, sek: 0, udio: 0, sad: r.nastup.treba === i, ne: false, puni: 0 }));
+    const h = r.igra;
+    const mojPak = h.ima === this.ja;
+    const mogu = !mojPak && this.mozeUzeti(r);
+    return RADNJE.map((a, i) => {
+      const sek = Math.max(0, r.ceka[i] - t);
+      const treba = i === 0 ? !mojPak : i === 1 || i === 3 ? mojPak : true;
+      const sad = i === 0 ? mogu : i === 2 ? mojPak && Math.abs(HOKEJ.gol[1 - r.tim] - this.g.pos.x) < 17 : false;
+      return { icon: a.icon, ime: a.ime, sek: a.ceka > 1 ? sek : 0, udio: a.ceka > 1 ? sek / a.ceka : 0, sad, ne: !treba, puni: i === 2 && r.puni ? this.snaga(r) : 0 };
+    });
+  }
+  mozeUzeti(r) {
+    const h = r.igra;
+    const { x, z } = this.g.pos;
+    if (h.ima == null) return Math.hypot(h.pak.x - x, h.pak.z - z) < HOKEJ.uzmi;
+    if (h.ima[0] === 'v' && h.ima.length === 2) return false;
+    const tim = r.igraci.find(([id]) => id === h.ima)?.[1] ?? h.botovi.find((b) => b.id === h.ima)?.tim;
+    return tim === 1 - r.tim && Math.hypot(h.pak.x - x, h.pak.z - z) < HOKEJ.oduzmi;
+  }
+  tipka(r, i) {
+    if (r.d.kind === 'ples') return this.plesi(r, i);
+    if (i === 2) return this.puniUdarac(r, 'tipka');
+    if (r.ceka[i] > this.g.time) return;
+    this.radnja(r, i);
+  }
+  tipkaGore(r, i) {
+    if (r.d.kind === 'hokej' && i === 2 && r.puni?.cime === 'tipka') this.pucaj(r);
+  }
+  /** Pas izvede kretnju; vide je i drugi psi. */
+  izvediPokret(id) {
+    this.kretnja = { id, od: this.g.time, do: this.g.time + (POKRET_BY_ID[id].traje || 1) };
+  }
+  potez(r) {
+    void r;
+    return this.kretnja && this.g.time < this.kretnja.do ? this.kretnja.id : null;
+  }
+
+  // ------------------------------------------------------------ hokej: radnje
+  snaga(r) {
+    return r.puni ? Math.min(1, (this.g.time - r.puni.od) / PUNI) : 0;
+  }
+  puniUdarac(r, cime) {
+    if (r.puni || r.ceka[2] > this.g.time) return;
+    r.puni = { od: this.g.time, cime };
+  }
+  pucaj(r) {
+    const snaga = this.snaga(r);
+    r.puni = null;
+    this.radnja(r, 2, snaga);
+  }
+  radnja(r, i, snaga = 0) {
+    const g = this.g;
+    const a = RADNJE[i];
+    const S = this.zima.ledS;
+    const mojPak = r.igra.ima === this.ja;
+    if ((i === 1 || i === 3) && !mojPak) {
+      this.javi(r, 'Prvo uzmi pak!');
+      g.moci?.zatresi(i);
+      return;
+    }
+    if (i === 0 && mojPak) return;
+    r.ceka[i] = g.time + a.ceka;
+    if (i === 0) this.izvediPokret('leduzmi');
+    if (i === 1 || i === 2) this.izvediPokret('ledpuc');
+    if (i === 3) {
+      // skok u stranu: kamo vuče palica, a bez nje na onu stranu gdje ima više leda
+      this.izvediPokret('ledfinta');
+      const bx = Math.cos(g.ry);
+      const bz = -Math.sin(g.ry);
+      const m = g.moveDir;
+      const strana = m && Math.abs(m.x * bx + m.z * bz) > 0.2 ? Math.sign(m.x * bx + m.z * bz) : Math.sign((HOKEJ.x - g.pos.x) * bx + (HOKEJ.z - g.pos.z) * bz) || 1;
+      S.vx += bx * strana * 6;
+      S.vz += bz * strana * 6;
+      g.audio?.noise?.(0.18, 0.1, 2600);
+    }
+    if (i === 4) {
+      r.juris = g.time + JURIS;
+      S.vx += Math.sin(g.ry) * 4;
+      S.vz += Math.cos(g.ry) * 4;
+      g.audio?.noise?.(0.3, 0.12, 1500);
+      g.effects?.burst?.(new THREE.Vector3(g.pos.x, 0.2, g.pos.z), 0xeaf8ff, 14, 3);
+      return; // juriš je samo moja brzina, domaćin ga vidi po kretanju
+    }
+    if (r.host === this.ja) {
+      const p = r.igra.psi.find((x) => x.id === this.ja);
+      if (p) this.izvedi(r, Object.assign(p, { x: g.pos.x, z: g.pos.z }), a.id, g.ry, snaga);
+      return;
+    }
+    r.udarac++;
+    this.posalji(`hokp:${this.ja}`, { h: r.host, m: r.tim, u: r.udarac, a: a.id, r: r2(g.ry), p: r2(snaga) });
+  }
+  /** Domaćin izvede radnju, svoju ili tuđu. */
+  izvedi(r, p, sto, ry, snaga) {
+    const h = r.igra;
+    if (sto === 'uzmi') h.uzmi(p);
+    else if (sto === 'dodaj') h.dodaj(p, ry);
+    else if (sto === 'puc') h.puc(p, ry, snaga);
+    else if (sto === 'finta') h.finta(p);
+  }
+  javi(r, tekst) {
+    r.flash = tekst;
+    r.flashDo = this.g.time + 1.5;
+  }
+  /** Zvuk i kratka poruka za ono što se dogodilo s pakom. */
+  dogadaj(r, k, id) {
+    const A = this.g.audio;
+    const ja = id === this.ja;
+    if (k === 'puc') {
+      A?.noise?.(0.09, 0.2, 1700);
+      if (ja) this.g.effects?.burst?.(new THREE.Vector3(r.igra.pak.x, 0.25, r.igra.pak.z), 0xffffff, 12, 4);
+    } else if (k === 'dodao') A?.noise?.(0.06, 0.12, 2300);
+    else if (k === 'obrana') {
+      A?.noise?.(0.12, 0.18, 700);
+      this.javi(r, id === `v${r.tim}` ? 'Naš vratar brani!' : 'Vratar je obranio!');
+      const x = HOKEJ.gol[Number(id?.[1]) || 0];
+      this.g.effects?.burst?.(new THREE.Vector3(x, 0.8, r.igra.pak.z), 0xeaf8ff, 12, 3);
+    } else if (k === 'oduzeo') {
+      A?.noise?.(0.08, 0.16, 1200);
+      if (ja) {
+        A?.tone?.(760, 0.1, 'triangle', 0.12);
+        this.javi(r, '{Oduzeo|Oduzela} si pak!');
+      } else if (r.imao) this.javi(r, 'Oduzeli su ti pak!');
+    } else if (k === 'uzeo' && ja) {
+      A?.tone?.(620, 0.07, 'triangle', 0.09);
+      this.javi(r, 'Pak je tvoj!');
+    }
+    r.imao = r.igra.ima === this.ja;
+  }
+
+  // ------------------------------------------------------------ umjetničko klizanje: potezi
+  plesi(r, i) {
+    const g = this.g;
+    if (!g.grounded) return;
+    const o = r.nastup.pritisni(i);
+    r.bodovi = r.nastup.bodovi;
+    const V = new THREE.Vector3(g.pos.x, g.pos.y + 0.6, g.pos.z);
+    if (o.vrsta === 'krivo') {
+      g.audio?.error?.();
+      g.moci?.zatresi(i);
+      return;
+    }
+    this.izvediPokret(POTEZI[i].pokret);
+    g.audio?.tone?.(440 * 2 ** ([0, 2, 4, 7, 9][i] / 12), 0.22, 'sine', 0.13);
+    g.effects?.burst?.(V, [0x8fd3ff, 0xff7ab3, 0xffd84a, 0x8dff9a, 0xffffff][i], o.vrsta === 'slobodno' ? 5 : 12, 3);
+    if (o.vrsta === 'stil') r.stilDo = g.time + 1.2;
+    if (o.vrsta === 'gotovo') this.krajFigure(r, o.f, o.b, o.publika);
+  }
+  krajFigure(r, f, b, publika) {
+    const g = this.g;
+    const n = r.nastup;
+    r.bodovi = n.bodovi;
+    if (b) {
+      [523, 659, 784].forEach((q, k) => g.audio?.tone?.(q, 0.2, 'triangle', 0.12, 0.08 * k));
+      g.effects?.ring?.(new THREE.Vector3(g.pos.x, 0.12, g.pos.z), 0xff7ab3, 3.2, 0.7);
+      if (b === 10) g.effects?.confetti?.(new THREE.Vector3(g.pos.x, 1.4, g.pos.z));
+    } else g.audio?.error?.();
+    const dalje = n.f ? `Sljedeće: ${n.f.ime}.` : 'Naklon publici!';
+    this.toast(b ? '⛸️' : '❄️', b ? `${f.ime}: ${b}/10` : `${f.ime}: propušteno`, publika ? `Publika plješće: +1 bod. ${dalje}` : dalje);
+    if (n.f) return;
+    g.ui.addChat({ sys: true, text: `⛸️ Suci: ${suci(r.bodovi).map((x) => x.toFixed(1).replace('.', ZAREZ)).join(' · ')}` });
+    r.kraj = g.time + 1; // zadnji potez se još odigra
   }
 
   // ------------------------------------------------------------ otkucaj igre
   tick(r, dt) {
     const k = r.d.kind;
     if (k === 'bob') this.tickBob(r);
-    else if (k === 'daska') this.tickDaska(r, dt);
+    else if (k === 'daska') this.tickDaska(r);
     else if (k === 'ples') this.tickPles(r, dt);
     else this.tickHokej(r, dt);
   }
@@ -473,69 +681,66 @@ export class NoveIgre {
       if (r.cilj) this.zima.finish(r, r.bob.t);
     } else if (this.g.time - r.cuo > 5) this.zima.stopRun(true, 'Veza s pilotom je pukla.');
   }
-  tickDaska(r, dt) {
+  tickDaska(r) {
+    const v = r.vd;
+    this.g.daska.stoji = false;
+    r.bodovi = v.b.ukupno;
+    // tko cilj prijeđe u zraku, još doskoči i dobije bodove za taj let
+    if (v.z >= this.ciljDaske(r) && v.na !== 'zrak') this.zima.finish(r, v.zavrsi());
+  }
+  ciljDaske(r) {
+    return r.d.staza === 'velika' ? STAZA.cilj : PARK.zCilj;
+  }
+  /** Nakon velike staze: još jednom ili natrag u dolinu. Na cilju se ne može zapeti. */
+  poslijeStaze() {
     const g = this.g;
-    if (r.leti) {
-      r.letT += dt;
-      g.dog.rotation.y = r.s.h + r.kut;
-      if (r.letT > 0.15 && g.grounded) {
-        r.leti = false;
-        const o = ocijeniTrik(r.kut, r.hvat, r.trikovi);
-        r.trikovi.push(o.ime);
-        r.bodovi += o.bodovi;
-        const V = new THREE.Vector3(g.pos.x, g.pos.y + 0.2, g.pos.z);
-        g.effects?.burst?.(V, 0xffffff, o.ok ? 18 : 30, 4);
-        if (o.ok) {
-          g.audio?.tone?.(620 + o.bodovi * 14, 0.12, 'triangle', 0.12);
-          this.toast('🏂', `${o.ime}: +${o.bodovi}`, `Ukupno ${r.bodovi} bod.`);
-        } else {
-          r.s.v *= 0.35;
-          g.audio?.error?.();
-          this.toast('❄️', 'Pad u snijeg!', 'Prije doskoka pusti palicu, pa se daska sama poravna.');
-        }
-      }
+    const p = this.povratak;
+    if (!p || this.zima.run || g.traveling) return;
+    const proslo = g.time - p.od;
+    if (p.gotova && !p.olimp && !p.pitao) {
+      if (proslo < 2 || g.ui.modalOpen || g.ui.dialogueOpen) return;
+      p.pitao = true;
+      const d = ZIMSKI_SPORTOVI[p.id];
+      g.ui.openDialogue({
+        npc: { name: d.name, emoji: d.icon }, questTag: 'CILJ', lines: ['Kakav spust! Motorne sanjke već čekaju. Kamo sada?'],
+        options: [
+          { label: 'Još jednom! 🏂', primary: true, action: () => {
+            g.ui.closeDialogue();
+            this.zima.arm(p.id);
+          } },
+          { label: 'Natrag u dolinu 🛷', action: () => g.ui.closeDialogue() },
+        ],
+      });
       return;
     }
-    if (g.pos.z >= PARK.zCilj) return this.zima.finish(r, r.bodovi + bodoviVremena(r.t));
-    if (Math.abs(g.pos.x - PARK.x) > PARK.w / 2 + 14) this.zima.stopRun(true, '{Izletio|Izletjela} si iz snowparka. Vrati se na start.');
+    if (g.ui.dialogueOpen || proslo < (p.gotova ? 3 : 0.1)) return;
+    this.povratak = null;
+    this.zima.world?.naVelikojStazi(false);
+    const s = startSporta(ZIMSKI_SPORTOVI[p.id]);
+    this.zima.teleport(s.x, s.z, s.ry);
   }
   tickPles(r, dt) {
     const g = this.g;
-    const f = r.figure[r.fi];
-    if (!f) return;
-    r.ft += dt;
+    const n = r.nastup;
+    if (r.kraj) {
+      if (g.time >= r.kraj) this.zima.finish(r, n.bodovi);
+      return;
+    }
+    const prije = n.u;
+    const propala = n.korak(dt, g.pos.x, g.pos.z);
+    if (propala) this.krajFigure(r, propala, 0, 0);
+    if (n.u && !prije) {
+      g.audio?.tone?.(880, 0.1, 'sine', 0.1);
+      g.moci?.osvjeziTraku();
+    }
+    const f = n.f;
     const F = this.figura;
-    F.visible = true;
+    F.visible = !!f;
+    if (!f) return;
     F.position.set(f.x, 0, f.z);
-    F.userData.postavi(FIGURE[f.v].icon);
-    F.userData.krug.material.color.setHex(r.ft <= f.idealno ? 0x1fa34a : r.ft <= f.idealno + 3 ? 0xe08a00 : 0xd0302a);
-    const blizu = Math.hypot(g.pos.x - f.x, g.pos.z - f.z) < PLES.r;
-    let gotovo = false;
-    if (f.v === 'luk') gotovo = blizu;
-    else if (f.v === 'skok') gotovo = blizu && !g.grounded;
-    else if (blizu && Math.hypot(this.zima.ledS.vx, this.zima.ledS.vz) < PLES.mirno) {
-      r.mirno += dt;
-      r.vrti += dt * 15;
-      g.dog.rotation.y = g.ry + r.vrti;
-      gotovo = r.mirno >= PLES.vrti;
-    }
-    const kasno = r.ft > f.idealno + PLES.rok;
-    if (!gotovo && !kasno) return;
-    const b = gotovo ? ocjenaFigure(f, r.ft) : 0;
-    r.bodovi += b;
-    r.fi++;
-    r.ft = 0;
-    r.mirno = 0;
-    r.vrti = 0;
-    if (b) {
-      g.audio?.tone?.(520 + r.fi * 45, 0.16, 'sine', 0.12);
-      g.effects?.burst?.(new THREE.Vector3(f.x, 1, f.z), 0xff7ab3, 14, 3);
-    } else g.audio?.error?.();
-    this.toast(FIGURE[f.v].icon, b ? `${FIGURE[f.v].ime}: ${b}/10` : `${FIGURE[f.v].ime}: propušteno`, r.fi < r.figure.length ? `Sljedeće: ${FIGURE[r.figure[r.fi].v].ime}. ${FIGURE[r.figure[r.fi].v].kako}` : 'Naklon publici!');
-    if (r.fi >= r.figure.length) {
-      g.ui.addChat({ sys: true, text: `⛸️ Suci: ${suci(r.bodovi).map((x) => x.toFixed(1).replace('.', ZAREZ)).join(' · ')}` });
-      this.zima.finish(r, r.bodovi);
-    }
+    F.userData.postavi(n.u ? POTEZI[n.treba].icon : String(n.fi + 1));
+    F.userData.krug.material.color.setHex(n.ft <= f.idealno ? 0x1fa34a : n.ft <= f.idealno + 3 ? 0xe08a00 : 0xd0302a);
+    F.userData.krug.scale.setScalar(1 + (n.u ? Math.sin(g.time * 9) * 0.04 : 0));
   }
   objaviIgrace(r) {
     this.posalji(`hokl:${this.ja}`, { i: r.igraci, n: String(this.g.playerName || 'pas').slice(0, 24) });
@@ -558,7 +763,7 @@ export class NoveIgre {
       const psi = [];
       for (const [id, tim] of r.igraci) {
         if (id === this.ja) {
-          psi.push({ tim, x: g.pos.x, z: g.pos.z, vx: this.zima.ledS.vx, vz: this.zima.ledS.vz });
+          psi.push({ id, tim, x: g.pos.x, z: g.pos.z, vx: this.zima.ledS.vx, vz: this.zima.ledS.vz, ry: g.ry });
           continue;
         }
         const p = this.tu(id);
@@ -569,12 +774,17 @@ export class NoveIgre {
         q.vz += ((z - q.z) / Math.max(dt, 0.001) - q.vz) * m;
         q.x = x;
         q.z = z;
-        psi.push({ tim, x, z, vx: Math.max(-12, Math.min(12, q.vx)), vz: Math.max(-12, Math.min(12, q.vz)) });
+        psi.push({ id, tim, x, z, vx: Math.max(-12, Math.min(12, q.vx)), vz: Math.max(-12, Math.min(12, q.vz)), ry: p.ry ?? p.mesh.rotation.y });
       }
       const n = Math.max(1, Math.ceil(dt / 0.017));
       for (let i = 0; i < n; i++) {
         const tko = h.korak(dt / n, psi);
         if (tko != null) this.gol(r, tko, h.gol);
+      }
+      if (h.zadnji && h.zadnji.n !== r.dog) {
+        r.dog = h.zadnji.n;
+        this.dogadaj(r, h.zadnji.k, h.zadnji.id);
+        if (r.igraci.length > 1) r.slao = -9; // drugi za to moraju čuti odmah
       }
       if (h.t <= 0 || (r.igraci.length > 1 && g.time - (r.slao || 0) > 0.12)) {
         r.slao = g.time;
@@ -591,7 +801,7 @@ export class NoveIgre {
   objaviUtakmicu(r, st) {
     const h = r.igra;
     const k = h.pak;
-    this.posalji(`hok:${this.ja}`, { st, t: r2(h.t), k: [r2(k.x), r2(k.z), r2(k.vx), r2(k.vz)], g: h.gol, v: h.vratar.map(r2), b: h.botovi.map((b) => [b.tim, r2(b.x), r2(b.z)]) });
+    this.posalji(`hok:${this.ja}`, { st, t: r2(h.t), k: [r2(k.x), r2(k.z), r2(k.vx), r2(k.vz)], g: h.gol, v: h.vratar.map(r2), b: h.botovi.map((b) => [b.tim, r1(b.x), r1(b.z)]), o: this.uBroj(r, h.ima), ...(h.zadnji ? { e: [h.zadnji.n, h.zadnji.k, this.uBroj(r, h.zadnji.id)] } : {}) });
   }
   gol(r, tim, gol) {
     const g = this.g;
@@ -620,37 +830,70 @@ export class NoveIgre {
     this.zima.world?.root.add(this.hok.g);
     return this.hok;
   }
+  /** Mreža psa koji nosi pak (ja, drugi igrač, bot ili vratar). */
+  mrezaNosaca(r) {
+    const id = r.igra.ima;
+    if (id == null) return null;
+    if (id === this.ja) return this.g.dog;
+    if (id[0] === 'v' && id.length === 2) return this.hok.vratari[Number(id[1])] || null;
+    return this.tu(id)?.mesh || r.igra.botovi.find((b) => b.id === id)?.mesh || null;
+  }
   crtajHokej(r, dt) {
     const g = this.g;
     const h = r.igra;
     const O = this.oprema();
     const meko = Math.min(1, dt * 14);
-    O.pak.position.x += (h.pak.x - O.pak.position.x) * (r.host === this.ja ? 1 : meko);
-    O.pak.position.z += (h.pak.z - O.pak.position.z) * (r.host === this.ja ? 1 : meko);
-    O.psi.forEach((p, tim) => {
-      p.vratar.position.set(HOKEJ.gol[tim] + (tim ? -0.8 : 0.8), 0.05, h.vratar[tim]);
-      p.vratar.rotation.y = tim ? -Math.PI / 2 : Math.PI / 2;
-      p.vratar.userData.update?.(dt, { moving: false, pose: null });
-      const b = h.botovi.find((q) => q.tim === tim);
-      p.bot.visible = !!b;
-      if (!b) return;
-      const dx = b.x - p.bot.position.x;
-      const dz = b.z - p.bot.position.z;
+    // botovi: psi se slože tek kad zatrebaju, po boji momčadi
+    const uzeti = [0, 0];
+    for (const b of h.botovi) {
+      const p = O.bot(b.tim, uzeti[b.tim]++);
+      b.mesh = p;
+      const nov = !p.visible;
+      p.visible = true;
+      const dx = b.x - p.position.x;
+      const dz = b.z - p.position.z;
       const v = Math.hypot(dx, dz);
-      if (v > 0.004) p.bot.rotation.y = Math.atan2(dx, dz);
-      const k = v > 4 ? 1 : meko;
-      p.bot.position.set(p.bot.position.x + dx * k, 0.05, p.bot.position.z + dz * k);
-      p.bot.userData.update?.(dt, { moving: v > 0.01, running: true, speed: 5 });
+      if (v > 0.004) p.rotation.y += Math.atan2(Math.sin(Math.atan2(dx, dz) - p.rotation.y), Math.cos(Math.atan2(dx, dz) - p.rotation.y)) * Math.min(1, dt * 9);
+      const k = nov || v > 4 ? 1 : meko;
+      p.position.set(p.position.x + dx * k, 0.05, p.position.z + dz * k);
+      p.userData.update?.(dt, { moving: v > 0.02, running: true, speed: 5 });
+    }
+    O.sakrij(uzeti);
+    O.vratari.forEach((p, tim) => {
+      const z = h.vratar[tim];
+      const pz = p.position.z || z;
+      const v = (z - pz) / Math.max(dt, 0.001);
+      p.position.set(HOKEJ.gol[tim] + (tim ? -0.8 : 0.8), 0.05, pz + (z - pz) * (r.host === this.ja ? 1 : meko));
+      p.rotation.y = tim ? -Math.PI / 2 : Math.PI / 2;
+      // na jak puc se baci u stranu
+      p.userData.nagib = (p.userData.nagib || 0) + (Math.max(-1, Math.min(1, v / 4)) * (Math.abs(v) > 3 ? 1 : 0) - (p.userData.nagib || 0)) * Math.min(1, dt * 9);
+      p.rotation.z = p.userData.nagib * (tim ? -0.9 : 0.9);
+      p.position.y += Math.abs(p.userData.nagib) * 0.45;
+      p.userData.update?.(dt, { moving: Math.abs(v) > 0.3, running: false, speed: 2 });
     });
-    // krug u boji momčadi ispod svakog igrača
+    // pak: nosaču je uvijek točno ispred njuške, slobodan klizi
+    const n = this.mrezaNosaca(r);
+    let { x, z } = h.pak;
+    if (n) {
+      const kut = n === g.dog ? g.ry : n.rotation.y;
+      x = Math.max(LED.x1 + 0.4, Math.min(LED.x2 - 0.4, n.position.x + Math.sin(kut) * HOKEJ.ispred));
+      z = Math.max(LED.z1 + 0.4, Math.min(LED.z2 - 0.4, n.position.z + Math.cos(kut) * HOKEJ.ispred));
+    }
+    const kp = n ? Math.min(1, dt * 22) : r.host === this.ja ? 1 : Math.min(1, dt * 18);
+    O.pak.position.x += (x - O.pak.position.x) * kp;
+    O.pak.position.z += (z - O.pak.position.z) * kp;
+    const tim = h.ima == null ? -1 : h.ima[0] === 'v' && h.ima.length === 2 ? Number(h.ima[1]) : r.igraci.find(([id]) => id === h.ima)?.[1] ?? h.botovi.find((b) => b.id === h.ima)?.tim ?? -1;
+    O.pak.userData.sjaj.material.color.setHex(tim < 0 ? 0xffc83d : TIMOVI[tim].boja);
+    O.pak.userData.sjaj.scale.setScalar(tim < 0 ? 1.15 + Math.sin(g.time * 7) * 0.15 : 1);
+    // krug i palica u boji momčadi za svakog igrača
     const vidjeni = new Set();
-    for (const [id, tim] of r.igraci) {
+    for (const [id, t] of r.igraci) {
       const m = id === this.ja ? g.dog : this.tu(id)?.mesh;
       if (!m) continue;
-      const kljuc = `${id}:${tim}`;
+      const kljuc = `${id}:${t}`;
       vidjeni.add(kljuc);
       let k = this.krugovi.get(kljuc);
-      if (!k) this.krugovi.set(kljuc, (k = krugTima(tim)));
+      if (!k) this.krugovi.set(kljuc, (k = krugTima(t)));
       if (k.parent !== m) m.add(k);
     }
     for (const [kljuc, k] of this.krugovi) if (!vidjeni.has(kljuc)) {
@@ -695,20 +938,7 @@ export class NoveIgre {
     }
     for (const [host] of this.tudjiBob) if (!this.bobovi.has(host)) this.tudji(this.tudjiBob, host, false);
     if (g.region !== 'papuk') return;
-    for (const [id, p] of g.remotes || []) {
-      if (!p.mesh) continue;
-      const { x, z } = p.mesh.position;
-      const v = Math.hypot(x - (p.daskaX ?? x), z - (p.daskaZ ?? z)) / Math.max(dt, 0.001);
-      p.daskaX = x;
-      p.daskaZ = z;
-      p.daskaV = (p.daskaV || 0) + (v - (p.daskaV || 0)) * Math.min(1, dt * 4);
-      const na = p.region === 'papuk' && uParku(x, z, -0.5) && p.target?.anim !== 'run' && p.daskaV > (this.daske.has(id) ? 2.5 : 5.5);
-      this.tudji(this.daske, id, na, daskaMesh, p, (m) => {
-        m.position.copy(p.mesh.position);
-        m.rotation.y = p.mesh.rotation.y;
-      });
-    }
-    for (const id of this.daske.keys()) if (!g.remotes.has(id)) this.tudji(this.daske, id, false);
+    this.poslijeStaze();
   }
   tudji(mapa, id, vidi, napravi, p, postavi) {
     let m = mapa.get(id);
@@ -731,14 +961,15 @@ export class NoveIgre {
   tocka(r) {
     const k = r.d.kind;
     if (k === 'bob') return bobTocka(bobStaza().duljina);
-    if (k === 'daska') return PARK.skokovi[r.si] || { x: PARK.x, z: PARK.zCilj };
-    if (k === 'ples') return r.figure[r.fi] || null;
-    return r.igra.pak;
+    if (k === 'daska') return r.d.staza === 'velika' ? uSvijet(0, STAZA.cilj, 0, {}) : { x: PARK.x, z: PARK.zCilj };
+    if (k === 'ples') return r.nastup.f;
+    // tko nosi pak gleda protivnički gol, ostali pak
+    return r.igra.ima === this.ja ? { x: HOKEJ.gol[1 - r.tim], z: HOKEJ.z } : r.igra.pak;
   }
   brojka(r) {
     const k = r.d.kind;
     if (k === 'hokej') return `${r.igra.gol[0]} : ${r.igra.gol[1]}`;
-    return `${r.bodovi} bod.`;
+    return `${tisuce(r.bodovi)} bod.`;
   }
   stanje(r) {
     const k = r.d.kind;
@@ -748,37 +979,60 @@ export class NoveIgre {
       const svi = r.posada.length > 1 ? ` · zajedno ${strelica(r.volan)}` : '';
       return `${Math.round(r.bob.v * 3.6)} km/h · ${Math.round((r.bob.s / bobStaza().duljina) * 100)} %${svi}`;
     }
-    if (k === 'daska') return r.leti ? keyText('lijevo ili desno: okret · drži [Skok]: hvat') : `rampa ${Math.min(r.si + 1, PARK.skokovi.length)}/${PARK.skokovi.length}`;
+    if (k === 'daska') return `još ${Math.max(0, Math.round(this.ciljDaske(r) - r.vd.z))} m`;
     if (k === 'ples') {
-      const f = r.figure[r.fi];
-      return f ? `${r.fi + 1}/${r.figure.length} · ${FIGURE[f.v].icon} ${FIGURE[f.v].ime}` : '';
+      const n = r.nastup;
+      if (!n.f) return 'Naklon!';
+      return `${n.fi + 1}/${n.figure.length} · ${n.f.ime}${r.stilDo > this.g.time ? ' · stil +1' : ''}`;
     }
-    return `${TIMOVI[r.tim].ime} · još ${Math.ceil(r.igra.t)} s`;
+    const kratko = r.flashDo > this.g.time ? this.g.ui.rod(r.flash) : TIMOVI[r.tim].ime;
+    return `još ${Math.ceil(r.igra.t)} s · ${kratko}`;
+  }
+  /** Dodatni red ispod štoperice: niz poteza u klizanju, snaga udarca u hokeju. */
+  dodatak(r) {
+    if (r.d.kind === 'ples') {
+      const n = r.nastup;
+      if (!n.f) return '';
+      return `<div class="ledNiz${n.u ? ' sad' : ''}">${n.f.niz.map((p, i) => `<i class="${i < n.ki ? 'ok' : n.u && i === n.ki ? 'na' : ''}">${POTEZI[p].icon}<u>${p + 1}</u></i>`).join('')}</div>`;
+    }
+    if (r.d.kind === 'hokej' && r.puni) {
+      const q = Math.round(this.snaga(r) * 20) * 5;
+      return `<div class="ledSnaga${q > HOKEJ.presnazno * 100 ? ' puno' : ''}"><i style="width:${q}%"></i></div>`;
+    }
+    return '';
   }
   korakZaPratnju(r) {
     const k = r.d.kind;
     if (k === 'bob') return `Bob staza ${Math.round((r.bob.s / bobStaza().duljina) * 100)} % · skreći prema unutrašnjosti zavoja`;
-    if (k === 'daska') return keyText('Na rubu rampe pritisni [Skok]. U zraku se okreni i dočekaj se ravno.');
-    if (k === 'ples') return r.figure[r.fi] ? `${FIGURE[r.figure[r.fi].v].ime}: ${FIGURE[r.figure[r.fi].v].kako}` : 'Naklon!';
-    return keyText(`Guraj pak u ${r.tim ? 'plavi' : 'crveni'} gol. Udarac: [Skok].`);
+    if (k === 'daska') return 'Spajaj trikove u kombinaciju i dočekaj se ravno.';
+    if (k === 'ples') return !r.nastup.f ? 'Naklon!' : r.nastup.u ? 'Pritisni gumb koji svijetli!' : 'Dokliži do kruga. Slobodan potez na putu nosi bod za stil.';
+    const h = r.igra;
+    if (h.ima === this.ja) return r.tim ? 'Kreni prema plavom golu i drži Pucaj. Ciljaj ugao!' : 'Kreni prema crvenom golu i drži Pucaj. Ciljaj ugao!';
+    if (h.ima == null) return 'Pak je slobodan! Dođi do njega ili pritisni Uzmi.';
+    return this.momcadNosaca(r) === r.tim ? 'Tvoja momčad ima pak. Otvori se za dodavanje!' : 'Priđi psu s pakom i pritisni Uzmi.';
+  }
+  momcadNosaca(r) {
+    const id = r.igra.ima;
+    if (id?.[0] === 'v' && id.length === 2) return Number(id[1]);
+    return r.igraci.find(([x]) => x === id)?.[1] ?? r.igra.botovi.find((b) => b.id === id)?.tim ?? -1;
   }
   napredak(r) {
     const k = r.d.kind;
     if (k === 'bob') return r.bob.s / bobStaza().duljina;
-    if (k === 'daska') return r.si / PARK.skokovi.length;
-    if (k === 'ples') return r.fi / r.figure.length;
+    if (k === 'daska') return Math.min(1, r.vd.z > 0 ? r.vd.z / this.ciljDaske(r) : 0.5);
+    if (k === 'ples') return r.nastup.fi / r.nastup.figure.length;
     return 1 - r.igra.t / HOKEJ.trajanje;
   }
   poruka(d) {
     if (d.kind === 'bob') return keyText('Guraj! Brzo pritišći [Skok], pa skreći prema unutra.');
-    if (d.kind === 'daska') return keyText('Vozi na rampe i na rubu pritisni [Skok]!');
-    if (d.kind === 'ples') return 'Kreni u prvi krug i prati figure!';
-    return keyText('Guraj pak u protivnički gol! Udarac: [Skok].');
+    if (d.kind === 'daska') return keyText('Na rubu rampe pritisni [Skok], a u zraku tipke 1 do 5 za trikove!');
+    if (d.kind === 'ples') return 'Kliži u krug pa pritišći gumbe koji svijetle!';
+    return 'Uzmi pak, dodaj suigraču i drži Pucaj za jak udarac!';
   }
   savjet(d) {
     if (d.kind === 'bob') return 'U svakom zavoju skreći prema unutra, da bob ne struže uz rub.';
-    if (d.kind === 'daska') return 'Svaki put probaj drugi trik, jer isti trik vrijedi manje.';
-    if (d.kind === 'ples') return 'Dok je krug zelen, figura nosi svih deset bodova.';
-    return keyText('Priđi paku, okreni se prema golu i pritisni [Skok].');
+    if (d.kind === 'daska') return 'Spoji više različitih trikova prije doskoka, a nakon doskoka pritisni Balans i nastavi niz.';
+    if (d.kind === 'ples') return 'Dok je krug zelen, figura nosi svih deset bodova. Tri čiste figure zaredom donose pljesak.';
+    return 'Vratar brani sredinu. Priđi bliže i ciljaj u ugao gola.';
   }
 }

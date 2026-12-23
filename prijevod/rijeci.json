@@ -500,6 +500,8 @@
   "label:lampion": "lantern"
  },
  "ui.js": {
+  "razmaknicu": "Space",
+  "razmaknica": "Space",
   "pasmina ${0}": "breed ${0}",
   "pasmina:pasmina": "breed",
   "oprema": "gear",
@@ -850,6 +852,20 @@
   "Neriješeno": "Draw",
   "Botovi": "Bots",
   "Kako": "How"
+ },
+ "utrke.js": {
+  "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
+  "KRUG ${0}": "LAP ${0}",
+  "Klizanje…": "Drifting…",
+  "U zavjetrini!": "Slipstream!",
+  "🏁 Cilj!": "🏁 Finish!",
+  "🥇 Pobjeda!": "🥇 Victory!",
+  "vozi…": "racing…"
+ },
+ "utrke-modeli.js": {},
+ "trikovi.js": {
+  "ime:Klizanje": "Grind",
+  "ime:Salto": "Flip"
  },
  "letenje.js": {
   "broncu": "bronze",

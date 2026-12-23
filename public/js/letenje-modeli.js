@@ -127,7 +127,7 @@ export function napraviZmaj(i = 0) {
 }
 
 // ------------------------------------------------------------------ mjesta u svijetu
-export function natpis(A, x, z, linije, bg, ry = 0) {
+function natpis(A, x, z, linije, bg, ry = 0) {
   A.valjak(0.09, 0.11, 1.6, 0x6b4a2e, x, 0.8, z, 7);
   const [c, s] = [Math.cos(ry), Math.sin(ry)];
   A.kutija(3.3, 1.05, 0.1, 0x6b4a2e, x, 2.1, z, ry);

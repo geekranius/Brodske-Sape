@@ -1,8 +1,7 @@
 // Natjecanja u letenju: utrka aviona kroz kolutove i zmajem na metu. Sam let vodi letenje.js (game.letenje),
 // ovdje su start, botovi, poredak i kraj. Pravila i staze su u sport-letenje-pravila.js.
 import * as THREE from 'three';
-import { alat } from './divljina-mjesta.js';
-import { napraviAvion, napraviZmaj, napraviKolutove, natpis, SJEDALO } from './letenje-modeli.js';
+import { napraviAvion, napraviZmaj, napraviKolutove, SJEDALO } from './letenje-modeli.js';
 import { noviAvion, noviZmaj, krozKolut, BOJE_UTRKE, ZMAJ } from './letenje-podaci.js';
 import {
   STAZE_LETA, startUtrke, putanja, botAviona, putBota, vrijemeBota, poredakUtrke, medaljaUtrke, sjemeBota,
@@ -13,17 +12,6 @@ import { ZAREZ } from './jezik.js';
 const sek = (t) => t.toFixed(1).replace('.', ZAREZ);
 const CEKAJ = 45; // toliko sekundi nakon prvog igrača ostali još mogu završiti
 const V = new THREE.Vector3();
-
-const ploca = (def, linije, boja) => (W) => {
-  const p = def.prijava;
-  W.mjesto(p.x, p.z, () => {
-    const A = alat({ id: `prijava_${def.id}`, ...p }, W);
-    natpis(A, 0, 1.4, linije, boja, Math.PI);
-    return A.g;
-  }, { doseg: 260, r: 4, spoji: true });
-};
-export const avioniSvijet = ploca(AVIONI, ['🏁 UTRKA AVIONA', 'prijava'], '#a8322a');
-export const zmajeviSvijet = ploca(ZMAJEVI, ['🎯 ZMAJEM NA METU', 'prijava'], '#7a3a8a');
 
 /** Zajedničko: mjesto na startu, tko je gotov, kraj i povratak na tlo. */
 class Let {

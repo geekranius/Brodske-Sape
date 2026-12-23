@@ -107,7 +107,12 @@ export class Moci {
   // Izazovi, utrke i mini-igre se mjere pošteno: bez moći kretanja.
   natjecanje() {
     const g = this.g;
-    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.sportovi?.run || g.golf?.active);
+    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.daska?.vozi || g.sportovi?.run || g.golf?.active);
+  }
+
+  /** Tko je preuzeo tipke 1–5: daska, klizanje ili hokej. */
+  get potezi() {
+    return this.g.daska?.vozi ? this.g.daska : this.g.zima;
   }
 
   zagonetke() {
@@ -136,6 +141,10 @@ export class Moci {
   koristi(i) {
     const g = this.g;
     if (!g.started || g.traveling || g.ui.dialogueOpen || g.ui.chatOpen || g.ui.modalOpen) return false;
+    if (this.potezi?.tipka(i)) { // daska, klizanje i hokej: tipke 1–5 su potezi
+      this.osvjeziTraku();
+      return true;
+    }
     const m = this.mjesto(i);
     if (!m) {
       this.praznoMjesto(i);
@@ -175,6 +184,11 @@ export class Moci {
     g.saveSoon();
     this.crtajTraku();
     return true;
+  }
+
+  /** Tipka ili gumb je pušten (snaga udarca u hokeju). */
+  pusti(i) {
+    this.potezi?.tipkaGore(i);
   }
 
   praznoMjesto(i) {
@@ -550,14 +564,19 @@ export class Moci {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `mocBtn${i === 4 ? ' velika' : ''}`;
-      b.innerHTML = '<span class="mocIkona"></span><i class="mocSjena"></i><b class="mocSek"></b><small class="mocTipka"></small>';
+      b.innerHTML = '<span class="mocIkona"></span><i class="mocSjena"></i><b class="mocSek"></b><small class="mocTipka"></small><em class="mocIme"></em>';
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         this.koristi(i);
+        if (!this.potezi?.tipke) return;
+        try {
+          b.setPointerCapture(e.pointerId); // prst smije skliznuti s gumba dok puni udarac
+        } catch { /* pokazivač je već podignut */ }
       });
+      for (const kraj of ['pointerup', 'pointercancel']) b.addEventListener(kraj, () => this.pusti(i));
       el.appendChild(b);
-      return { b, ikona: b.children[0], sjena: b.children[1], sek: b.children[2], tipka: b.children[3], sig: '' };
+      return { b, ikona: b.children[0], sjena: b.children[1], sek: b.children[2], tipka: b.children[3], ime: b.children[4], sig: '' };
     });
     this.bar = el;
     this.smjesti();
@@ -570,7 +589,33 @@ export class Moci {
     if (this.bar.parentNode !== dom) dom.appendChild(this.bar);
   }
 
+  /** Klizanje i hokej: na istim gumbima pišu potezi na ledu. */
+  crtajLed(T) {
+    this.bar.classList.remove('hidden');
+    document.body.classList.add('imaMoci');
+    this.gumbi.forEach((x, i) => {
+      const p = T[i];
+      const sig = `${p.icon}|${p.ime}|${Math.ceil(p.sek)}|${Math.round(p.udio * 40)}|${p.sad}|${p.ne}|${Math.round(p.puni * 20)}`;
+      if (sig === x.sig) return;
+      x.sig = sig;
+      x.ikona.textContent = p.icon;
+      x.ime.textContent = p.ime;
+      x.tipka.textContent = `${i + 1}`;
+      x.b.title = `${p.ime} (${i + 1})`;
+      x.b.className = `mocBtn${p.sad ? ' sad' : ''}${p.ne ? ' ne' : ''}`;
+      x.sjena.style.setProperty('--p', `${Math.round(p.udio * 360)}deg`);
+      x.sek.textContent = p.sek > 0 ? Math.ceil(p.sek) : '';
+      x.b.style.setProperty('--puni', `${Math.round(p.puni * 20) * 5}%`);
+    });
+  }
+
   crtajTraku() {
+    const led = this.potezi?.tipke;
+    this.naLedu = !!led;
+    this.bar.classList.toggle('led', this.naLedu);
+    document.body.classList.toggle('potezi', this.naLedu);
+    for (const x of this.gumbi) x.sig = '';
+    if (led) return this.crtajLed(led);
     const imaIsta = this.razina >= MJESTA[0];
     this.bar.classList.toggle('hidden', !imaIsta);
     document.body.classList.toggle('imaMoci', imaIsta);
@@ -578,6 +623,7 @@ export class Moci {
       const m = this.mjesto(i);
       const zaklj = i === 4 ? !m : i >= mjesta(this.razina);
       x.ikona.textContent = m ? m.def.icon : zaklj ? '🔒' : '＋';
+      x.b.className = `mocBtn${i === 4 ? ' velika' : ''}`;
       x.b.classList.toggle('prazno', !m);
       x.b.classList.toggle('zaklj', zaklj);
       x.tipka.textContent = String(i + 1);
@@ -590,6 +636,9 @@ export class Moci {
 
   osvjeziTraku() {
     this.smjesti();
+    const led = this.potezi?.tipke;
+    if (!!led !== !!this.naLedu) return this.crtajTraku();
+    if (led) return this.crtajLed(led);
     if (this.barRegion !== this.g.region) return this.crtajTraku();
     this.gumbi.forEach((x, i) => {
       const m = this.mjesto(i);
@@ -624,7 +673,7 @@ export class Moci {
     this.makniStupove();
     this.makniSidro();
     this.bar.remove();
-    document.body.classList.remove('imaMoci');
+    document.body.classList.remove('imaMoci', 'potezi');
   }
 }
 

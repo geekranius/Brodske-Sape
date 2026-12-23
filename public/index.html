@@ -64,10 +64,12 @@
 <link rel="stylesheet" href="css/pokreti.css" />
 <link rel="stylesheet" href="css/upravljanje.css" />
 <link rel="stylesheet" href="css/zabava.css" />
+<link rel="stylesheet" href="css/daska.css" />
 <link rel="stylesheet" href="css/pocetna.css" />
 <link rel="stylesheet" href="css/izbornik.css" />
 <link rel="stylesheet" href="css/karta.css" />
 <link rel="stylesheet" href="css/cuda.css" />
+<link rel="stylesheet" href="css/utrke.css" />
 <link rel="stylesheet" href="css/letenje.css" />
 <link rel="stylesheet" href="css/dogadanja.css" />
 <link rel="stylesheet" href="css/sport.css" />
@@ -490,6 +492,16 @@
   <div class="modalCard">
     <div class="modalHead"><h2>⚙️ Postavke</h2><button class="closeBtn" data-close="settingsModal">✕</button></div>
     <div id="settingsBody" class="settingsBody"></div>
+  </div>
+</div>
+
+<div id="osvjeziModal" class="modal hidden" role="alertdialog" aria-labelledby="osvNaslov">
+  <div class="modalCard osvCard">
+    <h2 id="osvNaslov">Želiš li izaći iz igre?</h2>
+    <p>Ako osvježiš stranicu, izlaziš iz igre na početni ekran. Napredak se sprema.</p>
+    <p id="osvGosti" class="hidden">Igra se na tvom serveru. Prijateljima će se igra prekinuti dok opet ne uđeš.</p>
+    <button type="button" id="osvOstani" class="dlgBtn primary">🐾 Ostani u igri</button>
+    <button type="button" id="osvIzadi" class="dlgBtn">🔄 Osvježi i izađi</button>
   </div>
 </div>
 

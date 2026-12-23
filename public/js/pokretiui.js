@@ -192,7 +192,7 @@ export class Pokreti {
     this.body.innerHTML = `
       <p class="muted">${uredi ? `Odaberi pokret za ${this.mjesto + 1}. mjesto na kotačiću.` : 'Dodirni pokret i pas ga izvede. Za promjenu kotačića prvo dodirni mjesto u ovom redu.'}</p>
       <div class="pkRed">${l.map((id, i) => `<button type="button" class="${i === this.mjesto ? 'on' : ''}" data-mj="${i}" title="${POKRET_BY_ID[id].name}"><i>${POKRET_BY_ID[id].icon}</i><small>${TIPKE_POKRETA[i] || '·'}</small></button>`).join('')}</div>
-      <div class="pkSvi">${POKRETI.map((p) => `<button type="button" class="${l.includes(p.id) ? 'ima' : ''}" data-p="${p.id}"><i>${p.icon}</i><span>${p.name}</span></button>`).join('')}</div>`;
+      <div class="pkSvi">${POKRETI.filter((p) => !p.led).map((p) => `<button type="button" class="${l.includes(p.id) ? 'ima' : ''}" data-p="${p.id}"><i>${p.icon}</i><span>${p.name}</span></button>`).join('')}</div>`;
   }
 
   klikUProzoru(e) {

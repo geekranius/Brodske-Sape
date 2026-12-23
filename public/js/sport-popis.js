@@ -23,11 +23,15 @@
 //  jed                 jedinica rezultata za ispis ('s', 'm', 'bodova')
 import { NOGOMET } from './sport-nogomet-pravila.js';
 import { KOSARKA } from './sport-kosarka-pravila.js';
+import { SKATE } from './sport-skate-pravila.js';
+import { UTRKE } from './sport-utrke-pravila.js';
 import { AVIONI, ZMAJEVI } from './sport-letenje-pravila.js';
 
 export const SPORTOVI = [
   NOGOMET,
   KOSARKA,
+  SKATE,
+  ...UTRKE,
   AVIONI,
   ZMAJEVI,
 ];

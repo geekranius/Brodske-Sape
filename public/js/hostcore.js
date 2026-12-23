@@ -32,7 +32,7 @@ export const LIMITS = {
   labirint: { minX: -30, maxX: 30, minZ: -62, maxZ: 60 },
   ...TAMNICE_LIMITS,
   dilj: { minX: -142, maxX: 142, minZ: -142, maxZ: 140 },
-  papuk: { minX: -120, maxX: 120, minZ: -126, maxZ: 132 },
+  papuk: { minX: -525, maxX: 120, minZ: -330, maxZ: 365, maxY: 150 }, // na zapadu je velika staza za snowboard
   divljina: { minX: -800, maxX: ISTOK, minZ: -800, maxZ: 800, maxY: 160 }, // planine (do 85 m) + 16 katova
   sklonista: { minX: -66, maxX: 66, minZ: -168, maxZ: 174 },
   gajna: { minX: -121, maxX: 121, minZ: -103, maxZ: 101 },

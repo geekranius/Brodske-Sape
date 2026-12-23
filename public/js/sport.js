@@ -9,6 +9,7 @@
 //   postaoVoditelj()           stari voditelj je otišao, od sada ja računam botove, loptu i kraj
 //   gumbi()                    [{ id, icon, name, drzi, ugasen }] najviše četiri: tipke 1–4 i gumbi na dodir
 //   radnja(id, dolje)          gumb je pritisnut (true) ili pušten (false)
+//   tipka(code)                druge tipke; vrati true ako ih sport uzima (igra ih tada ne vidi)
 //   skok()                     [Skok]; vrati true ako ga sport troši (pas tada ne skoči)
 //   hud()                      { b: 'velik tekst', m: 'mali tekst', k: 0–1, mjera } ili null
 //                              mjera: { k: 0–1, od, do } velika mjera iznad gumba, od–do je zeleno polje
@@ -16,6 +17,7 @@
 //   kretanje(dt, smjer, stats) { vx, vz } kad sport sam određuje brzinu (klizanje, zalet…), inače null
 //   vozi / vodi(dt, ix, iz)    vozi = true: sport sam postavlja g.pos i g.ry u vodi() (auto, čamac…)
 //   poza                       'sit' ili ime pokreta
+//   kamera(cam, dt)            sport sam postavlja kameru (vožnja); vrati true
 //   cilj()                     { x, z, label } za strelicu
 //   ishod(rez)                 što je rez iz u.zavrsi(rez) meni donio: { pobjeda | mjesto, od | zvjezdice, rezultat, opis }
 //   ugasi()                    makni sve što si dodao
@@ -156,7 +158,7 @@ export class Utakmica {
       const v = Math.hypot(b.vx, b.vz);
       b.mesh.position.set(b.x, b.y, b.z);
       b.mesh.rotation.y = b.ry;
-      b.mesh.userData.update?.(dt, { moving: v > 0.4 && !b.poza, running: v > 4.6, speed: v, pose: b.poza, airborne: b.cy != null && b.cy > g.world.groundHeight(b.x, b.z) + 0.15 });
+      b.mesh.userData.update?.(dt, { moving: v > 0.4 && !b.poza, running: v > 4.6, speed: v, pose: b.poza, airborne: !b.poza && b.cy != null && b.cy > g.world.groundHeight(b.x, b.z) + 0.15 });
     }
     if (this.def.ekipe === 2) this.crtajKrugove();
   }
@@ -217,6 +219,8 @@ export class Sportovi {
     this.izlaz.innerHTML = '✕ <span>Izađi</span> <kbd>9</kbd>';
     this.izlaz.addEventListener('click', () => this.pitajIzlaz());
     (document.getElementById('hud') || document.body).append(this.hud, this.traka, this.izlaz, this.mjera);
+    // neki sportovi pokažu nešto i onima koji samo gledaju
+    this.gledatelji = Object.values(SPORT_IGRE).flatMap((s) => (s.gledatelji ? [new s.gledatelji(game)] : []));
     this.hudTxt = '';
     this.trakaTxt = '';
     this.mjeraTxt = '';
@@ -414,6 +418,7 @@ export class Sportovi {
         if (s) this.otvori(s.sport);
       }
     }
+    for (const x of this.gledatelji) x.update(dt);
     this.crtajHud();
   }
   crtajHud() {
@@ -457,6 +462,7 @@ export class Sportovi {
   /** Tipka 1–4 dok igra traje. Vraća true ako ju je sport uzeo. */
   tipka(code, dolje) {
     const u = this.run;
+    if (dolje && u?.igra.tipka?.(code)) return true;
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(code);
     if (!u || !m) return false;
     if (m[1] === '9') {
@@ -483,6 +489,13 @@ export class Sportovi {
   }
   vodi(dt, ix, iz) {
     this.run?.igra.vodi?.(dt, ix, iz);
+  }
+  /** Ima li sport svoju kameru. */
+  get kadar() {
+    return !!this.run?.igra.kamera;
+  }
+  kamera(cam, dt) {
+    return !!this.run?.igra.kamera?.(cam, dt);
   }
   get poza() {
     return this.run?.igra.poza || null;
@@ -619,6 +632,7 @@ export class Sportovi {
   // ------------------------------------------------------------ regija, veza, kraj
   onRegion() {
     if (this.run) this.izadi();
+    for (const x of this.gledatelji) x.onRegion();
     this.sobe = [];
     this.prvi = true;
     this.pitaoAt = -1e9;
@@ -629,6 +643,7 @@ export class Sportovi {
   }
   dispose() {
     this.prekini();
+    for (const x of this.gledatelji) x.onRegion();
     this.hud.remove();
     this.traka.remove();
     this.izlaz.remove();
