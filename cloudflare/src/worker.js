@@ -13,13 +13,14 @@
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
+import { jeKljucDevelopera } from '../../public/js/dev-provjera.js';
 import { SLIKA_PRIJAVE_MAX, cistiSliku } from '../../public/js/sklonista-podaci.js';
 import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
 import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.60.5';
+const VERZIJA = '1.60.6';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -604,15 +605,15 @@ async function previsePrijava(env, ipHash) {
   const moje = await env.DB.prepare('SELECT COUNT(*) AS dan, COALESCE(SUM(kreirano > ?), 0) AS sat FROM prijedlozi WHERE ip_hash = ? AND kreirano > ?').bind(sad - DAN / 24, ipHash, sad - DAN).first();
   if ((moje?.sat || 0) >= PRIJAVA_NA_SAT) return 'Poslao/la si puno prijava zaredom. Pokušaj ponovno za sat vremena.';
   if ((moje?.dan || 0) >= PRIJAVA_NA_DAN) return 'Danas si poslao/la jako puno prijava. Hvala! Nastavi sutra.';
-  const svi = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE kreirano > ?').bind(sad - DAN).first();
+  const svi = await env.DB.prepare('SELECT COUNT(*) AS n FROM prijedlozi WHERE kreirano > ? AND ip_hash IS NOT \'dev\'').bind(sad - DAN).first();
   if ((svi?.n || 0) >= PRIJAVA_SVI_NA_DAN) return 'Danas je stiglo jako puno prijava. Pokušaj sutra ili otvori prijavu izravno na GitHubu.';
   return null;
 }
 
 // Prijava vrijedi i kad se slika ne može spremiti, zato greška ovdje ne ruši slanje.
-async function spremiSliku(env, id, slika) {
+async function spremiSliku(env, id, slika, bezGranice = false) {
   try {
-    if (await ograniceno(env, 'prijava:slike', SLIKA_NA_DAN, DAN)) return false;
+    if (!bezGranice && await ograniceno(env, 'prijava:slike', SLIKA_NA_DAN, DAN)) return false;
     await env.DB.prepare('INSERT INTO prijave_slike (prijedlog, tip, b64, kreirano) VALUES (?, ?, ?, ?)').bind(id, slika.tip, slika.b64, Date.now()).run();
     return true;
   } catch (e) {
@@ -644,9 +645,11 @@ async function noviPrijedlog(req, env, ctx) {
     for (const k of Object.keys(KONTEKST_KLJUCEVI)) if (b.kontekst[k] != null) kontekst[k] = ocisti(String(b.kontekst[k]).replace(/[`<>]/g, ''), k === 'greske' ? 1500 : 200);
   }
 
+  // developer igre šalje bez ograničenja, a njegove prijave ne troše dnevni broj ostalih igrača
+  const developer = jeKljucDevelopera(b.dev);
   const ip = req.headers.get('cf-connecting-ip') || 'x';
-  const ipHash = (await hmac(env.TAJNA || 'brodske-sape', 'prijedlog:' + ip)).slice(0, 22);
-  const previse = await previsePrijava(env, ipHash);
+  const ipHash = developer ? 'dev' : (await hmac(env.TAJNA || 'brodske-sape', 'prijedlog:' + ip)).slice(0, 22);
+  const previse = developer ? null : await previsePrijava(env, ipHash);
   if (previse) return json({ error: previse }, 429);
 
   if (greska) {
@@ -659,7 +662,7 @@ async function noviPrijedlog(req, env, ctx) {
     .bind(id, vrsta, naslov, opis, kontekst ? JSON.stringify(kontekst) : null, ime || null, Date.now(), ipHash)
     .run();
   const sl = b.slika ? cistiSliku(b.slika, SLIKA_PRIJAVE_MAX) : null;
-  const slika = b.slika ? !!sl && (await spremiSliku(env, id, sl)) : undefined;
+  const slika = b.slika ? !!sl && (await spremiSliku(env, id, sl, developer)) : undefined;
 
   if (!env.GITHUB_TOKEN) return json({ ok: true, id, slika, napomena: 'Prijava je spremljena. Stići će na GitHub čim ga autor igre poveže.' });
   const red = { id, vrsta, naslov, opis, kontekst: kontekst ? JSON.stringify(kontekst) : null, ime, slika };

@@ -1,11 +1,15 @@
-// Developerski lik: pas sa svime na maksimumu (svi questovi, sve regije, najviša razina, sva
-// oprema, cijelo stablo vještina i zanata, Divljina…), za obilazak i provjeru svijeta bez igranja.
+// Developerski lik ima dva načina (izbor u lobbyju, devpanel.js):
+//  • 'max': pas sa svime na maksimumu (svi questovi, sve regije, najviša razina, sva oprema,
+//    cijelo stablo vještina i zanata, Divljina…), za obilazak i provjeru svijeta bez igranja;
+//  • 'moj': pas s kojim igrač stvarno prolazi igru, s pravim napretkom koji se sprema kao i inače.
+// U oba načina prijave grešaka nemaju ograničenje broja (ključ provjerava Worker).
 //
 // - Otključava se šifrom u lobbyju (gumb 🛠️ dolje u kartici). U kodu je samo sažetak šifre,
-//   ne i sama šifra. Novu šifru: `node scripts/dev-sifra.mjs "nova šifra"` i zamijeni SOL i PROVJERA.
-// - Kad je uključen, napredak se NE sprema na račun ni na server: ide samo u localStorage ovog
-//   uređaja (bs_dev_napredak_<pas>). Pravi napredak psa na računu ostaje netaknut.
-// - Svaki ulazak ponovno digne sve na maksimum, pa i novi sadržaj (novi questovi, predmeti…)
+//   ne i sama šifra. Novu šifru: `node scripts/dev-sifra.mjs "nova šifra"` i zamijeni SOL i PROVJERA u dev-provjera.js.
+// - Napredak na maksimumu nosi `dev: true` i po tome se prepoznaje svugdje u igri. On se NE sprema na
+//   račun ni na server: ide samo u localStorage ovog uređaja (bs_dev_napredak_<pas>). Pravi napredak
+//   psa na računu ostaje netaknut.
+// - Svaki ulazak na maksimumu ponovno digne sve na maksimum, pa i novi sadržaj (novi questovi, predmeti…)
 //   bude odmah otključan.
 import {
   ALL_QUESTS, ALL_NPCS, ACHIEVEMENTS, LEVELS, ITEMS, TREATS, ATTRS, ATTR_RULES, EQUIP_SLOTS, BAG, SPORTS,
@@ -25,79 +29,11 @@ import { MOCI, MAJSTORSTVA, popraviPut } from './napredak-podaci.js';
 import { MATERIALS, GEMS, GEM_TIERS, RUNES, CRAFT_TREE, ZANAT_LEVELS, UPG_RULES, gemKey } from './zanat.js';
 import { RES_IDS, SAPICE, SAPICE_IDS, VJESTINE, GRADITELJ_XP, NACRTI } from './gradnja-podaci.js';
 import { popraviStanje, kapacitetTorbe } from './gradnja-logika.js';
+import { jeKljucDevelopera, kljucIzSifre } from './dev-provjera.js';
 
-// ---------------------------------------------------------------- šifra
-// kljuc = sha256 ponovljen ITERACIJA puta nad (SOL + šifra); PROVJERA = sha256('dev:' + kljuc)
-const SOL = 'brodske-sape/dev/4b83f10e';
-const ITERACIJA = 30000;
-const PROVJERA = '3cf0bac412cf0412b5adffc9047ba6463a14b7cadacc9c67e17afd739db2d3c2';
 const LS_KLJUC = 'bs_dev';
+const LS_NACIN = 'bs_dev_nacin';
 const LS_NAPREDAK = 'bs_dev_napredak_';
-
-// SHA-256 u čistom JS-u: crypto.subtle ne postoji na http:// LAN adresi (nije „secure context”)
-const K = new Uint32Array([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
-  0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
-  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
-  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-]);
-
-export function sha256(bytes) {
-  const len = bytes.length;
-  const n = (((len + 9 + 63) >> 6) << 6);
-  const m = new Uint8Array(n);
-  m.set(bytes);
-  m[len] = 0x80;
-  const bits = len * 8;
-  const dv = new DataView(m.buffer);
-  dv.setUint32(n - 4, bits >>> 0);
-  dv.setUint32(n - 8, Math.floor(bits / 0x100000000));
-  const h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
-  const w = new Uint32Array(64);
-  for (let o = 0; o < n; o += 64) {
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
-    for (let i = 16; i < 64; i++) {
-      const a = w[i - 15];
-      const b = w[i - 2];
-      const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
-      const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
-    }
-    let [a, b, c, d, e, f, g, hh] = h;
-    for (let i = 0; i < 64; i++) {
-      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
-      const t1 = (hh + S1 + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
-      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
-      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-      hh = g;
-      g = f;
-      f = e;
-      e = (d + t1) | 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (t1 + t2) | 0;
-    }
-    h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
-  }
-  const out = new Uint8Array(32);
-  const ov = new DataView(out.buffer);
-  for (let i = 0; i < 8; i++) ov.setUint32(i * 4, h[i]);
-  return out;
-}
-
-const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-const utf8 = (s) => new TextEncoder().encode(s);
-
-/** Ključ iz šifre (spori dio, ~50 ms). Isti postupak koristi scripts/dev-sifra.mjs. */
-export function kljucIzSifre(sifra, sol = SOL, iter = ITERACIJA) {
-  let b = sha256(utf8(sol + String(sifra).trim()));
-  for (let i = 1; i < iter; i++) b = sha256(b);
-  return hex(b);
-}
-export const provjeraKljuca = (kljuc) => hex(sha256(utf8('dev:' + kljuc)));
 
 function lsGet(k) {
   try {
@@ -115,26 +51,38 @@ function lsSet(k, v) {
   }
 }
 
-let aktivan = (() => {
+let kljuc = (() => {
   const k = lsGet(LS_KLJUC);
-  return !!k && provjeraKljuca(k) === PROVJERA;
+  return jeKljucDevelopera(k) ? k : null;
 })();
+let nacin = lsGet(LS_NACIN) === 'moj' ? 'moj' : 'max';
 let pas = null; // pas s kojim je developer ušao u igru (za spremanje u localStorage)
 
-export const devAktivan = () => aktivan;
+/** Je li developerski lik otključan na ovom uređaju (u bilo kojem načinu). */
+export const devAktivan = () => !!kljuc;
+/** Ulazi li pas u igru sa svime na maksimumu. */
+export const devMax = () => !!kljuc && nacin === 'max';
+export const devNacin = () => nacin;
+/** Ključ koji ide uz prijavu greške, da je Worker primi bez ograničenja broja. */
+export const devKljuc = () => kljuc || undefined;
+
+export function devPostaviNacin(n) {
+  nacin = n === 'moj' ? 'moj' : 'max';
+  lsSet(LS_NACIN, nacin);
+}
 
 /** Upiši šifru: true ako je točna (i dev lik je uključen na ovom uređaju). */
 export function devOtkljucaj(sifra) {
   const k = kljucIzSifre(sifra);
-  if (provjeraKljuca(k) !== PROVJERA) return false;
+  if (!jeKljucDevelopera(k)) return false;
   lsSet(LS_KLJUC, k);
-  aktivan = true;
+  kljuc = k;
   return true;
 }
 
 export function devIskljuci() {
   lsSet(LS_KLJUC, null);
-  aktivan = false;
+  kljuc = null;
   pas = null;
 }
 

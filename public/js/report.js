@@ -2,6 +2,7 @@
 // koji je sprema i otvara issue na GitHubu (geekranius/brodske-sape).
 // Ako server nije dostupan, igrač može istu prijavu otvoriti izravno na GitHubu.
 import { QUEST_BY_ID, DOGS } from './content.js';
+import { devKljuc } from './developer.js';
 import { redact, uredaj, zadnje, zadnjeGreske } from './greske.js';
 import { uJpeg } from './snimka.js';
 
@@ -343,6 +344,7 @@ export class Report {
     if (this.saSlikom && this.slika?.url) d.slika = this.slika.url;
     if (!d.greska && d.naslov.length < 4) return this.msg('Napiši naslov (barem 4 slova).');
     if (!d.greska && d.opis.length < 10) return this.msg('Opiši malo više (barem 10 znakova), da autor zna što misliš.');
+    d.dev = devKljuc(); // developer nema ograničenje broja prijava
     this.sending = true;
     $('repSend').disabled = true;
     this.msg('Šaljem…', false);

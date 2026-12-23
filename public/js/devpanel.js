@@ -1,5 +1,10 @@
 // Lobby: skriveni ulaz za developerski lik (gumb 🛠️ dolje u kartici → šifra).
-import { devAktivan, devOtkljucaj, devIskljuci } from './developer.js';
+import { devAktivan, devIskljuci, devNacin, devOtkljucaj, devPostaviNacin } from './developer.js';
+
+const NACINI = [
+  { id: 'max', ime: '⭐ Sve na maksimumu', opis: 'Sve regije, questovi, oprema i vještine. Ne sprema se na račun.' },
+  { id: 'moj', ime: '🐾 Moj pravi pas', opis: 'Pas s kojim prolaziš igru, sa svojim napretkom. Sprema se kao i inače.' },
+];
 
 export function postaviDevPanel() {
   const foot = document.querySelector('#lobby .lobbyFoot');
@@ -11,8 +16,18 @@ export function postaviDevPanel() {
   const crtaj = (poruka = '') => {
     document.body.classList.toggle('devLik', devAktivan());
     if (devAktivan()) {
-      box.innerHTML = `<div class="devOn">🛠️ <b>Developerski lik je uključen.</b> Svaki pas s kojim uđeš ima sve na maksimumu: sve regije, questove, opremu i stablo vještina. Taj napredak se ne sprema na račun.
+      const n = devNacin();
+      box.innerHTML = `<div class="devOn">🛠️ <b>Developerski lik je uključen.</b> S kojim napretkom ulaziš u igru?
+        <div class="devNacini" role="group" aria-label="Napredak developerskog lika">${NACINI.map((x) => `<button type="button" data-nacin="${x.id}" aria-pressed="${x.id === n}"><b>${x.ime}</b><small>${x.opis}</small></button>`).join('')}</div>
+        Prijava grešaka možeš poslati koliko želiš.
         <button type="button" class="linkBtn" id="devOff">Isključi developerski lik</button></div>`;
+      box.querySelectorAll('[data-nacin]').forEach((b) => {
+        b.onclick = () => {
+          devPostaviNacin(b.dataset.nacin);
+          crtaj();
+          box.querySelector(`[data-nacin="${b.dataset.nacin}"]`)?.focus();
+        };
+      });
       box.querySelector('#devOff').onclick = () => {
         devIskljuci();
         crtaj();

@@ -55,7 +55,7 @@ import { Report } from './report.js';
 import { snimi } from './snimka.js';
 import { Racun } from './racun.js';
 import { RacunPanel } from './racunpanel.js';
-import { devAktivan, devUlaz } from './developer.js';
+import { devMax, devUlaz } from './developer.js';
 import { postaviDevPanel } from './devpanel.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
@@ -231,7 +231,7 @@ pocetna.upali();
 document.getElementById('kakoOpen').addEventListener('click', () => document.getElementById('kakoModal').classList.remove('hidden'));
 postaviDevPanel();
 
-// oznaka „DEV” na vrhu ekrana dok se igra developerskim likom
+// oznaka „DEV” na vrhu ekrana dok je developerski lik na maksimumu
 function devZnak(on) {
   let el = document.getElementById('devZnak');
   if (!on) return el?.remove();
@@ -464,9 +464,11 @@ net.on('joined', (m) => {
   const viaRacun = !!(m.racuni && racun?.game && racun.game.dogId === m.you.dogId);
   if (!viaRacun && racun?.game) racun.endGame();
   let progress = viaRacun ? racun.game.data : m.progress;
-  // developerski lik: sve na maksimumu, napredak samo na ovom uređaju (ne na računu ni serveru)
-  const dev = devAktivan();
+  // developerski lik na maksimumu: napredak samo na ovom uređaju (ne na računu ni serveru).
+  // S pravim psom developer ulazi kao i svi ostali.
+  const dev = devMax();
   if (dev) progress = devUlaz(m.you.dogId);
+  else if (progress) delete progress.dev; // samo napredak na maksimumu smije nositi tu oznaku
   if (viaRacun && !dev && m.stari?.data) {
     // stari napredak ovog psa s ovog svijeta (prije računa): prenesi ga na račun
     const dog = DOG_BY_ID[m.you.dogId]?.name || 'psa';

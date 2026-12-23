@@ -92,7 +92,14 @@
   function posalji(gotovo) {
     var log = window.__bsLog || [];
     var g = rane[0] || log[log.length - 1] || { poruka: 'Igra se predugo učitava' };
+    var dev;
+    try {
+      dev = localStorage.getItem('bs_dev') || undefined; // developer nema ograničenje broja prijava
+    } catch (e) {
+      /* privatni način rada */
+    }
     var tijelo = JSON.stringify({
+      dev: dev,
       vrsta: 'bug',
       greska: { vrsta: 'js', mjesto: 'učitavanje', poruka: g.poruka, stog: g.stog || (g.err && g.err.stack) || '' },
       kontekst: { stanje: 'učitavanje igre', uredaj: navigator.userAgent + ' · ekran ' + screen.width + '×' + screen.height },
