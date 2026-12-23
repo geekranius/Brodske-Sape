@@ -1901,7 +1901,7 @@ export class Gradnja {
   // boje neba, sunce i magla su u nebo.js; ovdje se samo zadaje koliko je mračno
   nebo(k) {
     this.nebom = true;
-    this.g.skyRig?.setTama(k);
+    this.g.skyRig?.setTama(Math.max(k, this.g.zvijezde?.tama || 0));
     this.w.noc = k;
   }
   vratiNebo() {
@@ -2001,7 +2001,7 @@ export class Gradnja {
   }
   /** Dok pas pomaže na zajedničkom događanju, nitko ne dira njegovu parcelu: ne može biti na dva mjesta. */
   mirNaParceli() {
-    if (!this.g.dogadanja?.pomaze) return false;
+    if (!this.g.dogadanja?.pomaze && !this.g.zvijezde?.radim) return false;
     // sjene koje su već krenule okrenu se, a ono što su odnijele prije toga ostaje njima
     for (const s of this.sjene.values()) if (!s.nosi) s.stanje = 'bjezi';
     if (this.noc.aktivna && !this.noc.receno) {

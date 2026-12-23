@@ -1,5 +1,6 @@
 // Dva ili više botova (do šest), svaki u svom pregledniku na istom serveru, prođu questove za više pasa: predvorje, ekipa, pohodi.
 //   NODE_PATH=$(npm root -g) [PSI=roxy,mo] [SAVE=/tmp/x.json] node tests/igranje/zajedno.mjs copor_zov copor_oblaci …
+// zv_* („Zvijezde Velikog Psa”): psi zajedno rješavaju zvjezdane zadatke.
 // brodska_noc („Brod dolazi”): PRIJATELJ=pomaze (zadano), grad (drugi pas je u gradu) ili stoji (drugi pas samo
 // stoji kod mosta). Prvi pas u sva tri slučaja mora moći dovršiti quest.
 // Pohodi teku u stvarnom vremenu. Nikad ne dira pravi save.
@@ -36,7 +37,7 @@ try {
     await p.evaluate(([ime, d]) => window.__brod.net.join(ime, d, '', '', null), [`Bot${i + 1}`, pas]);
     await p.waitForFunction(() => window.__brod.game, null, { timeout: 60000 });
     if (SAVE && existsSync(SAVE)) await p.evaluate((pr) => { const g = window.__brod.game; Object.assign(g.progress, pr); g.refreshNpcMarkers(); g.refreshQuestVisuals(); g.updateHud(true); }, JSON.parse(readFileSync(SAVE, 'utf8')));
-    for (const f of ['bot.js', 'posebno.js', 'pohod.js']) await p.addScriptTag({ path: join(ovdje, f) });
+    for (const f of ['bot.js', 'posebno.js', 'pohod.js', 'zvijezde.js']) await p.addScriptTag({ path: join(ovdje, f) });
     str.push(p);
   }
   const svi = (f, a) => Promise.all(str.map((p, i) => p.evaluate(f, { i, ...a })));
@@ -100,6 +101,24 @@ try {
       if (!r.every(Boolean)) lose++;
       console.log(`${r.every(Boolean) ? '✅' : '❌'} brodska_noc (${kako}) ${JSON.stringify(r)} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
       for (const [i, p] of str.entries()) for (const l of await p.evaluate(() => window.__bot.log.filter((x) => /Bundaš|Daske|Zvona|sredini|Brod/.test(x)))) console.log(`      ${psi[i]} ${l}`);
+      continue;
+    }
+    if (id.startsWith('zv_')) {
+      // priča „Zvijezde Velikog Psa”: oba psa idu istim questom i zadatke rješavaju zajedno
+      const r = await svi(async ({ i, q }) => {
+        const bot = window.__bot;
+        bot.zivo = true;
+        bot.ja = i;
+        const Z = window.__brod.game.zvijezde;
+        bot.skupa = [];
+        const zavrsi = (bot.zavrsi ||= Z.zavrsi.bind(Z));
+        Z.zavrsi = (a, k, od, sk) => { bot.skupa.push(`${k.igra}:${sk ? 'zajedno' : 'sam'}`); return zavrsi(a, k, od, sk); };
+        const x = await bot.quest_(q);
+        return { ...x, skupa: bot.skupa, nalazi: bot.nalazi.splice(0).filter((n) => !n.info).map((n) => `${n.vrsta}: ${n.tekst}`) };
+      }, { q: id });
+      if (!r.every((x) => x.ok)) lose++;
+      console.log(`${r.every((x) => x.ok) ? '✅' : '❌'} ${id} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
+      for (const [i, x] of r.entries()) console.log(`      ${psi[i]} ${JSON.stringify(x)}`);
       continue;
     }
     // prihvati i dođi do koraka koji traži ekipu

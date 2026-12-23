@@ -32,6 +32,7 @@ import { razradiQuestove, dodajPamti } from './questovi-dodatak.js';
 // Gajna (poplavni pašnjak uz Savu), Šuma Striborova (svijet iz knjige) i priča „Izgubljene stranice”
 import { GJ_NPCS, GJ_QUESTS } from './gajna-sadrzaj.js';
 import { ST_NPCS, ST_QUESTS } from './stribor-sadrzaj.js';
+import { ZV_QUESTS, ZV_ITEMS, ZV_ACHIEVEMENTS, ZV_PAMTI } from './zvijezde-sadrzaj.js';
 import { KN_NPCS, KN_QUESTS, KN_ITEMS, KN_ACHIEVEMENTS, KN_PAMTI, KN_KNJIGA } from './knjiga-sadrzaj.js';
 export { GJ_ZONES, GJ_SPAWN, GJ_BONES } from './gajna-sadrzaj.js';
 export { ST_ZONES, ST_SPAWN, ST_BONES } from './stribor-sadrzaj.js';
@@ -562,7 +563,7 @@ ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...ZABAVA_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TRZ_ACHIEVEMENTS);
-ACHIEVEMENTS.push(...KN_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...KN_ACHIEVEMENTS, ...ZV_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -711,7 +712,7 @@ Object.assign(ITEMS, {
   hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
   collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
 });
-Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, DOG_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS);
+Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, DOG_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS, ZV_ITEMS);
 
 // Osobine psa (kao u DnD-u): svaka razina daje bodove koje igrač sam raspoređuje.
 // Bonus vrijedi za svaki bod iznad osnove pasmine (raspoređeni bodovi + oprema),
@@ -2403,7 +2404,9 @@ ALL_QUESTS.push(...TRZ_QUESTS);
 ALL_QUESTS.push(...POHOD_QUESTS);
 ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS);
 ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS);
+ALL_QUESTS.push(...ZV_QUESTS);
 dodajPamti(KN_PAMTI);
+dodajPamti(ZV_PAMTI);
 export const QUEST_BY_ID = Object.fromEntries(ALL_QUESTS.map((q) => [q.id, q]));
 razradiQuestove(QUEST_BY_ID);
 export const NPC_BY_ID = Object.fromEntries(ALL_NPCS.map((n) => [n.id, n]));

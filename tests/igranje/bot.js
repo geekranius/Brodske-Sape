@@ -266,6 +266,8 @@
         const prije = (st.collected?.[i0] || []).filter(Boolean).length;
         G.bark(); await tik(15);
         if (!gotov() && (st.collected?.[i0] || []).filter(Boolean).length === prije) { rec('lavež', `lavež ne tjera „${s.label || 'sjenu'}” s 3,5 m`); if (k > 5) return false; await bot.idi(cilj, { r: 1, max: 5 }); G.bark(); await tik(15); }
+      } else if (s.type === 'zvijezda') {
+        if (!(await bot.zvijezda(q, s, gotov))) return false;
       } else if (s.type === 'dostava') {
         await bot.idi(s.od, { r: 1.6 });
         await bot.kadar(`${q.id}-${i0}-paket`);

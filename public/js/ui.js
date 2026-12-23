@@ -1423,7 +1423,7 @@ export class UI {
       return `
         <div class="questItem ${cls}${q.story ? ' story' : ''}${progress.selectedQuest === q.id ? ' followed' : ''}">
           <div class="qTop">
-            <div class="qTitle">${q.story || q.lanac ? `<span class="qChapter">${q.story || q.lanac}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
+            <div class="qTitle">${q.story || q.lanac || q.zv ? `<span class="qChapter">${q.story || q.lanac || q.zv}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
             <div class="qTag ${st?.status === 'active' ? 'active' : st?.status === 'done' ? 'done' : ''}">${tag}</div>
           </div>
           ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(keyText(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text))}</div>`}

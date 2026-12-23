@@ -161,6 +161,11 @@ export class Net {
     this.send({ t: 'moc', ...o });
   }
 
+  /** Zvjezdani zadatak koji vodi ovaj pas (s = null: više ga ne vodi). */
+  zvijezde(k, s) {
+    this.send({ t: 'zvj', k, s });
+  }
+
   saveProgress(data) {
     // developerski lik nikad ne ide na račun ni na server
     if (devAktivan()) return devSpremi(data);
