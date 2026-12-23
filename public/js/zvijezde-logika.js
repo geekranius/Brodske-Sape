@@ -1,16 +1,18 @@
-// „Zvijezde Velikog Psa”: četiri zadatka koje pas može riješiti sam ili s prijateljima.
+// „Zvijezde Velikog Psa”: pet zadataka koje pas može riješiti sam ili s prijateljima.
 //  iskra   — zvjezdana iskra bježi po krugu, a kad se umori, pas je dodirne
 //  ples    — kamenje zasvijetli nekim redom, pa pas stane na njega istim redom
 //  straza  — sjene dolaze ugasiti kristal, lavež ih tjera; treba izdržati sve valove
 //  pratnja — zvijezda ide putem samo dok je pas blizu, a sjene na putu treba otjerati
+//  crta    — pas nosi svjetlo od zvijezde do zvijezde i tako na tlu nacrta sliku
 // Čista logika bez Three.js. Računa je pas koji je zadatak počeo, a drugima šalje slika().
 
-export const DOHVAT = { iskra: 1.9, ples: 1.35, sjena: 5.5, pratnja: 6.5 };
+export const DOHVAT = { iskra: 1.9, ples: 1.35, sjena: 5.5, pratnja: 6.5, crta: 2 };
 export const IGRE = {
   iskra: { ime: 'Uhvati iskru', icon: '✨', kratko: 'Trči za iskrom. Brzo se umori: tada je dodirni.' },
   ples: { ime: 'Ples zvijezda', icon: '💫', kratko: 'Gledaj kojim redom kamenje zasvijetli, pa stani na njega istim redom.' },
   straza: { ime: 'Čuvaj svjetlo', icon: '🔮', kratko: 'Priđi sjenama i zalaj ([B]) prije nego popiju svjetlo.' },
   pratnja: { ime: 'Otprati zvijezdu', icon: '🌠', kratko: 'Ostani blizu zvijezde. Kad je sjene zaustave, zalaj ([B]).' },
+  crta: { ime: 'Nacrtaj zvijezdama', icon: '✏️', kratko: 'Dotakni svjetlo i odnesi ga do sljedeće zvijezde prije nego izblijedi.' },
 };
 export const SVJETALA = 5; // koliko svjetla ima kristal
 const GLEDA = 0.75; // koliko dugo svijetli jedan kamen
@@ -287,6 +289,50 @@ export class ZvjezdaniZadatak {
     this.tocka++;
   }
 
+  // ------------------------------------------------------------ crta
+  novi_crta() {
+    this.n = 0;
+    this.pokusaj = 0;
+    this.naPocetak();
+  }
+
+  /** Svjetlo čeka na zvijezdi od koje kreće sljedeća crta. */
+  naPocetak() {
+    const [a] = this.k.crte[this.n];
+    this.i = { x: this.k.tocke[a].x, z: this.k.tocke[a].z };
+    this.nosi = false;
+    this.ostalo = 1;
+  }
+
+  crta(dt, psi) {
+    const { i, k } = this;
+    const [a, b] = k.crte[this.n];
+    const p = psi.reduce((x, y) => (d2(y, i) < d2(x, i) ? y : x));
+    if (!this.nosi) {
+      if (d2(p, i) > DOHVAT.crta) return;
+      this.nosi = true;
+      this.javi('nosi', i.x, i.z);
+    }
+    // svjetlo ide za najbližim psom, pa ga prijatelji mogu predati jedan drugome
+    const u = 1 - Math.exp(-dt * 9);
+    i.x += (p.x - i.x) * u;
+    i.z += (p.z - i.z) * u;
+    const cilj = k.tocke[b];
+    if (d2(p, cilj) < DOHVAT.crta) {
+      this.n++;
+      this.pokusaj = 0;
+      this.javi('crta', cilj.x, cilj.z, this.n);
+      if (this.n >= k.crte.length) { i.x = cilj.x; i.z = cilj.z; return this.zavrsi(); }
+      return this.naPocetak();
+    }
+    // svaki novi pokušaj ima više vremena
+    this.ostalo -= dt / ((d2(k.tocke[a], cilj) / 3.6 + 2.5) * (1 + 0.4 * this.pokusaj));
+    if (this.ostalo > 0) return;
+    this.pokusaj++;
+    this.javi('blijedi', i.x, i.z);
+    this.naPocetak();
+  }
+
   // ------------------------------------------------------------ za druge pse i za ekran
   /** Gdje se zadatak sada odvija (strelica, udaljenost). */
   gdje() {
@@ -298,6 +344,7 @@ export class ZvjezdaniZadatak {
     if (this.gotovo) return 1;
     if (k.igra === 'iskra') return this.n / k.count;
     if (k.igra === 'ples') return (this.kolo + (this.gleda ? 0 : this.dalje / this.red.length)) / k.kola.length;
+    if (k.igra === 'crta') return this.n / k.crte.length;
     if (k.igra === 'straza') return this.val / k.valovi.length;
     return (this.tocka - 1) / (k.put.length - 1);
   }
@@ -307,6 +354,7 @@ export class ZvjezdaniZadatak {
     if (this.gotovo) o.g = 1;
     if (this.i) o.i = [r1(this.i.x), r1(this.i.z)];
     if (this.k.igra === 'iskra') { o.n = this.n; o.o = this.odmor ? 1 : 0; }
+    if (this.k.igra === 'crta') { o.n = this.n; o.c = this.nosi ? 1 : 0; o.f = r1(this.ostalo); }
     if (this.k.igra === 'ples') { o.l = this.svijetli(); o.d = this.gleda ? -1 : this.dalje; o.m = this.red.length; o.zd = this.zadnji ?? -1; o.n = this.kolo; }
     if (this.k.igra === 'straza') { o.v = this.svj; o.n = this.val; }
     if (this.k.igra === 'straza' || this.k.igra === 'pratnja') o.s = this.sjene.slice(0, 24).map((s) => [s.id, r1(s.x), r1(s.z)]);

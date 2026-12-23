@@ -1,4 +1,4 @@
-// „Zvijezde Velikog Psa” u igri: korak questa tipa `zvijezda` (iskra, ples, straža, pratnja) i
+// „Zvijezde Velikog Psa” u igri: korak questa tipa `zvijezda` (iskra, ples, straža, pratnja, crta) i
 // zviježđe na nebu koje raste s pričom. Zadatak računa pas koji ga je počeo; psi u blizini dobivaju
 // sliku stanja, vide isto i pomažu (položaj i lavež ionako stižu preko mreže). Tko ima isti korak,
 // završi ga zajedno s njim, a tko nema, dobije malu nagradu za pomoć.
@@ -8,7 +8,7 @@ import { createShadow } from './models.js';
 import { keyText, meetsRequire } from './ui.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
 import { ZvjezdaniZadatak, IGRE, SVJETALA, DOHVAT, kamenje } from './zvijezde-logika.js';
-import { ZV_QUESTS, ZV_NASLOV, ZV_UKUPNO, ZVIJEZDE_PSA, CRTE_PSA } from './zvijezde-sadrzaj.js';
+import { ZV_QUESTS, ZV_NASLOV, ZV_UKUPNO, ZVIJEZDE_PSA, CRTE_PSA, OBRIS_PSA } from './zvijezde-sadrzaj.js';
 
 const SUMRAK = 0.5; // koliko se smrači dok traje zadatak
 const BOJE = [0x9fd8ff, 0xffd36b, 0xff9ec4, 0xa8f0b0, 0xc9a8ff, 0xffb27a, 0x8ff0e8, 0xfff2a0];
@@ -62,6 +62,12 @@ function oblikZvijezde(r1 = 0.42, r2 = 0.19, d = 0.16) {
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 });
   g.translate(0, 0, -d / 2);
   return g;
+}
+
+/** Svijetla crta između dvije zvijezde na tlu; prati brijeg. */
+function stvoriCrtu(a, b, tlo, boja) {
+  const t = Array.from({ length: 7 }, (_, i) => { const x = a.x + ((b.x - a.x) * i) / 6; const z = a.z + ((b.z - a.z) * i) / 6; return V(x, tlo(x, z) + 0.3, z); });
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(t), 12, 0.09, 5), new THREE.MeshBasicMaterial({ color: boja, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }));
 }
 
 /** Živa zvijezda s očima: glavni lik svih zadataka. */
@@ -126,10 +132,10 @@ export class Zvijezde {
     const g = (this.nebo = new THREE.Group());
     g.name = 'veliki-pas';
     // južno nebo, iznad krovova, a dovoljno nisko da stane u kadar i kad kamera gleda ravno
-    const smjer = V(0.25, 0.46, 1).normalize();
+    const smjer = V(0.12, 0.33, 1).normalize();
     g.position.copy(smjer).multiplyScalar(385);
     g.lookAt(0, 0, 0);
-    g.scale.setScalar(6.2);
+    g.scale.setScalar(5);
     this.zvj = {};
     for (const [i, z] of ZVIJEZDE_PSA.entries()) {
       const s = odsjaj(z.id === 'sirius' ? 0xcfe8ff : BOJE[i % BOJE.length], z.v * 2.6, { magla: false, a: 0 });
@@ -149,12 +155,18 @@ export class Zvijezde {
       g.add(l);
       return { a, b, l };
     });
+    // obris psa oko zvijezda: vidi se kad je priča ispričana
+    const o = new THREE.CatmullRomCurve3(OBRIS_PSA.map(([x, y]) => V(x, y, 0)), true, 'catmullrom', 0.35);
+    this.obris = new THREE.Mesh(new THREE.TubeGeometry(o, 160, 0.055, 4, true), new THREE.MeshBasicMaterial({ color: 0xbcd8ff, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    this.obris.renderOrder = -8;
+    g.add(this.obris);
     rig.group.add(g);
   }
 
   osvjeziNebo() {
     const f = this.g.progress.flags || {};
     this.ima = new Set(ZVIJEZDE_PSA.filter((z) => f[`zv_${z.id}`]).map((z) => z.id));
+    this.cijeli = !!f.zv_cijeli;
   }
 
   crtajNebo() {
@@ -165,11 +177,13 @@ export class Zvijezde {
     for (const z of ZVIJEZDE_PSA) {
       const s = this.zvj[z.id];
       s.visible = this.ima.has(z.id);
-      const nova = this.pokaz > 0 && this.nova === z.id ? 1 + Math.abs(Math.sin(this.t * 2.2)) * 1.4 : 1;
+      const nova = this.pokaz > 0 && (this.nova === z.id || this.nova === 'sve') ? 1 + Math.abs(Math.sin(this.t * 2.2)) * 1.4 : 1;
       s.material.opacity = jako * (0.82 + 0.18 * Math.sin(this.t * 2 + z.x * 3));
       s.scale.setScalar(z.v * 2.6 * nova);
     }
     for (const c of this.crte) c.l.material.opacity = this.ima.has(c.a) && this.ima.has(c.b) ? jako * 0.4 : 0;
+    this.obris.visible = this.cijeli;
+    this.obris.material.opacity = jako * (this.pokaz > 0 ? 0.75 : 0.4);
   }
 
   /** Nova zvijezda poleti s tla na nebo, a sumrak je pokaže. */
@@ -189,12 +203,36 @@ export class Zvijezde {
     }, 1600);
   }
 
+  /** Kraj priče: cijeli Veliki Pas zasvijetli i ostane s obrisom na nebu. */
+  ozivi(od) {
+    const g = this.g;
+    const y = g.world.groundHeight(od.x, od.z);
+    this.nova = 'sve';
+    this.pokaz = 24;
+    this.osvjeziNebo();
+    g.audio.achievement();
+    for (let i = 0; i < ZVIJEZDE_PSA.length; i++) {
+      setTimeout(() => {
+        if (g.disposed) return;
+        const a = (i / ZVIJEZDE_PSA.length) * Math.PI * 2;
+        const p = V(od.x + Math.cos(a) * 7, y, od.z + Math.sin(a) * 7);
+        g.effects.stup(p, BOJE[i], { r: 0.8, h: 40, life: 3 });
+        g.effects.fireworks(V(p.x, y + 7, p.z));
+        g.audio.tone(TONOVI[i], 0.7, 'triangle', 0.16);
+      }, 350 * i);
+    }
+    setTimeout(() => {
+      if (!g.disposed) g.ui.toast({ icon: '🌌', title: 'Veliki Pas je opet cijeli!', text: 'Pogledaj visoko prema jugu: sada se vidi cijeli pas. Čuvat će te svake noći.', kind: 'quest', ms: 14000 });
+    }, 3000);
+  }
+
   // ------------------------------------------------------------ priča
   onQuest(q) {
     if (!q.zv) return;
     const g = this.g;
     g.unlock('zv_prva');
     if (q.zv >= 4) g.unlock('zv_cetiri');
+    if (q.zv >= ZV_UKUPNO) g.unlock('zv_cijeli');
     this.najavi(3200);
   }
 
@@ -297,6 +335,7 @@ export class Zvijezde {
     if (zajedno) g.unlock('zv_zajedno');
     g.finishStep(q.id);
     if (korak.setFlag === `zv_${korak.zvijezda}`) this.poleti(korak.zvijezda, od);
+    if (korak.setFlag === 'zv_cijeli') this.ozivi(od);
   }
 
   /** Radi li pas upravo zvjezdani zadatak: tada ga umor ne zaustavlja i otimači ga puste na miru. */
@@ -435,6 +474,12 @@ export class Zvijezde {
         g.effects.burst(tlo(a, b, 1), 0x8a4bff, 24, 5, { up: 2, gravity: 2 });
         break;
       case 'zasjeda': ui('👻', 'Sjene su opkolile zvijezdu!', keyText('Priđi i zalaj ([B]).')); break;
+      case 'nosi': g.audio.tone(660, 0.25, 'sine', 0.12); break;
+      case 'crta':
+        g.effects.burst(tlo(a, b, 1), 0xffe28a, 26, 5, { up: 3, oblik: 'zvijezda', size: 0.28 });
+        g.audio.tone(TONOVI[(m.z.n - 1) % TONOVI.length], 0.5, 'triangle', 0.18);
+        break;
+      case 'blijedi': ui('✏️', 'Svjetlo je izblijedjelo', 'Vratilo se na zvijezdu. Sad imaš malo više vremena!'); break;
       case 'ceka': ui('🌠', 'Zvijezda te čeka', 'Bez tebe ne ide dalje. Vrati se do nje.'); break;
       default:
     }
@@ -449,6 +494,7 @@ export class Zvijezde {
       iskra: () => `Ulov ${x.n || 0}/${s.korak.count}${x.o ? ' · umorila se, sad!' : ''}`,
       ples: () => (x.d < 0 ? 'Gledaj red…' : `Ponovi red: ${x.d}/${x.m}`),
       straza: () => `Val ${Math.min(s.korak.valovi?.length || 1, (x.n || 0) + 1)}/${s.korak.valovi?.length} · svjetla ${x.v}/${SVJETALA}`,
+      crta: () => (x.c ? `Nosi svjetlo! ${'●'.repeat(Math.max(1, Math.ceil((x.f || 0) * 5)))}` : `Dotakni svjetlo · crta ${(x.n || 0) + 1}/${s.korak.crte?.length}`),
       pratnja: () => (x.s?.length ? keyText('Otjeraj sjene lavežom ([B])') : 'Ostani blizu zvijezde'),
     }[s.korak.igra]();
     return { title: `${i.icon} ${i.ime}`, step: korak, progress: (x.p || 0) / 100 };
@@ -456,6 +502,10 @@ export class Zvijezde {
 
   cilj(korak) {
     const s = this.stanje;
+    if (s?.korak === korak && s.s.c) {
+      const p = korak.tocke[korak.crte[s.s.n]?.[1]];
+      if (p) return { x: p.x, z: p.z, label: 'sljedeća zvijezda' };
+    }
     const i = s?.korak === korak && s.s.i;
     return i ? { x: i[0], z: i[1], label: 'zvijezda' } : { x: korak.x, z: korak.z, label: IGRE[korak.igra].ime };
   }
@@ -474,7 +524,7 @@ export class Zvijezde {
     const g = this.g;
     const y = (x, z) => g.world.groundHeight(x, z);
     const grupa = new THREE.Group();
-    const p = (this.prizor = { kljuc, grupa, sjene: new Map(), kam: [], ton: -1 });
+    const p = (this.prizor = { kljuc, grupa, sjene: new Map(), kam: [], tocke: [], crte: [], ton: -1 });
     // rub kruga: male iskre na tlu, prate brijeg
     const rub = [];
     const n = korak.igra === 'pratnja' ? 14 : 36;
@@ -503,6 +553,22 @@ export class Zvijezde {
         k.add(ploca, znak, h);
         grupa.add(k);
         p.kam.push({ k, ploca, znak, h, a: 0 });
+      }
+    }
+    if (korak.igra === 'crta') {
+      korak.tocke.forEach((q, i) => {
+        const m = new THREE.Mesh(oblikZvijezde(0.7, 0.32, 0.06), new THREE.MeshLambertMaterial({ color: BOJE[i % BOJE.length], emissive: BOJE[i % BOJE.length], emissiveIntensity: 0.2 }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(q.x, y(q.x, q.z) + 0.14, q.z);
+        const h = odsjaj(BOJE[i % BOJE.length], 3, { a: 0.15 });
+        h.position.set(q.x, y(q.x, q.z) + 0.8, q.z);
+        grupa.add(m, h);
+        p.tocke.push({ m, h });
+      });
+      for (const [a, b] of korak.crte) {
+        const l = stvoriCrtu(korak.tocke[a], korak.tocke[b], y, 0xffe28a);
+        grupa.add(l);
+        p.crte.push(l);
       }
     }
     if (korak.igra === 'straza') {
@@ -584,6 +650,19 @@ export class Zvijezde {
         k.znak.material.opacity = 0.55 + k.a * 0.45;
         k.h.material.opacity = k.a * 0.95;
       });
+    }
+    if (p.crte.length) {
+      const n = x.g ? p.crte.length : x.n || 0;
+      const [, cilj] = s.korak.crte[n] || [];
+      const gotove = new Set(s.korak.crte.slice(0, n).flat());
+      p.crte.forEach((l, i) => { l.material.opacity = i < n ? 0.9 : i === n ? 0.28 + Math.sin(this.t * 5) * 0.14 : 0.05; });
+      p.tocke.forEach(({ m, h }, i) => {
+        const zove = i === cilj && x.c;
+        m.material.emissiveIntensity = gotove.has(i) || zove ? 1 : 0.2;
+        h.material.opacity = zove ? 0.75 + Math.sin(this.t * 8) * 0.25 : gotove.has(i) ? 0.5 : 0.12;
+        h.scale.setScalar(zove ? 5 : 3);
+      });
+      p.zv.scale.setScalar(x.c ? 0.55 + 0.45 * (x.f || 0) : 1);
     }
     const zive = new Set();
     for (const [id, sx, sz] of x.s || []) {
