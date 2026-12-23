@@ -1021,7 +1021,7 @@ export class Game {
       if (!document.hidden) return;
       this.pustiSve();
       // mobitel zna ugasiti karticu u pozadini bez ikakve najave: spremi odmah
-      this.spremiOdmah();
+      this.spremiNaOdlasku();
     };
 
     this.onMouseMove = (e) => {
@@ -1101,7 +1101,7 @@ export class Game {
     this.onChatBtnDown = (e) => e.preventDefault();
     this.onChatSendClick = () => this.submitChat();
     this.onChatCloseClick = () => this.ui.closeChat();
-    this.onBeforeUnload = () => this.spremiOdmah();
+    this.onPagehide = () => this.spremiNaOdlasku();
 
     this.vrijeme = new BrojacVremena({ stats: () => this.progress?.stats, spremi: () => this.saveSoon(), izvor: window });
     window.addEventListener('keydown', this.onKeyDown);
@@ -1112,8 +1112,7 @@ export class Game {
     window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('wheel', this.onWheel, { passive: true });
-    window.addEventListener('beforeunload', this.onBeforeUnload);
-    window.addEventListener('pagehide', this.onBeforeUnload);
+    window.addEventListener('pagehide', this.onPagehide);
     window.addEventListener('blur', this.onBlur);
     document.addEventListener('visibilitychange', this.onVidljivost);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
@@ -1138,7 +1137,8 @@ export class Game {
     this.platform?.pustiPalicu();
   }
 
-  spremiOdmah() {
+  // Kartica ide u pozadinu ili se zatvara: slanje mora preživjeti i gašenje stranice.
+  spremiNaOdlasku() {
     if (!this.progress || this.disposed) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
@@ -1201,8 +1201,7 @@ export class Game {
     window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('mouseup', this.onMouseUp);
     window.removeEventListener('wheel', this.onWheel);
-    window.removeEventListener('beforeunload', this.onBeforeUnload);
-    window.removeEventListener('pagehide', this.onBeforeUnload);
+    window.removeEventListener('pagehide', this.onPagehide);
     window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('visibilitychange', this.onVidljivost);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);

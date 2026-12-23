@@ -7,7 +7,7 @@ import { naMomJeziku } from './poruke.js';
 const $ = (id) => document.getElementById(id);
 const KEY = 'bs_zajednica';
 const DOGS = Object.fromEntries(DOG_LIST.map((d) => [d.id, d.name]));
-const REPORT_EVERY = 3 * 60 * 1000;
+const REPORT_EVERY = 10 * 60 * 1000;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -55,11 +55,11 @@ export class Zajednica {
     return j;
   }
 
-  async init() {
+  /** stanje: već dohvaćen /api/status s iste adrese, da se ne pita dvaput */
+  async init(stanje = null) {
     if (!this.base) return;
     try {
-      const r = await fetch(this.url('/api/status'), { cache: 'no-store' });
-      const j = await r.json();
+      const j = stanje || (await (await fetch(this.url('/api/status'), { cache: 'no-store' })).json());
       if (!j.zajednica) return;
     } catch {
       return;

@@ -398,7 +398,7 @@ async function tryJoin() {
   const seq = ++joinSeq;
   ui.el.joinBtn.textContent = 'Učitavam tvoj napredak…';
   try {
-    const [start] = await Promise.all([racun.startGame(dogId, lobbyInfo.room || ''), racun.bridgeState(dogId)]);
+    const start = await racun.startGame(dogId, lobbyInfo.room || '');
     if (seq !== joinSeq || !joining) return;
     ui.el.joinBtn.textContent = 'Ulazim u Brod…';
     lastJoin.bezPosluzitelja = !!start.bezPosluzitelja;
@@ -812,7 +812,7 @@ async function boot() {
   // autoru igre, a kod Node servera i onome tko ga je pokrenuo (data/greske.log)
   ukljuciSlanje({ baze: [...new Set([platform.report.base, mode === 'node' ? location.origin : ''])].filter(Boolean), kontekst: () => platform.report.context() });
 
-  new Zajednica({ base: cloudBase, ui, getGame: () => game }).init();
+  new Zajednica({ base: cloudBase, ui, getGame: () => game }).init(mode === 'cloud' ? status : null);
 
   if (mode === 'node') {
     try {

@@ -159,9 +159,7 @@ export class RoomHost {
   }
 
   async start() {
-    this.ice = await iceServers(this.base);
-    this.iceAt = Date.now();
-    if (this.stopped) return;
+    // pristup releju zatraži tek prvi gost (newPeer): tko igra sam, ne treba ga
     this.open();
     this.naMrezu = () => this.provjeriSobu();
     window.addEventListener('online', this.naMrezu);

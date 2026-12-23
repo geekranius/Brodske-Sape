@@ -22,7 +22,7 @@ import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './skl
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.61.2';
+const VERZIJA = '1.61.3';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -1419,6 +1419,16 @@ function cistiSazetak(dogId, ime, s) {
   return txt.length <= 20000 ? txt : null;
 }
 
+// je li pas povezan s aplikacijom i koje ga nagrade čekaju
+async function stanjeMosta(env, v) {
+  if (!v) return { linked: false, rewards: [] };
+  let rewards = [];
+  try {
+    rewards = JSON.parse(v.nagrade || '[]');
+  } catch {}
+  return { linked: (await brojTokena(env, v.id)) > 0, rewards };
+}
+
 async function vezaRacuna(env, racunId, dogId, stvori) {
   const red = await env.DB.prepare('SELECT most_veza, sazetak FROM racun_psi WHERE racun = ? AND dog_id = ?').bind(racunId, dogId).first();
   if (red?.most_veza) {
@@ -1855,7 +1865,7 @@ async function racun(req, env, url, ctx) {
     try {
       data = red?.data ? JSON.parse(red.data) : null;
     } catch {}
-    return json({ ok: true, igra, data, azurirano: red?.azurirano || 0, zadnjaIgra: red?.igra || '', ulaznica: await ulaznica(env, ja, soba), ime: ja.ime });
+    return json({ ok: true, igra, data, azurirano: red?.azurirano || 0, zadnjaIgra: red?.igra || '', ulaznica: await ulaznica(env, ja, soba), ime: ja.ime, most: await stanjeMosta(env, await vezaRacuna(env, ja.id, dogId, false)) });
   }
   // nova ulaznica (ponovno spajanje na isti ili drugi server)
   if (p === '/api/racun/ulaznica' && req.method === 'POST') {
@@ -1898,12 +1908,7 @@ async function racun(req, env, url, ctx) {
     }
     const v = await vezaRacuna(env, ja.id, dogId, false);
     if (radnja === 'sync') {
-      if (!v) return json({ ok: true, linked: false, rewards: [] });
-      let rewards = [];
-      try {
-        rewards = JSON.parse(v.nagrade || '[]');
-      } catch {}
-      return json({ ok: true, linked: (await brojTokena(env, v.id)) > 0, rewards });
+      return json({ ok: true, ...(await stanjeMosta(env, v)) });
     }
     if (radnja === 'potvrda') {
       if (!v) return json({ ok: true });

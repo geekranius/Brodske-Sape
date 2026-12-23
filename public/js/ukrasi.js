@@ -138,8 +138,11 @@ export class Ukrasi {
     const r = this.racun;
     if (!r?.available) return;
     try {
-      this.ponuda = await r.api('/api/podrska');
-      if (r.signedIn) this.primiKupljeno((await r.api('/api/racun/podrska')).ukrasi, true);
+      if (r.signedIn) {
+        const j = await r.api('/api/racun/podrska');
+        this.ponuda = j.ponuda;
+        this.primiKupljeno(j.ukrasi, true);
+      } else this.ponuda = await r.api('/api/podrska');
     } catch {
       /* bez interneta vrijedi zadnji zapamćeni popis */
     }
