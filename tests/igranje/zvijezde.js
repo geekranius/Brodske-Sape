@@ -28,7 +28,13 @@
         if (bot.red) bot.red.ponovio = true;
         if (!bot.kam) bot.kam = (await import('/js/zvijezde-logika.js')).kamenje;
         const sljed = bot.red?.l[x.d];
-        if (sljed == null) { krivo++; bot.nalaz('ples', `ne znam red: ${JSON.stringify([bot.red?.l, x])}`); if (krivo > 3) return false; await bot.tik(60); continue; }
+        if (sljed == null) {
+          // tko zakasni ili nešto propusti, ne zna red: miruje dok ga prijatelji ne otplešu, a sam se poslije namjerno zabuni da ga vidi opet
+          if (!krivo++) bot.nalaz('ples', `ne znam red: ${JSON.stringify([bot.red?.l, x])}`);
+          await bot.tik(30);
+          if (!G.remotes.size) await bot.idi(bot.kam(s)[(x.zd + 1) % bot.kam(s).length], { r: 0.5, max: 4 });
+          continue;
+        }
         cilj = bot.kam(s)[sljed];
       }
       if (x.s?.length) {

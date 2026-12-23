@@ -162,7 +162,9 @@
       if (H().st.i !== i) { if (i >= 0) sobe.push([H().L.sobe[i].tip, Math.round((performance.now() - sOd) / 1000)]); i = H().st.i; sOd = performance.now(); m = {}; }
       if (performance.now() - sOd > 150000) {
         const p = L_.lokalno(H().L.sobe[i], g().pos.x, g().pos.z);
-        return { ok: false, gdje: H().L.sobe[i].tip, sobe, ja: [+p.x.toFixed(1), +p.z.toFixed(1)], s: H().st.s, m: H().L.sobe[i].m };
+        const u_ = L_.sobaNa(H().L, g().pos.x, g().pos.z);
+        const q = u_ && L_.lokalno(u_, g().pos.x, g().pos.z);
+        return { ok: false, gdje: H().L.sobe[i].tip, u: u_ ? [u_.tip, +q.x.toFixed(1), +q.z.toFixed(1), u_.m] : 'hodnik', sobe, ja: [+p.x.toFixed(1), +p.z.toFixed(1)], s: H().st.s, m: H().L.sobe[i].m };
       }
       misli(m);
       // zapne li na zvonu ili stupu, zaobiđe ga
@@ -170,7 +172,7 @@
       if (G.keys.has('KeyW')) {
         z.t ??= G.time;
         if (G.time - z.t > 0.6) {
-          if (Math.hypot(G.pos.x - z.x, G.pos.z - z.z) < 0.35 && H().L.sobe[i].tip !== 'teret') { z.kos = (++z.n % 4 < 2 ? 1 : -1) * 1.3; z.do = G.time + 0.7; }
+          if (Math.hypot(G.pos.x - z.x, G.pos.z - z.z) < 0.35 && (H().L.sobe[i].tip !== 'teret' || L_.sobaNa(H().L, G.pos.x, G.pos.z) !== H().L.sobe[i])) { z.kos = (++z.n % 4 < 2 ? 1 : -1) * 1.3; z.do = G.time + 0.7; }
           z = { ...z, t: G.time, x: G.pos.x, z: G.pos.z };
         }
         if (G.time < z.do) G.yaw += z.kos;
