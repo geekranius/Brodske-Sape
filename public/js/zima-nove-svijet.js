@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BOB, bobStaza, bobTocka } from './bob-staza.js';
 import { PARK, LED, papukTlo } from './papuk-teren.js';
-import { HOKEJ, TIMOVI } from './zima-nove.js';
+import { HOKEJ, PLES, TIMOVI } from './zima-nove.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 
@@ -229,23 +229,49 @@ export function hokejOprema(napraviPsa) {
   sjaj.rotation.x = -Math.PI / 2;
   sjaj.position.y = 0.09;
   pak.add(sjaj);
+  pak.userData.sjaj = sjaj;
+  pak.position.set(HOKEJ.x, 0, HOKEJ.z);
   g.add(pak);
-  const psi = [0, 1].map((tim) => ({ vratar: napraviPsa(tim), bot: napraviPsa(tim) }));
-  for (const p of psi) g.add(p.vratar, p.bot);
+  const vratari = [0, 1].map((tim) => napraviPsa(tim));
+  g.add(...vratari);
+  const botovi = [[], []];
   g.userData.razmakIgnore = true;
-  return { g, pak, psi };
+  return {
+    g, pak, vratari,
+    bot(tim, i) {
+      if (!botovi[tim][i]) {
+        const p = napraviPsa(tim);
+        p.visible = false;
+        g.add(p);
+        botovi[tim][i] = p;
+      }
+      return botovi[tim][i];
+    },
+    sakrij: (uzeti) => botovi.forEach((l, tim) => l.forEach((p, i) => { if (i >= uzeti[tim]) p.visible = false; })),
+  };
 }
-/** Krug u boji momčadi ispod psa. */
+/** Krug u boji momčadi ispod psa i hokejska palica uz njušku. */
 export function krugTima(tim) {
+  const g = new THREE.Group();
   const k = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 28), new THREE.MeshBasicMaterial({ color: TIMOVI[tim].boja, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   k.rotation.x = -Math.PI / 2;
   k.position.y = 0.09;
-  return k;
+  g.add(k);
+  const od = new THREE.Vector3(-0.12, 0.92, 0.62);
+  const dol = new THREE.Vector3(0.3, 0.1, 1.05);
+  const drzak = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, od.distanceTo(dol), 6), lam(0xb0703a));
+  drzak.position.copy(od).add(dol).multiplyScalar(0.5);
+  drzak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dol.clone().sub(od).normalize());
+  g.add(drzak);
+  const list = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.13, 0.05), lam(TIMOVI[tim].boja));
+  list.position.set(0.14, 0.1, 1.08);
+  g.add(list);
+  return g;
 }
 /** Oznaka figure na ledu: krug i ikona iznad njega. */
 export function figuraMesh() {
   const g = new THREE.Group();
-  const k = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 40), new THREE.MeshBasicMaterial({ color: 0xff7ab3, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  const k = new THREE.Mesh(new THREE.RingGeometry(PLES.r - 0.35, PLES.r, 44), new THREE.MeshBasicMaterial({ color: 0xff7ab3, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
   k.rotation.x = -Math.PI / 2;
   k.position.y = 0.1;
   g.add(k);

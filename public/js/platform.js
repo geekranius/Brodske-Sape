@@ -805,7 +805,10 @@ export class Platform {
         else if (Number(i) === 2 && game.ui.dialogueOpen) press('Digit2', '2');
         else if (Number(i) === 3 && game.ui.dialogueOpen) press('Digit3', '3');
         else press(map.code, map.key);
-      } else if (!now && was) release(map.code, map.key);
+      } else if (!now && was) {
+        if (Number(i) <= 4) game.moci?.pusti(Number(i));
+        release(map.code, map.key);
+      }
     }
     this.pad.prev = pad.buttons.map((x) => x.pressed);
   }
