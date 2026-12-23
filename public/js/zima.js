@@ -397,7 +397,11 @@ export class Zima {
         if (du != null) out.push({ d: du, prompt: 'sjedni na žičaru ⬇ (dolina)', run: () => this.zicara(false) });
       }
     } else if (this.run.phase !== 'done') {
-      out.push({ d: 0.1, prompt: 'odustani od utrke', run: () => this.stopRun(true, '{Odustao|Odustala} si. Vrati se u startni krug kad budeš {spreman|spremna}.') });
+      const odustani = () => this.stopRun(true, '{Odustao|Odustala} si. Vrati se u startni krug kad budeš {spreman|spremna}.');
+      // usred poteza se [E] lako stisne slučajno, pa ovdje treba dvaput
+      const r = this.run;
+      const siguran = !this.imaPoteze || r.odustaje > g.time;
+      out.push({ d: 0.1, prompt: !this.imaPoteze ? 'odustani od utrke' : siguran ? 'još jednom za izlaz' : 'prekini igru', run: siguran ? odustani : () => { r.odustaje = g.time + 3; } });
     }
     const dp = near(IGRE.ploca.x, IGRE.ploca.z, 2.8);
     if (dp != null) out.push({ d: dp, prompt: 'ploča Zimskih igara', run: () => this.igreDialogue(null) });
@@ -821,6 +825,7 @@ export class Zima {
     this.detachSled();
     setTimeout(() => !this.run && this.el.classList.add('hidden'), 2500);
     const rec = this.rec();
+    if (S_POTEZIMA.has(d.kind)) rec.led = 1; // za „Što je novo”: probao je novi hokej ili klizanje
     const prevBest = rec.best[d.id];
     const newBest = prevBest == null || (d.more ? v > prevBest : v < prevBest);
     if (newBest) rec.best[d.id] = Math.round(v * 100) / 100;

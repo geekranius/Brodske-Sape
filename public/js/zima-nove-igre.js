@@ -335,7 +335,7 @@ export class NoveIgre {
       Object.assign(r, { ceka: RADNJE.map(() => 0), puni: null, juris: 0, flash: '', flashDo: 0, dog: 0 });
       // svaka momčad počinje na svojoj strani, a naprijed je protivnički gol
       this.zima.teleport(HOKEJ.x + (r.tim ? 8 : -8), HOKEJ.z + (Math.random() - 0.5) * 8, r.tim ? -Math.PI / 2 : Math.PI / 2);
-      this.kamera(r, 0.55, 11.5);
+      this.kamera(r, 0.68, 11.5);
       r.igra = new HokejIgra(Math.floor(Math.random() * 1e9));
       r.igraci = [[this.ja, r.tim]];
       r.udarci = new Map();
@@ -986,7 +986,7 @@ export class NoveIgre {
       return `${n.fi + 1}/${n.figure.length} · ${n.f.ime}${r.stilDo > this.g.time ? ' · stil +1' : ''}`;
     }
     const kratko = r.flashDo > this.g.time ? this.g.ui.rod(r.flash) : TIMOVI[r.tim].ime;
-    return `${kratko} · još ${Math.ceil(r.igra.t)} s`;
+    return `još ${Math.ceil(r.igra.t)} s · ${kratko}`;
   }
   /** Dodatni red ispod štoperice: niz poteza u klizanju, snaga udarca u hokeju. */
   dodatak(r) {
