@@ -2,7 +2,6 @@
 // a sve što se ne miče spojeno je u nekoliko mreža po stazi, da mobitel ne crta tisuće dijelova.
 import * as THREE from 'three';
 import { TRKALISTE, staza, tockaStaze, NASIP } from './utrke-staze.js';
-import { VOZILA } from './utrke-pravila.js';
 import { circleCollider, boxCollider } from './physics.js';
 import { textBoard } from './papuk.js';
 import { spojiNepomicno } from './spoji.js';
@@ -148,14 +147,13 @@ function mjestoTribine(S) {
   const t = tockaStaze(S, S.id === 'auto' ? -16 : 14, s * (S.w / 2 + 9.5), {});
   return { ...t, ry: t.h - (s * Math.PI) / 2 };
 }
-/** Gdje je pult duž staze: kraj brda kod Brdske petlje nema mjesta uz sam start. */
-const pultS = (S) => (S.id === 'bicikl' ? 26 : -4);
-/** Pult za prijavu s druge strane starta, leđima okrenut stazi; pas stane ispred njega (prijava). */
-export function pult(S) {
+/** Gdje je prijava duž staze: kraj brda kod Brdske petlje nema mjesta uz sam start. */
+const prijavaS = (S) => (S.id === 'bicikl' ? 26 : -4);
+/** Mjesto za prijavu s druge strane staze od tribine (isto piše i u sport-utrke-pravila.js). Tu pas i siđe s vozila. */
+export function mjestoPrijave(S) {
   const s = -stranaTribine(S);
-  const t = tockaStaze(S, pultS(S), s * (S.w / 2 + 7), {});
-  const p = tockaStaze(S, pultS(S), s * (S.w / 2 + 9), {});
-  return { x: t.x, z: t.z, ry: t.h + (s * Math.PI) / 2, prijava: { x: p.x, z: p.z } };
+  const p = tockaStaze(S, prijavaS(S), s * (S.w / 2 + 9), {});
+  return { x: p.x, z: p.z, ry: p.h - (s * Math.PI) / 2 };
 }
 /** Stupovi mosta, dalje od donje ceste. */
 function stupovi(S) {
@@ -224,21 +222,6 @@ function ukrasi(S) {
     dio(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6), 0x4a4038, q.x + Math.sin(p.h) * 0.1, q.y + 0.1, q.z + Math.cos(p.h) * 0.1);
   }
   for (const m of stupovi(S)) dio(new THREE.CylinderGeometry(0.4, 0.5, m.h, 10), 0xb9b3a6, m.x, m.h / 2, m.z);
-  // pult za prijavu s natpisom
-  const Q = pult(S);
-  const pl = new THREE.Group();
-  pl.position.set(Q.x, 0, Q.z);
-  pl.rotation.y = Q.ry;
-  const boja = S.id === 'motor' ? 0xc4661f : S.id === 'auto' ? 0xd0302a : 0x2f6fb1;
-  dio(new THREE.BoxGeometry(3.2, 1.05, 0.8), 0xf4f0e2, 0, 0.52, 0, 0, pl);
-  dio(new THREE.BoxGeometry(3.4, 0.12, 1), boja, 0, 1.1, 0, 0, pl);
-  for (const s of [-1, 1]) dio(new THREE.CylinderGeometry(0.07, 0.07, 3, 8), 0x6b5a4a, s * 1.55, 1.5, -0.3, 0, pl);
-  dio(new THREE.BoxGeometry(3.6, 0.95, 0.12), boja, 0, 2.6, -0.3, 0, pl);
-  g.add(pl);
-  const natpis = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), textBoard(`${VOZILA[S.id].icon} PRIJAVA`, { w: 3.4, h: 0.8, bg: `#${boja.toString(16).padStart(6, '0')}`, size: 80 }));
-  natpis.position.set(Q.x - Math.sin(Q.ry) * 0.23, 2.6, Q.z - Math.cos(Q.ry) * 0.23);
-  natpis.rotation.y = Q.ry;
-  g.add(natpis);
   // tribina uz startnu ravninu
   const strana = stranaTribine(S);
   const T0 = mjestoTribine(S);
@@ -259,10 +242,10 @@ function ukrasi(S) {
     }
   }
   g.add(tr);
-  // zastavice uz startnu ravninu (osim ispred pulta)
+  // zastavice uz startnu ravninu (osim kod prijave)
   for (let i = 0; i < 8; i++) {
     const s = -26 + i * 7;
-    if (Math.abs(s - pultS(S)) < 4) continue;
+    if (Math.abs(s - prijavaS(S)) < 4) continue;
     const q = na(s, -strana * (w + 4.5 + 1.2));
     dio(new THREE.CylinderGeometry(0.05, 0.06, 3.4, 6), 0xf4f0e2, q.x, 1.7, q.z);
     dio(new THREE.BoxGeometry(0.05, 0.7, 1.1), BOJE_VOZILA[i % 8], q.x + Math.sin(q.h) * 0.58, 3, q.z + Math.cos(q.h) * 0.58, q.h);
@@ -271,7 +254,7 @@ function ukrasi(S) {
   return g;
 }
 
-/** Ono kroz što pas ne prolazi: stupovi vrata i mosta, tribina i pult za prijavu (lokalno). */
+/** Ono kroz što pas ne prolazi: stupovi vrata i mosta, tribina (lokalno). */
 function sudari(S) {
   const out = [];
   for (const s of [-1, 1]) {
@@ -280,8 +263,6 @@ function sudari(S) {
   }
   const t = mjestoTribine(S);
   out.push({ x: t.x - Math.sin(t.ry) * 1.1, z: t.z - Math.cos(t.ry) * 1.1, w: 14, d: 3.3, ry: t.ry, h: 1.5 });
-  const q = pult(S);
-  out.push({ x: q.x, z: q.z, w: 3.2, d: 1, ry: q.ry, h: 3 });
   for (const m of stupovi(S)) out.push({ x: m.x, z: m.z, r: 0.55, h: m.h });
   return out;
 }

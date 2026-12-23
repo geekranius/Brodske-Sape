@@ -11,8 +11,9 @@
 //   radnja(id, dolje)          gumb je pritisnut (true) ili pušten (false)
 //   tipka(code)                druge tipke; vrati true ako ih sport uzima (igra ih tada ne vidi)
 //   skok()                     [Skok]; vrati true ako ga sport troši (pas tada ne skoči)
-//   hud()                      { b: 'velik tekst', m: 'mali tekst', k: 0–1 } ili null
-//   brzina(trci)               množitelj brzine trčanja
+//   hud()                      { b: 'velik tekst', m: 'mali tekst', k: 0–1, mjera } ili null
+//                              mjera: { k: 0–1, od, do } velika mjera iznad gumba, od–do je zeleno polje
+//   brzina(trci)               množitelj brzine trčanja (bez njega: u.brzinaMul(), dakle stat brzina)
 //   kretanje(dt, smjer, stats) { vx, vz } kad sport sam određuje brzinu (klizanje, zalet…), inače null
 //   vozi / vodi(dt, ix, iz)    vozi = true: sport sam postavlja g.pos i g.ry u vodi() (auto, čamac…)
 //   poza                       'sit' ili ime pokreta
@@ -21,10 +22,10 @@
 //   ishod(rez)                 što je rez iz u.zavrsi(rez) meni donio: { pobjeda | mjesto, od | zvjezdice, rezultat, opis }
 //   ugasi()                    makni sve što si dodao
 import * as THREE from 'three';
-import { SPORT, SPORTOVI } from './sport-popis.js';
+import { SPORT, SPORTOVI, PLOCA } from './sport-popis.js';
 import { SPORT_IGRE } from './sport-igre.js';
 import {
-  sportStatsi, SPORT_STATSI, SPORT_STATSI_IDS, NACINI, naciniZa, TEZINE, cistiPostavke, mjestaZaIgrace, zapreka, ocjenaPsa, statsiBota, rng, zvjezdice, nagradaSporta,
+  sportStatsi, SPORT_STATSI, SPORT_STATSI_IDS, NACINI, naciniZa, TEZINE, cistiPostavke, mjestaZaIgrace, zapreka, ocjenaPsa, statsiBota, rng, uz, zvjezdice, nagradaSporta,
 } from './sport-logika.js';
 import { ATTRS } from './content.js';
 import { PROSTOR } from './divljina-krajevi.js';
@@ -69,14 +70,30 @@ export class Utakmica {
   natjecatelj(id) {
     return this.sastav.find((i) => i.id === id);
   }
+  /** Moj pas na zadano mjesto, a kamera iza njega. */
+  postavi(x, z, ry = 0) {
+    const g = this.g;
+    g.pos.set(x, g.world.groundHeight(x, z), z);
+    g.vel.set(0, 0, 0);
+    g.vy = 0;
+    g.vault = null;
+    g.ry = ry;
+    g.yaw = ry + Math.PI;
+  }
+  /** Brzina trčanja u svim sportovima ovisi samo o statu brzina (oprema je već u njemu). */
+  brzinaMul() {
+    return uz(this.ja?.s.brzina) / (this.g.getStats().speed || 1);
+  }
   /** Poruka svima u igri (ili jednom). Najviše 1800 znakova i oko 12 puta u sekundi. */
   posalji(d, kome = '') {
     if (this.sastav.some((i) => !i.bot && i.id !== this.jaId)) this.s.salji({ a: 'd', d, ...(kome ? { kome } : {}) });
   }
-  /** Samo voditelj: igra je gotova. rez dobiju svi, a sport ga pretvori u ishod(rez). */
+  /** Samo voditelj: igra je gotova (smije se zvati u svakom kadru). rez dobiju svi, a sport ga pretvori u ishod(rez). */
   zavrsi(rez) {
-    if (!this.voditelj || this.faza === 'kraj' || this.poslano) return;
-    this.poslano = true;
+    if (!this.voditelj || this.faza === 'kraj') return;
+    // poruka se može izgubiti (pukla veza): ponavlja se dok server ne potvrdi kraj
+    if (performance.now() - (this.poslanoAt ?? -1e9) < 1500) return;
+    this.poslanoAt = performance.now();
     this.s.salji({ a: 'kraj', rez });
   }
   /** Gdje je natjecatelj: { x, y, z, ry, vx, vz } ili null (drugi igrač kojeg još ne vidim). */
@@ -191,17 +208,22 @@ export class Sportovi {
     this.traka = document.createElement('div');
     this.traka.id = 'sportTraka';
     this.traka.className = 'hidden';
+    this.mjera = document.createElement('div');
+    this.mjera.id = 'sportMjera';
+    this.mjera.className = 'hidden';
+    this.mjera.innerHTML = '<u></u><s></s>';
     this.izlaz = document.createElement('button');
     this.izlaz.type = 'button';
     this.izlaz.id = 'sportIzlaz';
     this.izlaz.className = 'hidden';
     this.izlaz.innerHTML = '✕ <span>Izađi</span> <kbd>9</kbd>';
     this.izlaz.addEventListener('click', () => this.pitajIzlaz());
-    (document.getElementById('hud') || document.body).append(this.hud, this.traka, this.izlaz);
+    (document.getElementById('hud') || document.body).append(this.hud, this.traka, this.izlaz, this.mjera);
     // neki sportovi pokažu nešto i onima koji samo gledaju
     this.gledatelji = Object.values(SPORT_IGRE).flatMap((s) => (s.gledatelji ? [new s.gledatelji(game)] : []));
     this.hudTxt = '';
     this.trakaTxt = '';
+    this.mjeraTxt = '';
     const primi = (m) => this.primi(m);
     game.net?.on?.('sport', primi);
     game.netHandlers?.push(['sport', primi]);
@@ -355,7 +377,9 @@ export class Sportovi {
       text: `${o.opis || ''}${rekord ? ' Novi rekord!' : ''}${napomenaUdjela(udio)}`,
     });
     if (n === 3) g.oprema?.nagradi('igra');
+    g.setFlag('sp_igra');
     g.setFlag(`sp_${u.def.id}`);
+    if (n === 3 && u.p.nacin !== 'sam') g.setFlag('sp_pobjeda');
     if (n === 3 && u.p.nacin !== 'sam') g.unlock('sp_pobjeda');
     if (SPORTOVI.filter((s) => this.sve[s.id]?.i).length >= 5) g.unlock('sp_svestran');
     g.updateTracker();
@@ -404,6 +428,18 @@ export class Sportovi {
       this.hud.innerHTML = txt;
       this.hud.classList.toggle('hidden', !txt);
     }
+    const M = h?.mjera;
+    const mt = M ? `${Math.round(M.k * 200)}|${M.od}` : '';
+    if (mt !== this.mjeraTxt) {
+      this.mjeraTxt = mt;
+      this.mjera.classList.toggle('hidden', !M);
+      if (M) {
+        const [zona, puno] = this.mjera.children;
+        puno.style.width = `${M.k * 100}%`;
+        zona.style.left = `${(M.od ?? 0) * 100}%`;
+        zona.style.width = `${((M.do ?? 0) - (M.od ?? 0)) * 100}%`;
+      }
+    }
     const l = u && u.faza !== 'kraj' ? u.igra.gumbi?.() || [] : [];
     const t = l.map((b, i) => `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${i + 1}</kbd></button>`).join('');
     if (t !== this.trakaTxt) {
@@ -441,7 +477,7 @@ export class Sportovi {
   speedMul(trci) {
     const u = this.run;
     if (!u) return 1;
-    return u.faza === 'start' ? 0 : u.igra.brzina?.(trci) ?? 1;
+    return u.faza === 'start' ? 0 : u.igra.brzina?.(trci) ?? u.brzinaMul();
   }
   ride(dt, smjer, stats) {
     return this.run?.igra.kretanje?.(dt, smjer, stats) || null;
@@ -468,7 +504,7 @@ export class Sportovi {
   }
   trackerItem() {
     const u = this.run;
-    return u ? { title: `${u.def.icon} ${u.def.name}`, text: keyText(u.def.kako[0]) } : null;
+    return u ? { title: `${u.def.icon} ${u.def.name}`, step: keyText(u.def.kako[0]) } : null;
   }
 
   // ------------------------------------------------------------ [E]
@@ -533,6 +569,8 @@ export class Sportovi {
     // statsi psa koji ovdje vrijede
     const vazni = SPORT_STATSI_IDS.filter((k) => def.statsi?.[k]).sort((a, b) => def.statsi[b] - def.statsi[a]);
     if (vazni.length) h += `<div class="spStatsi">${vazni.map((k) => `<span title="${SPORT_STATSI[k].opis}">${SPORT_STATSI[k].icon} ${SPORT_STATSI[k].name}<u><s style="width:${Math.round(s[k] * 100)}%"></s></u></span>`).join('')}</div><p class="spMalo">Tvoj pas ovdje vrijedi ${Math.round(ocjenaPsa(def, s) * 100)} od 100. Osobine, vještine i oprema to podižu.</p>`;
+    const druge = soba ? [] : this.sobe.filter((x) => x.sport === def.id);
+    if (druge.length) h += `<h3 class="dogH">Otvorene igre</h3>${druge.map((x) => `<div class="dogRed"><span class="dogTxt"><b>${esc(x.igraci[0]?.ime)}</b><small>${NACINI[x.p.nacin].name} · igrača: ${x.igraci.length}/${x.max}</small></span>${x.faza === 'ceka' && x.igraci.length < x.max ? `<button type="button" class="dogGumb" data-sp="udji" data-id="${x.id}">Uđi</button>` : `<small>${x.faza === 'ceka' ? 'puno' : 'u tijeku'}</small>`}</div>`).join('')}`;
     h += redak('Kako', izbor('nacin', naciniZa(def).map((id) => ({ id, ...NACINI[id] })), p.nacin)) + `<p class="spMalo">${NACINI[p.nacin].opis}</p>`;
     if (def.staze?.length > 1) h += redak('Staza', izbor('staza', def.staze, p.staza));
     if (p.nacin !== 'sam') {
@@ -553,8 +591,6 @@ export class Sportovi {
       h += `<div class="spDolje"><button type="button" class="dogGumb spSivo" data-sp="izadi">Izađi</button>${domacin && soba.faza === 'ceka' ? `<button type="button" class="dogGumb spGlavni" data-sp="kreni"${z ? ' disabled' : ''}>Počni! 🐾</button>` : ''}</div>`;
       return h;
     }
-    const druge = this.sobe.filter((x) => x.sport === def.id);
-    if (druge.length) h += `<h3 class="dogH">Otvorene igre</h3>${druge.map((x) => `<div class="dogRed"><span class="dogTxt"><b>${esc(x.igraci[0]?.ime)}</b><small>${NACINI[x.p.nacin].name} · igrača: ${x.igraci.length}/${x.max}</small></span>${x.faza === 'ceka' && x.igraci.length < x.max ? `<button type="button" class="dogGumb" data-sp="udji" data-id="${x.id}">Uđi</button>` : `<small>${x.faza === 'ceka' ? 'puno' : 'u tijeku'}</small>`}</div>`).join('')}`;
     if (tuda) return `${h}<p class="spMalo">Ovaj sport se igra u drugom kraju.</p>`;
     const st = this.sve[def.id];
     if (st?.i) h += `<p class="spMalo">Odigrano: ${st.i} · pobjeda: ${st.w} · ${zv(st.m)}</p>`;
@@ -609,9 +645,9 @@ export class Sportovi {
     this.hud.remove();
     this.traka.remove();
     this.izlaz.remove();
+    this.mjera.remove();
     this.modal?.removeEventListener('click', this.klik);
     this.modal?.classList.add('hidden');
   }
 }
 const g_ = (g, t) => g.ui.rod?.(keyText(t)) ?? t;
-export const PLOCA = { x: 906, z: -8 }; // ploča sa svim sportovima na Trgu sporta

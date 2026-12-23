@@ -72,7 +72,7 @@ import { Energija, najvisaEnergija } from './energija.js';
 import { Napredak } from './napredak.js';
 import { Ukrasi } from './ukrasi.js';
 import { obuciPsa } from './ukrasi-modeli.js';
-import { nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
+import { izgledPsa, nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
 import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
@@ -1431,6 +1431,7 @@ export class Game {
   removeRemote(id) {
     const r = this.remotes.get(id);
     if (!r) return;
+    obuciPsa(r.mesh); // odjeća je krojena po psu, pa ide s njim iz memorije
     oslobodi(r.mesh);
     this.scene.remove(r.mesh);
     if (r.pet) this.scene.remove(r.pet.mesh);
@@ -1776,7 +1777,7 @@ export class Game {
 
   // oprema i ukrasi na vlastitom psu (ukras je samo izgled)
   obuci() {
-    obuciPsa(this.dog, this.progress.equipped, this.ukrasi ? this.ukrasi.nosi : popraviUkrase(this.progress.ukrasi).nosi);
+    obuciPsa(this.dog, this.progress.equipped, izgledPsa(this.ukrasi ? this.ukrasi.st : popraviUkrase(this.progress.ukrasi)));
   }
 
   equipItem(id) {
@@ -2244,6 +2245,31 @@ export class Game {
   }
 
   // ------------------------------------------------------------ NPC markeri
+  /** Oznaka iznad lika i na kartama: { kind: '?' | '!' | '★' | '!s' | null, quest }. Vrijedi i za likove u drugim krajevima. */
+  oznakaLika(npc) {
+    // aktivni korak bilo kojeg questa koji traži ovog lika
+    for (const q of this.activeQuests()) {
+      const st = this.progress.quests[q.id];
+      const step = q.steps[st.step];
+      if (!step) continue;
+      if (['talk', 'riddle', 'memory', 'izbor', 'donesi'].includes(step.type) && (stepNpcId(q, step) === npc.id || (step.type === 'talk' && step.alt?.includes(npc.id)))) return { kind: '?', quest: q.id };
+      if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) return { kind: '?', quest: q.id };
+    }
+    // vlasnik izgubljene stvari koju pas nosi
+    if (this.explore?.carrying()?.owner === npc.id) return { kind: '?', quest: null };
+    // novi quest: glavna priča (plavi !) > finale (★) > obični (!)
+    let naj = { kind: null, quest: null };
+    let rank = 0;
+    for (const q of QUESTS_BY_GIVER[npc.id] || []) {
+      if (this.progress.quests[q.id] || !meetsRequire(q, this.progress)) continue;
+      const r = q.story ? 3 : q.finale ? 2 : 1;
+      if (r <= rank) continue;
+      rank = r;
+      naj = { kind: q.story ? '!s' : q.finale ? '★' : '!', quest: q.id };
+    }
+    return naj;
+  }
+
   refreshNpcMarkers() {
     for (const entry of this.npcs) {
       const npc = entry.npc;
@@ -2255,30 +2281,7 @@ export class Game {
         for (const s of Object.values(entry.sprites)) s.visible = false;
         continue;
       }
-      let kind = null;
-      // aktivni korak bilo kojeg questa koji traži ovog lika
-      for (const q of this.activeQuests()) {
-        const st = this.progress.quests[q.id];
-        const step = q.steps[st.step];
-        if (!step) continue;
-        if (['talk', 'riddle', 'memory', 'izbor', 'donesi'].includes(step.type) && (stepNpcId(q, step) === npc.id || (step.type === 'talk' && step.alt?.includes(npc.id)))) kind = '?';
-        else if (step.type === 'talkMany' && step.targets.includes(npc.id) && !(st.talked || []).includes(npc.id)) kind = '?';
-        if (kind) break;
-      }
-      // vlasnik izgubljene stvari koju pas nosi
-      if (!kind && this.explore?.carrying()?.owner === npc.id) kind = '?';
-      // novi quest: glavna priča (plavi !) > finale (★) > obični (!)
-      if (!kind) {
-        let rank = 0;
-        for (const q of QUESTS_BY_GIVER[npc.id] || []) {
-          if (this.progress.quests[q.id] || !meetsRequire(q, this.progress)) continue;
-          const r = q.story ? 3 : q.finale ? 2 : 1;
-          if (r > rank) {
-            rank = r;
-            kind = q.story ? '!s' : q.finale ? '★' : '!';
-          }
-        }
-      }
+      const { kind } = this.oznakaLika(npc);
       if (kind !== entry.markerKind) {
         entry.markerKind = kind;
         for (const [k, s] of Object.entries(entry.sprites)) s.visible = k === kind;
@@ -4519,7 +4522,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return [...(this.gradnja?.zaKartu() || []), ...FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste');
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste' || p.id === 'dv_sport');
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     })];
   }
@@ -4564,7 +4567,78 @@ export class Game {
     return v && Number.isFinite(v.x) ? { x: v.x, z: v.z, region: v.kraj, label: v.tko || v.naslov } : null;
   }
 
+  /**
+   * Zadaci na velikoj karti, u svim otključanim krajevima: ciljevi aktivnih questova, likovi s novim zadatkom
+   * i ostali likovi kao točkice. `quest` je zadatak do kojeg vodi dodir.
+   */
+  zadaciNaKarti() {
+    const out = [];
+    for (const q of this.activeQuests()) {
+      const t = this.questTarget(q, false);
+      if (t && Number.isFinite(t.x) && Number.isFinite(t.z)) out.push({ vrsta: 'quest', quest: q.id, x: t.x, z: t.z, region: t.region, naziv: q.title, pracen: q.id === this.progress.selectedQuest });
+    }
+    const ciljevi = [...out];
+    for (const { npc, region } of this.npcs) {
+      if (!this.regionUnlocked(region) || !this.npcVisible(npc)) continue;
+      const { kind, quest } = this.oznakaLika(npc);
+      if (ciljevi.some((c) => c.region === region && Math.hypot(c.x - npc.x, c.z - npc.z) < 1.5)) continue; // tu već stoji cilj questa
+      out.push({ vrsta: 'lik', oznaka: kind, quest, x: npc.x, z: npc.z, region, naziv: npc.name });
+    }
+    return out;
+  }
+
+  /** Dodir zadatka na karti: prati ga i odmah pokaži trag šapa koji ostaje do dolaska. */
+  vodiDoZadatka(id) {
+    if (this.progress.quests[id]?.status === 'active') this.selectQuest(id, true);
+    else this.putokaz = id;
+    this.vodiDoCilja({ quest: id });
+  }
+
+  // Trag do cilja. S `quest` prati i pomicanje cilja, a ako je cilj u drugom kraju, trag krene kad pas onamo stigne.
+  vodiDoCilja(vodi = null) {
+    const t = vodi ? this.ciljVodenja(vodi) : this.ciljNaKarti();
+    if (!t) return;
+    this.vodi = vodi || { quest: t.questId, mjesto: t };
+    this.audio.ui();
+    this.updateTracker();
+    if (t.region !== this.region) {
+      this.ui.toast({ icon: '🧭', title: `${t.label}: ${REGION_INFO[t.region]?.short || t.region}`, text: `Otputuj tamo, a šapice će te voditi dalje. ${REGION_INFO[t.region]?.lockHint || ''}`, ms: 9000 });
+      return;
+    }
+    this.ui.closeModal('mapModal');
+    this.sniff = null;
+    this.vodiAt = 0;
+    this.ui.toast({ icon: '🐾', tema: 'njuh', title: `Trag: ${t.label}`, text: `${t.questTitle ? `${t.questTitle} · ` : ''}${Math.round(Math.hypot((t.finalX ?? t.x) - this.pos.x, (t.finalZ ?? t.z) - this.pos.z))} m. Slijedi šapice, ostaju dok ne stigneš.` });
+  }
+
+  ciljVodenja(vodi) {
+    const q = QUEST_BY_ID[vodi.quest];
+    const st = q && this.progress.quests[q.id];
+    if (st) return st.status === 'active' ? this.questTarget(q) : null;
+    if (vodi.mjesto) return vodi.mjesto;
+    const lik = q && NPC_BY_ID[q.giver];
+    return lik ? { x: lik.x, z: lik.z, region: lik.region || 'brod', label: lik.name, questTitle: q.title } : null;
+  }
+
+  // Dok pas ne stigne, trag se obnavlja. Kratki njuh za nešto drugo ima prednost i trag se poslije vrati.
+  odrziVodenje() {
+    if (!this.vodi || this.time < (this.vodiAt || 0) || (this.sniff && !this.sniff.vodi)) return;
+    this.vodiAt = this.time + 0.4;
+    const t = this.ciljVodenja(this.vodi);
+    const fx = t?.finalX ?? t?.x;
+    const fz = t?.finalZ ?? t?.z;
+    const ovdje = t?.region === this.region;
+    if (!t || (ovdje && Math.hypot(fx - this.pos.x, fz - this.pos.z) < 3.5)) this.vodi = null;
+    if (!this.vodi || !ovdje) {
+      this.sniff = null;
+      return;
+    }
+    this.sniff = { ...(this.sniff || { x: t.x, z: t.z }), fx, fz, until: Infinity, label: t.label, quest: t.questTitle, vodi: true };
+  }
+
   openMap(force = false) {
+    const cilj = this.ciljNaKarti();
+    const target = cilj && { ...cilj, x: cilj.finalX ?? cilj.x, z: cilj.finalZ ?? cilj.z };
     this.ui.toggleMap({
       region: this.region,
       world: this.world,
@@ -4572,11 +4646,19 @@ export class Game {
       player: { x: this.pos.x, z: this.pos.z, ry: this.ry },
       points: this.fastTravelPoints(),
       regions: REGIONS.map((r) => ({ id: r, ...REGION_INFO[r], unlocked: this.regionUnlocked(r) })),
-      target: this.ciljNaKarti(),
+      target,
+      // put od psa do cilja, isti kojim vodi njuh
+      put: target?.region === this.region ? this.navStep(target.x, target.z, target.label).pts : null,
+      zadaci: this.zadaciNaKarti(),
+      stvari: this.stvariNaKarti(),
+      skrinje: this.chests.filter((c) => c.region === this.region && !c.opened).map((c) => ({ x: c.x, z: c.z })),
+      staza: this.minimapCourse(),
       visited: this.progress.visited,
       players: this.igraci?.zaKartu() || [],
       onTravel: (id) => this.fastTravel(id),
       onPlayer: (id) => this.igraci?.teleport(id),
+      onZadatak: (id) => this.vodiDoZadatka(id),
+      onVodi: () => this.vodiDoCilja(),
     }, force);
   }
 
@@ -5814,6 +5896,7 @@ export class Game {
     }
 
     // ---- njuškanje strelica
+    this.odrziVodenje();
     if (this.sniff) {
       if (this.time > this.sniff.until) {
         this.sniff = null;
@@ -6089,9 +6172,14 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])],
+      digs: this.stvariNaKarti(),
       course: this.minimapCourse(),
     });
+  }
+
+  /** Sitna mjesta na objema kartama: rupe, izgubljene stvari, sajam, vlak, događanja, štandovi… */
+  stvariNaKarti() {
+    return [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])];
   }
 
   // staza izazova ili mini-igre na minimapi: start, brojevi i cilj, spojeni crtkano

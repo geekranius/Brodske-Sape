@@ -797,6 +797,60 @@
   "Rune": "Runes",
   "Snaga": "Power"
  },
+ "ukrasi-stil-podaci.js": {
+  "name:crvena": "red",
+  "name:narančasta": "orange",
+  "name:žuta": "yellow",
+  "name:zelena": "green",
+  "name:mentol": "mint",
+  "name:tirkizna": "turquoise",
+  "name:plava": "blue",
+  "name:nebeska": "sky blue",
+  "name:ljubičasta": "purple",
+  "name:ciklama": "magenta",
+  "name:roza": "pink",
+  "name:bijela": "white",
+  "name:crna": "black",
+  "name:smeđa": "brown"
+ },
+ "sport-ekipna-prikaz.js": {
+  "Uzmi": "Take",
+  "Traži": "Call",
+  "Dodaj": "Pass",
+  "Pucaj": "Shoot",
+  "Finta": "Feint",
+  "lopta": "ball"
+ },
+ "sport-kosarka-pravila.js": {
+  "name:Košarka": "Basketball"
+ },
+ "sport-nogomet-pravila.js": {
+  "name:Nogomet": "Football"
+ },
+ "sport-kosarka.js": {
+  "Lažnjak": "Fake",
+  "Pucaj": "Shoot",
+  "Blok": "Block",
+  "koš": "hoop"
+ },
+ "sport-nogomet.js": {
+  "gol": "goal"
+ },
+ "sport-logika.js": {
+  "Ubrzanje": "Acceleration",
+  "Okretnost": "Agility",
+  "Preciznost": "Accuracy",
+  "Taktika": "Tactics",
+  "Lako": "Easy",
+  "Trening": "Training"
+ },
+ "sport.js": {
+  "Uđi": "Join",
+  "puno": "full",
+  "Neriješeno": "Draw",
+  "Botovi": "Bots",
+  "Kako": "How"
+ },
  "utrke.js": {
   "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
   "KRUG ${0}": "LAP ${0}",
@@ -805,8 +859,5 @@
   "🏁 Cilj!": "🏁 Finish!",
   "🥇 Pobjeda!": "🥇 Victory!",
   "vozi…": "racing…"
- },
- "utrke-modeli.js": {
-  "${0} PRIJAVA": "${0} SIGN UP"
  }
 }

@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { TRKALISTE, tockaStaze, nadjiNaStazi, kut, staza } from './utrke-staze.js';
 import { Utrka, VOZILA, STVARI, PR, MEDALJE, razinaNaboja, novoVozilo } from './utrke-pravila.js';
-import { napraviVozilo, napraviStvari, pult, BOJE_VOZILA } from './utrke-modeli.js';
+import { napraviVozilo, napraviStvari, mjestoPrijave, BOJE_VOZILA } from './utrke-modeli.js';
 import { rng } from './sport-logika.js';
 import { ZAREZ } from './jezik.js';
 
@@ -350,11 +350,11 @@ export class UtrkaIgra {
     this.stvari.dispose();
     g.net?.send?.({ t: 'obj', region: 'divljina', id: `utv_${cist(this.u.jaId)}`, s: null });
     if (g.region !== 'divljina') return;
-    // siđi ispred pulta za prijavu, spreman za novu utrku
-    const P = pult(this.U.S);
-    g.pos.set(P.prijava.x + TRKALISTE.x, TRKALISTE.y, P.prijava.z + TRKALISTE.z);
-    g.ry = P.ry + Math.PI;
-    g.yaw = P.ry;
+    // siđi kod prijave, spreman za novu utrku
+    const P = mjestoPrijave(this.U.S);
+    g.pos.set(P.x + TRKALISTE.x, TRKALISTE.y, P.z + TRKALISTE.z);
+    g.ry = P.ry;
+    g.yaw = P.ry + Math.PI;
     g.vel.set(0, 0, 0);
     g.vy = 0;
     g.camDist = null;

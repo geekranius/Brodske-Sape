@@ -22,6 +22,12 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'sport', od: '2026-12-24T00:30:00Z', icon: '🏅', ime: 'Sportski svijet',
+    opis: 'Nogomet i košarka na pravim terenima! Igraj s prijateljima, protiv njih ili protiv botova.',
+    korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => !!p.flags?.sp_igra,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
+  },
+  {
     id: 'copori', od: '2026-12-23T23:30:00Z', icon: '🏘️', ime: 'Čopori', razina: 5,
     opis: 'Osnuj čopor s prijateljima! Zajedno gradite, imate svoj štand i okupljate se uz vatru.',
     korak: 'Otvori ☰ i odaberi Moj čopor', probao: (p) => (p.copor?.primljeno?.length || 0) > 0,
@@ -38,6 +44,12 @@ export const NOVO = [
     opis: 'Grad je okićen! Pod velikim borom svaki dan te čeka dar.',
     korak: 'Pod borom uzmi današnji dar', probao: (p) => !!p.bozic?.dar || !!p.bozic?.zvj,
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
+  },
+  {
+    id: 'ukrasi', od: '2026-12-23T23:45:00Z', icon: '👗', ime: 'Puno novih ukrasa',
+    opis: 'Obuci psa! Odjeća, šeširi, naušnice i krila, a mnogima biraš i boju.',
+    korak: 'Otvori 🎒 pa Ukrasi', probao: (p) => !!p.ukrasi?.nosi?.tijelo || !!p.ukrasi?.nosi?.usi,
+    kamo: () => lik('cico'),
   },
   {
     id: 'duboke', od: '2026-12-23T20:30:00Z', icon: '🕯️', ime: 'Duboke tamnice', razina: 6,

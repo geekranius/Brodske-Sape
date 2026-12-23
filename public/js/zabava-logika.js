@@ -245,28 +245,31 @@ export function velicina(riba, rnd = Math.random) {
   const [a, b] = riba.kg;
   return Math.round((a + (b - a) * rnd() ** 2.2) * 100) / 100;
 }
+/** Povlačenje ribe: dok je mirna, svaki pritisak je privuče; dok se otima, treba je pustiti. */
 export function novaBorba(riba) {
-  return { m: 0.3, mv: 0, z: 0.4, cilj: 0.4, zt: 0.8, pola: 0.19 - riba.tezina * 0.075, p: 0.35, tezina: riba.tezina, t: 0 };
+  return { p: 0.3, tezina: riba.tezina, vuci: true, do: 2.2 - riba.tezina * 0.7, f: 0, zadnji: 1 };
 }
-/** Jedan korak povlačenja: šapa (m) ide gore dok držiš, zeleno (z) bježi. 'ulov' | 'pobjegla' | null */
-export function korakBorbe(s, dt, drzi, rnd = Math.random) {
-  s.t += dt;
-  s.zt -= dt;
-  if (s.zt <= 0) {
-    s.cilj = s.pola + rnd() * (1 - 2 * s.pola);
-    s.zt = 1.9 - s.tezina * 0.9 + rnd() * 0.8;
+const RUKA = 0.2; // sekundi između dva pritiska koja se broje (lupanje po tipki ne pomaže)
+const PREDAH = 0.5; // toliko nakon promjene pritisak još ne šteti: treba stići pročitati „PUSTI”
+/** Jedan korak povlačenja. potez = igrač je upravo pritisnuo. 'ulov' | 'pobjegla' | null */
+export function korakBorbe(s, dt, potez, rnd = Math.random) {
+  s.f += dt;
+  s.zadnji += dt;
+  s.greska = false;
+  if (s.f >= s.do) {
+    s.vuci = !s.vuci;
+    s.f = 0;
+    s.do = s.vuci ? 2.2 - s.tezina * 0.4 + rnd() * 0.6 : 1.1 + s.tezina * 0.7 + rnd() * 0.4;
   }
-  const v = (0.22 + s.tezina * 0.36) * dt;
-  s.z += Math.max(-v, Math.min(v, s.cilj - s.z));
-  s.mv += (drzi ? 1.9 : -1.7) * dt;
-  s.mv *= Math.exp(-dt * 1.6);
-  s.m += s.mv * dt;
-  if (s.m < 0 || s.m > 1) {
-    s.m = Math.max(0, Math.min(1, s.m));
-    s.mv *= -0.2;
+  if (potez && s.zadnji >= RUKA) {
+    s.zadnji = 0;
+    if (s.vuci) s.p += 0.115 - s.tezina * 0.03;
+    else if (s.f > PREDAH) {
+      s.p -= 0.12 + s.tezina * 0.05;
+      s.greska = true;
+    }
   }
-  s.unutra = Math.abs(s.m - s.z) <= s.pola;
-  s.p += (s.unutra ? 0.27 : s.t < 1 ? 0 : -0.2) * dt;
+  s.p -= 0.028 * dt; // tko samo gleda, ribi popusti najlon
   if (s.p >= 1) return 'ulov';
   if (s.p <= 0) return 'pobjegla';
   return null;
