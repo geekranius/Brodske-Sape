@@ -735,6 +735,18 @@ export function createDivljinaWorld(scene) {
     root.add(ploca);
     cyl(0.07, 0.07, 1.6, lam(0x5b3b22), V.x + 6.2, vy + 0.8, V.z + 4.4, 6);
     addCircle(V.x + 6.2, V.z + 4.4, 0.2, 1.6);
+    // postaja je psu koji stigne u Divljinu iza leđa, pa ga ploča okrene prema njoj
+    const vx = V.x + 2.9;
+    const vz = V.z + 8.6;
+    const vgy = gy(vx, vz);
+    for (const s of [1, -1]) {
+      const vl = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.86), textBoard(['🚂 VLAKIĆ', s > 0 ? 'iza tebe, 40 m' : 'ravno, 40 m'], { w: 2, h: 0.86, bg: '#1f5a34', color: '#ffe9a8', size: 92 }));
+      vl.position.set(vx, vgy + 1.5, vz + s * 0.05);
+      vl.rotation.y = s > 0 ? 0 : Math.PI;
+      root.add(vl);
+    }
+    cyl(0.07, 0.07, 1.5, lam(0x5b3b22), vx, vgy + 0.75, vz, 6);
+    addCircle(vx, vz, 0.2, 1.6);
   }
 
   // ---------------------------------------------------------------- Stari mlin na potoku

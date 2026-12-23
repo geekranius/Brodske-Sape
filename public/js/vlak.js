@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { VLAKICI, STUPNJEVI, STOJ, VLAK_D, izZapisa, korak, oslobodiZone, smjerPrema, smjerVoznje, sljedeciIzbor, tockaVlaka } from './vlak-logika.js';
 import { POSTAJA, najblizaPruga, natpisIzlaza } from './vlak-pruga.js';
 import { KRAJ } from './divljina-krajevi.js';
+import { tipke } from './tipke.js';
 import { napraviVlak, VOZILA, SJEDALA } from './vlak-model.js';
 
 const MOJE_MS = 450; // toliko dugo vrijedi moj zadnji pritisak prije nego što ga server potvrdi
@@ -12,6 +13,10 @@ const KAMERE = ['iza', 'kabina', 'bok', 'zrak'];
 const KAMERA_IME = { iza: 'iza vlakića', kabina: 'iz lokomotive', bok: 'sa strane', zrak: 'iz zraka' };
 const SMJER_IME = { L: 'lijevo', R: 'ravno', D: 'desno' };
 const SMJER_ZNAK = { L: '⬅', R: '⬆', D: '➡' };
+// što pritisnuti za koji gumb: [tipka na tipkovnici, gumb kontrolera]
+const TIPKE = {
+  brze: ['KeyW', 'palica ▲'], sporije: ['KeyS', 'palica ▼'], stoj: ['KeyX', 'R3'], truba: ['Space', 'A'], kamera: ['KeyC', '▶'], auto: ['KeyR', 'LB'], sidji: ['KeyE', 'X'], L: ['KeyA', 'palica ◀'], R: ['Digit2', 'palica ▲'], D: ['KeyD', 'palica ▶'],
+};
 export const DOHVAT_VLAKA = 2.9; // s perona dovoljno: sredina perona je 2,7 m od vlakića na sporednom kolosijeku
 const VIDI_SE = 260;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -47,7 +52,7 @@ export class Vlak {
     na('vlak_zvizdi', (m) => m.id !== game.selfId && this.ovdje && this.truba(this.vlakovi[m.i]));
     na('vlak_hop', (m) => this.hop(m));
     na('vlak_stigao', (m) => {
-      if (this.sjedim?.v === m.i && POSTAJA[m.p]) game.ui.toast({ icon: '🚉', title: `Stigli smo: ${POSTAJA[m.p].ime}`, text: 'Dodirni 🐾 da siđeš ili vozi dalje.' });
+      if (this.sjedim?.v === m.i && POSTAJA[m.p]) game.ui.toast({ icon: '🚉', title: `Stigli smo: ${POSTAJA[m.p].ime}`, text: `${this.uputaZa('sidji', '🐾')} da siđeš ili vozi dalje.` });
     });
     this.hud = document.createElement('div');
     this.hud.id = 'vlakHud';
@@ -61,7 +66,23 @@ export class Vlak {
       this.naredba(b.dataset.v, b.dataset.x);
     };
     this.hud.addEventListener('pointerdown', this.onHud);
+    // zadnje je korištena tipkovnica ili kontroler? Po tome se pišu tipke na gumbima
+    this.onTipka = (e) => {
+      if (e.isTrusted) this.tipkaU = performance.now();
+    };
+    window.addEventListener('keydown', this.onTipka, true);
     if (game.region === 'divljina') this.onRegion(null, 'divljina');
+  }
+
+  /** 'dodir', 'pad' ili 'tipke'. */
+  get cime() {
+    if ((this.g.platform?.pad?.kad || 0) > (this.tipkaU || 0)) return 'pad';
+    return document.body.classList.contains?.('touchMode') ? 'dodir' : 'tipke';
+  }
+  /** Ime tipke za radnju, ili prazno na dodirnom ekranu (ondje je gumb dovoljan). */
+  tipkaZa(k) {
+    const c = this.cime;
+    return c === 'dodir' ? '' : c === 'pad' ? TIPKE[k][1] : tipke.naziv(TIPKE[k][0]).replace('Digit', '');
   }
 
   get ovdje() {
@@ -86,6 +107,7 @@ export class Vlak {
     for (const M of this.modeli.values()) M.dispose();
     this.modeli.clear();
     this.hud.remove();
+    window.removeEventListener('keydown', this.onTipka, true);
     document.body.classList.remove('uVlaku');
   }
 
@@ -181,8 +203,19 @@ export class Vlak {
     g.audio.ui();
     if (!this.st.uputa) {
       this.st.uputa = 1;
-      g.ui.toast({ icon: '🚂', title: `Vlakić ${VLAKICI[v.i].ime}`, text: v.o === g.selfId ? '▲ kreni, ▼ uspori, a na skretnici odaberi smjer.' : 'Uživaj u vožnji! 📯 trubi, a 🎥 mijenja pogled.' });
+      g.ui.toast({ icon: '🚂', title: `Vlakić ${VLAKICI[v.i].ime}`, text: v.o === g.selfId ? this.uputaVozacu() : 'Uživaj u vožnji! 📯 trubi, a 🎥 mijenja pogled.' });
     }
+  }
+
+  uputaZa(k, znak) {
+    const t = this.tipkaZa(k);
+    if (t.startsWith('palica')) return `Pomakni palicu ${t.slice(7)}`;
+    return t ? `Pritisni ${t}` : `Dodirni ${znak}`;
+  }
+  uputaVozacu() {
+    if (this.cime === 'dodir') return '▲ kreni, ▼ uspori, a na skretnici dodirni smjer.';
+    if (this.cime === 'pad') return 'Palica gore: kreni. Dolje: uspori. Na skretnici palicom odaberi smjer.';
+    return `${this.tipkaZa('brze')} kreni, ${this.tipkaZa('sporije')} uspori, a na skretnici ${this.tipkaZa('L')} lijevo, ${this.tipkaZa('R')} ravno i ${this.tipkaZa('D')} desno.`;
   }
 
   // ---------------------------------------------------------------- naredbe (gumbi, tipke, kontroler)
@@ -212,6 +245,7 @@ export class Vlak {
     if (k === 'auto') {
       if (v.a) return this.posaljiAuto('');
       this.biram = !this.biram;
+      this.oznaka = 0;
       this.crtano = '';
       return;
     }
@@ -259,7 +293,7 @@ export class Vlak {
     this.mojeDo = performance.now() + MOJE_MS;
     this.crtano = '';
     this.salji('auto', { p });
-    if (p) this.g.ui.toast({ icon: '🤖', title: `Vlakić sam vozi: ${POSTAJA[p].ime}`, text: 'Opusti se i gledaj. Dodirni ▲ ili ▼ kad želiš opet voziti ti.' });
+    if (p) this.g.ui.toast({ icon: '🤖', title: `Vlakić sam vozi: ${POSTAJA[p].ime}`, text: `Opusti se i gledaj. ${this.uputaZa('brze', '▲')} kad želiš opet voziti ti.` });
   }
 
   zatrubi() {
@@ -277,17 +311,40 @@ export class Vlak {
   /** Tipka dok pas sjedi u vlakiću. true = potrošena. */
   onKey(code) {
     if (!this.sjedim) return false;
+    if (this.biram) return this.tipkaUPopisu(code);
     const T = {
       KeyW: 'brze', ArrowUp: 'brze', KeyS: 'sporije', ArrowDown: 'sporije', KeyE: 'sidji', Space: 'truba', KeyC: 'kamera', KeyV: 'kamera', KeyR: 'auto', KeyX: 'stoj',
     };
     const S = { KeyA: 'L', ArrowLeft: 'L', KeyD: 'D', ArrowRight: 'D', Digit1: 'L', Digit2: 'R', Digit3: 'D' };
     if (T[code]) this.naredba(T[code]);
     else if (S[code]) this.smjer(S[code]);
-    else if (code === 'Escape' && this.biram) {
+    else return /^(Digit|Numpad)/.test(code) || ['KeyG', 'CapsLock', 'KeyL', 'KeyF'].includes(code);
+    return true;
+  }
+
+  /** Popis postaja bez miša (miš je u igri zaključan): strelice, WASD, križić ili palica biraju, E potvrdi. */
+  tipkaUPopisu(code) {
+    const S = {
+      KeyW: 'g', ArrowUp: 'g', KeyQ: 'g', KeyS: 'd', ArrowDown: 'd', KeyI: 'd', KeyA: 'l', ArrowLeft: 'l', KeyK: 'l', KeyD: 'r', ArrowRight: 'r', KeyC: 'r',
+    };
+    if (S[code]) this.pomakniOznaku(S[code]);
+    else if (['KeyE', 'Enter', 'NumpadEnter', 'Space'].includes(code)) this.naredba('kamo', Object.keys(POSTAJA)[this.oznaka]);
+    else if (['Escape', 'KeyR', 'KeyB'].includes(code)) {
       this.biram = false;
       this.crtano = '';
-    } else return /^(Digit|Numpad)/.test(code) || ['KeyG', 'CapsLock', 'KeyL', 'KeyF'].includes(code);
+    }
     return true;
+  }
+  pomakniOznaku(kamo) {
+    const l = [...this.hud.querySelectorAll('.vlLista button')];
+    if (!l.length) return;
+    const red = l.filter((b) => b.offsetTop === l[0].offsetTop).length || 1;
+    const n = this.oznaka + { g: -red, d: red, l: -1, r: 1 }[kamo];
+    if (n < 0 || n >= l.length) return;
+    this.oznaka = n;
+    l.forEach((b, i) => b.classList.toggle('sel', i === n));
+    l[n].scrollIntoView({ block: 'nearest' });
+    this.g.audio.tone(560, 0.04, 'square', 0.03);
   }
 
   // palica: gore i dolje je gas, lijevo i desno smjer
@@ -297,7 +354,8 @@ export class Vlak {
     const x = a ? a.x : 0;
     const k = Math.abs(y) > 0.6 && Math.abs(y) > Math.abs(x) ? (y > 0 ? 'brze' : 'sporije') : Math.abs(x) > 0.6 ? (x > 0 ? 'D' : 'L') : '';
     if (k && k !== this.palicaBila) {
-      if (k === 'L' || k === 'D') this.smjer(k);
+      if (this.biram) this.pomakniOznaku({ brze: 'g', sporije: 'd', L: 'l', D: 'r' }[k]);
+      else if (k === 'L' || k === 'D') this.smjer(k);
       else this.naredba(k);
     }
     if (k || Math.hypot(x, y) < 0.3) this.palicaBila = k;
@@ -526,7 +584,27 @@ export class Vlak {
     if (this.sjedim) {
       this.biljezi(dt);
       this.crtajHud();
-    } else this.guraj();
+    } else {
+      this.guraj();
+      this.pozoviNovog(dt);
+    }
+  }
+
+  /** Tko još nije vozio, jednom čuje kako ga vlakić s Vatrišta zove: postaja mu je pri dolasku iza leđa. */
+  pozoviNovog(dt) {
+    const g = this.g;
+    const { flags = {}, quests = {} } = g.progress;
+    if (g.progress.vlak?.zvao || flags.vlak_vozio || quests.dv_vlak || g.novak) return;
+    const P = POSTAJA.vatriste.mjestoPerona;
+    const mir = !g.ui.modalOpen && !g.ui.dialogueOpen && !g.traveling && !g.mounted && !g.dogadanja?.pomaze && Math.hypot(g.pos.x - P.x, g.pos.z - P.z) < 80;
+    this.tuJe = mir ? (this.tuJe || 0) + dt : 0;
+    if (this.tuJe < 25) return;
+    const v = this.vlakovi.find((x) => x && !x.o && Math.hypot(tockaVlaka(x, 2, this.q).x - P.x, this.q.z - P.z) < 30);
+    if (!v) return;
+    this.st.zvao = 1;
+    g.saveSoon();
+    this.truba(v);
+    g.ui.toast({ icon: '🚂', title: `Tu-tuuu! ${VLAKICI[v.i].ime} te zove`, text: 'Vlakić čeka na postaji, na maloj karti je 🚂. Vozi ga tko god želi, pa i ti!', ms: 8000 });
   }
 
   crtaj(v, M, vidi, dt, noc) {
@@ -547,12 +625,13 @@ export class Vlak {
     });
     if (!vidi) return;
     M.okreni(p);
+    M.izgled({ mrak: noc > 0.45, bezKrova: this.kamera_ === 'kabina' && this.sjedim?.v === v.i });
     // dim iz dimnjaka
     v.dim = (v.dim || 0) - dt * (0.6 + Math.abs(v.v) * 0.22) * (v.o ? 1 : 0.25);
     if (v.dim <= 0 && v.udaljen < 130) {
       v.dim = 1;
-      const t = this.polozaj(v, 0.7);
-      this.g.effects.burst(new THREE.Vector3(t.x, t.y + 3.05, t.z), noc > 0.5 ? 0x9aa0b0 : 0xf2f0ec, 3, 0.5, { up: 1.2, gravity: -0.6, life: 1.5, size: 0.42, floor: -99 });
+      const t = this.polozaj(v, 0.88);
+      this.g.effects.burst(new THREE.Vector3(t.x, t.y + 2.75, t.z), noc > 0.5 ? 0x9aa0b0 : 0xf2f0ec, 3, 0.5, { up: 1.2, gravity: -0.6, life: 1.5, size: 0.42, floor: -99 });
     }
   }
 
@@ -732,15 +811,13 @@ export class Vlak {
     const pitch = Math.max(-0.4, Math.min(1.2, g.pitch));
     const tlo = (x, z, y) => Math.max(y, g.world.groundHeight(x, z) + 0.8);
     if (this.kamera_ === 'kabina') {
-      // oči psa: malo iznad i ispred glave, gleda kamo okreneš kameru
-      const s = this.kutVlaka;
-      const naprijed = this.vozim ? 0.25 : 0.45;
-      // strojovođa se malo nagne kroz prozor, da mu kotao ne zakloni prugu
-      const bok = this.vozim ? -0.62 : 0;
-      const x = g.pos.x + Math.sin(s) * naprijed + Math.cos(s) * bok;
-      const z = g.pos.z + Math.cos(s) * naprijed - Math.sin(s) * bok;
-      const y = g.pos.y + (this.vozim ? 1.62 : 1.35);
-      const p = pitch - 0.2;
+      // tik iza psa i iznad kotla: vide se i pas i pruga pred vlakićem (krov se za to vrijeme makne)
+      const kp = Math.max(0.05, Math.min(1.1, 0.34 + (pitch - 0.26) * 0.8));
+      const r = 2.7;
+      const x = g.pos.x + Math.sin(yaw) * Math.cos(kp) * r;
+      const z = g.pos.z + Math.cos(yaw) * Math.cos(kp) * r;
+      const y = g.pos.y + 1.3 + Math.sin(kp) * r;
+      const p = kp - 0.06;
       return { x, y, z, lx: x - Math.sin(yaw) * Math.cos(p) * 8, ly: y - Math.sin(p) * 8, lz: z - Math.cos(yaw) * Math.cos(p) * 8, brzo: true };
     }
     const c = this.polozaj(v, VLAK_D / 2);
@@ -796,21 +873,22 @@ export class Vlak {
         : v.c === 'kraj' ? 'Kraj kolosijeka. Vozi na drugu stranu.'
           : v.a ? `🤖 vozi sam: <b>${POSTAJA[v.a].icon} ${POSTAJA[v.a].ime}</b>`
             : !vozim ? '🎫 Ti si putnik'
-              : v.g === STOJ && !v.v ? 'Dodirni ▲ i kreni!' : v.v < 0 ? '⏪ vozimo natrag' : '';
-    const kljuc = [v.i, vozim, v.g, v.z, v.a, v.c, v.b, this.biram, this.kamera_, izbor?.izlazi.map((o) => o.strana + o.d).join(), v.v < 0].join('|');
+              : v.g === STOJ && !v.v ? `${this.uputaZa('brze', '▲')} i kreni!` : v.v < 0 ? '⏪ vozimo natrag' : '';
+    const kljuc = [v.i, vozim, v.g, v.z, v.a, v.c, v.b, this.biram, this.cime, this.kamera_, izbor?.izlazi.map((o) => o.strana + o.d).join(), v.v < 0].join('|');
     if (kljuc !== this.crtano) {
       this.crtano = kljuc;
-      const gumb = (k, znak, ime, o = '') => `<button type="button" data-v="${k}" ${o}>${znak}<small>${ime}</small></button>`;
+      const tipka = (k) => (this.tipkaZa(k) ? `<kbd>${esc(this.tipkaZa(k))}</kbd>` : '');
+      const gumb = (k, znak, ime, o = '') => `<button type="button" data-v="${k}" ${o}>${znak}<small>${ime}</small>${tipka(k)}</button>`;
       const smjerovi = izbor
         ? `<div class="vlSmjer${v.c === 'izbor' ? ' ceka' : ''}">${['L', 'R', 'D'].map((s) => {
           const o = izbor.izlazi.find((x) => x.strana === s);
           if (!o) return '';
           const n = natpisIzlaza(o);
-          return `<button type="button" data-v="smjer" data-x="${s}" class="${v.z === s ? 'sel' : ''}"><i>${SMJER_ZNAK[s]}</i><span>${n.icon} ${esc(n.ime)}</span><small>${SMJER_IME[s]}</small></button>`;
+          return `<button type="button" data-v="smjer" data-x="${s}" class="${v.z === s ? 'sel' : ''}"><i>${SMJER_ZNAK[s]}</i><span>${n.icon} ${esc(n.ime)}</span><small>${SMJER_IME[s]}</small>${tipka(s)}</button>`;
         }).join('')}</div>`
         : '';
       const kamo = this.biram
-        ? `<div class="vlKamo"><div>Kamo da vlakić sam vozi?</div><div class="vlLista">${Object.values(POSTAJA).map((P) => `<button type="button" data-v="kamo" data-x="${P.id}">${P.icon} ${esc(P.ime)}<small>${esc(KRAJ[P.kraj]?.name || 'Livadski dol')}</small></button>`).join('')}</div></div>`
+        ? `<div class="vlKamo"><div>Kamo da vlakić sam vozi?${this.cime === 'dodir' ? '' : `<small>${this.cime === 'pad' ? 'Palica bira, A potvrdi, B zatvori' : 'Strelice biraju, Enter potvrdi, R zatvori'}</small>`}</div><div class="vlLista">${Object.values(POSTAJA).map((P, i) => `<button type="button" data-v="kamo" data-x="${P.id}" class="${i === this.oznaka && this.cime !== 'dodir' ? 'sel' : ''}">${P.icon} ${esc(P.ime)}<small>${esc(KRAJ[P.kraj]?.name || 'Livadski dol')}</small></button>`).join('')}</div></div>`
         : '';
       this.hud.innerHTML = `${kamo}${smjerovi}
         <div class="vlStanje"><b>🚂 ${V.ime}</b><span class="vlKmh"></span><span class="vlPoruka">${poruka}</span></div>

@@ -736,6 +736,7 @@ export class Platform {
     const b = (i) => !!pad.buttons[i]?.pressed;
     const rt = (pad.buttons[7]?.value || 0) > 0.4;
     const m = Math.hypot(lx, ly);
+    if (lx || ly || rx || ry || pad.buttons.some((x) => x.pressed)) this.pad.kad = performance.now(); // vlak.js: čime se zadnje igralo
     const prozor = game?.ui.dialogueOpen || game?.ui.chatOpen ? null : this.padProzor.korijen();
     if (prozor) {
       if (game?.analog?.pad) game.analog = null;
