@@ -1029,6 +1029,7 @@ export class Game {
     this.onKeyUp = (e) => {
       this.keys.delete(e.code);
       if (e.code === 'KeyB') this.pokreti?.pusti();
+      if (/^(Digit|Numpad)[1-5]$/.test(e.code)) this.moci?.pusti(Number(e.code.slice(-1)) - 1);
     };
     // Alt+Tab, druga aplikacija ili prozor preglednika: keyup tada ne stigne, pa bi pas trčao sam
     this.onBlur = () => this.pustiSve();
@@ -5585,7 +5586,7 @@ export class Game {
       const wantJump = !vozi && this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
       const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
       // dvostruki skok (vještina Akrobat): drugi odraz u zraku
-      if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump')) {
+      if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump') && !this.zima?.naLeduSada) {
         this.vy = Math.max(this.vy, 6.0 * (stats.jump || 1) * en.skokMul);
         en.trosi('skok');
         this.doubleJumped = true;
@@ -5599,7 +5600,7 @@ export class Game {
         // ograda, živica ili niski zid ispred: skok je uvijek dovoljno visok i dug da se prijeđe
         const fdx = moving ? dx : Math.sin(this.ry);
         const fdz = moving ? dz : Math.cos(this.ry);
-        const v = w.vaultTarget && (this.mounted || en.smijeTrcati) ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
+        const v = w.vaultTarget && !this.zima?.imaPoteze && (this.mounted || en.smijeTrcati) ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
         if (v) {
           const rise = (v.c.h ?? 1) - this.pos.y + 0.22;
           vy = Math.max(vy, Math.sqrt(2 * 19 * Math.max(0.3, rise)));
@@ -5609,7 +5610,7 @@ export class Game {
           this.progress.stats.vaults = (this.progress.stats.vaults || 0) + 1;
           if (this.progress.stats.vaults >= 10) this.unlock('preskakac');
         }
-        this.vy = vy;
+        this.vy = this.zima ? this.zima.skokNaLedu(vy, !!v) : vy;
         if (!this.mounted) en.trosi('skok');
         this.grounded = false;
         this.lastGrounded = -1;
@@ -5675,9 +5676,10 @@ export class Game {
     const airborne = !this.grounded && !this.swimming;
     if (this.emote && (moving || airborne || this.swimming || this.mounted || this.time > this.emote.until)) this.emote = null;
     const zPose = uVlaku ? 'sit' : this.cuda?.poza || this.zima?.ridePose();
-    const pose = this.mounted || zPose === 'sit' ? 'sit' : this.digging || this.dogadanja?.kopa || (this.gradnja?.kopanje.kopaSad && !moving) ? 'dig' : this.emote ? this.emote.kind : null;
-    this.anim = zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet || (this.gradnja?.kopanje.kopaSad && !moving) || this.dogadanja?.kopa ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle';
-    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
+    const potez = airborne ? null : this.zima?.potez; // klizanje i hokej: potez ide i dok pas kliže
+    const pose = potez || (this.mounted || zPose === 'sit' ? 'sit' : this.digging || this.dogadanja?.kopa || (this.gradnja?.kopanje.kopaSad && !moving) ? 'dig' : this.emote ? this.emote.kind : null);
+    this.anim = potez || (zPose === 'sit' ? 'sit' : this.mounted ? 'ride' : this.swimming ? 'swim' : this.digging || this.gradnja?.zauzet || (this.gradnja?.kopanje.kopaSad && !moving) || this.dogadanja?.kopa ? 'dig' : airborne ? 'jump' : moving ? (running ? 'run' : 'walk') : pose || 'idle');
+    this.dog.userData.update(dt, { moving: moving && !this.mounted && !zPose && !potez, running: running && !this.mounted && !zPose, airborne, speed: Math.hypot(this.vel.x, this.vel.z), pose, swimming: this.swimming, ...this.trenuci.stanjePsa(dt) });
     this.updatePet(dt);
     this.updateHorses(dt);
     this.goatFlock.update(dt);
