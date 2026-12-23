@@ -11,7 +11,6 @@
 import * as THREE from 'three';
 import { PISTA_BY_ID, vratasca, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, naLedu, distPolyline, PARK } from './papuk-teren.js';
 import { uzBobStazu } from './bob-staza.js';
-import { FIGURE } from './zima-nove.js';
 import {
   ZIMSKI_SPORTOVI, startSporta, medalZaRezultat, IGRE, igreKrug, poredak, PAPUK_PLOCE,
   PAPUK_ULAZ_DILJ, PAPUK_POVRATAK_DILJ, PAPUK_SPAWN, ZVJEZDICE,
@@ -25,7 +24,9 @@ import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
 import { ZAREZ } from './jezik.js';
 
 const PAD_R = 2.2;
+const SKOK_NA_LEDU = 6.6; // odraz psa bez ikakvih pojačanja
 const NA_LEDU = new Set(['led', 'ples', 'hokej']);
+const S_POTEZIMA = new Set(['ples', 'hokej']); // igre u kojima su na tipkama 1–5 potezi, a ne moći
 const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ZAREZ);
 const fmt = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -522,6 +523,35 @@ export class Zima {
     return null;
   }
 
+  // ------------------------------------------------------------ potezi na ledu (tipke moći 1–5)
+  /** Traje li igra s potezima: tada su na tipkama 1–5 potezi, a ne moći. */
+  get imaPoteze() {
+    const r = this.run;
+    return !!r && S_POTEZIMA.has(r.d.kind) && r.phase !== 'done' && this.game.region === 'papuk';
+  }
+  get naLeduSada() {
+    return this.game.region === 'papuk' && naLedu(this.game.pos.x, this.game.pos.z);
+  }
+  /** Pet gumba za traku, ili null kad vrijede obične moći. */
+  get tipke() {
+    return this.imaPoteze ? this.nove.tipke(this.run) : null;
+  }
+  tipka(i) {
+    if (!this.imaPoteze) return false;
+    if (this.run.phase === 'go') this.nove.tipka(this.run, i);
+    return true;
+  }
+  tipkaGore(i) {
+    if (this.imaPoteze && this.run.phase === 'go') this.nove.tipkaGore(this.run, i);
+  }
+  get potez() {
+    return this.imaPoteze ? this.nove.potez(this.run) : null;
+  }
+  /** Na ledu je skok svakom psu jednak: visok level i oprema ga ne dižu. Preko ograde se i dalje može. */
+  skokNaLedu(vy, prekoOgrade = false) {
+    return this.naLeduSada && !prekoOgrade ? Math.min(vy, SKOK_NA_LEDU) : vy;
+  }
+
   /** Bob sam postavlja psa (kao čuda Divljine). */
   get vozi() {
     return this.nove.vozi;
@@ -582,7 +612,7 @@ export class Zima {
       }
       this.naLeduBio = true;
       if (r && r.phase !== 'go') return { vx: 0, vz: 0 };
-      return korakLeda(this.ledS, ulaz, dt, brzina, { polako: !!g.suljanje });
+      return korakLeda(this.ledS, ulaz, dt, this.nove.brzinaLeda(r, brzina), { polako: !!g.suljanje });
     }
     this.naLeduBio = false;
     return null;
@@ -768,7 +798,7 @@ export class Zima {
       if (d.kind === 'bob') stage = this.nove.stanje(r);
     }
     const goals = MEDALS.map((m, i) => `${m.icon} ${d.more ? rezultat(d, d.times[i]) : num(d.times[i], d.times[i] % 1 ? 1 : 0)}`).join('  ');
-    const html = `<b>${d.icon} ${r.olimp ? 'Zimske igre · ' : ''}${d.short}</b><span class="chTime ${r.phase === 'count' ? 'gold' : cls}">${main}</span><span>${stage}</span><small>${goals}</small>`;
+    const html = `<b>${d.icon} ${r.olimp ? 'Zimske igre · ' : ''}${d.short}</b><span class="chTime ${r.phase === 'count' ? 'gold' : cls}">${main}</span><span>${stage}</span><small>${goals}</small>${r.phase === 'go' && NOVE_VRSTE.has(d.kind) ? this.nove.dodatak(r) : ''}`;
     if (html !== this.lastHtml) {
       this.el.innerHTML = html;
       this.lastHtml = html;
@@ -1126,7 +1156,8 @@ export class Zima {
       return { pts: [...pts.map((p, i) => ({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: i < r.cp, next: i === r.cp })), { x: ZAPREGA.cilj.x, z: ZAPREGA.cilj.z, label: '🏁', kind: 'finish', next: r.cp >= pts.length }] };
     }
     if (d.kind === 'daska') return { pts: PARK.skokovi.map((p, i) => ({ x: p.x, z: p.z, label: String(i + 1), kind: 'gate', done: i < r.si, next: i === r.si })) };
-    if (d.kind === 'ples' && r.figure[r.fi]) return { pts: [{ x: r.figure[r.fi].x, z: r.figure[r.fi].z, label: FIGURE[r.figure[r.fi].v].icon, kind: 'gate', next: true }] };
+    if (d.kind === 'ples' && r.nastup.f) return { pts: [{ x: r.nastup.f.x, z: r.nastup.f.z, label: '⭐', kind: 'gate', next: true }] };
+    if (d.kind === 'hokej') return { pts: [{ x: r.igra.pak.x, z: r.igra.pak.z, label: '🏒', kind: 'gate', next: true }] };
     if (d.kind === 'led' && r.zv?.[r.zi]) return { pts: [{ x: r.zv[r.zi].x, z: r.zv[r.zi].z, label: '⭐', kind: 'gate', next: true }] };
     return null;
   }
