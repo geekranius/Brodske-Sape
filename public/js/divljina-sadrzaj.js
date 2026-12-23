@@ -113,7 +113,7 @@ export const DV_NPCS = [
     id: 'dv_tin', name: 'Vodič Tin', role: 'tragač i vodič', kind: 'human', emoji: '🧭',
     x: -3, z: 7, ry: Math.PI, region: 'divljina', travel: 'brod', gradnja: true, quest: 'dv_sape', quest2: 'dv_noc',
     look: TIN_LOOK,
-    idle: ['Noću iz šume izlaze sjene. Ne ozlijede nikoga, ali kradu sve što ostaviš vani.', 'Kad padne mrak, svjetlo i lavež su ti najbolji prijatelji.', 'Slobodna parcela ima zeleni rub. Stani unutra i dodirni 🏡 Uzmi parcelu!'],
+    idle: ['Šapice se grebanjem troše i jednom se raspadnu. Ništa strašno: skupi grančice i travke pa napravi nove!', 'Noću iz šume izlaze sjene. Ne ozlijede nikoga, ali kradu sve što ostaviš vani.', 'Kad padne mrak, svjetlo i lavež su ti najbolji prijatelji.', 'Slobodna parcela ima zeleni rub. Stani unutra i dodirni 🏡 Uzmi parcelu!'],
     intro: [
       '{Dobrodošao|Dobrodošla} u Divljinu! Ja sam Tin, tragač. Ovdje sve što ti treba {sam|sama} skupiš i izgradiš.',
       'Prvo šape: skupi grančice i travke koje leže po tlu, pa od njih napravi šapice od pruća. S njima možeš grebati breze.',
