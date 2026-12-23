@@ -3,6 +3,7 @@
 // skijaški dom, planinarska kuća na vrhu, vrh Papuk (953 m), Rupnica, smrznuti slap na Jankovcu
 // i ulaz u Ledenu špilju. Snijeg pada oko psa. Teren i staze su u papuk-teren.js.
 import * as THREE from 'three';
+import { litica, ledeniSlap } from './prizori.js';
 import { povrsina } from './povrsine.js';
 import { naIgralistu } from './zabava-logika.js';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
@@ -825,13 +826,12 @@ export function createPapukWorld(scene) {
   {
     const { x: jx, z: jz } = MJESTA.jankovac;
     const base = gy(jx, jz - 10);
-    const cliff = new THREE.Mesh(new THREE.BoxGeometry(16, 9, 4), lam(0x8d8f94));
-    cliff.position.set(jx, base + 4.5, jz - 11);
-    cliff.castShadow = true;
+    const cliff = litica({ w: 16.4, h: 9.2, d: 4.6, boja: 0x8d8f94, sjeme: 2, snijeg: true, prolaz: 3 });
+    cliff.position.set(jx, base - 0.4, jz - 11.2);
     root.add(cliff);
     addBox(jx, jz - 11, 16, 4, 0, 9, { base });
-    const fall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 9, 0.8), new THREE.MeshLambertMaterial({ color: 0xbfe9f7, emissive: 0x1d4a5a, transparent: true, opacity: 0.85 }));
-    fall.position.set(jx, base + 4.5, jz - 8.7);
+    const fall = ledeniSlap({ w: 3.4, h: 9 });
+    fall.position.set(jx, base, jz - 9);
     root.add(fall);
     for (let i = 0; i < 9; i++) {
       const ic = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1 + rand() * 1.2, 6), new THREE.MeshLambertMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.9 }));
@@ -839,7 +839,7 @@ export function createPapukWorld(scene) {
       ic.position.set(jx - 7 + i * 1.7, base + 8.4, jz - 8.9);
       root.add(ic);
     }
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(6.5, 32), new THREE.MeshLambertMaterial({ color: 0xcfeefa, emissive: 0x16323d }));
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(6.5, 64), new THREE.MeshLambertMaterial({ color: 0xcfeefa, emissive: 0x16323d }));
     pond.rotation.x = -Math.PI / 2;
     pond.position.set(jx, gy(jx, jz) + 0.06, jz - 1);
     pond.userData.razmakIgnore = true;
@@ -936,6 +936,9 @@ export function createPapukWorld(scene) {
   }
   // igralište s rukavicama ostaje čisto (miče se tek ovdje, da raspored ostale šume ostane isti)
   for (const t of trees.filter((q) => naIgralistu('papuk', q.x, q.z, 2.5))) trees.splice(trees.indexOf(t), 1);
+  // ni na zaleđenom jezercu i pred slapom na Jankovcu
+  const JV = MJESTA.jankovac;
+  for (const t of trees.filter((q) => Math.hypot(q.x - JV.x, q.z - JV.z) < 9.5 || (Math.abs(q.x - JV.x) < 9 && q.z < JV.z && q.z > JV.z - 15))) trees.splice(trees.indexOf(t), 1);
   function naPisti(x, z) {
     for (const p of PISTE) if (distPolyline(p.pts, x, z) < p.sirina / 2 + 4) return true;
     return false;

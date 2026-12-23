@@ -512,11 +512,16 @@ const tS = new THREE.Vector3();
 export function uljepsajPrirodu(root) {
   const zamjene = [];
   const debla = [];
+  const sitno = [];
   const stabla = [];
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material) || o.userData.bezKrosnje) return;
     const g = o.geometry;
+    if (g?.userData.sitno && o.isInstancedMesh) {
+      sitno.push(o);
+      return;
+    }
     const p = g?.parameters || {};
     if (TLO_IMENA.test(o.name)) doradiTlo(o.material);
     if (o.isInstancedMesh && g.type === 'CylinderGeometry' && p.height >= 1.9 && !o.name && o.count > 40) debla.push(o);
@@ -575,6 +580,7 @@ export function uljepsajPrirodu(root) {
   // velike šume: razdijeli na komade, da se ne crta ono što kamera ne vidi
   spojiSume(root, zamjene.filter(([x]) => x.isInstancedMesh && !x.name && x.count > 60));
   for (const o of zamijeniDebla(root, stabla)) razdijeli(o);
+  for (const o of sitno) razdijeli(o);
   for (const o of debla) if (o.parent && !o.userData.deblo) razdijeli(o);
 }
 

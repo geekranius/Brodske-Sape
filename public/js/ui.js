@@ -626,6 +626,8 @@ export class UI {
       line.innerHTML = `<b>${escapeHtml(name)}</b><span class="dogTag">${dog ? dog.name : ''}</span> ${escapeHtml(text)}`;
     }
     this.el.chatLog.appendChild(line);
+    // stare poruke se sklone da ne prekrivaju igru; otvoren chat ih opet pokaže
+    setTimeout(() => line.classList.add('staro'), sys ? 14000 : 45000);
     while (this.el.chatLog.children.length > 9) this.el.chatLog.firstChild.remove();
   }
 

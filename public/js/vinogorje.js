@@ -6,6 +6,7 @@ import { boxCollider, circleCollider, segmentCollider, attachPhysics } from './p
 import { buildFence } from './fences.js';
 import { createTractor } from './models.js';
 import { makeWaterMaterial } from './water.js';
+import { cvijetGeo, raslinjeMat } from './prizori.js';
 
 function makeCanvas(size, draw) {
   const c = document.createElement('canvas');
@@ -495,7 +496,7 @@ export function createVinogorjeWorld(scene) {
       if (x > -36 && x < -8 && z > 8 && z < 34) continue;
       list.push({ x, z });
     }
-    instanced(new THREE.SphereGeometry(0.09, 5, 4), new THREE.MeshLambertMaterial({ color: flowerCols[c] }), list, (p, d) => { d.position.set(p.x, 0.18, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 0.7, 1); });
+    instanced(cvijetGeo(flowerCols[c], c === 0 ? 0xd98a1e : 0xf6d24e, 0.24), raslinjeMat(), list, (p, d) => { d.position.set(p.x, 0, p.z); d.rotation.set(0, p.x * 7, 0); d.scale.setScalar(1); });
   }
 
   // ---------------- granice svijeta

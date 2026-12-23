@@ -8,6 +8,7 @@ import { makeWaterMaterial } from './water.js';
 import { stvoriNebo } from './nebo.js';
 import { blizuStvari } from './razmak.js';
 import { povrsina } from './povrsine.js';
+import { gredica, posadi, strasilo, kazamat, kugle, top, bacva, zidnaZastava } from './prizori.js';
 
 const COL = {
   grass: 0x6d8b48,
@@ -665,7 +666,7 @@ export function createWorld(scene) {
       });
     }
     // dvorište
-    const yard = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), new THREE.MeshLambertMaterial({ map: dirtTex.clone() }));
+    const yard = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), new THREE.MeshLambertMaterial({ map: grassTex.clone() }));
     yard.material.map.repeat.set(8, 8);
     yard.rotation.x = -Math.PI / 2;
     yard.position.set(-72, 0.03, -58);
@@ -674,18 +675,47 @@ export function createWorld(scene) {
     root.add(yard);
     // blagovaonica / riznica
     building({ x: -79, z: -64, w: 9, d: 7, h: 5.5, wall: 0xb3a48c, roof: 0x6b5a49, floors: 1, cols: 2, door: true, roofH: 1.8 });
-    // topovi
-    for (const [cx, cz] of [[-60, -70], [-60, -45]]) {
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 3.2, 10), new THREE.MeshLambertMaterial({ color: 0x3a3a3c }));
-      barrel.rotation.x = Math.PI / 2.6;
-      barrel.position.set(cx, 0.85, cz);
-      barrel.castShadow = true;
-      root.add(barrel);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 2.6), new THREE.MeshLambertMaterial({ color: 0x5a4a36 }));
-      base.position.set(cx, 0.4, cz);
-      root.add(base);
+    // popločeni put od vrata do zastave, trg oko nje i staza uz zidine
+    paved(-59, -58, 19.4, 4.4, pavingTex, 0.05);
+    paved(-72, -58, 9, 9, pavingTex, 0.055);
+    paved(-72, -46.5, 3, 14, pavingTex, 0.05);
+    paved(-83.5, -58, 14, 3, pavingTex, 0.045);
+    // kazamati u zidinama i zastave između njih
+    const uZid = (x, z, ry, i, grb) => {
+      const k = kazamat({ vrata: i % 3 !== 1 });
+      k.position.set(x, 0, z);
+      k.rotation.y = ry;
+      root.add(k);
+      if (!grb) return;
+      const f = zidnaZastava(i % 2 ? '#2f5f8f' : '#b3372c');
+      f.position.set(x + Math.cos(ry) * 3 + Math.sin(ry) * 0.12, 6.6, z - Math.sin(ry) * 3 + Math.cos(ry) * 0.12);
+      f.rotation.y = ry;
+      root.add(f);
+    };
+    [-67, -61, -55].forEach((z, i) => uZid(-94.7, z, Math.PI / 2, i, true));
+    [-83, -77, -66, -60].forEach((x, i) => uZid(x, -80.7, 0, i, i % 2 === 0));
+    [-60, -66, -77, -83].forEach((x, i) => uZid(x, -35.3, Math.PI, i, i % 2 === 0));
+    // topovi s kuglama
+    for (const [cx, cz, ry] of [[-60, -70, Math.PI], [-60, -45, 0]]) {
+      const t = top();
+      t.position.set(cx, 0, cz);
+      t.rotation.y = ry;
+      root.add(t);
       addCollider(cx, cz, 2, 2.6, 0, 1.25, { top: true });
+      const k = kugle();
+      k.position.set(cx + 2.2, 0, cz);
+      root.add(k);
+      addCollider(cx + 2.2, cz, 1, 1, 0, 0.8, { top: true });
     }
+    for (const [bx, bz] of [[-73.7, -66.6], [-73.6, -65.6], [-72.8, -66.2]]) {
+      const b = bacva();
+      b.position.set(bx, 0, bz);
+      root.add(b);
+      addCircle(bx, bz, 0.42, 0.9, { top: true });
+    }
+    tree(-66, -42.5, 1.15);
+    tree(-89, -68, 1.05);
+    tree(-54, -64.5, 0.95);
     // zastava
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 13, 8), new THREE.MeshLambertMaterial({ color: 0x8a8a8a }));
     pole.position.set(-72, 10, -58);
@@ -1272,7 +1302,7 @@ export function createWorld(scene) {
   sign('KAZALIŠTE', 40, -36.2, 0, '#9f86c9');
 
   // vrt
-  const vrt = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshLambertMaterial({ map: (() => { const t = dirtTex.clone(); t.repeat.set(7, 7); return t; })() }));
+  const vrt = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshLambertMaterial({ map: (() => { const t = grassTex.clone(); t.repeat.set(5, 5); return t; })() }));
   vrt.rotation.x = -Math.PI / 2;
   vrt.position.set(13, 0.085, -67);
   vrt.receiveShadow = true;
@@ -1282,13 +1312,30 @@ export function createWorld(scene) {
   fence(26, -53, 26, -81, 0x8a6b45, 1.0);
   fence(0, -81, 26, -81, 0x8a6b45, 1.0);
   sign('VRT', 13, -51, 0, '#8fbf5a');
-  for (let i = 0; i < 3; i++) {
-    for (let j = 0; j < 2; j++) {
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 3), new THREE.MeshLambertMaterial({ color: 0x6b5238 }));
-      bed.position.set(5 + i * 7, 0.1, -58 - j * 10);
-      root.add(bed);
+  // zemljane staze između gredica
+  for (const [px, pz, pw, pd] of [[8.5, -66.5, 2.4, 27], [15.5, -63, 2.4, 17], [12, -63, 21, 2.6]]) paved(px, pz, pw, pd, dirtTex, 0.1 + pw * 0.0003);
+  // gredice: svaka ima svoje povrće. Kod mrkve je mjesto za kopanje, tu ništa ne raste
+  ['mrkva', 'salata', 'rajcica', 'kupus', 'mrkva', 'salata'].forEach((vrsta, n) => {
+    const bx = 5 + (n % 3) * 7;
+    const bz = -58 - Math.floor(n / 3) * 10;
+    const g = gredica(2.4, 3);
+    g.position.set(bx, 0, bz);
+    root.add(g);
+    const mjesta = [];
+    for (let a = 0; a < 3; a++) for (let c = 0; c < 6; c++) {
+      const x = bx - 0.8 + a * 0.8;
+      const z = bz - 1.2 + c * 0.48;
+      if (!blizuStvari('brod', x, z, 0.35)) mjesta.push([x, 0.17, z]);
     }
-  }
+    root.add(posadi(vrsta, mjesta));
+  });
+  root.add(posadi('bundeva', [[2.6, 0.08, -73.6], [4.4, 0.08, -74.6], [3, 0.08, -76.2, 1.3], [5.2, 0.08, -77.2], [6.4, 0.08, -75.2, 0.9], [2.2, 0.08, -78.2, 0.8]]));
+  root.add(posadi('suncokret', Array.from({ length: 13 }, (_, i) => [1.4 + i * 1.25, 0.08, -80.3 + (i % 2) * 0.35]), 0));
+  const plasi = strasilo();
+  plasi.position.set(9.4, 0.08, -76.6);
+  plasi.rotation.y = 0.25;
+  root.add(plasi);
+  addCircle(9.4, -76.6, 0.25, 2);
   const zekoTree = tree(23, -75, 1.05);
 
   // livada

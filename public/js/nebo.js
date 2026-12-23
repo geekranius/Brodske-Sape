@@ -298,7 +298,8 @@ export function stvoriNebo(scene) {
       sunce.intensity = THREE.MathUtils.lerp(K.jac, 1.15, Math.min(1, tama / NOC_VANI)) * (0.15 + 0.85 * prijelaz);
       if (tama > NOC_VANI) sunce.intensity *= 1 - (tama - NOC_VANI) * 0.9;
       sunce.color.copy(K.sunce).lerp(NOC.sunce, Math.min(1, tama * 1.5));
-      hemi.intensity = THREE.MathUtils.lerp(K.hemi, 0.85, tama);
+      // izvan Divljine noć je samo ugođaj: put i likovi moraju se vidjeti i pod krošnjama
+      hemi.intensity = THREE.MathUtils.lerp(K.hemi, this.zadanaTama == null ? 2.3 : 0.85, tama);
       hemi.color.copy(HEMI).lerp(NOC.hemi, mrak);
       hemi.groundColor.copy(HEMI_TLO).lerp(NOC.hemiTlo, mrak);
       amb.intensity = 0.25 * (1 - tama * 0.6) * this.kontrast.nebo;

@@ -980,3 +980,20 @@ body.touchMode:not(.chatOpen) #chatLog .chatLine{white-space:nowrap; overflow:hi
 /* na niskom zaslonu jedna obavijest odjednom, da ne prekrije psa */
 @media (max-height:520px){ body.touchMode #toasts .toast:nth-last-child(n+2){display:none} }
 .stoSada .dailyItem .qFollow{margin:0; flex:none; min-height:36px}
+
+/* stare poruke chata nestanu, a vrate se kad se chat otvori */
+.chatLine{transition:opacity .6s}
+body:not(.chatOpen) .chatLine.staro{display:none}
+/* računalo s užim prozorom: brojke gore ostaju u istom redu, a chat ne ulazi pod traku moći */
+body:not(.touchMode) #chatWrap{bottom:66px; width:min(430px, calc(50vw - 180px))}
+@media (max-width:1180px){
+  body:not(.touchMode) #topbar{flex-wrap:nowrap; gap:8px}
+  body:not(.touchMode) #dogBadge{min-width:0; flex:0 1 auto}
+  body:not(.touchMode) #dogBadge > div{min-width:0}
+  body:not(.touchMode) #dogBadgeBreed{display:none}
+  body:not(.touchMode) #dogBadgeName{white-space:nowrap}
+  body:not(.touchMode) #levelPill{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  body:not(.touchMode) #currency{flex:none; gap:6px}
+  body:not(.touchMode) .coin{padding:8px 9px}
+  body:not(.touchMode) #onlinePanel{position:absolute; right:0; top:56px}
+}

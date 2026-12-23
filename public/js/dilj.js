@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { makeWaterMaterial } from './water.js';
+import { papratGeo, papratMat, cvijetGeo, raslinjeMat, litica, slap, stijenaGeo } from './prizori.js';
+import { povrsina } from './povrsine.js';
 import {
   DILJ_BOUNDS, MJESTA, POTOK, STAZE, MOST, MOL, MOL_Y, JEZERO_Y,
   teren, diljTlo, tloMreze, uJezeru, distPolyline, naStazi, MREZA,
@@ -191,7 +193,9 @@ export function createDiljWorld(scene) {
     tmp.lerp(cForest, Math.min(1, forest * 0.8));
     tmp.lerp(cHigh, Math.min(1, Math.max(0, (h - 18) / 30)));
     if (Math.hypot(x - MJESTA.cistina.x, z - MJESTA.cistina.z) < 24 || Math.hypot(x - MJESTA.podnozje.x, z - MJESTA.podnozje.z) < 22) tmp.lerp(cMeadow, 0.7);
-    tmp.lerp(cRock, Math.min(1, Math.max(0, (sl - 0.55) * 1.6)));
+    // strmi rub svijeta je pod šumom: gola stijena ondje izgleda kao smeđi zid iza drveća
+    const vani = x < B.minX - 2 || x > B.maxX + 2 || z < B.minZ - 2 || z > B.maxZ + 2;
+    tmp.lerp(vani ? cForest : cRock, Math.min(vani ? 0.8 : 1, Math.max(0, (sl - 0.55) * 1.6)));
     if (distPolyline(POTOK, x, z) < 1.6) tmp.lerp(cMud, 0.6);
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
@@ -464,8 +468,7 @@ export function createDiljWorld(scene) {
     if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1) continue;
     ferns.push({ x, z, s: 0.7 + rand() * 0.7, r: rand() * 6 });
   }
-  const fernGeo = new THREE.ConeGeometry(0.55, 0.7, 5, 1, true);
-  instanced(fernGeo, new THREE.MeshLambertMaterial({ color: 0x5e9a3c, side: THREE.DoubleSide }), ferns, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) + 0.3 * p.s, p.z); d.rotation.set(Math.PI, p.r, 0); d.scale.set(p.s, p.s * 0.8, p.s); }, false);
+  instanced(papratGeo(), papratMat(), ferns, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) - 0.02, p.z); d.rotation.set(0, p.r, 0); d.scale.setScalar(p.s); }, false);
   // kamenje (sitno je ukras, veliko ima sudar)
   const rocks = [];
   for (let i = 0; i < 3000 && rocks.length < 260; i++) {
@@ -498,7 +501,7 @@ export function createDiljWorld(scene) {
       if (naStazi(x, z, 0.2) || z > B.maxZ) continue;
       list.push({ x, z });
     }
-    instanced(new THREE.SphereGeometry(0.09, 5, 4), lam(flowerCols[c]), list, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) + 0.18, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 0.7, 1); }, false);
+    instanced(cvijetGeo(flowerCols[c], c === 0 ? 0xd98a1e : 0xf6d24e, 0.24), raslinjeMat(), list, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z), p.z); d.rotation.set(0, p.x * 7, 0); d.scale.setScalar(1); }, false);
   }
 
   // ---------------- jezero Ljeskove vode, Mijin mol, stolovi za izletnike
@@ -858,22 +861,38 @@ export function createDiljWorld(scene) {
   // ---------------- slapić na grebenu: stijena, voda koja pada i mali vir
   const SL = MJESTA.slap;
   const sly = gy(SL.x, SL.z);
-  const cliff = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 1.6), lam(0x7d766a));
-  cliff.position.set(SL.x + 3, sly + 2, SL.z - 3);
+  const cliff = litica({ w: 5.4, h: 4.2, d: 2, sjeme: 3, prolaz: 1.4 });
+  cliff.position.set(SL.x + 3, sly - 0.2, SL.z - 3);
   cliff.rotation.y = 0.3;
-  cliff.castShadow = true;
   root.add(cliff);
   addBox(SL.x + 3, SL.z - 3, 5, 1.6, 0.3, 4, { base: sly });
-  const fallMat = new THREE.MeshBasicMaterial({ color: 0xd8f2ff, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
-  const fall = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 3.8), fallMat);
-  fall.position.set(SL.x + 3 - Math.sin(0.3) * -0.85, sly + 1.9, SL.z - 3 + Math.cos(0.3) * 0.85);
-  fall.rotation.y = 0.3;
-  root.add(fall);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.8, 20), new THREE.MeshLambertMaterial({ color: 0x5fa6bb, emissive: 0x10282e }));
+  // vir leži na najvišoj točki tla ispod sebe, a kamenje oko njega skriva nagib
+  let vir = sly;
+  for (let a = 0; a < 6.3; a += 0.3) for (const r of [0, 0.9, 1.5]) vir = Math.max(vir, gy(SL.x + 3.2 + Math.cos(a) * r, SL.z - 1 + Math.sin(a) * r) + 0.05);
+  const voda = slap({ w: 1.3, h: 4 });
+  voda.grupa.position.set(SL.x + 3 + Math.sin(0.3) * 0.7, vir, SL.z - 3 + Math.cos(0.3) * 0.7);
+  voda.grupa.rotation.y = 0.3;
+  root.add(voda.grupa);
+  updaters.push(voda.update);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.8, 28), makeWaterMaterial({ shallow: 0x6fb6bd, deep: 0x2f7583, flow: [0, 0.4], shore: { kind: 'circle', x: SL.x + 3.2, z: SL.z - 1, r: 1.8 } }));
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(SL.x + 3.2, sly + 0.06, SL.z - 1);
+  pool.position.set(SL.x + 3.2, vir, SL.z - 1);
   root.add(pool);
-  updaters.push((dt, t) => { fallMat.opacity = 0.65 + Math.sin(t * 8) * 0.1; });
+  // kamenje oko vira; sprijeda je nisko, da pas može prići vodi
+  const rubMat = povrsina(lam(0x8a8376), 'beton');
+  for (let i = 0; i < 16; i++) {
+    const a = 0.7 + (i / 16) * Math.PI * 2;
+    const nisko = i < 5;
+    const k = new THREE.Mesh(stijenaGeo(1 + (i % 4)), rubMat);
+    const x = SL.x + 3.2 + Math.cos(a) * 1.9;
+    const z = SL.z - 1 + Math.sin(a) * 1.9;
+    const dno = gy(x, z);
+    k.position.set(x, (dno + vir) / 2 - (nisko ? 0.03 : 0), z);
+    k.rotation.y = i * 1.7;
+    k.scale.set(0.42 + (i % 3) * 0.08, (nisko ? 0.12 : 0.26 + (i % 2) * 0.1) + Math.max(0, vir - dno) / 2, 0.4);
+    k.userData.razmakIgnore = true;
+    root.add(k);
+  }
 
   // ---------------- stara bukva: div među stablima, s dupljom
   const BK = MJESTA.bukva;
