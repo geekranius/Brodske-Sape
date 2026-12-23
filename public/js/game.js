@@ -5949,15 +5949,17 @@ export class Game {
     const camGround = this.world.groundHeight(cx, cz);
     cy = Math.max(cy, camGround + 0.7);
     if (this.world.strmo) {
+      const kopano = !!this.world.naKopanom?.(this.pos.x, this.pos.z);
+      const uzorci = kopano ? [0.15, 0.3, 0.45, 0.6, 0.75, 0.9] : [0.3, 0.55, 0.8];
       // na strmini se kamera digne toliko da brijeg ne stane između nje i psa
       const koliko = (r) => {
         let v = cy;
-        for (const u of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) v = Math.max(v, targetY + (this.world.groundHeight(this.pos.x + ox * r * u, this.pos.z + oz * r * u) + 0.45 - targetY) / u);
+        for (const u of uzorci) v = Math.max(v, targetY + (this.world.groundHeight(this.pos.x + ox * r * u, this.pos.z + oz * r * u) + 0.45 - targetY) / u);
         return v;
       };
       let treba = koliko(d);
       const najvise = Math.max(cy, targetY + d * 1.5);
-      if (treba > najvise && this.world.imaZemlje?.()) {
+      if (treba > najvise && kopano) {
         // pas je u iskopanoj rupi: kamera mu dođe skoro iznad glave, inače bi se vidjela samo zemlja
         for (const k of [0.6, 0.35, 0.22, 0.12, 0.04]) {
           cy = Math.max(py + 1.9 + Math.sin(pitch) * d + ride, this.world.groundHeight(this.pos.x + ox * d * k, this.pos.z + oz * d * k) + 0.7);

@@ -209,8 +209,24 @@ test('svijet: u rupu se padne, stijenka zaustavi psa, a vraćanje ravnog tla sve
   assert.ok(W.isBlocked(x + 1.4, z, 0.42, y0 - 4), 'stijenka rupe');
   assert.ok(!W.isBlocked(x + 1.4, z, 0.42, y0 - 4, BEZ_ZEMLJE), 'kamera zemlju zanemari');
   assert.ok(!W.isBlocked(x + 1.4, z, 0.42, y0), 'na rubu je slobodno');
+  assert.ok(W.naKopanom(x, z) && !W.naKopanom(p.x0 - 3, z));
   assert.ok(Math.abs(W.stijenka(x + 1, z, 1, 0, y0 - 4).rise - 4) < 0.01);
   W.postaviTlo(4, '', null);
   assert.equal(W.groundHeight(x, z), prije);
   assert.ok(!W.isBlocked(x + 1.4, z, 0.42, y0 - 4) || !W.imaZemlje());
+});
+
+test('više gradilišta: svako čuva svoju zemlju, a stara lopata se pretvori i na neaktivnom', () => {
+  const st = L.novoStanje();
+  Object.assign(st, { plot: 3, glavno: 3, kupljeno: 1, dijelovi: [{ id: 'kamen_doma', c: 7, l: 0, r: 2 }] });
+  st.druga = [{ plot: 9, dijelovi: L.sazmiDijelove([{ id: 'kamen_doma', c: 7, l: 0, r: 2 }]), teren: { 40: 4, 41: 4, 57: 4, 58: 4 }, voda: [], spremista: {} }];
+  K.pomakniStupce(st, [i(5, 6)], -1);
+  const p = L.popraviStanje(JSON.parse(JSON.stringify(st)));
+  const prvo = p.tlo;
+  L.prebaciGradiliste(p, 9);
+  assert.ok(Math.max(...K.citajTlo(p.tlo)) === 2, 'staro brdo na drugom gradilištu');
+  const q = L.popraviStanje(JSON.parse(JSON.stringify(p)));
+  assert.equal(q.tlo, p.tlo);
+  L.prebaciGradiliste(q, 3);
+  assert.equal(q.tlo, prvo);
 });

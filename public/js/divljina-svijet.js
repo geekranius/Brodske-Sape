@@ -12,7 +12,7 @@ import { NavGrid } from './pathfind.js';
 import { doradiTlo } from './priroda.js';
 import {
   DV_BOUNDS, MREZA, N, CELL, KOMAD, KOMADA, VODA_Y, DV_SPAWN, MJESTA, POTOK, PARCELE, PARCELA, PREDJELI, UKRASI, BARA,
-  ZEMLJA, visinaVrha, visinaTla, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele,
+  ZEMLJA, visinaVrha, visinaTla, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele, parcelaAt,
   putUdaljenost, komad, komadNa, komadIzvora,
 } from './divljina-teren.js';
 import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO, IGRALISTA } from './divljina-krajevi.js';
@@ -154,7 +154,7 @@ export function createDivljinaWorld(scene) {
   function bezParcela(kx, kz, n, I) {
     const ix = kx * POLJA;
     const iz = kz * POLJA;
-    const rupe = [...zemljaParcela.values()].filter((q) => q.ix0 < ix + POLJA && q.ix0 + PARCELA.cells > ix && q.iz0 < iz + POLJA && q.iz0 + PARCELA.cells > iz);
+    const rupe = [...zemljaParcela.values()].filter((q) => q.ix0 <= ix + POLJA && q.ix0 + PARCELA.cells >= ix && q.iz0 <= iz + POLJA && q.iz0 + PARCELA.cells >= iz);
     if (!rupe.length) return null;
     const src = I.idx.array;
     const id = [];
@@ -163,10 +163,12 @@ export function createDivljinaWorld(scene) {
       const o = (z * n + x) * 6;
       for (let k = 0; k < 6; k++) id.push(src[o + k]);
     }
-    for (let k = n * n * 6; k < src.length; k++) id.push(src[k]);
+    // ni suknja: gdje rub komada prolazi kroz parcelu, visjela bi kao zelena zavjesa u rupi
+    const naParceli = (v) => rupe.some((q) => ix + (v % (n + 1)) >= q.ix0 && ix + (v % (n + 1)) <= q.ix0 + PARCELA.cells && iz + Math.floor(v / (n + 1)) >= q.iz0 && iz + Math.floor(v / (n + 1)) <= q.iz0 + PARCELA.cells);
+    for (let k = n * n * 6; k < src.length; k += 6) if (!naParceli(src[k]) || !naParceli(src[k + 1])) for (let o = 0; o < 6; o++) id.push(src[k + o]);
     return new THREE.BufferAttribute(new Uint16Array(id), 1);
   }
-  const naKomadu = (kx, kz) => [...zemljaParcela.values()].some((q) => q.ix0 < (kx + 1) * POLJA && q.ix0 + PARCELA.cells > kx * POLJA && q.iz0 < (kz + 1) * POLJA && q.iz0 + PARCELA.cells > kz * POLJA);
+  const naKomadu = (kx, kz) => [...zemljaParcela.values()].some((q) => q.ix0 <= (kx + 1) * POLJA && q.ix0 + PARCELA.cells >= kx * POLJA && q.iz0 <= (kz + 1) * POLJA && q.iz0 + PARCELA.cells >= kz * POLJA);
   const indeksi = new Map();
   // mreža n × n polja i „suknja” uz rub koja skriva pukotine prema rjeđem susjedu
   function indeks(n) {
@@ -311,7 +313,7 @@ export function createDivljinaWorld(scene) {
     const y0 = visinaParcele(p);
     const komadiPrljavi = () => {
       for (const K of ucitani.values()) {
-        if (K.kx * KOMAD - HALF < p.x0 + PARCELA.size && (K.kx + 1) * KOMAD - HALF > p.x0 && K.kz * KOMAD - HALF < p.z0 + PARCELA.size && (K.kz + 1) * KOMAD - HALF > p.z0) K.prljav = true;
+        if (K.kx * KOMAD - HALF <= p.x0 + PARCELA.size && (K.kx + 1) * KOMAD - HALF >= p.x0 && K.kz * KOMAD - HALF <= p.z0 + PARCELA.size && (K.kz + 1) * KOMAD - HALF >= p.z0) K.prljav = true;
       }
     };
     const makni = (m) => {
@@ -1211,6 +1213,7 @@ export function createDivljinaWorld(scene) {
     stijenka,
     zemljaOko,
     imaZemlje: () => zemljaParcela.size > 0,
+    naKopanom: (x, z) => zemljaParcela.has(parcelaAt(x, z)?.id),
     izvori: nodeInfo,
     izvor,
     izvoriBlizu,
