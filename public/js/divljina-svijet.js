@@ -23,6 +23,7 @@ import { dodajMjesta } from './divljina-mjesta.js';
 import { dodajCuda } from './cuda-modeli.js';
 import { dodajDogadanja } from './dogadanja-modeli.js';
 import { dodajSportove } from './sport-igre.js';
+import { nasipU, mostU } from './utrke-staze.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
 import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
@@ -1194,7 +1195,7 @@ export function createDivljinaWorld(scene) {
       return c;
     },
     supportAt(x, z, footY, r = 0.42) {
-      let h = supportAt(colliders, x, z, footY, r);
+      let h = Math.max(supportAt(colliders, x, z, footY, r), mostU(x, z, footY));
       if (zemljaParcela.size) h = Math.max(h, supportAt(zemljaOko(x, z, r), x, z, footY, r));
       oko(x, z, r + 2.5, (P) => {
         h = Math.max(h, supportAt(P.kol, x, z, footY, r));
@@ -1213,7 +1214,7 @@ export function createDivljinaWorld(scene) {
     roads: [],
     noDig: [...PARCELE.map((p) => ({ x: p.x, z: p.z, w: PARCELA.size + 2, d: PARCELA.size + 2 })), ...[...CUDA, ...METE, ...CISTO, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, w: c.r * 2, d: c.r * 2 })), ...PROSTORI.map((p) => ({ x: p.x, z: p.z, w: p.w, d: p.d }))],
     naPruzi: (x, z) => prugaUdaljenost(x, z) < 3.6, // tu nema kopanja
-    groundHeight: (x, z) => gy(x, z) + (x > 880 ? skateTlo(x, z) : 0), // rampe skate parka
+    groundHeight: (x, z) => gy(x, z) + (x > 880 ? skateTlo(x, z) + nasipU(x, z) : 0), // rampe skate parka, brda i nasipi trkaćih staza
     navProzor,
     isWater,
     waterSurfaceAt,

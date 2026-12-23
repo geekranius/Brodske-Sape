@@ -6029,11 +6029,11 @@ export class Game {
 
   // točka na psu prema kojoj gleda kamera (null = pogled s vidikovca ili odozgo)
   kameraCilj() {
-    if (this.vlak?.sjedim || this.vistaT > 0.02 || this.pitch > 1) return null;
+    if (this.vlak?.sjedim || this.sportovi?.kadar || this.vistaT > 0.02 || this.pitch > 1) return null;
     return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0) + (this.cuda?.kamera || 0), this.pos.z);
   }
   updateCamera(dt) {
-    if (this.vlak?.kamera(this.camera, dt)) return;
+    if (this.vlak?.kamera(this.camera, dt) || this.sportovi?.kamera(this.camera, dt)) return;
     // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
     if (this.pitchCilj != null) {
       this.pitch = THREE.MathUtils.lerp(this.pitch, this.pitchCilj, 1 - Math.exp(-dt * 5));

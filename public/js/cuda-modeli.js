@@ -29,7 +29,7 @@ const giba = (o) => {
 const NISTA = new THREE.Vector4(0, 1, 1, 0);
 const KAMERA_VOZILA = { value: KAMERA.value };
 export const vidiVozilo = (vozi) => (KAMERA_VOZILA.value = vozi ? NISTA : KAMERA.value);
-function vozilo(o) {
+export function vozilo(o) {
   o.traverse((m) => {
     if (!m.isMesh || m.material.userData.vozilo) return;
     const prije = m.material.onBeforeCompile;
