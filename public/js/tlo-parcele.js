@@ -75,6 +75,33 @@ export function razlijVodu(h, voda) {
 }
 export const mokroPolje = (mokro, c) => stupciPolja(c).some((i) => mokro[i]);
 
+/** Najviša stuba koju pas u hodu prijeđe (kocka je 1 m; malo više zbog vode ispod ruba). */
+export const STUBA = 1.3;
+/**
+ * Stupci s kojih pas sam ode s parcele, kocku po kocku: 1 = izlaz postoji, 0 = rupa (ili ograda od
+ * zemlje) iz koje se hodom ne može. Ide od ruba parcele prema unutra; silazak je uvijek moguć.
+ */
+export function putVan(h, mokro) {
+  const v = (i) => (mokro?.[i] ? -VODA_ISPOD : h[i]);
+  const van = new Uint8Array(STUPACA);
+  const red = [];
+  const u = (i, cilj) => {
+    if (van[i] || cilj - v(i) > STUBA) return;
+    van[i] = 1;
+    red.push(i);
+  };
+  for (let k = 0; k < S; k++) for (const i of [k, (S - 1) * S + k, k * S, k * S + S - 1]) u(i, 0);
+  while (red.length) {
+    const i = red.pop();
+    const x = i % S;
+    if (x > 0) u(i - 1, v(i));
+    if (x < S - 1) u(i + 1, v(i));
+    if (i >= S) u(i - S, v(i));
+    if (i < STUPACA - S) u(i + S, v(i));
+  }
+  return van;
+}
+
 /** Visina na kojoj stoji gradnja u polju c (m od ravnog tla). Preko vode se gradi na razini ruba. */
 export function bazaPolja(h, baze, mokro, c) {
   if (baze?.[c] != null) return baze[c];
