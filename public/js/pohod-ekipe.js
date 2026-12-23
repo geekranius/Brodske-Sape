@@ -6,10 +6,11 @@
 //                 ekipa { a: 'lik', kl, r, at }        klasa mog psa (klase.js)
 //                 ekipa { a: 'pomocnik', id, v }       povedi ili ostavi unajmljenog psa (pomocnici.js)
 // Poruke domaćina: ekipe { list }, ekipa_info { text }, pohod_start { inst, seed, … }, pohod { s, fx }
-import { PohodSim, VRSTE, NAJMANJE, NAJVISE, IZAZOV_MAX, razinaEkipe } from './pohod-logika.js';
+import { PohodSim, VRSTE, NAJMANJE, NAJVISE, IZAZOV_MAX, razinaEkipe, najmanjePasa } from './pohod-logika.js';
 import { cistiLik } from './klase.js';
 import { POMOCNICI, NAJVISE_POMOCNIKA, rangPomocnika, osobinePomocnika } from './pomocnici.js';
 import { UmPomocnika } from './pomocnik-um.js';
+import { DUBOKE, cistaTocka } from './dungeoni.js';
 
 export const ODBROJ_MS = 5000;
 const PRAZAN_MS = 120000; // napušten pohod se zatvori nakon dvije minute
@@ -45,7 +46,7 @@ export class Ekipe {
 
   javno(e) {
     return {
-      id: e.id, vrsta: e.vrsta, izazov: e.izazov, zeli: e.zeli, vodja: e.vodja, stanje: e.stanje, razina: this.razina(e), kad: e.kad || 0,
+      id: e.id, vrsta: e.vrsta, ...(e.vrsta === 'duboka' ? { mjesto: e.mjesto } : {}), ...(e.tocka ? { nastavak: 1 } : {}), izazov: e.izazov, zeli: e.zeli, vodja: e.vodja, stanje: e.stanje, razina: this.razina(e), kad: e.kad || 0,
       clanovi: [...e.clanovi].map(([id, c]) => {
         const p = this.igrac(id);
         return { id, ime: p?.name || '?', dogId: p?.dogId || '', lv: p?.lv || 1, spreman: c.spreman, boja: c.boja, kl: p?.kl || '', ...(p?.kl2 ? { kl2: p.kl2 } : {}), r: p?.r || 1, ...(p?.bot ? { bot: p.bot, vlasnik: p.vlasnik } : {}), ...(p?.away ? { away: 1 } : {}) };
@@ -58,7 +59,7 @@ export class Ekipe {
   }
 
   objavi(client = null) {
-    const msg = { t: 'ekipe', ts: Date.now(), list: [...this.map.values()].map((e) => this.javno(e)) };
+    const msg = { t: 'ekipe', ts: Date.now(), duboke: 1, list: [...this.map.values()].map((e) => this.javno(e)) };
     if (client) this.host.send(client, msg);
     else {
       const sig = JSON.stringify(msg.list);
@@ -130,7 +131,7 @@ export class Ekipe {
         break;
       case 'kreni':
         if (!e || e.vodja !== p.id || e.stanje !== 'ceka') return;
-        if (e.clanovi.size < NAJMANJE) return this.info(client, 'Treba barem još jedan pas. Pozovi prijatelja ili povedi psa pomoćnika.');
+        if (e.clanovi.size < najmanjePasa(e.vrsta, e.mjesto)) return this.info(client, 'Treba barem još jedan pas. Pozovi prijatelja ili povedi psa pomoćnika.');
         if (![...e.clanovi.values()].every((c) => c.spreman)) return this.info(client, 'Još nisu svi spremni.');
         this.odbrojavaj(e);
         break;
@@ -149,9 +150,16 @@ export class Ekipe {
   }
 
   postavke(e, msg) {
-    if (VRSTE[msg.vrsta]) e.vrsta = msg.vrsta;
+    if (Object.hasOwn(VRSTE, String(msg.vrsta))) e.vrsta = msg.vrsta;
+    if (Object.hasOwn(DUBOKE, String(msg.mjesto))) e.mjesto = msg.mjesto;
+    if (e.vrsta === 'duboka') e.mjesto ||= Object.keys(DUBOKE)[0];
+    // nastavak od odmorišta vrijedi samo dok vođa ne promijeni pravila
+    const t = e.vrsta === 'duboka' ? cistaTocka(msg.tocka) : null;
+    e.tocka = t && t.mjesto === e.mjesto ? t : null;
     if (Number.isInteger(msg.izazov)) e.izazov = Math.max(0, Math.min(IZAZOV_MAX, msg.izazov));
-    if (Number.isInteger(msg.zeli)) e.zeli = Math.max(NAJMANJE, e.clanovi.size, Math.min(NAJVISE, msg.zeli));
+    if (Number.isInteger(msg.zeli)) e.zeli = msg.zeli;
+    if (e.tocka) e.izazov = e.tocka.izazov;
+    e.zeli = Math.max(najmanjePasa(e.vrsta, e.mjesto), e.clanovi.size, Math.min(NAJVISE, e.zeli));
   }
 
   odbrojavaj(e) {
@@ -221,8 +229,10 @@ export class Ekipe {
     e.stanje = 'igra';
     e.kad = 0;
     e.inst = `${e.id}-${++this.br}`;
-    e.start = { seed: Math.floor(Math.random() * 4294967296), vrsta: e.vrsta, razina: this.razina(e), izazov: e.izazov };
-    e.sim = new PohodSim({ ...e.start, ekipa: e.clanovi.size }, now);
+    const t = e.tocka;
+    e.tocka = null;
+    e.start = { seed: t ? t.seed : Math.floor(Math.random() * 4294967296), vrsta: e.vrsta, ...(e.vrsta === 'duboka' ? { mjesto: e.mjesto } : {}), razina: t ? t.razina : this.razina(e), izazov: t ? t.izazov : e.izazov };
+    e.sim = new PohodSim({ ...e.start, ekipa: e.clanovi.size, ...(t ? { od: t.i, v: t.v, g: t.g } : {}) }, now);
     e.zivo = now;
     e.sig = '';
     e.um = new UmPomocnika(e.sim.L);
@@ -232,7 +242,7 @@ export class Ekipe {
       const b = this.botovi.get(id);
       if (!b) continue;
       b.inst = e.inst;
-      e.um.postavi(b, 0, mj++);
+      e.um.postavi(b, e.sim.i, mj++);
     }
     for (const id of e.clanovi.keys()) {
       const k = this.klijent(id);

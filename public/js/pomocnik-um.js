@@ -1,7 +1,7 @@
 // Pamet pasa pomoćnika u pohodu. Radi kod domaćina: pomoćnik čita isto stanje zagonetke kao i igrači,
 // hoda istom brzinom i samo po tlu koje postoji, a ulogu bira prema tome gdje stoje pravi igrači.
 // Pravilo: igrač uvijek ima prednost. Pomoćnik uzme ono što je ostalo slobodno i ne rješava umjesto njega.
-import { SMJER, JAMA_Y, ZAGONETKE, KAMEN_R, globalno, lokalno, tlo, sobaNa, plocicaNa, NAJVISE, mjestoUlaska } from './pohod-logika.js';
+import { SMJER, JAMA_Y, ZAGONETKE, KAMEN_R, globalno, lokalno, tlo, sobaNa, plocicaNa, NAJVISE, mjestoUlaska, otimacPoz, izlazSobe, rijesiLampe, HRPA_BOS, LAV_DOMET, NOTA_MS } from './pohod-logika.js';
 
 const BRZINA = 6.4;
 const hyp = Math.hypot;
@@ -22,6 +22,8 @@ export function podijeli(mjesta, ljudi, botovi) {
   for (const b of botovi) out.set(b.id, uzmi(b));
   return out;
 }
+
+const c0 = (put, i) => put.at(-1).x + (i ? 1.4 : 0);
 
 export class UmPomocnika {
   constructor(L) {
@@ -331,6 +333,84 @@ export class UmPomocnika {
     }
   }
 
+  // ---------------------------------------------------------------- duboke tamnice
+  // svaki goni otimača od kojeg je igrač najdalje, prvo onoga tko je najbliži hrpi
+  goni(un, lj, l, hrpa) {
+    const c = l.filter((q) => !q.b && this.now > q.od).map((q) => ({ ...otimacPoz(q, hrpa, this.now) })).sort((a, b) => b.t - a.t);
+    const slob = c.filter((q) => !lj.some((p) => hyp(p.x - q.x, p.z - q.z) < LAV_DOMET - 1));
+    un.forEach((q, i) => {
+      const o = slob[i % Math.max(1, slob.length)] || (c.length ? c[i % c.length] : null);
+      if (!o) return void this.idi(q, hrpa.x + (i ? 1.8 : -1.8), hrpa.z + 1.6);
+      if (hyp(o.x - q.x, o.z - q.z) < LAV_DOMET - 1) this.laj(q, 1300);
+      return void this.idi(q, o.x, o.z);
+    });
+  }
+
+  otimaci(un, lj, m, s) {
+    this.goni(un, lj, s.l, m.hrpa);
+  }
+
+  // Pomoćnik pušta igrača da odsvira pjesmu; pomogne tek kad dugo stoji.
+  pamti(un, lj, m, s) {
+    const red = m.slijed[s.k].slice(0, m.dulj[s.k]);
+    const zadnje = Math.max(s.od + red.length * NOTA_MS, s.t || 0);
+    const q = m.kamenje[red[s.n]];
+    un.forEach((b, i) => {
+      if (!i && q && this.now > s.od + red.length * NOTA_MS && this.now - zadnje > 6000) this.idi(b, q.x, q.z);
+      else this.idi(b, i * 1.8 - 0.9, 0);
+    });
+  }
+
+  svjetiljke(un, lj, m, s) {
+    const l = s.l || m.poc;
+    const kljuc = l.join('');
+    if (this.lampe !== kljuc) {
+      this.lampe = kljuc;
+      this.lampeOd = this.now;
+    }
+    const i = rijesiLampe(l)[0];
+    un.forEach((b, k) => {
+      const g = s.g[b.id];
+      if (!k && i != null && this.now - Math.max(this.lampeOd, this.od) > 9000 && !(g?.i === i && g.ok)) this.idi(b, m.lampe[i].x, m.lampe[i].z);
+      else this.idi(b, k * 1.8 - 0.9, 0);
+    });
+  }
+
+  // kopa ključ koji je igraču najdalji, ali ne odmah
+  kljucevi(un, lj, m, s) {
+    const jos = m.kljucevi.filter((_, i) => !s.n.includes(i)).map((q) => ({ q, d: Math.min(...lj.map((p) => hyp(p.x - q.x, p.z - q.z))) })).sort((a, b) => b.d - a.d);
+    un.forEach((b, i) => {
+      const c = jos[i];
+      if (c && this.now - this.od > 7000) this.idi(b, c.q.x, c.q.z);
+      else this.prati(b, lj, i);
+    });
+  }
+
+  skokovi(un, lj, m) {
+    const put = [...m.kam, { x: m.kam.at(-1).x, z: -8.4 }];
+    un.forEach((q, i) => {
+      const pam = this.mem.get(q.id);
+      const c = put[pam.korak];
+      if (!c) this.idi(q, c0(put, i), -9.4);
+      else if (!pam.korak && Math.abs(q.x - c.x) > 0.3 && q.z > 6.6) this.idi(q, c.x, 7.6);
+      else if (this.idi(q, c.x, c.z, true)) pam.korak += 1;
+      if (q.b.anim === 'run' && pam.korak > 0 && c) q.b.anim = 'jump';
+    });
+  }
+
+  // uz vatru; ako igrač nije uspio na provjeri, proba i pomoćnik
+  odmor(un, lj, m, s) {
+    const iz = izlazSobe(this.soba);
+    const ide = lj.length && lj.every((p) => hyp(p.x - iz.x, p.z - iz.z) < 4);
+    const probali = lj.some((p) => s.b[p.id]);
+    un.forEach((q, i) => {
+      if (ide) this.idi(q, iz.x * 0.8 + (i ? 1.4 : -1.4), iz.z * 0.8);
+      else if (!s.ok && probali && !s.b[q.id]) {
+        if (this.idi(q, m.provjera.x, m.provjera.z)) this.laj(q, 1500);
+      } else if (this.idi(q, m.vatra.x + (i ? 2 : -2), m.vatra.z + 1.8)) this.gledaj(q, m.vatra.x, m.vatra.z);
+    });
+  }
+
   cuvar(un, lj, m, s) {
     const e = s.e;
     if (!e) {
@@ -348,7 +428,15 @@ export class UmPomocnika {
     if (this.now < this.evOd) return;
     if (e.v === 'krug') un.forEach((q, k) => this.idi(q, e.x + (k % 2 ? 0.9 : -0.9), e.z + (k > 1 ? 0.9 : -0.4)));
     else if (e.v === 'rasprsi') un.forEach((q) => e.m[q.id] && this.idi(q, e.m[q.id].x, e.m[q.id].z));
-    else if (e.v === 'zvona') this.zvonjava(un, lj, e.a.slice(0, this.sim.n).map((i) => m.zvona[i]), s.u);
+    else if (e.v === 'lopovi') this.goni(un, lj, e.l, HRPA_BOS);
+    else if (e.v === 'stit') {
+      const jos = e.a.filter((q) => q.h < 1);
+      const ods = podijeli(jos, lj, un);
+      un.forEach((q) => {
+        const c = ods.get(q.id) || jos[0];
+        if (c) this.idi(q, c.x, c.z);
+      });
+    } else if (e.v === 'zvona') this.zvonjava(un, lj, e.a.slice(0, this.sim.n).map((i) => m.zvona[i]), s.u);
     else if (e.v === 'val') {
       for (const q of un) {
         const d = hyp(q.x - m.cuvar.x, q.z - m.cuvar.z);
