@@ -12,7 +12,7 @@ import { NavGrid } from './pathfind.js';
 import { doradiTlo } from './priroda.js';
 import {
   DV_BOUNDS, MREZA, N, CELL, KOMAD, KOMADA, VODA_Y, DV_SPAWN, MJESTA, POTOK, PARCELE, PARCELA, PREDJELI, UKRASI, BARA,
-  ZEMLJA, visinaVrha, visinaTla, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele, parcelaAt,
+  ZEMLJA, VISINE, visinaVrha, visinaTla, predjelAt, novost, udjeli, sum2, uJezeru, uPotoku, uNovojVodi, distPolyline, visinaParcele, parcelaAt,
   putUdaljenost, komad, komadNa, komadIzvora,
 } from './divljina-teren.js';
 import { KRAJEVI, JEZERO2, OAZA, PUTEVI, TABORI, ZNAMENITOSTI, CUDA, METE, CISTO, IGRALISTA } from './divljina-krajevi.js';
@@ -288,6 +288,15 @@ export function createDivljinaWorld(scene) {
     root.add(dalekoTlo);
   }
 
+  /** Prošireno gradilište čopora ravna tlo: nova visina vrha odmah vrijedi, a komad se nacrta u idućoj slici. */
+  function postaviVrh(ix, iz, y) {
+    if (ix < 0 || iz < 0 || ix >= N || iz >= N) return;
+    VISINE[iz * N + ix] = y;
+    for (const dz of [-1, 1]) for (const dx of [-1, 1]) {
+      const K = ucitani.get(Math.floor((iz + dz) / POLJA) * KOMADA + Math.floor((ix + dx) / POLJA));
+      if (K) K.prljav = true;
+    }
+  }
   // boja travnjaka parcele: ista kao na mreži od 2 m, pa se rub kocaka i okolnog tla ne vidi
   const boja2 = new THREE.Color();
   function bojaTrave(x, z, out) {
@@ -1210,6 +1219,7 @@ export function createDivljinaWorld(scene) {
     sigurno: [{ x: MJESTA.vatriste.x, z: MJESTA.vatriste.z, r: 26 }, ...TABORI.map((t) => ({ x: t.x, z: t.z, r: t.r })), ...[...CUDA, ...IGRALISTA].map((c) => ({ x: c.x, z: c.z, r: c.r + 12 }))],
     // za gradnju
     postaviTlo,
+    postaviVrh,
     stijenka,
     zemljaOko,
     imaZemlje: () => zemljaParcela.size > 0,

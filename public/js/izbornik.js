@@ -16,13 +16,15 @@ const STAVKE = [
   { kod: 'KeyG', ikona: '🏗️', ime: 'Gradnja', samo: 'uDivljini' },
   { kod: 'Tab', ikona: '🏅', ime: 'Postignuća', kasnije: true },
   { kod: 'KeyY', ikona: '👥', ime: 'Igrači' },
+  { kod: 'Period', ikona: '🏘️', ime: 'Moj čopor', kasnije: true },
   { kod: 'KeyZ', ikona: '🐾', ime: 'Pohodi čopora', kasnije: true, samo: 'imaPohode' },
   { kod: 'Enter', ikona: '💬', ime: 'Chat' },
   { kod: 'KeyL', ikona: '🐶', ime: 'Ljubimac', kasnije: true },
   { kod: 'KeyP', ikona: '📱', ime: 'Šapa po šapa', kasnije: true },
   { kod: 'KeyH', ikona: '❓', ime: 'Pomoć i tipke' },
 ];
-const nazivTipke = (kod) => (kod === 'Comma' && tipke.naziv(kod) === 'Comma' ? ',' : tipke.naziv(kod));
+const ZNAK_TIPKE = { Comma: ',', Period: '.' };
+const nazivTipke = (kod) => (ZNAK_TIPKE[kod] && tipke.naziv(kod) === kod ? ZNAK_TIPKE[kod] : tipke.naziv(kod));
 const slovo = (kod) => (kod.startsWith('Key') ? kod.slice(3).toLowerCase() : kod);
 
 export class Izbornik {
