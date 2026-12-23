@@ -94,12 +94,6 @@ export class PlayPanel {
       zapamtiSobu(this.joinedRoom, { pas: m.you?.dogId });
       this.renderRecent();
     });
-    window.addEventListener('beforeunload', (e) => {
-      if (this.bh && this.bh.guestCount > 1) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    });
 
     try {
       await this.refreshWorlds();
