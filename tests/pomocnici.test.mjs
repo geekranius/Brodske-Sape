@@ -50,7 +50,7 @@ test('jedan igrač s jednim ili dva pomoćnika prijeđe svaki pohod', () => {
     assert.ok(ok, `zapelo: ${JSON.stringify(o)} ljudi ${e.ljudi.length} botova ${e.botovi.length} soba ${z.i} ${z.tip} ${JSON.stringify(e.sim.s)} ${JSON.stringify(e.psi.map((p) => e.lok(p)))}`);
     e.poSobi.forEach((s) => vidjeno.add(s.tip));
   }
-  for (const t of Object.keys(P.ZAGONETKE)) assert.ok(vidjeno.has(t), `zagonetka ${t} nije odigrana`);
+  for (const t of Object.keys(P.ZAGONETKE).filter((x) => !P.ZAGONETKE[x].dub)) assert.ok(vidjeno.has(t), `zagonetka ${t} nije odigrana`);
 });
 
 test('cijena najma: raste s razinom, a jedan dobar pohod je vrati', () => {

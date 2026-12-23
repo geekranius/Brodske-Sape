@@ -69,7 +69,17 @@ export const POSEBNE = {
   K: { name: 'Bezdana torba', u: ['vest'], fx: { bag: 4, buff: 0.25 } },
   L: { name: 'Mirisni kompas', u: ['collar', 'glasses'], fx: { sniff: 0.12, flags: ['supersniff'] } },
   M: { name: 'Pastirski blagoslov', u: ['hat'], fx: { herd: 0.25, attrs: { sarm: 2 } } },
+  // samo na relikvijama iz škrinja bosova (dungeoni.js), po jedna za svaku duboku tamnicu
+  N: { name: 'Nepokolebljiv', rel: true, u: ['vest', 'collar'], fx: { bark: 0.15, dig: 0.1, attrs: { snaga: 3 } } },
+  O: { name: 'Trag mećave', rel: true, u: ['boots', 'hat'], fx: { speed: 0.04, jump: 0.05, attrs: { izdrzljivost: 2 }, flags: ['mud'] } },
+  P: { name: 'Šapat korijenja', rel: true, u: ['collar', 'charm'], fx: { sniff: 0.15, attrs: { njuh: 2 }, flags: ['supersniff'] } },
+  Q: { name: 'Divovska snaga', rel: true, u: ['vest', 'glasses'], fx: { bones: 0.12, buff: 0.25, attrs: { izdrzljivost: 2 } } },
+  R: { name: 'Kristalna jeka', rel: true, u: ['glasses', 'charm'], fx: { pow: 0.14, cdr: 0.06, attrs: { pamet: 2 } } },
+  S: { name: 'Careva riječ', rel: true, u: ['hat', 'collar'], fx: { pack: 0.14, bones: 0.08, attrs: { sarm: 3 } } },
+  T: { name: 'Dah oluje', rel: true, u: ['boots', 'charm'], fx: { speed: 0.03, jump: 0.06, attrs: { spretnost: 2 }, flags: ['doublejump'] } },
 };
+/** Smije li ta posebna moć na tu osnovu. Relikvija ima samo svoju. */
+const mocMoze = (s, o) => (o.relikvija ? o.relikvija === s : !POSEBNE[s].rel && POSEBNE[s].u.includes(o.slot));
 
 // moć jača s rijetkošću: postoci se množe, osobine i mjesta u torbi zaokruže
 export function mocFx(slovo, x = 1) {
@@ -152,8 +162,23 @@ const O = [
   ['krt_gla', 'glasses', 'Tragačeva lupa', '🗺️', 5, { see: 0.38 }, 'glasses_magnify', 0xffe0a0, 'krtica'],
   ['krt_boo', 'boots', 'Tragačeve čizmice', '🗺️', 5, { dig: 0.304 }, '', 0x7a5a25, 'krtica'],
   ['krt_cha', 'charm', 'Zlatni ključić', '🗺️', 5, { luck: 0.06 }, '', 0xffd24a, 'krtica'],
+  // relikvije: samo iz škrinja bosova u dubokim tamnicama; zadnje je njihova posebna moć
+  ['rel_ope_ves', 'vest', 'Oklop zapovjednika', '🧱', 5, { dig: 0.35 }, 'vest_reflect', 0xb8583a, null, 'N'],
+  ['rel_ope_col', 'collar', 'Ključarska ogrlica', '🗝️', 5, { bark: 0.44 }, 'collar_bells', 0xc9a24a, null, 'N'],
+  ['rel_led_boo', 'boots', 'Čizme ledenih staza', '🧊', 5, { speed: 0.09 }, '', 0xbfeaff, null, 'O'],
+  ['rel_led_hat', 'hat', 'Kruna mećave', '❄️', 5, { jump: 0.1 }, 'hat_helmet', 0xd9f2ff, null, 'O'],
+  ['rel_kor_col', 'collar', 'Ogrlica od živog korijena', '🌿', 5, { sniff: 0.26 }, '', 0x6fae45, null, 'P'],
+  ['rel_kor_cha', 'charm', 'Sjeme svijeta', '🌰', 5, { luck: 0.07 }, '', 0x9b6a3a, null, 'P'],
+  ['rel_vrt_ves', 'vest', 'Plašt od divovskog lista', '🥬', 5, { buff: 0.36 }, 'vest_pockets', 0x5fa83c, null, 'Q'],
+  ['rel_vrt_gla', 'glasses', 'Kap divovske rose', '💧', 5, { see: 0.44 }, 'glasses_magnify', 0x9fe6ff, null, 'Q'],
+  ['rel_kri_gla', 'glasses', 'Kristalne oči', '💎', 5, { xp: 0.14 }, '', 0xb79bff, null, 'R'],
+  ['rel_kri_cha', 'charm', 'Srce kristala', '🔮', 5, { pow: 0.1 }, '', 0x8f5cff, null, 'R'],
+  ['rel_mra_hat', 'hat', 'Careva kruna', '👑', 5, { bones: 0.19 }, 'hat_helmet', 0xffd23f, null, 'S'],
+  ['rel_mra_col', 'collar', 'Carev lanac', '⚜️', 5, { xp: 0.17 }, '', 0xe8c25a, null, 'S'],
+  ['rel_obl_boo', 'boots', 'Olujne čizme', '⛈️', 5, { jump: 0.12 }, '', 0x5a6ab0, null, 'T'],
+  ['rel_obl_cha', 'charm', 'Grom u boci', '🌩️', 5, { pow: 0.1 }, '', 0xffe45c, null, 'T'],
 ];
-export const OSNOVE = Object.fromEntries(O.map(([id, slot, name, icon, od, impl, oblik, boja, komplet]) => [id, { id, slot, name, icon, od, impl, oblik: oblik || id, boja, komplet: komplet || null }]));
+export const OSNOVE = Object.fromEntries(O.map(([id, slot, name, icon, od, impl, oblik, boja, komplet, relikvija]) => [id, { id, slot, name, icon, od, impl, oblik: oblik || id, boja, komplet: komplet || null, ...(relikvija ? { relikvija } : {}) }]));
 export const UTORI = ['collar', 'vest', 'hat', 'glasses', 'boots', 'charm'];
 
 // ---------------------------------------------------------------- ID ↔ PREDMET
@@ -178,7 +203,7 @@ export function rastaviId(id) {
   if (!osnova || lvl < 1 || lvl > MAX_RAZINA) return null;
   const R = RIJETKOSTI[rarity];
   if (lvl < (R.odRazine || 1) || lvl < osnova.od) return null;
-  if (osnova.komplet && R.red < 4) return null;
+  if ((osnova.komplet || osnova.relikvija) && R.red < 4) return null;
   const dodaci = [];
   let moc = null;
   const bilo = new Set();
@@ -188,7 +213,7 @@ export function rastaviId(id) {
     if (bilo.has(s)) return null;
     bilo.add(s);
     if (s >= 'A' && s <= 'Z') {
-      if (moc || !R.moc || !Object.hasOwn(POSEBNE, s) || !POSEBNE[s].u.includes(osnova.slot) || q !== 0) return null;
+      if (moc || !R.moc || !Object.hasOwn(POSEBNE, s) || !mocMoze(s, osnova) || q !== 0) return null;
       moc = s;
     } else {
       if (moc || !Object.hasOwn(DODACI, s) || !mozeNa(DODACI[s], osnova)) return null;
@@ -246,11 +271,12 @@ export function izId(id) {
     let name = o.name;
     if (r.moc) name = `${o.name} „${POSEBNE[r.moc].name}”`;
     else if (rarity === 'trash') name = `${o.name} iz ropotarnice`;
-    else if (!o.komplet && dodaci.length) name = `${o.name} ${DODACI[[...dodaci].sort((a, b) => b.q - a.q)[0].s].ime}`;
+    else if (!o.komplet && !o.relikvija && dodaci.length) name = `${o.name} ${DODACI[[...dodaci].sort((a, b) => b.q - a.q)[0].s].ime}`;
     it = {
       id, naden: true, osnova: o.id, slot: o.slot, rarity, lvl, name, icon: o.icon, desc: R.desc,
       stats: mult, dodaci, moc: r.moc, komplet: o.komplet,
-      vrijednost: Math.round(R.vrijednost * (0.4 + 0.6 * (lvl / MAX_RAZINA)) * (o.komplet ? 1.3 : 1)),
+      vrijednost: Math.round(R.vrijednost * (0.4 + 0.6 * (lvl / MAX_RAZINA)) * (o.komplet || o.relikvija ? 1.3 : 1)),
+      ...(o.relikvija ? { relikvija: true, vezano: true } : {}), // relikvija se ne poklanja i ne prodaje: svaki pas mora do bosa
     };
     if (Object.keys(attrs).length) it.attrs = attrs;
     const sve = [];
@@ -320,6 +346,8 @@ export const IZVORI = {
   tamnica_prva: { name: 'Tamnica prvi put', icon: '🗝️', p: 1, min: 'rare', sreca: 3 },
   otimac: { name: 'Otjerani otimači', icon: '🛡️', p: 0.25, sreca: 1, dan: 6 },
   pohod: { name: 'Pohodi čopora', icon: '🌀', p: 1, min: 'uncommon', sreca: 2.5, dan: 6 },
+  duboka_skrinja: { name: 'Odmorišta u dubokim tamnicama', icon: '🔥', p: 0.6, min: 'uncommon', sreca: 2, dan: 9 },
+  duboka: { name: 'Bosovi dubokih tamnica', icon: '🕯️', p: 1, min: 'rare', sreca: 3, dan: 4 },
 };
 
 /** Šanse po rijetkosti (zbroj 1) za psa te razine. */
@@ -366,7 +394,7 @@ export function noviPredmet({ razina, rarity, slot = null, osnova = null, rng = 
   let o = osnova ? OSNOVE[osnova] : null;
   if (!o) {
     const u = slot || biraj(UTORI, rng);
-    const sve = Object.values(OSNOVE).filter((x) => x.slot === u && x.od <= lvl);
+    const sve = Object.values(OSNOVE).filter((x) => x.slot === u && x.od <= lvl && !x.relikvija);
     const kom = R.red >= 4 && rng() < 0.3;
     let izbor = sve.filter((x) => !!x.komplet === kom);
     // obične osnove: tri najnovije za tu razinu, da stare ne iskaču zauvijek
@@ -384,7 +412,7 @@ export function noviPredmet({ razina, rarity, slot = null, osnova = null, rng = 
     }
     dodaci.push({ s, q: novaKvaliteta(rarity, rng) });
   }
-  const moc = R.moc ? biraj(Object.keys(POSEBNE).filter((s) => POSEBNE[s].u.includes(o.slot)), rng) : null;
+  const moc = R.moc ? biraj(Object.keys(POSEBNE).filter((s) => mocMoze(s, o)), rng) : null;
   return slozi({ osnova: o, rarity, lvl, dodaci, moc, br: brojId(rng) });
 }
 

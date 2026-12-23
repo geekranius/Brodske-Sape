@@ -3,6 +3,7 @@
 import { VLAK_NPCS, VLAK_QUESTS, VLAK_ACHIEVEMENTS } from './vlak-sadrzaj.js';
 import { MJESTA, DV_SPAWN } from './divljina-teren.js';
 import { DVT_ULAZ_ZONE } from './tamnice-divljine-podaci.js';
+import { DUB_ZONE } from './dungeoni-sadrzaj.js';
 import { KRAJEVI, KRAJ, TABORI, ZNAMENITOSTI, KIPOVI } from './divljina-krajevi.js';
 import { NAP_QUESTS, NAP_ACHIEVEMENTS } from './napadaci-podaci.js';
 import { CUDA_ZONE, CUDA_FAST_TRAVEL, CUDA_NPCS, CUDA_QUESTS, CUDA_ACHIEVEMENTS } from './cuda-podaci.js';
@@ -56,6 +57,7 @@ const NOVE_ZONE = [
 
 export const DV_ZONES = [
   ...DVT_ULAZ_ZONE, // ulazi u tamnice
+  ...DUB_ZONE,
   { id: 'dv_vatriste', name: 'Vatrište tragača', rect: [-14, -14, 14, 14], color: '#c9a46a',
     fact: 'Psi su ljudima pomagali oko vatre već prije više od 15 000 godina. Čuvali su logor dok su ljudi spavali.' },
   { id: 'dv_vrata', name: 'Kamena vrata', rect: [-8, 24, 8, 36], color: '#9a958c' },
