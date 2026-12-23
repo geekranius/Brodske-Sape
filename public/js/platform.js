@@ -372,6 +372,7 @@ export class Platform {
       <div class="setRow"><div><b>📡 Greške šalji autoru</b><small>Kad nešto pukne, igra sama javi što je puklo, bez imena i osobnih podataka.</small></div>${seg('greske', saljeSe() ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
       ${this.game?.ukrasi?.ponuda?.ukljuceno ? `<div class="setRow"><div><b>💛 Kartica „Podrži igru”</b><small>U prozoru Ukrasi. Za odrasle koji žele pomoći platiti održavanje igre.</small></div>${seg('podrska', Ukrasi.sakriveno ? 0 : 1, [[1, 'Prikaži'], [0, 'Sakrij']])}</div>` : ''}
       ${this.game ? '<div class="setRow"><div><b>🆘 Pas je zapeo?</b><small>Vrati psa na ulaz u ovaj kraj. Ništa ne gubiš.</small></div><button type="button" class="ghostBtn" data-act="izvuci">Izvuci psa</button></div>' : ''}
+      ${this.game ? '<div class="setRow"><div><b>🚪 Početni ekran</b><small>Drugi pas, drugi server ili račun. Napredak se sam spremi.</small></div><button type="button" class="ghostBtn" data-act="pocetna">Izađi iz igre</button></div>' : ''}
       ${this.touchEnabled() ? '' : this.tipkeHtml()}
       ${this.hud.settingsHtml()}`;
     this.bindTipke(body);
@@ -423,6 +424,7 @@ export class Platform {
       if (!zasto) this.ui.closeModal('settingsModal');
       g.ui.toast({ icon: '🆘', title: zasto ? 'Sada ne može' : 'Pas je izvučen', text: zasto || 'Opet je na ulazu u ovaj kraj.' });
     });
+    body.querySelector('[data-act="pocetna"]')?.addEventListener('click', () => this.naPocetnu?.());
     body.querySelector('[data-act="report"]')?.addEventListener('click', () => this.report?.open());
   }
 

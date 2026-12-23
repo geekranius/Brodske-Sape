@@ -45,7 +45,8 @@ export class Izbornik {
         <button type="button" class="miniBtn" data-izb="zaslon">⛶ Cijeli zaslon</button>
         <button type="button" class="miniBtn" data-izb="sakrij">👁 Sakrij sučelje</button>
         <button type="button" class="miniBtn" data-izb="greska">🐞 Bug ili ideja</button>
-      </div></div>`;
+      </div>
+      <button type="button" class="miniBtn izbIzlaz" data-izb="pocetna">🚪 Izađi na početni ekran<small>Napredak se sam spremi.</small></button></div>`;
     document.body.appendChild(this.el);
     this.el.addEventListener('mousedown', (e) => e.target === this.el && this.zatvori());
     this.el.addEventListener('click', (e) => {
@@ -58,6 +59,7 @@ export class Izbornik {
       if (kod) this.pokreni(kod);
       else if (radnja === 'novosti') platform.game?.novosti?.otvori();
       else if (radnja === 'racun') platform.uRacun?.();
+      else if (radnja === 'pocetna') platform.naPocetnu?.();
       else if (radnja === 'postavke') platform.openSettings();
       else if (radnja === 'zaslon') platform.toggleFullscreen();
       else if (radnja === 'sakrij') platform.hud.toggleAll();
