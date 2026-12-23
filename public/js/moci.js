@@ -107,7 +107,7 @@ export class Moci {
   // Izazovi, utrke i mini-igre se mjere pošteno: bez moći kretanja.
   natjecanje() {
     const g = this.g;
-    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.daska?.vozi || g.golf?.active);
+    return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.daska?.vozi || g.sportovi?.run || g.golf?.active);
   }
 
   /** Tko je preuzeo tipke 1–5: daska, klizanje ili hokej. */

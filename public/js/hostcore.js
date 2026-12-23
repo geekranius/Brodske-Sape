@@ -7,6 +7,7 @@ import { RazmjenaHost } from './razmjena-host.js';
 import { Copori } from './copor-host.js';
 import { VlakHost } from './vlak-host.js';
 import { DogadanjaHost } from './dogadanja-host.js';
+import { SportHost } from './sport-host.js';
 import { GradilistaHost } from './gradilista-host.js';
 import { KRAJ_REGIJE } from './dogadanja-podaci.js';
 import { cistiStavku } from './razmjena-podaci.js';
@@ -16,6 +17,7 @@ import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 import { FRAZE, pristojno } from './javno.js';
 import { VRSTE } from './pohod-logika.js';
 import { izvorno } from './jezik.js';
+import { ISTOK } from './divljina-teren.js';
 
 export const DOG_IDS = DOGS.map((d) => d.id);
 export const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', ...TAMNICE_IDS, 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor'];
@@ -31,7 +33,7 @@ export const LIMITS = {
   ...TAMNICE_LIMITS,
   dilj: { minX: -142, maxX: 142, minZ: -142, maxZ: 140 },
   papuk: { minX: -525, maxX: 120, minZ: -330, maxZ: 365, maxY: 150 }, // na zapadu je velika staza za snowboard
-  divljina: { minX: -800, maxX: 800, minZ: -800, maxZ: 800, maxY: 160 }, // planine (do 85 m) + 16 katova
+  divljina: { minX: -800, maxX: ISTOK, minZ: -800, maxZ: 800, maxY: 160 }, // planine (do 85 m) + 16 katova
   sklonista: { minX: -66, maxX: 66, minZ: -168, maxZ: 174 },
   gajna: { minX: -121, maxX: 121, minZ: -103, maxZ: 101 },
   stribor: { minX: -109, maxX: 109, minZ: -105, maxZ: 103 },
@@ -165,6 +167,7 @@ export class GameHost {
     this.dogadanja = new DogadanjaHost(this); // zajednička događanja u Divljini
     this.gradska = new DogadanjaHost(this, undefined, 'brod'); // i u Brodu
     this.krajska = KRAJ_REGIJE.map((r) => new DogadanjaHost(this, undefined, r)); // Gajna i Šuma Striborova
+    this.sport = new SportHost(this); // Sportski svijet: utakmice, ekipe i botovi
     this.gradilista = new GradilistaHost(this, kljucIgraca); // čije je koje gradilište u Divljini
     this.staniOtkucaj = otkucaj(() => this.tick(), 66); // 15 Hz
   }
@@ -285,6 +288,7 @@ export class GameHost {
     if (this.players.get(key) !== p) return;
     this.ekipe.izadi(p.id);
     this.vlak.sidji(p.id);
+    this.sport.izasao(p.id);
     this.players.delete(key);
     this.gradilista.otisao(p);
     this.razmjena.otisao(p.id, p.name);
@@ -480,6 +484,9 @@ export class GameHost {
         this.dogadanja.receive(client, msg);
         this.gradska.receive(client, msg);
         for (const k of this.krajska) k.receive(client, msg);
+        break;
+      case 'sport':
+        this.sport.receive(client, msg);
         break;
       case 'razmjena':
         this.razmjena.receive(client, msg);
@@ -759,6 +766,7 @@ export class GameHost {
     this.vlak.tik();
     this.dogadanja.tik();
     this.gradska.tik();
+    this.sport.tik();
     for (const k of this.krajska) k.tik();
     this.saljiStanje();
   }

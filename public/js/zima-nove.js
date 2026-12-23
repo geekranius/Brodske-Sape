@@ -69,29 +69,6 @@ export function korakBoba(b, volan, dt, brzina = 1) {
   return b.s >= bobStaza().duljina - 1.5;
 }
 
-// ------------------------------------------------------------------ SNOWBOARD
-export const DASKA = { okret: 8.8, odraz: 0.2, naVrijeme: 1.9, bezveze: 0.7, dobro: 0.75, vrijeme: 22 };
-/** Okret u zraku. palica: -1 … 1. Bez palice se daska sama poravna, da doskok uspije i početniku. */
-export function okretUZraku(kut, palica, dt) {
-  if (Math.abs(palica) > 0.2) return kut + palica * DASKA.okret * dt;
-  const cilj = Math.round(kut / Math.PI) * Math.PI;
-  return kut + steg(cilj - kut, -4.5 * dt, 4.5 * dt);
-}
-/** Bodovi za jedan skok: { ime, bodovi, ok }. kut u radijanima, hvat = sekunde s držanjem daske. */
-export function ocijeniTrik(kut, hvat, vec = []) {
-  const pola = Math.round(Math.abs(kut) / Math.PI);
-  const ok = Math.abs(Math.abs(kut) - pola * Math.PI) <= DASKA.dobro;
-  const stupnjevi = pola * 180;
-  const drzi = hvat > 0.35;
-  const ime = `${stupnjevi || 'Ravni let'}${stupnjevi ? '°' : ''}${drzi ? ' s hvatom' : ''}`;
-  if (!ok) return { ime, bodovi: 0, ok };
-  let bodovi = 4 + pola * 7 + (drzi ? 5 : 0);
-  if (vec.includes(ime)) bodovi = Math.round(bodovi * 0.6); // isti trik drugi put vrijedi manje
-  return { ime, bodovi, ok };
-}
-/** Za brzu vožnju do cilja ide još najviše 15 bodova. */
-export const bodoviVremena = (t) => Math.round(steg((DASKA.vrijeme - t) * 1.2, 0, 15));
-
 // ------------------------------------------------------------------ UMJETNIČKO KLIZANJE
 // Pas kliže od kruga do kruga. U krugu se pokaže niz poteza, a igrač ih redom odsvira na tipkama 1–5.
 export const PLES = {

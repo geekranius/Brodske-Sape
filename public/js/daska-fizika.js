@@ -30,10 +30,10 @@ export const VRSTE = {
 
 export class Voznja {
   /** teren: { vrsta, visina(x,z), sine, rubovi?(x,z), granice, slova, prijelazi, snjegovici } */
-  constructor(teren, { x, z, h = 0, v = 0, atributi } = {}) {
+  constructor(teren, { x, z, h = 0, v = 0, atributi, stati } = {}) {
     this.T = teren;
     this.V = VRSTE[teren.vrsta];
-    this.st = statiDaske(atributi);
+    this.st = stati || statiDaske(atributi);
     this.b = new Bodovi(this.st);
     Object.assign(this, { x, z, h, v, y: teren.visina(x, z), vy: 0, vyTla: 0, vx: 0, vz: 0, t: 0 });
     this.na = 'tlo'; // tlo | zrak | sina | pad
@@ -201,7 +201,16 @@ export class Voznja {
       this.v *= 1 - 2 * dt;
       this.vyTla = 0;
     }
-    [nx, nz] = this.uGranice(nx, nz);
+    const [gx, gz] = this.uGranice(nx, nz);
+    if (this.V.najviseH === 0 && (gx !== nx || gz !== nz)) { // ograda parka: odbij se natrag
+      const novi = gx !== nx ? -this.h : PI - this.h;
+      this.vid = kut(this.vid + this.h - novi);
+      this.h = kut(novi);
+      this.v *= 0.75;
+      this.javi('zid');
+    }
+    nx = gx;
+    nz = gz;
     const vyTla = (ny - this.y) / dt;
     const skok = this.t - this.skokT < 0.22;
     // na rampi Skok čeka rub, da odraz ispadne točno na vrhu

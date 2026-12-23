@@ -57,12 +57,12 @@ export class Daskanje {
   }
 
   // ---------------------------------------------------------------- početak i kraj
-  kreni({ teren, uSvijet = ravno, naDogadaj = null }) {
+  kreni({ teren, uSvijet = ravno, naDogadaj = null, stati = null }) {
     this.ugasi();
     const g = this.g;
     const at = (id) => (g.attrTotal ? g.attrTotal(id) : 4);
     this.o = { teren, uSvijet, naDogadaj };
-    this.v = new Voznja(teren, { ...teren.start, atributi: { snaga: at('snaga'), spretnost: at('spretnost'), izdrzljivost: at('izdrzljivost'), pamet: at('pamet'), sarm: at('sarm') } });
+    this.v = new Voznja(teren, { ...teren.start, stati, atributi: { snaga: at('snaga'), spretnost: at('spretnost'), izdrzljivost: at('izdrzljivost'), pamet: at('pamet'), sarm: at('sarm') } });
     this.stoji = true;
     this.skokBio = false;
     this.nag = { x: 0, z: 0 };
@@ -89,7 +89,7 @@ export class Daskanje {
     g.dog.rotation.order = this.redPrije || 'XYZ';
     this.el?.remove();
     this.el = null;
-    document.body.classList.remove('naDasci');
+    document.body.classList.remove('naDasci', 'voziDasku');
     g.moci?.crtajTraku?.();
   }
   dispose() {
@@ -124,11 +124,12 @@ export class Daskanje {
     this.v?.pusti(i + 1);
   }
   naTipku(code, ponovljena) {
-    const n = DESNA[code];
+    const n = DESNA[code] || Number(/^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1]);
     if (!n || !this.slobodan) return false;
     if (!ponovljena) this.tipka(n - 1);
     return true;
   }
+  /** 1–5 pušta moci.js. */
   tipkuPusti(code) {
     if (DESNA[code]) this.tipkaGore(DESNA[code] - 1);
   }
@@ -321,7 +322,8 @@ export class Daskanje {
   crtajHud() {
     const v = this.v;
     const h = this.h;
-    const nj = v.sina || v.balans;
+    document.body.classList.toggle('voziDasku', !this.stoji);
+    const nj = !this.stoji && (v.sina || v.balans);
     h.vaga.classList.toggle('hidden', !nj);
     if (nj) {
       h.igla.style.transform = `translateX(${steg(nj.b, -1, 1) * 84}px)`;
@@ -351,35 +353,35 @@ export class Daskanje {
     return '';
   }
 
-  // ---------------------------------------------------------------- daske drugih igrača
+  // ---------------------------------------------------------------- daske drugih igrača i botova
   ostali() {
     const g = this.g;
-    for (const [id, r] of g.remotes || []) {
-      const anim = r.target?.anim;
-      const def = POKRET_BY_ID[anim];
-      let t = this.tudje.get(id);
-      const na = !!def?.daska && r.mesh?.visible;
-      if (!na) {
-        if (t) t.m.visible = false;
-        continue;
-      }
-      const beton = r.region !== 'papuk';
-      if (!t || t.m.parent !== r.mesh || t.beton !== beton) {
-        t?.m.removeFromParent();
-        t = { m: (beton ? skateMesh : daskaMesh)(), anim, od: g.time, beton };
-        r.mesh.add(t.m);
-        this.tudje.set(id, t);
-      }
-      if (t.anim !== anim) {
-        t.anim = anim;
-        t.od = g.time;
-      }
-      t.m.visible = true;
-      smjestiDasku(t.m, r.mesh, anim, g.time - t.od, VIS_DASKE[beton ? 'beton' : 'snijeg']);
-    }
-    for (const [id, t] of this.tudje) if (!g.remotes.has(id)) {
+    for (const t of this.tudje.values()) t.ima = false;
+    for (const [id, r] of g.remotes || []) this.tudja(id, r.mesh, r.target?.anim, r.region !== 'papuk');
+    for (const [id, b] of g.sportovi?.run?.psi || []) this.tudja(id, b.mesh, b.poza, true);
+    for (const [id, t] of this.tudje) if (!t.ima) {
       t.m.removeFromParent();
       this.tudje.delete(id);
     }
+  }
+  tudja(id, mesh, anim, beton) {
+    const g = this.g;
+    let t = this.tudje.get(id);
+    const na = !!POKRET_BY_ID[anim]?.daska && mesh?.visible;
+    if (!na && !t) return;
+    if (na && (!t || t.m.parent !== mesh || t.beton !== beton)) {
+      t?.m.removeFromParent();
+      t = { m: (beton ? skateMesh : daskaMesh)(), anim, od: g.time, beton };
+      mesh.add(t.m);
+      this.tudje.set(id, t);
+    }
+    t.ima = true;
+    t.m.visible = na;
+    if (!na) return;
+    if (t.anim !== anim) {
+      t.anim = anim;
+      t.od = g.time;
+    }
+    smjestiDasku(t.m, mesh, anim, g.time - t.od, VIS_DASKE[beton ? 'beton' : 'snijeg']);
   }
 }

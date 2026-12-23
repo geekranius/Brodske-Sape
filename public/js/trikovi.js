@@ -4,6 +4,7 @@
 //  • kombinacija: zbroj trikova × koliko ih je zaredom, isti trik svaki put vrijedi manje
 //  • posebni potez kad se napuni mjerač, a pad odnosi cijelu kombinaciju
 //  • osobine psa pomažu, ali nikad više od petine
+import { uz } from './sport-logika.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -92,6 +93,11 @@ export function statiDaske(a = {}) {
     mjerac: 1 + 0.4 * udio(a.pamet), // posebni potez prije
     publika: 1 + 0.15 * udio(a.sarm), // publika voli šarmantnog psa
   };
+}
+
+/** Isto, ali iz zajedničkih statsa Sportskog svijeta (0 do 1, sport-logika.js). */
+export function statiSporta(s = {}) {
+  return { skok: uz(s.skok, 0.2), okret: uz(s.okretnost), brzina: uz(s.brzina, 0.2), balans: 2 - uz(s.izdrzljivost, 0.4), mjerac: uz(s.taktika, 0.4), publika: 1 };
 }
 
 // ------------------------------------------------------------------ bodovi

@@ -28,3 +28,9 @@ body.touchMode .dsSavjet{bottom:12px; width:40vw; font-size:12px}
 @media (max-width:620px) and (orientation:portrait){ body.touchMode .dsKombo{bottom:auto; top:44%; max-width:88vw} body.touchMode .dsSavjet{bottom:auto; top:54%; width:88vw} }
 /* dok pas vozi, ostalo ne smeta */
 body.naDasci #interactPrompt, body.naDasci #questTracker, body.naDasci #helpHint{display:none !important}
+/* u Divljini su gumbi za trikove na mjestu donje trake */
+body.uDivljini.naDasci #mociBar{display:flex}
+body.naDasci #dvDno{display:none !important}
+/* dok pas stvarno vozi, obavijesti na mobitelu ne pokrivaju stazu (na startu i na kraju se vide) */
+body.voziDasku.touchMode #toasts{visibility:hidden}
+body.sportIgra #dvSat{display:none !important}
