@@ -29,14 +29,14 @@ export const FIZ = {
 
 // Dva trajanja utakmice. zona: prije kojeg kamena u endu još vrijedi zaštićena zona (u pravoj igri prije šestog).
 export const FORMATI = {
-  brza: { id: 'brza', ime: 'Brza', endova: 2, kamena: 4, zona: 4, opis: '2 enda, 4 kamena po ekipi' },
-  srednja: { id: 'srednja', ime: 'Srednja', endova: 4, kamena: 5, zona: 5, opis: '4 enda, 5 kamena po ekipi' },
-  prava: { id: 'prava', ime: 'Prava', endova: 8, kamena: 8, zona: 6, opis: '8 endova, 8 kamena po ekipi, kao na Olimpijadi' },
+  brza: { id: 'brza', endova: 2, kamena: 4, zona: 4 },
+  srednja: { id: 'srednja', endova: 4, kamena: 5, zona: 5 },
+  prava: { id: 'prava', endova: 8, kamena: 8, zona: 6 },
 };
 export const BOTOVI = {
-  lagan: { id: 'lagan', ime: 'Lagan', greska: 1.5, izbor: 0.5 },
-  srednji: { id: 'srednji', ime: 'Srednji', greska: 0.75, izbor: 0.2 },
-  jak: { id: 'jak', ime: 'Jak', greska: 0.32, izbor: 0.04 },
+  lagan: { id: 'lagan', greska: 2.1, izbor: 0.8 },
+  srednji: { id: 'srednji', greska: 0.75, izbor: 0.2 },
+  jak: { id: 'jak', greska: 0.32, izbor: 0.04 },
 };
 export const CILJANJE = 45; // sekundi za bacanje, poslije baca bot umjesto igrača
 export const ZALET = 2.6; // sekundi od stope do crte puštanja
@@ -299,7 +299,7 @@ export class CurlingIgra {
     this.f = FORMATI[format] || FORMATI.brza;
     this.r = slucajno(seed);
     this.bod = [0, 0];
-    this.endovi = []; // [bodovi plavih, bodovi žutih] po endu
+    this.endovi = []; // [bodovi plavih, bodovi crvenih] po endu
     this.end = 1;
     this.cekic = this.r() < 0.5 ? 0 : 1; // novčić: tko prvi ima zadnji kamen
     this.mete = [0, 0]; // koliko koja ekipa sada mete

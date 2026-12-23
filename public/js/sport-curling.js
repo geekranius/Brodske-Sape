@@ -598,7 +598,7 @@ export class Curling {
       t = e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
     }
     this.html('curlTekst', t);
-    H.curlCilj.className = `curlGumbi curlCilj f-${I.faza === 'cilj' && mojeBacanje ? 'cilj' : I.faza === 'zalet' && mojeBacanje && !this.pustio ? 'pusti' : I.faza === 'klizi' && this.smijem() ? 'meti' : 'nista'}`;
+    H.curlCilj.dataset.f = I.faza === 'cilj' && mojeBacanje ? 'cilj' : I.faza === 'zalet' && mojeBacanje && !this.pustio ? 'pusti' : I.faza === 'klizi' && this.smijem() ? 'meti' : 'nista';
     this.html('glavni', I.faza === 'cilj' ? 'KRENI' : I.faza === 'zalet' ? 'PUSTI' : 'METI');
     H.curlIgla.classList.toggle('vidi', I.faza === 'zalet' && mojeBacanje);
     if (this.igla != null) H.igla.style.left = `${50 + (this.pustio ? this.puknuto : this.igla) * 48}%`;
