@@ -5,7 +5,7 @@
 import { progressSummary } from './hostcore.js';
 import { naMomJeziku } from './poruke.js';
 
-const SYNC_MS = 120_000; // redovito: svake 2 minute
+const SYNC_MS = 5 * 60_000; // redovito: svakih 5 minuta
 const FAST_MS = 10_000; // nakon izdanog koda: svakih 10 s dok se aplikacija ne poveže
 const MIN_GAP_MS = 8_000;
 
@@ -140,7 +140,7 @@ export class HostBridge {
       const sum = this.summary(dogId);
       const sumJson = sum ? JSON.stringify(sum) : '';
       const changed = sumJson && sumJson !== this.lastSent[dogId];
-      const due = force || since >= SYNC_MS || (fast && since >= FAST_MS) || (changed && since >= 60_000);
+      const due = force || since >= SYNC_MS || (fast && since >= FAST_MS);
       if (!due || (!force && since < MIN_GAP_MS)) continue;
       this.busy[dogId] = true;
       this.lastSync[dogId] = now;

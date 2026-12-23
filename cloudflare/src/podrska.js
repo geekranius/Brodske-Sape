@@ -51,7 +51,8 @@ export async function podrska(req, env, url, H) {
   const spremno = Object.keys(ponuda).length > 0;
   const proba = spremno && !!env.KOFI_PROBA;
 
-  if (p === '/api/podrska' && get) return json({ ukljuceno: spremno && !proba, proba, stavke: PODRSKA_IDS.filter((id) => seNudi(ponuda, id)) });
+  const nudimo = () => ({ ukljuceno: spremno && !proba, proba, stavke: PODRSKA_IDS.filter((id) => seNudi(ponuda, id)) });
+  if (p === '/api/podrska' && get) return json(nudimo());
   if (p === '/api/podrska/kofi' && req.method === 'POST') return kofi(req, env, ponuda, H);
   if (p === '/api/admin/podrska') return admin(req, env, get, H);
 
@@ -60,7 +61,7 @@ export async function podrska(req, env, url, H) {
     const ja = await H.racunIzTokena(req, env);
     if (!ja) return json({ error: 'Prijavi se ponovno.' }, 401);
     // kupljeno ostaje igraču i ako se naplata kasnije isključi
-    if (get && p === '/api/racun/podrska') return json({ ukrasi: await kupljeno(env, ja.id) });
+    if (get && p === '/api/racun/podrska') return json({ ukrasi: await kupljeno(env, ja.id), ponuda: nudimo() });
     if (req.method !== 'POST') return json({ error: 'Nepoznata API putanja.' }, 404);
     let b;
     try {

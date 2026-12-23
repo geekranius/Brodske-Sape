@@ -10,16 +10,19 @@ const KEY = 'bs_racun';
 // primio. Kopija koju je račun primio ostaje, da se može igrati i kad poslužitelj ne odgovara.
 const PENDING = 'bs_racun_cekanje';
 const kljucKopije = (racun, dogId) => `${PENDING}:${racun}:${dogId}`;
-// Na uređaj se sprema često, na račun rjeđe: svaki zahtjev troši dnevnu kvotu poslužitelja. Pri
-// zatvaranju, odlasku u pozadinu, izlasku iz igre i razmjeni na račun ide odmah.
+// Na uređaj se sprema često, na račun rijetko: svaki zahtjev troši dnevnu kvotu poslužitelja. Pri
+// zatvaranju, odlasku u pozadinu, izlasku iz igre i razmjeni na račun ide odmah. Dok se igra, spremanje
+// se traži barem svake minute (vrijeme.js, SPREMI_SEC), pa SAVE_IDLE znači da je igrač otišao od ekrana.
 const KOPIJA_MS = 3000;
-const SAVE_IDLE = 12000;
-const SAVE_MAX = 40000;
+const SAVE_IDLE = 90_000;
+const SAVE_MAX = 5 * 60_000;
+const SAVE_BEZ_KOPIJE = 40_000; // preglednik ne da spremati na uređaj: jedina kopija je na računu
 const PONOVI_MS = 8000; // nakon neuspjeha 8, 16, 32… s, najviše 5 min
 const PONOVI_MAX = 5 * 60_000;
 const ROK_MS = 15000; // toliko se čeka odgovor
-const SYNC_MS = 120_000;
-const SYNC_NEPOVEZAN_MS = 10 * 60_000; // pas bez veze sa Šapa po šapa nema što preuzeti
+const SYNC_MS = 5 * 60_000;
+const SYNC_NEPOVEZAN_MS = 30 * 60_000; // pas bez veze sa Šapa po šapa nema što preuzeti
+const SYNC_POVRATAK_MS = 30_000; // igrač se vratio u igru, možda baš iz aplikacije
 const FAST_MS = 10_000;
 
 function load(key) {
@@ -79,10 +82,15 @@ export class Racun {
     this.neuspjeha = 0;
     this.opetOd = 0; // prije toga se poslužitelj ne pita ponovno
     this.pitaj = null; // ({ dogId, ovdje, racun }) => bool: zadržati napredak s uređaja umjesto onog na računu?
-    window.addEventListener('pagehide', () => this.flush(true));
+    // odlazak sa stranice javlja igra (spremiNaOdlasku u game.js), kad upiše i gdje je pas stao
     window.addEventListener('online', () => {
       this.opetOd = 0;
       this.flush();
+    });
+    globalThis.document?.addEventListener?.('visibilitychange', () => {
+      if (document.hidden || !this.bridge.timer || !this.bridge.linked || Date.now() - this.bridge.last < SYNC_POVRATAK_MS) return;
+      this.bridge.last = 0;
+      this.bridgeTick();
     });
   }
 
@@ -241,6 +249,7 @@ export class Racun {
     this.game = { racun, dogId, igra: r.igra, osnova: r.azurirano || 0, data, dirty: izKopije };
     this.ostaviKopiju(this.game, izKopije);
     this.uspjelo();
+    this.primiMost(r.most);
     if (this.game.dirty) this.saveSoon();
     return { data, ulaznica: r.ulaznica, ime: r.ime };
   }
@@ -253,6 +262,7 @@ export class Racun {
       throw Object.assign(new Error('Poslužitelj se odmara, a napredak ovog psa nije na ovom uređaju. Na računu je siguran. ' + (imam.length ? `Dotad možeš igrati s: ${imam.join(', ')}.` : 'Pokušaj malo kasnije.')), { nedostupan: true });
     }
     this.game = { racun, dogId, igra: p.igra, osnova: p.osnova || 0, data: p.data || null, dirty: ceka(p) };
+    this.primiMost(null);
     this.javljeno = true; // poruku pokaže ulazak u igru
     this.nijeUspjelo();
     this.saveSoon();
@@ -277,10 +287,13 @@ export class Racun {
     this.kopijaTimer = null;
     const kljuc = kljucKopije(g.racun, g.dogId);
     const v = { data: g.data, igra: g.igra, osnova: g.osnova, t: Date.now(), ceka: cekaRacun };
+    this.imaKopiju = true;
     if (store(kljuc, v)) return;
     // puna memorija: prvo ispadaju kopije koje račun već ima
     for (const k of kljuceviKopija()) if (k !== kljuc && !ceka(load(k))) store(k, null);
-    if (!store(kljuc, v)) store(kljuc, null); // stara kopija ne smije ostati kao da je zadnja
+    if (store(kljuc, v)) return;
+    this.imaKopiju = false;
+    store(kljuc, null); // stara kopija ne smije ostati kao da je zadnja
   }
 
   uspjelo() {
@@ -334,7 +347,7 @@ export class Racun {
   saveSoon() {
     clearTimeout(this.saveTimer);
     const sada = Date.now();
-    const wait = Math.max(0, this.opetOd - sada, Math.min(SAVE_IDLE, (this.firstDirty || sada) + SAVE_MAX - sada));
+    const wait = Math.max(0, this.opetOd - sada, Math.min(SAVE_IDLE, (this.firstDirty || sada) + (this.imaKopiju === false ? SAVE_BEZ_KOPIJE : SAVE_MAX) - sada));
     this.saveTimer = setTimeout(() => this.flush(), wait);
   }
 
@@ -343,11 +356,19 @@ export class Racun {
     const g = this.game;
     if (!g || !g.dirty) return;
     if (g.lost || (closing && Date.now() < this.opetOd)) return this.ostaviKopiju(g, true);
+    // Zatvaranje kartice javi se dva do tri puta zaredom: isti napredak ne šalji ponovno.
+    const tekst = JSON.stringify(g.data);
+    if (closing && tekst === g.poslanTekst) {
+      g.dirty = false;
+      this.firstDirty = 0;
+      return this.ostaviKopiju(g, !!this.saving);
+    }
     if (this.saving && !closing) {
       await this.saving.catch(() => {});
       return this.flush();
     }
     g.dirty = false;
+    g.poslanTekst = tekst;
     this.firstDirty = 0;
     const data = g.data;
     // za svaki slučaj ostavi kopiju dok server ne potvrdi
@@ -368,6 +389,7 @@ export class Racun {
       })
       .catch((err) => {
         g.dirty = true;
+        g.poslanTekst = '';
         if (err.status === 409 && err.data?.drugdje) {
           // kopija ostaje na uređaju: ako je ovdje pas dogurao dalje, igrač pri idućem ulasku bira
           g.lost = true;
@@ -412,7 +434,7 @@ export class Racun {
   }
 
   // ------------------------------------------------------------ Šapa po šapa (veza na računu)
-  // (prvo stanje dohvati bridgeState prije ulaska)
+  // (prvo stanje stigne s napretkom, u startGame)
   startBridge() {
     this.stopBridge();
     this.bridge.timer = setInterval(() => this.bridgeTick(), 5000);
@@ -476,17 +498,10 @@ export class Racun {
       await this.api('/api/racun/most', { dogId: g.dogId, radnja: 'potvrda', ids: [...set].slice(0, 100) });
     } catch {}
   }
-  // prvi sync prije ulaska: je li pas povezan i čekaju li nagrade
-  async bridgeState(dogId) {
-    try {
-      const r = await this.api('/api/racun/most', { dogId, radnja: 'sync' });
-      this.bridge.linked = !!r.linked;
-      this.bridge.pending = Array.isArray(r.rewards) ? r.rewards : [];
-    } catch {
-      this.bridge.linked = false;
-      this.bridge.pending = [];
-    }
+  // stanje pri ulasku: je li pas povezan i čekaju li nagrade
+  primiMost(most) {
+    this.bridge.linked = !!most?.linked;
+    this.bridge.pending = Array.isArray(most?.rewards) ? most.rewards : [];
     this.bridge.last = Date.now();
-    return { linked: this.bridge.linked, rewards: this.bridge.pending };
   }
 }

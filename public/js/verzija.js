@@ -21,7 +21,7 @@ export const PORUKE = {
 /** Što domaćin javlja gostu pri ulasku ('' = ništa). */
 export const zaGosta = (domacin, gost) => (brojevi(domacin) && (!gost || usporedi(gost, domacin) < 0) ? PORUKE.gostStari : '');
 
-const RAZMAK = 10 * 60 * 1000;
+const RAZMAK = 30 * 60 * 1000;
 /** Dok je kartica otvorena, povremeno pogledaj je li izašla nova verzija. javi() se zove jednom po verziji. */
 export function pratiVerziju({ moja, dohvati, javi, doc = document, sada = () => Date.now() }) {
   let zadnje = sada();

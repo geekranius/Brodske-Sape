@@ -343,3 +343,88 @@ test('puno novih igrača iza iste IP adrese: računi se otvaraju, a dobrodošlic
   await cekaj();
   assert.equal(poslano, 26);
 });
+
+/** Uz lažni sat: pusti da započeto slanje stvarno završi. */
+async function smiri(r) {
+  do await new Promise((ok) => setImmediate(ok));
+  while (r.saving || r.bridge.busy);
+}
+
+test('sat igranja troši najviše 30 zahtjeva, a napredak je uvijek na uređaju', opt, async (t) => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  const prije = A.zahtjevi;
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.now() });
+  A.r.startBridge();
+  await A.na(async (r) => {
+    // spremanje svakih 5 s, kao kad pas stalno nešto skuplja
+    for (let s = 5; s <= 3600; s += 5) {
+      r.save({ xp: s });
+      t.mock.timers.tick(5000);
+      await smiri(r);
+      const naUredaju = [...A.spremnik].filter(([k]) => k.startsWith('bs_racun_cekanje:')).map(([, v]) => JSON.parse(v).data?.xp);
+      assert.ok(naUredaju.includes(s), `kopija kasni u ${s}. sekundi`);
+    }
+  });
+  const uSatu = A.zahtjevi - prije;
+  assert.ok(uSatu >= 10 && uSatu <= 30, `${uSatu} zahtjeva`);
+  t.diagnostic(`${uSatu} zahtjeva u satu`);
+  A.r.stopBridge();
+  A.zatvori();
+  t.mock.timers.reset();
+});
+
+test('zatvaranje kartice šalje napredak jednom, iako ga preglednik javi više puta', opt, async () => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  const prije = A.zahtjevi;
+  await A.na(async (r) => {
+    // visibilitychange, beforeunload i pagehide
+    const slanja = [];
+    for (let i = 0; i < 3; i++) {
+      r.save({ xp: 70 });
+      slanja.push(r.flush(true));
+    }
+    await Promise.all(slanja);
+  });
+  assert.equal(A.zahtjevi, prije + 1);
+  A.zatvori();
+  assert.equal(await kreni(A), 70);
+});
+
+test('zatvaranje kartice: ako slanje ne stigne, napredak čeka na uređaju', opt, async () => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  A.bezVeze = true;
+  await A.na(async (r) => {
+    const slanja = [];
+    for (let i = 0; i < 2; i++) {
+      r.save({ xp: 80 });
+      slanja.push(r.flush(true));
+    }
+    await Promise.all(slanja);
+  });
+  A.zatvori();
+  A.bezVeze = false;
+  assert.equal(await kreni(A), 80);
+});
+
+test('preglednik koji ne sprema na uređaj šalje na račun češće', opt, async (t) => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  globalThis.localStorage.setItem = () => {
+    throw new Error('puno');
+  };
+  const prije = A.zahtjevi;
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  await A.na(async (r) => {
+    for (let s = 5; s <= 300; s += 5) {
+      r.save({ xp: s });
+      t.mock.timers.tick(5000);
+      await smiri(r);
+    }
+  });
+  assert.ok(A.zahtjevi - prije >= 5, `${A.zahtjevi - prije} zahtjeva`);
+  A.zatvori();
+  t.mock.timers.reset();
+});
