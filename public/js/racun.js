@@ -420,8 +420,10 @@ export class Racun {
   }
 
   async endGame() {
-    const had = !!this.game;
+    const g = this.game;
+    const had = !!g;
     await this.flush();
+    if (this.game !== g) return; // igrač je u međuvremenu već ušao s drugim psom
     this.stopBridge();
     this.game = null;
     if (had) this.onGameEnd?.();
