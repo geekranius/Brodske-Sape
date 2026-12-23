@@ -1604,7 +1604,7 @@ export class Gradnja {
       const kratko = kratkoIme(t.d);
       html += mjesto(i, D.icon, kratko, broj + crta, lock ? 'lock' : '');
     });
-    html += `<button type="button" data-t="meni" class="dvTMeni">🎒<small>izrada</small>${touch ? '' : '<i>9</i>'}</button>`;
+    html += `<button type="button" data-t="meni" class="dvTMeni">🎒<small>${T('izrada')}</small>${touch ? '' : '<i>9</i>'}</button>`;
     html += hrana('hrana', st.hrana);
     this.trakaEl.innerHTML = html;
   }

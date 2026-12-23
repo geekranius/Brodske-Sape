@@ -232,7 +232,8 @@
   "vrati": "undo",
   "razina ${3}": "level ${3}",
   "odozgo": "top view",
-  "postavi": "place"
+  "postavi": "place",
+  "T:izrada": "craft"
  },
  "gradska-podaci.js": {
   "jedinica:vrana": "crow",
