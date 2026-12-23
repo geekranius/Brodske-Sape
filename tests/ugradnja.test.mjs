@@ -19,14 +19,16 @@ test('ugrađena objava: datoteke, paket i popis se slažu', { skip: !nodeModule.
     assert.equal(r.status, 200, p);
     assert.equal(r.headers.get('x-otisak'), popis[p], p);
     const izvor = put('public' + p);
-    if (p !== '/index.html' && existsSync(izvor)) assert.ok(Buffer.from(await r.arrayBuffer()).equals(readFileSync(izvor)), p);
+    // skriptama i stilovima objava makne razmake ako ima esbuild; ostalo mora biti isto
+    if (/\.(js|css)$/.test(p)) assert.ok((await r.text()).length > 20, p);
+    else if (p !== '/index.html' && existsSync(izvor)) assert.ok(Buffer.from(await r.arrayBuffer()).equals(readFileSync(izvor)), p);
   }
   // kako paket čita service worker
   const t = await (await uzmi('/paket.txt')).text();
   let od = t.indexOf('\n') + 1;
   for (const [p, duljina, otisak] of JSON.parse(t.slice(0, od))) {
     assert.equal(otisak, popis[p], p);
-    if (p === '/js/main.js') assert.equal(t.slice(od, od + duljina), readFileSync(put('public/js/main.js'), 'utf8'));
+    assert.equal(t.slice(od, od + duljina), await (await uzmi(p)).text(), p);
     od += duljina;
   }
   assert.equal(od, t.length);

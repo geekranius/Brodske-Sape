@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +54,24 @@ if (html.split(GLAVNA).length !== 2 || !STILOVI.test(html)) throw new Error('ind
 const stilovi = [...html.match(STILOVI)[0].matchAll(/href="(css\/[\w-]+\.css)"/g)].map((m) => Buffer.from(files['/' + m[1]], 'base64').toString());
 files['/css/sve.css'] = Buffer.from(stilovi.join('\n')).toString('base64');
 files['/index.html'] = Buffer.from(html.replace('<html ', `<html data-verzija="${verzija}" `).replace(STILOVI, '<link rel="stylesheet" href="css/sve.css" />\n').replace(GLAVNA, () => pokreni)).toString('base64');
+
+// Igrač skida skripte i stilove bez komentara i suvišnih razmaka: petina manje, a i Worker ima granicu
+// veličine (3 MB sažeto na besplatnom planu). Imena ostaju ista. Redak iz prijave greške vrati gdje.mjs.
+// esbuild dolazi uz wrangler; gdje njega nema (testovi), datoteke ostaju kakve jesu.
+let esbuild = null;
+try {
+  esbuild = createRequire(import.meta.url)('esbuild');
+} catch {
+  console.warn('esbuild nije instaliran (npm ci u cloudflare/): skripte ostaju pune veličine.');
+}
+if (esbuild) {
+  for (const p of Object.keys(files)) {
+    const vrsta = p.split('.').pop();
+    if (vrsta !== 'js' && vrsta !== 'css') continue;
+    const { code } = esbuild.transformSync(Buffer.from(files[p], 'base64').toString(), { loader: vrsta, minifyWhitespace: true, charset: 'utf8', legalComments: 'inline', target: 'esnext' });
+    files[p] = Buffer.from(code).toString('base64');
+  }
+}
 
 // otisak sadržaja: po njemu preglednik zna što već ima, pa skida samo ono što se promijenilo
 const otisak = (b) => createHash('sha256').update(b).digest('base64url').slice(0, 16);
