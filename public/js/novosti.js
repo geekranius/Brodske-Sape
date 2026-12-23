@@ -26,7 +26,7 @@ export const NOVO = [
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
   },
   {
-    id: 'pomocnici', od: '2026-12-23T22:00:00Z', icon: '🐕‍🦺', ime: 'Psi pomoćnici', razina: 2,
+    id: 'pomocnici', od: '2026-12-23T19:45:00Z', icon: '🐕‍🦺', ime: 'Psi pomoćnici', razina: 2,
     opis: 'U pohod možeš i bez prijatelja! Unajmi psa za kosti i odaberi svoju klasu.',
     korak: 'U Predvorju čopora povedi psa pomoćnika', probao: (p) => Object.keys(p.pohodi?.najam || {}).length > 0,
     kamo: () => ({ tko: 'Portal čopora', kraj: 'brod', x: POHOD_ULAZ.out.x, z: POHOD_ULAZ.out.z }),
