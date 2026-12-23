@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sviSvjetovi } from './pomoc/svjetovi.mjs';
+import { supportAt } from '../public/js/physics.js';
 
 const { worlds, js } = await sviSvjetovi();
 globalThis.document.body.classList ??= { contains: () => false, add() {}, remove() {}, toggle() {} };
@@ -221,18 +222,34 @@ test('rukavice: savršeno pamćenje 2–3 zvjezdice, igra se uvijek može završ
   zb.dispose();
 });
 
-test('pecanje: oprezan igrač ulovi i rijetku ribu, tko samo drži ili ne dira ne ulovi', () => {
-  const ishod = (riba, drzi) => {
+test('pecanje: tko vuče kad je riba mirna ulovi svaku, tko lupa bez gledanja ili ne dira ne ulovi', () => {
+  const ishod = (riba, pritisni) => {
     const s = L.novaBorba(riba);
-    for (let t = 0; t < 60; t += 1 / 30) { const o = L.korakBorbe(s, 1 / 30, drzi(s)); if (o) return o; }
-    return 'istek';
+    let t = 0;
+    for (let i = 0; i < 1800; i++) {
+      t += 1 / 30;
+      const o = L.korakBorbe(s, 1 / 30, pritisni(s, i));
+      if (o) return { o, t };
+    }
+    return { o: 'istek', t };
   };
+  // klinac: pritisne dva i pol puta u sekundi, a na promjenu natpisa reagira nakon 0,4 s
+  const klinac = (s, i) => i % 12 === 0 && (s.vuci ? s.f > 0.4 : s.f < 0.4);
   for (const riba of S.RIBE) {
-    const n = Array.from({ length: 30 }, () => ishod(riba, (s) => s.m + s.mv * 0.35 < s.z)).filter((o) => o === 'ulov').length;
-    assert.ok(n >= 20, `${riba.ime}: ${n}/30`);
+    const r = Array.from({ length: 40 }, () => ishod(riba, klinac));
+    assert.ok(r.filter((x) => x.o === 'ulov').length >= 36, `${riba.ime}: ${r.filter((x) => x.o === 'ulov').length}/40`);
+    assert.ok(r.reduce((z, x) => z + x.t, 0) / r.length < 20, `${riba.ime} ne traje predugo`);
+    assert.equal(ishod(riba, () => false).o, 'pobjegla');
   }
-  const lijen = Array.from({ length: 60 }, () => ishod(S.RIBE[4], () => true)).filter((o) => o === 'ulov').length;
-  assert.ok(lijen < 12, `samo drži: ${lijen}/60`);
+  const lupa = Array.from({ length: 60 }, () => ishod(S.RIBE[8], () => true).o).filter((o) => o === 'ulov').length;
+  assert.ok(lupa < 12, `samo lupa: ${lupa}/60`);
+});
+
+test('pas pri pecanju stoji na daskama, a ne u njima', () => {
+  const w = worlds.poloj;
+  const p = ZABAVA.pecanje.start;
+  assert.ok(Math.abs(supportAt(w.colliders, p.x, p.z + 0.8, 0) - 0.2) < 1e-6);
+  assert.ok(!w.isWater(p.x, p.z + 0.8));
 });
 
 test('pecanje u igri: plovak, trzaj, ulov, knjiga i zvjezdica nakon tri vrste', () => {
@@ -243,7 +260,7 @@ test('pecanje u igri: plovak, trzaj, ulov, knjiga i zvjezdica nakon tri vrste', 
     game.time += 1 / 30;
     const r = zb.run;
     if (r.faza === 'grize') zb.interactions()[0].run();
-    if (r.faza === 'borba') { if (r.borba.m + r.borba.mv * 0.35 < r.borba.z) game.keys.add('Space'); else game.keys.delete('Space'); }
+    if (r.faza === 'borba') { if (r.borba.vuci && i % 10 === 0) { if (i % 20) game.keys.add('Space'); else zb.interactions()[0].run(); } else game.keys.delete('Space'); }
     zb.update(1 / 30);
   }
   assert.ok(game.progress.flags.zb_pecanje);
