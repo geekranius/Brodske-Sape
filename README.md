@@ -17,6 +17,10 @@ Kad je igra objavljena na Cloudflareu (upute u [cloudflare/README.md](cloudflare
 3. Server radi dok ti je kartica otvorena. Sljedeći put odabereš isti svijet i kod sobe ostaje isti.
 4. **💾 Izvezi / 📂 Uvezi** prenose svijet na drugo računalo. **☁️ Drive** ga sprema na tvoj Google Drive, pa ga možeš pokrenuti bilo gdje. Uvesti se može i `data/progress.json` s Node servera.
 
+### Javni i privatni server
+
+U **🏠 Moj server** biraš **Tko smije ući** (samo s kodom ili svi) i **Najviše igrača**. „Automatski” procijeni broj iz snage računala, a kad server počne kasniti, novi igrači pričekaju dok se ne oporavi. Javni server vide svi pod **🌍 Javni**. Na njemu su u chatu samo gotove poruke, a veza ide preko releja pa se IP adrese ne vide. Domaćin u popisu igrača (**Y**) može izbaciti igrača.
+
 ### Isti javni server iz konzole (Linux, macOS, Windows)
 
 Za računalo koje samo drži server (bez otvorene kartice) postoji `host.mjs`. Treba Node 22+ i instaliran Chrome, Chromium, Edge ili Brave. Ne treba tunel ni otvaranje portova.
@@ -25,6 +29,8 @@ Za računalo koje samo drži server (bez otvorene kartice) postoji `host.mjs`. T
 node host.mjs                          # svijet "Moj svijet"
 node host.mjs --svijet "Kod Vedrana"   # drugi svijet, svaki ima svoj stalni kod
 node host.mjs --uvoz svijet.json       # prije pokretanja uvezi izvezeni svijet ili data/progress.json
+node host.mjs --javno --ime "Naš Brod" # stavi server na popis javnih servera (--privatno ga makne)
+node host.mjs --najvise 10             # najviše igrača; bez toga prema snazi računala
 ```
 
 Ispiše **kod sobe** i poveznicu `https://brodske-sape.paw-to-paw.com/?soba=KOD`, a prijatelji se spajaju izvana kao i na kartičin server. Kod se zapiše i u `data/konzola/kod.txt`. Napredak se sprema u `data/konzola/preglednik/` (profil headless Chromea), a kopija svijeta svakih 5 minuta i pri gašenju (Ctrl+C) u `data/konzola/svjetovi/`. Svijet ostaje vezan uz port (zadano 3077, `--port`). Drugi preglednik: `CHROME=/put/do/chrome node host.mjs`. Drugi Worker: `--cloud https://…`.

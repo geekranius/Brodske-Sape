@@ -175,3 +175,14 @@ Prije objave jednom napravi tablicu: `npx wrangler d1 execute brodske-sape --rem
 Slike ekrana uz prijave (v1.60.5) trebaju `migracije/2026-12-23-slike-prijava.sql`. Na GitHub ide samo poveznica `greske.html#slika=ID`; sliku otvara tko ima `ADMIN_KLJUC`. Brišu se nakon 60 dana, a čuva se najviše 400 zadnjih. Granice: 30 prijava na sat i 100 na dan po igraču, 500 na dan ukupno, 150 slika na dan (`worker.js`).
 
 Popis je na `https://<adresa>/greske.html`. Upiši `ADMIN_KLJUC`; iz popisa se greška jednim gumbom otvara kao issue ili briše. Zapisi se brišu 90 dana nakon zadnjeg pojavljivanja.
+
+## Javni serveri (v1.60.10)
+
+Popis na naslovnici je u tablici `javni_serveri`. Prije objave jednom: `npx wrangler d1 execute brodske-sape --remote --file=migracije/2026-12-23-javni-serveri.sql`. Treba i TURN (7. korak): veza s javnim serverom ide samo preko releja, da se ne vide IP adrese. Bez TURN-a server ne može biti javan. Promet releja je besplatan do 1000 GB mjesečno, poslije 0,05 $ po GB.
+
+- Domaćin se javlja svake 2 minute, a tko utihne 5 minuta nestaje s popisa. Najviše 3 javna servera s iste mreže i 20 ukupno (`src/serveri.js`).
+- Autor igre može server staviti stalno na naslovnicu (`stalno`), zadati mu ime (`naziv`) ili ga maknuti (`skriven`):
+
+```powershell
+curl -X POST https://brodske-sape.paw-to-paw.com/api/admin/serveri -H "authorization: Bearer ADMIN_KLJUC" -H "content-type: application/json" -d "{\"kod\":\"ABC234\",\"skriven\":true}"
+```

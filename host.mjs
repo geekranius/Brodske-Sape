@@ -7,6 +7,8 @@
 //   node host.mjs                         svijet "Moj svijet"
 //   node host.mjs --svijet "Kod Vedrana"  drugi svijet (svaki ima svoj stalni kod)
 //   node host.mjs --uvoz svijet.json     prije pokretanja uvezi napredak (datoteka iz "Izvezi svijet")
+//   node host.mjs --javno --ime "Naš Brod"  stavi server na popis javnih servera (--privatno ga makne)
+//   node host.mjs --najvise 10            najviše igrača (bez toga prema snazi računala, 0 = opet prema snazi)
 //
 // Treba Node 22+ (ugrađeni WebSocket) i Chrome, Chromium, Edge ili Brave. Put do preglednika: CHROME=/put/do/chrome.
 import http from 'node:http';
@@ -214,6 +216,9 @@ async function main() {
   const urlStranice = (v, uvoz = false) => {
     const q = new URLSearchParams({ cloud: CLOUD, svijet: SVIJET, verzija: v });
     if (uvoz) q.set('uvoz', '1');
+    if (opt.javno || opt.privatno) q.set('javno', opt.privatno ? '0' : '1');
+    if (typeof opt.ime === 'string') q.set('ime', opt.ime);
+    if (opt.najvise !== undefined) q.set('najvise', String(Number(opt.najvise) || 0));
     return `http://127.0.0.1:${PORT}/konzola.html?${q}`;
   };
   const pageUrl = urlStranice(verzija, !!uvozText);
@@ -291,6 +296,7 @@ async function main() {
 
   let zadnje = '';
   let zadnjiIgraci = '';
+  let zadnjiPopis = '';
   let ispisanKod = false;
   let zadnjaKopija = Date.now();
   let zadnjaProvjera = Date.now();
@@ -306,6 +312,7 @@ async function main() {
         console.log('');
         console.log(`  Kod sobe:  ${s.kod}`);
         console.log(`  Poveznica: ${link}`);
+        if (s.najvise) console.log(`  Najviše igrača: ${s.najvise}`);
         console.log('');
         console.log('  Prijatelji otvore poveznicu (ili upišu kod na stranici igre) i spoje se izvana.');
         console.log('  Za gašenje pritisni Ctrl+C.');
@@ -317,6 +324,7 @@ async function main() {
         else if (s.stanje === 'online' && zadnje === 'ponovno') console.log('Soba je opet online.');
       }
       zadnje = s.stanje;
+      if (s.popis && s.popis !== zadnjiPopis) console.log((zadnjiPopis = s.popis));
       const ig = s.igraci.join(', ');
       if (ig !== zadnjiIgraci) {
         console.log(`[${new Date().toLocaleTimeString('hr-HR')}] Igrači (${s.igraci.length}): ${ig || 'nitko'}`);

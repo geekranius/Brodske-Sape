@@ -8,8 +8,14 @@ const params = new URLSearchParams(location.search);
 const base = (params.get('cloud') || '').replace(/\/$/, '');
 const ime = (params.get('svijet') || 'Moj svijet').slice(0, 40);
 const verzija = params.get('verzija') || '';
+// --javno, --privatno, --ime i --najvise iz host.mjs; bez njih vrijedi ono što je svijet već imao
+const postavke = {
+  ...(params.has('javno') ? { javno: params.get('javno') === '1' } : {}),
+  ...(params.get('ime') ? { javnoIme: params.get('ime').slice(0, 30) } : {}),
+  ...(params.has('najvise') ? { najvise: Math.max(0, Math.round(Number(params.get('najvise')) || 0)) } : {}),
+};
 
-const stanje = (window.konzola = { stanje: 'start', kod: null, svijet: ime, igraci: [], poruka: '' });
+const stanje = (window.konzola = { stanje: 'start', kod: null, svijet: ime, igraci: [], poruka: '', najvise: 0, popis: '' });
 const log = (...a) => {
   document.getElementById('log').textContent += a.join(' ') + '\n';
   console.log('[konzola]', ...a);
@@ -24,7 +30,13 @@ async function start() {
     w = await createWorld(ime);
     log('Napravljen novi svijet:', ime);
   }
+  Object.assign(w, postavke);
   bh = new BrowserHost({
+    samoServer: true,
+    onJavno: (s, tekst) => {
+      if (s === 'kasnije') return;
+      stanje.popis = s === 'ok' ? `Server je na popisu javnih servera kao "${tekst}".` : s === 'ne' ? `Server nije na popisu javnih servera: ${tekst}` : 'Server je privatan (ulaz samo s kodom).';
+    },
     world: w,
     base,
     racunBase: base,
@@ -40,6 +52,7 @@ async function start() {
     },
   });
   stanje.kod = w.room;
+  stanje.najvise = bh.granica();
   bh.start();
   log('Soba:', w.room);
 }
