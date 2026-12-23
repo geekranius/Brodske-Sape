@@ -800,5 +800,21 @@
   "Dragulji": "Gems",
   "Rune": "Runes",
   "Snaga": "Power"
+ },
+ "ukrasi-stil-podaci.js": {
+  "name:crvena": "red",
+  "name:narančasta": "orange",
+  "name:žuta": "yellow",
+  "name:zelena": "green",
+  "name:mentol": "mint",
+  "name:tirkizna": "turquoise",
+  "name:plava": "blue",
+  "name:nebeska": "sky blue",
+  "name:ljubičasta": "purple",
+  "name:ciklama": "magenta",
+  "name:roza": "pink",
+  "name:bijela": "white",
+  "name:crna": "black",
+  "name:smeđa": "brown"
  }
 }

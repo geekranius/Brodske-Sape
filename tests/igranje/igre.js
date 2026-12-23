@@ -247,17 +247,22 @@
         const { SKOK } = await import('/js/papuk-teren.js');
         if (!zadnjiSkok && SKOK.zPrag - G.pos.z < r.s.v * 0.25) { zadnjiSkok = true; G.jumpQueued = G.time; G.keys.add('Space'); }
       } else if (d.kind === 'daska') {
-        // sredinom snowparka do svake rampe; u zraku pola okreta uz hvat, pa pusti palicu
-        const { PARK } = await import('/js/papuk-teren.js');
-        const rampa = PARK.skokovi.find((k) => k.z > G.pos.z);
-        if (r.leti) {
-          G.keys.add('Space');
-          if (Math.abs(r.kut) < 2.4) prema({ x: G.pos.x + Math.cos(r.s.h) * 5, z: G.pos.z - Math.sin(r.s.h) * 5 }, false);
-          else for (const t of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) G.keys.delete(t);
-        } else {
-          G.keys.delete('Space');
-          prema(rampa && rampa.z - G.pos.z > 1.5 ? rampa : { x: PARK.x, z: G.pos.z + 6 }, false);
-          if (rampa && rampa.z - G.pos.z < r.s.v * 0.3) G.jumpQueued = G.time;
+        // od rampe do rampe; u zraku salto, a na ogradi i u balansu drži ravnotežu
+        const D = G.daska;
+        const v = D.v;
+        for (const t of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) G.keys.delete(t);
+        if (v && D.slobodan) {
+          const { PARK } = await import('/js/papuk-teren.js');
+          const { RAMPE } = await import('/js/staza-daske.js');
+          const rampa = (d.staza ? RAMPE : PARK.skokovi).find((k) => k.z > v.z + 2);
+          const njise = v.balans || v.sina;
+          let ix = 0;
+          if (njise) ix = -(njise.b + njise.w * 0.4) * 3;
+          else if (v.na === 'tlo') {
+            ix = v.h * 4 - ((rampa ? rampa.x : d.staza ? 0 : PARK.x) - v.x) * 0.7;
+            if (rampa && rampa.z - v.z < v.v * 0.25 + 1) G.jumpQueued = G.time;
+          } else if (v.na === 'zrak' && v.vy > 1 && v.zrakT > 0.05 && !v.trik && !v.uZraku.length) D.tipka(0);
+          if (Math.abs(ix) > 0.4) G.keys.add(ix > 0 ? 'KeyD' : 'KeyA');
         }
       } else if (d.kind === 'zaprega') prema(c, r.snaga > 0.3);
       else {
@@ -290,7 +295,7 @@
       await bot.tik(40);
     }
   };
-  for (const id of ['zelena', 'plava', 'crvena', 'crna', 'skok', 'zaprega', 'klizanje', 'daska']) bot.posebno[`zs_${id}_0`] = zimski(id);
+  for (const id of ['zelena', 'plava', 'crvena', 'crna', 'skok', 'zaprega', 'klizanje', 'daska', 'spust']) bot.posebno[`zs_${id}_0`] = zimski(id);
 
   const naIgrama = async (q, s, gotov) => poSatuBota(async () => {
     const G = g();

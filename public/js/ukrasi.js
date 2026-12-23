@@ -15,8 +15,9 @@ import { DIJELOVI } from './gradnja-podaci.js';
 import { dioModel } from './gradnja-modeli.js';
 import { devAktivan } from './developer.js';
 import {
-  UTORI, UKRASI, UKRASI_PAS, UKRASI_KUCA, UKRAS_IDS, PODRSKA_IDS, PODRSKA_CIJENE, popraviUkrase, imaUkras, kakoDo, kupiKostima, nosiTekst, eurTekst, bonIzTeksta,
+  UTORI, UKRASI, UKRASI_PAS, UKRASI_KUCA, UKRAS_IDS, PODRSKA_IDS, PODRSKA_CIJENE, popraviUkrase, imaUkras, izgledPsa, kakoDo, kupiKostima, nasumicno, nosiTekst, smijeBoja, eurTekst, bonIzTeksta,
 } from './ukrasi-podaci.js';
+import { PALETA, STILOVI } from './ukrasi-stil-podaci.js';
 import { obuciPsa, staviUkrase } from './ukrasi-modeli.js';
 import { slikaTraga, TRAG_BOJA } from './ukrasi-slike.js';
 import { slikaj } from './ukrasi-studio.js';
@@ -56,7 +57,9 @@ export class Ukrasi {
     this.ponuda = null; // { ukljuceno, stavke: [id] } s poslužitelja
     this.tab = 'pas';
     this.utor = 'glava';
+    this.stil = ''; // filtar u prozoru: '' sve, 'z', 'm', 's' ili 'ima'
     this.proba = {}; // što igrač isprobava (nije spremljeno)
+    this.probaBoje = {}; // i u kojim bojama
     this.dio = 'glava'; // „Podrži igru”: koji dio psa (ili 'dom') i cijena se gleda
     this.cijena = 0;
     this.bon = null; // { bon, cijena } dok igrač bira ukras za kod s maila
@@ -111,11 +114,8 @@ export class Ukrasi {
   ima(id) {
     return imaUkras(this.st, id, this.ctx);
   }
-  get nosi() {
-    return this.st.nosi;
-  }
   get tekst() {
-    return nosiTekst(this.st.nosi);
+    return nosiTekst(izgledPsa(this.st));
   }
   // „Podrži igru” se ne pokazuje ako je naplata isključena ili ju je roditelj sakrio
   get podrskaVidljiva() {
@@ -217,7 +217,7 @@ export class Ukrasi {
     c.s.material = this.matTraga[key];
     c.s.position.set(x + (Math.random() - 0.5) * 0.35, y + 0.15 + Math.random() * 0.4, z + (Math.random() - 0.5) * 0.35);
     c.t = 0;
-    c.vy = ['t_lisce', 't_snijeg', 't_latice', 't_dukati'].includes(vrsta) ? -0.12 : 0.35;
+    c.vy = ['t_lisce', 't_snijeg', 't_latice', 't_dukati', 't_konfeti', 't_kapi', 't_vocke', 't_ruze'].includes(vrsta) ? -0.12 : 0.35;
     c.k = Math.random() * 6;
     c.s.visible = true;
     this.cestice.push(c);
@@ -297,7 +297,7 @@ export class Ukrasi {
     if (this.otvoren && !tab) return ui.closeModal('ukrasiModal');
     ui.closeAllModals();
     if (tab) this.tab = tab;
-    this.proba = {};
+    this.odbaci();
     this.korak = null;
     this.noviPas();
     this.crtaj();
@@ -308,10 +308,14 @@ export class Ukrasi {
   noviPas() {
     const o = this.opisPsa(this.g.selfId);
     this.lutka = createDog(o.def);
+    this.model = null; // pas za sličice
     this.lutkaRy = 0.55;
     const s = o.def.look?.size || 1;
     this.lutkaOkvir = new THREE.Box3(new THREE.Vector3(-0.8 * s, -0.05, -0.8 * s), new THREE.Vector3(0.8 * s, 1.75 * s, 0.8 * s));
     this.obuciLutku();
+  }
+  get bojeProbe() {
+    return { ...this.st.boje, ...this.probaBoje };
   }
   get izgledProbe() {
     const n = { ...this.st.nosi, ...this.proba };
@@ -319,7 +323,7 @@ export class Ukrasi {
     return n;
   }
   obuciLutku() {
-    if (this.lutka) obuciPsa(this.lutka, this.g.progress.equipped, this.izgledProbe);
+    if (this.lutka) obuciPsa(this.lutka, this.g.progress.equipped, izgledPsa({ nosi: this.izgledProbe, boje: this.bojeProbe }));
   }
   crtajProbu(dt) {
     const c = this.body?.querySelector('#ukrasiProba');
@@ -337,7 +341,8 @@ export class Ukrasi {
     el.dataset.ok = '1';
     const id = el.dataset.slika;
     const utor = UKRASI_PAS[id]?.utor;
-    if (!this.slicice.has(id)) {
+    const kljuc = `${id}${this.bojeProbe[id] || ''}`;
+    if (!this.slicice.has(kljuc)) {
       const p = platno(160);
       if (utor === 'trag') {
         const c = p.getContext('2d');
@@ -345,12 +350,12 @@ export class Ukrasi {
         for (let i = 0; i < 9; i++) c.drawImage(slikaTraga(id, i % n).image, 6 + i * 14, 60 + Math.sin(i * 1.1) * 38, 24 + i * 2.6, 24 + i * 2.6);
       } else if (utor) {
         const o = this.opisPsa(this.g.selfId);
-        const pas = createDog(o.def);
-        staviUkrase(pas, { [utor]: id });
+        const pas = (this.model ||= createDog(o.def));
+        staviUkrase(pas, izgledPsa({ nosi: { [utor]: id }, boje: this.bojeProbe }));
         for (let i = 0; i < 5; i++) pas.userData.update(0.05, {});
         const s = o.def.look?.size || 1;
         // kut psa, središte kadra (u prostoru psa) i polumjer
-        const [kut, x, y, z, R] = { glava: [0.6, 0, 1.2, 0.5, 0.6], oci: [0.5, 0, 1.05, 0.6, 0.42], sape: [0.7, 0, 0.35, 0.05, 0.62], aura: [0.6, 0, 0.78, 0, 0.98], vrat: [0.45, 0, 0.78, 0.42, 0.42], leda: [0.8, 0, 0.98, 0, 0.88], rep: [2.5, 0, 0.95, -0.55, 0.55] }[utor];
+        const [kut, x, y, z, R] = { glava: [0.6, 0, 1.2, 0.5, 0.6], usi: [0.45, 0, 1.16, 0.5, 0.42], tijelo: [0.85, 0, 0.72, 0, 0.78], oci: [0.5, 0, 1.05, 0.6, 0.42], sape: [0.7, 0, 0.35, 0.05, 0.62], aura: [0.6, 0, 0.84, 0, 1.02], vrat: [0.45, 0, 0.78, 0.42, 0.42], leda: [0.8, 0, 0.98, 0, 0.88], rep: [2.5, 0, 0.95, -0.55, 0.55] }[utor];
         pas.rotation.y = kut;
         const o3 = new THREE.Vector3(x, y, z).multiplyScalar(s).applyAxisAngle(new THREE.Vector3(0, 1, 0), kut);
         slikaj(pas, p, { okvir: new THREE.Box3().setFromCenterAndSize(o3, new THREE.Vector3(R, R * 2, R).multiplyScalar(s)), visina: 0.12, margina: 0.52 });
@@ -359,9 +364,9 @@ export class Ukrasi {
         m.group.rotation.y = DIJELOVI[id].zidni ? 0.25 : 0.5;
         slikaj(m.group, p, { visina: DIJELOVI[id].tepih ? 0.7 : DIJELOVI[id].zidni ? 0.04 : 0.28 });
       }
-      this.slicice.set(id, p);
+      this.slicice.set(kljuc, p);
     }
-    el.getContext('2d').drawImage(this.slicice.get(id), 0, 0);
+    el.getContext('2d').drawImage(this.slicice.get(kljuc), 0, 0);
   }
 
   crtaj() {
@@ -370,12 +375,17 @@ export class Ukrasi {
     const tabovi = [['pas', '🐕 Pas'], ['kuca', '🏡 Dom']];
     if (this.podrskaVidljiva) tabovi.push(['podrska', '💛 Podrži igru']);
     if (!tabovi.some(([t]) => t === this.tab)) this.tab = 'pas';
-    const kljuc = `${this.tab}|${this.utor}|${this.dio}|${this.cijena}|${this.korak?.id || ''}`;
+    const kljuc = `${this.tab}|${this.utor}|${this.stil}|${this.dio}|${this.cijena}|${this.korak?.id || ''}`;
     const h = { pas: () => this.htmlPas(), kuca: () => this.htmlKuca(), podrska: () => (this.korak ? this.htmlKorak() : this.htmlPodrska()) }[this.tab]();
     this.body.innerHTML = `<div class="zTabs ukTabs">${tabovi.map(([t, n]) => `<button type="button" class="zTab ${t === this.tab ? 'on' : ''}" data-u="tab" data-v="${t}">${n}</button>`).join('')}<span class="ukKosti">🦴 ${this.g.progress.bones || 0}</span></div>${h}`;
     const s = this.body.querySelector('.ukSadrzaj');
     if (s && kljuc === this.zadnjiKljuc) s.scrollTop = stara;
     this.zadnjiKljuc = kljuc;
+    // na uskom ekranu redovi idu u stranu: odabrani gumb ostaje vidljiv
+    for (const r of this.body.querySelectorAll('.ukUtori')) {
+      const on = r.querySelector('.on');
+      if (on) r.scrollLeft = on.offsetLeft - r.offsetLeft - (r.clientWidth - on.offsetWidth) / 2;
+    }
     this.sat.proba = 0;
   }
   kartica(id, gumbi, { oznaka = '', cls = '' } = {}) {
@@ -390,7 +400,7 @@ export class Ukrasi {
   }
   htmlPas() {
     const n = this.izgledProbe;
-    const kart = Object.keys(UKRASI_PAS).filter((id) => UKRASI_PAS[id].utor === this.utor && this.vidljiv(id)).map((id) => {
+    const kart = Object.keys(UKRASI_PAS).filter((id) => UKRASI_PAS[id].utor === this.utor && this.vidljiv(id) && (!this.stil || (this.stil === 'ima' ? this.ima(id) : UKRASI_PAS[id].stil === this.stil))).map((id) => {
       const ima = this.ima(id);
       const nosi = this.st.nosi[this.utor] === id;
       const proba = n[this.utor] === id;
@@ -398,10 +408,17 @@ export class Ukrasi {
         ? `<button type="button" class="dlgBtn small ${nosi ? '' : 'primary'}" data-u="${nosi ? 'skini' : 'obuci'}" data-v="${id}">${nosi ? 'Skini' : 'Obuci'}</button>`
         : this.gumbKupi(id)) + (nosi || ima ? '' : `<button type="button" class="ghostBtn" data-u="proba" data-v="${id}">${proba ? 'Makni' : 'Isprobaj'}</button>`), { cls: nosi ? 'nosi' : proba ? 'proba' : ima ? 'ima' : '', oznaka: nosi ? '✓ nosi' : '' });
     }).join('');
-    const isprobava = Object.values(this.proba).some(Boolean);
-    return `<div class="ukPas"><div class="ukSoba"><canvas id="ukrasiProba" width="384" height="384"></canvas><small>${isprobava ? 'Isprobavaš. Ovako bi izgledalo.' : 'Ovako te vide drugi igrači.'}</small>${Object.keys(this.st.nosi).length ? '<button type="button" class="ghostBtn" data-u="skiniSve">Skini sve</button>' : ''}</div>
+    const isprobava = Object.keys(this.proba).length > 0;
+    const zadrzi = Object.values(this.proba).some((id) => id && this.ima(id));
+    const naPsu = n[this.utor];
+    const boje = naPsu && UKRASI_PAS[naPsu].boja !== undefined ? `<div class="ukBoje" role="group" aria-label="Boja ukrasa"><button type="button" class="${this.bojeProbe[naPsu] ? '' : 'on'}" data-u="boja" data-v="" style="--b:#${UKRASI_PAS[naPsu].boja.toString(16).padStart(6, '0')}" title="početna boja" aria-label="početna boja">↺</button>${Object.entries(PALETA).map(([s, b]) => `<button type="button" class="${this.bojeProbe[naPsu] === s ? 'on' : ''}" data-u="boja" data-v="${s}" style="--b:#${b.hex.toString(16).padStart(6, '0')}" title="${b.name}" aria-label="${b.name}"></button>`).join('')}</div>` : '';
+    const izgledi = this.st.izgledi.map((iz, i) => `<span><button type="button" class="ghostBtn" data-u="izgled" data-v="${i}" ${iz ? '' : 'disabled'}>👗 ${i + 1}</button><button type="button" class="ghostBtn" data-u="spremiIzgled" data-v="${i}" title="Spremi izgled" aria-label="Spremi izgled ${i + 1}">💾</button></span>`).join('');
+    return `<div class="ukPas"><div class="ukSoba"><canvas id="ukrasiProba" width="384" height="384"></canvas><div class="ukAlati"><small>${isprobava ? 'Isprobavaš. Ovako bi izgledalo.' : 'Ovako te vide drugi igrači.'}</small>${boje}
+      <div class="ukGumbi">${isprobava ? `${zadrzi ? '<button type="button" class="dlgBtn small primary" data-u="zadrzi">Zadrži</button>' : ''}<button type="button" class="ghostBtn" data-u="odbaci">Vrati staro</button>` : ''}<button type="button" class="ghostBtn" data-u="kocka">🎲 Iznenadi me</button>${Object.keys(this.st.nosi).length && !isprobava ? '<button type="button" class="ghostBtn" data-u="skiniSve">Skini sve</button>' : ''}</div>
+      ${isprobava ? '' : `<div class="ukIzgledi">${izgledi}</div>`}</div></div>
       <div class="ukDesno"><div class="ukUtori">${UTORI.map((u) => `<button type="button" class="${u.id === this.utor ? 'on' : ''}" data-u="utor" data-v="${u.id}">${u.icon} ${u.name}${this.st.nosi[u.id] ? ' ✓' : ''}</button>`).join('')}</div>
-      <div class="ukSadrzaj ukGrid">${kart}</div></div></div>`;
+      <div class="ukUtori ukStilovi">${[...STILOVI, { id: 'ima', name: 'Moji ukrasi', icon: '✓' }].map((s) => `<button type="button" class="${s.id === this.stil ? 'on' : ''}" data-u="stil" data-v="${s.id}">${s.icon} ${s.name}</button>`).join('')}</div>
+      <div class="ukSadrzaj">${this.stil === 'z' || this.stil === 'm' ? '<p class="ukNap">Ovo su samo prijedlozi. Svaki pas smije nositi sve što ti se sviđa.</p>' : ''}${kart ? `<div class="ukGrid">${kart}</div>` : `<p class="ukNap">${this.stil === 'ima' ? 'Za ovo mjesto još nemaš ukras.' : 'Ovdje nema ukrasa u tom stilu.'}</p>`}</div></div></div>`;
   }
   htmlKuca() {
     const uDv = this.g.gradnja?.uDivljini;
@@ -533,6 +550,11 @@ export class Ukrasi {
   }
 
   // ------------------------------------------------------------ radnje
+  odbaci() {
+    this.proba = {};
+    this.probaBoje = {};
+    this.obuciLutku();
+  }
   spremi() {
     this.g.obuci();
     this.obuciLutku();
@@ -551,6 +573,58 @@ export class Ukrasi {
       case 'utor':
         this.utor = v;
         break;
+      case 'stil':
+        this.stil = v;
+        break;
+      case 'boja': {
+        const id = this.izgledProbe[this.utor];
+        delete this.probaBoje[id];
+        if (smijeBoja(id, v)) this.st.boje[id] = v;
+        else delete this.st.boje[id];
+        this.spremi();
+        break;
+      }
+      case 'kocka': {
+        // iz onoga što igrač ima; dok nema gotovo ništa, isprobava se bilo što
+        const moji = UTORI.map((u) => [u.id, Object.keys(UKRASI_PAS).filter((id) => UKRASI_PAS[id].utor === u.id && this.ima(id))]);
+        const svi = moji.filter(([, l]) => l.length).length < 3;
+        const r = nasumicno(Object.fromEntries(svi ? UTORI.map((u) => [u.id, Object.keys(UKRASI_PAS).filter((id) => UKRASI_PAS[id].utor === u.id && this.vidljiv(id))]) : moji));
+        this.probaBoje = r.boje;
+        this.proba = Object.fromEntries(UTORI.map((u) => [u.id, r.nosi[u.id]]));
+        this.obuciLutku();
+        break;
+      }
+      case 'zadrzi':
+        for (const [u, id] of Object.entries(this.proba)) {
+          if (!id) delete this.st.nosi[u];
+          else if (this.ima(id)) this.st.nosi[u] = id;
+        }
+        Object.assign(this.st.boje, this.probaBoje);
+        this.proba = {};
+        this.probaBoje = {};
+        g.audio.success?.();
+        this.spremi();
+        break;
+      case 'odbaci':
+        this.odbaci();
+        break;
+      case 'spremiIzgled':
+        this.st.izgledi[v] = { nosi: { ...this.st.nosi }, boje: Object.fromEntries(Object.values(this.st.nosi).filter((id) => this.st.boje[id]).map((id) => [id, this.st.boje[id]])) };
+        g.ui.toast({ icon: '💾', title: `Izgled ${Number(v) + 1} je spremljen`, text: 'Vrati ga kad god želiš.' });
+        g.saveSoon();
+        break;
+      case 'izgled': {
+        const iz = this.st.izgledi[v];
+        if (!iz) return;
+        this.st.nosi = Object.fromEntries(Object.entries(iz.nosi).filter(([, id]) => this.ima(id)));
+        for (const id of Object.values(this.st.nosi)) if (!iz.boje[id]) delete this.st.boje[id];
+        Object.assign(this.st.boje, iz.boje);
+        this.proba = {};
+        this.probaBoje = {};
+        g.audio.success?.();
+        this.spremi();
+        break;
+      }
       case 'proba':
         this.proba[utor] = this.izgledProbe[utor] === v ? undefined : v;
         this.obuciLutku();
