@@ -158,3 +158,18 @@ body.touchMode .modal{background:rgba(6,13,25,.78)}
 /* u Divljini donje trake nema, pa je ☰ gore */
 .hudSve{display:none}
 body.uDivljini:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
+
+/* „Što je novo” (novosti.js) */
+.novoCard{width:min(600px,94vw)}
+.novoUvod{margin:0 0 12px; font-size:16px; font-weight:700}
+.novoPopis{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+.novoRed{display:grid; grid-template-columns:46px 1fr auto; align-items:center; gap:12px; padding:11px 12px; border-radius:16px; background:rgba(255,255,255,.07)}
+.novoRed > i{font-style:normal; font-size:34px; line-height:1; text-align:center}
+.novoRed b{display:block; font-size:16px; font-weight:900; color:var(--amber2)}
+.novoRed em{font-style:normal; font-size:12.5px; font-weight:800; color:#a8e0a4}
+.novoRed span{font-size:14.5px; line-height:1.35}
+.novoRed small{font-size:13px; font-weight:800; opacity:.8}
+.novoRed .miniBtn{white-space:nowrap; min-height:44px}
+.novoDno{margin:12px 0 0; font-size:13.5px; opacity:.85; text-align:center}
+@media (max-width:460px){ .novoRed{grid-template-columns:36px 1fr; gap:4px 10px} .novoRed > i{font-size:28px} .novoRed .miniBtn,.novoRed small{grid-column:2; justify-self:start} }
+@media (max-height:520px){ .novoUvod{font-size:14.5px; margin-bottom:8px} .novoRed{padding:7px 10px} }

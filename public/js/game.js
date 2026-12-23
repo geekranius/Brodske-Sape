@@ -52,6 +52,7 @@ import { Cuda } from './cuda.js';
 import { Dogadanja } from './dogadanja.js';
 import { Trgovci } from './trgovci.js';
 import { Bozic } from './bozic.js';
+import { Novosti } from './novosti.js';
 import { Vlak } from './vlak.js';
 import { Istrazivanje } from './divljina-istrazivanje.js';
 import { Sklonista } from './sklonista.js';
@@ -607,6 +608,7 @@ export class Game {
     this.ui.onMapClick = () => this.openMap();
 
     // nastavi tamo gdje je igrač stao
+    const zadnjiPut = this.progress.lastPos?.at || 0;
     const restored = this.restoreLastPosition();
     this.ensureSelectedQuest();
     const isNew = !progress || !progress.xp;
@@ -718,6 +720,8 @@ export class Game {
     this.bozic = new Bozic(this);
     this.interactionProviders.push(() => this.bozic.interactions());
     this.trackerProviders.push(() => this.bozic.trackerItem());
+    // „Što je novo” za psa koji se vratio nakon stanke
+    this.novosti = new Novosti(this, { zadnjiPut, ulazi: TAMNICE_SPECS.filter((s) => s.entrance.region === 'divljina').map((s) => ({ id: s.id, ime: s.name, ...(s.entrance.out || s.entrance) })) });
     // Divljina: vlakići koji povezuju sve krajeve
     this.vlak = new Vlak(this);
     this.interactionProviders.push(() => this.vlak.interactions());
@@ -1209,6 +1213,7 @@ export class Game {
     this.dogadanja?.dispose();
     this.trgovci?.dispose();
     this.bozic?.dispose();
+    this.novosti?.dispose();
     this.vlak?.dispose();
     this.sklonista?.dispose();
     this.krajevi?.dispose();
@@ -2304,11 +2309,12 @@ export class Game {
     if (vod) {
       const here = vod.kraj === this.region;
       if (here) this._trkPts.set('_vodic', { x: vod.x, z: vod.z });
-      questItems.push({ id: null, vodic: true, title: `💡 Što sada: ${vod.naslov}`, step: vod.korak, tid: '_vodic', how: here ? keyText(`Slijedi strelicu ili pritisni [F] za trag, a ${vod.cilj ? 'na mjestu' : 'kod lika'} pritisni [E].`) : this.kakoDo(vod.kraj), progress: 0, selected: !questItems.some((qi) => qi.selected), ...(here ? this.whereTo(vod.x, vod.z) : { far: REGION_INFO[vod.kraj]?.short || vod.kraj }) });
+      questItems.push({ id: null, vodic: true, odabran: !!this.putokaz, title: `💡 Što sada: ${vod.naslov}`, step: vod.korak, tid: '_vodic', how: here ? keyText(`Slijedi strelicu ili pritisni [F] za trag, a ${vod.cilj ? 'na mjestu' : 'kod lika'} pritisni [E].`) : this.kakoDo(vod.kraj), progress: 0, selected: !questItems.some((qi) => qi.selected), ...(here ? this.whereTo(vod.x, vod.z) : { far: REGION_INFO[vod.kraj]?.short || vod.kraj }) });
     }
     // kao u velikim RPG-ovima: najbliži quest gore, questovi u drugim krajevima na dnu
     const sortMode = this.ui.trackerSort?.() || 'dist';
-    const key = (it) => (it.dist != null ? it.dist : it.far ? 1e7 : 1e6);
+    // ono što je igrač upravo odabrao s „Vodi me” stoji prvo
+    const key = (it) => (it.odabran ? -1 : it.dist != null ? it.dist : it.far ? 1e7 : 1e6);
     questItems.sort((a, b) => (sortMode === 'sel' ? (b.selected ? 1 : 0) - (a.selected ? 1 : 0) : 0) || key(a) - key(b));
     const MAX = 6;
     const shown = [...items, ...questItems].slice(0, Math.max(MAX, items.length + 1));
@@ -4886,6 +4892,11 @@ export class Game {
       this.vodicAuto = id ? { id, region: this.region } : null;
     }
     const id = this.putokaz || this.vodicAuto?.id;
+    if (id?.startsWith('novo:')) {
+      const c = this.novosti?.vodic();
+      if (!c) this.putokaz = null;
+      return c || null;
+    }
     if (id?.includes(':')) return this.vodicDoCilja(id);
     const q = QUEST_BY_ID[id];
     const npc = q && NPC_BY_ID[q.giver];
@@ -5625,6 +5636,7 @@ export class Game {
     cuvar.korak('dogadanja', () => this.dogadanja?.update(dt));
     cuvar.korak('trgovci', () => this.trgovci?.update());
     cuvar.korak('bozic', () => this.bozic?.update(dt));
+    cuvar.korak('novosti', () => this.novosti?.update(dt));
     cuvar.korak('vlak', () => this.vlak?.update(dt));
     cuvar.korak('sklonista', () => this.sklonista?.update(dt));
     cuvar.korak('krajevi', () => this.krajevi?.update(dt));

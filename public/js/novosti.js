@@ -1,0 +1,189 @@
+// „Što je novo”: pas koji se vrati nakon stanke jednom vidi nekoliko najvažnijih novosti i put do
+// svake. Novi igrač prozor ne vidi, a svatko ga može otvoriti iz izbornika ☰.
+// Nova velika stvar u igri = jedan redak u NOVO (tekst neka razumije i dijete od osam godina).
+import { NPC_BY_ID } from './content.js';
+import { jeBozic, BOR_BROD } from './bozic-podaci.js';
+import { DVT } from './tamnice-divljine-podaci.js';
+
+const STANKA = 2 * 24 * 3600 * 1000; // tko još nema zapis: novosti iz zadnja dva dana igranja lako je propustio
+export const NAJVISE = 5;
+const ima = (o) => !!o && Object.keys(o).length > 0;
+const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'brod', x: NPC_BY_ID[id].x, z: NPC_BY_ID[id].z });
+
+/**
+ * od = kad je izašlo; razina = od koje ima smisla; vrijedi() = postoji li danas;
+ * probao(p) = pas to već zna; kamo(p, pos) = { tko, kraj, x, z }, korak = što napraviti na mjestu.
+ */
+export const NOVO = [
+  {
+    id: 'bozic', od: '2026-12-23T01:17:00Z', icon: '🎄', ime: 'Božić u Brodu', vrijedi: jeBozic,
+    opis: 'Grad je okićen! Pod velikim borom svaki dan te čeka dar.',
+    korak: 'Pod borom uzmi današnji dar', probao: (p) => !!p.bozic?.dar || !!p.bozic?.zvj,
+    kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
+  },
+  {
+    id: 'dogadanja', od: '2026-12-22T23:24:00Z', icon: '📯', ime: 'Zajednička događanja',
+    opis: 'U Divljini ugasi vatru, razveseli jetija ili pleši s drugim psima. Možeš i {sam|sama}.',
+    korak: 'Glasnica Vita zna što se događa', probao: (p) => ima(p.dogadanja?.vrste), kamo: () => lik('dv_vita'),
+  },
+  {
+    id: 'zvijezde', od: '2026-12-23T01:37:00Z', razina: 28, icon: '🌠', ime: 'Zvijezde Velikog Psa',
+    opis: 'Velika nova priča: vrati zvijezde na nebo! Za pse od 28. razine.',
+    korak: 'Zvjezdana ima zadatak za tebe', probao: (p) => !!p.quests?.zv_mirzam, kamo: () => lik('dv_zvjezdana'),
+  },
+  {
+    id: 'vlakic', od: '2026-12-22T18:36:00Z', icon: '🚂', ime: 'Vlakić kroz Divljinu',
+    opis: 'Sjedni u vlakić i vozi se do svih osam krajeva Divljine.',
+    korak: 'Strojovođa Franjo čeka na postaji', probao: (p) => !!p.quests?.dv_vlak, kamo: () => lik('dv_franjo'),
+  },
+  {
+    id: 'sapice', od: '2026-12-22T18:46:00Z', icon: '🐾', ime: 'Šapice se troše',
+    opis: 'Šapice kojima grebeš u Divljini s vremenom se raspadnu. Tada napravi nove od onoga što skupiš.',
+    korak: 'Vodič Tin zna sve o šapicama', probao: (p) => ima(p.divljina?.sapiceTr) || ima(p.divljina?.slomljene), kamo: () => lik('dv_tin'),
+  },
+  {
+    id: 'trgovci', od: '2026-12-22T23:24:00Z', icon: '🛒', ime: 'Trgovci u Divljini',
+    opis: 'U svakom taboru stoji štand. Svaki trgovac prodaje nešto drugo.',
+    korak: 'Glasnica Vita zna gdje su štandovi', probao: (p) => !!p.trgovci?.posjeceno?.length, kamo: () => lik('dv_vita'),
+  },
+  {
+    id: 'cuda', od: '2026-12-22T17:33:00Z', icon: '🎪', ime: 'Osam čuda',
+    opis: 'Sviraj klavir šapama, poleti iz topa i vozi se u letećem tanjuru.',
+    korak: 'Fićo zna gdje su sva čuda', probao: (p) => !!p.cuda?.nadjeno?.length, kamo: () => lik('dv_fico'),
+  },
+  {
+    id: 'tamnice', od: '2026-12-23T03:33:00Z', icon: '🗝️', ime: 'Nove tamnice',
+    opis: 'Deset špilja i hramova punih zagonetki. Na kraju svake čeka škrinja.',
+    korak: 'Uđi u tamnicu i nađi škrinju', probao: (p) => DVT.some((t) => p.tamnice?.[t.id]?.firstDone),
+    kamo: (p, tu, ulazi) => {
+      const d = (s) => (tu.kraj === 'divljina' ? Math.hypot(s.x - tu.x, s.z - tu.z) : 0);
+      const l = ulazi.filter((s) => !p.tamnice?.[s.id]?.firstDone);
+      const { ime, x, z } = (l.length ? l : ulazi).slice().sort((a, b) => d(a) - d(b))[0];
+      return { tko: ime, kraj: 'divljina', x, z };
+    },
+  },
+];
+export const NAJNOVIJE = Math.max(...NOVO.map((n) => Date.parse(n.od)));
+
+/** Zapis u napretku: { do: do kojeg su trenutka novosti pokazane }. null = još ništa. */
+export const popraviNovosti = (s) => (Number.isFinite(s?.do) ? { do: s.do } : null);
+
+/** Što povratniku pokazati samo od sebe (najviše NAJVISE). zadnjiPut = kad je pas zadnji put igrao. */
+export function zaPovratnika(progress, { zadnjiPut = 0, razina = 1, sad = Date.now() } = {}) {
+  const st = popraviNovosti(progress.novosti);
+  const od = st ? st.do : zadnjiPut - STANKA;
+  return NOVO.filter((n) => Date.parse(n.od) > od && (n.vrijedi?.(sad) ?? true) && razina >= (n.razina || 0) && !n.probao(progress)).slice(0, NAJVISE);
+}
+/** Cijeli popis za izbornik. */
+export const sveNovosti = (sad = Date.now()) => NOVO.filter((n) => n.vrijedi?.(sad) ?? true);
+
+const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'divljina', 'sklonista']);
+const MIRNO_S = 2.5; // pas toliko stoji i ništa ne radi prije nego što se prozor pokaže
+const STIGAO_M = 6;
+
+export class Novosti {
+  constructor(game, { zadnjiPut = 0, ulazi = [] } = {}) {
+    this.g = game;
+    this.ulazi = ulazi;
+    this.cilj = null; // kamo vodi strelica: { id, naslov, korak, tko, kraj, x, z }
+    this.mirno = 0;
+    const p = game.progress;
+    p.novosti = popraviNovosti(p.novosti);
+    // novom igraču je sve novo: njega vode questovi
+    this.red = game.novak ? [] : zaPovratnika(p, { zadnjiPut, razina: game.levelInfo.level });
+    if (!this.red.length) this.zapisi();
+    this.modal = document.getElementById('novostiModal');
+    this.klik = (e) => {
+      const b = e.target.closest?.('[data-novo]');
+      if (b) this.vodi(b.dataset.novo);
+    };
+    this.modal?.addEventListener('click', this.klik);
+  }
+
+  dispose() {
+    this.modal?.removeEventListener('click', this.klik);
+  }
+
+  zapisi() {
+    this.g.progress.novosti = { do: Math.max(NAJNOVIJE, this.g.progress.novosti?.do || 0) };
+  }
+
+  /** Smije li prozor sada iskočiti: pas stoji na otvorenom, a igrač ni s kim ne razgovara i ništa ne radi. */
+  get slobodan() {
+    const g = this.g;
+    const { ui } = g;
+    return g.started && !g.traveling && OTVORENO.has(g.region)
+      && !ui.dialogueOpen && !ui.chatOpen && !ui.modalOpen && !g.pokreti?.otvoren
+      && !g.moci?.natjecanje() && !g.koraci?.nosi && !g.zvijezde?.moj && !g.dogadanja?.pomaze
+      && !g.mounted && !g.vlak?.sjedim && !g.swimming && g.grounded
+      && !g.gradnja?.build && !(g.region === 'divljina' && g.gradnja?.noc?.aktivna)
+      && !g.keys?.size && Math.hypot(g.vel.x, g.vel.z) < 0.2;
+  }
+
+  update(dt) {
+    if (this.red.length) {
+      this.mirno = this.slobodan ? this.mirno + dt : 0;
+      if (this.mirno >= MIRNO_S) {
+        const popis = this.red;
+        this.red = [];
+        this.zapisi();
+        this.g.saveSoon();
+        this.crtaj(popis, true);
+      }
+    }
+    const c = this.cilj;
+    if (!c) return;
+    const { putokaz, region, pos } = this.g;
+    if (putokaz !== `novo:${c.id}`) this.cilj = null;
+    else if (region === c.kraj && Math.hypot(c.x - pos.x, c.z - pos.z) < STIGAO_M) this.stigao();
+  }
+
+  stigao() {
+    const { g, cilj } = this;
+    this.cilj = null;
+    g.putokaz = null;
+    g.sniff = null;
+    g.updateTracker();
+    g.ui.toast({ icon: '🎉', title: `Tu smo: ${cilj.tko}!`, text: cilj.korak });
+  }
+
+  /** Iz izbornika: cijeli popis. */
+  otvori() {
+    if (this.red.length) {
+      this.red = [];
+      this.zapisi();
+      this.g.saveSoon();
+    }
+    this.crtaj(sveNovosti(), false);
+  }
+
+  crtaj(popis, povratak) {
+    const { g } = this;
+    if (!this.modal) return;
+    const red = (n) => {
+      const rano = g.levelInfo.level < (n.razina || 0);
+      const zna = n.probao(g.progress);
+      return `<li class="novoRed"><i>${n.icon}</i><div><b>${n.ime}${zna ? ' <em>✓ već znaš</em>' : ''}</b><span>${n.opis}</span></div>${rano ? `<small>od ${n.razina}. razine</small>` : `<button type="button" class="miniBtn main" data-novo="${n.id}" aria-label="Vodi me: ${n.ime}">🐽 Vodi me</button>`}</li>`;
+    };
+    this.modal.querySelector('#novostiBody').innerHTML = g.ui.rod(`<p class="novoUvod">${povratak ? 'Dok te nije bilo, u igri se pojavilo svašta novo. Odaberi što želiš prvo vidjeti!' : 'Odaberi što želiš vidjeti, a njuška će te odvesti.'}</p><ul class="novoPopis">${popis.map(red).join('')}</ul>${povratak ? '<p class="novoDno">Ovo poslije nađeš u izborniku ☰ pod „Što je novo”.</p>' : ''}`);
+    this.modal.querySelector('.modalCard').scrollTop = 0;
+    g.ui.showModal('novostiModal');
+  }
+
+  vodi(id) {
+    const n = NOVO.find((x) => x.id === id);
+    if (!n) return;
+    const { g } = this;
+    this.cilj = { id, naslov: n.ime, korak: n.korak, ...n.kamo(g.progress, { kraj: g.region, x: g.pos.x, z: g.pos.z }, this.ulazi) };
+    g.ui.closeModal('novostiModal');
+    const { kraj, x, z } = this.cilj;
+    g.putokaz = `novo:${id}`;
+    if (g.region === kraj && Math.hypot(x - g.pos.x, z - g.pos.z) < STIGAO_M) this.stigao();
+    else g.vodiMe(g.putokaz);
+  }
+
+  /** Za vodič „Što sada?” (game.vodicCilj). */
+  vodic() {
+    return this.cilj && { cilj: true, ...this.cilj };
+  }
+}

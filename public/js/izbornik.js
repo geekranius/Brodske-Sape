@@ -36,6 +36,7 @@ export class Izbornik {
       <div class="modalHead"><h2>Izbornik</h2><button type="button" class="closeBtn" data-zatvori title="Zatvori">✕</button></div>
       <div class="izbMreza"></div>
       <div class="izbDno">
+        <button type="button" class="miniBtn" data-izb="novosti">✨ Što je novo</button>
         <button type="button" class="miniBtn" data-izb="postavke">⚙️ Postavke</button>
         <button type="button" class="miniBtn" data-izb="zaslon">⛶ Cijeli zaslon</button>
         <button type="button" class="miniBtn" data-izb="sakrij">👁 Sakrij sučelje</button>
@@ -50,6 +51,7 @@ export class Izbornik {
       if (!kod && !radnja) return undefined;
       this.zatvori();
       if (kod) this.pokreni(kod);
+      else if (radnja === 'novosti') platform.game?.novosti?.otvori();
       else if (radnja === 'postavke') platform.openSettings();
       else if (radnja === 'zaslon') platform.toggleFullscreen();
       else if (radnja === 'sakrij') platform.hud.toggleAll();
