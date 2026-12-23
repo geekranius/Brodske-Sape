@@ -5,6 +5,7 @@
 // zv_* („Zvijezde Velikog Psa”): psi zajedno rješavaju zvjezdane zadatke.
 // brodska_noc („Brod dolazi”): PRIJATELJ=pomaze (zadano), grad (drugi pas je u gradu) ili stoji (drugi pas samo
 // stoji kod mosta). Prvi pas u sva tri slučaja mora moći dovršiti quest.
+// duboka_led, duboka_oluja…: duboka tamnica od ulaza do bosove škrinje; IZADI=1: izađe na odmorištu i nastavi.
 // Pohodi teku u stvarnom vremenu. Nikad ne dira pravi save.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -118,6 +119,63 @@ try {
 
   for (const id of process.argv.slice(2)) {
     const t = Date.now();
+    if (id.startsWith('duboka_')) {
+      const mjesto = id.slice(7);
+      await svi(async ({ m }) => {
+        const G = window.__brod.game; const { DUBOKE } = await import('/js/dungeoni.js'); const D = DUBOKE[m];
+        G.progress.bones += 5000;
+        for (const q of ['dub_prvi', 'dub_kocka']) G.progress.quests[q] = { status: 'active', step: 0, collected: {} };
+        G.switchRegion(D.ulaz.region, { pos: { x: D.ulaz.x + Math.sin(D.ulaz.ry) * 3, z: D.ulaz.z + Math.cos(D.ulaz.ry) * 3, ry: D.ulaz.ry, y: 0 }, silent: true });
+        await window.__bot.uzivo(() => G.region === D.ulaz.region && !G.traveling, 20);
+        await window.__bot.uzivo(() => false, 1.5);
+      }, { m: mjesto });
+      const [a, ...ostali] = str;
+      const e = await a.evaluate(() => { const c = window.__brod.game.interactionCandidates()[0]; window.__brod.game.interact(); return c?.prompt; });
+      const kreni = async () => {
+        if (pomocnici.length || ostali.length) {
+          if (!pomocnici.length) await kadGumb(a, '[data-p="stvori"]');
+          for (const x of pomocnici) {
+            await kadGumb(a, `[data-p="povedi"][data-v="${x}"]`);
+            if (!(await a.evaluate((q) => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.some((c) => c.bot === q), 2), x))) await kadGumb(a, `[data-p="povedi"][data-v="${x}"]`);
+            await a.evaluate((q) => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.some((c) => c.bot === q), 8), x);
+          }
+          for (const b of ostali) await kadGumb(b, '[data-p="udi"]');
+          await a.evaluate((n) => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.length === n, 10), str.length + pomocnici.length);
+        } else await kadGumb(a, '[data-p="sam"]');
+        for (const p of str) await kadGumb(p, '[data-p="spreman"][data-v="1"]').catch(() => {});
+      };
+      const spremi = async (p, ime) => { if (process.env.SLIKE) { await p.evaluate(() => { window.__brodPause = false; }); await new Promise((r) => setTimeout(r, 1500)); await p.screenshot({ path: `${process.env.SLIKE}-${ime}.png`, timeout: 90000 }).catch(() => {}); await p.evaluate(() => { window.__brodPause = true; }); } };
+      await spremi(a, 'prozor');
+      await kreni();
+      let nastavak = null;
+      if (process.env.IZADI) {
+        const r1 = await svi(() => window.__bot.pohod(900, 'odmor'));
+        const bio = await a.evaluate(async () => { const G = window.__brod.game; const t = { ...G.progress.pohodi.tocka }; G.pohod.klik('predvorje'); await window.__bot.uzivo(() => G.region !== 'pohod' && !G.traveling, 20); G.pohod.klik('izadi'); await window.__bot.uzivo(() => false, 2); return { t, region: G.region }; });
+        await a.evaluate((m) => { window.__brod.game.pohod.otvoriDuboku(m); }, mjesto);
+        await kadGumb(a, '[data-p="nastavi"]');
+        await kadGumb(a, '[data-p="spreman"][data-v="1"]').catch(() => {});
+        nastavak = { stao: r1.map((x) => x.stao), ...bio };
+      }
+      const r = await svi(() => window.__bot.pohod());
+      const kraj = await svi(async () => {
+        const G = window.__brod.game; const P = G.pohod; const L = await import('/js/pohod-logika.js'); const Z = await import('/js/pohod-zagonetke.js');
+        if (!P.kraj) return null;
+        const q = L.globalno(P.L.sobe.at(-1), Z.BOS_SKRINJA.x, Z.BOS_SKRINJA.z + 1.6);
+        await window.__bot.idi(q, { r: 0.8, max: 20 });
+        const c = G.interactionCandidates()[0]?.prompt;
+        G.interact();
+        await window.__bot.uzivo(() => false, 4);
+        const pr = G.progress;
+        return { e: c, ceka: pr.pohodi.ceka, dub: pr.pohodi.dub, skr: pr.pohodi.skr, relikvije: pr.inventory.equipment.filter((x) => /rel_/.test(x)), otvoren: P.otvoren, questovi: ['dub_prvi', 'dub_kocka'].map((q) => pr.quests[q].step), znacke: Object.keys(pr.achievements || {}).filter((x) => /^dub_/.test(x)), zastavice: Object.keys(pr.flags).filter((x) => /^dub_/.test(x)) };
+      });
+      await spremi(a, 'kraj');
+      const van = await svi(async () => { const G = window.__brod.game; G.pohod.klik('predvorje'); await window.__bot.uzivo(() => G.region !== 'pohod' && !G.traveling, 20); return [G.region, +G.pos.x.toFixed(0), +G.pos.z.toFixed(0)]; });
+      const ok = r.every((x) => x.ok) && kraj.every((x) => x && !x.ceka && x.relikvije.length);
+      if (!ok) lose++;
+      console.log(`${ok ? '✅' : '❌'} ${id} „${e}” [${((Date.now() - t) / 1000).toFixed(0)} s]${nastavak ? ` nastavak ${JSON.stringify(nastavak)}` : ''}`);
+      for (const [i, x] of r.entries()) console.log(`      ${psi[i]} ${JSON.stringify(x)}\n      ${JSON.stringify(kraj[i])} van: ${van[i]}`);
+      continue;
+    }
     if (id === 'brodska_noc') {
       const kako = process.env.PRIJATELJ || 'pomaze';
       const gotov = most(kako);

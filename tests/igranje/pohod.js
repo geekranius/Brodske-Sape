@@ -74,7 +74,57 @@
       if (ja >= k && ja < 2 * k && !redom.every((q) => q && q.z < -rub)) return u(soba, D.daleko[ja - k].x, D.daleko[ja - k].z, 0.4);
       return u(soba, red, -rub - 3, 1);
     };
+    // goni najbližeg otimača i laje kad je u dometu
+    const goni = (l, hrpa) => {
+      const c = l.filter((q) => !q.b && now > q.od).map((q) => L_.otimacPoz(q, hrpa, now)).sort((a, b) => b.t - a.t);
+      const o = c[ja % Math.max(1, c.length)];
+      if (!o) return u(soba, hrpa.x + red, hrpa.z + 1.6, 0.6);
+      if (Math.hypot(o.x - p.x, o.z - p.z) < L_.LAV_DOMET - 1) laj(700);
+      return u(soba, o.x, o.z, 1);
+    };
+    // sam: stane na ploču, pa trči preko dok je otvoreno
+    const sam = () => {
+      if (s.p?.[0]) m.trci = true; else if (!s.o) m.trci = false;
+      if (p.z < -5.3) return u(soba, p.x, -8, 0.5);
+      if (p.z < 5.3 || m.trci) return m.prelaz(p);
+      return u(soba, D.blizu[0].x, D.blizu[0].z, 0.4);
+    };
     switch (soba.tip) {
+      case 'otimaci': return goni(s.l, D.hrpa);
+      case 'pamti': {
+        const niz = D.slijed[s.k].slice(0, D.dulj[s.k]);
+        const q = D.kamenje[niz[s.n]];
+        return ja || !s.od || now < s.od + niz.length * L_.NOTA_MS || !q ? u(soba, red, 0, 0.6) : u(soba, q.x, q.z, 0.3);
+      }
+      case 'svjetiljke': {
+        const i = s.l ? L_.rijesiLampe(s.l)[0] : null;
+        const g0 = s.g[G.selfId];
+        if (ja || i == null || (g0?.i === i && g0.ok)) return u(soba, red, 0, 0.8);
+        return u(soba, D.lampe[i].x, D.lampe[i].z, 0.3);
+      }
+      case 'kljucevi': { const jos = D.kljucevi.filter((_, i) => !s.n.includes(i)); const q = jos[ja % Math.max(1, jos.length)]; return q ? u(soba, q.x, q.z, 0.5) : pusti(); }
+      case 'skokovi': {
+        const put = [{ x: D.kam[0].x, z: 7.6 }, ...D.kam, { x: D.kam[3].x, z: -8.4 }];
+        if (p.z > 6.6 && G.grounded) m.kam = m.kam === 1 && Math.abs(p.x - put[0].x) < 0.3 ? 1 : 0;
+        else if (G.grounded) { const i = put.findIndex((q, k) => k && Math.hypot(q.x - p.x, q.z - p.z) < 0.9); if (i > 0) m.kam = i + 1; }
+        const c = put[m.kam || 0];
+        if (!c) return u(soba, red, -9, 1);
+        if (!m.kam) { if (u(soba, c.x, c.z, 0.25, false)) m.kam = 1; return; }
+        // s ruba skoči; trči samo u zraku i u zaletu
+        const od = put[m.kam - 1];
+        const rub = m.kam === 1 ? p.z < 7 : Math.hypot(p.x - od.x, p.z - od.z) > L_.KAMEN_POLA - 0.55;
+        if (rub && G.grounded) { G.jumpQueued = G.time; G.keys.add('Space'); m.skok = (m.skok || 0) + 1; }
+        return u(soba, c.x, c.z, 0.2, true);
+      }
+      case 'odmor': {
+        const iz = L_.izlazSobe(soba);
+        const otv = P.otvorene;
+        const E = (rx) => { const c = G.interactionCandidates()[0]; if (c && rx.test(c.prompt)) { G.interact(); return true; } return false; };
+        if (!otv.has(`${st.i}`)) { if (u(soba, D.skrinja.x - Math.sign(D.skrinja.x) * 1.5, D.skrinja.z, 0.6)) E(/škrinj/); return; }
+        if (!s.ok && !s.b[G.selfId]) { if (u(soba, D.provjera.x, D.provjera.z, 0.6)) { m.e = (m.e || 0) + 1; if (m.e % 40 === 1) E(/šansa/); } return; }
+        if (s.ok && !otv.has(`${st.i}+`)) { if (u(soba, D.dodatna.x - Math.sign(D.dodatna.x) * 1.5, D.dodatna.z, 0.6)) E(/dodatnu/); return; }
+        return u(soba, iz.x * 0.93, iz.z * 0.93 + 0, 0.8);
+      }
       case 'start': return u(soba, red * 2, 0, 1);
       case 'ploce': { const q = D.krugovi[s.k][ja]; return u(soba, q.x, q.z, 0.4); }
       case 'zvona': {
@@ -84,6 +134,7 @@
       }
       case 'lanac': { const c = D.ciljevi[s.k]; const t = (ja + 1) / (n + 1); return u(soba, D.izvor.x + (c.x - D.izvor.x) * t, D.izvor.z + (c.z - D.izvor.z) * t, 0.35); }
       case 'most':
+        if (n === 1) { m.prelaz = (q) => (Math.abs(q.x - D.most.x) > 0.6 && q.z > 5.3 ? u(soba, D.most.x, 6.6, 0.4) : u(soba, D.most.x, -7, 0.4)); return sam(); }
         m.vrata = D.most.x;
         m.prelaz = (q) => (q.z > 6.3 && Math.abs(q.x - D.most.x) > 0.6 ? u(soba, D.most.x, 6.8, 0.4) : s.o || q.z < 5 ? u(soba, D.most.x, -7, 0.4) : u(soba, D.most.x, 6.2, 0.4));
         return preko(5.3, () => s.o);
@@ -98,6 +149,7 @@
           }
           return u(soba, 0 + (Math.abs(q.x) > 2 ? 0 : q.x), q.z - 3, 0.2);
         };
+        if (n === 1) return sam();
         return preko(5.3, () => s.o);
       case 'staza': {
         const put = D.put.map(([c, r]) => L_.plocicaNa(c, r));
@@ -108,13 +160,15 @@
           if (m.pl < put.length) return u(soba, put[m.pl].x, put[m.pl].z, 0.3, false);
           return u(soba, put.at(-1).x, -8, 0.3, false);
         };
-        if (ja === 0 && !s.f) { if (u(soba, D.blizu.x, D.blizu.z, 0.4)) laj(1500); return; }
+        if (n === 1 && s.v) m.vidio = true;
+        if (ja === 0 && !s.f && !m.vidio) { if (u(soba, D.blizu.x, D.blizu.z, 0.4)) laj(1500); return; }
         if (p.z > -6.9) return slijedi();
         if (!s.f) return u(soba, D.daleko.x, D.daleko.z, 0.4);
         return u(soba, red, -9, 1);
       }
       case 'oko': {
-        if (ja === 0) return u(soba, D.oko.x, D.oko.z, 0.4);
+        if (n === 1 && s.vd) m.gazi = true;
+        if (ja === 0 && !(n === 1 && s.vd)) return u(soba, D.oko.x, D.oko.z, 0.4);
         if (ja > 1) return u(soba, -Math.sign(D.oko.x) * (6 + ja), 8, 0.6); // jedan gazi, ostali se maknu s ploča
         const q = D.ploce[D.slijed[s.k][s.n]];
         return q ? u(soba, q.x, q.z, 0.3) : pusti();
@@ -130,6 +184,8 @@
       case 'cuvar': {
         const e = s.e;
         if (!e) return u(soba, red * 3, 5, 1);
+        if (e.v === 'lopovi') return goni(e.l, L_.HRPA_BOS);
+        if (e.v === 'stit') { const jos = e.a.filter((q) => q.h < 1); const q = jos[ja % Math.max(1, jos.length)]; return q ? u(soba, q.x, q.z, 0.5) : pusti(); }
         if (e.v === 'krug') return u(soba, e.x + red * 0.6, e.z, 0.4);
         if (e.v === 'rasprsi') return u(soba, e.m[G.selfId].x, e.m[G.selfId].z, 0.5);
         if (e.v === 'zvona') { const q = D.zvona[e.a[ja]]; if (u(soba, q.x, q.z, 1.6) && uzZvono(D.zvona, e.a)) laj(); return; }
@@ -152,7 +208,7 @@
   };
 
   /** Igraj pohod do kraja. Vraća { ok, sobe: [[tip, sekunde]], greske, zvj }. */
-  bot.pohod = async (max = 900) => {
+  bot.pohod = async (max = 1500, stani = null) => {
     L_ ??= await import('/js/pohod-logika.js');
     if (!(await bot.uzivo(() => H().uPohodu && H().st && !H().kraj, 30))) return { ok: false, gdje: 'polazak' };
     const od = performance.now();
@@ -160,12 +216,13 @@
     while (!H().kraj && performance.now() - od < max * 1000) {
       if (!H().uPohodu || !H().st) return { ok: false, gdje: 'izbačen', sobe };
       if (H().st.i !== i) { if (i >= 0) sobe.push([H().L.sobe[i].tip, Math.round((performance.now() - sOd) / 1000)]); i = H().st.i; sOd = performance.now(); m = {}; }
-      if (performance.now() - sOd > 150000) {
+      if (performance.now() - sOd > 200000) {
         const p = L_.lokalno(H().L.sobe[i], g().pos.x, g().pos.z);
         const u_ = L_.sobaNa(H().L, g().pos.x, g().pos.z);
         const q = u_ && L_.lokalno(u_, g().pos.x, g().pos.z);
         return { ok: false, gdje: H().L.sobe[i].tip, u: u_ ? [u_.tip, +q.x.toFixed(1), +q.z.toFixed(1), u_.m] : 'hodnik', sobe, ja: [+p.x.toFixed(1), +p.z.toFixed(1)], s: H().st.s, m: H().L.sobe[i].m };
       }
+      if (stani && H().L.sobe[i].tip === stani) { pusti(); return { ok: true, stao: i, sobe }; }
       misli(m);
       // zapne li na zvonu ili stupu, zaobiđe ga
       const G = g();

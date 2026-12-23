@@ -84,6 +84,12 @@ export const ULAZI = [
   { id: 'vilinske', kraj: 'gljive', x: -460, z: 110, r: 10, ry: Math.PI / 2 },
   { id: 'ledenica', kraj: 'snijeg', x: 140, z: -500, r: 10, ry: 0 },
   { id: 'srce', kraj: 'dine', x: 716, z: 500, r: 10, ry: -Math.PI / 2 },
+  // duboke tamnice (dungeoni.js)
+  { id: 'd_led', kraj: 'snijeg', x: 40, z: -242, r: 10, ry: 0 },
+  { id: 'd_gljive', kraj: 'gljive', x: -314, z: 106, r: 10, ry: 0 },
+  { id: 'd_vrt', kraj: 'cvijet', x: -338, z: 290, r: 10, ry: 0 },
+  { id: 'd_kristal', kraj: 'kristal', x: 466, z: -458, r: 10, ry: 0 },
+  { id: 'd_palaca', kraj: 'dine', x: 374, z: 368, r: 10, ry: 0 },
 ];
 
 // Nove parcele (25–48): tri u svakom kraju, blizu tabora. Stare parcele ostaju u divljina-teren.js.

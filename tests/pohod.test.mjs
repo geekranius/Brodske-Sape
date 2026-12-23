@@ -61,11 +61,12 @@ test('svaki pohod može prijeći 2, 3, 4, 5 i 6 pasa, i na najlakšem i na najte
     e.poSobi.forEach((s) => vidjeno.add(s.tip));
     assert.ok(e.sim.kraj.zvj >= 1 && e.sim.kraj.zvj <= 3);
   }
-  for (const t of Object.keys(P.ZAGONETKE)) assert.ok(vidjeno.has(t), `zagonetka ${t} nije odigrana`);
+  for (const t of Object.keys(P.ZAGONETKE).filter((x) => !P.ZAGONETKE[x].dub)) assert.ok(vidjeno.has(t), `zagonetka ${t} nije odigrana`);
 });
 
 test('sam pas ne može proći nijednu zagonetku', () => {
   for (const [tip, z] of Object.entries(P.ZAGONETKE)) {
+    if (z.dub) continue; // sobe dubokih tamnica smije i jedan pas
     const e = new Ekipica({ seed: 77, vrsta: 'tamnica', razina: 1 }, 1);
     // postavi ga ravno u tu sobu
     const soba = e.L.sobe[1];

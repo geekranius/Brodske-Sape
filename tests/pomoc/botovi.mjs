@@ -18,7 +18,7 @@ export class Ekipica {
   }
 
   // pas b ide prema lokalnoj točki; vraća true kad je stigao
-  idi(b, x, z) {
+  idi(b, x, z, prekoJame = false) {
     const soba = this.L.sobe[this.sim.i];
     const cilj = P.globalno(soba, x, z);
     const dx = cilj.x - b.x;
@@ -34,11 +34,23 @@ export class Ekipica {
     b.ry = Math.atan2(dx, dz);
     b.anim = 'run';
     const y = P.tlo(this.L, { i: this.sim.i, s: this.sim.s }, nx, nz);
-    if (y === P.JAMA_Y) return false; // rub ponora: čekaj
+    if (y === P.JAMA_Y && !prekoJame) return false; // rub ponora: čekaj
     b.x = nx;
     b.z = nz;
-    b.y = y;
+    if (y !== P.JAMA_Y) b.y = y;
     return k === 1;
+  }
+
+  // svaki pas na najbližeg otimača kojeg nitko bliži ne goni
+  goni(slob, l, hrpa) {
+    const zivi = l.filter((q) => !q.b && this.now > q.od - 600).map((q) => ({ q, ...P.otimacPoz(q, hrpa, this.now) })).sort((a, b) => b.t - a.t);
+    slob.forEach((b, i) => {
+      const c = zivi[i % Math.max(1, zivi.length)];
+      if (!c) return this.idi(b, hrpa.x + (i - 2) * 0.8, hrpa.z + 1);
+      const p = this.lok(b);
+      if (Math.hypot(p.x - c.x, p.z - c.z) < P.LAV_DOMET - 0.7) this.laj(b, 900);
+      return this.idi(b, c.x, c.z);
+    });
   }
 
   lok(b) {
@@ -104,6 +116,16 @@ export class Ekipica {
       case 'straza': {
         const k = n >= 4 ? 2 : 1;
         const x = soba.tip === 'most' ? m.most.x : 0;
+        if (n === 1) {
+          // sam: na ploču, pa trk preko dok most još stoji
+          const [b] = slob;
+          if (!b) break;
+          if (s.p[0]) b.trci = true;
+          if (!s.o) b.trci = false;
+          if (b.trci) preko(b, x, -7.5);
+          else if (this.lok(b).z > 5.6) this.idi(b, m.blizu[0].x, m.blizu[0].z);
+          break;
+        }
         const dalje = psi.filter((b) => this.lok(b).z < -7.4);
         slob.forEach((b) => {
           const i = psi.indexOf(b);
@@ -121,7 +143,10 @@ export class Ekipica {
       case 'staza':
         slob.forEach((b) => {
           const i = psi.indexOf(b);
-          if (i === 0 && !s.f) return this.idi(b, m.blizu.x, m.blizu.z);
+          if (i === 0 && !s.f && (n > 1 || !b.vidio)) {
+            if (this.idi(b, m.blizu.x, m.blizu.z) && s.v) b.vidio = true; // sam zapamti put
+            return null;
+          }
           const q = this.lok(b);
           if (b.korak == null) b.korak = 0;
           if (b.korak < m.put.length) {
@@ -131,15 +156,16 @@ export class Ekipica {
             return null;
           }
           if (q.z > -8) return this.idi(b, q.x, -8.1);
-          return i === 1 ? this.idi(b, m.daleko.x, m.daleko.z) : null;
+          return i === (n > 1 ? 1 : 0) ? this.idi(b, m.daleko.x, m.daleko.z) : null;
         });
         break;
       case 'oko': {
-        const gazi = slob.find((b) => psi.indexOf(b) === 1);
+        const sam = n === 1 && s.vd;
+        const gazi = slob.find((b) => psi.indexOf(b) === (sam ? 0 : 1));
         const gleda = slob.find((b) => psi.indexOf(b) === 0);
-        if (gleda) this.idi(gleda, m.oko.x, m.oko.z);
+        if (gleda && !sam) this.idi(gleda, m.oko.x, m.oko.z);
         slob.filter((b) => psi.indexOf(b) > 1).forEach((b) => this.idi(b, -m.oko.x, 8 - psi.indexOf(b)));
-        if (gazi && s.v) {
+        if (gazi && (s.v || sam)) {
           const q = m.ploce[m.slijed[s.k][s.n]];
           if (q) this.idi(gazi, q.x, q.z);
         }
@@ -161,9 +187,60 @@ export class Ekipica {
       case 'ples':
         if (s.m) slob.forEach((b) => { const q = m.ploce[s.m[b.id]]; if (q) this.idi(b, q.x, q.z); });
         break;
+      case 'otimaci':
+        this.goni(slob, s.l, m.hrpa);
+        break;
+      case 'pamti': {
+        const red = m.slijed[s.k].slice(0, m.dulj[s.k]);
+        const q = m.kamenje[red[s.n]];
+        slob.forEach((b) => (psi.indexOf(b) ? this.idi(b, psi.indexOf(b) - 3, 10) : this.now < s.od + red.length * P.NOTA_MS ? this.idi(b, 0, 0) : q && this.idi(b, q.x, q.z)));
+        break;
+      }
+      case 'svjetiljke': {
+        const i = s.l ? P.rijesiLampe(s.l)[0] : null;
+        slob.forEach((b) => {
+          if (psi.indexOf(b)) return this.idi(b, psi.indexOf(b) - 3, 10);
+          const g = s.g[b.id];
+          if (i == null || (g?.i === i && g.ok)) return this.idi(b, 0, 0);
+          return this.idi(b, m.lampe[i].x, m.lampe[i].z);
+        });
+        break;
+      }
+      case 'kljucevi':
+        slob.forEach((b) => {
+          const jos = m.kljucevi.filter((_, i) => !s.n.includes(i));
+          const q = jos[psi.indexOf(b) % Math.max(1, jos.length)];
+          if (q) this.idi(b, q.x, q.z);
+        });
+        break;
+      case 'skokovi':
+        // skok od kamena do kamena: test provjerava razmake, a ovdje pas samo preleti
+        slob.forEach((b) => {
+          b.korak ??= 0;
+          const put = [...m.kam, { x: m.kam[3].x, z: -8.2 }];
+          const q = put[b.korak];
+          if (!q) return;
+          if (b.korak === 0 && Math.abs(this.lok(b).x - q.x) > 0.2) return void this.idi(b, q.x, 7.5);
+          if (this.idi(b, q.x, q.z, true)) b.korak += 1;
+        });
+        break;
+      case 'odmor': {
+        const iz = P.izlazSobe(soba);
+        slob.forEach((b) => {
+          if (!b.probao && !s.ok && !s.b[b.id]) {
+            if (this.idi(b, m.provjera.x, m.provjera.z)) this.laj(b);
+          } else this.idi(b, iz.x + (psi.indexOf(b) % 3) - 1, iz.z);
+        });
+        break;
+      }
       case 'cuvar': {
         const e = s.e;
         if (!e) slob.forEach((b) => this.idi(b, psi.indexOf(b) * 1.5 - 3, 4));
+        else if (e.v === 'lopovi') this.goni(slob, e.l, P.HRPA_BOS);
+        else if (e.v === 'stit') {
+          const jos = e.a.filter((q) => q.h < 1);
+          slob.forEach((b) => { const q = jos[psi.indexOf(b) % Math.max(1, jos.length)]; if (q) this.idi(b, q.x, q.z); });
+        }
         else if (e.v === 'krug') slob.forEach((b) => this.idi(b, e.x, e.z));
         else if (e.v === 'rasprsi') slob.forEach((b) => e.m[b.id] && this.idi(b, e.m[b.id].x, e.m[b.id].z));
         else if (e.v === 'zvona') {
@@ -183,7 +260,7 @@ export class Ekipica {
     while (this.now < kraj && !this.sim.kraj) {
       if (this.sim.i !== soba) {
         soba = this.sim.i;
-        for (const b of this.psi) b.korak = null;
+        for (const b of this.psi) Object.assign(b, { korak: null, vidio: false, trci: false, probao: false });
         this.poSobi.push({ i: soba, tip: this.L.sobe[soba].tip, od: this.now });
       }
       this.misli();
