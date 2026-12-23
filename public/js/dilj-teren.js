@@ -48,18 +48,22 @@ function smooth(e0, e1, x) {
 
 // udaljenost točke od izlomljene crte, i parametar (0..1 po cijeloj duljini)
 export function distPolyline(pts, x, z) {
+  // zove se stotinama tisuća puta dok se svijet slaže, zato bez Math.hypot i razlaganja polja
   let best = Infinity;
   for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az] = pts[i];
-    const [bx, bz] = pts[i + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const L2 = dx * dx + dz * dz || 1;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
-    const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
+    const a = pts[i];
+    const b = pts[i + 1];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const px = x - a[0];
+    const pz = z - a[1];
+    const t = Math.max(0, Math.min(1, (px * dx + pz * dz) / (dx * dx + dz * dz || 1)));
+    const ex = px - dx * t;
+    const ez = pz - dz * t;
+    const d = ex * ex + ez * ez;
     if (d < best) best = d;
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 function brda(x, z) {
