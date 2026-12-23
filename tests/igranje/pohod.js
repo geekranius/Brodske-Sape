@@ -31,7 +31,7 @@
   };
   const u = (soba, x, z, r, trk) => { const q = L_.globalno(soba, x, z); return kreni(q.x, q.z, r, trk); };
 
-  /** Jedan otkucaj odluke: kamo sada. ja = 0 ili 1 (redni broj u ekipi). */
+  /** Jedan otkucaj odluke: kamo sada. ja = redni broj u ekipi (0–5). */
   const misli = (m) => {
     const G = g(); const P = H(); const L = P.L; const st = P.st;
     const soba = L.sobe[st.i];
@@ -40,7 +40,11 @@
     const p = L_.lokalno(soba, G.pos.x, G.pos.z);
     const s = st.s;
     const now = P.sada();
-    const drugi = P.psi().filter((q) => q.id !== G.selfId).map((q) => L_.lokalno(soba, q.x, q.z))[0];
+    const n = P.moja.clanovi.length;
+    const redom = P.moja.clanovi.map((c) => P.psi().find((q) => q.id === c.id)).map((q) => q && L_.lokalno(soba, q.x, q.z));
+    const svi = (f) => redom.every((q, i) => i === ja || (q && f(q, i))); // vrijedi li za sve ostale pse
+    const uzZvono = (zv, a) => svi((q, i) => Math.hypot(q.x - zv[a[i]].x, q.z - zv[a[i]].z) < 2.6);
+    const red = (ja - (n - 1) / 2) * Math.min(2, 5 / n); // mjesto u redu, da psi ne stoje jedan u drugome
     const laj = (raz = 900) => { if (now - (m.lav || 0) > raz) { m.lav = now; G.bark(); } };
     // put do sobe u kojoj je zagonetka
     if (moja !== soba || p.z > soba.s - 1) {
@@ -59,24 +63,26 @@
     }
     const D = soba.m;
     const preko = (rub, otvoreno) => {
-      // prvi drži s bliže strane, drugi prijeđe i drži s daleke, pa prelazi prvi
-      if (ja === 0 && drugi && drugi.z > -rub) return u(soba, D.blizu[0].x, D.blizu[0].z, 0.4);
+      // prva k psa drže s bliže strane, ostali prijeđu, sljedeća k drže s daleke, pa prelaze i prvi
+      const k = n >= 4 ? 2 : 1;
+      const presli = redom.every((q, i) => i < k || (q && q.z < -rub));
+      if (ja < k && !presli) return u(soba, D.blizu[ja].x, D.blizu[ja].z, 0.4);
       if (p.z > -rub - 0.5) {
-        if (ja === 0 || otvoreno()) return m.prelaz(p);
-        return u(soba, m.vrata, rub + 1.6, 0.5);
+        if (otvoreno()) return m.prelaz(p);
+        return u(soba, m.vrata + red * 0.4, rub + 1.6, 0.5);
       }
-      if (drugi && drugi.z > -rub) return u(soba, D.daleko[0].x, D.daleko[0].z, 0.4);
-      return u(soba, 0, -rub - 3, 1);
+      if (ja >= k && ja < 2 * k && !redom.every((q) => q && q.z < -rub)) return u(soba, D.daleko[ja - k].x, D.daleko[ja - k].z, 0.4);
+      return u(soba, red, -rub - 3, 1);
     };
     switch (soba.tip) {
-      case 'start': return u(soba, ja ? 2 : -2, 0, 1);
+      case 'start': return u(soba, red * 2, 0, 1);
       case 'ploce': { const q = D.krugovi[s.k][ja]; return u(soba, q.x, q.z, 0.4); }
       case 'zvona': {
-        const a = D.krugovi[s.k]; const q = D.zvona[a[ja]]; const w = D.zvona[a[1 - ja]];
-        if (u(soba, q.x, q.z, 1.6) && drugi && Math.hypot(drugi.x - w.x, drugi.z - w.z) < 2.6) laj();
+        const a = D.krugovi[s.k]; const q = D.zvona[a[ja]];
+        if (u(soba, q.x, q.z, 1.6) && uzZvono(D.zvona, a)) laj();
         return;
       }
-      case 'lanac': { const c = D.ciljevi[s.k]; const t = (ja + 1) / 3; return u(soba, D.izvor.x + (c.x - D.izvor.x) * t, D.izvor.z + (c.z - D.izvor.z) * t, 0.35); }
+      case 'lanac': { const c = D.ciljevi[s.k]; const t = (ja + 1) / (n + 1); return u(soba, D.izvor.x + (c.x - D.izvor.x) * t, D.izvor.z + (c.z - D.izvor.z) * t, 0.35); }
       case 'most':
         m.vrata = D.most.x;
         m.prelaz = (q) => (q.z > 6.3 && Math.abs(q.x - D.most.x) > 0.6 ? u(soba, D.most.x, 6.8, 0.4) : s.o || q.z < 5 ? u(soba, D.most.x, -7, 0.4) : u(soba, D.most.x, 6.2, 0.4));
@@ -105,15 +111,17 @@
         if (ja === 0 && !s.f) { if (u(soba, D.blizu.x, D.blizu.z, 0.4)) laj(1500); return; }
         if (p.z > -6.9) return slijedi();
         if (!s.f) return u(soba, D.daleko.x, D.daleko.z, 0.4);
-        return u(soba, 0, -9, 1);
+        return u(soba, red, -9, 1);
       }
       case 'oko': {
         if (ja === 0) return u(soba, D.oko.x, D.oko.z, 0.4);
+        if (ja > 1) return u(soba, -Math.sign(D.oko.x) * (6 + ja), 8, 0.6); // jedan gazi, ostali se maknu s ploča
         const q = D.ploce[D.slijed[s.k][s.n]];
         return q ? u(soba, q.x, q.z, 0.3) : pusti();
       }
       case 'teret': {
-        const x = D.x + (ja ? 0.8 : -0.8);
+        if (ja > 2) return u(soba, D.x + red, 9.5, 0.6);
+        const x = D.x + (Math.min(n, 3) === 3 ? (ja - 1) * 1.3 : ja ? 0.8 : -0.8);
         const z = s.z + D.pola + 0.9;
         if (Math.abs(p.x - x) > 0.4 || p.z < z - 0.4) return u(soba, x, z + 0.3, 0.2, false);
         return u(soba, x, p.z - 3, 0.2, false);
@@ -121,10 +129,10 @@
       case 'ples': { const i = s.m?.[G.selfId]; return i == null ? pusti() : u(soba, D.ploce[i].x, D.ploce[i].z, 0.4); }
       case 'cuvar': {
         const e = s.e;
-        if (!e) return u(soba, ja ? 3 : -3, 5, 1);
-        if (e.v === 'krug') return u(soba, e.x + (ja ? 0.8 : -0.8), e.z, 0.4);
+        if (!e) return u(soba, red * 3, 5, 1);
+        if (e.v === 'krug') return u(soba, e.x + red * 0.6, e.z, 0.4);
         if (e.v === 'rasprsi') return u(soba, e.m[G.selfId].x, e.m[G.selfId].z, 0.5);
-        if (e.v === 'zvona') { const q = D.zvona[e.a[ja]]; const w = D.zvona[e.a[1 - ja]]; if (u(soba, q.x, q.z, 1.6) && drugi && Math.hypot(drugi.x - w.x, drugi.z - w.z) < 2.6) laj(); return; }
+        if (e.v === 'zvona') { const q = D.zvona[e.a[ja]]; if (u(soba, q.x, q.z, 1.6) && uzZvono(D.zvona, e.a)) laj(); return; }
         if (e.v === 'val') {
           pusti();
           const d = Math.hypot(p.x - D.cuvar.x, p.z - D.cuvar.z);
