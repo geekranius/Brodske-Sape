@@ -83,6 +83,7 @@ export const PO_PREDJELU = {
   more: ['gusak', 'svraka'],
   gljive: ['blatko', 'cikavac', 'vepar'],
   cvijet: [], // mirno: ovdje nitko ne otima
+  sport: [],
 };
 export const ZADANI = ['lisac', 'svraka', 'vihor'];
 const OPASNOST = { dol: 1, jezero: 1, suma: 2, brijeg: 2, mocvara: 2 };
@@ -126,10 +127,10 @@ export const IMENA_SKROVISTA = {
 };
 /** Veliki ukras (jela, kristal, gljiva…) preblizu točki; postoji samo u velikoj Divljini. */
 function ukrasSmeta(x, z) {
-  const { komad, komadNa, UKRASI } = TEREN;
+  const { komad, komadNa, komadNaX, UKRASI } = TEREN;
   if (!komad || !komadNa || !UKRASI) return false;
   for (let kz = komadNa(z - 6); kz <= komadNa(z + 6); kz++) {
-    for (let kx = komadNa(x - 6); kx <= komadNa(x + 6); kx++) {
+    for (let kx = komadNaX(x - 6); kx <= komadNaX(x + 6); kx++) {
       for (const u of komad(kx, kz).ukrasi) {
         const r = UKRASI[u.tip]?.r;
         if (r && Math.hypot(u.x - x, u.z - z) < r * u.s + 2.6) return true;

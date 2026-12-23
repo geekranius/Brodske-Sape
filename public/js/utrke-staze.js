@@ -1,13 +1,13 @@
 // Staze za utrke u Sportskom svijetu: tlocrt, visina, skokovi i ono što na stazi leži.
 // Čista matematika bez Three.js: dijele je svijet, vožnja, botovi i testovi.
-//  • sve je u lokalnim koordinatama oko sredine trkališta; postaviTrkaliste() kaže gdje je u svijetu
+//  • sve je u lokalnim koordinatama oko sredine trkališta (prostor „utrke” u divljina-krajevi.js)
 //  • staza je zatvorena petlja: s = metri od crte cilja, u = lijevo (+) i desno (-) od sredine
 //  • visina se crta iznad ravnog tla, a nasip uz stazu je dio tla, pa po njoj smije hodati svaki pas
 
-export const TRKALISTE = { x: 0, z: 0, y: 0, w: 380, d: 260 };
-export function postaviTrkaliste(x, z, y = 0) {
-  Object.assign(TRKALISTE, { x, z, y });
-}
+import { PROSTOR, SPORT_Y } from './divljina-krajevi.js';
+
+const { x: X0, z: Z0, w: W0, d: D0 } = PROSTOR.utrke;
+export const TRKALISTE = { x: X0, z: Z0, y: SPORT_Y, w: W0, d: D0 };
 
 export const RUB = 4.5; // trava između ceste i ograde od guma
 export const NASIP = 1; // koliko metara u stranu padne nasip za metar visine
@@ -241,6 +241,10 @@ export function visinaMosta(x, z, noge) {
   });
   return y;
 }
+
+/** Isto u svjetskim koordinatama: koliko je tlo na (x, z) više zbog staze, i visina mosta. */
+export const nasipU = (x, z) => visinaStaze(x - TRKALISTE.x, z - TRKALISTE.z);
+export const mostU = (x, z, noge) => TRKALISTE.y + visinaMosta(x - TRKALISTE.x, z - TRKALISTE.z, noge - TRKALISTE.y);
 
 /** Mjesta na startu: dva reda naizmjence, iza crte. */
 export const mjestoNaStartu = (S, i) => ({ s: naKrug(S, -5 - i * (S.id === 'auto' ? 4 : 3)), u: (i % 2 ? -1 : 1) * S.w * 0.22 });

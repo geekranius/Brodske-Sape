@@ -1,8 +1,9 @@
 // Izgled trkališta i vozila (podaci: utrke-staze.js). Trkalište se gradi tek kad mu se pas približi,
 // a sve što se ne miče spojeno je u nekoliko mreža po stazi, da mobitel ne crta tisuće dijelova.
 import * as THREE from 'three';
-import { TRKALISTE, STAZE, STAZA_IDS, staza, tockaStaze, NASIP } from './utrke-staze.js';
-import { STVARI } from './utrke-pravila.js';
+import { TRKALISTE, staza, tockaStaze, NASIP } from './utrke-staze.js';
+import { VOZILA } from './utrke-pravila.js';
+import { circleCollider, boxCollider } from './physics.js';
 import { textBoard } from './papuk.js';
 import { spojiNepomicno } from './spoji.js';
 import { vozilo } from './cuda-modeli.js';
@@ -141,6 +142,35 @@ function crtajStazu(S) {
   return g;
 }
 
+const stranaTribine = (S) => (S.id === 'bicikl' ? 1 : -1);
+function mjestoTribine(S) {
+  const s = stranaTribine(S);
+  const t = tockaStaze(S, S.id === 'auto' ? -16 : 14, s * (S.w / 2 + 9.5), {});
+  return { ...t, ry: t.h - (s * Math.PI) / 2 };
+}
+/** Pult za prijavu s druge strane starta, leđima okrenut stazi; pas stane ispred njega (prijava). */
+export function pult(S) {
+  const s = -stranaTribine(S);
+  const t = tockaStaze(S, -4, s * (S.w / 2 + 7), {});
+  const p = tockaStaze(S, -4, s * (S.w / 2 + 9), {});
+  return { x: t.x, z: t.z, ry: t.h + (s * Math.PI) / 2, prijava: { x: p.x, z: p.z } };
+}
+/** Stupovi mosta, dalje od donje ceste. */
+function stupovi(S) {
+  const out = [];
+  let zadnji = -99;
+  for (const p of S.pts) {
+    if (!p.most || p.s - zadnji < 7) continue;
+    for (const s of [-1, 1]) {
+      const q = tockaStaze(S, p.s, s * (S.w / 2 + p.rame - 0.3), {});
+      if (S.pts.some((t) => !t.most && t.y < 1 && Math.hypot(t.x - q.x, t.z - q.z) < S.w / 2 + 1.6)) continue;
+      zadnji = p.s;
+      out.push({ x: q.x, z: q.z, h: p.y - 0.6 });
+    }
+  }
+  return out;
+}
+
 /** Što stoji uz stazu: startna vrata, tribina, strelice u zavojima, stupovi mosta i zastavice. */
 function ukrasi(S) {
   const g = new THREE.Group();
@@ -191,23 +221,28 @@ function ukrasi(S) {
     dio(new THREE.BoxGeometry(2.1, 1.1, 0.08), 0x4a4038, q.x + Math.sin(p.h) * 0.06, q.y + 1.15, q.z + Math.cos(p.h) * 0.06, p.h);
     dio(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6), 0x4a4038, q.x + Math.sin(p.h) * 0.1, q.y + 0.1, q.z + Math.cos(p.h) * 0.1);
   }
-  // stupovi mosta, dalje od donje ceste
-  let stup = -99;
-  for (const p of S.pts) {
-    if (!p.most || p.s - stup < 7) continue;
-    for (const s of [-1, 1]) {
-      const q = na(p.s, s * (w + p.rame - 0.3));
-      if (S.pts.some((t) => !t.most && t.y < 1 && Math.hypot(t.x - q.x, t.z - q.z) < w + 1.6)) continue;
-      stup = p.s;
-      dio(new THREE.CylinderGeometry(0.4, 0.5, p.y - 0.6, 10), 0xb9b3a6, q.x, (p.y - 0.6) / 2, q.z);
-    }
-  }
+  for (const m of stupovi(S)) dio(new THREE.CylinderGeometry(0.4, 0.5, m.h, 10), 0xb9b3a6, m.x, m.h / 2, m.z);
+  // pult za prijavu s natpisom
+  const Q = pult(S);
+  const pl = new THREE.Group();
+  pl.position.set(Q.x, 0, Q.z);
+  pl.rotation.y = Q.ry;
+  const boja = S.id === 'motor' ? 0xc4661f : S.id === 'auto' ? 0xd0302a : 0x2f6fb1;
+  dio(new THREE.BoxGeometry(3.2, 1.05, 0.8), 0xf4f0e2, 0, 0.52, 0, 0, pl);
+  dio(new THREE.BoxGeometry(3.4, 0.12, 1), boja, 0, 1.1, 0, 0, pl);
+  for (const s of [-1, 1]) dio(new THREE.CylinderGeometry(0.07, 0.07, 3, 8), 0x6b5a4a, s * 1.55, 1.5, -0.3, 0, pl);
+  dio(new THREE.BoxGeometry(3.6, 0.95, 0.12), boja, 0, 2.6, -0.3, 0, pl);
+  g.add(pl);
+  const natpis = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.8), textBoard(`${VOZILA[S.id].icon} PRIJAVA`, { w: 3.4, h: 0.8, bg: `#${boja.toString(16).padStart(6, '0')}`, size: 80 }));
+  natpis.position.set(Q.x - Math.sin(Q.ry) * 0.23, 2.6, Q.z - Math.cos(Q.ry) * 0.23);
+  natpis.rotation.y = Q.ry;
+  g.add(natpis);
   // tribina uz startnu ravninu
-  const strana = S.id === 'auto' ? -1 : S.id === 'motor' ? -1 : 1;
-  const T0 = na(S.id === 'auto' ? -16 : 14, strana * (w + 4.5 + 5));
+  const strana = stranaTribine(S);
+  const T0 = mjestoTribine(S);
   const tr = new THREE.Group();
   tr.position.set(T0.x, 0, T0.z);
-  tr.rotation.y = T0.h + (strana * Math.PI) / 2 + Math.PI;
+  tr.rotation.y = T0.ry;
   for (let r = 0; r < 3; r++) {
     dio(new THREE.BoxGeometry(14, 0.5 + r * 0.5, 1.1), r % 2 ? 0xd9b98a : 0xc9a470, 0, (0.5 + r * 0.5) / 2, -r * 1.1, 0, tr);
     for (let k = 0; k < 9; k++) if ((k * 7 + r * 5) % 4) {
@@ -222,8 +257,9 @@ function ukrasi(S) {
     }
   }
   g.add(tr);
-  // zastavice uz startnu ravninu
+  // zastavice uz startnu ravninu (osim ispred pulta)
   for (let i = 0; i < 8; i++) {
+    if (i === 3) continue;
     const q = na(-26 + i * 7, -strana * (w + 4.5 + 1.2));
     dio(new THREE.CylinderGeometry(0.05, 0.06, 3.4, 6), 0xf4f0e2, q.x, 1.7, q.z);
     dio(new THREE.BoxGeometry(0.05, 0.7, 1.1), BOJE_VOZILA[i % 8], q.x + Math.sin(q.h) * 0.58, 3, q.z + Math.cos(q.h) * 0.58, q.h);
@@ -232,21 +268,18 @@ function ukrasi(S) {
   return g;
 }
 
-/** Sudari uz staze: stupovi vrata i mosta, tribine. Vrijede i prije nego što se trkalište nacrta. */
-export function sudariTrkalista() {
+/** Ono kroz što pas ne prolazi: stupovi vrata i mosta, tribina i pult za prijavu (lokalno). */
+function sudari(S) {
   const out = [];
-  for (const id of STAZA_IDS) {
-    const S = staza(id);
-    const w = S.w / 2;
-    for (const s of [-1, 1]) {
-      const t = tockaStaze(S, 0, s * ((S.w + 9.6) / 2 + 0.6), {});
-      out.push({ krug: true, x: t.x, z: t.z, r: 0.35, h: 6 });
-    }
-    const strana = id === 'bicikl' ? 1 : -1;
-    const t = tockaStaze(S, id === 'auto' ? -16 : 14, strana * (w + 9.5), {});
-    const ry = t.h + (strana * Math.PI) / 2 + Math.PI;
-    out.push({ x: t.x - Math.sin(ry) * 1.1, z: t.z - Math.cos(ry) * 1.1, w: 14, d: 3.3, ry, h: 1.5 });
+  for (const s of [-1, 1]) {
+    const t = tockaStaze(S, 0, s * ((S.w + 9.6) / 2 + 0.6), {});
+    out.push({ x: t.x, z: t.z, r: 0.35, h: 6 });
   }
+  const t = mjestoTribine(S);
+  out.push({ x: t.x - Math.sin(t.ry) * 1.1, z: t.z - Math.cos(t.ry) * 1.1, w: 14, d: 3.3, ry: t.ry, h: 1.5 });
+  const q = pult(S);
+  out.push({ x: q.x, z: q.z, w: 3.2, d: 1, ry: q.ry, h: 3 });
+  for (const m of stupovi(S)) out.push({ x: m.x, z: m.z, r: 0.55, h: m.h });
   return out;
 }
 
@@ -358,7 +391,6 @@ export function napraviStvari() {
     },
   };
 }
-void STVARI;
 
 // ------------------------------------------------------------------ vozila
 /** Vozilo okrenuto prema +z, kotači na y = 0. userData: sjedalo, osvjezi(dt, b) i pokazi(b). */
@@ -544,21 +576,24 @@ export function napraviVozilo(vrsta, boja) {
   return vozilo(root);
 }
 
-/** Cijelo trkalište kao tri grupe, u svjetskim koordinatama. */
-export function dodajTrkaliste(W) {
-  for (const id of STAZA_IDS) {
-    const S = staza(id);
-    let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const p of S.pts) {
-      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
-    }
-    W.mjesto(TRKALISTE.x + (x0 + x1) / 2, TRKALISTE.z + (z0 + z1) / 2, () => {
-      const g = new THREE.Group();
-      g.name = `staza ${id}`;
-      g.position.set(TRKALISTE.x, TRKALISTE.y, TRKALISTE.z);
-      g.add(crtajStazu(S), ukrasi(S));
-      return g;
-    }, { doseg: 520, r: Math.hypot(x1 - x0, z1 - z0) / 2 });
+/** Jedna staza sa svime uz nju. Zove se kad se slaže Divljina (sport-igre.js). */
+export function stazaSvijet(id, W) {
+  const S = staza(id);
+  let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const p of S.pts) {
+    x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z);
   }
+  const y = TRKALISTE.y;
+  for (const k of sudari(S)) {
+    const X = TRKALISTE.x + k.x;
+    const Z = TRKALISTE.z + k.z;
+    W.stalniSudar(Object.assign(k.r ? circleCollider(X, Z, k.r, y + k.h) : boxCollider(X, Z, k.w, k.d, k.ry, y + k.h), { base: y - 1 }));
+  }
+  W.mjesto(TRKALISTE.x + (x0 + x1) / 2, TRKALISTE.z + (z0 + z1) / 2, () => {
+    const g = new THREE.Group();
+    g.name = `staza ${id}`;
+    g.position.set(TRKALISTE.x, y, TRKALISTE.z);
+    g.add(crtajStazu(S), ukrasi(S));
+    return g;
+  }, { doseg: 520, r: Math.hypot(x1 - x0, z1 - z0) / 2 });
 }
-void STAZE;

@@ -4,6 +4,7 @@
 //  • motor    drži skok za turbo dok se motor ne zagrije; u zraku namjesti nagib za dobar doskok
 //  • bicikl   drži skok za sprint dok ima snage; iza drugoga je zavjetrina i snaga se vraća brže
 // Svatko računa samo svoje vozilo (domaćin i botove). O drugima zna mjesto i što su izveli.
+import { uz, umBota, rng } from './sport-logika.js';
 import { staza, tockaStaze, nadjiNaStazi, naKrug, razlika, mjestoNaStartu, kut } from './utrke-staze.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -15,7 +16,6 @@ export const VOZILA = {
 };
 export const PR = {
   najvise: 8, // vozača u utrci
-  odbroj: 3.6, // od rasporeda na startu do kreni
   turbo: 1.32, turboS: 1.1,
   klizanje: [0.7, 1.5, 2.5], // sekundi klizanja za mali, srednji i veliki turbo
   nagrada: [0.6, 1.1, 1.8], // koliko taj turbo traje
@@ -25,11 +25,10 @@ export const PR = {
   stit: 9, kutijaS: 4, sapunicaS: 40, lopta: 34, lavez: 17,
   poslijeCilja: 35, // koliko se najviše čeka na ostale nakon prvog
 };
-export const TEZINE = {
-  lako: { ime: 'Lako', brzina: 0.84, vjestina: 0.2 },
-  srednje: { ime: 'Srednje', brzina: 0.93, vjestina: 0.6 },
-  tesko: { ime: 'Teško', brzina: 1, vjestina: 1 },
-};
+// koliko su botovi brzi po težini (0 lako, 1 srednje, 2 teško); koliko misle kaže umBota
+export const TEMPO = [0.87, 0.94, 0.985];
+// trening bez protivnika: sekunde za tri, dvije i jednu zvjezdicu
+export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138] };
 export const STVARI = {
   kost: { icon: '🍖', ime: 'Turbo kost', opis: 'Kratak turbo.' },
   trokost: { icon: '🍖🍖🍖', ime: 'Tri turbo kosti', opis: 'Tri turba, jedan po jedan.' },
@@ -48,17 +47,6 @@ export function izKutije(mjesto, r) {
   let k = r * Object.values(t).reduce((a, b) => a + b, 0);
   for (const id of STVARI_IDS) if ((k -= t[id]) < 0) return id;
   return 'kost';
-}
-
-export function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const NISTA = { volan: 0, koci: 0, skok: false, stisak: false, nagni: 0 };
@@ -80,17 +68,18 @@ export const razinaNaboja = (naboj) => PR.klizanje.filter((t) => naboj >= t).len
 
 /**
  * Jedan korak vožnje. ulaz: volan -1 desno … 1 lijevo, koci 0…1, skok (drži), stisak (upravo stisnut),
- * nagni -1 nos gore … 1 nos dolje. stat: brojke psa od 0 do 1. Vraća popis onoga što se dogodilo.
+ * nagni -1 nos gore … 1 nos dolje. stat: statsi psa od 0 do 1. Vraća popis onoga što se dogodilo.
  */
 export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   const V = VOZILA[b.vrsta];
   const ev = [];
-  const { brzina: sB = 0, ubrzanje: sU = 0, skretanje: sS = 0, izdrzljivost: sI = 0 } = stat;
+  const { brzina: sB = 0.5, ubrzanje: sU = 0.5, okretnost: sO = 0.5, izdrzljivost: sI = 0.5 } = stat;
+  const izdrzi = uz(sI, 0.4);
   const u = b.vrti > 0 ? NISTA : ulaz;
   for (const k of ['turbo', 'vrti', 'imun', 'stit', 'sudar', 'pregrijan']) b[k] = Math.max(0, b[k] - dt);
-  let maks = V.maks * brzina * (1 + 0.08 * sB);
-  let gas = V.ubrz * (1 + 0.3 * sU);
-  let skret = V.skret * (1 + 0.15 * sS);
+  let maks = V.maks * brzina * uz(sB, 0.14);
+  let gas = V.ubrz * uz(sU);
+  let skret = V.skret * uz(sO, 0.2);
 
   if (b.vrsta === 'auto') {
     if (u.stisak && !b.zrak && Math.abs(u.volan) > 0.25 && b.v > maks * 0.5) {
@@ -113,7 +102,7 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
     }
   } else if (b.vrsta === 'motor') {
     if (u.skok && !b.pregrijan) {
-      b.vruc += dt / (PR.zagrij * (1 + 0.5 * sI));
+      b.vruc += dt / (PR.zagrij * izdrzi);
       maks *= PR.gas2;
       gas *= 1.3;
       if (b.vruc >= 1) {
@@ -125,7 +114,7 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   } else {
     if (b.zavjetrina) maks *= PR.zavjetrina;
     if (u.skok && !b.umoran) {
-      b.snaga -= dt / (PR.sprint * (1 + 0.5 * sI));
+      b.snaga -= dt / (PR.sprint * izdrzi);
       maks *= PR.sprintMul;
       gas *= 1.4;
       if (b.snaga <= 0) {
@@ -134,7 +123,7 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
         ev.push('umoran');
       }
     } else {
-      b.snaga = Math.min(1, b.snaga + (dt / PR.odmor) * (1 + 0.4 * sI) * (b.zavjetrina ? 2 : 1));
+      b.snaga = Math.min(1, b.snaga + (dt / PR.odmor) * izdrzi * (b.zavjetrina ? 2 : 1));
       if (b.snaga > PR.umor) b.umoran = false;
     }
     // uzbrdo se teže penje, nizbrdo ide samo
@@ -145,11 +134,11 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
     maks *= PR.turbo;
     gas *= 2.6;
   }
-  if (b.trava && b.turbo <= 0 && !b.zrak) maks *= V.trava + 0.12 * sI;
+  if (b.trava && b.turbo <= 0 && !b.zrak) maks *= V.trava;
 
   // ---- brzina i smjer
   if (b.vrti > 0) b.v = Math.max(3, b.v - 14 * dt);
-  else if (u.koci > 0.3) b.v = b.v > 0.5 ? b.v - 22 * u.koci * dt : Math.max(-4, b.v - 6 * dt);
+  else if (u.koci > 0.3 && !b.zrak) b.v = b.v > 0.5 ? b.v - 22 * u.koci * dt : Math.max(-4, b.v - 6 * dt);
   else if (b.v < maks) b.v = Math.min(maks, b.v + gas * (1 - 0.6 * steg(b.v / maks, 0, 1)) * dt);
   else b.v = Math.max(maks, b.v - 9 * dt);
   const vol = steg(u.volan, -1, 1);
@@ -313,25 +302,23 @@ export function ulazBota(b, um, S, drugi = [], zamke = [], dt = 1 / 60) {
 // ------------------------------------------------------------------ utrka
 export class Utrka {
   /**
-   * vrsta: 'auto' | 'motor' | 'bicikl'. vozaci: [{ id, ime, bot, moj, stat }] redom na startu.
+   * vrsta: 'auto' | 'motor' | 'bicikl'. vozaci: [{ id, ime, bot, moj, s }] redom na startu, s = statsi psa.
    * moj = ovo vozilo računa ovaj uređaj. Ostalima mjesto postavlja mreža.
    */
-  constructor(vrsta, vozaci, { seme = 1, tezina = 'srednje' } = {}) {
+  constructor(vrsta, vozaci, { seme = 1, tezina = 1, t = -4 } = {}) {
     this.vrsta = vrsta;
     this.S = staza(vrsta);
     this.r = rng(seme);
-    this.t = -PR.odbroj;
-    this.tezina = TEZINE[tezina] ? tezina : 'srednje';
+    this.t = t; // sekunde od starta, prije njega negativno
     this.zamke = []; // sapunice: { id, s, u, do }
     this.lopte = []; // { id, od, meta, s, u, t }
     this.kutije = this.S.kutije.flatMap(([s, us]) => us.map((u) => ({ s, u, od: -99 })));
     this.broj = 0;
     this.vozaci = vozaci.map((v, i) => {
       const w = rng(seme * 31 + i * 977);
-      const t = TEZINE[this.tezina];
       return {
         ...v, b: novoVozilo(vrsta, this.S, i), cilj: 0,
-        um: v.bot ? { r: w, linija: w() * 2 - 1, vjestina: steg(t.vjestina + (w() - 0.5) * 0.3, 0, 1), brzina: t.brzina * (0.985 + w() * 0.04) } : null,
+        um: v.bot ? { r: w, linija: w() * 2 - 1, vjestina: steg(umBota(tezina) * 1.25 - 0.2 + (w() - 0.5) * 0.25, 0, 1), brzina: (TEMPO[tezina] || TEMPO[1]) * (0.985 + w() * 0.04) } : null,
       };
     });
   }
@@ -348,10 +335,11 @@ export class Utrka {
   krug(v) {
     return steg(Math.floor(v.b.put / this.S.L) + 1, 1, this.S.krugova);
   }
+  /** Svi ljudi su u cilju, ili je prošlo dovoljno vremena otkad je prvi stigao. */
   get gotova() {
     const ljudi = this.vozaci.filter((v) => !v.bot && !v.otisao);
-    const prvi = Math.min(...this.vozaci.map((v) => v.cilj || Infinity));
-    return this.vozaci.every((v) => v.cilj || v.otisao) || ljudi.every((v) => v.cilj) || this.t > prvi + PR.poslijeCilja;
+    const prvi = Math.min(...ljudi.map((v) => v.cilj || Infinity));
+    return ljudi.every((v) => v.cilj) || this.t > prvi + PR.poslijeCilja;
   }
 
   /**
@@ -391,7 +379,7 @@ export class Utrka {
         brzina = v.um.brzina * (v.bot && !v.cilj ? 1 + steg((vodeci.b.put - b.put) / 900, -0.07, 0.05) : 0.8);
       }
       if (this.vrsta === 'bicikl') b.zavjetrina = this.vozaci.some((q) => q !== v && !q.otisao && razlika(this.S, b.s, q.b.s) > 1.2 && razlika(this.S, b.s, q.b.s) < 6.5 && Math.abs(q.b.u - b.u) < 1.3);
-      for (const e of korakVozila(b, ulaz, dt, this.S, v.stat, brzina)) ev.push([e, v]);
+      for (const e of korakVozila(b, ulaz, dt, this.S, v.s, brzina)) ev.push([e, v]);
       if (v.cilj) continue;
       if (ulaz.baci && b.stvar) this.baci(v, red, ev);
       this.pokupi(v, red, ev);
@@ -413,7 +401,7 @@ export class Utrka {
       if (this.t - k.od < PR.kutijaS || Math.abs(razlika(this.S, k.s, b.s)) > 1.5 || Math.abs(k.u - b.u) > 1.6) continue;
       k.od = this.t;
       if (!b.stvar) {
-        b.stvar = izKutije(red.length > 1 ? red.indexOf(v) / (red.length - 1) : 0.5, this.r());
+        b.stvar = red.length > 1 ? izKutije(red.indexOf(v) / (red.length - 1), this.r()) : 'kost'; // sam na stazi: samo turbo
         b.komada = b.stvar === 'trokost' ? 3 : 1;
         ev.push(['kutija', v, b.stvar]);
       }

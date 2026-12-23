@@ -1,9 +1,12 @@
 // Divljina: raspored velikog svijeta (1600 × 1600 m). Samo podaci, bez Three.js i bez uvoza,
 // pa ga smiju koristiti teren, svijet, sadržaj, tamnice, napadači, izrada i testovi.
 // Stara Divljina (kvadrat od -200 do 200) ostaje točno gdje je bila: parcele 1–24, Vatrište, mlin…
-// Oko nje je osam novih krajeva. -z je sjever, +x istok.
+// Oko nje je osam novih krajeva, a istočno od njih Sportski svijet. -z je sjever, +x istok.
 
-export const SVIJET = 1600; // stranica svijeta u metrima
+export const SVIJET = 1600; // stranica prvotnog kvadrata u metrima (i visina cijelog svijeta, sjever–jug)
+// Svijet se širi samo prema istoku, u stupcima od 64 m (komad u divljina-teren.js). Tako stara mjesta,
+// parcele, izvori i visine ostaju isti. Za još prostora dovoljno je povećati ovaj broj.
+export const ISTOK_KOMADA = 16; // 16 × 64 = 1024 m
 export const STARI_RUB = 200; // dokle seže prvotna Divljina
 
 // Krajevi: središte (za podjelu zemlje), boja na karti i koliko je kraj opasan (0 mirno, 3 najopasnije).
@@ -123,6 +126,13 @@ export const PUTEVI = [
   [[340, 358], [420, 440], [540, 530], [650, 606]],
   [[-348, 340], [-430, 380], [-500, 420], [-530, 434]],
   [[-348, 10], [-430, -20], [-500, -60], [-558, -84]],
+  // u Sportski svijet i kroz njega (rub prostora nijednog sporta ne prelaze)
+  [[548, -140], [620, -130], [720, -60], [800, -12], [868, 0]],
+  [[868, 0], [1200, 0], [1400, 0], [1600, 0]],
+  [[980, 0], [980, 96], [1000, 110], [1000, 250]],
+  [[1000, 110], [1200, 115], [1350, 130]],
+  [[980, 0], [980, -130], [1200, -130]],
+  [[1200, 115], [1200, 0], [1200, -130], [1212, -290], [1230, -386]],
 ];
 
 // Kameni psi: stari čuvari, po tri u svakom kraju. Dalje od puteva, pa ih treba potražiti.
@@ -204,4 +214,39 @@ export const IGRALISTA = [
   { id: 'igr_krijes', v: 'krijes', kraj: 'more', name: 'Mjesto velikog krijesa', icon: '🔥', x: 8, z: 296, r: 16 },
   { id: 'igr_cvijet', v: 'cvijet', kraj: 'cvijet', name: 'Ovčji pašnjak', icon: '🐑', x: -390, z: 394, r: 26 },
   { id: 'igr_gljive', v: 'gljive', kraj: 'gljive', name: 'Plesni podij', icon: '💃', x: -282, z: 34, r: 16 },
+];
+
+// ------------------------------------------------------------------ SPORTSKI SVIJET (istočno od x = 800)
+// Ravnica na kojoj svaki sport ima svoj pravokutnik: ravan (visina SPORT_Y), prazan i bez puteva, pruge,
+// izvora, parcela i napadača. x, z = sredina, w = širina po x, d = širina po z.
+// Novi sport: uzmi slobodan prostor (id „slobodno…”), preimenuj ga i smanji. Kad ih ponestane, povećaj ISTOK_KOMADA.
+export const SPORT_Y = 1.6;
+export const SPORT_KRAJ = { id: 'sport', name: 'Sportski svijet', icon: '🏅', x: 1200, z: 0, color: '#6fbf5a', opasnost: 0 };
+export const PROSTORI = [
+  { id: 'trg', name: 'Trg sporta', icon: '🏅', x: 920, z: 0, w: 90, d: 80 },
+  { id: 'nogomet', name: 'Nogometni stadion', icon: '⚽', x: 1040, z: -75, w: 100, d: 70 },
+  { id: 'kosarka', name: 'Košarkaško igralište', icon: '🏀', x: 1030, z: 62, w: 70, d: 52 },
+  { id: 'stolni', name: 'Stolni tenis', icon: '🏓', x: 1120, z: 62, w: 44, d: 44 },
+  { id: 'atletika', name: 'Atletski stadion', icon: '🏃', x: 1070, z: -215, w: 200, d: 130 },
+  { id: 'bazeni', name: 'Bazeni', icon: '🏊', x: 1290, z: -80, w: 100, d: 80 },
+  { id: 'curling', name: 'Curling dvorana', icon: '🥌', x: 1290, z: 62, w: 80, d: 44 },
+  { id: 'veslanje', name: 'Veslačko jezero', icon: '🚣', x: 1420, z: -225, w: 330, d: 90 },
+  { id: 'skate', name: 'Skate park', icon: '🛹', x: 930, z: 160, w: 110, d: 88 },
+  { id: 'utrke', name: 'Trkalište', icon: '🏎️', x: 1350, z: 270, w: 380, d: 260 },
+  { id: 'aerodrom', name: 'Sportski aerodrom', icon: '🛩️', x: 1250, z: -440, w: 300, d: 88 },
+  // slobodno za iduće sportove
+  { id: 'slobodno1', x: 980, z: 330, w: 160, d: 140 },
+  { id: 'slobodno2', x: 1000, z: 560, w: 200, d: 180 },
+  { id: 'slobodno3', x: 1350, z: 570, w: 340, d: 200 },
+  { id: 'slobodno4', x: 1680, z: 0, w: 120, d: 200 },
+  { id: 'slobodno5', x: 1690, z: 330, w: 120, d: 200 },
+  { id: 'slobodno6', x: 950, z: -470, w: 160, d: 160 },
+];
+export const PROSTOR = Object.fromEntries(PROSTORI.map((p) => [p.id, p]));
+// Voda u Sportskom svijetu: pravokutnik (rubovi na parnim metrima, jer je mreža tla 2 m). dno = visina
+// dna, razina = površina vode, obala = koliko metara se tlo spušta do dna (0 = okomita stijenka bazena).
+export const SPORT_VODE = [
+  { id: 'veslanje', x: 1420, z: -224, w: 292, d: 56, dno: -2.2, razina: 0, obala: 6 },
+  { id: 'plivanje', x: 1271, z: -80, w: 50, d: 20, dno: -0.8, razina: 1.3, obala: 0 },
+  { id: 'skokovi', x: 1318, z: -80, w: 20, d: 20, dno: -1.9, razina: 1.3, obala: 0 },
 ];
