@@ -336,6 +336,7 @@ async function osigurajServer() {
   return net.connected;
 }
 
+let krajIgre = null; // spremanje napretka nakon izlaska iz igre
 async function tryJoin() {
   if (joining) return;
   if (!net.connected && !playPanel) {
@@ -409,6 +410,7 @@ async function tryJoin() {
   const seq = ++joinSeq;
   ui.el.joinBtn.textContent = 'Učitavam tvoj napredak…';
   try {
+    await krajIgre;
     const start = await racun.startGame(dogId, lobbyInfo.room || '');
     if (seq !== joinSeq || !joining) return;
     ui.el.joinBtn.textContent = 'Ulazim u Brod…';
@@ -664,13 +666,29 @@ function goToLobby(m) {
   game = null;
   devZnak(false);
   joinSeq++;
-  racun?.endGame();
-  racunPanel?.refresh();
+  // idući ulazak čeka da se ovaj napredak spremi, inače bi krenuo sa starim
+  krajIgre = Promise.resolve(racun?.endGame()).then(() => racunPanel?.refresh()).catch(() => {});
+  if (m?.namjerno) net.odlazak();
   platform.detach();
   joining = false;
   svijetBroda();
   pocetna.upali();
   ui.showLobby();
+  if (m?.namjerno) {
+    leaveReason = '';
+    ui.showError('');
+    natpisUlaza();
+    lobbyInfo = { players: [], dogs: [], lan: [], serverName: '' };
+    refreshLobby();
+    if (mode === 'node') {
+      net.connect().then(
+        () => ui.setServerState('ok', 'server pronađen'),
+        () => ui.setServerState('bad', 'server nije dostupan')
+      );
+    } else if (playPanel?.bh) ui.setServerState('ok', 'tvoj server radi');
+    else ui.setServerState('', 'spremno');
+    return;
+  }
   ui.setServerState('bad', 'veza prekinuta');
   ui.showError(
     leaveReason ||
@@ -693,6 +711,7 @@ function goToLobby(m) {
 ukljuciDodir();
 const platform = new Platform({ renderer, ui, slika, ultra, skyRig: world.skyRig });
 platform.uRacun = uRacun;
+platform.naPocetnu = naPocetnu;
 platform.report = new Report({
   ui,
   getGame: () => game,
@@ -792,10 +811,29 @@ setInterval(() => {
 }, 5000);
 
 async function uRacun() {
+  await napustiProbu('?racun=novi');
+}
+
+async function napustiProbu(upit) {
   game?.spremiNaOdlasku();
   await new Promise((ok) => setTimeout(ok, 50)); // poruka do servera u ovoj kartici
   await playPanel?.bh?.flush();
-  location.assign(location.pathname + '?racun=novi');
+  location.assign(location.pathname + upit);
+}
+
+// Igrač sam izlazi na početni ekran. Njegov server radi dalje, pa prijatelji mogu nastaviti igrati.
+function naPocetnu() {
+  if (!game) return;
+  const usred = game.region === 'pohod' || game.moci?.natjecanje();
+  if (usred && !window.confirm('Usred igre si. Ako sada izađeš, ovaj pokušaj se prekida. Izaći na početni ekran?')) return;
+  ui.closeAllModals();
+  document.exitPointerLock?.();
+  // proba nema povratka na račun bez ponovnog otvaranja stranice
+  if (proba) return void napustiProbu('');
+  clearTimeout(resume?.timer);
+  resume = null;
+  resumeEl.classList.add('hidden');
+  goToLobby({ namjerno: true });
 }
 
 async function boot() {
