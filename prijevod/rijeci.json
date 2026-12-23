@@ -812,5 +812,15 @@
   "name:bijela": "white",
   "name:crna": "black",
   "name:smeđa": "brown"
+ },
+ "tipke-hud.js": {
+  "hodaj": "walk",
+  "trk": "run",
+  "skok": "jump",
+  "radnja": "action",
+  "njuh": "sniff",
+  "laj": "bark",
+  "pokreti": "moves",
+  "šuljaj": "sneak"
  }
 }

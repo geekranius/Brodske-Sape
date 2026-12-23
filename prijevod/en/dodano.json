@@ -1239,5 +1239,12 @@
  "cilj drugog questa (dodirni i šapice te vode)": "goal of another quest (tap and the paw prints guide you)",
  "lik s novim zadatkom (dodirni i šapice te vode)": "someone with a new task (tap and the paw prints guide you)",
  "Otputuj tamo, a šapice će te voditi dalje. ${0}": "Travel there and the paw prints will guide you on. ${0}",
- "${0}${1} m. Slijedi šapice, ostaju dok ne stigneš.": "${0}${1} m. Follow the paw prints, they stay until you arrive."
+ "${0}${1} m. Slijedi šapice, ostaju dok ne stigneš.": "${0}${1} m. Follow the paw prints, they stay until you arrive.",
+ "Tipke psa": "Dog keys",
+ "Izbornici na dnu": "Menus at the bottom",
+ "Povuci Tvoj put, minimapu, chat, tipke ili psa na drugo mjesto.": "Drag Your path, the minimap, chat, keys or the dog to another place.",
+ "drži ${0}": "hold ${0}",
+ "Napredak": "Progress",
+ "Pomoć": "Help",
+ "Ostalo": "More"
 }
