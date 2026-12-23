@@ -394,6 +394,19 @@ export class GameHost {
         }
         break;
       }
+      case 'zvj': {
+        // zvjezdani zadatak računa pas koji ga je počeo; ostali u istoj regiji dobiju sliku stanja
+        const p = client.player;
+        if (!p || !/^zv_[a-z]{2,16}\.\d$/.test(String(msg.k || ''))) return;
+        const s = msg.s == null ? null : msg.s;
+        if (s !== null && (typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 900)) return;
+        const out = { t: 'zvj', id: p.id, k: msg.k, s };
+        for (const c of this.clients) {
+          if (c.closed || !c.player || c.id === client.id || c.player.region !== p.region) continue;
+          this.send(c, out);
+        }
+        break;
+      }
       case 'vlak':
         this.vlak.receive(client, msg);
         break;

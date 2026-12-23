@@ -44,6 +44,7 @@ import { Zabava } from './zabava.js';
 import { Zima } from './zima.js';
 import { Radionica } from './radionica.js';
 import { Koraci } from './koraci.js';
+import { Zvijezde } from './zvijezde.js';
 import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
 import { Hrana } from './hrana.js';
@@ -725,6 +726,10 @@ export class Game {
     this.interactionProviders.push(() => this.sklonista.interactions());
     this.trackerProviders.push(() => this.sklonista.trackerItem());
     if (this.region === 'sklonista') this.sklonista.onRegion(null, 'sklonista');
+    // „Zvijezde Velikog Psa”: zvjezdani zadaci i zviježđe na nebu
+    this.zvijezde = new Zvijezde(this);
+    this.trackerProviders.push(() => this.zvijezde.trackerItem());
+    on('zvj', (m) => this.zvijezde.naMrezu(m));
     this.krajevi = new Krajevi(this);
     this.interactionProviders.push(() => this.krajevi.interactions());
     if (this.region === 'gajna' || this.region === 'stribor') this.krajevi.onRegion(null, this.region);
@@ -1157,6 +1162,7 @@ export class Game {
 
   dispose() {
     this.disposed = true;
+    this.zvijezde?.dispose();
     this.vrijeme.dispose();
     this.ambient?.dispose();
     this.oborine?.dispose();
@@ -1325,6 +1331,7 @@ export class Game {
       this.trenuci.laj(r.mesh);
       if (d < 30) this.audio.bark(Math.max(0.05, 0.3 - d / 130), (r.mesh.userData.size || 1) * r.mesh.scale.x);
       this.gradnja?.onBark(r.mesh.position.x, r.mesh.position.z, BASE_BARK, false);
+      this.zvijezde?.onBark(r.target.x, r.target.z);
     }
   }
 
@@ -2136,6 +2143,8 @@ export class Game {
           const n = NPC_BY_ID[id];
           if (n) out.push({ x: n.x, z: n.z });
         }
+      } else if (step.type === 'zvijezda') {
+        out.push(this.zvijezde?.cilj(step) || { x: step.x, z: step.z });
       } else if (step.type === 'dostava') {
         out.push(this.koraci.cilj(q, step));
       } else if (step.type === 'izbor' || step.type === 'donesi') {
@@ -2628,7 +2637,7 @@ export class Game {
     // 2) novi quest (glavna priča prva)
     const candidates = QUESTS_BY_GIVER[npc.id] || [];
     const moze = candidates.filter((q) => !this.progress.quests[q.id] && meetsRequire(q, this.progress));
-    const available = moze.find((q) => q.lanac) || moze[0]; // započeta priča ima prednost pred sporednim questom
+    const available = moze.find((q) => q.lanac) || moze.find((q) => q.zv) || moze[0]; // započeta priča ima prednost pred sporednim questom
     if (available) {
       let lines = (available.id === npc.quest2 && npc.intro2) || (available.id === npc.quest && npc.intro) || available.intro || [available.text];
       if (available.coop && !available.soloOk && this.playersInRegion() < 2) {
@@ -2636,7 +2645,7 @@ export class Game {
       }
       this.ui.openDialogue({
         npc,
-        questTag: available.story ? `GLAVNA PRIČA · ${available.story}/5` : available.lanac ? `IZGUBLJENE STRANICE · ${available.lanac}/${KN_UKUPNO}` : 'QUEST',
+        questTag: available.story ? `GLAVNA PRIČA · ${available.story}/5` : available.lanac ? `IZGUBLJENE STRANICE · ${available.lanac}/${KN_UKUPNO}` : available.zv ? this.zvijezde.oznaka(available) : 'QUEST',
         lines,
         options: [
           { label: available.story ? 'Pomoći ću' : 'Prihvati quest', primary: true, action: () => { self.ui.closeDialogue(); self.startQuest(available); } },
@@ -3188,6 +3197,7 @@ export class Game {
     this.bozic?.onRegion();
     this.sklonista?.onRegion(prevRegion, region);
     this.krajevi?.onRegion(prevRegion, region);
+    this.zvijezde?.onRegion();
     this.trenuci.naKraj();
     this.koraci?.onRegion();
     this.pohod?.onRegion(prevRegion, region);
@@ -4054,6 +4064,7 @@ export class Game {
     this.trenuci.quest();
     if (q.id === 'zvonce') this.unlock('prijatelj_macaka');
     this.krajevi?.onQuest(q);
+    this.zvijezde?.onQuest(q);
     if (q.story) {
       const next = ALL_QUESTS.find((qq) => qq.story === q.story + 1);
       if (q.story === 5) {
@@ -4564,6 +4575,9 @@ export class Game {
       case 'talk':
         t = npcT(step.npc || q.giver);
         break;
+      case 'zvijezda':
+        t = this.zvijezde?.cilj(step) || { x: step.x, z: step.z, label: step.title };
+        break;
       case 'dostava':
         t = this.koraci.cilj(q, step);
         break;
@@ -4687,6 +4701,7 @@ export class Game {
     this.divljina?.onBark();
     this.zabava?.onBark();
     this.dogadanja?.onBark();
+    this.zvijezde?.onBark(this.pos.x, this.pos.z);
     this.gradnja?.onBark(this.pos.x, this.pos.z, radius);
     this.sklonista?.onBark(this.pos.x, this.pos.z);
     this.checkAchievements();
@@ -5613,6 +5628,7 @@ export class Game {
     cuvar.korak('vlak', () => this.vlak?.update(dt));
     cuvar.korak('sklonista', () => this.sklonista?.update(dt));
     cuvar.korak('krajevi', () => this.krajevi?.update(dt));
+    cuvar.korak('zvijezde', () => this.zvijezde?.update(dt));
     cuvar.korak('koraci', () => this.koraci?.update(dt));
     cuvar.korak('trznice', () => this.trznice?.update());
     cuvar.korak('igraci', () => this.igraci?.update(dt));

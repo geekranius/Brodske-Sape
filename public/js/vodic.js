@@ -13,6 +13,7 @@ export const NOVOSTI = [
   { quest: 'dv_dog_druzina', od: 4, icon: '📯', name: 'Zajednička događanja', opis: 'Ugasite vatru, vratite ovce i zaplešite s drugim psima u Divljini.' },
   { quest: 'dv_vlak', od: 4, icon: '🚂', name: 'Vlakić kroz Divljinu', opis: 'Vozi vlakić do svih osam krajeva, sam ili s prijateljima.' },
   { quest: 'sk_prijatelj', od: 4, icon: '🏠', name: 'Dolina skloništa', opis: 'Upoznaj prave pse koji traže dom.' },
+  { quest: 'zv_mirzam', od: 28, icon: '🌠', name: 'Priča „Zvijezde Velikog Psa”', opis: 'Velika priča za iskusne pse, od 28. do 50. razine.' },
   { quest: 'copor_zov', od: 5, icon: '🌀', name: 'Pohodi čopora', opis: 'Zajedničke pustolovine s prijateljima.' },
 ];
 

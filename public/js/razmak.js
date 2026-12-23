@@ -88,7 +88,7 @@ export function staticEntities() {
       for (const key of ['spots', 'targets', 'plates', 'bells']) {
         (s[key] || []).forEach((p, i) => add(region, `cilj (${s.type})`, `${id}.${i}`, p, key === 'targets' ? 0.8 : 0.6));
       }
-      if (s.type === 'reach' || s.type === 'coopCenter') add(region, `cilj (${s.type})`, id, s, 0.5, { soft: true });
+      if (s.type === 'reach' || s.type === 'coopCenter' || s.type === 'zvijezda') add(region, `cilj (${s.type})`, id, s, 0.5, { soft: true });
       if (s.type === 'dostava') {
         add(region, 'paket', `${id}:od`, s.od, 0.6);
         add(region, 'cilj (dostava)', `${id}:do`, s.do, 0.5, { soft: true });

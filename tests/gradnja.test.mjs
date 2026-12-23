@@ -275,7 +275,8 @@ test('Divljina je u svim popisima regija i otvorena od prve razine', () => {
   for (const f of FAST_TRAVEL.filter((x) => x.region === 'divljina')) assert.ok(!W.isWater(f.x, f.z), `${f.id} je u vodi`);
   const tin = NPC_BY_ID.dv_tin_brod;
   assert.ok(tin && (tin.region || 'brod') === 'brod' && tin.travel === 'divljina');
-  for (const q of ALL_QUESTS.filter((x) => x.region === 'divljina')) assert.ok(!q.require?.level || q.require.level <= 1, `${q.id} traži razinu`);
+  // osim priče za iskusne pse („Zvijezde Velikog Psa”), koja u Divljini samo počinje
+  for (const q of ALL_QUESTS.filter((x) => x.region === 'divljina' && !x.zv)) assert.ok(!q.require?.level || q.require.level <= 1, `${q.id} traži razinu`);
   // sve što questovi Divljine traže može se sagraditi i izraditi na prvoj razini
   for (const id of ['kamen_doma', 'panj', 'kucica', 'baklja', 'sanduk', 'gredica', 'kokosinjac']) assert.equal(P.DIJELOVI[id].level, 1, `${id} traži razinu`);
   for (const id of ['sap_pruce', 'uze', 'slamnati', 'daska_b']) assert.equal(L.receptPoId(id).level, 1, `${id} traži razinu`);

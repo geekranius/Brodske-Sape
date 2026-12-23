@@ -588,7 +588,7 @@ export class Napadaci {
       return;
     }
     const p = PARCELE[gr.mojPlot];
-    const mir = g.dogadanja?.pomaze; // pas pomaže na događanju: gosti odlaze praznih šapa
+    const mir = g.dogadanja?.pomaze || g.zvijezde?.radim; // pas pomaže na događanju: gosti odlaze praznih šapa
     for (const s of [...this.gosti]) {
       if (mir && !s.nosi && s.stanje !== 'bjezi') Object.assign(s, { stanje: 'bjezi', ts: 0 });
       const T = GOSTI[s.tip];
@@ -822,7 +822,7 @@ export class Napadaci {
       this.korak(dt, pas);
       this.korakGostiju(dt);
       this.korakVrecica();
-      if (!this.susret && !this.vrecice.length && !this.gosti.length && !this.gr.build && !this.gr.noc.aktivna && !g.dogadanja?.pomaze && this.spreman && !this.jeSigurno(pas.x, pas.z)) {
+      if (!this.susret && !this.vrecice.length && !this.gosti.length && !this.gr.build && !this.gr.noc.aktivna && !g.dogadanja?.pomaze && !g.zvijezde?.radim && this.spreman && !this.jeSigurno(pas.x, pas.z)) {
         const op = opasnostKraja(predjelAt(pas.x, pas.z));
         const quest = g.progress.quests?.dv_lopovi;
         const trazi = quest?.status === 'active' && quest.step < 3; // tko traži lopove, ne čeka ih minutama
