@@ -50,6 +50,7 @@ import { Hrana } from './hrana.js';
 import { Cuda } from './cuda.js';
 import { Dogadanja } from './dogadanja.js';
 import { Trgovci } from './trgovci.js';
+import { Bozic } from './bozic.js';
 import { Vlak } from './vlak.js';
 import { Istrazivanje } from './divljina-istrazivanje.js';
 import { Sklonista } from './sklonista.js';
@@ -712,6 +713,10 @@ export class Game {
     this.interactionProviders.push(() => this.dogadanja.interactions());
     this.trackerProviders.push(() => this.dogadanja.trackerItem());
     this.trgovci = new Trgovci(this);
+    // Božić (24. 12. – 6. 1.): okićen grad, darovi, izgubljeni pokloni i bor na Vatrištu
+    this.bozic = new Bozic(this);
+    this.interactionProviders.push(() => this.bozic.interactions());
+    this.trackerProviders.push(() => this.bozic.trackerItem());
     // Divljina: vlakići koji povezuju sve krajeve
     this.vlak = new Vlak(this);
     this.interactionProviders.push(() => this.vlak.interactions());
@@ -1197,6 +1202,7 @@ export class Game {
     this.cuda?.dispose();
     this.dogadanja?.dispose();
     this.trgovci?.dispose();
+    this.bozic?.dispose();
     this.vlak?.dispose();
     this.sklonista?.dispose();
     this.krajevi?.dispose();
@@ -3179,6 +3185,7 @@ export class Game {
     this.istraga?.onRegion(prevRegion, region);
     this.cuda?.onRegion(prevRegion, region);
     this.dogadanja?.onRegion(prevRegion, region);
+    this.bozic?.onRegion();
     this.sklonista?.onRegion(prevRegion, region);
     this.krajevi?.onRegion(prevRegion, region);
     this.trenuci.naKraj();
@@ -4613,6 +4620,8 @@ export class Game {
     if (cudo) return cudo;
     const dog = this.dogadanja?.cilj();
     if (dog) return dog;
+    const poklon = this.bozic?.cilj();
+    if (poklon) return poklon;
     if (this.activity && this.region === 'poloj') {
       const st = this.sportTarget(this.activity);
       if (st) return { x: st.x, z: st.z, region: 'poloj', label: 'sljedeći cilj', questTitle: 'Mini-igra' };
@@ -5600,6 +5609,7 @@ export class Game {
     cuvar.korak('cuda', () => this.cuda?.update(dt));
     cuvar.korak('dogadanja', () => this.dogadanja?.update(dt));
     cuvar.korak('trgovci', () => this.trgovci?.update());
+    cuvar.korak('bozic', () => this.bozic?.update(dt));
     cuvar.korak('vlak', () => this.vlak?.update(dt));
     cuvar.korak('sklonista', () => this.sklonista?.update(dt));
     cuvar.korak('krajevi', () => this.krajevi?.update(dt));
@@ -5875,7 +5885,7 @@ export class Game {
       selected: sel ? { ...sel, sameRegion: sel.region === this.region } : null,
       bones: this.bones.filter((b) => b.region === this.region).map((b) => ({ x: b.x, z: b.z, taken: b.taken })),
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
-      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])],
+      digs: [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])],
       course: this.minimapCourse(),
     });
   }

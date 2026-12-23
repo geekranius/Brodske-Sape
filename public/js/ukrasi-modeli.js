@@ -35,6 +35,37 @@ const GRADI = {
     dodaj(g, stozac(0.075, 0.2, 10), c, 0.12, 0.4, 0, 0, 0, -2.0);
     dodaj(g, kugla(0.055), b, 0.215, 0.35, 0);
   },
+  g_zvijezda(g) {
+    const zlato = mat(0xffd84a, { emissive: 0xc08a18 });
+    dodaj(g, obruc(0.165, 0.014), mat(0xe8c25a), 0, 0.2, 0, Math.PI / 2);
+    dodaj(g, valjak(0.008, 0.008, 0.14, 6), mat(0xe8c25a), 0, 0.27, 0);
+    const z = dodaj(g, geo('bozicnaZvijezda', () => {
+      const s = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 ? 0.06 : 0.135;
+        s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+      }
+      return new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }).translate(0, 0, -0.02);
+    }), zlato, 0, 0.45, 0);
+    z.onBeforeRender = () => { z.rotation.y = t0() * 1.4; };
+  },
+  v_lampice(g) {
+    okoVrata(g, 0.012, mat(0x2f5a35));
+    const o = new THREE.Group();
+    o.position.set(0, VRAT.y, VRAT.z);
+    o.rotation.x = VRAT.nagib;
+    g.add(o);
+    const BOJE = [0xff4a3a, 0xffd23f, 0x4fd06a, 0x4aa0ff, 0xff7ac8];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const c = new THREE.Color(BOJE[i % 5]);
+      const m = new THREE.MeshBasicMaterial({ color: c });
+      const l = dodaj(o, kugla(0.028), m, Math.cos(a) * (VRAT.R + 0.02), Math.sin(a) * (VRAT.R + 0.02), 0);
+      l.castShadow = false;
+      l.onBeforeRender = () => m.color.copy(c).multiplyScalar(0.7 + 0.3 * Math.sin(t0() * 3 + i * 2.1));
+    }
+  },
   g_cvijece(g) {
     dodaj(g, obruc(0.18, 0.018), mat(0x5a9a3f), 0, 0.2, 0, Math.PI / 2);
     const boje = [0xffffff, 0xff8fb1, 0xffe14d, 0xb48cff];

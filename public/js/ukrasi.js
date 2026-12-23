@@ -106,7 +106,7 @@ export class Ukrasi {
 
   // ------------------------------------------------------------ što igrač ima i nosi
   get ctx() {
-    return { razina: this.g.levelInfo.level, questovi: Object.values(this.g.progress.quests || {}).filter((q) => q.status === 'done').length, kupljeno: this.kupljeno, sve: devAktivan() };
+    return { razina: this.g.levelInfo.level, questovi: Object.values(this.g.progress.quests || {}).filter((q) => q.status === 'done').length, bozic: this.g.progress.bozic?.zvj || 0, kupljeno: this.kupljeno, sve: devAktivan() };
   }
   ima(id) {
     return imaUkras(this.st, id, this.ctx);

@@ -6,7 +6,7 @@ import { rastSRazinom, danasnjiDan } from './nagrade.js';
 import { nagradaRazine, otkljucano, razinaIzXp, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { ZABAVA, ZABAVA_IDS } from './zabava-sadrzaj.js';
 import { igraDana } from './zabava-logika.js';
-import { DOGADANJA, IGRALISTE } from './dogadanja-podaci.js';
+import { DOGADANJA, dogadanjaSada, IGRALISTE } from './dogadanja-podaci.js';
 
 export const CILJEVI_OD = 10; // niže razine imaju dovoljno questova
 
@@ -39,7 +39,7 @@ export function ciljevi(progress, { razina, region = 'brod', pos = { x: 0, z: 0 
     };
   }).filter(Boolean));
 
-  const d = najbolji(Object.keys(DOGADANJA).filter((v) => !danas[`dog_${v}`]).map((v) => ({
+  const d = najbolji(dogadanjaSada().filter((v) => !danas[`dog_${v}`]).map((v) => ({
     id: `dogadanje:${v}`, icon: DOGADANJA[v].icon, title: DOGADANJA[v].name, novo: !progress.dogadanja?.vrste?.[v],
     opis: `Zajedničko događanje ${DOGADANJA[v].gdje}. Pozovi ga s ploče na igralištu, možeš i {sam|sama}.`,
     korak: 'Dođi na igralište i pozovi događanje s ploče',

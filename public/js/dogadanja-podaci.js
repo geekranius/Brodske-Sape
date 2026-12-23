@@ -3,8 +3,11 @@
 // (dogadanja.js) i testovi. Stvari se skupljaju svakome zasebno, a trud svih ide u isti zajednički cilj.
 import { IGRALISTA } from './divljina-krajevi.js';
 import { RESURSI } from './gradnja-podaci.js';
+import { jeBozic, BOR_DIVLJINA, KUGLICE } from './bozic-podaci.js';
 
 export const IGRALISTE = Object.fromEntries(IGRALISTA.map((a) => [a.v, a]));
+// blagdansko događanje nema svoje igralište: bor stoji na Vatrištu samo dok traje Božić
+IGRALISTE.bor = { id: 'igr_bor', v: 'bor', kraj: 'suma', name: 'Božićni bor', icon: '🎄', x: BOR_DIVLJINA.x, z: BOR_DIVLJINA.z, r: 14 };
 
 // cilj = koliko zajedno treba za jednog psa, plus = koliko još za svakog idućeg psa koji pomaže
 // razmak = najmanje sekundi između dva priznata poteza istog psa (server ne vjeruje bržima)
@@ -28,8 +31,14 @@ export const DOGADANJA = {
     poziv: 'Ovce su se razbježale po pašnjaku. Pravi posao za ovčara!', kako: 'Ovce bježe od tebe. Stani iza ovce i polako je guraj prema otvorenim vratima tora.' },
   gljive: { icon: '💃', name: 'Ples na bojama', gdje: 'u Šumi gljiva', cilj: 10, plus: 7, traje: 200, razmak: 3, jedinica: 'korak', daje: ['gljiva', 'bobice'],
     poziv: 'Na plesnom podiju svira glazba. Dođi plesati!', kako: 'Pogledaj koja je boja na redu i stani na polje te boje prije nego što istekne vrijeme.' },
+  bor: { icon: '🎄', name: 'Okitimo bor', gdje: 'na Vatrištu', cilj: 24, plus: 14, traje: 200, razmak: 1.2, jedinica: 'kuglica', daje: ['smola', 'grancica'], samo: jeBozic,
+    poziv: 'Bor na Vatrištu ostao je bez kuglica. Okitimo ga zajedno!', kako: 'Pogledaj koju boju bor želi, uzmi takvu kuglicu iz sanduka ([E]), odnesi je na bor i objesi ([E]).' },
 };
-export const DOG_IDS = Object.keys(DOGADANJA);
+export const SVA_DOG = Object.keys(DOGADANJA);
+// stalna događanja; ono s poljem `samo` postoji samo u svoje doba godine i ne broji se u „svih devet”
+export const DOG_IDS = SVA_DOG.filter((v) => !DOGADANJA[v].samo);
+/** Događanja koja se u trenutku ms mogu dogoditi (blagdansko je prvo). */
+export const dogadanjaSada = (ms = Date.now()) => [...SVA_DOG.filter((v) => DOGADANJA[v].samo?.(ms)), ...DOG_IDS];
 
 // ------------------------------------------------------------------ raspored (ms)
 export const NAJAVA = 45000; // od poziva do početka: dovoljno da se dotrči ili skoči kartom
@@ -140,11 +149,12 @@ export function naMjestu(v, p, i = 0) {
 export function dolazak(v) {
   const a = IGRALISTE[v];
   if (v === 'jezero') return { x: a.x, z: a.z - 4, ry: 0 };
+  if (v === 'bor') return { x: a.x - 6, z: a.z, ry: Math.PI / 2 };
   if (v === 'kanjon') return { x: a.x - 4, z: a.z + 2, ry: Math.atan2(STAZA[0].x - a.x, STAZA[0].z - a.z) };
   return { x: a.x, z: a.z + a.r - 4, ry: Math.PI };
 }
 /** Gdje stoji škrinja na kraju (prema sredini igrališta). */
-export const SKRINJA = { snijeg: [0, 9], prasuma: [0, 6], kristal: [0, 8], kanjon: [0, 0], dine: [0, 3.5], jezero: [4, -2], krijes: [0, 8.5], cvijet: [0, 6], gljive: [0, 12] };
+export const SKRINJA = { snijeg: [0, 9], prasuma: [0, 6], kristal: [0, 8], kanjon: [0, 0], dine: [0, 3.5], jezero: [4, -2], krijes: [0, 8.5], cvijet: [0, 6], gljive: [0, 12], bor: [4.6, -3.9] };
 /** Utrka: škrinja kod startne ploče ili kod vrata staze, što god je psu bliže (prema sredini igrališta). */
 export function skrinjaUtrke(p) {
   const a = IGRALISTE.kanjon;
@@ -172,7 +182,7 @@ export function popraviDogadanja(s) {
   const o = s && typeof s === 'object' ? s : {};
   const broj = (n) => Math.max(0, Math.floor(Number(n) || 0));
   const vrste = {};
-  for (const v of DOG_IDS) if (broj(o.vrste?.[v])) vrste[v] = broj(o.vrste[v]);
+  for (const v of SVA_DOG) if (broj(o.vrste?.[v])) vrste[v] = broj(o.vrste[v]);
   return {
     zetoni: Math.min(9999, broj(o.zetoni)),
     ukupno: broj(o.ukupno),
@@ -183,5 +193,8 @@ export function popraviDogadanja(s) {
     ceka: o.ceka && DOGADANJA[o.ceka.v] && typeof o.ceka.id === 'string' ? { id: o.ceka.id, v: o.ceka.v, uspjeh: !!o.ceka.uspjeh, moje: broj(o.ceka.moje) } : null,
   };
 }
+
+// kićenje bora: do bora se dođe na toliko metara, a do sanduka na toliko
+export const BOR = { r: 3.6, sanduk: 2.6, kuglice: KUGLICE };
 
 export const popisDaje = (v) => DOGADANJA[v].daje.map((id) => RESURSI[id].icon).join(' ');

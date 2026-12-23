@@ -1,7 +1,7 @@
 // Zajednička događanja u Divljini na serveru: kad što počinje, koliko je zajedno napravljeno i tko je
 // pomogao. Server broji potez samo psu koji je stvarno na igralištu i ne češće nego što se može.
 import {
-  DOGADANJA, DOG_IDS, IGRALISTE, NAJAVA, KRAJ_MS, PAUZA, PRVO, ODMOR, ciljZa, naMjestu, sjemeOd, rng,
+  DOGADANJA, DOG_IDS, dogadanjaSada, IGRALISTE, NAJAVA, KRAJ_MS, PAUZA, PRVO, ODMOR, ciljZa, naMjestu, sjemeOd, rng,
   VATRE, VATRA_HP, HRPE, STAZA, SMECE, NOSI_NAJVISE, TOR, OVCA, PODIJ, KISA, jetiNa,
 } from './dogadanja-podaci.js';
 
@@ -46,8 +46,11 @@ export class DogadanjaHost {
         const j = Math.floor(Math.random() * (i + 1));
         [this.vreca[i], this.vreca[j]] = [this.vreca[j], this.vreca[i]];
       }
+      // blagdansko događanje traje kratko, pa dolazi prvo i još jednom na sredini
+      for (const v of dogadanjaSada(this.sat())) if (DOGADANJA[v].samo) this.vreca.splice(this.vreca.length >> 1, 0, v), this.vreca.push(v);
     }
-    return this.vreca.pop();
+    const v = this.vreca.pop();
+    return dogadanjaSada(this.sat()).includes(v) ? v : this.iduce(); // blagdan je u međuvremenu prošao
   }
 
   poruka() {
@@ -71,7 +74,7 @@ export class DogadanjaHost {
 
   zovi(client, v) {
     const ne = (razlog) => this.host.send(client, { t: 'dog_ne', razlog });
-    if (!DOG_IDS.includes(v)) return;
+    if (!dogadanjaSada(this.sat()).includes(v)) return;
     if (this.e) return ne(`Već je pozvano: ${DOGADANJA[this.e.v].name}. Dođi i ti!`);
     if (this.sat() < this.krajAt + ODMOR) return ne('Psi se još odmaraju. Pokušaj za pola minute.');
     this.vreca = this.vreca.filter((x) => x !== v);
