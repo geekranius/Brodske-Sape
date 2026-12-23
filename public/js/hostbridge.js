@@ -87,6 +87,7 @@ export class HostBridge {
   }
 
   async code(client, dogId) {
+    if (this.world.proba) return this.host.send(client, { t: 'link_code', error: 'Za povezivanje treba račun. Otvori izbornik ☰ i odaberi „Napravi račun”. Napredak ide s tobom.' });
     if (!this.available) {
       this.host.send(client, { t: 'link_code', error: 'Za povezivanje svijet mora biti otvoren na brodske-sape.paw-to-paw.com (treba internet).' });
       return;

@@ -754,6 +754,9 @@ body.touchMode #minimapWrap .bugBtn{display:block; position:absolute; right:100%
 .racunForm input.hidden{display:none}
 .racunForm .miniBtn{flex:1 1 100%}
 .racunIn{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:15px}
+.probaBox{margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--line)}
+.probaBox .miniBtn{width:100%; min-height:46px; font-size:16px}
+.probaBox p{margin:6px 0 0}
 #racunNapomena{margin-top:8px}
 #racunMsg:empty{display:none}
 #racunMsg .miniBtn, #playMsg .miniBtn, #lobbyError .miniBtn{display:block; margin-top:8px}

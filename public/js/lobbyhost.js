@@ -291,6 +291,15 @@ export class PlayPanel {
     if (err) uzPoruku(el, 'Server i soba', err);
   }
 
+  /** Proba bez računa: igra samo na ovom uređaju, bez sobe za prijatelje. */
+  async zaProbu(svijet) {
+    if (this.net.connected) this.net.detach();
+    this.env.base = '';
+    this.env.racunBase = '';
+    this.tab('host');
+    await this.refreshWorlds(svijet.id);
+  }
+
   /** Uz poruku da server ne prima: jedan klik i igrač igra na svom. */
   ponudiSvoj(el = $('playMsg')) {
     if (this.bh) return;
@@ -319,7 +328,7 @@ export class PlayPanel {
   }
 
   async refreshWorlds(selectId) {
-    let worlds = await listWorlds();
+    let worlds = (await listWorlds()).filter((w) => !w.proba || w.id === selectId);
     if (!worlds.length) worlds = [await createWorld('Moj svijet')];
     const sel = $('worldSelect');
     const keep = selectId || sel.value;

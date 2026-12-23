@@ -233,5 +233,18 @@
  "📲 Igra je otvorena unutar druge aplikacije. Za cijeli zaslon i da te zapamti, otvori je u pregledniku: ⋯ pa „Otvori u pregledniku”.": "📲 The game is open inside another app. For full screen, and so it remembers you, open it in your browser: ⋯ then “Open in browser”.",
  "✉️ Na <b>${0}</b> smo poslali ${1}. Pogledaj i neželjenu poštu.": "✉️ We've sent ${1} to <b>${0}</b>. Check your spam folder too.",
  "Kako se krećeš": "How to move",
- "Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru.": "Steer the dog with your left thumb, and drag a finger across the screen to turn the camera."
+ "Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru.": "Steer the dog with your left thumb, and drag a finger across the screen to turn the camera.",
+ "🐾 Isprobaj odmah": "🐾 Try it now",
+ "Bez računa i upisivanja. Račun možeš napraviti kasnije, a napredak ide s tobom.": "No account, nothing to fill in. You can make an account later and take your progress with you.",
+ "🐾 Nastavi bez računa": "🐾 Carry on without an account",
+ "Napredak je samo na ovom uređaju. Napravi račun i prelazi na njega.": "Your progress is only on this device. Make an account and it moves there.",
+ "Napravi račun, a dosadašnji napredak ide s tobom.": "Make an account and your progress so far goes with you.",
+ "Napredak iz probe je na računu (${0}).": "Your progress from the trial is on your account (${0}).",
+ "Napredak iz probe još nije prenesen. Ostaje na ovom uređaju, a prenijet će se kad se ponovno prijaviš.": "Your trial progress hasn't moved yet. It stays on this device and will move the next time you log in.",
+ "Ovaj preglednik ne dopušta spremanje na uređaj, pa proba ne radi. Napravi račun ili otvori igru u običnom prozoru.": "This browser doesn't allow saving on the device, so the trial won't work. Make an account or open the game in a normal window.",
+ "Sačuvaj napredak": "Keep your progress",
+ "Zasad je samo na ovom uređaju. Otvori izbornik ☰ i odaberi „Napravi račun”.": "For now it's only on this device. Open the ☰ menu and choose “Make an account”.",
+ "👤 Napravi račun i sačuvaj napredak": "👤 Make an account and keep your progress",
+ "Za povezivanje treba račun. Otvori izbornik ☰ i odaberi „Napravi račun”. Napredak ide s tobom.": "Linking needs an account. Open the ☰ menu and choose “Make an account”. Your progress goes with you.",
+ "Gost ${0}": "Guest ${0}"
 }

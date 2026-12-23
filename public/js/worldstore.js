@@ -63,6 +63,7 @@ function normalize(w) {
     // tko smije ući: undefined = nije birano, false = samo s kodom, true = na popisu javnih servera
     javno: typeof w.javno === 'boolean' ? w.javno : undefined,
     javnoIme: String(w.javnoIme || '').slice(0, 30),
+    proba: w.proba === true, // igra bez računa (proba.js): samo za ovog igrača, ne nudi se na popisu
     najvise: Number.isInteger(w.najvise) ? w.najvise : 0, // najviše igrača, 0 = prema snazi računala
   };
 }
