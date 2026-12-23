@@ -1,10 +1,12 @@
 // Korisnički račun igrača: prijava, napredak psa na računu i veza sa Šapa po šapa.
 // Napredak se sprema na Cloudflare (D1), pa igrač ima svoj napredak na bilo kojem serveru.
 // Server igre od igrača dobiva samo kratku potpisanu ulaznicu, nikad token ni lozinku.
-import { progressSummary } from './hostcore.js';
+import { DOG_IDS, progressSummary } from './hostcore.js';
 
 const KEY = 'bs_racun';
-const PENDING = 'bs_racun_cekanje'; // napredak koji još nije stigao na server (zatvorena kartica, bez interneta)
+// napredak koji još nije stigao na server (zatvorena kartica, bez interneta); svaki pas svakog računa ima svoju kopiju
+const PENDING = 'bs_racun_cekanje';
+const kljucKopije = (racun, dogId) => `${PENDING}:${racun}:${dogId}`;
 const SAVE_IDLE = 4000;
 const SAVE_MAX = 20000;
 const SYNC_MS = 120_000;
@@ -24,6 +26,16 @@ function store(key, v) {
   } catch {
     /* privatni način ili puna memorija */
   }
+}
+
+/**
+ * Je li kopija s uređaja novija od napretka na računu? Sat uređaja zna biti krivo namješten, pa
+ * odlučuje račun: kopija vrijedi ako je iz zadnje igre s tim psom ili ako otad nitko nije spremao.
+ */
+function kopijaVrijedi(p, r) {
+  if (!p?.data) return false;
+  if (!p.igra) return p.t > (r.azurirano || 0); // kopija iz verzije prije 1.55.1
+  return p.igra === r.zadnjaIgra || p.osnova === (r.azurirano || 0);
 }
 
 function uredaj() {
@@ -149,6 +161,7 @@ export class Racun {
   }
   async deleteAccount(lozinka) {
     await this.api('/api/racun', { lozinka }, 'DELETE');
+    for (const dogId of DOG_IDS) store(kljucKopije(this.state?.id, dogId), null);
     this.state = null;
     store(KEY, null);
     this.changed();
@@ -171,18 +184,25 @@ export class Racun {
     const r = await this.api('/api/racun/igra', { dogId, soba: soba || '' });
     let data = r.data || null;
     // napredak koji prošli put nije stigao na server (zatvorena kartica bez interneta)
-    const p = load(PENDING);
-    let fromPending = false;
-    if (p && p.racun === this.state.id && p.dogId === dogId) {
-      if (p.data && p.t > (r.azurirano || 0)) {
-        data = p.data;
-        fromPending = true;
-      }
+    const kljuc = kljucKopije(this.state.id, dogId);
+    let p = load(kljuc);
+    const stara = load(PENDING);
+    if (stara && stara.racun === this.state.id && stara.dogId === dogId) {
+      p ??= stara;
       store(PENDING, null);
     }
-    this.game = { dogId, igra: r.igra, data, dirty: fromPending };
+    const izKopije = kopijaVrijedi(p, r);
+    if (izKopije) data = p.data;
+    this.game = { dogId, igra: r.igra, osnova: r.azurirano || 0, data, dirty: izKopije };
+    // kopija ostaje, sada kao dio ove igre, dok je račun ne primi
+    if (izKopije) this.ostaviKopiju(this.game);
+    else store(kljuc, null);
     if (this.game.dirty) this.saveSoon();
     return { data, ulaznica: r.ulaznica, ime: r.ime };
+  }
+
+  ostaviKopiju(g) {
+    if (this.state) store(kljucKopije(this.state.id, g.dogId), { data: g.data, igra: g.igra, osnova: g.osnova, t: Date.now() });
   }
 
   async ticket(soba) {
@@ -217,18 +237,22 @@ export class Racun {
     this.firstDirty = 0;
     const data = g.data;
     // za svaki slučaj ostavi kopiju dok server ne potvrdi
-    store(PENDING, { racun: this.state?.id, dogId: g.dogId, data, t: Date.now() });
+    this.ostaviKopiju(g);
+    const kljuc = kljucKopije(this.state?.id, g.dogId);
+    const broj = (g.poslano = (g.poslano || 0) + 1);
     const body = { dogId: g.dogId, igra: g.igra, data, sazetak: progressSummary(g.dogId, { name: this.ime, data, updated: Date.now() }) };
     const small = JSON.stringify(body).length < 60000;
     this.saving = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
-      .then(() => {
-        if (!g.dirty) store(PENDING, null);
+      .then((r) => {
+        g.osnova = r?.azurirano || g.osnova;
+        // samo potvrda zadnjeg slanja briše kopiju (pri zatvaranju dva slanja mogu ići usporedno)
+        if (!g.dirty && broj === g.poslano) store(kljuc, null);
         this.onSaved?.();
       })
       .catch((err) => {
         if (err.status === 409 && err.data?.drugdje) {
           g.lost = true;
-          store(PENDING, null);
+          store(kljuc, null);
           this.net?.emit('racun_drugdje', { text: err.message });
         } else {
           // (i kad je igra samo otišla u pozadinu: po povratku se šalje opet)

@@ -17,7 +17,7 @@ import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 
-const VERZIJA = '1.55.0';
+const VERZIJA = '1.55.1';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -811,10 +811,11 @@ const MOST_KOD_TTL = 10 * 60 * 1000;
 const VEZA_RE = /^[A-Za-z0-9_-]{16,40}$/;
 
 async function ograniceno(env, kljuc, max, prozorMs) {
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM ogranicenja WHERE kljuc = ? AND kreirano > ?').bind(kljuc, Date.now() - prozorMs).first();
-  if ((n?.n || 0) >= max) return true;
-  await env.DB.prepare('INSERT INTO ogranicenja (kljuc, kreirano) VALUES (?, ?)').bind(kljuc, Date.now()).run();
-  return false;
+  // jedna naredba broji i upisuje: zahtjevi poslani odjednom inače bi svi vidjeli isti, stari broj
+  const r = await env.DB.prepare('INSERT INTO ogranicenja (kljuc, kreirano) SELECT ?, ? WHERE (SELECT COUNT(*) FROM ogranicenja WHERE kljuc = ? AND kreirano > ?) < ?')
+    .bind(kljuc, Date.now(), kljuc, Date.now() - prozorMs, max)
+    .run();
+  return !r.meta?.changes;
 }
 
 async function ipKljuc(req, env, svrha) {
@@ -1738,13 +1739,17 @@ async function racun(req, env, url, ctx) {
     const soba = KOD_RE.test(String(b.soba || '')) ? String(b.soba) : '';
     const igra = randomToken(15);
     const now = Date.now();
-    await env.DB.prepare('INSERT INTO racun_psi (racun, dog_id, igra, igra_u) VALUES (?, ?, ?, ?) ON CONFLICT (racun, dog_id) DO UPDATE SET igra = excluded.igra, igra_u = excluded.igra_u').bind(ja.id, dogId, igra, now).run();
-    const red = await env.DB.prepare('SELECT data, azurirano FROM racun_psi WHERE racun = ? AND dog_id = ?').bind(ja.id, dogId).first();
+    // u jednom potezu: tko je igrao zadnji i što je spremio, pa pravo spremanja prelazi na ovu igru
+    const [prije] = await env.DB.batch([
+      env.DB.prepare('SELECT data, azurirano, igra FROM racun_psi WHERE racun = ? AND dog_id = ?').bind(ja.id, dogId),
+      env.DB.prepare('INSERT INTO racun_psi (racun, dog_id, igra, igra_u) VALUES (?, ?, ?, ?) ON CONFLICT (racun, dog_id) DO UPDATE SET igra = excluded.igra, igra_u = excluded.igra_u').bind(ja.id, dogId, igra, now),
+    ]);
+    const red = prije.results?.[0];
     let data = null;
     try {
       data = red?.data ? JSON.parse(red.data) : null;
     } catch {}
-    return json({ ok: true, igra, data, azurirano: red?.azurirano || 0, ulaznica: await ulaznica(env, ja, soba), ime: ja.ime });
+    return json({ ok: true, igra, data, azurirano: red?.azurirano || 0, zadnjaIgra: red?.igra || '', ulaznica: await ulaznica(env, ja, soba), ime: ja.ime });
   }
   // nova ulaznica (ponovno spajanje na isti ili drugi server)
   if (p === '/api/racun/ulaznica' && req.method === 'POST') {
