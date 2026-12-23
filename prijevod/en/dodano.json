@@ -637,5 +637,16 @@
  "⬆️ Podigni na razinu ${8}": "⬆️ Raise to level ${8}",
  "⬆️ Podigni na razinu ${10}": "⬆️ Raise to level ${10}",
  "⏳ Zastarjelo: tvom psu daje ${0}% snage. Podigni ga u kovačnici.": "⏳ Outdated: gives your dog ${0}% of its power. Level it up at the forge.",
- "⏳ Oprema stari: kad je pas više od šest razina iznad nje, svaka iduća razina uzme joj 3% snage. Posebne sposobnosti, dragulji i rune ne slabe. U kovačnici svaki predmet možeš podići na razinu svog psa.": "⏳ Gear ages: once your dog is more than six levels above it, each further level takes away 3% of its power. Special abilities, gems and runes never fade. At the forge you can raise any item to your dog's level."
+ "⏳ Oprema stari: kad je pas više od šest razina iznad nje, svaka iduća razina uzme joj 3% snage. Posebne sposobnosti, dragulji i rune ne slabe. U kovačnici svaki predmet možeš podići na razinu svog psa.": "⏳ Gear ages: once your dog is more than six levels above it, each further level takes away 3% of its power. Special abilities, gems and runes never fade. At the forge you can raise any item to your dog's level.",
+ "VUCI!": "PULL!",
+ "pusti, otima se…": "let go, it's fighting…",
+ "VUCI! [E]": "PULL! [E]",
+ "PUSTI!": "LET GO!",
+ "Gledaj plovak i čekaj da potone": "Watch the float and wait for it to sink",
+ "Riba je mirna, pritišći!": "The fish is calm, keep pressing!",
+ "Otima se, ne diraj!": "It's fighting, hands off!",
+ "Kad plovak potone, pritisni [E]. Zatim vuci dok je riba mirna, a pusti je dok se otima.": "When the float sinks, press [E]. Then pull while the fish is calm and let go while it fights.",
+ "Sjedni na daske i pritisni [E]. Kad plovak potone, opet [E]! Onda pritišći [E] dok piše VUCI, a stani kad piše PUSTI. Trebam tri različite vrste.": "Sit on the planks and press [E]. When the float sinks, [E] again! Then keep pressing [E] while it says PULL, and stop when it says LET GO. I need three different kinds.",
+ "Stani na daske uz vodu i pritisni [E]. Kad plovak potone, opet [E]. Zatim pritišći [E] dok piše VUCI, a stani kad piše PUSTI.": "Stand on the planks by the water and press [E]. When the float sinks, [E] again. Then keep pressing [E] while it says PULL, and stop when it says LET GO.",
+ "Riba je zagrizla!": "You've got a bite!"
 }
