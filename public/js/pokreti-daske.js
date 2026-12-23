@@ -25,11 +25,11 @@ export const POKRETI_DASKE = [
   { id: 'dhnos', led: true, icon: '🐾', name: 'Nosegrab', daska: 's', f: hvat((v) => ({ rx: 0.5 * v, h: 0.65 * v, repx: 1, bl: 0.2 * v, br: 0.2 * v })) },
   { id: 'dhmethod', led: true, icon: '🐾', name: 'Method', daska: 's', f: hvat((v) => ({ rx: -0.75 * v, rz: 0.25 * v, h: -0.4 * v, repx: 0.7 })) },
   // salta (snijeg): cijeli pas i daska oko sredine tijela
-  { id: 'dsnatrag', led: true, icon: '🌀', name: 'Salto natrag', traje: 0.72, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: -PI2 * od(t, 0, 0.68), h: 0.3, rep: 10 }) },
-  { id: 'dsnaprijed', led: true, icon: '🌀', name: 'Salto naprijed', traje: 0.72, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: PI2 * od(t, 0, 0.68), h: 0.3, rep: 10 }) },
-  { id: 'dsbacva', led: true, icon: '🌀', name: 'Bačva', traje: 0.72, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rz: PI2 * od(t, 0, 0.68), rep: 10 }) },
-  { id: 'dscorkl', led: true, icon: '🌀', name: 'Cork lijevo', traje: 0.78, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: -PI2 * od(t, 0, 0.74), rz: -0.7 * luk(t, 0.76), rep: 10 }) },
-  { id: 'dscorkd', led: true, icon: '🌀', name: 'Cork desno', traje: 0.78, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: -PI2 * od(t, 0, 0.74), rz: 0.7 * luk(t, 0.76), rep: 10 }) },
+  { id: 'dsnatrag', led: true, zrak: true, icon: '🌀', name: 'Salto natrag', traje: 0.72, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: -PI2 * od(t, 0, 0.68), h: 0.3, rep: 10 }) },
+  { id: 'dsnaprijed', led: true, zrak: true, icon: '🌀', name: 'Salto naprijed', traje: 0.72, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: PI2 * od(t, 0, 0.68), h: 0.3, rep: 10 }) },
+  { id: 'dsbacva', led: true, zrak: true, icon: '🌀', name: 'Bačva', traje: 0.72, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rz: PI2 * od(t, 0, 0.68), rep: 10 }) },
+  { id: 'dscorkl', led: true, zrak: true, icon: '🌀', name: 'Cork lijevo', traje: 0.78, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: -PI2 * od(t, 0, 0.74), rz: -0.7 * luk(t, 0.76), rep: 10 }) },
+  { id: 'dscorkd', led: true, zrak: true, icon: '🌀', name: 'Cork desno', traje: 0.78, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rx: -PI2 * od(t, 0, 0.74), rz: 0.7 * luk(t, 0.76), rep: 10 }) },
   // okreti skateboarda ispod šapa
   okret('dfkick', 'Kickflip', 0.42, (u) => ({ z: PI2 * u })),
   okret('dfheel', 'Heelflip', 0.42, (u) => ({ z: -PI2 * u })),
@@ -38,10 +38,10 @@ export const POKRETI_DASKE = [
   okret('dftri', '360 flip', 0.55, (u) => ({ y: PI2 * u, z: PI2 * u })),
   // posebni potezi
   { id: 'dplovac', led: true, icon: '⭐', name: 'Lovac na rep', traje: 0.95, daska: 's', f: (t) => cuc(0.5, { piv: 'sred', tlo: false, ry: 2 * PI2 * od(t, 0, 0.9), rz: -0.35 * luk(t, 0.92), hy: 0.85 * luk(t, 0.92), rep: 14 }) },
-  { id: 'dpvihor', led: true, icon: '⭐', name: 'Vihor', traje: 1.05, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rz: 2 * PI2 * od(t, 0, 1), rx: -0.5 * luk(t, 1.02), rep: 14 }) },
+  { id: 'dpvihor', led: true, zrak: true, icon: '⭐', name: 'Vihor', traje: 1.05, daska: 's', f: (t) => cuc(0.6, { piv: 'sred', tlo: false, rz: 2 * PI2 * od(t, 0, 1), rx: -0.5 * luk(t, 1.02), rep: 14 }) },
   { id: 'dpsapa', led: true, icon: '⭐', name: 'Leteća šapa', traje: 0.95, daska: (t) => ({ y: 2 * PI2 * od(t, 0.05, 0.9), vis: -0.12 * luk(t, 0.95) }), f: (t) => { const v = od(t, 0, 0.18) * (1 - od(t, 0.75, 0.93)); return { rx: 0.12 * v, y: 0.45 * v, fl: -1.5 * v, fr: -1.5 * v, bl: 1.4 * v, br: 1.4 * v, h: -0.35 * v, rep: 14, repx: 0.6 * v, jezik: true }; } },
-  { id: 'dpdvostruki', led: true, icon: '⭐', name: 'Dvostruki salto', traje: 1.1, daska: 's', f: (t) => cuc(0.7, { piv: 'sred', tlo: false, rx: -2 * PI2 * od(t, 0, 1.05), rz: 0.3 * luk(t, 1.08), rep: 14 }) },
+  { id: 'dpdvostruki', led: true, zrak: true, icon: '⭐', name: 'Dvostruki salto', traje: 1.1, daska: 's', f: (t) => cuc(0.7, { piv: 'sred', tlo: false, rx: -2 * PI2 * od(t, 0, 1.05), rz: 0.3 * luk(t, 1.08), rep: 14 }) },
   // pad: prevrne se, sjedne i otrese; daska odskoči u stranu
   { id: 'dpad', led: true, icon: '❄️', name: 'Pad', daska: (t) => ({ px: 1.1 * od(t, 0, 0.4) * (1 - od(t, 0.85, 1.1)), vis: 0.7 * luk(t, 0.5), z: PI2 * od(t, 0, 0.5), y: 1.2 * od(t, 0, 0.5) * (1 - od(t, 0.85, 1.1)) }),
-    f: (t) => { const v = od(t, 0, 0.12) * (1 - od(t, 0.7, 0.9)); const tr = od(t, 0.75, 0.85) * (1 - od(t, 1.05, 1.2)); return { piv: 'sred', rx: PI2 * od(t, 0, 0.65), y: -0.3 * v, fl: -0.7 * v, fr: -0.5 * v, bl: 0.8 * v, br: 0.5 * v, hz: S(t * 34) * 0.4 * tr, rz: S(t * 34) * 0.2 * tr, h: 0.3 * v, rep: 5 }; } },
+    f: (t) => { const v = od(t, 0, 0.12) * (1 - od(t, 0.7, 0.9)); const tr = od(t, 0.75, 0.85) * (1 - od(t, 1.05, 1.2)); return { piv: 'sred', rx: PI2 * od(t, 0, 0.65), y: 0.62 * luk(t, 0.65) - 0.12 * v, fl: -0.7 * v, fr: -0.5 * v, bl: 0.8 * v, br: 0.5 * v, hz: S(t * 34) * 0.4 * tr, rz: S(t * 34) * 0.2 * tr, h: 0.3 * v, rep: 5 }; } },
 ];
