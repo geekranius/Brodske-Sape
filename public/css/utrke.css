@@ -28,6 +28,11 @@ body.utrkaVozi #sportHud{top:24%; background:none; border:0; box-shadow:none}
 body.utrkaVozi #sportHud b{font-size:clamp(56px,13vw,110px); font-weight:900; text-shadow:0 3px 10px rgba(0,0,0,.6)}
 body.utrkaVozi #sportHud small{font-size:17px; font-weight:700; text-shadow:0 2px 6px rgba(0,0,0,.7)}
 body.utrkaVozi #sportIzlaz{left:auto; right:16px; top:178px}
+body.utrkaVozi #toasts, body.touchMode.utrkaVozi #toasts{top:228px}
+/* na dodir: obavijesti lijevo pod mjestom, da ne zaklone cestu, a stvar iz kutije uz gumb za skok */
+body.touchMode.utrkaVozi #toasts{top:92px; left:10px; right:auto; transform:none; width:200px; align-items:flex-start; zoom:.85}
+body.touchMode.utrkaVozi .tAct{display:none}
+body.touchMode.utrkaVozi #sportTraka{left:auto; right:calc(env(safe-area-inset-right) + 118px); transform:none}
 /* u utrci je na ekranu samo utrka */
 body.utrkaVozi :is(#topbar, #questTracker, #minimapWrap, #buffBar, #helpHint, #dvSat, #dvDno, #mocBar, #chatWrap, .tSniff, .tBark, .tPokret, .tRun, .tSulj, .tMenu){display:none !important}
 @media (max-width:760px),(max-height:520px){
@@ -40,11 +45,12 @@ body.utrkaVozi :is(#topbar, #questTracker, #minimapWrap, #buffBar, #helpHint, #d
   .utDesno{right:10px; top:8px}
   .utDesno canvas{width:118px; height:86px}
   .utVrijeme{font-size:16px}
-  body.utrkaVozi #sportIzlaz{right:10px; top:124px}
+  body.utrkaVozi #sportIzlaz{right:10px; top:142px}
   #utrkaPloca{padding:10px 14px}
   #utrkaPloca h3{font-size:19px; margin-bottom:5px}
   #utrkaPloca li{padding:2px 8px; font-size:14px}
 }
 @media (max-width:600px) and (orientation:portrait){
   .utSred{top:112px}
+  body.touchMode.utrkaVozi #toasts{top:230px}
   }

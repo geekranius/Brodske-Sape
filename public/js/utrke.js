@@ -265,7 +265,7 @@ export class UtrkaIgra {
         g.effects?.burst?.(V, 0xaee8ff, 26, 4);
       } else if (e === 'stvar') {
         if (p === 'lavez') {
-          g.audio?.bark?.(g.dogId);
+          g.audio?.bark?.(0.35, g.dogSize());
           g.effects?.ring?.(V, 0xffd23f, 9, 0.7);
         } else this.ton(500, 0.2, 'triangle', 0.12, 0, p === 'kost' ? 500 : 200);
       } else if (e === 'pregrijan') {
@@ -315,6 +315,9 @@ export class UtrkaIgra {
         pas = u.psi.get(v.id)?.mesh;
       }
       if (!pas) continue;
+      // ime vozača tik pred kamerom zaklonilo bi cestu
+      const ime = v !== this.v && pas.userData.tag;
+      if (ime) ime.visible = V.distanceTo(g.camera.position) > 11;
       pas.position.copy(V);
       pas.rotation.set(-(v.b.nagib || 0), h, m.userData.tijelo.rotation.z * 0.8, 'YXZ');
     }
@@ -326,13 +329,18 @@ export class UtrkaIgra {
   ugasi() {
     const g = this.g;
     document.body.classList.remove('utrkaVozi');
-    this.hud.remove();
+    this.ekran.remove();
     this.ploca.remove();
     this.motorStop();
     g.camera.fov = this.fov;
     g.camera.updateProjectionMatrix();
     g.dog.rotation.set(0, g.ry, 0, 'XYZ');
-    for (const v of this.U.vozaci) if (!v.bot) g.remotes.get(v.id)?.mesh.rotation.set(0, v.b.h, 0, 'XYZ');
+    for (const v of this.U.vozaci) {
+      const mesh = !v.bot && g.remotes.get(v.id)?.mesh;
+      if (!mesh) continue;
+      mesh.rotation.set(0, v.b.h, 0, 'XYZ');
+      if (mesh.userData.tag) mesh.userData.tag.visible = true;
+    }
     for (const m of this.vozila.values()) {
       m.removeFromParent();
       m.userData.dispose();
@@ -426,9 +434,9 @@ export class UtrkaIgra {
 
   // ------------------------------------------------------------ ekran
   gradiHud() {
-    this.hud = document.createElement('div');
-    this.hud.id = 'utrkaHud';
-    this.hud.innerHTML = `<div class="utMjesto"><b></b><small></small></div>
+    this.ekran = document.createElement('div');
+    this.ekran.id = 'utrkaHud';
+    this.ekran.innerHTML = `<div class="utMjesto"><b></b><small></small></div>
       <div class="utSred"><div class="utStvar"></div><div class="utTraka"><s></s></div><small class="utSto"></small></div>
       <div class="utDesno"><canvas width="220" height="160"></canvas><span class="utVrijeme"></span></div>
       <div class="utVeliko"></div>`;
@@ -436,8 +444,8 @@ export class UtrkaIgra {
     this.ploca.id = 'utrkaPloca';
     this.ploca.className = 'hidden';
     const dom = document.getElementById('hud') || document.body;
-    dom.append(this.hud, this.ploca);
-    const q = (s) => this.hud.querySelector(s);
+    dom.append(this.ekran, this.ploca);
+    const q = (s) => this.ekran.querySelector(s);
     this.el = { mjesto: q('.utMjesto b'), krug: q('.utMjesto small'), stvar: q('.utStvar'), traka: q('.utTraka'), puni: q('.utTraka s'), sto: q('.utSto'), mapa: q('canvas'), vrijeme: q('.utVrijeme'), veliko: q('.utVeliko') };
     this.zadnji = {};
   }
@@ -458,7 +466,7 @@ export class UtrkaIgra {
     p.closePath();
     this.mapa.put = p;
     this.zadnji = {};
-    this.hud.dataset.vrsta = this.vrsta;
+    this.ekran.dataset.vrsta = this.vrsta;
   }
   crtajHud() {
     const { U, v } = this;
@@ -550,7 +558,7 @@ export class UtrkaIgra {
       return e;
     };
     const mjesto = red.indexOf(this.v) + 1;
-    p.append(el('h3', ['', '🥇 Pobjeda!', '🥈 Drugo mjesto!', '🥉 Treće mjesto!'][mjesto] || `${mjesto}. mjesto, bravo!`));
+    p.append(el('h3', red.length === 1 ? '🏁 Cilj!' : ['', '🥇 Pobjeda!', '🥈 Drugo mjesto!', '🥉 Treće mjesto!'][mjesto] || `${mjesto}. mjesto, bravo!`));
     const lista = document.createElement('ol');
     for (const v of red) {
       const li = document.createElement('li');

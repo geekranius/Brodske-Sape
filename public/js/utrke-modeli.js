@@ -38,7 +38,7 @@ class Traka {
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     m.receiveShadow = true;
     m.castShadow = sjena;
-    m.name = 'trkaca staza';
+    m.name = 'cesta';
     m.userData.oslobodi = true;
     return m;
   }
@@ -148,11 +148,13 @@ function mjestoTribine(S) {
   const t = tockaStaze(S, S.id === 'auto' ? -16 : 14, s * (S.w / 2 + 9.5), {});
   return { ...t, ry: t.h - (s * Math.PI) / 2 };
 }
+/** Gdje je pult duž staze: kraj brda kod Brdske petlje nema mjesta uz sam start. */
+const pultS = (S) => (S.id === 'bicikl' ? 26 : -4);
 /** Pult za prijavu s druge strane starta, leđima okrenut stazi; pas stane ispred njega (prijava). */
 export function pult(S) {
   const s = -stranaTribine(S);
-  const t = tockaStaze(S, -4, s * (S.w / 2 + 7), {});
-  const p = tockaStaze(S, -4, s * (S.w / 2 + 9), {});
+  const t = tockaStaze(S, pultS(S), s * (S.w / 2 + 7), {});
+  const p = tockaStaze(S, pultS(S), s * (S.w / 2 + 9), {});
   return { x: t.x, z: t.z, ry: t.h + (s * Math.PI) / 2, prijava: { x: p.x, z: p.z } };
 }
 /** Stupovi mosta, dalje od donje ceste. */
@@ -259,8 +261,9 @@ function ukrasi(S) {
   g.add(tr);
   // zastavice uz startnu ravninu (osim ispred pulta)
   for (let i = 0; i < 8; i++) {
-    if (i === 3) continue;
-    const q = na(-26 + i * 7, -strana * (w + 4.5 + 1.2));
+    const s = -26 + i * 7;
+    if (Math.abs(s - pultS(S)) < 4) continue;
+    const q = na(s, -strana * (w + 4.5 + 1.2));
     dio(new THREE.CylinderGeometry(0.05, 0.06, 3.4, 6), 0xf4f0e2, q.x, 1.7, q.z);
     dio(new THREE.BoxGeometry(0.05, 0.7, 1.1), BOJE_VOZILA[i % 8], q.x + Math.sin(q.h) * 0.58, 3, q.z + Math.cos(q.h) * 0.58, q.h);
   }
@@ -310,7 +313,7 @@ function slikaKutije() {
 /** Sve što se na stazi pojavljuje i nestaje. osvjezi(utrka, t) ga namjesti prema stanju utrke. */
 export function napraviStvari() {
   const g = new THREE.Group();
-  g.name = 'stvari na stazi';
+  g.name = 'stvari';
   g.userData.razmakIgnore = true;
   const mk = new THREE.MeshLambertMaterial({ map: slikaKutije(), emissive: 0x333333 });
   const kutije = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), mk, 32);

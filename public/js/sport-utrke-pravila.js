@@ -24,7 +24,7 @@ export const UTRKE = [
       'U zraku tipkama naprijed i natrag poravnaj motor s tlom: dobar doskok daje turbo.',
       'Stisni [Skok] tik prije „Kreni!” za brzi start.',
     ],
-    prijava: { x: 1410.1, z: 234.7 },
+    prijava: { x: 1410.1, z: 236.7 },
     statsi: { ubrzanje: 2, brzina: 2, izdrzljivost: 1, okretnost: 1 },
   },
   {
@@ -36,7 +36,7 @@ export const UTRKE = [
       'Vozi odmah iza drugoga: u zavjetrini se snaga brže vraća.',
       'Stisni [Skok] tik prije „Kreni!” za brzi start.',
     ],
-    prijava: { x: 1443.1, z: 369.2 },
+    prijava: { x: 1412.8, z: 369.2 },
     statsi: { izdrzljivost: 3, brzina: 2, ubrzanje: 1 },
   },
 ];

@@ -10,9 +10,9 @@ import { staza, tockaStaze, nadjiNaStazi, naKrug, razlika, mjestoNaStartu, kut }
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const VOZILA = {
-  auto: { ime: 'Auto', icon: '🏎️', maks: 20.5, ubrz: 11, skret: 1.75, trava: 0.52, r: 1.15, g: 26 },
-  motor: { ime: 'Motor', icon: '🏍️', maks: 17.5, ubrz: 12, skret: 2.1, trava: 0.6, r: 0.85, g: 22 },
-  bicikl: { ime: 'Bicikl', icon: '🚲', maks: 11.8, ubrz: 6, skret: 1.9, trava: 0.65, r: 0.7, g: 22 },
+  auto: { icon: '🏎️', maks: 20.5, ubrz: 11, skret: 1.75, trava: 0.52, r: 1.15, g: 26 },
+  motor: { icon: '🏍️', maks: 17.5, ubrz: 12, skret: 2.1, trava: 0.6, r: 0.85, g: 22 },
+  bicikl: { icon: '🚲', maks: 11.8, ubrz: 6, skret: 1.9, trava: 0.65, r: 0.7, g: 22 },
 };
 export const PR = {
   najvise: 8, // vozača u utrci
@@ -30,12 +30,12 @@ export const TEMPO = [0.87, 0.94, 0.985];
 // trening bez protivnika: sekunde za tri, dvije i jednu zvjezdicu
 export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138] };
 export const STVARI = {
-  kost: { icon: '🍖', ime: 'Turbo kost', opis: 'Kratak turbo.' },
-  trokost: { icon: '🍖🍖🍖', ime: 'Tri turbo kosti', opis: 'Tri turba, jedan po jedan.' },
-  stit: { icon: '🫧', ime: 'Mjehurić', opis: 'Čuva te od jednog iznenađenja.' },
-  sapunica: { icon: '🧼', ime: 'Sapunica', opis: 'Ostaje iza tebe. Tko naiđe, zavrti se.' },
-  loptica: { icon: '🎾', ime: 'Loptica', opis: 'Kotrlja se do vozača ispred tebe.' },
-  lavez: { icon: '📣', ime: 'Veliki lavež', opis: 'Svi blizu tebe se zavrte.' },
+  kost: { icon: '🍖', ime: 'Turbo kost' },
+  trokost: { icon: '🍖🍖🍖', ime: 'Tri turbo kosti' },
+  stit: { icon: '🫧', ime: 'Mjehurić' },
+  sapunica: { icon: '🧼', ime: 'Sapunica' },
+  loptica: { icon: '🎾', ime: 'Loptica' },
+  lavez: { icon: '📣', ime: 'Veliki lavež' },
 };
 export const STVARI_IDS = Object.keys(STVARI);
 
