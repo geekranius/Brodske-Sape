@@ -1244,5 +1244,12 @@
  "dodirni ili drži ⤒ skok": "tap or hold ⤒ jump",
  "drži razmaknicu": "hold the space bar",
  "preskoči ogradu ili prepreku. U iskopanoj rupi ga drži i pas izađe.": "leap over a fence or obstacle. In a dug hole, hold it and your dog climbs out.",
- "skok — preskoči ogradu (dvaput u zraku uz vještinu Akrobat). U iskopanoj rupi drži Space i pas izađe.": "jump — leap over a fence (twice in the air with the Acrobat skill). In a dug hole, hold Space and your dog climbs out."
+ "skok — preskoči ogradu (dvaput u zraku uz vještinu Akrobat). U iskopanoj rupi drži Space i pas izađe.": "jump — leap over a fence (twice in the air with the Acrobat skill). In a dug hole, hold Space and your dog climbs out.",
+ "Tipke psa": "Dog keys",
+ "Izbornici na dnu": "Menus at the bottom",
+ "Povuci Tvoj put, minimapu, chat, tipke ili psa na drugo mjesto.": "Drag Your path, the minimap, chat, keys or the dog to another place.",
+ "drži ${0}": "hold ${0}",
+ "Napredak": "Progress",
+ "Pomoć": "Help",
+ "Ostalo": "More"
 }

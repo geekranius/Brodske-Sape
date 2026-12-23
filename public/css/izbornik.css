@@ -168,9 +168,8 @@ body:not(.uDivljini) .tMenu .tDv{display:none}
 /* zamućivanje slike iza prozora mobitelu je najskuplji dio otvaranja */
 body.touchMode .modal,body.touchMode #touchUI button{backdrop-filter:none}
 body.touchMode .modal{background:rgba(6,13,25,.78)}
-/* u Divljini donje trake nema, pa je ☰ gore */
+/* ☰ je u donjoj traci; gore se pokaže samo kad trake nema (tipke-hud.css) */
 .hudSve{display:none}
-body.uDivljini:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
 
 /* „Što je novo” (novosti.js) */
 .novoCard{width:min(600px,94vw)}
