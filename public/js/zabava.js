@@ -15,7 +15,7 @@ import {
   ZV, br, danas,
 } from './zabava-logika.js';
 import {
-  addZabavaProps, diskMesh, metaMesh, loptaMesh, krticaMesh, grozdMesh, osaMesh, kosaraMesh, rukavicaMesh, plovakMesh, ribaMesh, oslobodi,
+  addZabavaProps, diskMesh, metaMesh, loptaMesh, krticaMesh, grozdMesh, osaMesh, kosaraMesh, rukavicaMesh, plovakMesh, ribaMesh, oslobodi, usklicnik,
 } from './zabava-modeli.js';
 import { createGoat, createBirdFlock } from './models.js';
 import { keyText } from './ui.js';
@@ -109,7 +109,7 @@ export class Zabava {
     const g = this.game;
     const out = [];
     const r = this.run;
-    if (r?.id === 'pecanje') return [{ d: 0, prompt: r.faza === 'ceka' ? 'čekaj da plovak potone…' : r.faza === 'grize' ? 'POVUCI!' : r.faza === 'borba' ? keyText('drži i puštaj tipku za skok ([Skok])') : 'pusti ribu', run: () => this.trzni() }];
+    if (r?.id === 'pecanje') return [{ d: 0, prompt: r.faza === 'ceka' ? 'čekaj da plovak potone…' : r.faza === 'grize' ? 'POVUCI!' : r.faza === 'borba' ? (r.borba.vuci ? 'VUCI!' : 'pusti, otima se…') : 'pusti ribu', run: () => this.trzni() }];
     if (r?.id === 'rukavice' && r.faza === 'igra') {
       let naj = null;
       this.ref('rukavice').hrpe.forEach((h, i) => {
@@ -159,7 +159,7 @@ export class Zabava {
     this.opet = null;
     this.run = { id, def, t: 0, faza: 'odbrojavanje', broj: 3, v: 0 };
     this[`start_${id}`]?.(this.run, def);
-    g.ui.toast({ icon: def.icon, title: def.name, text: keyText(def.kratko), kind: 'quest', ms: 6000 });
+    if (id !== 'pecanje') g.ui.toast({ icon: def.icon, title: def.name, text: keyText(def.kratko), kind: 'quest', ms: 6000 });
     g.updateTracker();
     return true;
   }
@@ -645,6 +645,8 @@ export class Zabava {
     const stap = this.dodaj(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 2.3, 7), new THREE.MeshLambertMaterial({ color: 0x8a5a2a })));
     stap.position.set(def.start.x + 1, 0.8, def.start.z + 0.95);
     stap.rotation.x = 0.6;
+    r.uskl = this.dodaj(usklicnik());
+    r.uskl.visible = false;
   }
   get voda() {
     const w = this.game.world;
@@ -682,12 +684,9 @@ export class Zabava {
       r.riba = izaberiRibu();
       r.borba = novaBorba(r.riba);
       this.game.audio.splash?.();
-      r.poruka = 'Drži pa pusti skok, prati zeleno';
-      if (!r.savjet) {
-        r.savjet = true;
-        this.game.ui.toast({ icon: '🎣', title: 'Zagrizla je!', text: keyText('Drži tipku za skok ([Skok]) da šapa ide desno, pusti da ide lijevo. Ostani na zelenom!') });
-      }
-    } else if (r.faza === 'ulov') this.zabaci(r);
+      r.poruka = '';
+    } else if (r.faza === 'borba') r.potez = true;
+    else if (r.faza === 'ulov') this.zabaci(r);
   }
   tick_pecanje(r, dt) {
     const g = this.game;
@@ -699,6 +698,10 @@ export class Zabava {
       this.stop('Pecanje je gotovo. Stani opet na daske i pritisni [E] kad poželiš.');
       return;
     }
+    // tipka za skok radi isto što i radnja: tko je navikao na nju, ne mora ništa učiti
+    const skok = !!g.keys?.has('Space');
+    if (skok && !r.skok && r.faza !== 'ceka') this.trzni();
+    r.skok = skok;
     r.f += dt;
     let y = this.voda + 0.04 + Math.sin(g.time * 2.2) * 0.03;
     if (r.faza === 'ceka') {
@@ -713,14 +716,20 @@ export class Zabava {
       }
     } else if (r.faza === 'grize') {
       y -= 0.34;
-      if (r.f > 1.1) {
+      if (r.f > 1.9) {
         this.zabaci(r);
         r.poruka = 'Pobjegla je. Čekaj sljedeću';
       }
     } else if (r.faza === 'borba') {
-      y -= 0.2 + Math.random() * 0.1;
-      const ishod = korakBorbe(r.borba, dt, !!g.keys?.has('Space'));
-      if (Math.random() < dt * 3) g.effects?.ring?.(new THREE.Vector3(P.x, this.voda + 0.02, P.z), 0xeaf8ff, 0.7, 0.6);
+      const B = r.borba;
+      const vukao = B.vuci;
+      const potez = !!r.potez;
+      r.potez = false;
+      y -= B.vuci ? 0.12 : 0.24 + Math.random() * 0.12;
+      const ishod = korakBorbe(B, dt, potez);
+      if (potez) this.zvuk(B.greska ? 180 : 420 + B.p * 420, 0.06, B.greska ? 'sawtooth' : 'sine', 0.07);
+      if (vukao && !B.vuci) g.effects?.splash?.(new THREE.Vector3(P.x, this.voda, P.z));
+      if (Math.random() < dt * (B.vuci ? 2 : 7)) g.effects?.ring?.(new THREE.Vector3(P.x, this.voda + 0.02, P.z), 0xeaf8ff, 0.7, 0.6);
       if (ishod === 'pobjegla') {
         this.zvuk(170, 0.25, 'sine', 0.1);
         this.zabaci(r);
@@ -732,7 +741,14 @@ export class Zabava {
       if (r.f > 3.2) this.zabaci(r);
     }
     r.plovak.visible = r.faza !== 'ulov';
-    r.plovak.position.set(P.x + (r.faza === 'borba' ? Math.sin(g.time * 7) * 0.5 : 0), y, P.z);
+    // što je riba bliže, plovak je bliže daskama
+    const blize = r.faza === 'borba' ? Math.max(0, r.borba.p - 0.3) * 3 : 0;
+    r.plovak.position.set(P.x + (r.faza === 'borba' ? Math.sin(g.time * 7) * (r.borba.vuci ? 0.15 : 0.6) : 0), y, P.z - blize);
+    const vrh = r.najlon.geometry.attributes.position;
+    vrh.setXYZ(1, r.plovak.position.x, y + 0.3, r.plovak.position.z);
+    vrh.needsUpdate = true;
+    r.uskl.visible = r.faza === 'grize';
+    if (r.uskl.visible) r.uskl.position.set(P.x, this.voda + 1.15 + Math.abs(Math.sin(g.time * 9)) * 0.25, P.z);
   }
   ulov(r) {
     const g = this.game;
@@ -922,8 +938,10 @@ export class Zabava {
     if (r.id === 'berba') return { ...osnovno, veliko: `${r.v}`, naziv: `🍇 ${vrijeme} · 🧺 ${r.kos.length}/${def.kosara}` };
     if (r.id === 'rukavice') return { naziv: '🧤', veliko: `${r.nadeni.size / 2}/6`, malo: r.poruka || (r.njuh ? keyText('[F] jednom pokaže sve') : ''), zv: zvjezdice(def, r.v), dodatak: `pokušaj ${r.v}` };
     if (r.id === 'pecanje') {
-      const naslov = { ceka: 'Čekaj…', grize: keyText('SAD! [E]'), borba: '', ulov: r.riba?.ime || '' }[r.faza];
-      return { naziv: '🎣', veliko: naslov, malo: r.poruka || `u knjizi ${RIBE.filter((x) => this.ribe[x.id]).length}/${RIBE.length} · makni se za kraj`, borba: r.faza === 'borba' ? r.borba : null, boja: r.faza === 'grize' ? 0xffc83d : null };
+      const B = r.faza === 'borba' ? r.borba : null;
+      const naslov = { ceka: 'Čekaj…', grize: keyText('SAD! [E]'), borba: B?.vuci ? keyText('VUCI! [E]') : 'PUSTI!', ulov: r.riba?.ime || '' }[r.faza];
+      const uputa = r.faza === 'ceka' ? 'Gledaj plovak i čekaj da potone' : r.faza === 'grize' ? 'Riba je zagrizla!' : B ? (B.vuci ? 'Riba je mirna, pritišći!' : 'Otima se, ne diraj!') : '';
+      return { naziv: '🎣', veliko: naslov, malo: r.poruka || uputa || `u knjizi ${RIBE.filter((x) => this.ribe[x.id]).length}/${RIBE.length} · makni se za kraj`, borba: B, boja: r.faza === 'grize' ? 0xffc83d : B ? (B.vuci ? 0x5fe08a : 0xff7a6a) : null };
     }
     return { ...osnovno, veliko: `${r.v}` };
   }
@@ -944,7 +962,7 @@ export class Zabava {
       this.hudTxt = sig;
       const boja = p.boja != null ? ` style="color:#${p.boja.toString(16).padStart(6, '0')}"` : '';
       el.innerHTML = `<div class="zhRed"><b>${p.naziv}</b>${p.veliko ? `<strong${boja}>${p.veliko}</strong>` : ''}${p.zv != null ? `<i>${ZV(p.zv)}</i>` : ''}</div>
-        ${p.borba ? '<div class="zhBorba"><em></em><u>🐾</u></div><div class="zhTraka zhUlov"><s></s></div>' : ''}
+        ${p.borba ? '<div class="zhTraka zhUlov"><s></s></div>' : ''}
         ${p.traka != null ? '<div class="zhTraka"><s></s></div>' : ''}
         ${p.malo || p.dodatak ? `<small>${[p.dodatak, p.malo].filter(Boolean).join(' · ')}</small>` : ''}`;
       el.classList.remove('hidden');
@@ -954,15 +972,8 @@ export class Zabava {
       if (s) s.style.width = `${Math.round(p.traka * 100)}%`;
     }
     if (p.borba) {
-      const b = p.borba;
-      const z = el.querySelector?.('.zhBorba em');
-      if (z) {
-        z.style.left = `${(b.z - b.pola) * 100}%`;
-        z.style.width = `${b.pola * 200}%`;
-        el.querySelector('.zhBorba u').style.left = `${b.m * 100}%`;
-        el.querySelector('.zhUlov s').style.width = `${Math.max(0, Math.min(1, b.p)) * 100}%`;
-        el.querySelector('.zhBorba').classList.toggle('unutra', !!b.unutra);
-      }
+      const s = el.querySelector?.('.zhUlov s');
+      if (s) s.style.width = `${Math.max(0, Math.min(1, p.borba.p)) * 100}%`;
     }
   }
 

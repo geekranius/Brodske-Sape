@@ -936,6 +936,10 @@ function crtaj() {
   const stedi = platform.gfx === 'medium';
   renderer.shadowMap.autoUpdate = !stedi;
   if (stedi && (rednaSlika = !rednaSlika)) renderer.shadowMap.needsUpdate = true;
+  // Three.js podatke predmeta šalje grafici jednom po „slici”, a sjene broje kao dio sljedeće. Tko je
+  // u međuvremenu dobio nove spremnike (kamenje kad ga je više od 32), ostao bi bez njih na slikama
+  // bez sjena, i po zaslonu bi bljeskale velike krhotine. Zato svaka slika počinje novim brojem.
+  renderer.info.render.frame++;
   if (slika && platform.slojSlike) slika.crtaj(scene, camera, world.skyRig);
   else renderer.render(scene, camera);
 }

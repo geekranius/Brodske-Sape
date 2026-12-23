@@ -651,7 +651,10 @@
     <div class="mapLayout">
       <div class="mapOkvir">
         <canvas id="mapCanvas" aria-label="Karta kraja"></canvas>
-        <button type="button" class="mapCilj hidden">★ Cilj</button>
+        <div class="mapGumbi">
+          <button type="button" class="mapCilj hidden">★ Cilj</button>
+          <button type="button" class="mapCilj mapVodi hidden">🐾 Vodi me</button>
+        </div>
         <div class="mapZum">
           <button type="button" data-zum="1.6" title="Približi" aria-label="Približi kartu">+</button>
           <button type="button" data-zum="0.625" title="Udalji" aria-label="Udalji kartu">−</button>
@@ -664,6 +667,8 @@
         <details class="mapZnakovi"><summary>Što znače znakovi?</summary>
         <div class="mapLegend">
           <div><span class="lg star">★</span> cilj questa koji pratiš</div>
+          <div><span class="lg zad">★</span> cilj drugog questa (dodirni i šapice te vode)</div>
+          <div><span class="lg novi">!</span> lik s novim zadatkom (dodirni i šapice te vode)</div>
           <div><span class="lg me">▲</span> ti</div>
           <div><span class="lg">●</span> drugi igrač (dodirni za teleport)</div>
           <div><span class="lg broj">3</span> više mjesta zajedno (dodirni za bliže)</div>
