@@ -4510,6 +4510,16 @@ export class Game {
     this.travelTo(p.region, { x: p.x, z: p.z, ry: p.ry, name: p.name, ...(UVIJEK_DOSTUPNI.includes(p.region) && { icon: p.icon }) });
   }
 
+  /** Zvijezda na karti: isto mjesto kamo vodi „Tvoj put”, i kad pas još nema quest. */
+  ciljNaKarti() {
+    const t = this.selectedTarget();
+    if (t) return t;
+    const sn = this.putokaz ? null : this.storyNextGiver();
+    if (sn?.giver) return { x: sn.giver.x, z: sn.giver.z, region: sn.region, label: sn.giver.name };
+    const v = this.vodicCilj();
+    return v && Number.isFinite(v.x) ? { x: v.x, z: v.z, region: v.kraj, label: v.tko || v.naslov } : null;
+  }
+
   openMap(force = false) {
     this.ui.toggleMap({
       region: this.region,
@@ -4518,7 +4528,7 @@ export class Game {
       player: { x: this.pos.x, z: this.pos.z, ry: this.ry },
       points: this.fastTravelPoints(),
       regions: REGIONS.map((r) => ({ id: r, ...REGION_INFO[r], unlocked: this.regionUnlocked(r) })),
-      target: this.selectedTarget(),
+      target: this.ciljNaKarti(),
       visited: this.progress.visited,
       players: this.igraci?.zaKartu() || [],
       onTravel: (id) => this.fastTravel(id),

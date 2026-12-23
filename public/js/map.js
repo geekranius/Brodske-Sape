@@ -460,7 +460,10 @@ export function drawFullMap(ctx, W, H, opts) {
   const ja = player ? toScreen(player.x, player.z) : null;
   if (ja) zauzeto.push(kutijaKruga(...ja, 11));
   const cilj = opts.target ? toScreen(opts.target.x, opts.target.z) : null;
-  if (cilj) zauzeto.push(kutijaKruga(...cilj, 10));
+  if (cilj) {
+    zauzeto.push(kutijaKruga(...cilj, 14));
+    if (opts.target.label && vidi(...cilj)) natpisi.push({ tekst: opts.target.label, x: cilj[0], y: cilj[1], r: 14, vel: 14, tezina: 900, boja: '#ffd75e', vazno: 110 });
+  }
   const igraci = (opts.players || []).map((p) => ({ p, s: toScreen(p.x, p.z) })).filter((i) => vidi(...i.s));
   for (const { p, s: [x, y] } of igraci) {
     zauzeto.push(kutijaKruga(x, y, 8));
@@ -482,7 +485,8 @@ export function drawFullMap(ctx, W, H, opts) {
     if (g.clanovi.length === 1) {
       const p = g.clanovi[0];
       hits.push({ id: p.id, x: g.x, y: g.y, r: 20 });
-      if (p.unlocked) natpisi.push({ tekst: p.name, x: g.x, y: g.y, r: R, vel: 12, tezina: 800, boja: '#fff6e2', vazno: 60 });
+      // i neotkriveno mjesto ima ime: quest kaže „Livada”, pa neka se zna kamo prošetati
+      natpisi.push({ tekst: p.name, x: g.x, y: g.y, r: R, vel: 12, tezina: 800, boja: p.unlocked ? '#fff6e2' : 'rgba(255,244,220,0.7)', vazno: p.unlocked ? 60 : 30 });
     } else {
       zauzeto.push(kutijaKruga(g.x + R - 2, g.y - R + 2, 8));
       hits.push({ skupina: g.clanovi.map((c) => ({ x: c.wx, z: c.wz })), x: g.x, y: g.y, r: 20 });
@@ -504,9 +508,9 @@ export function drawFullMap(ctx, W, H, opts) {
     if (uTocki.has(z.id)) continue; // naziv već stoji uz znak za putovanje
     if (velikSvijet && !z.kraj && s < 0.7) continue; // stara dolina: nazivi tek kad se karta približi
     const mjesto = z.kraj || z.ulaz;
-    if (mjesto) tocke.push([x, y, z.visited]);
-    if (!z.visited && velikSvijet) continue; // neotkriveno mjesto samo je točkica
-    natpisi.push({ tekst: z.visited ? z.name : '???', x, y, r: mjesto ? 4 : 0, vel: 12, tezina: 800, povrsina: !mjesto, boja: z.visited ? '#fff6e2' : 'rgba(255,244,220,0.6)', vazno: z.visited ? 40 + Math.min(9, pov / 1e4) : 10 });
+    if (mjesto || !z.visited) tocke.push([x, y, z.visited]);
+    if (!z.visited) continue; // neotkriveno mjesto samo je točkica
+    natpisi.push({ tekst: z.name, x, y, r: mjesto ? 4 : 0, vel: 12, tezina: 800, povrsina: !mjesto, boja: '#fff6e2', vazno: 40 + Math.min(9, pov / 1e4) });
   }
   for (const [x, y] of tocke) zauzeto.push(kutijaKruga(x, y, 4));
 
@@ -536,8 +540,8 @@ export function drawFullMap(ctx, W, H, opts) {
   for (const g of grupe) {
     const otkljucani = g.clanovi.filter((c) => c.unlocked);
     const p = otkljucani[0];
-    dot(ctx, g.x, g.y, R, p ? '#ffce7a' : 'rgba(72,80,92,0.92)', p ? '#5a3a10' : '#1c222b');
-    ctx.font = `${p ? 14 : 11}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+    dot(ctx, g.x, g.y, p ? R : 9, p ? '#ffce7a' : 'rgba(72,80,92,0.92)', p ? '#5a3a10' : '#1c222b');
+    ctx.font = `${p ? 14 : 8}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
     ctx.fillStyle = '#000';
     ctx.fillText(p ? p.icon : '🔒', g.x, g.y + 1);
     if (g.clanovi.length > 1) {
@@ -548,7 +552,7 @@ export function drawFullMap(ctx, W, H, opts) {
     }
   }
   for (const { p, s: [x, y] } of igraci) dot(ctx, x, y, 7, p.color || '#6fc3ff', '#fff');
-  if (cilj) star(ctx, ...cilj, 9, '#ffd75e');
+  if (cilj) star(ctx, ...cilj, 13, '#ffd75e');
   if (ja) playerArrow(ctx, ...ja, Math.atan2(Math.sin(player.ry), -Math.cos(player.ry)), 8);
   return { hits, pogled, nazivi };
 }

@@ -275,5 +275,14 @@
  "questovi, karta i sve ostalo": "quests, map and everything else",
  "<b>Ne znaš kamo?</b> Lijevo gore, u kutiji „Tvoj put”, piše što je sljedeće. Dodirni 👃 i kreni za tragom. Likovi s oznakom <b>!</b> imaju novi zadatak.": "<b>Not sure where to go?</b> The “Your path” box at the top left tells you what comes next. Tap 👃 and follow the trail. Characters marked <b>!</b> have a new task.",
  "<b>Ne znaš kamo?</b> Lijevo gore, u kutiji „Tvoj put”, piše što je sljedeće. Pritisni <b>F</b> i kreni za tragom. Likovi s oznakom <b>!</b> imaju novi zadatak.": "<b>Not sure where to go?</b> The “Your path” box at the top left tells you what comes next. Press <b>F</b> and follow the trail. Characters marked <b>!</b> have a new task.",
- "Više o igri: priča, radionica, razmjena, blago": "More about the game: story, workshop, trading, treasure"
+ "Više o igri: priča, radionica, razmjena, blago": "More about the game: story, workshop, trading, treasure",
+ "Odaberi što pas uči": "Choose what your dog learns",
+ "Sljedeći bod možeš uložiti ovdje": "You can spend your next point here",
+ "Što mogu uzeti?": "What can I take?",
+ "🔒 Još ${0}": "🔒 ${0} more",
+ "🔒 Još neotkriveno": "🔒 Not discovered yet",
+ "Prošeći do mjesta i otključat će se.": "Walk to a place and it will unlock.",
+ "★ Cilj: ${0}": "★ Goal: ${0}",
+ "★ Cilj": "★ Goal",
+ "Što znače znakovi?": "What do the symbols mean?"
 }
