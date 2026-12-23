@@ -627,6 +627,8 @@ export class Game {
     }
     this.ui.addChat({ sys: true, text: `Dobrodošli u Brodske šape. Ti si ${playerName}, a s tobom je ${DOG_BY_ID[dogId].name}.` });
     if (isNew) {
+      // na mobitelu je chat uzak i reže upute, pa novi igrač kretanje dobije i kao obavijest
+      if (this.isTouch()) this.ui.toast({ icon: '🕹️', title: 'Kako se krećeš', text: 'Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru.', ms: 9000 });
       this.ui.addChat({ sys: true, text: this.isTouch() ? 'Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru. 👃 = trag do cilja, 🗺️ = karta.' : 'Klikni mišem za kameru. Esc oslobađa miš. F = trag do cilja. H = pomoć.' });
     } else {
       this.ui.addChat({ sys: true, text: this.isTouch() ? '🗺️ = karta · 📜 = questovi · 👃 = trag do odabranog questa.' : 'T = karta i brzo putovanje · R = odaberi quest · F = trag do odabranog questa.' });

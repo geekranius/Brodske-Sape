@@ -323,3 +323,23 @@ test('stanje poslužitelja: odbijanje i tišina vrijede kao Cloudflare, a 404 ka
     assert.deepEqual([o.status.version, o.odmaraSe], ['9.9.9', true]);
   }
 });
+
+test('puno novih igrača iza iste IP adrese: računi se otvaraju, a dobrodošlice čuvaju dnevnu granicu mailova', opt, async (t) => {
+  const { env, zovi } = await svijet();
+  const pravi = globalThis.fetch;
+  t.after(() => (globalThis.fetch = pravi));
+  let poslano = 0;
+  globalThis.fetch = async () => (poslano++, new Response('{"ok":true}'));
+  Object.assign(env, { APPS_SCRIPT_URL: 'https://mail.test', APPS_SCRIPT_KLJUC: 'x' });
+  const odgovori = [];
+  for (let i = 0; i < 41; i++) odgovori.push(await zovi('/api/racun/novi', { ip: 'skola', tijelo: { ime: 'Novi' + i, lozinka: 'lozinka-1', email: `n${i}@example.com` } }));
+  await cekaj();
+  assert.ok(odgovori.slice(0, 40).every((r) => r.status === 200));
+  assert.equal(odgovori[40].status, 429);
+  assert.equal(poslano, 25);
+  assert.equal(odgovori.filter((r) => r.mail).length, 25); // igra ne tvrdi da je mail poslan kad nije
+  // zaboravljena lozinka i dalje šalje
+  await zovi('/api/racun/zaboravljena', { ip: 'skola', tijelo: { ime: 'Novi39' } });
+  await cekaj();
+  assert.equal(poslano, 26);
+});

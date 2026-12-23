@@ -49,4 +49,14 @@ test('ugrađena objava: datoteke, paket i popis se slažu', { skip: !nodeModule.
   const html = await (await uzmi('/')).text();
   assert.match(html, /css\/sve\.css/);
   assert.ok(!html.includes('href="css/style.css"') && html.includes("j.src='js/main.js'"));
+  // bez service workera (igra otvorena unutar Facebooka na iPhoneu) sve skripte stignu jednim zahtjevom
+  assert.ok(html.includes("j.src='js/sve.js'") && !popis['/js/sve.js']);
+  if (!existsSync(put('cloudflare/node_modules/esbuild'))) return; // spaja ih esbuild iz wranglera
+  for (const [p, tekst] of [['/js/sve.js', 'Prijavi se ili napravi račun'], ['/en/js/sve.js', 'Log in or create an account']]) {
+    const r = await uzmi(p);
+    const t = await r.text();
+    assert.equal(r.status, 200);
+    assert.ok(t.includes(tekst), p);
+    assert.doesNotMatch(t, /(from|import)\s*["']\.{0,2}\//, p);
+  }
 });

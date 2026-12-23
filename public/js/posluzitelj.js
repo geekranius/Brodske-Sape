@@ -5,6 +5,7 @@ export const PORUKE_BEZ = {
   ceka: 'Igraj dalje. Napredak čuvamo na ovom uređaju i sam će otići na račun kad se poslužitelj vrati.',
   opet: 'Poslužitelj se vratio i sve je spremljeno.',
   bezRacuna: 'Poslužitelj se odmara, pa prijava sada ne radi. Možeš igrati i bez računa: upiši ime i uđi. Napredak ostaje na ovom uređaju, a kasnije ga možeš prenijeti na račun.',
+  igrajBez: 'Igraš bez računa: upiši ime i uđi. Napredak ostaje na ovom uređaju, a kasnije ga možeš prenijeti na račun.',
   lobi: (ima) => (ima ? '💤 Poslužitelj se odmara. Možeš igrati sa psima koji su na ovom uređaju, a napredak će kasnije sam otići na račun.' : '💤 Poslužitelj se odmara. Tvoj napredak je siguran na računu. Pokušaj malo kasnije.'),
 };
 

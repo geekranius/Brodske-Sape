@@ -318,8 +318,8 @@ export class RoomHost {
 }
 
 // ---------------------------------------------------------------- gost
-// Spoji se na prijateljev server po kodu sobe. Vraća vezu za Net.attach().
-export async function spojiNaSobu(base, kod, timeoutMs = 20000) {
+// Spoji se na server po kodu sobe. Vraća vezu za Net.attach(). javni: s popisa, pa poruke ne spominju prijatelja.
+export async function spojiNaSobu(base, kod, timeoutMs = 20000, javni = false) {
   const ice = await iceServers(base);
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsUrl(base, `/signal/${kod}?uloga=gost`));
@@ -345,7 +345,7 @@ export async function spojiNaSobu(base, kod, timeoutMs = 20000) {
       reject(new Error(msg));
     };
     const timer = setTimeout(
-      () => fail('Veza s prijateljevim serverom nije uspjela. Možda vaša mreža blokira izravne veze; probajte s druge mreže ili mobilnog interneta.'),
+      () => fail(javni ? 'Javni server se ne javlja. Odaberi drugi ili igraj na svom.' : 'Veza s prijateljevim serverom nije uspjela. Možda vaša mreža blokira izravne veze; probajte s druge mreže ili mobilnog interneta.'),
       timeoutMs
     );
     const sendSig = (data) => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'signal', data }));
@@ -357,6 +357,7 @@ export async function spojiNaSobu(base, kod, timeoutMs = 20000) {
         return;
       }
       if (m.t === 'dobrodosao') relej = !!m.relej;
+      if (javni && (m.t === 'nema_hosta' || m.t === 'host_otisao')) return fail('Ovaj server se upravo ugasio. Odaberi drugi ili igraj na svom.');
       if (m.t === 'nema_hosta' || m.t === 'greska') return fail(naMomJeziku(m.razlog) || 'Soba nije dostupna.');
       if (m.t === 'host_otisao') return fail('Prijatelj je ugasio server.');
       if (m.t !== 'signal' || !m.data) return;

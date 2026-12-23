@@ -1,6 +1,6 @@
 // Isti Worker, ali datoteke igre su ugrađene u kod (umjesto Workers Static Assets).
 import worker, { Soba } from './worker.js';
-import DATOTEKE, { OTISCI, PAKET, IZMJENE_EN } from './datoteke.gen.js';
+import DATOTEKE, { OTISCI, PAKET, IZMJENE_EN, SVE, SVE_OTISCI } from './datoteke.gen.js';
 
 export { Soba };
 
@@ -43,6 +43,7 @@ function engleski(p) {
 }
 const cache = new Map();
 function bytes(p) {
+  if (SVE[p]) return SVE[p];
   if (p === '/paket.txt') return PAKET;
   if (p === '/en/izmjene.txt') return IZMJENE_EN;
   if (p.startsWith('/en/') && NA_EN.has(p.slice(3))) return engleski(p.slice(3));
@@ -61,15 +62,16 @@ const ASSETS = {
     if (p === '/popis.json') return Response.json(OTISCI, { headers: { 'cache-control': 'no-store' } });
     if (!OTISCI[p] && OTISCI[p + '.html']) p += '.html';
     // slike, zvuk, stilovi i neprevedene skripte engleske igre su iste datoteke iz korijena
-    if (!OTISCI[p] && p.startsWith('/en/')) p = OTISCI[p.slice(3) + '.html'] ? p.slice(3) + '.html' : p.slice(3);
-    if (!OTISCI[p]) return new Response('Nema te datoteke.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (!OTISCI[p] && !SVE[p] && p.startsWith('/en/')) p = OTISCI[p.slice(3) + '.html'] ? p.slice(3) + '.html' : p.slice(3);
+    const otisak = OTISCI[p] || SVE_OTISCI[p]; // js/sve.js nije u popisu: service worker je ne treba
+    if (!otisak) return new Response('Nema te datoteke.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const ext = p.split('.').pop();
     const headers = {
       'content-type': MIME[ext] || 'application/octet-stream',
       // JS/CSS se ne smiju miješati između verzija; Three.js je velik i ne mijenja se
       'cache-control': p.startsWith('/vendor/') ? 'public, max-age=86400' : 'no-cache',
-      etag: `"${OTISCI[p]}"`,
-      'x-otisak': OTISCI[p], // Cloudflare etag pri sažimanju mijenja u W/"…"
+      etag: `"${otisak}"`,
+      'x-otisak': otisak, // Cloudflare etag pri sažimanju mijenja u W/"…"
     };
     if ((req.headers.get('if-none-match') || '').includes(headers.etag)) return new Response(null, { status: 304, headers });
     return new Response(req.method === 'HEAD' ? null : bytes(p), { headers });

@@ -22,7 +22,7 @@ import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './skl
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.61.1';
+const VERZIJA = '1.61.2';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -1324,6 +1324,11 @@ async function most(req, env, url) {
 // Server igre ne vidi lozinku ni token: od igrača dobije samo kratku potpisanu "ulaznicu"
 // i provjeri je ovdje (/api/racun/provjeri), pa nitko ne može ući pod tuđim imenom.
 const PBKDF2_ITER = 10000; // uz tajni papar (TAJNA); više bi prešlo CPU ograničenje besplatnog plana
+// Mobilne mreže i škole puštaju puno igrača na internet pod istom IP adresom, pa granice po mreži nisu niske.
+const NOVIH_PO_MREZI = 40; // računa na sat
+const PRIJAVA_PO_MREZI = 80; // pokušaja u 10 min; pogađanje lozinke koči zasebna granica po računu
+// Google šalje najviše 100 mailova dnevno: dobrodošlice ne smiju potrošiti one za novu lozinku i privolu roditelja.
+const DOBRODOSLICA_DNEVNO = 25;
 const ULAZNICA_TTL = 10 * 60 * 1000;
 const NAPREDAK_MAX = 200000;
 const IME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{1,14}[\p{L}\p{N}]$/u;
@@ -1675,7 +1680,7 @@ async function racun(req, env, url, ctx) {
     const email = cistiEmail(b.email);
     if (!email) return json({ error: 'Upiši ispravnu e-mail adresu (svoju ili od roditelja). Trebat će ako zaboraviš lozinku.' }, 400);
     const ipk = await ipKljuc(req, env, 'racunnovi');
-    if (await ograniceno(env, ipk, 6, 60 * 60 * 1000)) return json({ error: 'Previše novih računa s ove mreže. Pokušaj za sat vremena.' }, 429);
+    if (await ograniceno(env, ipk, NOVIH_PO_MREZI, 60 * 60 * 1000)) return json({ error: 'Previše novih računa s ove mreže. Pokušaj za sat vremena.' }, 429);
     if (await env.DB.prepare('SELECT 1 FROM racuni WHERE ime_kljuc = ?').bind(kljuc).first()) return json({ error: 'To korisničko ime je zauzeto. Odaberi drugo.', zauzeto: true }, 409);
     const id = randomToken(15);
     try {
@@ -1687,12 +1692,13 @@ async function racun(req, env, url, ctx) {
     }
     const token = await novaSesija(env, id, b.uredaj);
     // uz Zajednicu: mail s potvrdom (privola, za mlađe od 16 roditelj); inače samo dobrodošlica
-    ctx?.waitUntil(posaljiMail(env, b.zajednica ? await mailZajednice(req, env, { id, ime, email, odrasla: !!b.odrasla }) : await mailDobrodoslice(req, env, { id, ime, email })));
-    return json({ ok: true, token, racun: { id, ime } });
+    const mail = !!b.zajednica || !(await ograniceno(env, 'mail:dobrodoslica', DOBRODOSLICA_DNEVNO, DAN));
+    if (mail) ctx?.waitUntil(posaljiMail(env, b.zajednica ? await mailZajednice(req, env, { id, ime, email, odrasla: !!b.odrasla }) : await mailDobrodoslice(req, env, { id, ime, email })));
+    return json({ ok: true, mail, token, racun: { id, ime } });
   }
   if (p === '/api/racun/prijava' && req.method === 'POST') {
     const kljuc = kljucImena(cistoIme(b.ime));
-    if (await ograniceno(env, await ipKljuc(req, env, 'racunprijava'), 20, 10 * 60 * 1000)) return json({ error: 'Previše pokušaja. Pričekaj 10 minuta.' }, 429);
+    if (await ograniceno(env, await ipKljuc(req, env, 'racunprijava'), PRIJAVA_PO_MREZI, 10 * 60 * 1000)) return json({ error: 'Previše pokušaja. Pričekaj 10 minuta.' }, 429);
     if (await ograniceno(env, 'prijava:' + (await hmac(env.TAJNA, kljuc)).slice(0, 22), 10, 10 * 60 * 1000)) return json({ error: 'Previše krivih pokušaja za ovaj račun. Pričekaj 10 minuta.' }, 429);
     const red = kljuc ? await env.DB.prepare('SELECT * FROM racuni WHERE ime_kljuc = ?').bind(kljuc).first() : null;
     if (!red || !(await provjeriLozinku(env, b.lozinka, red.lozinka))) return json({ error: 'Krivo korisničko ime ili lozinka.' }, 401);
