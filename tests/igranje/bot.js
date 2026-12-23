@@ -10,12 +10,22 @@
   const rec = (vrsta, tekst, podaci = {}) => {
     const n = { vrsta, tekst, quest: bot.quest || null, korak: bot.korak ?? null, reg: g().region, x: +g().pos.x.toFixed(1), z: +g().pos.z.toFixed(1), ...podaci };
     bot.nalazi.push(n);
+    console.log(`BOT ${vrsta}: ${tekst}`);
     return n;
   };
   bot.nalaz = rec;
   let brojac = 0;
+  // bot.zivo: igra teče pravim tempom (događanja i vlakići žive na serveru i ne mogu brže)
+  let red = 0;
+  const uRitmu = async () => {
+    const sad = performance.now();
+    if (sad - red > 250) red = sad;
+    red += DT * 1000;
+    if (red > sad) await cekaj(red - sad);
+  };
   const tik = async (n = 1) => {
     for (let i = 0; i < n; i++) {
+      if (bot.zivo) await uRitmu();
       g().update(DT, g().time);
       if (++brojac % 240 === 0) await cekaj();
     }

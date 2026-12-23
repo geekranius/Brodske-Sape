@@ -172,8 +172,10 @@ test('jedan pas može sam ispuniti svaki cilj na vrijeme, a tko ništa ne radi, 
         const q = P.STAZA[B.red];
         if (idi(q.x - a.x, q.z - a.z, 3)) { s.korak(c, B.red); if (++B.red === P.STAZA.length) { B.red = 0; p.x = a.x; p.z = a.z; } }
       } else if (v === 'dine') {
-        const k = P.HRPE.findIndex((_, i) => !B.uzeto.has(i));
-        if (k >= 0 && idi(P.HRPE[k].x, P.HRPE[k].z, 1.5)) { if ((B.kopa = (B.kopa || 0) + 0.066) > 1.4) { s.korak(c, k); B.uzeto.add(k); B.kopa = 0; } }
+        // kad su sve hrpe iskopane, vjetar otkrije novi val (kao R.val u igri)
+        const val = Math.floor(B.uzeto.size / P.HRPE.length) * P.HRPE.length;
+        const k = P.HRPE.findIndex((_, i) => !B.uzeto.has(val + i));
+        if (k >= 0 && idi(P.HRPE[k].x, P.HRPE[k].z, 1.5)) { if ((B.kopa = (B.kopa || 0) + 0.066) > 1.4) { s.korak(c, val + k); B.uzeto.add(val + k); B.kopa = 0; } }
       } else if (v === 'jezero') {
         if (B.nosi < 3) { if (idi(P.SMECE[B.i % 12].x, P.SMECE[B.i % 12].z, 1.6)) { B.nosi++; B.i++; } } else if (idi(P.KANTE.x, P.KANTE.z, 3)) { s.korak(c, 0, { n: 3 }); B.nosi = 0; }
       } else if (v === 'krijes') {

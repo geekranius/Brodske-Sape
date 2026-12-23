@@ -233,7 +233,7 @@ export const CUDA_NPCS = [
 ];
 
 const KAKO = {
-  klavir: ['Odsviraj pjesmu na Divovskom klaviru', 'Stani na notni stalak ispred klavira i pritisni [E]. Onda trči na tipku koja svijetli.'],
+  klavir: ['Odsviraj pjesmu na Divovskom klaviru', 'Stani do notnog stalka ispred klavira i pritisni [E]. Onda trči na tipku koja svijetli.'],
   gljive: ['Skupi zvjezdice na Skakutavim gljivama', 'Skoči na najnižu gljivu i odbijaj se s jedne na drugu, sve više. Drži skok ([Skok]) i odskočit ćeš više.'],
   dino: ['Provozaj se na dinosauru Dinku', 'Priđi Dinku dok hoda i pritisni [E]. Ostani na leđima dok ne dobiješ nagradu.'],
   tobogan: ['Spusti se Vodenim toboganom', 'Stani podno tornja i pritisni [E]. Mjehur te digne na vrh, a na stazi skreći lijevo i desno po patkice.'],

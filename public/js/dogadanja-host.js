@@ -258,8 +258,12 @@ export class DogadanjaHost {
             this.uTor(e, o, psi);
           }
         } else {
+          // naslonila se na ogradu: uplašena klizi uz nju prema vratima, da ne zapne uz stup
+          const korak = strah > 0 ? 2.2 * dt : 0;
           nx = o.x;
           nz = o.z;
+          if (o.z > vz) nx += Math.sign(TOR.x - o.x) * korak;
+          else if (Math.abs(o.x - TOR.x) > TOR.w / 2) nz += korak;
         }
       }
       if (Math.hypot(nx - o.x, nz - o.z) > 0.004) o.ry = Math.atan2(nx - o.x, nz - o.z);
