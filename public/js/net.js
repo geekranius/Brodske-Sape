@@ -4,7 +4,7 @@
 //  • WebRTC kanal do prijateljevog preglednika (spajanje kodom sobe)
 import { cuvar } from './sigurno.js';
 import { naMomJeziku } from './poruke.js';
-import { devAktivan, devSpremi } from './developer.js';
+import { devSpremi } from './developer.js';
 
 /** Poruke domaćina stižu na hrvatskom; `izvorno` ostaje za prepoznavanje razloga. */
 function prevediPoruku(msg) {
@@ -178,8 +178,8 @@ export class Net {
   }
 
   saveProgress(data) {
-    // developerski lik nikad ne ide na račun ni na server
-    if (devAktivan()) return devSpremi(data);
+    // developerski napredak na maksimumu nikad ne ide na račun ni na server
+    if (data?.dev) return devSpremi(data);
     if (this.viaRacun) this.racun.save(data);
     else this.send({ t: 'progress', data });
   }

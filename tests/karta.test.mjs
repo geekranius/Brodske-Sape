@@ -1,9 +1,9 @@
 // Velika karta: nazivi se ne preklapaju, znakovi se skupljaju, pogled ostaje u svijetu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mjeriloCijele, najveceMjerilo, pocetniPogled, povecaj, rasporediNatpise, sijeku, skupine, stegniPogled, kutijaKruga, skupineKrajeva } from '../public/js/karta-raspored.js';
+import { mjeriloCijele, najveceMjerilo, pocetniPogled, povecaj, rasporediNatpise, sijeku, skupine, stegniPogled, kutijaKruga, skupineKrajeva, skupineMjesta } from '../public/js/karta-raspored.js';
 import { drawFullMap } from '../public/js/map.js';
-import { FAST_TRAVEL, DV_ZONES } from '../public/js/content.js';
+import { FAST_TRAVEL, DV_ZONES, REGION_INFO, TAMNICE_NA_KARTI } from '../public/js/content.js';
 import { DV_BOUNDS } from '../public/js/divljina-teren.js';
 
 const B = DV_BOUNDS;
@@ -59,9 +59,18 @@ test('naziv koji nema mjesta ne crta se preko drugoga, važniji ima prednost', (
   assert.deepEqual(out.map((o) => o.tekst), ['Važno']);
 });
 
-test('skloništa i Divljina stoje prvi i odvojeno, a nijedan kraj se ne izgubi', () => {
-  const krajevi = ['brod', 'poloj', 'divljina', 'sklonista', 'gajna'].map((id) => ({ id }));
-  const [uvijek, prica] = skupineKrajeva(krajevi);
-  assert.deepEqual(uvijek.krajevi.map((r) => r.id), ['sklonista', 'divljina']);
-  assert.deepEqual(prica.krajevi.map((r) => r.id), ['brod', 'poloj', 'gajna']);
+test('svaki kraj stoji u točno jednoj vrsti, a skloništa i otvoreni svijet su prvi', () => {
+  const krajevi = Object.keys(REGION_INFO).map((id) => ({ id }));
+  const vrste = skupineKrajeva(krajevi, TAMNICE_NA_KARTI);
+  assert.deepEqual(vrste.map((v) => v.id), ['sklonista', 'otvoreni', 'krajevi', 'tamnice']);
+  const po = Object.fromEntries(vrste.map((v) => [v.id, v.krajevi.map((r) => r.id)]));
+  assert.deepEqual([po.sklonista, po.otvoreni], [['sklonista'], ['divljina']]);
+  assert.deepEqual(po.krajevi.sort(), ['brod', 'dilj', 'gajna', 'papuk', 'poloj', 'ramarin', 'stribor', 'vinogorje']);
+  assert.equal(Object.values(po).flat().length, krajevi.length);
+});
+
+test('popis mjesta u Divljini složen je po skupinama i ništa se ne izgubi', () => {
+  const s = skupineMjesta(points);
+  assert.deepEqual(s.map((x) => x.naslov), ['', 'Tabori', 'Velike igračke', 'Događanja', 'Ulazi u tamnice']);
+  assert.equal(s.flatMap((x) => x.lista).length, points.length);
 });

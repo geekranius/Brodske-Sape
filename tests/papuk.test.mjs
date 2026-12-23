@@ -320,3 +320,10 @@ test('sanjke: kočnica (drži Skok) brzo uspori, šuljanje drži sanjke sporima,
   for (let i = 0; i < 600; i++) F.korakLeda(l, { x: 1, z: 0 }, 1 / 60, 3.4, { polako: true });
   assert.ok(Math.hypot(l.vx, l.vz) <= F.LED_FIZ.polako + 1e-9);
 });
+
+test('nijedna kutija u svijetu nije izvrnuta (izvrnuta se crta kao crna mrlja na tlu)', () => {
+  for (const [kraj, w] of Object.entries(worlds)) w.root?.traverse((o) => {
+    const g = o.geometry?.parameters;
+    if (o.isMesh && g) for (const k of ['width', 'height', 'depth']) assert.ok(!(g[k] < 0), `${kraj}: kutija na ${o.position.toArray()} ima ${k} ${g[k]}`);
+  });
+});

@@ -151,7 +151,7 @@ export const DVT_ULAZ_ZONE = DVT.map((t) => ({
   rect: [t.entrance.x - 9, t.entrance.z - 9, t.entrance.x + 9, t.entrance.z + 9],
 }));
 export const DVT_FAST_TRAVEL = [
-  ...DVT.map((t) => ({ id: `${t.p}_mjesto`, region: 'divljina', zone: `${t.p}_mjesto`, name: t.name, icon: t.icon, ...t.entrance.out })),
+  ...DVT.map((t) => ({ skupina: 'Ulazi u tamnice', id: `${t.p}_mjesto`, region: 'divljina', zone: `${t.p}_mjesto`, name: t.name, icon: t.icon, ...t.entrance.out })),
   ...DVT.map((t) => ({ id: `${t.p}_ulaz`, region: t.id, zone: `${t.p}_ulaz`, name: `${t.name}: ulaz`, icon: t.icon, ...DVT_SPAWN })),
 ];
 

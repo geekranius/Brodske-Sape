@@ -215,7 +215,7 @@ export const dolazak = (id) => {
   const [dx, dz] = DOLAZAK[id];
   return { x: c.x + dx, z: c.z + dz, ry: Math.atan2(-dx, -dz) };
 };
-export const CUDA_FAST_TRAVEL = CUDA.map((c) => ({ id: `dv_${c.id}`, region: 'divljina', zone: `dv_${c.id}`, name: c.name, icon: c.icon, ...dolazak(c.id.slice(5)) }));
+export const CUDA_FAST_TRAVEL = CUDA.map((c) => ({ skupina: 'Velike igračke', id: `dv_${c.id}`, region: 'divljina', zone: `dv_${c.id}`, name: c.name, icon: c.icon, ...dolazak(c.id.slice(5)) }));
 
 export const CUDA_NPCS = [
   {

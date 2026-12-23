@@ -20,7 +20,7 @@ const izgleda = (t) => {
 const NIJE_ZA_IGRACA = ['mojpas.js: ženka', 'mojpas.js: muško', 'sklonista-podaci.js: ženka', 'sklonista-podaci.js: muško'];
 
 // polja koja se ispisuju i kad su jedna riječ
-const ISPIS = /^(name|label|ime|title|text|hint|opis|short|questTag|outsideLabel|prompt|naslov|tekst|naziv)$/;
+const ISPIS = /^(name|label|ime|title|text|hint|opis|short|questTag|outsideLabel|prompt|naslov|tekst|naziv|skupina)$/;
 const ISTO = new Set(['Maza', 'III', 'Chat']);
 const ispisuje = (ime, niz) => niz.prije === ':' && ISPIS.test(niz.kljuc) && ime !== 'snimke.js';
 function bezPrijevoda() {

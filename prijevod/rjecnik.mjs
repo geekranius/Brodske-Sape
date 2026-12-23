@@ -20,7 +20,7 @@ export const RIJECI = JSON.parse(izvor[imena.length]);
 export const OTISAK_PRIJEVODA = createHash('sha256').update(izvor.join('\0')).digest('base64url').slice(0, 10);
 
 /** Ove stranice i skripte vidi samo onaj tko vodi igru, pa ostaju hrvatske. */
-export const SAMO_HRVATSKI = /^(devpanel|developer|konzola|sklonista-admin|greske|config)\b/;
+export const SAMO_HRVATSKI = /^(devpanel|developer|konzola|sklonista-admin|greske|config|snimka|dev-provjera)\b/;
 
 /** Kod domaćina sobe: šalje poruke igračima na oba jezika, pa ostaje hrvatski (vidi public/js/poruke.js). */
 export const DOMACIN = /^(hostcore|razmjena-host|pohod-ekipe|dogadanja-host|vlak-host|verzija)\.js$/;

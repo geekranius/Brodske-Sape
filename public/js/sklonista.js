@@ -10,7 +10,6 @@ import { spojiPsa, oslobodi } from './spoji.js';
 import { Druzenje, Njegovatelj } from './sklonista-zivot.js';
 import { RESURSI } from './gradnja-podaci.js';
 import { kapacitetTorbe, ukupno } from './gradnja-logika.js';
-import { devAktivan } from './developer.js';
 import {
   OGLEDNO, STATUSI, NARAVI, VELICINE, SLAZE, BRIGA, OMILJENO, PAKETI, PARTNERI_VRSTE, bonovi, KOD_RE, SVJEZE_DANA,
   cistiKod, danas, dobPsa, naravPsa, popraviStanje, raspored, srca, svjeze, uDvoristu, upisiBrigu, zaPrikaz,
@@ -667,7 +666,7 @@ export class Sklonista {
 
   // sklonište vidi koliko je djece i odraslih pazilo njihovog psa (samo broj, bez imena)
   javiSklonistu(a) {
-    if (a.skloniste.ogledno || devAktivan()) return;
+    if (a.skloniste.ogledno || this.g.progress.dev) return;
     const rac = this.g.net.racun;
     if (rac?.signedIn) rac.api('/api/sklonista/briga', { pas: a.pas.id }).catch(() => {});
   }
@@ -1011,7 +1010,7 @@ export class Sklonista {
         + (this.partneri.map((p) => `<div class="skDon"><div><b>${esc(p.naziv)}</b> <small>${esc(PARTNERI_VRSTE[p.vrsta] || '')}${p.mjesto ? ` · ${esc(p.mjesto)}` : ''}</small><br><small>${esc(p.ponuda)}</small></div>${p.url ? `<a class="dlgBtn small" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Stranica</a>` : ''}</div>`).join('') || '<p class="skOpis">Partnera još nema.</p>');
       if (this.st.udomljeni.length) h += `<h3>Tvoje potvrde o udomljenju</h3>${this.st.udomljeni.map((u) => `<div class="skDon"><div><b>❤️ ${esc(u.ime)}</b><br><small>${esc(u.skloniste)} · ${esc(u.dan)}</small></div><a class="dlgBtn small" target="_blank" rel="noopener" href="${esc(this.base)}/api/sklonista/potvrda/${esc(u.kod)}">Pokaži partneru</a></div>`).join('')}`;
     } else if (kartica === 'kod') {
-      const prij = !!this.g.net.racun?.signedIn && !devAktivan();
+      const prij = !!this.g.net.racun?.signedIn && !this.g.progress.dev;
       h = `<p class="skOpis">Kod ti daje sklonište: kad stvarno udomite psa ili kao zahvalu za donaciju.</p>
         ${prij ? '<div class="skKod"><input id="skKodIn" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="npr. ABCD2345" aria-label="Kod skloništa"><button type="button" class="dlgBtn primary" data-sk="kod">Provjeri</button></div>' : '<p class="skTiho">Za kod trebaš biti u igri sa svojim računom.</p>'}
         <div id="skKodMsg" class="skTiho" role="status"></div>`;

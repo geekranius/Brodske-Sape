@@ -2086,6 +2086,8 @@ export const TAMNICE_LIMITS = {
   ...DVT_LIMITS,
 };
 export const TAMNICE_IDS = ['loznica', 'marsonija', 'jelas', 'ledena', ...DVT_IDS];
+/** Krajevi koji na karti stoje pod „Tamnice”: i pohodi, jer se i oni prelaze sobu po sobu. */
+export const TAMNICE_NA_KARTI = ['katakombe', 'labirint', ...TAMNICE_IDS, 'predvorje', 'pohod'];
 export const TAMNICE_FLAGS = { loznica: 'loz_usao', marsonija: 'mar_usao', jelas: 'jel_usao', ledena: 'led_usao', ...DVT_FLAGS };
 
 Object.assign(REGION_INFO, {

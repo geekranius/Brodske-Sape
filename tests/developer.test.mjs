@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { sha256, kljucIzSifre, provjeraKljuca, maksimalniNapredak, sveZastavice } from '../public/js/developer.js';
+import { sha256, kljucIzSifre, provjeraKljuca, jeKljucDevelopera } from '../public/js/dev-provjera.js';
+import { maksimalniNapredak, sveZastavice } from '../public/js/developer.js';
+import { Net } from '../public/js/net.js';
 import { ALL_QUESTS, ACHIEVEMENTS, LEVELS, ITEMS, DOGS, TAMNICE_FLAGS } from '../public/js/content.js';
 import { TREE_NODES } from '../public/js/stablo.js';
 import { createHash } from 'node:crypto';
@@ -16,7 +18,7 @@ test('SHA-256 u čistom JS-u je isti kao u Nodeu', () => {
 });
 
 test('šifra: kriva ne prolazi, u kodu nema same šifre', () => {
-  const src = readFileSync(new URL('../public/js/developer.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../public/js/dev-provjera.js', import.meta.url), 'utf8');
   const provjera = /const PROVJERA = '([0-9a-f]{64})'/.exec(src)[1];
   assert.notEqual(provjeraKljuca(kljucIzSifre('krivo')), provjera);
   assert.notEqual(provjeraKljuca(kljucIzSifre('')), provjera);
@@ -60,4 +62,25 @@ test('svaka zastavica koju kod postavlja imenom ima i dev lik', () => {
   const ima = new Set(sveZastavice());
   const izuzeci = new Set(['treeRefund', 'treeRespecUsed', 'craftRespecUsed', 'attrRespecUsed']);
   for (const f of nadene) if (!izuzeci.has(f)) assert.ok(ima.has(f), `dev lik nema zastavicu ${f}`);
+});
+
+test('ključ developera: javni sažetak i krivi ključ ne prolaze', () => {
+  const src = readFileSync(new URL('../public/js/dev-provjera.js', import.meta.url), 'utf8');
+  const provjera = /const PROVJERA = '([0-9a-f]{64})'/.exec(src)[1];
+  for (const k of [undefined, null, '', true, {}, provjera, kljucIzSifre('krivo'), 'a'.repeat(64)]) assert.equal(jeKljucDevelopera(k), false);
+});
+
+test('napredak na maksimumu nikad ne ide na račun ni server, a pravi ide', () => {
+  const net = new Net();
+  const poslano = [];
+  net.send = (m) => poslano.push(m);
+  net.saveProgress(maksimalniNapredak('roxy'));
+  assert.equal(poslano.length, 0);
+  net.saveProgress({ xp: 5 });
+  assert.equal(poslano.length, 1);
+  net.racun = { game: {}, save: (d) => poslano.push(d) };
+  net.saveProgress(maksimalniNapredak('roxy'));
+  assert.equal(poslano.length, 1);
+  net.saveProgress({ xp: 6 });
+  assert.equal(poslano.length, 2);
 });

@@ -285,4 +285,9 @@ export const POSLUZITELJ = {
   'Nema tog skloništa.': 'No such shelter.',
   'U azilu od ${0}': 'In the shelter since ${0}',
   'Spremi novu lozinku': 'Save the new password',
+  'Napiši naslov (barem 4 slova).': 'Write a title (at least 4 letters).',
+  'Nema oznake uplate.': 'The payment reference is missing.',
+  'Odaberi psa.': 'Choose a dog.',
+  'Ovo sklonište samo upisuje svoje pse.': 'This shelter enters its own dogs.',
+  'Prijava nije valjana. Prijavi se ponovno.': 'You are signed out. Please log in again.',
 };

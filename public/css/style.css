@@ -686,6 +686,13 @@ body.touchMode #minimapWrap .bugBtn{display:block; position:absolute; right:100%
 .repCtxBox{font-size:12px; opacity:.8}
 .repCtxBox summary{cursor:pointer}
 .repCtxBox pre{white-space:pre-wrap; margin:6px 0 0; padding:8px 10px; background:rgba(0,0,0,.25); border-radius:8px; font-size:11.5px}
+.repSlika{display:flex; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.04)}
+.repSlika.hidden{display:none}
+.repSlika small,.repSlikaCeka{font-size:12px; line-height:1.4; opacity:.75}
+.repSlikaGumb{align-self:flex-start; max-width:100%; padding:0; border:1px solid var(--line); border-radius:8px; background:#000; overflow:hidden; cursor:zoom-in}
+.repSlikaGumb img{display:block; max-width:100%; max-height:130px}
+.repSlika.velika .repSlikaGumb{cursor:zoom-out}
+.repSlika.velika img{max-height:none}
 .repNote{font-size:12px; line-height:1.45; padding:8px 10px; border-radius:10px; background:rgba(242,178,50,.1); border:1px solid rgba(242,178,50,.25)}
 .repMsg{min-height:18px; font-size:13px}
 .repMsg.bad{color:#ff9d8a}
@@ -949,6 +956,10 @@ body.touchMode .qdBtns .qFollow{padding:10px 12px; font-size:13px}
 .devForm input{flex:1 1 140px; min-width:0; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:rgba(0,0,0,.25); color:inherit; font-size:13px}
 .devMsg{font-size:12px; color:#ff9b8a}
 .devOn{font-size:12px; line-height:1.5; padding:8px 10px; border-radius:10px; background:rgba(255,176,46,.12); border:1px solid rgba(255,176,46,.45); color:var(--amber2)}
+.devNacini{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:6px 0}
+.devNacini button{padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:rgba(0,0,0,.25); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.devNacini button[aria-pressed=true]{border-color:var(--amber); background:rgba(255,176,46,.24)}
+.devNacini b,.devNacini small{display:block}
 .devOn .linkBtn{display:block; font-size:12px}
 #devZnak{position:absolute; left:14px; bottom:-9px; z-index:2; pointer-events:none; font:700 11px/1 system-ui,sans-serif; letter-spacing:.08em; color:#1d1408; background:rgba(255,176,46,.85); padding:3px 8px; border-radius:6px}
 

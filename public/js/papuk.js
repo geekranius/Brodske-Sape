@@ -580,7 +580,8 @@ export function createPapukWorld(scene) {
   const seatMat = lam(0x5a6a7a);
   const stand = (x1, z1, x2, z2, face) => {
     for (let k = 0; k < 3; k++) {
-      const inset = k * ((face === 'z' ? z2 - z1 : x2 - x1) / 3);
+      // stepenice idu po dubini tribine; po duljini bi se kutija izvrnula i zacrnila snijeg iza nje
+      const inset = k * ((face.endsWith('z') ? z2 - z1 : x2 - x1) / 3);
       let bx1 = x1;
       let bx2 = x2;
       let bz1 = z1;

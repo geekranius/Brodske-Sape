@@ -183,6 +183,9 @@ function playerArrow(ctx, x, y, angle, size, color = '#ffffff') {
 
 // Strelica pas gleda u smjeru (sin ry, cos ry). Kamera gleda u (-sin yaw, -cos yaw).
 
+// slika ekrana za prijavu greške crta kartu bez imena igrača (snimka.js)
+export const prikazKarte = { imena: true };
+
 /**
  * Mala minimapa: igrač u sredini, karta se okreće tako da je smjer kamere gore.
  * opts: { world, player:{x,z,ry}, yaw, players, npcs, targets, selected, bones, chests, radius, northUp }
@@ -299,7 +302,7 @@ export function drawMinimap(ctx, W, H, opts) {
     ctx.fillStyle = '#fff';
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 3;
-    ctx.fillText(String(p.name || '').slice(0, 8), x, y - 6);
+    if (prikazKarte.imena) ctx.fillText(String(p.name || '').slice(0, 8), x, y - 6);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
@@ -461,7 +464,7 @@ export function drawFullMap(ctx, W, H, opts) {
   const igraci = (opts.players || []).map((p) => ({ p, s: toScreen(p.x, p.z) })).filter((i) => vidi(...i.s));
   for (const { p, s: [x, y] } of igraci) {
     zauzeto.push(kutijaKruga(x, y, 8));
-    natpisi.push({ tekst: String(p.name || ''), x, y, r: 8, vel: 12, tezina: 900, boja: '#fff', vazno: 100 });
+    if (prikazKarte.imena) natpisi.push({ tekst: String(p.name || ''), x, y, r: 8, vel: 12, tezina: 900, boja: '#fff', vazno: 100 });
     hits.push({ igrac: p.id, x, y, r: 15 });
   }
 

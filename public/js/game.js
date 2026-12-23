@@ -62,7 +62,6 @@ import { Krajevi } from './krajevi.js';
 import { KN_UKUPNO } from './knjiga-sadrzaj.js';
 import { Igraci } from './igraci.js';
 import { Razmjena } from './razmjena.js';
-import { devAktivan } from './developer.js';
 import { Pohod } from './pohod.js';
 import { Moci } from './moci.js';
 import { Energija, najvisaEnergija } from './energija.js';
@@ -1414,7 +1413,7 @@ export class Game {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
     this.net.saveProgress(this.progress);
-    if (!this.net.viaRacun || devAktivan()) return true;
+    if (!this.net.viaRacun || this.progress.dev) return true;
     return this.net.racun.spremiSada(8000);
   }
 
@@ -3132,7 +3131,10 @@ export class Game {
       if (w?.root) w.root.visible = rid === region;
     }
     this.world.root?.updateMatrixWorld(); // skriveni krajevi se inače ne preračunavaju (matrice.js)
-    if (prevRegion !== region) oslobodiKraj(this.scene, this.worlds[prevRegion]?.root);
+    if (prevRegion !== region) {
+      oslobodiKraj(this.scene, this.worlds[prevRegion]?.root);
+      this.worlds[prevRegion]?.napusti?.();
+    }
     this.applyFog();
     const sp = opts.pos || SPAWNS[region] || SPAWN;
     // y ima samo teleport do igrača (kat kuće, krov, most); inače pas stoji na tlu

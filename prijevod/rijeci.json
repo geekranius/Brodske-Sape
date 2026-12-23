@@ -356,7 +356,8 @@
  "oprema.js": {
   "najnovije": "newest",
   "sve": "all",
-  "otrcano": "worn"
+  "otrcano": "worn",
+  "nosi": "wearing"
  },
  "papuk-sadrzaj.js": {
   "label:kvarc": "quartz",

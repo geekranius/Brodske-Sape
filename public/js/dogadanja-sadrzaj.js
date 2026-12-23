@@ -21,7 +21,7 @@ const ZANIMLJIVO = {
   gljive: 'Psi čuju ritam! Neki mašu repom baš u taktu glazbe.',
 };
 export const DOG_ZONE = IGRALISTA.map((a) => ({ id: `dv_${a.id}`, kraj: a.kraj, name: a.name, rect: [a.x - 14, a.z - 14, a.x + 14, a.z + 14], color: '#ffb35c', fact: ZANIMLJIVO[a.v] }));
-export const DOG_FAST_TRAVEL = IGRALISTA.map((a) => ({ id: `dv_${a.id}`, region: 'divljina', zone: `dv_${a.id}`, name: a.name, icon: a.icon, ...dolazak(a.v) }));
+export const DOG_FAST_TRAVEL = IGRALISTA.map((a) => ({ skupina: 'Događanja', id: `dv_${a.id}`, region: 'divljina', zone: `dv_${a.id}`, name: a.name, icon: a.icon, ...dolazak(a.v) }));
 
 const izgled = (shirt, pants, skin, hair, extra = {}) => ({ shirt, pants, skin, hair, ...extra });
 const rub = (v, kut, d = 2.6) => {

@@ -26,5 +26,16 @@
  "Povećaj": "Enlarge",
  "Slika ekrana koja se šalje uz prijavu": "Screenshot sent with the report",
  "Vidi je samo autor igre i briše se nakon 60 dana. Chat i imena igrača nisu na njoj.": "Only the game's author sees it, and it is deleted after 60 days. It doesn't show the chat or players' names.",
- "Slika ekrana ovaj put nije spremljena, ali prijava jest.": "The screenshot wasn't saved this time, but the report was."
+ "Slika ekrana ovaj put nije spremljena, ali prijava jest.": "The screenshot wasn't saved this time, but the report was.",
+ "Velike igračke": "Big toys",
+ "Događanja": "Events",
+ "Otvoreni svijet": "Open world",
+ "Krajevi": "Regions",
+ "Tamnice": "Dungeons",
+ "Skloništa": "Shelters",
+ "Tabori": "Camps",
+ "Ulazi u tamnice": "Dungeon entrances",
+ ", greška grafike ${0}": ", graphics error ${0}",
+ "Otvori prijavu #${3} ↗": "Open report #${3} ↗",
+ "<b>Slika ekrana uz prijavu (samo ako je označiš):</b> igra na tvom uređaju složi sliku onoga što je bilo na ekranu i pokaže ti je prije slanja. Na njoj nema chata, imena igrača, kodova ni upisanih podataka. Ne objavljujemo je: vidi je samo autor igre da bi popravio grešku, a briše se najkasnije nakon 60 dana. Osnova je tvoj pristanak (čl. 6. st. 1. t. a GDPR-a). Ako si mlađi/a od 16 godina, prije slanja pitaj roditelja. Sliku možemo obrisati i ranije, javi nam oznaku prijave.": "<b>Screenshot with a report (only if you tick it):</b> the game puts together a picture of what was on the screen, on your own device, and shows it to you before sending. It has no chat, player names, codes or anything you typed in. We don't publish it: only the game's author sees it, to fix the problem, and it is deleted after 60 days at the latest. The legal basis is your consent (Art. 6(1)(a) GDPR). If you are under 16, ask a parent before sending. We can also delete the picture earlier; just tell us the report number."
 }

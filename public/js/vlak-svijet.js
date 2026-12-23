@@ -57,14 +57,16 @@ class Slagalica {
   mreza(ime) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    // normale i boje u bajtovima: pruga je duga 12 km, pa je to upola manje memorije na mobitelu
+    g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.nor, (v) => Math.round(v * 127)), 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(this.col, (v) => Math.round(v * 255)), 3, true));
     g.setIndex(this.idx);
     const m = new THREE.Mesh(g, mat);
     m.position.set(this.x0, 0, this.z0);
     m.name = ime;
     m.castShadow = true;
     m.receiveShadow = true;
+    m.userData.oslobodi = true; // izvan vidika ne zauzima memoriju grafike (divljina-svijet.js)
     m.userData.razmakIgnore = true; // dug komad pruge: razmak provjerava tests/vlak.test.mjs
     return m;
   }
