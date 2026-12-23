@@ -104,6 +104,9 @@ export class Report {
     const c = { verzija: this.version || '?', nacin: { cloud: 'preglednik (Cloudflare)', node: 'Node server', static: 'statični hosting' }[this.mode] || this.mode || '?', uredaj: uredaj() };
     if (p) {
       c.grafika = `${p.settings?.gfx}${p.gfx && p.gfx !== p.settings?.gfx ? ` (radi ${p.gfx})` : ''}${p.grafika ? `, ${p.grafika}` : ''}${p.brzina?.fps ? `, ${Math.round(p.brzina.fps)} sl/s` : ''}`;
+      // mreže koje je grafika odbacila jer je ostala bez memorije ne javljaju se nikako drukčije
+      const gl = p.renderer?.getContext?.()?.getError?.();
+      if (gl) c.grafika += `, greška grafike ${gl}`;
       c.kontrole = [p.touchEnabled?.() ? 'dodir' : 'tipkovnica/miš', p.pad?.index != null ? 'gamepad' : ''].filter(Boolean).join(' + ');
     }
     if (g && !g.disposed) {

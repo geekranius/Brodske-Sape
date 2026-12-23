@@ -382,6 +382,12 @@ export function createDivljinaWorld(scene) {
     return m;
   }
 
+  // Pruga, peroni i mostovi izvan vidika predaju memoriju grafike, a kad se pas vrati, predaju joj se
+  // iznova. Mobitel bez memorije zna tiho odbaciti mrežu, i bez ovoga se više nikad ne bi vidjela.
+  function oslobodi(grupa) {
+    grupa.traverse((o) => o.userData.oslobodi && o.geometry.dispose());
+  }
+
   function podaciKomada(kx, kz) {
     const k = kljucK(kx, kz);
     let P = podaci.get(k);
@@ -566,7 +572,10 @@ export function createDivljinaWorld(scene) {
     for (const m of mjesta) {
       const d = Math.hypot(m.x - cx, m.z - cz) - m.r;
       if (m.gradi && d < Math.min(m.doseg, Q.magla[1] * 0.8)) sagradi(m);
-      if (m.grupa) m.grupa.visible = d < Math.min(m.doseg, Q.magla[1] * 0.85);
+      if (!m.grupa) continue;
+      const vidi = d < Math.min(m.doseg, Q.magla[1] * 0.85);
+      if (m.grupa.visible && !vidi) oslobodi(m.grupa);
+      m.grupa.visible = vidi;
     }
     // stabla i ostalo
     camera.getWorldDirection(smjer);
@@ -1075,6 +1084,10 @@ export function createDivljinaWorld(scene) {
     },
     updaters,
     prijeCrtanja,
+    /** Pas odlazi u drugi kraj. */
+    napusti() {
+      for (const m of mjesta) if (m.grupa) oslobodi(m.grupa);
+    },
     mjesto,
     nalazi,
     cuda,

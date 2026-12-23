@@ -127,8 +127,25 @@ export function rasporediNatpise(natpisi, zauzeto, W, H, mjeri) {
 /** Krajevi otvoreni svakom psu od prve razine, ovim redom. Na karti stoje prvi i odvojeno od priče. */
 export const UVIJEK_DOSTUPNI = ['sklonista', 'divljina'];
 
-/** Kartice krajeva na karti: prvo uvijek dostupni, zatim oni koji se otvaraju kroz priču i razine. */
-export const skupineKrajeva = (krajevi) => [
-  { id: 'uvijek', naslov: 'Uvijek dostupno', krajevi: UVIJEK_DOSTUPNI.map((id) => krajevi.find((r) => r.id === id)).filter(Boolean) },
-  { id: 'prica', naslov: 'Priča i napredak', krajevi: krajevi.filter((r) => !UVIJEK_DOSTUPNI.includes(r.id)) },
+/** Vrste krajeva na karti. Vrsta s jednim krajem otvara ga odmah, a ostale pokažu svoje krajeve. */
+export const VRSTE_KRAJEVA = [
+  { id: 'sklonista', icon: '🏠', naslov: 'Skloništa' },
+  { id: 'otvoreni', icon: '🌲', naslov: 'Otvoreni svijet' },
+  { id: 'krajevi', icon: '🗺️', naslov: 'Krajevi' },
+  { id: 'tamnice', icon: '🗝️', naslov: 'Tamnice' },
 ];
+export const skupineKrajeva = (krajevi, tamnice = []) => {
+  const vrsta = (id) => (id === 'sklonista' ? 'sklonista' : id === 'divljina' ? 'otvoreni' : tamnice.includes(id) ? 'tamnice' : 'krajevi');
+  return VRSTE_KRAJEVA.map((v) => ({ ...v, krajevi: krajevi.filter((r) => vrsta(r.id) === v.id) })).filter((v) => v.krajevi.length);
+};
+
+/** Popis mjesta jednog kraja po skupinama (polje `skupina`), redom kojim se pojavljuju. */
+export function skupineMjesta(mjesta) {
+  const m = new Map();
+  for (const p of mjesta) {
+    const k = p.skupina || '';
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(p);
+  }
+  return [...m].map(([naslov, lista]) => ({ naslov, lista }));
+}

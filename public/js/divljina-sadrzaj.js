@@ -91,7 +91,7 @@ export const DV_FAST_TRAVEL = [
   { id: 'dv_jezero', region: 'divljina', zone: 'dv_jezero', name: 'Jezero Zrcalo', icon: '🏞️', x: -8, z: 98, ry: 0 },
   { id: 'dv_brijeg', region: 'divljina', zone: 'dv_brijeg', name: 'Podnožje Kamenog brijega', icon: '⛰️', x: 96, z: 0, ry: -Math.PI / 2 },
   // tabor se otključa kad ga pas jednom posjeti
-  ...TABORI.map((t) => ({ id: `dv_${t.id}`, region: 'divljina', zone: `dv_${t.id}`, name: t.name, icon: t.icon, x: t.x, z: t.z + 11, ry: Math.PI })),
+  ...TABORI.map((t) => ({ skupina: 'Tabori', id: `dv_${t.id}`, region: 'divljina', zone: `dv_${t.id}`, name: t.name, icon: t.icon, x: t.x, z: t.z + 11, ry: Math.PI })),
   ...CUDA_FAST_TRAVEL,
   ...DOG_FAST_TRAVEL,
 ];

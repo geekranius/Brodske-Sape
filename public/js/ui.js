@@ -7,9 +7,9 @@ import { snagaPredmeta, razinaPredmeta } from './oprema-logika.js';
 import { tipke } from './tipke.js';
 import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
-import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
-import { povecaj, skupineKrajeva } from './karta-raspored.js';
+import { povecaj, skupineKrajeva, skupineMjesta } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
@@ -1649,10 +1649,23 @@ export class UI {
     this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
     // kartice regija
     const kartica = (r) => `<button type="button" class="regionTab${r.id === viewRegion ? ' sel' : ''}${r.unlocked ? '' : ' locked'}" data-region="${r.id}" ${r.unlocked ? '' : `title="${escapeHtml(r.lockHint)}"`}>${r.unlocked ? r.icon : '🔒'} ${escapeHtml(r.short)}${r.id === data.region ? ' · ovdje si' : ''}</button>`;
-    this.el.mapRegions.innerHTML = skupineKrajeva(data.regions)
-      .map((s) => `<div class="mapSkupina ${s.id}" role="group" aria-label="${s.naslov}"><div class="mapSkupinaIme">${s.naslov}</div><div class="mapKartice">${s.krajevi.map(kartica).join('')}</div></div>`)
-      .join('');
-    this.el.mapRegions.querySelectorAll('[data-region]').forEach((b) =>
+    const vrste = skupineKrajeva(data.regions, TAMNICE_NA_KARTI);
+    const crtajKrajeve = (vrsta) => {
+      const otvorena = vrste.find((v) => v.id === vrsta);
+      const gumb = (v) => `<button type="button" class="mapVrsta${v.id === vrsta ? ' sel' : ''}" data-vrsta="${v.id}" aria-pressed="${v.id === vrsta}">${v.icon} ${escapeHtml(v.naslov)}</button>`;
+      this.el.mapRegions.innerHTML = `<div class="mapVrste">${vrste.map(gumb).join('')}</div>${otvorena?.krajevi.length > 1 ? `<div class="mapKartice" role="group" aria-label="${escapeHtml(otvorena.naslov)}">${otvorena.krajevi.map(kartica).join('')}</div>` : ''}`;
+      this.el.mapRegions.querySelectorAll('[data-vrsta]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const v = vrste.find((x) => x.id === b.dataset.vrsta);
+          if (v.krajevi.length === 1 && v.krajevi[0].unlocked) this.renderMap(v.krajevi[0].id);
+          else crtajKrajeve(v.id);
+          this.el.mapRegions.querySelector('.mapVrsta.sel')?.focus({ preventScroll: true });
+          this.crtajKartuUskoro();
+        })
+      );
+      veziKrajeve();
+    };
+    const veziKrajeve = () => this.el.mapRegions.querySelectorAll('[data-region]').forEach((b) =>
       b.addEventListener('click', () => {
         const r = data.regions.find((x) => x.id === b.dataset.region);
         if (!r?.unlocked) {
@@ -1662,15 +1675,16 @@ export class UI {
         this.renderMap(b.dataset.region);
       })
     );
+    crtajKrajeve(vrste.find((v) => v.krajevi.some((r) => r.id === viewRegion))?.id);
     this.drawMapCanvas();
     const points = data.points.filter((p) => p.region === viewRegion);
     // popis točaka
     this.el.mapPoints.innerHTML = points.length
-      ? points
-          .map((p) => `<button type="button" class="travelBtn${p.unlocked ? '' : ' locked'}" data-travel="${p.id}">
+      ? skupineMjesta(points)
+          .map(({ naslov, lista }) => `${naslov ? `<div class="mapPodnaslov">${escapeHtml(naslov)}</div>` : ''}${lista.map((p) => `<button type="button" class="travelBtn${p.unlocked ? '' : ' locked'}" data-travel="${p.id}">
             <span class="tpIcon">${p.unlocked ? p.icon : '🔒'}</span>
             <span class="tpName">${escapeHtml(p.name)}</span>
-            <small>${p.here ? 'tu si' : p.unlocked ? 'putuj' : 'neotkriveno'}</small></button>`)
+            <small>${p.here ? 'tu si' : p.unlocked ? 'putuj' : 'neotkriveno'}</small></button>`).join('')}`)
           .join('')
       : '<div class="muted">Ovdje nema točaka za putovanje.</div>';
     this.el.mapPoints.querySelectorAll('[data-travel]').forEach((b) => b.addEventListener('click', () => this.mapData?.onTravel(b.dataset.travel)));
