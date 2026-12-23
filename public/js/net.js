@@ -3,7 +3,18 @@
 //  • lokalna veza do servera u ovoj kartici (host u pregledniku)
 //  • WebRTC kanal do prijateljevog preglednika (spajanje kodom sobe)
 import { cuvar } from './sigurno.js';
+import { naMomJeziku } from './poruke.js';
 import { devAktivan, devSpremi } from './developer.js';
+
+/** Poruke domaćina stižu na hrvatskom; `izvorno` ostaje za prepoznavanje razloga. */
+function prevediPoruku(msg) {
+  for (const k of ['text', 'reason']) {
+    if (typeof msg[k] !== 'string' || !msg[k]) continue;
+    msg.izvorno = msg[k];
+    msg[k] = naMomJeziku(msg[k]);
+  }
+  return msg;
+}
 
 export class Net {
   constructor() {
@@ -45,7 +56,7 @@ export class Net {
     this.kind = kind;
     this.connected = true;
     link.onmessage = (msg) => {
-      if (this.link === link && msg && typeof msg.t === 'string') this.emit(msg.t, msg);
+      if (this.link === link && msg && typeof msg.t === 'string') this.emit(msg.t, msg.t === 'chat' ? msg : prevediPoruku(msg));
     };
     link.onclose = () => {
       if (this.link !== link) return;

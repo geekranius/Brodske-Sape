@@ -8,6 +8,7 @@ import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
 import { Drive } from './drive.js';
 import { pawAppLink } from './ui.js';
 import { LOKALNO } from './jezik.js';
+import { naMomJeziku } from './poruke.js';
 
 const DRIVE_KEY = 'bs_racun_drive';
 
@@ -199,7 +200,7 @@ export class RacunPanel {
     if (!upis || !upis.trim()) return;
     try {
       const r = await this.racun.forgotPassword(upis.trim());
-      this.msg(r.poruka || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
+      this.msg(naMomJeziku(r.poruka) || 'Ako taj račun ima mail, poslali smo link za novu lozinku.');
     } catch (err) {
       this.msg(err.message, true, err);
     }

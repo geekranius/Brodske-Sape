@@ -91,6 +91,7 @@ import { hodPoPalici, pratiKamera } from './kretanje.js';
 import { razmakni, markerYOf } from './razmak.js';
 import { izvorno } from './jezik.js';
 import { UVIJEK_DOSTUPNI } from './karta-raspored.js';
+import { naMomJeziku } from './poruke.js';
 
 const INTERACT_NPC = 3.8;
 const INTERACT_SPOT = 2.7;
@@ -4696,8 +4697,8 @@ export class Game {
       this.progress.bones = (this.progress.bones || 0) + bones;
       if (xp) this.addXp(xp, { bonus: false });
       if (r.kind === 'walk' && r.km) this.progress.stats.realWalkKm = Math.round(((this.progress.stats.realWalkKm || 0) + Number(r.km)) * 10) / 10;
-      this.ui.toast({ icon: '🐾', title: 'Nagrada iz Šapa po šapa', text: `${String(r.text || 'Stvarna aktivnost')} · +${bones} 🦴 +${xp} XP`, kind: 'quest' });
-      this.ui.addChat({ sys: true, text: `🐾 ${String(r.text || 'Stvarna aktivnost')}: +${bones} kostiju, +${xp} XP.` });
+      this.ui.toast({ icon: '🐾', title: 'Nagrada iz Šapa po šapa', text: `${String(naMomJeziku(r.text) || 'Stvarna aktivnost')} · +${bones} 🦴 +${xp} XP`, kind: 'quest' });
+      this.ui.addChat({ sys: true, text: `🐾 ${String(naMomJeziku(r.text) || 'Stvarna aktivnost')}: +${bones} kostiju, +${xp} XP.` });
     }
     if (this.progress.bridgeRewards.length > 300) this.progress.bridgeRewards = this.progress.bridgeRewards.slice(-300);
     this.audio.success();

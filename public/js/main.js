@@ -56,6 +56,7 @@ import { Racun } from './racun.js';
 import { RacunPanel } from './racunpanel.js';
 import { devAktivan, devUlaz } from './developer.js';
 import { postaviDevPanel } from './devpanel.js';
+import { naMomJeziku } from './poruke.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
 
@@ -433,7 +434,7 @@ net.on('join_error', (m) => {
   if (m.racun) racunPanel?.refresh();
   joining = false;
   natpisUlaza();
-  ui.showError(m.reason || 'Ne mogu ući u igru.', m.reason && /lozink|zauzet|već igra|pun/i.test(m.reason) ? null : new Error(m.reason || 'join_error'));
+  ui.showError(m.reason || 'Ne mogu ući u igru.', m.reason && /lozink|zauzet|već igra|pun/i.test(m.izvorno || m.reason) ? null : new Error(m.reason || 'join_error'));
   ui.refreshJoinState();
   audio.error();
 });
@@ -518,7 +519,7 @@ net.on('joined', (m) => {
   }
   platform.attach(game);
   ui.hideLobby();
-  if (usporedi(lobbyInfo?.version, net.verzija) < 0) game.ui.toast({ icon: '🕰️', title: 'Domaćin ima stariju verziju', text: PORUKE.domacinStari, ms: 12000 });
+  if (usporedi(lobbyInfo?.version, net.verzija) < 0) game.ui.toast({ icon: '🕰️', title: 'Domaćin ima stariju verziju', text: naMomJeziku(PORUKE.domacinStari), ms: 12000 });
   ui.setCamHint(false);
   try {
     if (platform.touchEnabled()) throw new Error('dodir');
@@ -728,7 +729,7 @@ async function boot() {
   const version = document.documentElement.dataset.verzija || status?.version || '';
   net.verzija = version;
   if (mode === 'cloud') {
-    const javi = () => ui.toast({ icon: '✨', title: 'Nova verzija', text: PORUKE.izasla, ms: 15000 });
+    const javi = () => ui.toast({ icon: '✨', title: 'Nova verzija', text: naMomJeziku(PORUKE.izasla), ms: 15000 });
     const zadnja = status?.version || version;
     if (usporedi(zadnja, version) > 0) javi();
     pratiVerziju({

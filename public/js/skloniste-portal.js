@@ -4,6 +4,7 @@ import { MojPasPanel } from './mojpaspanel.js';
 import { ZADANI_IZGLED, cistiMojPas } from './mojpas.js';
 import { NARAVI, SLAZE, STATUSI, VELICINE, SLIKA_MAX, dobPsa, svjeze } from './sklonista-podaci.js';
 import { LOKALNO } from './jezik.js';
+import { naMomJeziku } from './poruke.js';
 
 const app = document.getElementById('app');
 const base = String(CONFIG.cloudUrl || '').replace(/\/$/, '');
@@ -25,7 +26,7 @@ async function api(put, tijelo) {
     body: tijelo ? JSON.stringify(tijelo) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Nije uspjelo. Pokušaj ponovno.');
+  if (!r.ok) throw new Error(naMomJeziku(j.error) || 'Nije uspjelo. Pokušaj ponovno.');
   return j;
 }
 // gumb ne može poslati isto dvaput; greška se uvijek vidi

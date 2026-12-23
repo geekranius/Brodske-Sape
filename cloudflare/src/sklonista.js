@@ -173,6 +173,7 @@ async function prijava(req, env, ctx, b, H) {
   if (env.ADMIN_MAIL) {
     const l = `${H.baseUrl(req, env)}/sklonista-admin.html`;
     ctx?.waitUntil(H.posaljiMail(env, {
+      jezik: 'hr', // onome tko vodi igru
       to: env.ADMIN_MAIL,
       subject: `Nova prijava skloništa: ${s.ime}`,
       html: H.mailOkvir(`<p>U Brodske šape se prijavilo sklonište <b>${esc(s.ime)}</b> (${esc(s.mjesto)}).</p><p>Provjeri tko su i odobri ih: <a href="${esc(l)}">${esc(l)}</a></p>`),

@@ -2,6 +2,7 @@
 // Napredak se šalje samo nakon prijave, i samo za psa s kojim se igrač prijavio.
 import { progressSummary } from './hostcore.js';
 import { DOGS as DOG_LIST } from './content.js';
+import { naMomJeziku } from './poruke.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'bs_zajednica';
@@ -50,7 +51,7 @@ export class Zajednica {
       save((this.state = null));
       throw new Error('Prijava više ne postoji (odjavljena ili istekla).');
     }
-    if (!r.ok) throw new Error(j.error || 'Server zajednice ne odgovara.');
+    if (!r.ok) throw new Error(naMomJeziku(j.error) || 'Server zajednice ne odgovara.');
     return j;
   }
 
@@ -181,7 +182,7 @@ export class Zajednica {
         this.render(
           j.poslano
             ? `Poslali smo mail na ${j.email}. ${data.odrasla ? 'Klikni link u njemu' : 'Roditelj treba kliknuti link u njemu'} i prijava je gotova.`
-            : j.napomena || 'Prijava je spremljena, ali mail nije poslan.',
+            : naMomJeziku(j.napomena) || 'Prijava je spremljena, ali mail nije poslan.',
           !j.poslano
         );
         if (j.potvrdaLink) console.info('[zajednica] DEV potvrda:', j.potvrdaLink);
