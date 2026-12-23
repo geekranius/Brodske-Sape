@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import { LABIRINT_ZONES, LABIRINT_SPAWN, LABIRINT_RULES, ITEMS } from './content.js';
 import { rastSRazinom } from './nagrade.js';
+import * as K from './kukuruz.js';
+import { biljkaMat } from './prizori.js';
 
 // ------------------------------------------------------------------ raspored
 export const MAZE = { cols: 8, rows: 7, cell: 4.5, x0: -18, z0: 28 };
@@ -16,6 +18,9 @@ const ENTRY_C = 3; // otvor na sjevernom rubu (prema dvorištu)
 const EXIT_C = 4; // otvor na južnom rubu (prema Gumnu)
 const WALL_H = 2.9; // previsoko za skok (pas preskoči do ~1,8 m)
 const WALL_T = 0.9;
+// vidljiva jezgra zida je uža i niža od sudara: do pune mjere je dopune stabljike
+const CORE_T = 0.5;
+const CORE_H = 2.4;
 const X_HALF = 18;
 const MAZE_ZB = MAZE.z0 - MAZE.rows * MAZE.cell; // -3.5
 const ROOMS = {
@@ -184,17 +189,18 @@ function canvasTex(w, hgt, draw) {
 }
 function cornTexture() {
   return canvasTex(256, 256, (ctx, w, h) => {
+    // jezgra zida: sjena između stabljika, prave biljke stoje ispred nje (kukuruz.js)
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#9fb04a');
-    g.addColorStop(0.55, '#6f8a35');
-    g.addColorStop(1, '#4d6626');
+    g.addColorStop(0, '#6f8a38');
+    g.addColorStop(0.45, '#4f6b2a');
+    g.addColorStop(1, '#2f431a');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     const r = rnd(77);
     // stabljike
     for (let i = 0; i < 26; i++) {
       const x = r() * w;
-      ctx.fillStyle = r() > 0.5 ? 'rgba(186,196,96,0.55)' : 'rgba(70,96,34,0.6)';
+      ctx.fillStyle = r() > 0.5 ? 'rgba(140,160,72,0.4)' : 'rgba(44,64,24,0.6)';
       ctx.fillRect(x, 0, 3 + r() * 3, h);
     }
     // listovi
@@ -203,19 +209,12 @@ function cornTexture() {
       const y = r() * h;
       const len = 18 + r() * 30;
       const dir = r() > 0.5 ? 1 : -1;
-      ctx.strokeStyle = r() > 0.4 ? 'rgba(150,176,70,0.85)' : 'rgba(96,128,48,0.85)';
+      ctx.strokeStyle = r() > 0.4 ? 'rgba(124,152,62,0.7)' : 'rgba(74,104,40,0.8)';
       ctx.lineWidth = 3 + r() * 3;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x + dir * len * 0.6, y - len * 0.2, x + dir * len, y + len * 0.35);
       ctx.stroke();
-    }
-    // klipovi
-    for (let i = 0; i < 10; i++) {
-      ctx.fillStyle = 'rgba(240,206,96,0.9)';
-      ctx.beginPath();
-      ctx.ellipse(r() * w, 60 + r() * 120, 5, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
     }
   });
 }
@@ -292,7 +291,7 @@ function signBoard(text, color = '#ffe08a') {
   });
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const g = new THREE.Group();
-  const board = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 0.12), [
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 0.2), [ // deblja od stupova, inače prekriju prvo i zadnje slovo
     new THREE.MeshLambertMaterial({ color: 0x3b2d1f }),
     new THREE.MeshLambertMaterial({ color: 0x3b2d1f }),
     new THREE.MeshLambertMaterial({ color: 0x3b2d1f }),
@@ -317,14 +316,14 @@ function cornMaterial() {
   return CORN_MAT;
 }
 function cornWall(len) {
-  const geo = new THREE.BoxGeometry(len, WALL_H, WALL_T);
+  const geo = new THREE.BoxGeometry(len - (WALL_T - CORE_T), CORE_H, CORE_T);
   const uv = geo.attributes.uv;
   const nrm = geo.attributes.normal;
   for (let i = 0; i < uv.count; i++) {
     const nx = Math.abs(nrm.getX(i));
     const ny = Math.abs(nrm.getY(i));
-    const sx = ny > 0.5 ? len / 3 : nx > 0.5 ? WALL_T / 3 : len / 3;
-    const sy = ny > 0.5 ? WALL_T / 3 : 1;
+    const sx = ny > 0.5 ? len / 3 : nx > 0.5 ? CORE_T / 3 : len / 3;
+    const sy = ny > 0.5 ? CORE_T / 3 : 1;
     uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy);
   }
   const m = new THREE.Mesh(geo, cornMaterial());
@@ -343,7 +342,7 @@ export function createLabirintWorld(scene) {
   const addCollider = (cx, cz, w, d, rotY = 0, h = 6, opts = {}) => colliders.push(boxCollider(cx, cz, w, d, rotY, h, opts));
   const lam = (c, e = 0) => new THREE.MeshLambertMaterial({ color: c, emissive: e });
   const r = rnd(4242);
-  const tassels = [];
+  const crte = []; // gdje rastu stabljike: [x1, z1, x2, z2]
 
   // tlo: dvorište i sobe (slama/zemlja), polje kukuruza okolo
   const dirt = dirtTexture();
@@ -367,16 +366,11 @@ export function createLabirintWorld(scene) {
     const len = Math.hypot(x2 - x1, z2 - z1) + WALL_T;
     const m = cornWall(len);
     const along = Math.abs(x2 - x1) >= Math.abs(z2 - z1);
-    m.position.set((x1 + x2) / 2, WALL_H / 2, (z1 + z2) / 2);
+    m.position.set((x1 + x2) / 2, CORE_H / 2, (z1 + z2) / 2);
     if (!along) m.rotation.y = Math.PI / 2;
     parent.add(m);
     addCollider((x1 + x2) / 2, (z1 + z2) / 2, along ? len : WALL_T, along ? WALL_T : len, 0, WALL_H, { kind: 'corn' });
-    const n = Math.floor(len / 0.55);
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      const jx = (r() - 0.5) * 0.5;
-      tassels.push({ x: x1 + (x2 - x1) * t + (along ? 0 : jx), z: z1 + (z2 - z1) * t + (along ? jx : 0), s: 0.7 + r() * 0.6 });
-    }
+    crte.push([x1, z1, x2, z2]);
   }
 
   // ---- labirint (zidovi se pišu kad je dan poznat; vidi buildMaze)
@@ -402,24 +396,10 @@ export function createLabirintWorld(scene) {
   }
 
   // ---- „more” kukuruza iza zidova (samo izgled, bez sudara)
-  const far = [];
-  for (let i = 0; i < 900; i++) {
-    const x = -62 + r() * 124;
-    const z = -80 + r() * 160;
-    const inside = Math.abs(x) < 24.6 && z < Y1 + 0.6 && z > ROOMS.klip.z2 - 0.6;
-    if (inside) continue;
-    far.push({ x, z, s: 0.9 + r() * 0.5 });
-  }
-  const dummy = new THREE.Object3D();
-  const farMesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, WALL_H + 0.4, 5), lam(0x6f8a35), far.length);
-  far.forEach((p, i) => {
-    dummy.position.set(p.x, (WALL_H + 0.4) / 2 * p.s, p.z);
-    dummy.scale.set(p.s, p.s, p.s);
-    dummy.rotation.set(0, p.x, 0);
-    dummy.updateMatrix();
-    farMesh.setMatrixAt(i, dummy.matrix);
-  });
-  root.add(farMesh);
+  root.add(K.poljeKukuruza([
+    [-64, -24.4, -84, 84], [24.4, 64, -84, 84], [-24.4, 24.4, -84, ROOMS.klip.z2 - 0.4], [-24.4, 24.4, Y1 + 0.4, 84],
+    [-24.4, -X_HALF - 0.4, ROOMS.klip.z2 - 0.4, MAZE.z0 - 0.4], [X_HALF + 0.4, 24.4, ROOMS.klip.z2 - 0.4, MAZE.z0 - 0.4],
+  ]));
 
   // ---- vidikovac s rampom
   const wood = lam(0x8a6440);
@@ -427,6 +407,7 @@ export function createLabirintWorld(scene) {
   towerBase.position.set(TOWER.x, TOWER.h / 2, TOWER.z);
   towerBase.castShadow = true;
   root.add(towerBase);
+  root.add(K.okvirVidikovca(TOWER));
   const deck = new THREE.Mesh(new THREE.BoxGeometry(TOWER.hw * 2 + 0.3, 0.2, TOWER.hd * 2 + 0.3), wood);
   deck.position.set(TOWER.x, TOWER.h + 0.05, TOWER.z);
   deck.receiveShadow = true;
@@ -503,46 +484,50 @@ export function createLabirintWorld(scene) {
     root.add(b);
     colliders.push(circleCollider(bx, bz, 0.8, 1.5));
   }
-  // pumpe i kolica s bundevama (ukras)
-  const pumpkinMat = lam(0xe0782f);
-  for (let i = 0; i < 9; i++) {
-    const p = new THREE.Mesh(new THREE.SphereGeometry(0.32 + r() * 0.12, 10, 8), pumpkinMat);
-    p.scale.y = 0.75;
-    p.position.set(-20 + r() * 3, 0.24, 40 + r() * 8);
-    root.add(p);
-  }
+  // ukrasi dvorišta i soba (bez sudara, svi stoje tik uz kukuruz)
+  const ulazX = MAZE.x0 + (ENTRY_C + 0.5) * MAZE.cell;
+  root.add(
+    K.slavoluk(ulazX, MAZE.z0 + 0.25, MAZE.cell / 2),
+    K.zastavice([
+      [[ulazX - MAZE.cell / 2, 3.75, MAZE.z0 + 0.3], [-17, 3.1, MAZE.z0 + 0.3]],
+      [[ulazX + MAZE.cell / 2, 3.75, MAZE.z0 + 0.3], [TOWER.x - TOWER.hw, TOWER.h + 1, TOWER.z - TOWER.hd], 0.9],
+      [[-23.4, 3.1, 46], [-14, 3.3, Y1 - 0.4], 0.8],
+      [[23.4, 3.1, 46], [16, 3.3, Y1 - 0.4], 0.8],
+    ]),
+    K.suncokreti([
+      [-23.1, 32, -23.1, 38, 8, Math.PI / 2],
+      [23.1, 37, 23.1, 46, 11, -Math.PI / 2],
+      [-9, Y1 - 0.9, 7, Y1 - 0.9, 17, Math.PI],
+      [-16.5, -53.9, -6, -53.9, 11, 0],
+      [3, -53.9, 9, -53.9, 7, 0],
+      [-17.1, -37, -17.1, -46, 10, Math.PI / 2],
+      [17.1, -37, 17.1, -46, 10, -Math.PI / 2],
+    ]),
+    K.bundeve([
+      [-22.6, 40.6, 1.3], [-22.9, 41.7, 0.9], [-21.8, 41.4, 1], [-22.7, 43, 1.5], [-21.7, 43.6, 0.8], [-22.8, 44.3, 1.1], [-22.2, 45.5, 0.9],
+      [-13.2, 46.9, 1], [15.6, 51.2, 0.9], [ulazX - 3.2, MAZE.z0 + 0.9, 1.2], [ulazX - 3.9, MAZE.z0 + 0.8, 0.8], [ulazX + 3.2, MAZE.z0 + 0.9, 1.1],
+      [-1.5, -45.2, 1], [1.4, -47, 1.2], [1.6, -45.4, 0.7], [-1.3, -47.1, 0.8], [-17, -20.2, 1.2], [17, -32.4, 1.1], [16.9, -16.6, 1.2], [-16.8, -16.4, 0.9],
+    ]),
+    K.bacve([[23, 49.5], [22.9, 50.6], [22.1, 50.4], [17, -5], [16.9, -6.1]]),
+    K.malaStrasila([[-21.5, 52.4, 2.5], [22.9, 29.4, -0.8]]),
+    K.vrane([[-24, 2.75, 47, 1.7], [-15, 2.75, 28, 0.3], [4.5, 2.75, 54, 3], [-10, 2.75, -18, 0.2], [12, 2.75, -34, 0.5], [-6, 2.75, -55, 0], [18, 2.75, -42, -1.4], [-18, 2.75, -27, 1.3]]),
+  );
+  updaters.push((dt, t) => K.vjetar(t));
 
-  // ---- metlice na vrhu kukuruza (instance)
-  function placeTassels() {
-    const old = root.getObjectByName('metlice');
-    if (old) {
-      root.remove(old);
-      old.geometry.dispose();
-    }
-    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.12, 0.55, 4), lam(0xe8c86a), tassels.length);
-    im.name = 'metlice';
-    tassels.forEach((p, i) => {
-      dummy.position.set(p.x, WALL_H + 0.22 * p.s, p.z);
-      dummy.scale.setScalar(p.s);
-      dummy.rotation.set(0, p.x * 3.1, 0);
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-    });
-    root.add(im);
-  }
-  const fixedTassels = tassels.length;
+  // ---- stabljike uz zidove: stalni rub jednom, unutarnji zidovi za svaki dan iznova
+  root.add(K.redoviKukuruza(crte));
 
   // ---- unutarnji zidovi labirinta za dan (poziva Maze kad zna datum)
   function buildMaze(m) {
     for (const ch of [...mazeGroup.children]) {
       mazeGroup.remove(ch);
-      ch.geometry?.dispose();
+      ch.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else o.geometry?.dispose(); }); // oblik biljke dijele svi redovi
     }
     if (mazeCols.length) {
       const old = new Set(mazeCols);
       for (let i = colliders.length - 1; i >= 0; i--) if (old.has(colliders[i])) colliders.splice(i, 1);
     }
-    tassels.length = fixedTassels;
+    crte.length = 0;
     const before = colliders.length;
     const add = (x1, z1, x2, z2) => wall(x1, z1, x2, z2, mazeGroup);
     const { cols, rows, cell, x0, z0 } = MAZE;
@@ -571,7 +556,7 @@ export function createLabirintWorld(scene) {
       }
     }
     mazeCols = colliders.slice(before);
-    placeTassels();
+    mazeGroup.add(K.redoviKukuruza(crte));
   }
 
   // ---- granice
@@ -623,32 +608,10 @@ export function createLabirintWorld(scene) {
 export function addMazeEntrance(world) {
   const root = world.root;
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const r = rnd(99);
   // kukuruzište (iza ograde od kukuruza)
   const field = { x1: -99, x2: -81, z1: -24, z2: 8 };
-  const corn = [];
-  for (let x = field.x1 + 0.6; x < field.x2; x += 0.9) {
-    for (let z = field.z1 + 0.6; z < field.z2; z += 0.9) corn.push({ x: x + (r() - 0.5) * 0.4, z: z + (r() - 0.5) * 0.4, s: 0.85 + r() * 0.35 });
-  }
-  const dummy = new THREE.Object3D();
-  const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.42, 2.7, 5), lam(0x7a9638), corn.length);
-  corn.forEach((p, i) => {
-    dummy.position.set(p.x, 1.35 * p.s, p.z);
-    dummy.scale.setScalar(p.s);
-    dummy.rotation.set(0, p.x * 2.3 + p.z, 0);
-    dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix);
-  });
-  im.castShadow = true;
-  root.add(im);
-  const tas = new THREE.InstancedMesh(new THREE.ConeGeometry(0.1, 0.5, 4), lam(0xe8c86a), corn.length);
-  corn.forEach((p, i) => {
-    dummy.position.set(p.x, 2.75 * p.s, p.z);
-    dummy.scale.setScalar(p.s);
-    dummy.updateMatrix();
-    tas.setMatrixAt(i, dummy.matrix);
-  });
-  root.add(tas);
+  root.add(K.kukuruziste(field, cornMaterial()));
+  world.updaters?.push((dt, t) => K.vjetar(t));
   const cx = (field.x1 + field.x2) / 2;
   const cz = (field.z1 + field.z2) / 2;
   world.colliders.push(boxCollider(cx, cz, field.x2 - field.x1, field.z2 - field.z1, 0, 2.8, { kind: 'corn' }));
@@ -724,24 +687,12 @@ export class Maze {
     this.placeSunflowers = () => {
       for (const ch of [...this.sunGroup.children]) this.sunGroup.remove(ch);
       this.sunGlows = [];
-      const stemMat = lam(0x4f7a2a);
-      const discMat = lam(0x5a3a1a);
       for (const [rr, cc] of this.m.path) {
         const x = cellX(cc) + 1.25;
         const z = cellZ(rr) + 1.25;
         const g = new THREE.Group();
         g.position.set(x, 0, z);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 5), stemMat);
-        stem.position.y = 0.75;
-        g.add(stem);
-        const petals = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 12), this.sunPetal);
-        petals.position.y = 1.55;
-        petals.rotation.x = Math.PI / 2 - 0.5;
-        g.add(petals);
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 10), discMat);
-        disc.position.set(0, 1.57, 0.03);
-        disc.rotation.x = Math.PI / 2 - 0.5;
-        g.add(disc);
+        g.add(new THREE.Mesh(K.suncokretTijelo(), biljkaMat()), new THREE.Mesh(K.suncokretLatice(), this.sunPetal));
         const glow = new THREE.Sprite(this.sunGlowMat);
         glow.scale.setScalar(1.3);
         glow.position.y = 3.6;
@@ -848,18 +799,7 @@ export class Maze {
     this.scarecrows = SCARECROWS.map((s, i) => {
       const g = new THREE.Group();
       g.position.set(s.x, 0, s.z);
-      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), lam(0x6b4a2a));
-      pole.position.y = 1.1;
-      g.add(pole);
-      const armB = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.1), lam(0x6b4a2a));
-      armB.position.y = 1.65;
-      g.add(armB);
-      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.35), lam(0x8a7a5a));
-      shirt.position.y = 1.5;
-      g.add(shirt);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), lam(0xd9c08a));
-      head.position.y = 2.2;
-      g.add(head);
+      g.add(K.strasiloTijelo(s.color));
       const hatMat = new THREE.MeshLambertMaterial({ color: s.color, emissive: 0x000000 });
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 14), hatMat);
       brim.position.y = 2.42;
@@ -960,14 +900,13 @@ export class Maze {
     this.blades = new THREE.Group();
     this.blades.position.set(0, 5.4, 1.5);
     for (let i = 0; i < 4; i++) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 0.06), lam(0xf2efe8));
-      b.position.y = 1.6;
+      const b = new THREE.Mesh(K.krakGeo(), biljkaMat());
       const arm2 = new THREE.Group();
       arm2.rotation.z = (i * Math.PI) / 2;
       arm2.add(b);
       this.blades.add(arm2);
     }
-    mill.add(this.blades);
+    mill.add(this.blades, K.mlinUkras());
     root.add(mill);
     this.addCol(circleCollider(-11, -50, 1.6, 6));
     // prečac do ulaza
