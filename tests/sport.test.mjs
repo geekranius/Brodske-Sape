@@ -172,3 +172,18 @@ test('ishod: zvjezdice i nagrada rastu s uspjehom', () => {
   assert.ok(L.nagradaSporta(3, { nacin: 'botovi', tezina: 2 }).bones > L.nagradaSporta(3, { nacin: 'botovi', tezina: 0 }).bones);
   assert.ok(SPORT.nogomet && SPORT.kosarka);
 });
+
+test('svaki sport protiv botova krene i bez servera: istu sobu vodi uređaj igrača', () => {
+  for (const def of SPORTOVI) {
+    const ja = { id: 'ja', name: 'Ana', dogId: 'roxy', region: def.region || 'divljina' };
+    const klijent = { player: ja };
+    const stiglo = [];
+    const h = new SportHost({ clients: [klijent], players: new Map([[ja.id, ja]]), send: (c, m) => c && stiglo.push(m) });
+    h.receive(klijent, { t: 'sport', a: 'otvori', sport: def.id, p: L.cistiPostavke(def, {}), s: {} });
+    h.receive(klijent, { t: 'sport', a: 'kreni' });
+    const pocni = stiglo.find((m) => m.a === 'pocni');
+    assert.ok(pocni && pocni.voditelj === 'ja' && pocni.sastav.some((i) => i.id === 'ja'), `${def.id} ne krene`);
+    h.receive(klijent, { t: 'sport', a: 'izadi' });
+    assert.deepEqual(stiglo.at(-1), { t: 'sport', a: 'sobe', l: [] }, 'nakon izlaska vrijedi opet server');
+  }
+});
