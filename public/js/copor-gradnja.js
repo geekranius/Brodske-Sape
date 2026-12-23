@@ -11,7 +11,7 @@ import { cijenaZa } from './gradnja-logika.js';
 import { PARCELE, PARCELA, CELL, visinaParcele } from './divljina-teren.js';
 import { komad, izKomada, uKomadu, visinaKomada, vrh } from './copor-teren.js';
 import { dioZaCopor, BOJE, ZNAKOVI, STENE_DIJELOVA, pravaRazine } from './copor-podaci.js';
-import { S, STUPACA, citajTlo, zapamtiBazu, ocistiBaze } from './tlo-parcele.js';
+import { citajTlo, razlikaTla, zapamtiBazu, ocistiBaze } from './tlo-parcele.js';
 import { mat } from './gradnja-modeli.js';
 
 const RUB = 4; // m oko gradilišta gdje se još smatra da je pas na njemu
@@ -185,12 +185,12 @@ export class CoporGradnja {
     this.prljavo.add(g);
     this.c.salji('gradi', { g, d: { id: d.id, c: d.c, l: d.l, r: d.r, m: d.m, s: d.s }, b });
   }
-  /** Stupci su upravo pomaknuti u posuđenom zapisu: zapamti ih za domaćina i nacrta. */
+  /** Kocke su upravo promijenjene u posuđenom zapisu: zapamti ih za domaćina i nacrta. */
   poKopanju(popis, v, ispodKuce) {
     const g = this.u;
     const q = this.redZemlje.at(-1);
-    if (q && q.g === g && q.v === v && q.s.length + popis.length < 300) q.s.push(...popis);
-    else this.redZemlje.push({ g, v, s: [...popis] });
+    if (q && q.g === g && q.v === v && q.k.length + popis.length < 300) q.k.push(...popis);
+    else this.redZemlje.push({ g, v, k: [...popis] });
     if (ispodKuce) this.crtaj(g);
     else this.gr.osvjeziTlo(g);
   }
@@ -218,19 +218,14 @@ export class CoporGradnja {
   krajPoteza(g, prije) {
     const m = this.mjesta.get(g);
     if (!m) return;
-    const a = citajTlo(prije);
-    const b = citajTlo(m.z.tlo);
-    const pomak = {};
-    for (let i = 0; i < STUPACA; i++) if (a[i] !== b[i]) pomak[i] = a[i] - b[i];
-    if (Object.keys(pomak).length) this.moje = [...this.moje.slice(-29), { g, pomak }];
+    const pomak = razlikaTla(citajTlo(m.z.tlo), citajTlo(prije));
+    if (pomak.kopaj.length + pomak.dodaj.length) this.moje = [...this.moje.slice(-29), { g, pomak }];
   }
   vratiPotez({ g, pomak }) {
     if (!this.mjesta.has(g)) return false;
     this.posaljiZemlju();
-    for (const v of [-1, 1]) {
-      const s = [];
-      for (let k = 0; k < S; k++) for (const [i, n] of Object.entries(pomak)) if (n * v > k) s.push(Number(i));
-      for (let k = 0; k < s.length; k += 300) this.saljiZemlju('kopaj', { g, v, s: s.slice(k, k + 300) });
+    for (const [s, v] of [[pomak.kopaj, -1], [pomak.dodaj, 1]]) {
+      for (let n = 0; n < s.length; n += 300) this.saljiZemlju('kopaj', { g, v, k: s.slice(n, n + 300) });
     }
     return true;
   }

@@ -379,3 +379,19 @@ test('zemlja: kopaju čuvari i vođa, a povijest vraća i iskopano', () => {
   // sve preživi spremanje, a zapis zemlje dobije i tko tek uđe
   assert.deepEqual(JSON.parse(JSON.stringify(rec.z)), rec.z);
 });
+
+test('zemlja: kopanje sa strane (tunel) ide preko domaćina i vraća se jednim poništi', () => {
+  const h = server();
+  const { v, c } = copor(h);
+  v.p.region = 'divljina';
+  c.blag = 5000;
+  v.s('novo', { plot: 7 });
+  const rec = h.svijet.gradilista[7];
+  const tunel = [Z.kocka(300, -3), Z.kocka(301, -3)];
+  v.s('kopaj', { g: 7, v: -1, k: [...tunel, 99999, -4, 'x'], b: 'z1' });
+  v.s('kopaj', { g: 7, v: 1, k: [Z.kocka(302, 2), Z.kocka(301, -3)], b: 'z2' });
+  const t = Z.citajTlo(rec.z[7].tlo);
+  assert.deepEqual([Z.puna(t, 300, -3), Z.puna(t, 301, -3), Z.puna(t, 302, 2), Z.puna(t, 302, 1)], [false, true, true, false]);
+  v.s('ponisti', { g: 7 });
+  assert.equal(rec.z[7], undefined, 'tlo je opet ravno');
+});

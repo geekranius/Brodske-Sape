@@ -22,7 +22,7 @@ import {
 } from './models.js';
 import { FRAZE } from './javno.js';
 import { Effects } from './effects.js';
-import { STEP_UP, BEZ_ZEMLJE } from './physics.js';
+import { STEP_UP, DOG_HEAD, BEZ_ZEMLJE } from './physics.js';
 import { shareMaterials } from './optimize.js';
 import { MOJ_ID, mojPasDef, ZADANI_IZGLED } from './mojpas.js';
 import { GolfGame } from './golf.js';
@@ -5586,7 +5586,7 @@ export class Game {
 
     // ---- visina / plivanje
     const support = w.supportAt ? w.supportAt(this.pos.x, this.pos.z, this.pos.y, colRadius) : -Infinity;
-    let gh = Math.max(w.groundHeight(this.pos.x, this.pos.z), support);
+    let gh = Math.max(w.tloIspod ? w.tloIspod(this.pos.x, this.pos.z, this.pos.y) : w.groundHeight(this.pos.x, this.pos.z), support);
     let swimming = !uVlaku && !vozi && support === -Infinity && w.isWater(this.pos.x, this.pos.z);
     // moć Hod po vodi: površina je tlo
     if (swimming && this.moci?.poVodi) {
@@ -5669,6 +5669,14 @@ export class Game {
       const gravity = (this.vy > 0 && !this.keys.has('Space') && !this.vault && !this.moci?.mekano && !this.cuda?.meko && !this.letenje?.meko ? 30 : 19) * (this.cuda?.tezina ?? 1);
       this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
+      // u tunelu se glavom ne prolazi kroz strop
+      if (this.vy > 0 && w.stropNad) {
+        const strop = w.stropNad(this.pos.x, this.pos.z, footY, colRadius) - DOG_HEAD - 0.01;
+        if (this.pos.y > strop) {
+          this.pos.y = Math.max(gh, strop);
+          this.vy = 0;
+        }
+      }
       if (this.pos.y <= gh) {
         if (!this.grounded && this.vy < -5) this.trenuci.doskok(-this.vy, gh);
         this.pos.y = gh;
@@ -6108,7 +6116,24 @@ export class Game {
     let cy = py + 1.9 + Math.sin(pitch) * d + ride;
     const camGround = this.world.groundHeight(cx, cz);
     cy = Math.max(cy, camGround + 0.7);
-    if (this.world.strmo) {
+    // pod zemljom kamera ostaje u tunelu: ide unatrag dokle ima mjesta i ne diže se kroz strop
+    const strop = this.world.stropNad ? this.world.stropNad(this.pos.x, this.pos.z, py, 0.1) : Infinity;
+    const uTunelu = strop < py + 6;
+    let gledaj = targetY;
+    if (uTunelu) {
+      const najvise = strop - 0.22;
+      gledaj = Math.min(targetY, najvise);
+      let k = 0.3;
+      cy = Math.min(py + 0.75, najvise);
+      for (let q = 0.45; q <= Math.min(want, 5); q += 0.15) {
+        const y = Math.max(py + 0.35, Math.min(py + 0.75 + Math.sin(pitch) * q, this.world.stropNad(this.pos.x + ox * q, this.pos.z + oz * q, py, 0.1) - 0.22));
+        if ([-0.15, 0.15].some((u) => this.world.uZemlji(this.pos.x + ox * (q + 0.15) + oz * u, y, this.pos.z + oz * (q + 0.15) - ox * u)) || this.world.isBlocked(this.pos.x + ox * q, this.pos.z + oz * q, 0.1, y - 0.3, BEZ_ZEMLJE)) break;
+        k = q;
+        cy = y;
+      }
+      cx = this.pos.x + ox * k;
+      cz = this.pos.z + oz * k;
+    } else if (this.world.strmo) {
       const kopano = !!this.world.naKopanom?.(this.pos.x, this.pos.z);
       const uzorci = kopano ? GUSTO : [0.3, 0.55, 0.8];
       const meta = kopano ? py + 0.6 + ride : targetY; // u rupi se mora vidjeti cijeli pas, ne samo glava
@@ -6139,7 +6164,7 @@ export class Game {
     this.vistaT = THREE.MathUtils.lerp(this.vistaT || 0, vista ? 1 : 0, 1 - Math.exp(-dt * 2.5));
     if (this.vistaT < 0.01) this.vistaT = 0;
     let lx = this.pos.x;
-    let ly = targetY;
+    let ly = gledaj;
     let lz = this.pos.z;
     let fx = cx;
     let fy = cy;
@@ -6202,7 +6227,7 @@ export class Game {
     this.guraT = (this.guraT || 0) + dt;
     if (!(this.grounded || this.swimming) || (!skok && this.guraT < (s.rise <= 1.3 ? 0.1 : 0.4))) return;
     // gore mora biti slobodno (pod kuće iznad podruma zaustavi psa)
-    if (w.isBlocked(this.pos.x + dx * 0.5, this.pos.z + dz * 0.5, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE) || w.isBlocked(this.pos.x, this.pos.z, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE)) {
+    if (w.stropNad(this.pos.x, this.pos.z, this.pos.y, r * 0.8) < s.c.h + DOG_HEAD || w.isBlocked(this.pos.x + dx * 0.5, this.pos.z + dz * 0.5, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE) || w.isBlocked(this.pos.x, this.pos.z, r * 0.8, s.c.h + 0.01, BEZ_ZEMLJE)) {
       if (this.guraT > 0.8) this.gradnja?.kopanje.zapeo(); // ponudi gumb za izlaz
       return;
     }
