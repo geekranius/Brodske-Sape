@@ -1,4 +1,4 @@
-// Dva bota u dva preglednika na istom serveru prođu questove za više pasa: predvorje, ekipa, pohodi.
+// Dva ili više botova (do šest), svaki u svom pregledniku na istom serveru, prođu questove za više pasa: predvorje, ekipa, pohodi.
 //   NODE_PATH=$(npm root -g) [PSI=roxy,mo] [SAVE=/tmp/x.json] node tests/igranje/zajedno.mjs copor_zov copor_oblaci …
 // brodska_noc („Brod dolazi”): PRIJATELJ=pomaze (zadano), grad (drugi pas je u gradu) ili stoji (drugi pas samo
 // stoji kod mosta). Prvi pas u sva tri slučaja mora moći dovršiti quest.
@@ -44,11 +44,12 @@ try {
   // gumb u prozoru ekipe čeka da stigne stanje s domaćina
   const kadGumb = async (p, s) => { for (let k = 0; k < 40; k++) { await p.evaluate(() => { const h = window.__brod.game.pohod; if (!h.otvoren) h.otvori(); h.crtaj(true); }); if (await klik(p, s)) return true; await new Promise((r) => setTimeout(r, 150)); } throw new Error(`nema gumba ${s}: ${await p.evaluate(() => document.getElementById('pohodBody').innerText.slice(0, 300))}`); };
   const pohod = async (vrsta, izazov) => {
-    const [a, b] = str;
+    const [a, ...ostali] = str;
     const imaju = await a.evaluate(() => !!window.__brod.game.pohod.moja);
     if (!imaju) {
       await kadGumb(a, '[data-p="stvori"]');
-      await kadGumb(b, '[data-p="udi"]');
+      for (const b of ostali) await kadGumb(b, '[data-p="udi"]');
+      await svi(({ n }) => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.length === n, 10), { n: str.length });
     }
     await kadGumb(a, `[data-p="vrsta"][data-v="${vrsta}"]`);
     for (let k = 0; k < izazov; k++) { const sad = await a.evaluate(() => window.__brod.game.pohod.moja.izazov); if (sad >= izazov) break; await kadGumb(a, '[data-p="izazov"][data-v="1"]'); await new Promise((r) => setTimeout(r, 200)); }
@@ -105,7 +106,7 @@ try {
     const korak = (a) => str[a].evaluate((q) => window.__brod.game.progress.quests[q]?.status === 'done' ? 'gotov' : window.__brod.game.progress.quests[q]?.step ?? 'novi', id);
     let ok = true;
     for (let k = 0; k < 12 && ok; k++) {
-      const s = [await korak(0), await korak(1)];
+      const s = await Promise.all(str.map((_, i) => korak(i)));
       if (s.every((x) => x === 'gotov')) break;
       const treba = await svi(({ id: q }) => {
         const G = window.__brod.game; const st = G.progress.quests[q];
@@ -113,7 +114,7 @@ try {
         return f && f !== 'poh_predvorje' ? f : null;
       }, { id });
       if (treba.some(Boolean)) {
-        if (treba.every((f) => !f || f === 'poh_ekipa')) { await svi(({ i }) => i); await kadGumb(str[0], '[data-p="stvori"]'); await kadGumb(str[1], '[data-p="udi"]'); await svi(() => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.length > 1, 10)); await svi(() => window.__bot.tik(5)); continue; }
+        if (treba.every((f) => !f || f === 'poh_ekipa')) { await svi(({ i }) => i); await kadGumb(str[0], '[data-p="stvori"]'); for (const p of str.slice(1)) await kadGumb(p, '[data-p="udi"]'); await svi(({ n }) => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.length === n, 10), { n: str.length }); await svi(() => window.__bot.tik(5)); continue; }
         const iz = treba.includes('poh_izazov3') ? Math.min(3, ...(await svi(() => window.__brod.game.pohod.p.izazov))) : 0;
         ok = await pohod(VRSTA[id], iz);
         await svi(() => { window.__brod.game.ui.closeAllModals(); });
@@ -130,7 +131,7 @@ try {
         ok = r.every(Boolean);
       }
     }
-    const kraj = [await korak(0), await korak(1)];
+    const kraj = await Promise.all(str.map((_, i) => korak(i)));
     ok = ok && kraj.every((x) => x === 'gotov');
     if (!ok) lose++;
     console.log(`${ok ? '✅' : '❌'} ${id} ${JSON.stringify(kraj)} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
