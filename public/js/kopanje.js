@@ -9,6 +9,7 @@ import { S, mozeStupac, otvoriTlo, poljeStupca, pomakniStupce, praznoTlo, stupac
 const DRZANJE_MS = 240; // toliko prst miruje prije nego što počne kopati bez prestanka
 const DUBLJE_S = 0.4; // držanje na istoj kocki: svakih toliko sekundi jedna kocka dalje
 const DOSEG = 14;
+const SKOK_VAN_S = 0.7; // toliko se drži skok da pas iskoči iz rupe
 const DODIR = () => document.body.classList.contains('touchMode');
 
 export class Kopanje {
@@ -75,6 +76,55 @@ export class Kopanje {
     this.gumbK = k;
     b.classList.toggle('hidden', !on);
     b.innerHTML = `⛏️ Kopaj zemlju${DODIR() ? '' : ' (T)'}<small>rupa, brdo ili bazen</small>`;
+  }
+  // ------------------------------------------------------------ izlaz iz rupe (i na tuđem gradilištu)
+  /** Pas gura stijenku, a iznad ruba je nešto izgrađeno: neko vrijeme pokaži gumb i u plitkoj rupi. */
+  zapeo() {
+    this.zapeoDo = this.g.time + 6;
+  }
+  /** Svaki korak: pokaži gumb dok je pas u rupi i izbaci ga kad igrač drži skok. */
+  izlazIzRupe(dt) {
+    const { g } = this;
+    this.rupaT = (this.rupaT || 0) - dt;
+    if (this.rupaT <= 0 && (g.grounded || g.swimming)) {
+      this.rupaT = 0.2;
+      const r = g.world.uRupi?.(g.pos.x, g.pos.z, g.pos.y);
+      this.uRupi = r === 'duboko' || (r === 'plitko' && this.zapeoDo > g.time);
+      this.osvjeziIzlaz();
+    }
+    this.skokT = this.uRupi && g.keys.has('Space') ? (this.skokT || 0) + dt : 0;
+    if (this.skokT > SKOK_VAN_S) this.vanIzRupe();
+  }
+  osvjeziIzlaz() {
+    const b = (this.izlazGumb ||= this.d.dno.querySelector('#dvIzlaz'));
+    const on = !!this.uRupi && this.d.uDivljini;
+    const k = `${on}|${DODIR()}`;
+    if (k === this.izlazK) return;
+    this.izlazK = k;
+    b.classList.toggle('hidden', !on);
+    b.innerHTML = `⬆️ Izađi iz rupe<small>${DODIR() ? 'dodirni ili drži ⤒ skok' : 'drži razmaknicu'}</small>`;
+  }
+  vanIzRupe() {
+    const { g } = this;
+    this.skokT = 0;
+    const m = g.world.izlazIzRupe?.(g.pos.x, g.pos.z, g.pos.y, g.mounted ? 0.62 : 0.42);
+    if (!m) return false;
+    this.prekini();
+    g.naRub = null;
+    g.vault = null;
+    g.vel.set(0, 0, 0);
+    g.pos.set(m.x, m.y + 0.6, m.z);
+    g.vy = 0;
+    g.swimming = false;
+    g.grounded = false;
+    g.lastGrounded = -1;
+    g.jumpQueued = null;
+    g.trenuci.skok();
+    g.audio.ui?.();
+    this.zapeoDo = 0;
+    this.uRupi = false;
+    this.osvjeziIzlaz();
+    return true;
   }
   /** Stoji li pas na zemlji koju smije kopati: svojoj ili svojeg čopora. */
   naSvome() {

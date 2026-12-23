@@ -1195,5 +1195,10 @@
  "cilj drugog questa (dodirni i šapice te vode)": "goal of another quest (tap and the paw prints guide you)",
  "lik s novim zadatkom (dodirni i šapice te vode)": "someone with a new task (tap and the paw prints guide you)",
  "Otputuj tamo, a šapice će te voditi dalje. ${0}": "Travel there and the paw prints will guide you on. ${0}",
- "${0}${1} m. Slijedi šapice, ostaju dok ne stigneš.": "${0}${1} m. Follow the paw prints, they stay until you arrive."
+ "${0}${1} m. Slijedi šapice, ostaju dok ne stigneš.": "${0}${1} m. Follow the paw prints, they stay until you arrive.",
+ "⬆️ Izađi iz rupe": "⬆️ Climb out",
+ "dodirni ili drži ⤒ skok": "tap or hold ⤒ jump",
+ "drži razmaknicu": "hold the space bar",
+ "preskoči ogradu ili prepreku. U iskopanoj rupi ga drži i pas izađe.": "leap over a fence or obstacle. In a dug hole, hold it and your dog climbs out.",
+ "skok — preskoči ogradu (dvaput u zraku uz vještinu Akrobat). U iskopanoj rupi drži Space i pas izađe.": "jump — leap over a fence (twice in the air with the Acrobat skill). In a dug hole, hold Space and your dog climbs out."
 }
