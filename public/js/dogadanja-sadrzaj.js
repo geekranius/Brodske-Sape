@@ -219,6 +219,8 @@ export const DOG_ACHIEVEMENTS = [
   { id: 'dog_grad', icon: '🎻', name: 'Gradska družina', desc: 'Pomozi na sva četiri zajednička događanja u Brodu.' },
   { id: 'dog_slika', icon: '🎨', name: 'Sve ptice Gajne', desc: 'Pomozi Perki dovršiti sliku s pet ptica.' },
   { id: 'dog_fenjeri', icon: '🏮', name: 'Svjetlo koje ne peče', desc: 'Upali svih pet fenjera na Toporkovu proplanku.' },
+  { id: 'dog_bacvice', icon: '🧃', name: 'Sok za cijelu školu', desc: 'Pomozi Reziki napuniti svih pet bačvica.' },
+  { id: 'dog_jezevi', icon: '🦔', name: 'Laku noć, ježići', desc: 'Pomozi Nedi smjestiti svih pet ježića u kućice.' },
   { id: 'dog_25', icon: '🎟️', name: 'Uvijek pri šapi', desc: 'Pomozi na 25 zajedničkih događanja.' },
   { id: 'dog_poziv', icon: '📣', name: 'Svi ovamo!', desc: 'Pozovi pse na događanje s ploče događanja.' },
   { id: 'trg_svi', icon: '🛒', name: 'Osam štandova', desc: 'Obiđi štandove u svih osam tabora Divljine.' },

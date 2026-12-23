@@ -1,4 +1,4 @@
-// Događanja u krajevima između grada i Divljine: Gajna i Šuma Striborova. Razlog da se pas vrati i
+// Događanja u krajevima između grada i Divljine: Gajna, Šuma Striborova, Vinogorje i Dilj. Razlog da se pas vrati i
 // kad je ondje završio questove. Samo podaci i čiste funkcije (bez Three.js i DOM-a), kao
 // gradska-podaci.js. Izgled i igra: krajska.js.
 // Ova događanja NEMAJU raspored: počnu samo kad ih netko zatraži kod lika, pa nikoga ne zovu bez veze.
@@ -9,17 +9,23 @@ export const KRAJSKA = {
     poziv: 'Perka treba pera za svoju sliku, a čaplja Klara ne voli gužvu.', kako: 'Skupljaj pera s trave. Kad čaplja digne glavu i krug pocrveni, stani i ne miči se!' },
   domaci: { region: 'stribor', icon: '🔥', name: 'Lovice s Domaćima', gdje: 'na proplanku kraj ruba šume', cilj: 20, plus: 12, traje: 180, razmak: 0.5, jedinica: 'ulov', daje: [], slastica: 'medenjak', lik: 'st_toporko',
     poziv: 'Domaći su iskočili iz vatre i hoće se igrati lovice!', kako: 'Domaći skaču po proplanku. Dotrči do njih i dotakni ih dok ne nestanu u iskrama.' },
+  kaca: { region: 'vinogorje', icon: '🍇', name: 'Skok u grožđe!', gdje: 'kraj stare klijeti', cilj: 24, plus: 15, traje: 180, razmak: 0.3, jedinica: 'grozd', daje: [], slastica: 'kolacic', lik: 'vino_rezika',
+    poziv: 'Rezikina kaca puna je grožđa, a za sok trebaju šape!', kako: 'Skoči ([Skok]) i doskoči na hrpu grožđa. Ako na njoj sjedi osa, pričekaj da odleti.' },
+  jezevi: { region: 'dilj', icon: '🦔', name: 'Skrivača s ježićima', gdje: 'na proplanku ispod klupe s pogledom', cilj: 18, plus: 11, traje: 180, razmak: 0.4, jedinica: 'ježić', daje: [], slastica: 'medenjak', lik: 'dilj_neda',
+    poziv: 'Ježići su se sakrili u lišće i čekaju tko će ih naći!', kako: 'Zalaj ([B]) pa slušaj: hrpa u kojoj je ježić zašušti i zasvijetli. Dotrči do nje dok se ne smiri!' },
 };
 
 export const IGRALISTA_KRAJA = [
   { id: 'igr_caplja', v: 'caplja', name: 'Klarin pašnjak', icon: '🪶', x: -20, z: 4, r: 12 },
   { id: 'igr_domaci', v: 'domaci', name: 'Proplanak Domaćih', icon: '🔥', x: -27, z: 78, r: 11.5 },
+  { id: 'igr_kaca', v: 'kaca', name: 'Rezikina kaca', icon: '🍇', x: -18, z: -12, r: 11 },
+  { id: 'igr_jezevi', v: 'jezevi', name: 'Ježev proplanak', icon: '🦔', x: 18, z: 72, r: 11.5 },
 ];
 const mjesto = Object.fromEntries(IGRALISTA_KRAJA.map((a) => [a.v, a]));
 
 /** Kamo pas stigne na „Kreni” i gdje ga čeka škrinja (prema sredini igrališta). */
-export const DOLAZAK_KRAJ = { caplja: { x: 6, z: 7, ry: Math.PI * 1.22 }, domaci: { x: 8, z: 2, ry: -Math.PI / 2 } };
-export const SKRINJA_KRAJ = { caplja: [4.5, 6], domaci: [4.5, 0] };
+export const DOLAZAK_KRAJ = { caplja: { x: 6, z: 7, ry: Math.PI * 1.22 }, domaci: { x: 8, z: 2, ry: -Math.PI / 2 }, kaca: { x: 3, z: 8, ry: Math.PI * 1.1 }, jezevi: { x: 2, z: 8.6, ry: Math.PI * 1.05 } };
+export const SKRINJA_KRAJ = { caplja: [4.5, 6], domaci: [4.5, 0], kaca: [2.5, 4.5], jezevi: [2, 5] };
 
 // ------------------------------------------------------------------ što ostaje u svijetu
 // Svaka škrinja s događanja dodaje nešto što se vidi: pticu na Perkinoj slici ili fenjer oko
@@ -31,10 +37,15 @@ export const josDo = (n) => Math.max(0, (PRAG.find((p) => n < p) || n) - n);
 export const ZBIRKA = {
   caplja: { ima: 'Na slici su već', sto: ['roda', 'bijela čaplja', 'siva čaplja', 'žličarka', 'divlja patka'], icon: '🎨', naslov: 'Nova ptica na slici', kraj: 'Perkina slika je gotova', znacka: 'dog_slika' },
   domaci: { ima: 'Već svijetle', sto: ['crveni fenjer', 'žuti fenjer', 'zeleni fenjer', 'plavi fenjer', 'ljubičasti fenjer'], icon: '🏮', naslov: 'Novi fenjer na proplanku', kraj: 'Svi fenjeri svijetle', znacka: 'dog_fenjeri' },
+  kaca: { ima: 'Pune su već', sto: ['bačvica sa suncem', 'bačvica sa srcem', 'bačvica sa zvijezdom', 'bačvica s grozdom', 'bačvica sa šapom'], icon: '🧃', naslov: 'Nova bačvica soka', kraj: 'Svih pet bačvica je puno', znacka: 'dog_bacvice' },
+  jezevi: { ima: 'U svojim kućicama već su', sto: ['Bodljo', 'Iglica', 'Kesten', 'Žirko', 'Loptica'], icon: '🏡', naslov: 'Kućica više nije prazna', kraj: 'Svi ježići imaju dom', znacka: 'dog_jezevi' },
 };
 export const CIJELA_ZBIRKA = { bones: 150, xp: 200 }; // jednom, kad je zbirka puna
 export const STALAK = { x: mjesto.caplja.x + 9, z: mjesto.caplja.z + 11.4, ry: 2.6 }; // Perkina slika
 export const FENJERI = [0.75, 1.95, 3.2, 4.4, 5.6].map((a) => ({ x: mjesto.domaci.x + Math.cos(a) * 12.6, z: mjesto.domaci.z + Math.sin(a) * 12.6 }));
+const naLuku = (m, r, kutovi) => kutovi.map((a) => ({ x: m.x + Math.cos(a) * r, z: m.z + Math.sin(a) * r, ry: -a - Math.PI / 2 })); // licem prema sredini
+export const BACVICE = naLuku(mjesto.kaca, 13.4, [0.22, 0.38, 0.54, 0.7, 0.86]);
+export const JEZEVE_KUCICE = naLuku(mjesto.jezevi, 13.2, [0.32, 0.55, 0.78, 1.01, 1.24]);
 
 // ------------------------------------------------------------------ likovi
 export const KRAJSKI_LIKOVI = [
@@ -54,7 +65,25 @@ export const KRAJSKI_LIKOVI = [
     gotovo: ['Pogledaj, svih pet fenjera! Sad i drveni dječak ima svoje toplo mjesto.', 'Domaći dolaze svaku večer. Kažu da nitko ne lovi kao ti!'],
     pocni: 'Idemo na lovice!',
   },
+  {
+    id: 'vino_rezika', name: 'Bačvarica Rezika', role: 'složila je svoju prvu kacu', kind: 'human', emoji: '🛢️',
+    x: mjesto.kaca.x + 4.2, z: mjesto.kaca.z + 12.6, ry: -2.82, region: 'vinogorje', zove: 'kaca',
+    look: { shirt: 0xc8793a, pants: 0x4a3a5a, skin: 0xe2b48e, hair: 0x5a3420, hat: 0x8a5a34, apron: 0x7a4a9a },
+    idle: ['Moj djed je radio bačve za cijelo Vinogorje. Ovo je prva kaca koju sam složila bez njega.', 'Svi kažu da će moja kaca procuriti. Pokazat ćemo im: iz nje ide sok za cijelu školu!', 'Djed je govorio: bačvu ne drže čavli, nego strpljenje. Ja bih rekla i pokoja šapa.'],
+    gotovo: ['Pet bačvica soka i nijedna kap na podu! Djed bi zaplesao od sreće.', 'Djeca iz škole pitaju kad će opet sok. Skačemo?'],
+    pocni: 'Idemo skakati!',
+  },
+  {
+    id: 'dilj_neda', name: 'Neda iz ježeve bolnice', role: 'liječi ježiće', kind: 'human', emoji: '🦔',
+    x: mjesto.jezevi.x - 0.4, z: mjesto.jezevi.z + 13.6, ry: Math.PI, region: 'dilj', zove: 'jezevi',
+    look: { shirt: 0x4a9a8a, pants: 0x5a4a3a, skin: 0xeac4a0, hair: 0x3a2a20, hat: 0xe0b040, apron: 0xf0f4f0 },
+    idle: ['Prošle zime netko mi je donio pet malih ježića u kutiji za cipele. Hranila sam ih kapaljkom.', 'Sad su veliki i žive ovdje. Samo bih voljela znati da su dobro prije nego što zaspu.', 'Mene više ne slušaju, ali kad zalaje pas, odmah se jave. Valjda misle da je igra.'],
+    gotovo: ['Svih pet spava na toplom. Noćas ću i ja prvi put mirno zaspati.', 'Ježići se bude samo zbog jednog razloga: kad ti dođeš na skrivača!'],
+    pocni: 'Idemo ih tražiti!',
+  },
 ];
+/** Je li mjesto na igralištu, uz njega ili kod lika: ondje svijet ne sadi ništa. */
+export const uzIgraliste = (region, x, z, rub = 0) => IGRALISTA_KRAJA.some((a) => KRAJSKA[a.v].region === region && Math.hypot(a.x - x, a.z - z) < a.r + rub);
 
 // ------------------------------------------------------------------ čaplja
 // Krug: slobodno → upozorenje (diže vrat) → gleda. Slobodni dio nije uvijek jednako dug.
@@ -129,6 +158,45 @@ export function domaciNa(seme, i, t) {
 }
 export const domaciZivi = (t) => naRedu(t, DOMACI.razmak, DOMACI.zivi);
 
+// ------------------------------------------------------------------ kaca
+// Hrpe grožđa rastu po kaci. Na svakoj četvrtoj isprva sjedi osa, pa treba pričekati da odleti.
+export const KACA = { razmak: 1.4, raste: 0.8, zivi: 13, osa: 5, r: 8.8, doseg: 1.7, skok: 0.3 };
+export function hrpaGrozda(seme, i) {
+  const r = rng(seme + i * 7219);
+  const a = r() * Math.PI * 2;
+  const d = Math.sqrt(r()) * KACA.r;
+  return { i, t: i * KACA.razmak, x: Math.cos(a) * d, z: Math.sin(a) * d, kut: r() * Math.PI * 2, osa: i % 4 === 2 };
+}
+export const hrpeNa = (t) => naRedu(t, KACA.razmak, KACA.zivi);
+/** Od koje se sekunde na hrpu smije skočiti. */
+export const zreloOd = (h) => h.t + (h.osa ? KACA.osa : KACA.raste);
+
+// ------------------------------------------------------------------ ježići
+// Devetnaest hrpa lišća stoji cijelo vrijeme, a ježići se izmjenjuju u njima.
+export const JEZEVI = { razmak: 2, zivi: 17, odgovor: 4.5, cuje: 9.5, javi: 2, doseg: 1.7 };
+export const LISCE = [[0, 1], [4.4, 6], [8.6, 12]].flatMap(([d, n]) => Array.from({ length: n }, (_, k) => {
+  const a = (k / n) * Math.PI * 2 + d * 0.13;
+  const m = d + (d ? Math.sin(k * 5.1 + d) * 0.45 : 0);
+  return { x: Math.cos(a) * m, z: Math.sin(a) * m };
+}));
+const skrovista = new Map();
+/** U kojoj je hrpi ježić i: nikad u onoj u kojoj se još netko skriva. */
+export function hrpaJezica(seme, i) {
+  let s = skrovista.get(seme);
+  if (!s) {
+    if (skrovista.size > 40) skrovista.clear();
+    skrovista.set(seme, (s = { r: rng(seme), l: [] }));
+  }
+  const pamti = Math.ceil(JEZEVI.zivi / JEZEVI.razmak) + 1;
+  while (s.l.length <= i) {
+    const zauzete = s.l.slice(-pamti);
+    const slobodne = LISCE.map((_, k) => k).filter((k) => !zauzete.includes(k));
+    s.l.push(slobodne[Math.floor(s.r() * slobodne.length)]);
+  }
+  return s.l[i];
+}
+export const jezeviNa = (t) => naRedu(t, JEZEVI.razmak, JEZEVI.zivi);
+
 // potezi čaplje: 0–999 = mirno odstajan krug, od 1000 = pero
 export const PERO_OD = 1000;
 /** Server: vrijedi li potez i na mjestu (x, z) u trenutku t? Kao gradskiPotez: položaj psa malo kasni. */
@@ -145,6 +213,16 @@ export function krajskiPotez(v, { i, x, z, t, seme, uzeto }) {
     const od = i * DOMACI.razmak;
     if (t < od || t > od + DOMACI.zivi + 1) return false;
     return kasni.some((s) => { const d = domaciNa(seme, i, s); return Math.hypot(x - d.x, z - d.z) < DOMACI.doseg + 3; }) && jednom();
+  }
+  if (v === 'kaca') {
+    const h = hrpaGrozda(seme, i);
+    if (t < zreloOd(h) - 0.2 || t > h.t + KACA.zivi + 1) return false;
+    return Math.hypot(x - h.x, z - h.z) < KACA.doseg + 3 && jednom();
+  }
+  if (v === 'jezevi') {
+    if (t < i * JEZEVI.razmak || t > i * JEZEVI.razmak + JEZEVI.zivi + 1) return false;
+    const h = LISCE[hrpaJezica(seme, i)];
+    return Math.hypot(x - h.x, z - h.z) < JEZEVI.doseg + 3 && jednom();
   }
   return false;
 }

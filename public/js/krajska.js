@@ -1,10 +1,14 @@
-// Događanja u krajevima, strana igrača: Klarin pašnjak na Gajni i proplanak Domaćih u Šumi
-// Striborovoj, i ono što od njih ostaje u svijetu (Perkina slika i Toporkovi fenjeri). Pravila su u
+// Događanja u krajevima, strana igrača: Klarin pašnjak na Gajni, proplanak Domaćih u Šumi
+// Striborovoj, Rezikina kaca u Vinogorju i Ježev proplanak na Dilju, i ono što od njih ostaje u
+// svijetu (Perkina slika, Toporkovi fenjeri, bačvice soka i ježeve kućice). Pravila su u
 // krajska-podaci.js, a zajedničko u dogadanja.js. Oblik objekata je isti kao u gradska.js.
 import * as THREE from 'three';
 import { circleCollider } from './physics.js';
 import { pticaBare } from './krajevi-zivotinje.js';
-import { CAPLJA, capljaNa, pero, peraNa, PERO_OD, DOMACI, domaciNa, domaciZivi, STALAK, FENJERI, PRAG } from './krajska-podaci.js';
+import {
+  CAPLJA, capljaNa, pero, peraNa, PERO_OD, DOMACI, domaciNa, domaciZivi, STALAK, FENJERI, PRAG,
+  KACA, hrpaGrozda, hrpeNa, zreloOd, JEZEVI, LISCE, hrpaJezica, jezeviNa, BACVICE, JEZEVE_KUCICE, IGRALISTA_KRAJA,
+} from './krajska-podaci.js';
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 const sjajni = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
@@ -74,6 +78,92 @@ function napraviDomaceg(i) {
   g.userData = { o, kapa, sjaj };
   return g;
 }
+
+// ------------------------------------------------------------------ grožđe i osa
+let G = null;
+const BOBE = Array.from({ length: 22 }, (_, i) => {
+  const kat = i < 11 ? 0 : i < 18 ? 1 : 2;
+  const [n, r] = [[11, 0.68], [7, 0.42], [4, 0.17]][kat];
+  const a = (i / n) * Math.PI * 2 + kat;
+  return [Math.cos(a) * r, 0.17 + kat * 0.24, Math.sin(a) * r];
+});
+/** Hrpa grožđa: ljubičasta ili zelena, s listom i peteljkom na vrhu. */
+function napraviHrpuGrozda(h) {
+  G ??= {
+    boba: new THREE.SphereGeometry(0.23, 9, 7), list: new THREE.CircleGeometry(0.3, 6), peteljka: new THREE.CylinderGeometry(0.035, 0.05, 0.36, 5),
+    boje: [0x7a3aa8, 0x9bc84a, 0x5a2f8f].map((b) => lam(b, { emissive: b, emissiveIntensity: 0.22 })), listM: lam(0x4f8f3a, { side: THREE.DoubleSide }), peteljkaM: lam(0x7a5a34),
+    prsten: new THREE.RingGeometry(1.05, 1.25, 28), krug: sjajni(0xffffff, 0.75), cekaj: sjajni(0xff5a3a, 0.8),
+    osa: new THREE.SphereGeometry(0.2, 10, 8).scale(0.8, 0.8, 1.35), pruga: new THREE.TorusGeometry(0.16, 0.035, 5, 14), krilo: new THREE.CircleGeometry(0.2, 10).scale(1.3, 0.7, 1),
+    osaM: lam(0xffc62a, { emissive: 0xffc62a, emissiveIntensity: 0.35 }), crno: lam(0x241a14), kriloM: sjajni(0xffffff, 0.65),
+  };
+  const g = new THREE.Group();
+  const o = new THREE.Group();
+  o.rotation.y = h.kut;
+  g.add(o);
+  const bobe = new THREE.InstancedMesh(G.boba, G.boje[h.i % 3], BOBE.length);
+  const m = new THREE.Matrix4();
+  BOBE.forEach(([x, y, z], i) => bobe.setMatrixAt(i, m.makeTranslation(x, y, z)));
+  bobe.castShadow = true;
+  bobe.frustumCulled = false;
+  o.add(bobe);
+  dio(o, G.peteljka, G.peteljkaM, 0, 0.98, 0, null, false);
+  dio(o, G.list, G.listM, 0.24, 0.92, 0, [-1.1, 0.4, 0], false);
+  const krug = dio(g, G.prsten, h.osa ? G.cekaj : G.krug, 0, 0.09, 0, LEZI, false);
+  let osa = null;
+  if (h.osa) {
+    osa = new THREE.Group();
+    dio(osa, G.osa, G.osaM, 0, 0, 0, null, false);
+    for (const z of [-0.1, 0.06]) dio(osa, G.pruga, G.crno, 0, 0, z, null, false);
+    for (const s of [-1, 1]) {
+      dio(osa, G.krilo, G.kriloM, s * 0.2, 0.17, 0, [-Math.PI / 2, 0, s * 0.5], false);
+      dio(osa, G.boba, G.crno, s * 0.07, 0.05, 0.24, null, false).scale.setScalar(0.17);
+    }
+    osa.scale.setScalar(1.5);
+    g.add(osa);
+  }
+  g.userData = { o, krug, osa };
+  return g;
+}
+
+// ------------------------------------------------------------------ jež
+let J = null;
+/** Jež gleda prema +z. Isti je u lišću i pred svojom kućicom. */
+function napraviJeza() {
+  J ??= {
+    tijelo: new THREE.SphereGeometry(0.34, 14, 10).scale(0.95, 0.8, 1.15), bodlja: new THREE.ConeGeometry(0.045, 0.24, 5).translate(0, 0.1, 0),
+    lice: new THREE.ConeGeometry(0.2, 0.38, 10).rotateX(Math.PI / 2), nos: new THREE.SphereGeometry(0.055, 8, 6), oko: new THREE.SphereGeometry(0.04, 7, 5), uho: new THREE.SphereGeometry(0.07, 8, 6), noga: new THREE.SphereGeometry(0.075, 7, 5),
+    tamno: lam(0x5a4232), bodljaM: lam(0x7d6048), svijetlo: lam(0xe2bd94), crno: lam(0x1c1412),
+  };
+  const g = new THREE.Group();
+  dio(g, J.tijelo, J.tamno, 0, 0.32, -0.05);
+  const n = 70;
+  const bodlje = new THREE.InstancedMesh(J.bodlja, J.bodljaM, n);
+  const os = new THREE.Vector3(0, 1, 0);
+  const smjer = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const m = new THREE.Matrix4();
+  const jedan = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i / n) * 1.15;
+    const a = i * 2.39996;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    smjer.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    if (smjer.z > 0.55) smjer.set(smjer.x, smjer.y + 0.6, smjer.z - 0.5).normalize(); // lice ostaje golo
+    const mj = new THREE.Vector3(smjer.x * 0.31, 0.32 + smjer.y * 0.26, -0.05 + smjer.z * 0.37);
+    smjer.z -= 0.45; // bodlje leže prema natrag
+    bodlje.setMatrixAt(i, m.compose(mj, q.setFromUnitVectors(os, smjer.normalize()), jedan));
+  }
+  g.add(bodlje);
+  dio(g, J.lice, J.svijetlo, 0, 0.28, 0.42, null, false);
+  dio(g, J.nos, J.crno, 0, 0.28, 0.62, null, false);
+  for (const s of [-1, 1]) {
+    dio(g, J.oko, J.crno, s * 0.1, 0.36, 0.42, null, false);
+    dio(g, J.uho, J.svijetlo, s * 0.17, 0.46, 0.26, null, false);
+    for (const z of [-0.2, 0.2]) dio(g, J.noga, J.svijetlo, s * 0.18, 0.06, z, null, false);
+  }
+  return g;
+}
+const BOJE_LISCA = [0xc8642a, 0xe0a030, 0xa8482a, 0xd8803a];
 
 const BOJA_FAZE = { slobodno: 0x5fd06a, pazi: 0xffd23f, gleda: 0xff4a3a };
 
@@ -273,6 +363,211 @@ export const KRAJ = {
     hud: () => ({ m: 'Dotrči do Domaćih i dotakni ih' }),
     cilj: (d) => najblizi(d, [...(d.R.zivi?.values() || [])].filter((w) => w.x != null), 'Domaći'),
   },
+
+  // ================================================================ Skok u grožđe!
+  kaca: {
+    gradi(g, W, a) {
+      const y = W.groundHeight(a.x, a.z);
+      const Q = { sok: sjajni(0x8a2fa0, 0.5) };
+      dio(g, new THREE.CircleGeometry(9.9, 48), Q.sok, 0, y + 0.08, 0, LEZI, false);
+      return Q;
+    },
+    slika(d, Q, t) {
+      // što je više soka, to je kaca ljubičastija
+      const k = d.e.cilj ? Math.min(1, d.e.n / d.e.cilj) : 0;
+      Q.sok.opacity = 0.12 + k * 0.6 + Math.sin(t * 2) * 0.03;
+    },
+    stvori(d) {
+      d.R.hrpe = new Map();
+      d.R.visina = 0;
+    },
+    tick(d, dt, t) {
+      const R = d.R;
+      const g = d.g;
+      const a = d.A;
+      const p = d.kod();
+      const sada = new Set(hrpeNa(t));
+      for (const [i, w] of R.hrpe) {
+        if (sada.has(i)) continue;
+        w.o.removeFromParent();
+        R.hrpe.delete(i);
+      }
+      for (const i of sada) {
+        if (R.hrpe.has(i) || R.uzeto.has(i)) continue;
+        const h = hrpaGrozda(R.seme, i);
+        const w = { ...h, zrelo: zreloOd(h), o: napraviHrpuGrozda(h) };
+        w.o.position.set(a.x + w.x, d.tlo(w.x, w.z), a.z + w.z);
+        d.grupa.add(w.o);
+        R.hrpe.set(i, w);
+      }
+      let kod = null;
+      for (const [i, w] of R.hrpe) {
+        const { o, krug, osa } = w.o.userData;
+        const s = t - w.t;
+        const naraste = Math.min(1, s / KACA.raste);
+        const titraj = Math.sin(t * 5 + i) * 0.04;
+        o.scale.set(naraste * (1 - titraj), naraste * (1 + titraj), naraste * (1 - titraj));
+        const smije = t >= w.zrelo;
+        if (osa) {
+          if (smije) krug.material = G.krug;
+          const bijeg = Math.max(0, t - w.zrelo);
+          osa.visible = bijeg < 1.6;
+          osa.position.set(Math.sin(t * 2.3 + i) * 0.35 + bijeg * 3, 1.45 + Math.sin(t * 9) * 0.08 + bijeg * bijeg * 2.6, Math.cos(t * 1.9 + i) * 0.35);
+          osa.rotation.y = bijeg ? Math.PI / 2 : t * 1.3;
+          osa.children.forEach((k) => k.material === G.kriloM && (k.rotation.y = Math.sin(t * 60) * 0.5));
+        }
+        krug.scale.setScalar(1 + Math.sin(t * 5 + i) * 0.05);
+        w.o.visible = KACA.zivi - s > 2 || Math.sin(t * 16) > -0.3;
+        const dd = Math.hypot(p.x - w.x, p.z - w.z);
+        if (dd < KACA.doseg && (!kod || (smije && !kod.smije) || (smije === kod.smije && dd < kod.dd))) kod = { i, w, dd, smije };
+      }
+      R.kod = kod;
+      // broji se samo doskok: pas je bio u zraku i opet je na tlu
+      if (!g.grounded) {
+        R.visina = Math.max(R.visina, g.pos.y - d.tlo(p.x, p.z));
+        return;
+      }
+      const skocio = R.visina > KACA.skok;
+      R.visina = 0;
+      if (!skocio || !d.naIgralistu(0)) return;
+      if (!kod?.smije) {
+        d.prasak(g.pos.x, g.pos.y + 0.15, g.pos.z, 0xb06ad0, 6, 1.8);
+        if (kod) d.ton(240, 0.3, 'sawtooth', 0.05, 0, 40); // bzzz
+        if (kod && !R.savjet) d.toast('🐝', 'Bzz! Zauzeto je', 'Kad osa odleti, krug pobijeli. Dotad skači po drugim hrpama.', 4500);
+        if (kod) R.savjet = true;
+        return;
+      }
+      if (!d.posao(kod.i)) return;
+      R.uzeto.add(kod.i);
+      R.hrpe.delete(kod.i);
+      kod.w.o.removeFromParent();
+      g.audio.splash();
+      [330, 440, 554].forEach((f, k) => d.ton(f + (R.uzeto.size % 5) * 30, 0.12, 'triangle', 0.1, k * 0.05));
+      const y = d.tlo(kod.w.x, kod.w.z);
+      d.prasak(a.x + kod.w.x, y + 0.4, a.z + kod.w.z, [0xa050d0, 0xb8e060, 0x7a40c0][kod.i % 3], 30, 4.4);
+      d.prasak(a.x + kod.w.x, y + 0.2, a.z + kod.w.z, 0xe0a0ff, 14, 2.4);
+    },
+    hud(d) {
+      const k = d.R.kod;
+      if (k && !k.smije) return { b: '🐝 Pričekaj da osa odleti' };
+      return k ? { m: 'Sad skoči! [Skok]', ok: true } : { m: 'Dotrči do grožđa i skoči na njega' };
+    },
+    cilj: (d) => najblizi(d, [...(d.R.hrpe?.values() || [])].filter((w) => d.t > w.zrelo - 0.6), 'grožđe'),
+  },
+
+  // ================================================================ Skrivača s ježićima
+  jezevi: {
+    gradi(g, W, a) {
+      obrucNaTlu(g, W, a, 11, 11.3, sjajni(0xe0a030, 0.6));
+      const Q = { hrpe: [] };
+      const list = new THREE.CircleGeometry(0.3, 5).scale(1.25, 0.8, 1);
+      const mat = lam(0xffffff, { side: THREE.DoubleSide });
+      const hrpa = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      const o = new THREE.Object3D();
+      const boja = new THREE.Color();
+      LISCE.forEach((m, i) => {
+        const h = new THREE.Group();
+        h.position.set(m.x, W.groundHeight(a.x + m.x, a.z + m.z), m.z);
+        h.rotation.y = i * 1.7;
+        const gore = new THREE.Group();
+        h.add(gore);
+        dio(gore, hrpa, lam(BOJE_LISCA[i % 4]), 0, -0.04, 0).scale.set(1.02, 0.6, 1.02);
+        const l = new THREE.InstancedMesh(list, mat, 46);
+        for (let k = 0; k < 46; k++) {
+          const f = k * 2.39996;
+          const v = 1 - (k / 46) * 0.98;
+          const r = Math.sqrt(1 - v * v) * 1.08;
+          o.position.set(Math.cos(f) * r, v * 0.62, Math.sin(f) * r);
+          o.rotation.set(-1.2 + Math.sin(k * 3.1) * 0.7, f, Math.sin(k * 1.7));
+          o.updateMatrix();
+          l.setMatrixAt(k, o.matrix);
+          l.setColorAt(k, boja.setHex(BOJE_LISCA[(k + i) % 4]));
+        }
+        l.castShadow = true;
+        gore.add(l);
+        const sjaj = dio(h, new THREE.RingGeometry(1.2, 1.45, 30), sjajni(0xffe27a, 0.9), 0, 0.12, 0, LEZI, false);
+        const zraka = dio(h, new THREE.CylinderGeometry(0.5, 0.9, 3.2, 16, 1, true), sjajni(0xffe27a, 0.28), 0, 1.6, 0, null, false);
+        sjaj.visible = zraka.visible = false;
+        g.add(h);
+        Q.hrpe.push({ gore, sjaj, zraka, x: m.x, z: m.z, y: h.position.y, trese: 0 });
+      });
+      return Q;
+    },
+    slika(d, Q, t, dt) {
+      const p = d.kod();
+      const javio = new Map((d.R?.javili || []).map((w) => [w.h, w.do]));
+      Q.hrpe.forEach((h, i) => {
+        const zove = javio.get(i) > t;
+        // i prazna hrpa zašušti kad pas protrči kroz nju
+        if (Math.hypot(p.x - h.x, p.z - h.z) < 1.3) h.trese = 0.5;
+        h.trese = Math.max(0, h.trese - dt);
+        const k = zove ? 1 : h.trese;
+        h.gore.rotation.z = Math.sin(t * 26 + i) * 0.13 * k;
+        h.gore.scale.y = 1 + Math.sin(t * 19 + i) * 0.16 * k;
+        h.sjaj.visible = h.zraka.visible = zove;
+        if (zove) h.sjaj.scale.setScalar(1 + Math.sin(t * 9) * 0.08);
+      });
+    },
+    stvori(d) {
+      d.R.javili = [];
+      d.R.nadeni = [];
+    },
+    tick(d, dt, t) {
+      const R = d.R;
+      const g = d.g;
+      const a = d.A;
+      const p = d.kod();
+      const zivi = new Set(jezeviNa(t));
+      R.javili = R.javili.filter((w) => w.do > t && zivi.has(w.i) && !R.uzeto.has(w.i));
+      for (const w of R.javili) {
+        const m = LISCE[w.h];
+        if (Math.hypot(p.x - m.x, p.z - m.z) > JEZEVI.doseg || !d.posao(w.i)) continue;
+        R.uzeto.add(w.i);
+        const o = napraviJeza();
+        o.position.set(a.x + m.x, d.tlo(m.x, m.z), a.z + m.z);
+        d.grupa.add(o);
+        R.nadeni.push({ o, od: t, y: o.position.y, kut: Math.atan2(m.x, m.z) });
+        g.audio.pickup();
+        [988, 1318, 1568].forEach((f, k) => d.ton(f, 0.09, 'triangle', 0.1, k * 0.07));
+        for (const b of [0xe0a030, 0xc8642a]) d.prasak(o.position.x, o.position.y + 0.6, o.position.z, b, 16, 3.4);
+      }
+      // nađeni ježić iskoči, okrene se i odgega prema rubu šume
+      R.nadeni = R.nadeni.filter((w) => {
+        const s = t - w.od;
+        if (s > 3.4) return void w.o.removeFromParent();
+        const skok = Math.min(1, s / 0.8);
+        const hod = Math.max(0, s - 0.9);
+        w.o.rotation.y = s < 0.9 ? w.kut + (1 - skok) * Math.PI * 2 : w.kut;
+        const x = w.o.position.x + Math.sin(w.kut) * dt * (hod ? 2 : 0);
+        const z = w.o.position.z + Math.cos(w.kut) * dt * (hod ? 2 : 0);
+        w.o.position.set(x, d.w.groundHeight(x, z) + Math.sin(skok * Math.PI) * 1.3 + (hod ? Math.abs(Math.sin(s * 14)) * 0.06 : 0), z);
+        w.o.scale.setScalar(1.35 * Math.min(1, (3.4 - s) * 3));
+        return true;
+      });
+    },
+    laj(d) {
+      const R = d.R;
+      const t = d.t;
+      if (!R.javili || !d.naIgralistu(2) || t < (R.lajao || 0)) return;
+      R.lajao = t + 0.8;
+      const p = d.kod();
+      const blizu = jezeviNa(t).filter((i) => !R.uzeto.has(i) && !R.javili.some((w) => w.i === i) && i * JEZEVI.razmak + JEZEVI.zivi - t > 1.5)
+        .map((i) => ({ i, h: hrpaJezica(R.seme, i) })).map((w) => ({ ...w, dd: Math.hypot(p.x - LISCE[w.h].x, p.z - LISCE[w.h].z) }))
+        .filter((w) => w.dd < JEZEVI.cuje).sort((x, y) => x.dd - y.dd).slice(0, JEZEVI.javi);
+      for (const [k, w] of blizu.entries()) {
+        R.javili.push({ i: w.i, h: w.h, x: LISCE[w.h].x, z: LISCE[w.h].z, do: t + JEZEVI.odgovor });
+        [1500, 1750, 1500].forEach((f, j) => d.ton(f + k * 180, 0.06, 'sine', 0.08, 0.25 + k * 0.2 + j * 0.08)); // „cvrk-cvrk”
+        d.prasak(d.A.x + LISCE[w.h].x, d.tlo(LISCE[w.h].x, LISCE[w.h].z) + 0.6, d.A.z + LISCE[w.h].z, BOJE_LISCA[k], 10, 2.2);
+      }
+      R.tiho = blizu.length || R.javili.length ? 0 : t + 2.5;
+    },
+    hud(d, t) {
+      if (d.R.javili?.length) return { m: 'Ježić se javio! Trči do svjetla', ok: true };
+      if (d.R.tiho > t) return { b: 'Tišina… zalaj malo dalje' };
+      return { m: 'Zalaj! [B] Ježići će se javiti' };
+    },
+    cilj: (d) => najblizi(d, d.R.javili || [], 'ježić'),
+  },
 };
 
 function najblizi(d, l, label) {
@@ -359,11 +654,127 @@ function fenjeri(w) {
   });
 }
 
+// slike na dnu bačvica: oblik se crta jednom i izreže kao pločica
+const lik2d = (tocke) => new THREE.ShapeGeometry(new THREE.Shape(tocke.map(([x, y]) => new THREE.Vector2(x, y))));
+const zvjezdasti = (n, van, unutra) => lik2d(Array.from({ length: n * 2 }, (_, i) => {
+  const a = (i / (n * 2)) * Math.PI * 2 + Math.PI / 2;
+  const r = i % 2 ? unutra : van;
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}));
+const srce = () => lik2d(Array.from({ length: 28 }, (_, i) => {
+  const a = (i / 28) * Math.PI * 2;
+  return [Math.sin(a) ** 3 * 0.28, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.0175];
+}));
+const krugovi = (g, l, boja) => dio(g, new THREE.ShapeGeometry(l.map(([x, y, r]) => new THREE.Shape().absarc(x, y, r, 0, Math.PI * 2)), 9), new THREE.MeshBasicMaterial({ color: boja }), 0, 0, 0, null, false);
+const SLIKE_BACVICA = [
+  (g) => { dio(g, zvjezdasti(12, 0.33, 0.21), new THREE.MeshBasicMaterial({ color: 0xffa52a }), 0, 0, 0, null, false); dio(g, new THREE.CircleGeometry(0.17, 20), new THREE.MeshBasicMaterial({ color: 0xffe05a }), 0, 0, 0.006, null, false); },
+  (g) => dio(g, srce(), new THREE.MeshBasicMaterial({ color: 0xe8404a }), 0, 0, 0, null, false),
+  (g) => dio(g, zvjezdasti(5, 0.33, 0.14), new THREE.MeshBasicMaterial({ color: 0x4aa8ff }), 0, 0, 0, null, false),
+  (g) => { krugovi(g, [[-0.17, 0.1, 0.1], [0, 0.1, 0.1], [0.17, 0.1, 0.1], [-0.09, -0.05, 0.1], [0.09, -0.05, 0.1], [0, -0.2, 0.1]], 0x8a3ac0); dio(g, new THREE.CircleGeometry(0.1, 5), new THREE.MeshBasicMaterial({ color: 0x4fa03a }), 0.05, 0.26, 0.004, null, false); },
+  (g) => krugovi(g, [[0, -0.08, 0.15], [-0.21, 0.08, 0.07], [-0.08, 0.19, 0.075], [0.08, 0.19, 0.075], [0.21, 0.08, 0.07]], 0x6b3a1e),
+];
+
+/** Rezikina kaca stoji uvijek: dno i niske daske s obručima. Nema sudara, pas ih prekorači. */
+function kaca(w) {
+  const a = IGRALISTA_KRAJA.find((q) => q.v === 'kaca');
+  const g = new THREE.Group();
+  g.name = 'rezikina_kaca';
+  g.userData.razmakIgnore = true;
+  g.position.set(a.x, w.groundHeight(a.x, a.z), a.z);
+  dio(g, new THREE.CircleGeometry(10.3, 48), 0xb98a56, 0, 0.05, 0, LEZI, false).receiveShadow = true;
+  const daske = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.62, 0.12), lam(0xffffff), 68);
+  const o = new THREE.Object3D();
+  const boja = new THREE.Color();
+  for (let i = 0; i < 68; i++) {
+    const k = (i / 68) * Math.PI * 2;
+    o.position.set(Math.cos(k) * 10.3, 0.29, Math.sin(k) * 10.3);
+    o.rotation.set(0, -k + Math.PI / 2, 0);
+    o.updateMatrix();
+    daske.setMatrixAt(i, o.matrix);
+    daske.setColorAt(i, boja.setHex([0xa8713f, 0xb8824c, 0x986236][i % 3]));
+  }
+  daske.castShadow = daske.receiveShadow = true;
+  g.add(daske);
+  // utori između dasaka na dnu
+  for (let i = -6; i <= 6; i++) dio(g, new THREE.PlaneGeometry(0.06, 2 * Math.sqrt(10.2 ** 2 - (i * 1.5) ** 2)), 0x8f6538, i * 1.5, 0.06, 0, LEZI, false);
+  for (const y of [0.16, 0.46]) dio(g, new THREE.TorusGeometry(10.38, 0.045, 5, 80), 0x4a4a52, 0, y, 0, LEZI, false);
+  w.root.add(g);
+  // ondje ne raste trava i ne kopa se: krug od sedam pruga
+  w.noDig = [...(w.noDig || []), ...Array.from({ length: 7 }, (_, i) => ({ x: a.x, z: a.z + (i - 3) * 3, w: 2 * Math.sqrt(10.6 ** 2 - Math.max(0, Math.abs(i - 3) * 3 - 1.5) ** 2), d: 3 }))];
+}
+
+/** Pet bačvica na kladama: prazna je siva, a puna ima oslikano dno i kap soka na pipi. */
+function bacvice(w) {
+  const prazna = lam(0x9a9488);
+  const puna = lam(0xb5763c);
+  const dno = lam(0xf2dfb8, { emissive: 0xf2dfb8, emissiveIntensity: 0.35 });
+  const bure = new THREE.LatheGeometry([[0, -0.55], [0.4, -0.55], [0.49, -0.25], [0.52, 0], [0.49, 0.25], [0.4, 0.55], [0, 0.55]].map(([x, y]) => new THREE.Vector2(x, y)), 18).rotateX(Math.PI / 2);
+  const l = BACVICE.map(({ x, z, ry }, i) => {
+    const g = new THREE.Group();
+    g.name = 'rezikina_bacvica';
+    g.position.set(x, w.groundHeight(x, z), z);
+    g.rotation.y = ry;
+    for (const s of [-0.3, 0.3]) dio(g, new THREE.BoxGeometry(1, 0.26, 0.16), 0x6b4a30, 0, 0.13, s);
+    const tijelo = dio(g, bure, prazna, 0, 0.74, 0);
+    for (const s of [-0.4, 0.4]) dio(g, new THREE.TorusGeometry(0.46, 0.028, 5, 22), 0x3f3f46, 0, 0.74, s, null, false);
+    const slika = new THREE.Group();
+    slika.position.set(0, 0.74, 0.56);
+    g.add(slika);
+    dio(slika, new THREE.CircleGeometry(0.38, 26), dno, 0, 0, 0, null, false);
+    const crtez = new THREE.Group();
+    crtez.position.z = 0.008;
+    SLIKE_BACVICA[i](crtez);
+    slika.add(crtez);
+    dio(g, new THREE.CylinderGeometry(0.035, 0.035, 0.2, 7), 0xc8a24a, 0, 0.4, 0.64, [Math.PI / 2, 0, 0], false);
+    w.root.add(g);
+    w.colliders.push(circleCollider(x, z, 0.6, 1.25, { top: true }));
+    return { tijelo, slika };
+  });
+  return (n) => l.forEach((b, i) => {
+    b.tijelo.material = i < n ? puna : prazna;
+    b.slika.visible = i < n;
+  });
+}
+
+/** Pet ježevih kućica: prazna ima tamna vrata, a u punoj gori svjetlo i jež spava na pragu. */
+function jezeveKucice(w) {
+  const KROV = [0xd0503a, 0xe0a030, 0x5a9a4a, 0x4a86c0, 0x9a5ac0];
+  const tama = new THREE.MeshBasicMaterial({ color: 0x2a201a });
+  const svjetlo = new THREE.MeshBasicMaterial({ color: 0xffcf6a });
+  const l = JEZEVE_KUCICE.map(({ x, z, ry }, i) => {
+    const g = new THREE.Group();
+    g.name = 'jezeva_kucica';
+    g.position.set(x, w.groundHeight(x, z), z);
+    g.rotation.y = ry;
+    dio(g, new THREE.BoxGeometry(1.5, 0.12, 1.9), 0x7a5c3c, 0, 0.06, 0.2);
+    dio(g, new THREE.BoxGeometry(1.2, 0.75, 1), 0xc89a62, 0, 0.48, -0.2);
+    for (const s of [-1, 1]) dio(g, new THREE.BoxGeometry(0.95, 0.09, 1.3), KROV[i], s * 0.36, 1.08, -0.18, [0, 0, -s * 0.72]);
+    dio(g, new THREE.CylinderGeometry(0.02, 0.62, 0.5, 3).scale(1, 1, 0.02), 0xc89a62, 0, 1.08, 0.3, [0, Math.PI, 0], false);
+    const vrata = dio(g, new THREE.CircleGeometry(0.29, 22), tama, 0, 0.44, 0.306, null, false);
+    const jez = napraviJeza();
+    jez.position.set(0, 0.12, 0.72);
+    jez.scale.setScalar(0.85);
+    g.add(jez);
+    const sjaj = dio(g, new THREE.CircleGeometry(1.1, 24), sjajni(0xffcf6a, 0.22), 0, 0.135, 0.75, LEZI, false);
+    sjaj.scale.set(0.65, 0.6, 1);
+    w.root.add(g);
+    w.colliders.push(circleCollider(x, z, 0.85, 1.4));
+    return { vrata, jez, sjaj };
+  });
+  return (n) => l.forEach((k, i) => {
+    k.vrata.material = i < n ? svjetlo : tama;
+    k.jez.visible = k.sjaj.visible = i < n;
+  });
+}
+
 /** Stalne stvari u krajevima. Dok se napredak ne učita, zbirka je prazna. */
-export function addKrajskaMjesta({ gajna, stribor }) {
+export function addKrajskaMjesta({ gajna, stribor, vinogorje, dilj }) {
   gajna.zbirka = { caplja: stalak(gajna) };
   stribor.zbirka = { domaci: fenjeri(stribor) };
-  for (const w of [gajna, stribor]) for (const f of Object.values(w.zbirka)) f(0);
+  kaca(vinogorje);
+  vinogorje.zbirka = { kaca: bacvice(vinogorje) };
+  dilj.zbirka = { jezevi: jezeveKucice(dilj) };
+  for (const w of [gajna, stribor, vinogorje, dilj]) for (const f of Object.values(w.zbirka)) f(0);
 }
 export function prikaziZbirku(w, v, n) {
   w?.zbirka?.[v]?.(Math.min(PRAG.length, n));

@@ -12,6 +12,7 @@ import {
   teren, diljTlo, tloMreze, uJezeru, distPolyline, naStazi, MREZA,
 } from './dilj-teren.js';
 import { naIgralistu } from './zabava-logika.js';
+import { uzIgraliste } from './krajska-podaci.js';
 import { DILJ_ZONES, DILJ_SPAWN, DILJ_KAMENJE, DILJ_SKRINJA, DILJ_PLOCE, DILJ_BONES, DILJ_NPCS, DILJ_QUESTS } from './dilj-sadrzaj.js';
 
 // sve stvari s fiksnim mjestom na Dilju: šuma i kamenje ne rastu na njima (pravilo razmaka)
@@ -400,8 +401,8 @@ export function createDiljWorld(scene) {
     if (z > 150 && Math.abs(x) < 40) continue; // pogled prema jugu ostaje otvoren
     outer.push({ x, z, s: 1 + rand() * 0.6, type: rand() < 0.6 ? 0 : rand() < 0.5 ? 1 : 2, m: Math.floor(rand() * 3), r: rand() * 6 });
   }
-  // igralište s krticama ostaje čisto (miče se tek ovdje, da raspored ostale šume ostane isti)
-  const zaMaknuti = trees.filter((t) => naIgralistu('dilj', t.x, t.z, 3));
+  // igralište s krticama i Ježev proplanak ostaju čisti (miče se tek ovdje, da raspored ostale šume ostane isti)
+  const zaMaknuti = trees.filter((t) => naIgralistu('dilj', t.x, t.z, 3) || uzIgraliste('dilj', t.x, t.z, 4.5));
   for (const t of zaMaknuti) trees.splice(trees.indexOf(t), 1);
   const allTrees = [...trees, ...outer];
   const trunkMat = lam(0x5b4430);
@@ -457,7 +458,8 @@ export function createDiljWorld(scene) {
     if (!okTree(x, z, true) || near(x, z, 1.6)) continue;
     bushes.push({ x, z, s: 0.6 + rand() * 0.7, r: rand() * 6 });
   }
-  instanced(new THREE.IcosahedronGeometry(0.8, 0), lam(0x4f7a35), bushes, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) + 0.35 * p.s, p.z); d.rotation.set(p.r, p.r * 1.3, 0); d.scale.set(p.s * 1.2, p.s * 0.75, p.s); });
+  const naProplanku = (p) => uzIgraliste('dilj', p.x, p.z, 3.5);
+  instanced(new THREE.IcosahedronGeometry(0.8, 0), lam(0x4f7a35), bushes.filter((p) => !naProplanku(p)), (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) + 0.35 * p.s, p.z); d.rotation.set(p.r, p.r * 1.3, 0); d.scale.set(p.s * 1.2, p.s * 0.75, p.s); });
   // paprat: puno je u paprat dolini, malo po šumi
   const ferns = [];
   for (let i = 0; i < 6000 && ferns.length < 700; i++) {
@@ -468,7 +470,7 @@ export function createDiljWorld(scene) {
     if (x < B.minX + 1 || x > B.maxX - 1 || z < B.minZ + 1 || z > B.maxZ - 1) continue;
     ferns.push({ x, z, s: 0.7 + rand() * 0.7, r: rand() * 6 });
   }
-  instanced(papratGeo(), papratMat(), ferns, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) - 0.02, p.z); d.rotation.set(0, p.r, 0); d.scale.setScalar(p.s); }, false);
+  instanced(papratGeo(), papratMat(), ferns.filter((p) => !naProplanku(p)), (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) - 0.02, p.z); d.rotation.set(0, p.r, 0); d.scale.setScalar(p.s); }, false);
   // kamenje (sitno je ukras, veliko ima sudar)
   const rocks = [];
   for (let i = 0; i < 3000 && rocks.length < 260; i++) {
@@ -478,6 +480,7 @@ export function createDiljWorld(scene) {
     const big = rand() < 0.18;
     rocks.push({ x, z, s: big ? 1.1 + rand() * 0.9 : 0.25 + rand() * 0.4, r: rand() * 6, big });
   }
+  for (const p of rocks.filter(naProplanku)) rocks.splice(rocks.indexOf(p), 1);
   instanced(new THREE.DodecahedronGeometry(0.8, 0), lam(0x8e877a), rocks, (p, d) => { d.position.set(p.x, tloMreze(p.x, p.z) + 0.2 * p.s, p.z); d.rotation.set(p.r, p.r * 2, p.r * 0.5); d.scale.set(p.s * 1.2, p.s * 0.7, p.s); });
   for (const r of rocks) if (r.big) addCircle(r.x, r.z, 0.8 * r.s, 0.75 * r.s, { top: true });
   const shrooms = [];

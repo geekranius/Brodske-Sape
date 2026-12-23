@@ -121,7 +121,7 @@ const predvorjeWorld = createPredvorjeWorld(scene);
 predvorjeWorld.root.visible = false;
 addPohodPortal(world);
 addGradskaPloca(world);
-addKrajskaMjesta({ gajna: gajnaWorld, stribor: striborWorld });
+addKrajskaMjesta({ gajna: gajnaWorld, stribor: striborWorld, vinogorje: vinogorjeWorld, dilj: diljWorld });
 addZabavaProps({ brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, dilj: diljWorld, papuk: papukWorld });
 // svijet pohoda gradi se iznova za svaku ekipu, pa se njegovi materijali ne dijele ovdje
 const pohodWorld = createPohodWorld(scene);

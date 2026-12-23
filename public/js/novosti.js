@@ -3,7 +3,7 @@
 // Nova velika stvar u igri = jedan redak u NOVO (tekst neka razumije i dijete od osam godina).
 import { NPC_BY_ID } from './content.js';
 import { jeBozic, BOR_BROD } from './bozic-podaci.js';
-import { GRAD_IDS, KRAJ_REGIJE, regijaDog, SVA_DOG } from './dogadanja-podaci.js';
+import { DOGADANJA, GRAD_IDS, regijaDog, SVA_DOG } from './dogadanja-podaci.js';
 import { PLOCA_BROD } from './gradska-podaci.js';
 import { DVT } from './tamnice-divljine-podaci.js';
 
@@ -33,10 +33,17 @@ export const NOVO = [
   {
     id: 'krajevi', od: '2026-12-23T09:00:00Z', icon: '🪶', ime: 'Čaplja i Domaći',
     opis: 'Na Gajni se igraš tiho kao čaplja, a u Šumi Striborovoj loviš Domaće.',
-    korak: 'Razgovaraj i zaigraj', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => SVA_DOG.includes(v) && KRAJ_REGIJE.includes(regijaDog(v))),
+    korak: 'Razgovaraj i zaigraj', probao: (p) => Object.keys(p.dogadanja?.vrste || {}).some((v) => ['gajna', 'stribor'].includes(DOGADANJA[v] && regijaDog(v))),
     treba: (p) => !!p.flags?.visitedGajna || !!p.flags?.st_otvoren, prije: 'poslije priče „Izgubljene stranice”',
     // tko je već čitao priču iz knjige, ide ravno u šumu; ostale put vodi na Gajnu
     kamo: (p, tu) => lik(p.flags?.st_otvoren && tu.kraj !== 'gajna' ? 'st_toporko' : 'gj_perka'),
+  },
+  {
+    id: 'kaca', od: '2026-12-23T10:00:00Z', icon: '🍇', ime: 'Grožđe i ježići',
+    opis: 'U Vinogorju skačeš po grožđu u velikoj kaci, a na Dilju tražiš ježiće u lišću.',
+    korak: 'Razgovaraj i zaigraj', probao: (p) => !!p.dogadanja?.vrste?.kaca || !!p.dogadanja?.vrste?.jezevi,
+    treba: (p) => !!p.flags?.visitedVinogorje || !!p.flags?.visitedDilj, prije: 'kad prvi put odeš u Vinogorje',
+    kamo: (p, tu) => lik(p.flags?.visitedDilj && (tu.kraj === 'dilj' || !p.flags?.visitedVinogorje) ? 'dilj_neda' : 'vino_rezika'),
   },
   {
     id: 'dogadanja', od: '2026-12-22T23:24:00Z', icon: '📯', ime: 'Zajednička događanja',
