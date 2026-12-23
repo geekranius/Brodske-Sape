@@ -9,8 +9,10 @@ import { naIgralistu } from './zabava-logika.js';
 import { boxCollider, circleCollider, attachPhysics } from './physics.js';
 import {
   PAPUK_BOUNDS, MJESTA, PISTE, vratasca, startPiste, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, ARENA_VAN,
-  STAZE, teren, papukTlo, distPolyline, naStazi, naLedu, MREZA,
+  STAZE, teren, papukTlo, distPolyline, naStazi, naLedu, MREZA, uParku, PARK,
 } from './papuk-teren.js';
+import { bobStaza, uzBobStazu } from './bob-staza.js';
+import { dodajBobStazu, dodajPark } from './zima-nove-svijet.js';
 import { PAPUK_ZONES, PAPUK_SPAWN, PAPUK_PLOCE, PAPUK_BONES, PAPUK_NPCS, PAPUK_QUESTS, SNJEGOVIC, IGRE, ZIMSKI_SPORTOVI, startSporta } from './papuk-sadrzaj.js';
 
 function makeCanvas(size, draw, h = size) {
@@ -242,6 +244,15 @@ export function createPapukWorld(scene) {
       roads.push({ x: (ax + bx) / 2, z: (az + bz) / 2, w: p.sirina * 0.7, d: Math.hypot(bx - ax, bz - az) + 2, rot: Math.atan2(bx - ax, bz - az), kind: 'piste', color: p.css });
     }
   }
+
+  // snowpark i bob staza na karti
+  roads.push({ x: PARK.x, z: (PARK.zStart + PARK.zCilj) / 2, w: PARK.w * 0.7, d: PARK.zCilj - PARK.zStart, rot: 0, kind: 'piste', color: '#7a4ab0' });
+  {
+    const b = bobStaza().pts;
+    for (let i = 0; i + 4 < b.length; i += 4) roads.push({ x: (b[i].x + b[i + 4].x) / 2, z: (b[i].z + b[i + 4].z) / 2, w: 2.6, d: Math.hypot(b[i + 4].x - b[i].x, b[i + 4].z - b[i].z) + 1, rot: Math.atan2(b[i + 4].x - b[i].x, b[i + 4].z - b[i].z), kind: 'piste', color: '#6cc3ea' });
+  }
+  dodajBobStazu(root, textBoard);
+  dodajPark(root, textBoard);
 
   // ---------------- skijaške staze: rubni štapovi, vratašca, start i cilj
   const vrata = {};
@@ -887,7 +898,7 @@ export function createPapukWorld(scene) {
   }
   putokaz(-34, 112, 0.5, ['⬆ Žičara i staze', '➡ Ledena arena', '⬅ Štenara · Špilja']);
   putokaz(2, -94, 0, ['⬅ Vrh Papuk', '➡ Planinarska kuća', '⬇ Starti staza']);
-  putokaz(46, 98, -0.6, ['⬆ Skakaonica']);
+  putokaz(46, 98, -0.6, ['⬆ Skakaonica', '➡ Bob staza']);
   putokaz(-90, 92, 0.9, ['⬅ Ledena špilja']);
   putokaz(-14, -100, 0, ['⬅ Vrh Papuk 953 m']);
 
@@ -937,6 +948,8 @@ export function createPapukWorld(scene) {
   }
   // igralište s rukavicama ostaje čisto (miče se tek ovdje, da raspored ostale šume ostane isti)
   for (const t of trees.filter((q) => naIgralistu('papuk', q.x, q.z, 2.5))) trees.splice(trees.indexOf(t), 1);
+  // ni u snowparku ni uz bob stazu
+  for (const t of trees.filter((q) => uParku(q.x, q.z, 3) || uzBobStazu(q.x, q.z, 4))) trees.splice(trees.indexOf(t), 1);
   // ni na zaleđenom jezercu i pred slapom na Jankovcu
   const JV = MJESTA.jankovac;
   for (const t of trees.filter((q) => Math.hypot(q.x - JV.x, q.z - JV.z) < 9.5 || (Math.abs(q.x - JV.x) < 9 && q.z < JV.z && q.z > JV.z - 15))) trees.splice(trees.indexOf(t), 1);
@@ -958,7 +971,7 @@ export function createPapukWorld(scene) {
     if (naPisti(x, z) || naStazi(x, z, 2) || naIgralistu('papuk', x, z) || (Math.abs(x - SKOK.x) < 14 && z > SKOK.zVrh - 14) || Math.abs(x - ZICARA.x) < 6) continue;
     let ok = true;
     for (const p of [...zauz, ...trees, ...rocks]) if (Math.hypot(p.x - x, p.z - z) < 4) { ok = false; break; }
-    if (ok) rocks.push({ x, z, s: 0.5 + rand() * 0.9 });
+    if (ok && !uParku(x, z, 2) && !uzBobStazu(x, z, 3.5)) rocks.push({ x, z, s: 0.5 + rand() * 0.9 });
   }
   instanced(new THREE.DodecahedronGeometry(1, 0), lam(0x8d8f94), rocks, (r, o) => { o.position.set(r.x, gy(r.x, r.z) + 0.2, r.z); o.scale.set(r.s * 1.2, r.s * 0.7, r.s); });
   instanced(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xf6f9fc), rocks, (r, o) => { o.position.set(r.x, gy(r.x, r.z) + 0.2 + r.s * 0.45, r.z); o.scale.set(r.s * 1.05, r.s * 0.35, r.s * 0.9); }, false);
