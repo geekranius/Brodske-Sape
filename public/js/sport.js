@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { SPORT, SPORTOVI, PLOCA } from './sport-popis.js';
 import { SPORT_IGRE } from './sport-igre.js';
+import { SportHost } from './sport-host.js';
 import {
   sportStatsi, SPORT_STATSI, SPORT_STATSI_IDS, NACINI, naciniZa, TEZINE, cistiPostavke, mjestaZaIgrace, zapreka, ocjenaPsa, statsiBota, rng, uz, zvjezdice, nagradaSporta,
 } from './sport-logika.js';
@@ -193,6 +194,8 @@ export class Utakmica {
 const KRUG = new THREE.RingGeometry(0.62, 0.8, 24);
 const KRUG_MAT = EKIPE.map((e) => new THREE.MeshBasicMaterial({ color: e.boja, transparent: true, opacity: 0.85, depthWrite: false }));
 
+const CEKAM_SERVER = 2500; // ms: toliko server ima da odgovori na „Igraj”
+
 export class Sportovi {
   constructor(game) {
     this.g = game;
@@ -201,6 +204,9 @@ export class Sportovi {
     this.odabran = null; // sport na otvorenom prozoru
     this.zeljene = {}; // zadnje postavke po sportu
     this.pitaoAt = -1e9;
+    this.lokal = null; // soba na ovom uređaju, kad server ne zna za sport (stara verzija) ili se ne javlja
+    this.cekam = null; // { sport, p, zajedno, rok }: poslano „otvori”, a server još nije odgovorio
+    this.bezServera = new Set(); // sportovi na koje ovaj server nije odgovorio
     this.modal = document.getElementById('sportModal');
     this.hud = document.createElement('div');
     this.hud.id = 'sportHud';
@@ -224,7 +230,7 @@ export class Sportovi {
     this.hudTxt = '';
     this.trakaTxt = '';
     this.mjeraTxt = '';
-    const primi = (m) => this.primi(m);
+    const primi = (m) => !this.lokal && this.primi(m);
     game.net?.on?.('sport', primi);
     game.netHandlers?.push(['sport', primi]);
     this.klik = (e) => this.naKlik(e);
@@ -267,7 +273,33 @@ export class Sportovi {
     return this.sobe.find((s) => s.igraci.some((i) => i.id === this.g.selfId)) || null;
   }
   salji(m) {
+    if (this.lokal) return this.lokal.host.receive(this.lokal.klijent, { t: 'sport', ...m });
     this.g.net?.send?.({ t: 'sport', ...m });
+  }
+  /** Otvori sobu; bez zajedno igra odmah počinje. Server sa starijom verzijom igre na ovo ne odgovori ništa. */
+  otvoriSobu(def, zajedno) {
+    this.cekam = { sport: def.id, p: this.postavke(def), zajedno, rok: performance.now() + CEKAM_SERVER };
+    if (this.bezServera.has(def.id)) return this.nemaOdgovora();
+    this.salji({ a: 'otvori', sport: def.id, p: this.cekam.p, s: this.statsi() });
+    if (!zajedno) this.salji({ a: 'kreni' });
+  }
+  nemaOdgovora() {
+    const { sport, p, zajedno } = this.cekam;
+    this.cekam = null;
+    this.bezServera.add(sport);
+    this.salji({ a: 'izadi' }); // ako odgovor samo kasni, server neka zatvori tu sobu
+    if (zajedno) {
+      this.osvjeziProzor();
+      return this.toast('🕰️', 'Ovdje još ne može zajedno', 'Ovaj server ima stariju verziju igre. Osvježit će se kad svi nakratko izađu. Protiv botova možeš igrati odmah.', { ms: 10000 });
+    }
+    // protiv botova server ne treba: istu sobu vodi ovaj uređaj
+    const g = this.g;
+    const ja = { id: g.selfId, name: g.playerName, dogId: g.dogId, region: g.region };
+    const klijent = { player: ja };
+    const host = new SportHost({ clients: [klijent], players: new Map([[ja.id, ja]]), send: (c, m) => c && this.primi(m) });
+    this.lokal = { host, klijent };
+    this.salji({ a: 'otvori', sport, p, s: this.statsi() });
+    this.salji({ a: 'kreni' });
   }
   toast(icon, title, text, extra = {}) {
     this.g.ui.toast({ icon, title, text: keyText(text), ...extra });
@@ -288,8 +320,17 @@ export class Sportovi {
       }
       this.prvi = false;
       this.sobe = nove;
+      if (this.soba) this.cekam = null;
+      else if (this.lokal && !nove.length) {
+        this.lokal = null; // izašao iz sobe na uređaju: opet vrijedi server
+        this.pitaoAt = -1e9;
+      }
       this.osvjeziProzor();
-    } else if (m.a === 'ne') this.toast('🏅', 'Ne može sada', m.razlog);
+    } else if (m.a === 'ne') {
+      this.cekam = null;
+      this.osvjeziProzor();
+      this.toast('🏅', 'Ne može sada', m.razlog);
+    }
     else if (m.a === 'pocni') this.pocni(m);
     else if (m.a === 'van') {
       if (u?.id === m.id) this.prekini();
@@ -391,6 +432,7 @@ export class Sportovi {
   // ------------------------------------------------------------ svaki kadar
   update(dt) {
     const g = this.g;
+    if (this.cekam && performance.now() > this.cekam.rok) this.nemaOdgovora();
     const tu = SPORTOVI.some((s) => (s.region || 'divljina') === g.region);
     if (tu && g.time - this.pitaoAt > 60) {
       this.pitaoAt = g.time;
@@ -622,9 +664,9 @@ export class Sportovi {
       g.ui.closeModal('sportModal');
       return g.travelTo(g.region, { x: def.prijava.x, z: def.prijava.z + 1.5, ry: Math.PI, name: def.name, icon: def.icon });
     } else if (sp === 'otvori') {
-      this.salji({ a: 'otvori', sport: def.id, p: this.postavke(def), s: this.statsi() });
-      if (!b.dataset.pozovi) this.salji({ a: 'kreni' });
-      return;
+      b.disabled = true;
+      b.textContent = 'Samo tren…';
+      return this.otvoriSobu(def, !!b.dataset.pozovi);
     }
     this.crtajProzor();
   }
@@ -632,6 +674,8 @@ export class Sportovi {
   // ------------------------------------------------------------ regija, veza, kraj
   onRegion() {
     if (this.run) this.izadi();
+    this.lokal = null;
+    this.cekam = null;
     for (const x of this.gledatelji) x.onRegion();
     this.sobe = [];
     this.prvi = true;
@@ -639,6 +683,7 @@ export class Sportovi {
   }
   /** Veza se vratila: server je u međuvremenu mogao izbaciti psa iz igre. */
   povratak() {
+    this.bezServera.clear();
     this.pitaoAt = -1e9;
   }
   dispose() {
