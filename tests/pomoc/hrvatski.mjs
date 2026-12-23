@@ -56,7 +56,7 @@ export function hrvatskiIzrazi(popis) {
       znam.set(t, [...(tocno.get(t) || []), ...obrasci.flatMap((o) => {
         const m = o.re.exec(t);
         return m ? o.hr.map((h) => h.replace(/\$\{(\d+)\}/g, (_, n) => { const dio = m[o.redom.indexOf(n) + 1] ?? ''; return tocno.get(dio)?.[0] ?? dio; })) : [];
-      }), ...(t.includes(' · ') ? [t.split(' · ').map((d) => naHrvatski(d)[0] ?? d).join(' · ')] : [])]);
+      }), ...(t.includes(' · ') ? [t.split(' · ').map((d) => naHrvatski(d)[0] ?? d).join(' · '), t.split(' · ').map((d) => naHrvatski(d).join(' | ') || d).join(' · ')] : [])]);
     }
     return znam.get(t);
   };

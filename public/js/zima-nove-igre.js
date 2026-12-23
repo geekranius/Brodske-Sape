@@ -15,6 +15,7 @@ import {
 import { bobMesh, daskaMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
 import { createDog } from './models.js';
 import { keyText } from './ui.js';
+import { ZAREZ } from './jezik.js';
 
 export const NOVE_VRSTE = new Set(['bob', 'daska', 'ples', 'hokej']);
 const cist = (id) => String(id ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja';

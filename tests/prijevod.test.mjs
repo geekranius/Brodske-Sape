@@ -86,3 +86,14 @@ test('poruke domaćina i poslužitelja stignu na engleskom', () => {
   assert.equal(p('Imaš kost od 5.'), 'Of 5 you have bone.');
   assert.equal(p('Nešto nepoznato'), 'Nešto nepoznato');
 });
+
+test('tko koristi T(…) ili ZAREZ, uvozi ih iz jezik.js', () => {
+  const bez = [];
+  for (const [ime, src] of skripte()) {
+    if (ime === 'jezik.js') continue;
+    const uvoz = /import \{([^}]*)\} from '\.\/jezik\.js'/.exec(src)?.[1] || '';
+    if (/(?<![\w.$])T\('/.test(src) && !/\bT\b/.test(uvoz) && !/(?:const|function) T\b/.test(src)) bez.push(`${ime}: T`);
+    if (/(?<![\w.$'])ZAREZ\b/.test(src) && !/\bZAREZ\b/.test(uvoz)) bez.push(`${ime}: ZAREZ`);
+  }
+  assert.deepEqual(bez, []);
+});
