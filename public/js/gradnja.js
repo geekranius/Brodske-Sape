@@ -2692,7 +2692,10 @@ export class Gradnja {
   // daleke kuće se ne crtaju: s više gradilišta po psu ih na serveru može biti puno
   vidljivaGradilista() {
     const { x, z } = this.g.pos;
-    for (const P of this.parcele.values()) P.grupa.visible = Math.hypot(PARCELE[P.id].x - x, PARCELE[P.id].z - z) < VIDIK_GRADNJE;
+    for (const P of this.parcele.values()) {
+      const p = this.zemlja(P.id);
+      P.grupa.visible = !p || Math.hypot(p.x - x, p.z - z) < VIDIK_GRADNJE;
+    }
   }
   brzinaMul() {
     if (!this.uDivljini || !this.w.noc) return 1;
