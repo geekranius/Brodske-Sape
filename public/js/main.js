@@ -4,6 +4,7 @@ import './tipke.js'; // prije svih koji slušaju tipkovnicu
 import { ukljuciDodir } from './dodir.js';
 import { cuvar } from './sigurno.js';
 import * as THREE from 'three';
+import { cuvajPlatna, vratiPlatna, vracaSe, stanjePlatna } from './platna.js';
 import { createWorld } from './world.js';
 import { createPolojWorld } from './poloj.js';
 import { createRamarinWorld } from './ramarin.js';
@@ -83,6 +84,7 @@ preskociSkriveno(scene);
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 700);
 camera.position.set(60, 34, 80);
 
+cuvajPlatna();
 const world = createWorld(scene);
 const polojWorld = createPolojWorld(scene);
 polojWorld.root.visible = false;
@@ -710,9 +712,12 @@ canvas.addEventListener('webglcontextlost', (e) => {
   slikaTimer = setTimeout(() => slikaStala.querySelector('button').classList.remove('hidden'), 6000);
 });
 canvas.addEventListener('webglcontextrestored', () => {
-  clearTimeout(slikaTimer);
-  slikaStala.classList.add('hidden');
-  slikaStala.querySelector('button').classList.add('hidden');
+  // platna s teksturama su sada prazna: prvo se nacrtaju natrag, a dotad se ne crta ništa
+  vratiPlatna().then(() => {
+    clearTimeout(slikaTimer);
+    slikaStala.classList.add('hidden');
+    slikaStala.querySelector('button').classList.add('hidden');
+  });
   slika?.oslobodi?.();
   platform.applyGfx();
   world.skyRig?.osvjezi?.(true);
@@ -804,6 +809,7 @@ async function boot() {
 
 // visoka grafika ide kroz sloj slike, ostale crtaju izravno na zaslon
 function crtaj() {
+  if (vracaSe()) return;
   javiKameru(renderer, camera, game ? game.kameraCilj() : null);
   const sad = performance.now();
   game?.world?.prijeCrtanja?.(camera, platform.gfx || platform.settings.gfx, scene);
@@ -860,4 +866,4 @@ function animate(now) {
 boot();
 
 // za debug u konzoli
-window.__brod = { crtaj, pocetna, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };
+window.__brod = { crtaj, stanjePlatna, pocetna, slika, ultra, daljina, get racun() { return racun; }, platform, get game() { return game; }, get mode() { return mode; }, get playPanel() { return playPanel; }, world, polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, tamniceWorlds, diljWorld, papukWorld, divljinaWorld, gajnaWorld, striborWorld, predvorjeWorld, pohodWorld, ui, net, scene, camera, renderer, QUESTS: ALL_QUESTS, NPCS: ALL_NPCS };

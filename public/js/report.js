@@ -5,6 +5,7 @@ import { QUEST_BY_ID, DOGS } from './content.js';
 import { devKljuc } from './developer.js';
 import { redact, uredaj, zadnje, zadnjeGreske } from './greske.js';
 import { naMomJeziku } from './poruke.js';
+import { gasenja } from './platna.js';
 import { uJpeg } from './snimka.js';
 
 const REPO_URL = 'https://github.com/geekranius/brodske-sape';
@@ -154,6 +155,7 @@ export class Report {
       // mreže koje je grafika odbacila jer je ostala bez memorije ne javljaju se nikako drukčije
       const gl = p.renderer?.getContext?.()?.getError?.();
       if (gl) c.grafika += `, greška grafike ${gl}`;
+      if (gasenja()) c.grafika += `, grafika se gasila ${gasenja()}×`;
       c.kontrole = [p.touchEnabled?.() ? 'dodir' : 'tipkovnica/miš', p.pad?.index != null ? 'gamepad' : ''].filter(Boolean).join(' + ');
     }
     if (g && !g.disposed) {
