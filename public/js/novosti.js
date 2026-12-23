@@ -102,7 +102,7 @@ export const NOVO = [
   },
   {
     id: 'kopanje', od: '2026-12-23T22:00:00Z', icon: '⛏️', ime: 'Kopaj i gradi brda',
-    opis: 'Na svojoj parceli kopaš rupe i slažeš brda, kocku po kocku. Može i bazen!',
+    opis: 'Na svojoj parceli kopaš rupe i tunele i slažeš brda, kocku po kocku. Može i bazen!',
     korak: 'Na svojoj parceli dodirni ⛏️ Kopaj zemlju', probao: (p) => !!p.divljina?.gotovo?.kopanje,
     kamo: (p) => {
       const { x, z } = PARCELE[p.divljina?.plot] || PARCELE[0];

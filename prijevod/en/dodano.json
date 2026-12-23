@@ -1251,5 +1251,17 @@
  "drži ${0}": "hold ${0}",
  "Napredak": "Progress",
  "Pomoć": "Help",
- "Ostalo": "More"
+ "Ostalo": "More",
+ "Nad glavom je zemlja, pas ne bi stao.": "There is earth overhead, your dog would not fit.",
+ "Tu stoji tvoj pas. Pomakni se pa dodaj.": "Your dog is standing here. Move, then add.",
+ "Tu više nema zemlje.": "There is no more earth here.",
+ "Tu već jest zemlja.": "There is already earth here.",
+ "Tu je voda. Prvo je pokupi kantom.": "There is water here. Scoop it up with the bucket first.",
+ "Iza je voda i sve bi poplavila. Prvo je pokupi kantom.": "There is water behind it and it would flood everything. Scoop it up with the bucket first.",
+ "Voda bi otekla u tunel. Prvo ga zatvori zemljom.": "The water would run into the tunnel. Close it with earth first.",
+ "👆 Dodir kopa, odozgo ili sa strane · drži za dalje": "👆 Tap to dig, from above or from the side · hold for more",
+ "👆 Dodir dodaje kocku, i sa strane · drži za dalje": "👆 Tap to add a block, also from the side · hold for more",
+ "Lijevi klik kopa, desni dodaje, i sa strane. Drži za dalje.": "Left click digs, right click adds, also from the side. Hold for more.",
+ "Lijevi klik dodaje, desni kopa, i sa strane. Drži za dalje.": "Left click adds, right click digs, also from the side. Hold for more.",
+ "Na svojoj parceli kopaš rupe i tunele i slažeš brda, kocku po kocku. Može i bazen!": "On your plot you dig holes and tunnels and pile up hills, block by block. You can even make a pool!"
 }
