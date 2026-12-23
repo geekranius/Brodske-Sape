@@ -338,6 +338,7 @@ export function staviUkrase(root, nosi = {}, kapa = false) {
       // ukras za šape je nacrtan od kuka: vrati ga za položaj koljena i skočnog zgloba
       const l = utor === 'sape' ? p.legs[i] : null;
       if (l) g.position.set(0, -l.kolj.position.y - l.saka.position.y, -l.kolj.position.z - l.saka.position.z);
+      if (utor === 'leda' && nosi.tijelo) g.position.y = 0.05; // preko odjeće, da ne viri kroz nju
       kamo.add(g);
       root.userData.ukrasi.push(g);
     });
