@@ -281,3 +281,19 @@ test('strelica questa stane na peronu gdje [E] nudi vlakić, a zvono samo kad vl
     assert.match(uredaj([]).interactions()[0].prompt, /pozvoni/, id);
   }
 });
+
+test('popis postaja radi bez miša, a gumbi pišu tipku onoga čime se igra', () => {
+  const naredbe = [];
+  const gumbi = Array.from({ length: 17 }, (_, i) => ({ offsetTop: Math.floor(i / 3) * 60, classList: { toggle() {} }, scrollIntoView() {} }));
+  const v = Object.create(Vlak.prototype);
+  Object.assign(v, { biram: true, oznaka: 0, hud: { querySelectorAll: () => gumbi }, naredba: (k, x) => naredbe.push([k, x]) });
+  v.g = { audio: { tone() {} }, platform: { pad: { kad: 5 } } };
+  for (const t of ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'KeyD', 'KeyI']) assert.equal(v.tipkaUPopisu(t), true);
+  assert.equal(v.oznaka, 7, 'preko ruba ne ide, a red ima tri postaje');
+  v.tipkaUPopisu('KeyE');
+  assert.deepEqual(naredbe, [['kamo', Object.keys(POSTAJA)[7]]]);
+  v.tipkaUPopisu('Escape');
+  assert.equal(v.biram, false);
+  assert.equal(v.cime, 'pad');
+  assert.match(v.uputaZa('truba', '📯'), /Pritisni A/);
+});

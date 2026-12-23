@@ -8,9 +8,11 @@
 .vlStanje{display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center; background:rgba(24,20,16,.84); border:1px solid var(--line); border-radius:999px; padding:5px 16px; font-size:14px; box-shadow:var(--shadow)}
 .vlKmh{min-width:62px; text-align:right; font-variant-numeric:tabular-nums; color:var(--amber2); font-weight:700}
 .vlPoruka:empty{display:none}
-.vlRed{display:flex; gap:6px; align-items:stretch; background:rgba(24,20,16,.84); border:1px solid var(--line); border-radius:18px; padding:6px; box-shadow:var(--shadow)}
+.vlRed{display:flex; gap:8px; align-items:stretch; background:rgba(24,20,16,.84); border:1px solid var(--line); border-radius:18px; padding:6px; box-shadow:var(--shadow)}
 .vlRed button{width:62px; height:58px; border-radius:13px; border:2px solid rgba(255,255,255,.16); background:rgba(255,255,255,.08); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:23px; line-height:1; padding:0}
 .vlRed button small{font-size:11px; font-weight:700; margin-top:4px}
+.vlRed button,.vlSmjer button{position:relative}
+#vlakHud kbd{position:absolute; top:-9px; right:-5px; min-width:20px; padding:2px 6px; border-radius:7px; background:var(--cream); color:#2a2018; font-family:inherit; font-size:11px; font-weight:800; line-height:1.25; text-align:center; white-space:nowrap; box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .vlRed .gGo{background:rgba(70,150,70,.9); border-color:#9be38f}
 .vlRed .sel{background:rgba(242,165,65,.32); border-color:var(--amber)}
 .vlGas{width:78px; display:grid; grid-template-columns:repeat(5,1fr); gap:3px; align-content:center; text-align:center}
@@ -30,6 +32,8 @@
 .vlKamo{background:rgba(24,20,16,.94); border:1px solid var(--line); border-radius:16px; padding:10px; box-shadow:var(--shadow); width:min(560px, calc(100vw - 16px)); font-weight:700; text-align:center}
 .vlLista{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-top:8px; max-height:min(40vh,300px); overflow-y:auto; touch-action:pan-y}
 .vlLista button{border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.08); padding:8px 6px; font-size:14px; font-weight:700; touch-action:pan-y}
+.vlLista .sel{background:rgba(242,165,65,.38); border-color:var(--amber)}
+.vlKamo > div > small{display:block; font-size:12.5px; font-weight:500; opacity:.85}
 .vlLista small{display:block; font-size:11.5px; font-weight:500; opacity:.8}
 
 /* dok se pas vozi, ploča vlakića zamjenjuje gumbe za hodanje, gradnju i moći */
