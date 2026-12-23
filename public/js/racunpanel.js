@@ -5,6 +5,7 @@ import { DOGS, DOG_BY_ID } from './content.js';
 import { progressSummary } from './hostcore.js';
 import { trajanjeTekst, vrijemeRacuna } from './vrijeme.js';
 import { listWorlds, putWorld, parseWorldFile } from './worldstore.js';
+import { prenesiProbu, svijetProbe } from './proba.js';
 import { Drive } from './drive.js';
 import { pawAppLink } from './ui.js';
 import { LOKALNO } from './jezik.js';
@@ -88,7 +89,8 @@ function igraoOvdje() {
 }
 
 export class RacunPanel {
-  constructor({ racun, ui, onChange, googleClientId, onMojPas, onBezRacuna }) {
+  constructor({ racun, ui, onChange, googleClientId, onMojPas, onBezRacuna, onProba }) {
+    this.onProba = onProba;
     this.onBezRacuna = onBezRacuna;
     this.racun = racun;
     this.onMojPas = onMojPas || (() => {});
@@ -117,8 +119,45 @@ export class RacunPanel {
     // tko na ovom uređaju još nije igrao, vjerojatno nema račun
     if (!this.racun.signedIn && !igraoOvdje()) this.setMode('novi');
     this.racun.onChange(() => this.render());
+    this.pripremiProbu();
     this.render();
-    if (this.racun.signedIn) this.refresh();
+    // proba koja prošli put nije stigla na račun
+    if (this.racun.signedIn) this.refresh().then(async (ima) => {
+      const proba = ima && (await this.preuzmiProbu());
+      if (proba) this.msg('✓ ' + proba);
+    });
+  }
+
+  /** Gumb za igru bez računa. Tko dolazi prijatelju u sobu, treba račun, pa mu se ne nudi. */
+  async pripremiProbu() {
+    const upit = new URLSearchParams(location.search);
+    if (!this.onProba || upit.has('soba')) return;
+    $('probaBox').classList.remove('hidden');
+    $('probaGo').onclick = () => this.onProba();
+    const w = await svijetProbe().catch(() => null);
+    if (!w || this.racun.signedIn) return;
+    $('probaGo').textContent = '🐾 Nastavi bez računa';
+    $('probaOpis').textContent = 'Napredak je samo na ovom uređaju. Napravi račun i prelazi na njega.';
+    // iz igre je odabrao „Napravi račun”
+    if (upit.has('racun')) {
+      this.setMode('novi');
+      $('probaBox').classList.add('hidden');
+      this.msg('Napravi račun, a dosadašnji napredak ide s tobom.');
+      $('racunIme').focus();
+    }
+  }
+
+  /** Nakon prijave: napredak iz probe ide na račun. */
+  async preuzmiProbu() {
+    try {
+      const psi = await prenesiProbu(this.racun, this.psi);
+      if (!psi.length) return '';
+      await this.refresh();
+      return `Napredak iz probe je na računu (${psi.map((id) => DOG_BY_ID[id]?.name || id).join(', ')}).`;
+    } catch (err) {
+      this.msg('Napredak iz probe još nije prenesen. Ostaje na ovom uređaju, a prenijet će se kad se ponovno prijaviš.', true, err.nedostupan ? null : err);
+      return null;
+    }
   }
 
   msg(text, bad = false, err = null) {
@@ -166,6 +205,7 @@ export class RacunPanel {
       this.odrasla = r.racun?.odrasla;
       this.render();
       if (!this.email) this.msg('Tvoj račun još nema mail. Dodaj ga u ⚙️ Račun, da možeš dobiti novu lozinku ako je zaboraviš.');
+      return true; // popis pasa je stvarno s računa
     } catch (err) {
       if (!this.racun.signedIn) return;
       if (!err.nedostupan) return this.msg(err.message, true, err);
@@ -198,7 +238,8 @@ export class RacunPanel {
       const novi = this.mode === 'novi';
       this.setMode('prijava');
       this.msg(novi ? `Račun ${this.racun.ime} je spreman. Odaberi psa i uđi u igru.` : '');
-      await this.refresh();
+      const proba = (await this.refresh()) && (await this.preuzmiProbu());
+      if (proba) this.msg('✓ ' + proba);
       if (novi) this.showWelcome(zajednica, mail ? email : '');
     } catch (err) {
       this.msg(err.message, true, err.nedostupan ? null : err);

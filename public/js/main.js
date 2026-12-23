@@ -61,6 +61,8 @@ import { postaviDevPanel } from './devpanel.js';
 import { naMomJeziku } from './poruke.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
+import { imeProbe, pripremiProbu } from './proba.js';
+import { progressSummary } from './hostcore.js';
 
 const canvas = document.getElementById('scene');
 let renderer;
@@ -342,7 +344,15 @@ async function tryJoin() {
   const acc = ui.accountMode;
   if (acc && !racun?.signedIn) {
     ui.showError('Prijavi se ili napravi račun, pa krećemo.');
-    document.getElementById('racunIme')?.focus();
+    // tko još nema račun, ne mora ga ni otvoriti
+    if (!document.getElementById('probaBox').classList.contains('hidden')) {
+      const g = document.createElement('button');
+      g.type = 'button';
+      g.classList.add('miniBtn', 'main');
+      g.textContent = '🐾 Igraj bez računa';
+      g.onclick = isprobaj;
+      ui.el.lobbyError.append(' ', g);
+    } else document.getElementById('racunIme')?.focus();
     return;
   }
   const name = acc ? racun.ime : ui.el.playerName.value.trim();
@@ -681,6 +691,7 @@ function goToLobby(m) {
 
 ukljuciDodir();
 const platform = new Platform({ renderer, ui, slika, ultra, skyRig: world.skyRig });
+platform.uRacun = uRacun;
 platform.report = new Report({
   ui,
   getGame: () => game,
@@ -732,7 +743,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 // ---------------------------------------------------------------- pokretanje
 // Račun se sada ne može otvoriti (kvar, potrošena kvota, previše novih s iste mreže): igra ide bez njega.
 // Napredak ostaje u svijetu na uređaju, a nakon prijave igra ponudi da ga prenese na račun.
-function igrajBezRacuna() {
+function igrajBezRacuna(poruka = PORUKE_BEZ.igrajBez) {
   racun = null;
   accounts = false;
   net.racun = null;
@@ -740,8 +751,50 @@ function igrajBezRacuna() {
   if (playPanel) playPanel.env.racunBase = '';
   refreshLobby();
   ui.refreshJoinState();
-  ui.showError(PORUKE_BEZ.igrajBez);
-  ui.el.playerName.focus();
+  ui.showError(poruka);
+  if (poruka) ui.el.playerName.focus();
+}
+
+// Igra bez računa na svom uređaju. Do kraja otvorene stranice nema povratka na račun: „Napravi račun”
+// iz izbornika sprema napredak i ponovno otvara početni ekran.
+let proba = false;
+async function isprobaj() {
+  if (joining || proba) return;
+  if (!playPanel) return void ui.showError('Igra se još učitava. Probaj opet za koju sekundu.');
+  proba = true;
+  audio.init(); // zvuk se smije uključiti samo dok traje klik
+  ui.showError('');
+  try {
+    const svijet = await pripremiProbu();
+    await playPanel.zaProbu(svijet);
+    igrajBezRacuna('');
+    ui.el.playerName.value = imeProbe(svijet);
+  } catch (err) {
+    // privatni način: preglednik ne da spremati, pa bi se napredak izgubio
+    proba = false;
+    ui.showError('Ovaj preglednik ne dopušta spremanje na uređaj, pa proba ne radi. Napravi račun ili otvori igru u običnom prozoru.', err);
+    return;
+  }
+  document.body.classList.add('proba');
+  ui.refreshJoinState();
+  tryJoin();
+}
+
+const PODSJETNIK_MS = 25 * 60_000;
+let podsjetio = 0;
+setInterval(() => {
+  // prvi put nakon prvog riješenog zadatka, kad napredak već nešto vrijedi
+  if (!proba || !game?.progress || (podsjetio && Date.now() - podsjetio < PODSJETNIK_MS)) return;
+  if (!progressSummary(game.dogId, { data: game.progress }).questsDone) return;
+  podsjetio = Date.now();
+  ui.toast({ icon: '👤', title: 'Sačuvaj napredak', text: 'Zasad je samo na ovom uređaju. Otvori izbornik ☰ i odaberi „Napravi račun”.', ms: 10000 });
+}, 5000);
+
+async function uRacun() {
+  game?.spremiNaOdlasku();
+  await new Promise((ok) => setTimeout(ok, 50)); // poruka do servera u ovoj kartici
+  await playPanel?.bh?.flush();
+  location.assign(location.pathname + '?racun=novi');
 }
 
 async function boot() {
@@ -795,7 +848,7 @@ async function boot() {
   if (accounts) {
     racun.pitaj = pitajKojiNapredak;
     net.racun = racun;
-    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true), onBezRacuna: igrajBezRacuna });
+    racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true), onBezRacuna: () => igrajBezRacuna(), onProba: mode === 'cloud' ? isprobaj : null });
     racunPanel.init();
     mojPanel.racun = racun;
     // nakon prijave (ili odmah, ako je igrač već prijavljen) dohvati svog psa s računa

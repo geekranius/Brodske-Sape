@@ -34,6 +34,7 @@ export class Izbornik {
     this.el.className = 'modal hidden';
     this.el.innerHTML = `<div class="modalCard izbCard">
       <div class="modalHead"><h2>Izbornik</h2><button type="button" class="closeBtn" data-zatvori title="Zatvori">✕</button></div>
+      <button type="button" class="miniBtn main izbRacun" data-izb="racun">👤 Napravi račun i sačuvaj napredak</button>
       <div class="izbMreza"></div>
       <div class="izbDno">
         <button type="button" class="miniBtn" data-izb="novosti">✨ Što je novo</button>
@@ -52,6 +53,7 @@ export class Izbornik {
       this.zatvori();
       if (kod) this.pokreni(kod);
       else if (radnja === 'novosti') platform.game?.novosti?.otvori();
+      else if (radnja === 'racun') platform.uRacun?.();
       else if (radnja === 'postavke') platform.openSettings();
       else if (radnja === 'zaslon') platform.toggleFullscreen();
       else if (radnja === 'sakrij') platform.hud.toggleAll();
