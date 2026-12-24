@@ -244,7 +244,12 @@
   "T:izrada": "craft",
   "T:gotovo": "done",
   "T:dijelovi": "parts",
-  "prazno": "empty"
+  "prazno": "prazno",
+  "umjesto:postavi": "postavi",
+  "toggle:odozgo": "odozgo",
+  "T:prazno": "empty",
+  "${0} Kreni": "${0} Start",
+  "parcela ${0} · ${1} 🦴": "plot ${0} · ${1} 🦴"
  },
  "gradska-podaci.js": {
   "jedinica:vrana": "crow",
@@ -350,7 +355,8 @@
   "boda": "points",
   "speed:brzina": "speed",
   "swim:plivanje": "swimming",
-  "jump:skok": "jump"
+  "jump:skok": "jump",
+  "bones:kosti": "bones"
  },
  "napredak.js": {
   "${11} slave${12}": "${11} glory${12}",
@@ -404,7 +410,8 @@
  },
  "racunpanel.js": {
   "netko": "someone",
-  "datoteka ${0}": "file ${0}"
+  "datoteka ${0}": "file ${0}",
+  "prijava": "prijava"
  },
  "ramarin.js": {
   "RESTORAN": "RESTAURANT",
@@ -442,7 +449,8 @@
   "pas": "dog",
   "psa": "dogs",
   "pasa": "dogs",
-  "${0} ${1} dom": "${0} ${1} home"
+  "${0} ${1} dom": "${0} ${1} home",
+  "otvoriInfo:prijava": "prijava"
  },
  "tajne.js": {
   "GLASINA": "RUMOUR",
@@ -458,7 +466,8 @@
   "ime:plava": "blue",
   "ime:zelena": "green",
   "ime:crvena": "red",
-  "ime:bijela": "white"
+  "ime:bijela": "white",
+  "vrsta:meta": "meta"
  },
  "tamnica.js": {
   "NATPIS": "INSCRIPTION",
@@ -501,7 +510,11 @@
  "trznice-sadrzaj.js": {
   "label:lampion": "lantern"
  },
+ "izbornik.js": {
+  "ime:Ukrasi": "Cosmetics"
+ },
  "ui.js": {
+  "${8}oprema · ${9}": "${8}gear · ${9}",
   "pasmina ${0}": "breed ${0}",
   "pasmina:pasmina": "breed",
   "oprema": "gear",
@@ -614,7 +627,8 @@
  },
  "skloniste-portal.js": {
   "muško:muško": "male",
-  "ženka:ženka": "female"
+  "ženka:ženka": "female",
+  "api:prijava": "prijava"
  },
  "zvijezde-logika.js": {
   "tvoj red": "tvoj red"
@@ -684,7 +698,8 @@
  "krajevi.js": {
   "SKELA": "RAFT",
   "questTag:ZANIMLJIVOST": "DID YOU KNOW",
-  "questTag:BIBLIOBUS": "BOOKMOBILE"
+  "questTag:BIBLIOBUS": "BOOKMOBILE",
+  "Natrag u Brod 🚌": "Back to Brod 🚌"
  },
  "papuk.js": {
   "CILJ": "FINISH"
@@ -704,6 +719,7 @@
   "ime:Tama": "Darkness"
  },
  "ukrasi-podaci.js": {
+  "name:Šape": "Paws",
   "name:Trag": "Trail"
  },
  "community.js": {
@@ -717,7 +733,8 @@
   "crveni": "red",
   "pas": "dog",
   "crvene": "Red",
-  "plave": "Blue"
+  "plave": "Blue",
+  "· stil +1": "· style +1"
  },
  "gradnja-logika.js": {
   "nacrt": "blueprint"
@@ -864,12 +881,18 @@
   "Trening": "Training"
  },
  "sport.js": {
+  "${0} na ${1}": "${0} v ${1}",
   "Uđi": "Join",
   "puno": "full",
   "Neriješeno": "Draw",
   "Botovi": "Bots",
   "Kako": "How",
-  "${0}. mjesto": "Place ${0}"
+  "${0}. mjesto": "Place ${0}",
+  "Pobjeda!": "Victory!",
+  "Poraz": "Defeat",
+  "Kreni!": "Go!",
+  "Staza": "Course",
+  "Natjecatelja": "Competitors"
  },
  "utrke.js": {
   "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",
@@ -890,7 +913,9 @@
  "letenje.js": {
   "broncu": "bronze",
   "srebro": "silver",
-  "zlato": "gold"
+  "zlato": "gold",
+  "zavrsi:meta": "meta",
+  "${0} Pogodak!": "${0} Bullseye!"
  },
  "sport-letenje.js": {
   "${0} bodova": "${0} points",
@@ -960,5 +985,14 @@
  },
  "sport-olimp-pravila.js": {
   "jed:bodova": "points"
+ },
+ "letenje-podaci.js": {
+  "meta": "meta"
+ },
+ "browserhost.js": {
+  "prijava": "prijava"
+ },
+ "daskanje.js": {
+  "Pad!": "Wipeout!"
  }
 }

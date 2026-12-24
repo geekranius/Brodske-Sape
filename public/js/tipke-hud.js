@@ -140,7 +140,10 @@ export class TipkeHud {
     const divljina = b.classList.contains('uDivljini');
     const W = window.innerWidth;
     const H = window.innerHeight;
-    const sig = [W, H, s, mm, n, divljina].join();
+    // na niskom ekranu chat ne smije preko popisa questova
+    const popis = document.getElementById('questTracker');
+    const popisDno = popis && !popis.classList.contains('hudMoved') ? Math.round(popis.getBoundingClientRect().bottom) : 0;
+    const sig = [W, H, s, mm, n, divljina, popisDno].join();
     if (sig === this.sig) return;
     this.sig = sig;
     const r = rasporediHud({ W, H, s, mm, n, divljina });
@@ -149,7 +152,11 @@ export class TipkeHud {
     const css = document.documentElement.style;
     css.setProperty('--dock', `${r.gumb}px`);
     css.setProperty('--dock-n', r.stupaca);
-    css.setProperty('--chat-dno', `${Math.round(r.chat / s)}px`);
+    const mjesta = H - r.chat - popisDno - 10;
+    const pokraj = divljina && mjesta < 50; // nema mjesta iznad donje trake, pa stoji desno od nje
+    css.setProperty('--chat-dno', `${Math.round((pokraj ? 100 : r.chat) / s)}px`);
+    css.setProperty('--chat-lijevo', `${Math.round((pokraj ? RUB + (r.stupaca * r.gumb + 8) * s + RAZMAK : RUB) / s)}px`);
+    css.setProperty('--chat-visina', `${pokraj ? 64 : Math.max(24, Math.min(190, Math.round(mjesta / s)))}px`);
     css.setProperty('--tipke-desno', `${Math.round((r.tipke === 'uz' && mm ? mm + RUB + RAZMAK : RUB) / s)}px`);
     css.setProperty('--tipke-dno', `${Math.round((r.tipke === 'iznad' && mm ? mm + 58 : RUB) / s)}px`);
   }

@@ -26,6 +26,7 @@ export class Letenje {
   constructor(game) {
     this.g = game;
     this.st = game.progress.letenje = popraviLetenje(game.progress.letenje);
+    for (const id of this.st.gotovo) (game.progress.flags ||= {})[`dv_let_${id}`] = true;
     this.v = null; // let u tijeku: { m: 'avion' | 'zmaj', s: stanje, boja, … }
     this.mesh = null;
     this.meko = false; // skok iz letjelice: pas pada mekano

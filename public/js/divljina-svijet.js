@@ -287,7 +287,10 @@ export function createDivljinaWorld(scene) {
     m.onBeforeCompile = (sh, rend) => {
       osnovni.call(m, sh, rend);
       sh.uniforms.uRupa = rupa;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDv = transformed.xz;');
+      // kamera ne vidi dalje od 700 m: planine se prije toga spuste iza obzora, inače im rub odsiječe ravan rez
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDv;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vDv = transformed.xz;
+transformed.y *= 1.0 - smoothstep( 430.0, 660.0, distance( transformed.xz, cameraPosition.xz ) );`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vDv;\nuniform vec4 uRupa;')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif ( vDv.x > uRupa.x && vDv.x < uRupa.z && vDv.y > uRupa.y && vDv.y < uRupa.w ) discard;');
@@ -297,6 +300,72 @@ export function createDivljinaWorld(scene) {
     dalekoTlo.name = 'daleko';
     dalekoTlo.userData.razmakIgnore = true;
     root.add(dalekoTlo);
+  }
+  // Rub učitanog kvadrata i gruba mreža iza njega nisu na istoj visini, pa se na strmini kroz
+  // pukotinu vidjelo nebo. Šav je uska traka od jednog ruba do drugog.
+  let sav = null;
+  function dalekaVisina(ix, iz) {
+    const K = MREZA.seg / 100;
+    const gx = Math.min(MREZA.segX / K - 1, Math.floor(ix / K));
+    const gz = Math.min(99, Math.floor(iz / K));
+    const u = ix / K - gx;
+    const v = iz / K - gz;
+    const y = (a, b) => visinaVrha((gx + a) * K, (gz + b) * K);
+    const h = u + v <= 1 ? y(0, 0) + (y(1, 0) - y(0, 0)) * u + (y(0, 1) - y(0, 0)) * v : y(1, 1) + (y(0, 1) - y(1, 1)) * (1 - u) + (y(1, 0) - y(1, 1)) * (1 - v);
+    return h - 0.6;
+  }
+  function napraviSav(kx, kz, r) {
+    const x0 = Math.max(0, (kx - r) * POLJA);
+    const z0 = Math.max(0, (kz - r) * POLJA);
+    const x1 = Math.min(NX - 1, (kx + r + 1) * POLJA);
+    const z1 = Math.min(N - 1, (kz + r + 1) * POLJA);
+    const pos = [];
+    const nor = [];
+    const col = [];
+    const id = [];
+    const strana = (ax, az, bx, bz) => {
+      const n = Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / 2;
+      for (let i = 0; i <= n; i++) {
+        const ix = ax + ((bx - ax) * i) / n;
+        const iz = az + ((bz - az) * i) / n;
+        const a = visinaVrha(ix, iz);
+        const b = dalekaVisina(ix, iz);
+        const x = -HALF + ix * CELL;
+        const z = -HALF + iz * CELL;
+        const nx = vrh(ix - 2, iz) - vrh(ix + 2, iz);
+        const nz = vrh(ix, iz - 2) - vrh(ix, iz + 2);
+        const ny = 4 * CELL;
+        const L = Math.hypot(nx, ny, nz);
+        const c = bojaTla(x, z, a, 1 - ny / L);
+        const k = pos.length / 3;
+        for (const y of [Math.min(a, b) - 0.3, Math.max(a, b)]) {
+          pos.push(x, y, z);
+          nor.push(nx / L, ny / L, nz / L);
+          col.push(c.r, c.g, c.b);
+        }
+        if (i < n) id.push(k, k + 2, k + 1, k + 1, k + 2, k + 3, k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    };
+    // na samom rubu svijeta iza kvadrata nema ničega, pa ni šava
+    if (z0 > 0) strana(x0, z0, x1, z0);
+    if (z1 < N - 1) strana(x0, z1, x1, z1);
+    if (x0 > 0) strana(x0, z0, x0, z1);
+    if (x1 < NX - 1) strana(x1, z0, x1, z1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(id);
+    if (!sav) {
+      sav = new THREE.Mesh(g, tloMat);
+      sav.name = 'savTla';
+      sav.userData.razmakIgnore = true;
+      sav.frustumCulled = false;
+      root.add(sav);
+    } else {
+      sav.geometry.dispose();
+      sav.geometry = g;
+    }
   }
 
   /** Prošireno gradilište čopora ravna tlo: nova visina vrha odmah vrijedi, a komad se nacrta u idućoj slici. */
@@ -709,6 +778,7 @@ export function createDivljinaWorld(scene) {
       K.mesh.removeFromParent();
       ucitani.delete(k);
     }
+    napraviSav(kx, kz, Q.prstena);
     rupa.value.set(-HALF + (kx - Q.prstena) * KOMAD, -HALF + (kz - Q.prstena) * KOMAD, -HALF + (kx + Q.prstena + 1) * KOMAD, -HALF + (kz + Q.prstena + 1) * KOMAD);
   }
   const VIDIK = 690; // malo manje od dosega kamere (main.js)

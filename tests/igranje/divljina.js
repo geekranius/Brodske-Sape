@@ -278,6 +278,11 @@
       const v = window.__dog.VATRE.map((q, i) => ({ ...q, i, d: Math.hypot(q.x - x, q.z - z) })).filter((q) => d.e.hp?.[q.i] > 0).sort((a, b) => a.d - b.d)[0];
       if (v) return nosi(d.A.x + v.x, d.A.z + v.z, 2.4, /izlij/);
     },
+    bor: async (G, d) => {
+      if (d.R.nosi) return nosi(d.A.x, d.A.z, 2.6, /objesi kuglicu/);
+      const c = d.cilj();
+      if (c) return nosi(c.x, c.z, 1.6, /uzmi .* kuglicu/);
+    },
     kristal: async (G, d) => {
       const { x, z } = d.kod();
       const n = [...d.R.zv.values()].map((q) => ({ x: q.x, z: q.z, d: Math.hypot(q.x - x, q.z - z) })).sort((a, b) => a.d - b.d)[0];

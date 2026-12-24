@@ -6,6 +6,7 @@ import { DVT, DVT_QUESTS } from '../public/js/tamnice-divljine-podaci.js';
 import { stoFali, meetsRequire } from '../public/js/ui.js';
 import { ZABAVA } from '../public/js/zabava-sadrzaj.js';
 import { jedinica } from '../public/js/zabava-logika.js';
+import { PLOCA } from '../public/js/sport-popis.js';
 
 const prazan = { quests: {}, flags: {}, xp: 0 };
 
@@ -52,4 +53,11 @@ test('broj i jedinica u mini igrama: 2 gola, 6 golova, 42 grozda, 12 bodova', ()
   assert.equal(jedinica(ZABAVA.berba, 42), 'grozda');
   assert.equal(jedinica(ZABAVA.pecanje, 3), 'vrste');
   assert.equal(jedinica(ZABAVA.disk, 14), 'bodova');
+});
+
+test('strelica za ploču sportova staje ondje gdje [E] otvara ploču', () => {
+  for (const id of ['sp_prvi', 'sp_pobjednik']) {
+    const s = QUEST_BY_ID[id].steps[0];
+    assert.ok(Math.hypot(s.x - PLOCA.x, s.z - PLOCA.z) < 1.5, id);
+  }
 });

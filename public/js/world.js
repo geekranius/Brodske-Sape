@@ -1083,7 +1083,7 @@ export function createWorld(scene) {
     ctx.font = '900 46px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 68);
+    ctx.fillText(text, 256, 68, 476);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group();
@@ -1198,9 +1198,9 @@ export function createWorld(scene) {
   farBank.position.set(0, 0.02, 370);
   farBank.receiveShadow = true;
   root.add(farBank);
-  const hillMat = new THREE.MeshLambertMaterial({ color: 0x4a6b3a, flatShading: true });
+  const hillMat = new THREE.MeshLambertMaterial({ color: 0x4f7a38 });
   for (let i = 0; i < 9; i++) {
-    const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), hillMat);
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
     hill.scale.set(40 + Math.random() * 40, 10 + Math.random() * 14, 26 + Math.random() * 20);
     hill.position.set(-240 + i * 58 + Math.random() * 20, 2, 330 + Math.random() * 40);
     root.add(hill);

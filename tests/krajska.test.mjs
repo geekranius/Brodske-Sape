@@ -231,5 +231,5 @@ test('„Što sada?” i „Što je novo” vode do lika', () => {
   assert.equal(m.kamo({ flags: { visitedVinogorje: true } }, { kraj: 'brod' }).kraj, 'vinogorje');
   assert.equal(m.kamo({ flags: { visitedVinogorje: true, visitedDilj: true } }, { kraj: 'dilj' }).kraj, 'dilj');
   assert.ok(m.probao({ dogadanja: { vrste: { jezevi: 1 } } }) && !m.treba({ flags: {} }) && m.opis.length <= 110);
-  assert.ok(!zaPovratnika({}, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15 }).some((x) => x.id === 'krajevi'), 'tko još ne može na Gajnu, ne dobiva poziv');
+  assert.ok(!zaPovratnika({}, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15, sad: Date.parse('2026-12-23T12:00:00Z') }).some((x) => x.id === 'krajevi'), 'tko još ne može na Gajnu, ne dobiva poziv');
 });

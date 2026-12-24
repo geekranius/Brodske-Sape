@@ -74,7 +74,7 @@ export class Napredak {
     this.tPozdrav = setTimeout(() => {
       if (this.g.disposed) return;
       const tipka = this.g.isTouch() ? '⚡' : 'X';
-      if (novi) this.g.ui.toast({ icon: '⚡', title: 'Novo: moći i nagrade za razine', text: `Razine sada idu do ${LEVELS.length}. Čeka te ${this.ceka} nagrada za sve što si već {postigao|postigla}. Otvori Napredak (${tipka}).`, kind: 'quest', ms: 12000 });
+      if (novi && this.ceka) this.g.ui.toast({ icon: '⚡', title: 'Novo: moći i nagrade za razine', text: `Razine sada idu do ${LEVELS.length}. Čeka te ${this.ceka} nagrada za sve što si već {postigao|postigla}. Otvori Napredak (${tipka}).`, kind: 'quest', ms: 12000 });
       else if (this.odmorNovo >= 40) this.g.ui.toast({ icon: '💤', title: 'Pas je odmoran', text: `Sljedećih ${br(put.odmor)} XP-a dobivaš kao dodatak: +${ODMOR.bonus * 100} % na sve.`, ms: 7000 });
     }, 6000);
   }

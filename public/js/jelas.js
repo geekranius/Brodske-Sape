@@ -375,7 +375,7 @@ export const JELAS = {
       ctx.font = 'bold 26px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('RIBNJACI JELAS 🐦', s / 2, h / 2 + 2);
+      ctx.fillText('RIBNJACI JELAS 🐦', s / 2, h / 2 + 2, s - 16);
     }, 1, 48) }));
     sign.position.set(0, 3, 0.2);
     g.add(sign);

@@ -31,7 +31,7 @@ canvas#scene{position:fixed; inset:0; width:100%; height:100%; display:block}
 .hidden{display:none !important}
 .muted{color:rgba(247,239,226,.62); font-size:13px; line-height:1.45}
 b{color:var(--amber2)}
-button{font-family:inherit}
+button,select,input,textarea{font-family:inherit}
 
 /* ---------------- HUD ---------------- */
 #hud{position:fixed; inset:0; z-index:20; pointer-events:none}
@@ -129,7 +129,7 @@ body.touchMode.chatOpen #chatInputWrap{margin:0 0 6px; padding:8px 10px}
 body.touchMode #chatInput{font-size:16px}
 body.touchMode #chatInputWrap button{width:40px; height:36px; font-size:17px}
 
-#toasts{position:absolute; right:16px; top:120px; display:flex; flex-direction:column; gap:8px; align-items:flex-end}
+#toasts{position:absolute; z-index:3; /* iznad pločica s tipkama */ right:16px; top:120px; display:flex; flex-direction:column; gap:8px; align-items:flex-end}
 .toast{
   display:flex; gap:10px; align-items:center; background:var(--panel2); border:1px solid var(--line);
   border-left:3px solid var(--amber); border-radius:12px; padding:10px 14px; min-width:230px; max-width:330px;

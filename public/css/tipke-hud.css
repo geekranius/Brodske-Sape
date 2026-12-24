@@ -32,7 +32,8 @@ body:not(.touchMode) #mociBar{bottom:72px}
 body.dockNatpisi:not(.touchMode) #mociBar{bottom:80px}
 /* u Divljini sredinu dna drži traka sa šapicama i moćima, pa izbornici stoje lijevo dolje */
 body.uDivljini:not(.touchMode) #helpHint{left:16px; bottom:16px; transform:none}
-body:not(.touchMode) #chatWrap{bottom:var(--chat-dno,16px)}
+body:not(.touchMode) #chatWrap{bottom:var(--chat-dno,16px); left:var(--chat-lijevo,16px)}
+body:not(.touchMode) #chatLog{max-height:var(--chat-visina,190px); justify-content:flex-end}
 /* bez donje trake ☰ stoji gore */
 body.gradim:not(.touchMode) .hudSve, body.hudNoHelp:not(.touchMode) .hudSve{display:inline-flex; align-items:center; justify-content:center}
 body.gradim:not(.touchMode) #helpHint, body.hudNoHelp:not(.touchMode) #helpHint, body.hudOff:not(.touchMode) #helpHint, body.uVlaku #helpHint{display:none}
