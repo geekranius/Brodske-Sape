@@ -53,6 +53,10 @@ class Let {
       this.provjeriKraj();
     }
   }
+  ponovi(kome) {
+    const r = this.rez[this.u.jaId];
+    if (r) this.u.posalji({ r }, kome);
+  }
   otisao(id) {
     delete this.rez[id];
     this.u.sastav = this.u.sastav.filter((n) => n.id !== id);
@@ -76,7 +80,8 @@ class Let {
     this.L.prekini();
     if (g.region !== 'divljina' || g.disposed) return;
     const p = this.def.prijava;
-    g.pos.set(p.x, this.tlo(p.x, p.z - 2) + 0.1, p.z - 2);
+    const x = p.x + this.u.uRedu; // psi jedan pokraj drugoga
+    g.pos.set(x, this.tlo(x, p.z - 2) + 0.1, p.z - 2);
     g.vel.set(0, 0, 0);
     g.grounded = true;
     g.snapCamera = true;

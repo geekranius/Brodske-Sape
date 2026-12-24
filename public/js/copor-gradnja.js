@@ -288,7 +288,8 @@ export class CoporGradnja {
       for (const a of m.d || []) {
         if (!x || !DIJELOVI[a[0]]) continue;
         const d = izMreze(m.g, a);
-        const moj = x.dij.find((y) => y.ceka && isti(y, d));
+        // isti dio istodobno može postaviti i netko drugi: njegov ostaje i kad moj bude odbijen
+        const moj = d.tko === this.c.ja?.n && x.dij.find((y) => y.ceka && isti(y, d));
         if (moj) Object.assign(moj, d);
         else {
           zapamtiBazu({ ...x.z, dijelovi: x.dij }, d.c);
@@ -337,8 +338,14 @@ export class CoporGradnja {
       for (const x of [{ id: m.plot, k: null }, ...komadi.map((k) => ({ id: k.id, k }))]) {
         ostaje.add(x.id);
         const dij = (m.d?.[x.id] || []).filter((a) => DIJELOVI[a[0]]).map((a) => izMreze(x.id, a));
-        // ono što sam upravo postavio, a domaćin još nije potvrdio, ostaje na mjestu
-        for (const z of this.ceka.values()) if (z.g === x.id && !dij.some((d) => isti(d, z.d))) dij.push(z.d);
+        // ono što sam upravo postavio, a domaćin još nije potvrdio, ostaje na mjestu; ako je već kod
+        // domaćina, potvrda se putem izgubila (pukla veza) i materijal se ne smije vratiti
+        for (const [b, z] of [...this.ceka]) {
+          if (z.g !== x.id) continue;
+          const tu = dij.find((d) => isti(d, z.d));
+          if (!tu) dij.push(z.d);
+          else if (tu.tko === this.c?.ja?.n) this.ceka.delete(b);
+        }
         this.mjesta.set(x.id, { ...x, plot: m.plot, cop: m.cop, dij, z: { ...bezZemlje(), ...m.z?.[x.id] } });
         this.prljavo.add(x.id);
       }

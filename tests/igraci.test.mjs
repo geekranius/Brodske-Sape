@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { sviSvjetovi } from './pomoc/svjetovi.mjs';
 
 const { worlds, js } = await sviSvjetovi();
-const { teleportStanje, mjestoUz, S_ULAZA } = await js('igraci.js');
+const { teleportStanje, mjestoUz, mjestoDolaska, S_ULAZA } = await js('igraci.js');
 const { FAST_TRAVEL } = await js('content.js');
 const { GameHost } = await js('hostcore.js');
 const { boxCollider, attachPhysics } = await js('physics.js');
@@ -85,5 +85,20 @@ test('host svima šalje razinu, kraj i oznaku odsutnog igrača', async () => {
     assert.equal(vidi().away, 1);
   } finally {
     host.stop();
+  }
+});
+
+test('psi koji stižu u isti kraj stanu jedan pokraj drugoga', () => {
+  const w = ravno([boxCollider(3, 0, 1, 40, 0, 3)]);
+  const sp = { x: 0, z: 0, ry: 0 };
+  assert.equal(mjestoDolaska(w, sp, []), sp, 'sam pas stiže točno na ulaz');
+  const tu = [];
+  for (let i = 0; i < 6; i++) tu.push(mjestoDolaska(w, sp, tu));
+  const zajedno = [0, 1, 2, 3].map((prije) => mjestoDolaska(w, sp, [], prije)); // svi u istom trenu
+  const prvi = [mjestoDolaska(w, sp, [])]; // prvi je već stigao, drugi još putuje, a treći bira mjesto
+  const napola = [...prvi, mjestoDolaska(w, sp, prvi), mjestoDolaska(w, sp, prvi, 1)];
+  for (const l of [tu, zajedno, napola]) for (const [i, a] of l.entries()) {
+    assert.ok(!w.isBlocked(a.x, a.z, 0.5, 0) && a.x < 2.5, 'nije u zidu ni iza njega');
+    for (const b of l.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1, `${JSON.stringify(l)}`);
   }
 });

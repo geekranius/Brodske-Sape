@@ -178,6 +178,12 @@ export class UtrkaIgra {
       if (Number.isFinite(e.t) && e.t > 20) v.cilj = e.t;
     } else if (e.k === 'x' || (STVARI[e.k] && Number.isFinite(e.s) && Number.isFinite(e.u))) this.dogadaji(U.izvedi(v, e));
   }
+  ponovi(kome) {
+    for (const v of this.U.vozaci) {
+      if (!v.cilj || !(v === this.v || (v.bot && this.u.voditelj))) continue;
+      this.u.posalji({ e: { k: 'cilj', t: r2(v.cilj), ...(v === this.v ? {} : { o: v.id }) } }, kome);
+    }
+  }
   otisao(id) {
     const v = this.U.vozac(id);
     if (v) v.otisao = true;
@@ -352,7 +358,8 @@ export class UtrkaIgra {
     if (g.region !== 'divljina') return;
     // siđi kod prijave, spreman za novu utrku
     const P = mjestoPrijave(this.U.S);
-    g.pos.set(P.x + TRKALISTE.x, TRKALISTE.y, P.z + TRKALISTE.z);
+    const o = this.u.uRedu; // psi jedan pokraj drugoga
+    g.pos.set(P.x + TRKALISTE.x + Math.cos(P.ry) * o, TRKALISTE.y, P.z + TRKALISTE.z - Math.sin(P.ry) * o);
     g.ry = P.ry;
     g.yaw = P.ry + Math.PI;
     g.vel.set(0, 0, 0);

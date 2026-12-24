@@ -279,9 +279,9 @@
       if (v) return nosi(d.A.x + v.x, d.A.z + v.z, 2.4, /izlij/);
     },
     bor: async (G, d) => {
-      if (d.R.nosi) return nosi(d.A.x, d.A.z, 2.6, /objesi kuglicu/);
-      const c = d.cilj();
-      if (c) return nosi(c.x, c.z, 1.6, /uzmi .* kuglicu/);
+      if (d.R.nosi) return nosi(d.A.x, d.A.z, 3.2, /objesi kuglicu/);
+      const q = window.__dog.BOR.kuglice[d.zeli];
+      return nosi(d.A.x + q.x, d.A.z + q.z, 1.6, new RegExp(`uzmi ${q.ime}`));
     },
     kristal: async (G, d) => {
       const { x, z } = d.kod();
@@ -411,7 +411,7 @@
     const lik = B.NPCS.find((n) => n.id === M.D.DOGADANJA[v].lik);
     const pl = lik || (reg === 'brod' ? window.__grad.PLOCA_BROD : M.S.VATRISTE_DOG.ploca);
     if (G.region !== reg) await bot.kraj(reg, pl); // stanje događanja stiže tek u svom kraju
-    if (!zove) while (!d.e) await bot.tik(10);
+    if (!zove) while (!d.e || d.e.faza === 'kraj') await bot.tik(10); // čeka novi poziv, ne prošlo događanje
     while (d.e?.faza === 'kraj' || (!d.e && Date.now() < d.odmorDo)) await bot.tik(10);
     if (!d.e) {
       if (G.region !== reg || da(pl.x, pl.z) > 60) await bot.kraj(reg, pl);

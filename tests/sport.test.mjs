@@ -103,6 +103,85 @@ test('soba: otvori, uđi, kreni, voditelj ode, kraj i nova igra', () => {
   S.tik();
   assert.equal(S.sobe.size, 0, 'prazna soba nestane');
 });
+test('pukla veza i pozadina: propušteni početak i kraj stignu poslije, a igru vodi tko je budan', () => {
+  const { S, k, zadnja, proslo } = server();
+  const s = L.sportStatsi(PAS);
+  const javi = (...l) => l.forEach((i) => (k[i].player.vidjen = S.sat()));
+  S.receive(k[0], { a: 'otvori', sport: 'nogomet', p: { nacin: 'igraci', po: 2 }, s });
+  const id = zadnja(k[1], 'sobe').l[0].id;
+  S.receive(k[1], { a: 'udji', id, s });
+  S.receive(k[2], { a: 'udji', id, s });
+  S.receive(k[0], { a: 'kreni' });
+  const prvi = zadnja(k[1], 'pocni');
+  assert.equal(prvi.br, 1);
+  proslo(6000);
+  S.receive(k[1], { a: 'propusteno', br: 0 });
+  const kasni = zadnja(k[1], 'pocni');
+  assert.deepEqual([kasni.sjeme, kasni.br, kasni.za], [prvi.sjeme, 1, prvi.za - 6000], 'ista igra, a početak je već prošao');
+  // kratko pukla veza ne izbacuje iz igre
+  javi(0, 1, 2);
+  Object.assign(k[2].player, { away: S.sat() + 120000, awayFrom: S.sat() });
+  proslo(9000);
+  javi(0, 1);
+  S.tik();
+  assert.equal([...S.sobe.values()][0].igraci.length, 3);
+  k[2].player.away = 0;
+  // voditelj ode u pozadinu: vodi netko budan, a utakmica se ne prekida
+  javi(1, 2);
+  k[0].player.vidjen = S.sat() - 5000;
+  S.tik();
+  assert.equal(zadnja(k[2], 'voditelj').voditelj, 'p1');
+  assert.equal([...S.sobe.values()][0].igraci.length, 3);
+  // tko se predugo ne javlja, izlazi
+  proslo(26000);
+  javi(1, 2);
+  S.tik();
+  assert.equal(zadnja(k[1], 'otisao').id, 'p0');
+  // kraj koji je netko propustio stigne na upit, a stari ili tuđi broj ne donosi ništa
+  S.receive(k[1], { a: 'kraj', rez: { r: [2, 1] } });
+  k[2].box.length = 0;
+  S.receive(k[2], { a: 'propusteno', br: 7 });
+  assert.equal(k[2].box.length, 0);
+  S.receive(k[2], { a: 'propusteno', br: 1 });
+  assert.deepEqual(zadnja(k[2], 'kraj').rez, { r: [2, 1] });
+});
+test('kad su svi u pozadini ili je igrač sam, igra ga čeka', () => {
+  const { S, k, proslo } = server(2);
+  S.receive(k[0], { a: 'otvori', sport: 'nogomet', p: { nacin: 'botovi', po: 1 }, s: {} });
+  S.receive(k[0], { a: 'kreni' });
+  k[0].player.vidjen = S.sat();
+  Object.assign(k[0].player, { away: S.sat() + 120000, awayFrom: S.sat() });
+  proslo(40000);
+  S.tik();
+  assert.equal(S.sobe.size, 1);
+});
+test('nogomet: novi voditelj usred slavlja ne broji gol dvaput', () => {
+  const I = Object.assign(Object.create(NogometIgra.prototype), { teren: { x: 0, hx: 20 }, lopta: { x: 21 }, t: 50, stankaDo: 0, rez: [1, 0], nakonGola(e) { this.kreceEkipa = e; } });
+  I.preuzmi();
+  assert.deepEqual([I.kreceEkipa, I.rez], [1, [1, 0]]);
+  delete I.kreceEkipa;
+  I.lopta.x = 3;
+  I.preuzmi();
+  assert.equal(I.kreceEkipa, undefined, 'lopta u igri: ništa se ne prekida');
+});
+test('košarka: nakon primljenog koša lopta se iznosi u miru', () => {
+  const ig = (id, ekipa) => ({ id, ekipa, s: L.sportStatsi(PAS) });
+  const I = new KosarkaIgra({ sastav: [ig('a', 0), ig('b', 1)], sjeme: 3 });
+  const [a, b] = ['a', 'b'].map((id) => I.poId.get(id));
+  I.t = I.stankaDo + 1;
+  Object.assign(a, { x: b.x + 1, z: b.z, mirDo: 0 });
+  Object.assign(b, { mirDo: 0 });
+  I.r = () => 0; // svako oduzimanje bi uspjelo
+  Object.assign(I, { samoEkipa: 1, samoDo: I.t + 4 });
+  I.uzmi(b);
+  assert.equal(I.potez('a', 'oduzmi'), false);
+  assert.equal(I.kod, b);
+  I.t += 2.6;
+  assert.equal(I.potez('a', 'oduzmi'), true, 'poslije toga se opet smije oteti');
+  I.t += 5;
+  I.uzmi(b);
+  assert.equal(I.potez('a', 'oduzmi'), true, 'u igri nema čekanja');
+});
 test('server ne vjeruje čudnim porukama', () => {
   const { S, k, zadnja } = server(1);
   for (const m of [{ a: 'otvori', sport: '__proto__' }, { a: 'otvori', sport: 'nema' }, { a: 'udji', id: 5 }, { a: 'kreni' }, { a: 'd', d: 'x' }, { a: 'kraj' }, { a: 'ekipa' }, {}]) S.receive(k[0], m);
