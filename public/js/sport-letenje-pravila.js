@@ -80,9 +80,12 @@ export function putanja(staza, i, tlo) {
   };
 }
 
-/** Kako bot leti utrku: najveća brzina i ubrzanje. Pametniji bot bolje čuva turbo za ravninu. */
+// Bot leti točno po sredini kolutova i nikad ne griješi, pa je sporiji od aviona igrača. Među sobom se razlikuju
+// do 12 %, da ih igrač jednog po jednog stiže.
+const TEMPO_AVIONA = [0.79, 0.92, 1.05];
+/** Kako bot leti utrku: najveća brzina i ubrzanje. */
 export function botAviona(s, tezina, r) {
-  return { v: AVION.krstari * uz(s.brzina, 0.26) * (0.8 + 0.3 * umBota(tezina)) * (0.985 + r() * 0.03), a: AVION.ubrzaj * uz(s.ubrzanje, 0.4) };
+  return { v: AVION.krstari * uz(s.brzina, 0.26) * TEMPO_AVIONA[tezina in TEMPO_AVIONA ? tezina : 1] * (0.94 + r() * 0.12), a: AVION.ubrzaj * uz(s.ubrzanje, 0.4) };
 }
 /** Koliko je bot prešao t sekundi nakon starta. */
 export function putBota(B, t) {
