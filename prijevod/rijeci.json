@@ -979,6 +979,26 @@
   "Jedva!": "Just barely!",
   "Servis": "Serve"
  },
+ "sport-tenis.js": {
+  "Topspin": "Topspin",
+  "Rezani": "Slice",
+  "Kratka": "Drop shot",
+  "Prekasno!": "Too late!",
+  "Smeč": "Smash",
+  "Lob": "Lob",
+  "Servis": "Serve",
+  "Gem": "Game",
+  "Bod": "Point",
+  "Van!": "Out!",
+  "As!": "Ace!",
+  "vi": "you",
+  "protivnik": "opponent",
+  "Dobro!": "Good!",
+  "Jedva!": "Just barely!"
+ },
+ "sport-tenis-pravila.js": {
+  "jed:gemova": "games"
+ },
  "sport-curling.js": {
   "bod": "point",
   "boda": "points",
