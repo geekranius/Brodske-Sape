@@ -24,6 +24,12 @@ export function promijesaj(lista, rnd = Math.random) {
   return a;
 }
 
+/** Jedinica uz broj: „2 gola”, „6 golova”, „42 grozda”, „12 bodova”. */
+export function jedinica(def, n) {
+  const malo = n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14);
+  return (malo && def.jedMalo) || def.jed;
+}
+
 /** Zvjezdice 0–3 za rezultat (kod nekih igara je manji broj bolji). */
 export function zvjezdice(def, v) {
   if (v == null || !Number.isFinite(v)) return 0;
@@ -287,7 +293,7 @@ export function popisZabave(progress, dan = danas()) {
   return ZABAVA_IDS.map((id) => {
     const def = ZABAVA[id];
     const st = s[id] || {};
-    return { id, icon: def.icon, name: def.name, region: def.region, zv: ZV(st.m || 0), m: st.m || 0, rekord: st.best != null ? `${st.best} ${def.jed}` : null, dana: id === danasnja, odigrana: s.dan === dan, kratko: def.kratko };
+    return { id, icon: def.icon, name: def.name, region: def.region, zv: ZV(st.m || 0), m: st.m || 0, rekord: st.best != null ? `${st.best} ${jedinica(def, st.best)}` : null, dana: id === danasnja, odigrana: s.dan === dan, kratko: def.kratko };
   });
 }
 export function knjigaRiba(progress) {

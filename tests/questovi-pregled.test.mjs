@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { ALL_QUESTS, QUEST_BY_ID, NPC_BY_ID } from '../public/js/content.js';
 import { DVT, DVT_QUESTS } from '../public/js/tamnice-divljine-podaci.js';
 import { stoFali, meetsRequire } from '../public/js/ui.js';
+import { ZABAVA } from '../public/js/zabava-sadrzaj.js';
+import { jedinica } from '../public/js/zabava-logika.js';
 
 const prazan = { quests: {}, flags: {}, xp: 0 };
 
@@ -41,4 +43,13 @@ test('smjer u uputi slaže se s mjestom', () => {
 test('završetak ne proturječi igračevu izboru', () => {
   assert.doesNotMatch(QUEST_BY_ID.splav.done, /"Pas"|„Pas”/); // ime splavu bira igrač
   assert.doesNotMatch(QUEST_BY_ID.sjenke.done, /otišle/); // sjene mogu ostati uz upaljenu svjetiljku
+});
+
+test('broj i jedinica u mini igrama: 2 gola, 6 golova, 42 grozda, 12 bodova', () => {
+  assert.equal(jedinica(ZABAVA.nogomet, 2), 'gola');
+  assert.equal(jedinica(ZABAVA.nogomet, 6), 'golova');
+  assert.equal(jedinica(ZABAVA.nogomet, 12), 'golova');
+  assert.equal(jedinica(ZABAVA.berba, 42), 'grozda');
+  assert.equal(jedinica(ZABAVA.pecanje, 3), 'vrste');
+  assert.equal(jedinica(ZABAVA.disk, 14), 'bodova');
 });

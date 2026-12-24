@@ -12,19 +12,19 @@ export const ZABAVA = {
   ploce: {
     region: 'brod', icon: '🎨', name: 'Šarene ploče', giver: 'zb_zrinka', flag: 'zb_ploce',
     start: { x: 33, z: 28 }, c: { x: 33, z: 20 }, r: 6, n: 6, a: 2, // 6 × 6 ploča po 2 m
-    prag: [4, 6, 8], jed: 'rundi',
+    prag: [4, 6, 8], jed: 'rundi', jedMalo: 'runde',
     kratko: 'Stani na boju koju Zrinka pozove. Ostale ploče propadnu!',
   },
   nogomet: {
     region: 'ramarin', icon: '⚽', name: 'Pseći nogomet', giver: 'zb_vili', flag: 'zb_nogomet',
     start: { x: -32, z: 70.6 }, c: { x: -32, z: 58 }, r: 13,
-    w: 14, l: 22, gol: 4.8, vrijeme: 60, prag: [2, 6, 9], jed: 'golova',
+    w: 14, l: 22, gol: 4.8, vrijeme: 60, prag: [2, 6, 9], jed: 'golova', jedMalo: 'gola',
     kratko: 'Guraj loptu u gol. Zalaj ([B]) uz loptu za jaki udarac!',
   },
   berba: {
     region: 'vinogorje', icon: '🍇', name: 'Čvorci i grožđe', giver: 'zb_manda', flag: 'zb_berba',
     start: { x: 14.4, z: 70.1 }, c: { x: 20, z: 63.5 }, r: 6, kaca: { x: 19, z: 70.7 },
-    kosara: 8, vrijeme: 60, prag: [15, 28, 42], jed: 'grozdova',
+    kosara: 8, vrijeme: 60, prag: [15, 28, 42], jed: 'grozdova', jedMalo: 'grozda',
     kratko: 'Lovi grožđe u košaru i istresi ga u kacu. Lavež ([B]) tjera ose.',
   },
   krtice: {
@@ -42,7 +42,7 @@ export const ZABAVA = {
   pecanje: {
     region: 'poloj', icon: '🎣', name: 'Pecanje na Savi', giver: 'zb_nada', flag: 'zb_pecanje',
     start: { x: 24, z: 69.8 }, c: { x: 24, z: 69.8 }, r: 2.4, plovak: { x: 24, z: 75.4 },
-    prag: [3, 6, 10], jed: 'vrsta',
+    prag: [3, 6, 10], jed: 'vrsta', jedMalo: 'vrste',
     kratko: 'Kad plovak potone, pritisni [E]. Zatim vuci dok je riba mirna, a pusti je dok se otima.',
   },
 };

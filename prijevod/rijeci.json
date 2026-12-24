@@ -561,6 +561,10 @@
   "jed:rundi": "rounds",
   "jed:golova": "goals",
   "jed:grozdova": "bunches",
+  "jedMalo:runde": "rounds",
+  "jedMalo:gola": "goals",
+  "jedMalo:grozda": "bunches",
+  "jedMalo:vrste": "kinds",
   "ime:crvena": "red",
   "ime:plava": "blue",
   "ime:zelena": "green"

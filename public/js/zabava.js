@@ -12,7 +12,7 @@ import { ZABAVA, ZABAVA_IDS, BOJE, RIBE, PRVAK_TREBA } from './zabava-sadrzaj.js
 import {
   zvjezdice, boljiRezultat, zvjezdiceUkupno, igraDana, promijesaj, plocaKrug, plocaRaspored, plocaNa, plocaPobjednici,
   DISK, visinaDiska, bacanje, LOPTA_R, korakLopte, gurni, udarac, golman, izaberiRibu, velicina, novaBorba, korakBorbe,
-  ZV, br, danas,
+  ZV, br, danas, jedinica,
 } from './zabava-logika.js';
 import {
   addZabavaProps, diskMesh, metaMesh, loptaMesh, krticaMesh, grozdMesh, osaMesh, kosaraMesh, rukavicaMesh, plovakMesh, ribaMesh, oslobodi, usklicnik,
@@ -200,7 +200,7 @@ export class Zabava {
     const bones = Math.round(NAGRADA[n].bones * udio) + novih * NOVA_ZVJEZDICA.bones;
     const xp = Math.round(NAGRADA[n].xp * udio * rastSRazinom(g.levelInfo.level)) + novih * NOVA_ZVJEZDICA.xp;
     if (n) {
-      const dalje = n < 3 ? ` Za ${ZV(n + 1)} treba ${def.manje ? 'najviše ' : ''}${def.prag[n]} ${def.jed}.` : '';
+      const dalje = n < 3 ? ` Za ${ZV(n + 1)} treba ${def.manje ? 'najviše ' : ''}${def.prag[n]} ${jedinica(def, def.prag[n])}.` : '';
       g.rewardSimple({ bones, xp, icon: def.icon, title: `${def.name}: ${ZV(n)}`, text: `${opis}${rekord && prije != null ? ' Novi rekord!' : ''}${dalje}${napomenaUdjela(udio)}` });
       g.oprema?.nagradi(novih ? 'medalja' : 'igra', { min: novih && n === 3 ? 'rare' : null });
       this.igraDanaNagrada(id);
@@ -212,7 +212,7 @@ export class Zabava {
       }
     } else {
       g.audio.error?.();
-      g.ui.toast({ icon: def.icon, title: `${def.name}: ${ZV(0)}`, text: `${opis} Za prvu zvjezdicu treba ${def.prag[0]} ${def.jed}. Probaj opet!`, ms: 6500 });
+      g.ui.toast({ icon: def.icon, title: `${def.name}: ${ZV(0)}`, text: `${opis} Za prvu zvjezdicu treba ${def.prag[0]} ${jedinica(def, def.prag[0])}. Probaj opet!`, ms: 6500 });
       if (v > 0) g.addXp?.(NAGRADA[0].xp);
     }
     g.updateTracker();
