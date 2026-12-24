@@ -120,8 +120,12 @@ export class Pohod {
     this.g.ui.closeModal('pohodModal');
   }
 
+  /** Zapis pohoda. Uvijek isti objekt: nova kopija pri svakom čitanju gubila bi ono što se upravo upisuje. */
   get p() {
-    return (this.g.progress.pohodi = { ...noviPohodi(), ...(this.g.progress.pohodi || {}) });
+    const pr = this.g.progress;
+    const p = (pr.pohodi ||= {});
+    for (const [k, v] of Object.entries(noviPohodi())) if (p[k] === undefined) p[k] = v;
+    return p;
   }
 
   salji(a, o = {}) {
