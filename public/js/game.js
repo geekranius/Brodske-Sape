@@ -3231,7 +3231,7 @@ export class Game {
     let sp = opts.pos || SPAWNS[region] || SPAWN;
     // prijatelji koji putuju zajedno ne stoje jedan u drugome (u pohodu mjesta dijeli on sam)
     if (region !== 'pohod' && !sp.y) {
-      const drugi = [...this.remotes].map(([id, r]) => ({ id, region: r.region, x: r.mesh.position.x, z: r.mesh.position.z }));
+      const drugi = [...this.remotes].map(([id, r]) => ({ id, region: r.region, x: r.target.x, z: r.target.z })); // gdje doista jest, a ne dokle je stigla slika
       const skupa = drugi.filter((r) => r.region === prevRegion && prevRegion !== region && r.id < this.selfId && Math.hypot(r.x - this.pos.x, r.z - this.pos.z) < 12);
       sp = mjestoDolaska(this.world, sp, drugi.filter((r) => r.region === region), skupa.length);
     }

@@ -77,7 +77,7 @@ export function mjestoDolaska(world, sp, tu, prije = 0, radius = 0.5) {
   const zauzeto = (x, z) => tu.some((p) => Math.hypot(p.x - x, p.z - z) < 1.1);
   if (!prije && !zauzeto(sp.x, sp.z)) return sp;
   const y0 = world.groundHeight(sp.x, sp.z);
-  let red = Math.max(0, prije - 1); // koliko slobodnih mjesta prepustiti drugima
+  let red = Math.max(0, prije - (zauzeto(sp.x, sp.z) ? 0 : 1)); // koliko slobodnih mjesta prepustiti drugima
   for (const r of [1.5, 2.8]) {
     for (let i = 0; i < 8; i++) {
       // redom desno, lijevo pa ukoso: nitko ne stoji drugome pred nosom

@@ -95,7 +95,9 @@ test('psi koji stižu u isti kraj stanu jedan pokraj drugoga', () => {
   const tu = [];
   for (let i = 0; i < 6; i++) tu.push(mjestoDolaska(w, sp, tu));
   const zajedno = [0, 1, 2, 3].map((prije) => mjestoDolaska(w, sp, [], prije)); // svi u istom trenu
-  for (const l of [tu, zajedno]) for (const [i, a] of l.entries()) {
+  const prvi = [mjestoDolaska(w, sp, [])]; // prvi je već stigao, drugi još putuje, a treći bira mjesto
+  const napola = [...prvi, mjestoDolaska(w, sp, prvi), mjestoDolaska(w, sp, prvi, 1)];
+  for (const l of [tu, zajedno, napola]) for (const [i, a] of l.entries()) {
     assert.ok(!w.isBlocked(a.x, a.z, 0.5, 0) && a.x < 2.5, 'nije u zidu ni iza njega');
     for (const b of l.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1, `${JSON.stringify(l)}`);
   }
