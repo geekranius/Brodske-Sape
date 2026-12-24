@@ -155,32 +155,6 @@ export function dodajPark(root, textBoard) {
   natpis(PARK.zCilj, 'SNOWPARK · CILJ');
 }
 
-export function bobMesh() {
-  const g = new THREE.Group();
-  const plava = lam(0x2f7fc1);
-  const bijela = lam(0xf4f4f4);
-  const trup = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.3, 3.5), plava);
-  trup.position.y = 0.2;
-  g.add(trup);
-  for (const s of [-1, 1]) {
-    const bok = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 3.3), plava);
-    bok.position.set(s * 0.5, 0.5, 0);
-    g.add(bok);
-    const pruga = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.1, 3.3), bijela);
-    pruga.position.set(s * 0.55, 0.55, 0);
-    g.add(pruga);
-    const sanjka = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 3.7), lam(0x5a6470));
-    sanjka.position.set(s * 0.38, 0.03, 0);
-    g.add(sanjka);
-  }
-  const nos = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.0, 10), plava);
-  nos.rotation.x = Math.PI / 2;
-  nos.scale.set(0.95, 1, 0.6);
-  nos.position.set(0, 0.36, 2.2);
-  g.add(nos);
-  g.userData.razmakIgnore = true;
-  return g;
-}
 /** Hokejska oprema: golovi, pak, vratari i botovi. Vidi se samo dok traje utakmica. */
 export function hokejOprema(napraviPsa) {
   const g = new THREE.Group();

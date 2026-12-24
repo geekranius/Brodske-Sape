@@ -72,7 +72,7 @@ try {
       window.pustenMis = 0;
       const d = window.__brod.game.daska;
       if (d?.vozi) { const t = d.tipka.bind(d); d.tipka = (i) => { window.stiglo.push(`d${i}+`); return t(i); }; window.vratiDasku = () => { delete d.tipka; }; }
-      return { n: u.igra.gumbi?.().length || 0, daska: !!d?.vozi };
+      return { n: u.igra.gumbi?.().filter((b) => !b.skok).length || 0, daska: !!d?.vozi };
     });
     for (const k of ['1', '2', '3', '4']) {
       await p.keyboard.press(k, { delay: 40 });
@@ -91,7 +91,7 @@ try {
     // isto bez miša: J i K umjesto klikova, L i I za ostalo (O otvara postavke)
     const bezMisa = await (async () => {
       await p.evaluate(() => { window.stiglo.length = 0; });
-      for (const k of ['k', 'j', 'l', 'i']) {
+      for (const k of ['k', 'j', 'l', 'i', 'f']) {
         await p.keyboard.press(k, { delay: 40 });
         await p.evaluate(() => window.tik(2));
       }

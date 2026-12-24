@@ -35,7 +35,7 @@ export class SportHost {
   }
   /** Kako soba izgleda drugima (bez statsa). */
   opis(s) {
-    return { id: s.id, sport: s.sport, faza: s.faza, p: s.p, domacin: s.domacin, br: s.br || 0, voditelj: s.voditelj || '', igraci: s.igraci.map((i) => ({ id: i.id, ime: i.ime, dogId: i.dogId, ekipa: i.ekipa })), max: mjestaZaIgrace(SPORT[s.sport], s.p) };
+    return { id: s.id, sport: s.sport, faza: s.faza, p: s.p, domacin: s.domacin, br: s.br || 0, voditelj: s.voditelj || '', igraci: s.igraci.map((i) => ({ id: i.id, ime: i.ime, dogId: i.dogId, ekipa: i.ekipa, vozilo: i.vozilo })), max: mjestaZaIgrace(SPORT[s.sport], s.p) };
   }
   /** Popis soba svima u istom kraju. */
   objavi(regija) {
@@ -76,6 +76,13 @@ export class SportHost {
         const e = msg.ekipa === 1 ? 1 : 0;
         if (moja.igraci.filter((x) => x.ekipa === e && x !== i).length >= moja.p.po) return ne('Ta ekipa je puna.');
         i.ekipa = e;
+        return this.objavi(p.region);
+      }
+      case 'vozilo': {
+        // ime vozila provjeri sloziSastav, pa ovdje ne treba znati koja postoje
+        const i = moja?.faza === 'ceka' && moja.igraci.find((x) => x.id === p.id);
+        if (!i) return;
+        i.vozilo = String(msg.vozilo ?? '').slice(0, 20);
         return this.objavi(p.region);
       }
       case 'postavke': {
@@ -137,7 +144,7 @@ export class SportHost {
     return { t: 'sport', a: 'pocni', id: s.id, br: s.br, sport: s.sport, p: s.p, sjeme: s.sjeme, sastav: s.sastav, voditelj: s.voditelj, za: s.pocinje - this.sat() };
   }
   igrac(p, msg, ekipa) {
-    return { id: p.id, ime: p.name, dogId: p.dogId, ekipa, s: cistiStatse(msg.s) };
+    return { id: p.id, ime: p.name, dogId: p.dogId, ekipa, s: cistiStatse(msg.s), vozilo: String(msg.vozilo ?? '').slice(0, 20) };
   }
   praznija(s) {
     if (SPORT[s.sport].ekipe !== 2 || s.p.nacin !== 'igraci') return 0;

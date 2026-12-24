@@ -68,8 +68,8 @@ export const UPUTE = {
   },
   auti: {
     cilj: 'Prođi tri kruga prije ostalih.', pad: 'sport',
-    tipke: [['LR', 'skreći; gas ide sam'], ['SPACE', 'klizi kroz zavoj, pa pusti za turbo', { drzi: true }], ['1', 'iskoristi stvar iz kutije', { ik: '🎁' }]],
-    savjeti: ['Stisni klizanje tik prije „Kreni!” za brzi start.'],
+    tipke: [['LR', 'skreći; gas ide sam'], ['SPACE', 'klizi kroz zavoj, pa pusti za turbo', { drzi: true }], ['1', 'baci moć naprijed (ili je upotrijebi)', { ik: '⬆️' }], ['2', 'baci moć iza sebe', { ik: '⬇️' }], ['3', 'zamijeni: odaberi drugu moć', { ik: '🔄' }]],
+    savjeti: ['Iz šarenih kutija stanu dvije moći. Žuto je uokvirena ona koju koristiš.', 'Stisni klizanje tik prije „Kreni!” za brzi start.'],
   },
   motori: {
     cilj: 'Prođi tri kruga prije ostalih.',

@@ -365,6 +365,10 @@ S karte otputuješ odmah. Na trgu je ploča sa svim sportovima. Biraš igraš li
 | 🏊 Voda | plivanje, skokovi u vodu, veslanje |
 | 🏓 Stolni tenis | jedan na jedan ili u paru |
 
+**Vozila** biraš u prozoru utrke: četiri auta, četiri motora, četiri bicikla, tri aviona i tri zmaja. Na Papuku biraš i sanjke i bob. Trake pokazuju u čemu je koje bolje, a nijedno nije najbolje u svemu.
+
+**Moći u utrci automobila:** iz šarenih kutija stanu dvije. **E** baca naprijed, **Q** iza sebe, **F** ih zamijeni. Sapunica i loptica idu na obje strane, a veliki lavež zavrti sve na strani na koju laješ.
+
 ### Zajednička događanja
 
 ![Ples na bojama](slike/dogadanje.jpg)
