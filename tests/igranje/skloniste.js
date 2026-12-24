@@ -9,6 +9,7 @@
 
   const doPsa = async () => {
     if (g().region !== 'sklonista' && !(await bot.kraj('sklonista'))) return false;
+    for (let k = 0; k < 100 && !S().stanari.size; k++) { await new Promise((r) => setTimeout(r, 100)); await bot.tik(2); } // popis pasa stiže s poslužitelja
     if (!pas || !S().stanari.has(pas)) {
       const l = [...S().stanari.values()].sort((a, b) => Math.hypot(a.x - g().pos.x, a.z - g().pos.z) - Math.hypot(b.x - g().pos.x, b.z - g().pos.z));
       if (!l.length) { bot.nalaz('sklonište', 'u dvorištu nema nijednog psa'); return false; }

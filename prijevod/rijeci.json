@@ -892,7 +892,8 @@
   "Poraz": "Defeat",
   "Kreni!": "Go!",
   "Staza": "Course",
-  "Natjecatelja": "Competitors"
+  "Natjecatelja": "Competitors",
+  "U igri (${0}/${1})": "In the game (${0}/${1})"
  },
  "utrke.js": {
   "od ${0} · krug ${1}/${2}": "of ${0} · lap ${1}/${2}",

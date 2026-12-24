@@ -6,6 +6,8 @@ import { DVT, DVT_QUESTS, daljeUTamnici } from '../public/js/tamnice-divljine-po
 import { stoFali, meetsRequire } from '../public/js/ui.js';
 import { ZABAVA } from '../public/js/zabava-sadrzaj.js';
 import { jedinica } from '../public/js/zabava-logika.js';
+import { DUBOKE } from '../public/js/dungeoni.js';
+import { sljedecaDuboka } from '../public/js/dungeoni-sadrzaj.js';
 import { PLOCA } from '../public/js/sport-popis.js';
 
 const prazan = { quests: {}, flags: {}, xp: 0 };
@@ -73,4 +75,13 @@ test('„Karta podzemlja” u tamnici vodi do sljedećih vrata, a ne van', () =>
   assert.equal(kamo().z, -64);
   assert.equal(kamo({ tamnice: { [t.id]: { firstDone: true } } }), null);
   assert.equal(daljeUTamnici({}, 'divljina', () => true), null);
+});
+
+test('strelica do duboke tamnice staje u dometu [E]', () => {
+  for (const { ulaz: u } of Object.values(DUBOKE)) {
+    const t = sljedecaDuboka({}, 50, u.region, u);
+    assert.ok(Math.hypot(t.x - u.x, t.z - u.z) < u.r - 0.5, `${u.region} ${u.x}`);
+  }
+  const s = QUEST_BY_ID.dub_prvi.steps[0];
+  assert.ok(Math.hypot(s.x - DUBOKE.led.ulaz.x, s.z - DUBOKE.led.ulaz.z) < DUBOKE.led.ulaz.r - 0.5);
 });
