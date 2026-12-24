@@ -154,7 +154,7 @@ export class NoveIgre {
     const moja = r?.d.kind === 'hokej' && r.host === host;
     if (!s) {
       this.utakmice.delete(host);
-      if (moja) this.zima.stopRun(true, 'Domaćin je napustio utakmicu.');
+      if (moja) this.preuzmi(r);
       return;
     }
     const nova = !this.utakmice.has(host);
@@ -162,6 +162,7 @@ export class NoveIgre {
     this.utakmice.set(host, u);
     if (vrsta === 'hokl') {
       u.igraci = Array.isArray(s.i) ? s.i : [];
+      if (r?.d.kind === 'hokej' && r.host === this.ja && r.igraci.some(([id]) => id === host)) return this.prepusti(r, host);
       u.ime = String(s.n || 'pas').slice(0, 24);
       if (nova && !staro && !r && this.g.region === 'papuk') this.toast('🏒', `${u.ime} igra hokej!`, 'Dođi u Ledenu arenu i uključi se.');
       if (moja) {
@@ -189,6 +190,34 @@ export class NoveIgre {
       this.dogadaj(r, s.e[1], this.izBroja(r, s.e[2]));
     }
     if (s.st === 'f') this.krajUtakmice(r);
+  }
+  /** Domaćin je otišao ili mu ne radi veza: utakmicu vodi sljedeći s popisa, svi ga biraju jednako. */
+  preuzmi(r) {
+    const h = r.igra;
+    const bio = r.host;
+    r.igraci = r.igraci.filter(([id]) => id !== bio && (id === this.ja || this.tu(id)));
+    if (!r.igraci.some(([id]) => id === this.ja)) return this.zima.stopRun(true, 'Domaćin je napustio utakmicu.');
+    this.utakmice.delete(bio);
+    r.host = r.igraci[0][0];
+    r.cuo = this.g.time;
+    if (h.ima === bio) h.ima = null;
+    const vodim = r.host === this.ja;
+    this.toast('🏒', 'Domaćin je izašao', vodim ? 'Utakmica ide dalje, sada je vodiš ti.' : 'Utakmica ide dalje.');
+    if (!vodim) return;
+    h.botovi = h.botovi.map((b) => ({ vx: 0, vz: 0, ry: b.tim ? -Math.PI / 2 : Math.PI / 2, ceka: 1, ...b, bot: true }));
+    h.zadnji = { n: r.dog, k: '', id: null };
+    r.udarci = new Map();
+    r.slao = -9;
+    this.objaviIgrace(r);
+    this.posalji(`hokp:${this.ja}`, null);
+  }
+  /** Dok me nije bilo (pozadina, pukla veza), utakmicu je preuzeo moj suigrač: igram dalje kod njega. */
+  prepusti(r, host) {
+    r.host = host;
+    r.cuo = this.g.time;
+    this.posalji(`hokl:${this.ja}`, null);
+    this.posalji(`hok:${this.ja}`, null);
+    this.posalji(`hokp:${this.ja}`, { h: host, m: r.tim, u: r.udarac });
   }
   /** Tko nosi pak ide mrežom kao broj: igrač po redu, 10+ bot, 20+ vratar, −1 nitko. */
   uBroj(r, id) {
@@ -224,7 +253,8 @@ export class NoveIgre {
       this.objaviIgrace(r);
       return;
     }
-    if ((s.u || 0) > (r.udarci.get(id) || 0)) {
+    // nakon preuzimanja domaćin još ne zna koliko je radnji tko poslao: prva koja stigne vrijedi
+    if ((s.u || 0) > (r.udarci.get(id) ?? (s.u || 0) - 1) && s.a) {
       r.udarci.set(id, s.u);
       const p = r.igra.psi.find((x) => x.id === id);
       if (p) this.izvedi(r, p, s.a, Number(s.r) || 0, Number(s.p) || 0);
@@ -749,7 +779,7 @@ export class NoveIgre {
     const g = this.g;
     const h = r.igra;
     if (r.host !== this.ja) {
-      if (g.time - r.cuo > 5) return this.zima.stopRun(true, 'Veza s domaćinom utakmice je pukla.');
+      if (g.time - r.cuo > 5) return this.preuzmi(r);
       // do sljedeće poruke pak klizi dalje sam
       h.t = Math.max(0, h.t - dt);
       h.pak.x = Math.max(LED.x1 + 0.4, Math.min(LED.x2 - 0.4, h.pak.x + h.pak.vx * dt));

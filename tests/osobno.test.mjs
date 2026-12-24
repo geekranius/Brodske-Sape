@@ -132,3 +132,35 @@ test('moji izgrebeni izvori i pokupljene sitnice ostaju u napretku', () => {
   assert.deepEqual(cistiSrusene(null), {});
   assert.deepEqual(popraviStanje({}).srusen, {}, 'stari napredak bez polja');
 });
+
+test('tko ode ili promijeni kraj, sa sobom nosi svoje zajedničke objekte', async (t) => {
+  const h = server(t);
+  const pas = (name, dogId) => {
+    const box = [];
+    const c = h.connect({ send: (m) => box.push(JSON.parse(JSON.stringify(m))), close() {} });
+    return { c, box, salji: (m) => h.receive(c, m) };
+  };
+  const a = pas('Ana', 'roxy');
+  const b = pas('Bruno', 'mo');
+  a.salji({ t: 'join', name: 'Ana', dogId: 'roxy' });
+  b.salji({ t: 'join', name: 'Bruno', dogId: 'mo' });
+  await new Promise((r) => setTimeout(r, 20));
+  const u = (x, region) => x.salji({ t: 'state', x: 0, y: 0, z: 0, ry: 0, region });
+  u(a, 'divljina');
+  u(b, 'divljina');
+  const moj = `le_${a.c.player.id}`.slice(0, 40);
+  a.salji({ t: 'obj', region: 'divljina', id: moj, s: { v: 'zmaj', b: 1 } });
+  a.salji({ t: 'obj', region: 'divljina', id: 'cu_vatromet', s: { n: 1 } });
+  assert.deepEqual(b.box.at(-1).s, { n: 1 });
+  u(a, 'papuk');
+  assert.deepEqual(b.box.filter((m) => m.t === 'obj' && m.id === moj).map((m) => m.s), [{ v: 'zmaj', b: 1 }, null]);
+  assert.deepEqual([...h.objs.get('divljina').keys()], ['cu_vatromet'], 'što nije njegovo, ostaje');
+  // rezultat Zimskih igara: popis se očisti, ali ostalima se ne briše
+  u(b, 'papuk');
+  const igre = `oi:${a.c.player.id}`.slice(0, 33);
+  a.salji({ t: 'obj', region: 'papuk', id: igre, s: { st: 'k', v: 41.2 } });
+  h.dropPlayer(a.c.player.id, a.c.player);
+  for (const [k, p] of [...h.players]) if (p === a.c.player) h.dropPlayer(k, p);
+  assert.equal(h.objs.get('papuk').size, 0);
+  assert.equal(b.box.filter((m) => m.t === 'obj' && m.id === igre && m.s === null).length, 0);
+});

@@ -103,7 +103,8 @@ export class StolniTenis {
     } else if (d.k === 'x') {
       const p = this.gdjeSu.get(od);
       if (p) p.x = steg(Number(d.x) || 0, -RUB_X, RUB_X);
-    } else if (d.k === 'u' && d.l && Array.isArray(d.l.p) && d.l.p.length > 1) {
+    } else if ((d.k === 'u' || d.k === 'm') && !this.novo(d.b)) return; // već stiglo prije pukle veze
+    else if (d.k === 'u' && d.l && Array.isArray(d.l.p) && d.l.p.length > 1) {
       this.I.uskladi(d.o);
       this.primiLoptu(d.l);
     } else if (d.k === 'm') {
@@ -111,12 +112,26 @@ export class StolniTenis {
       this.dogadaj(this.I.promasaj());
     }
   }
+  /** Udarci i promašaji idu redom, svaki sa svojim brojem: isti se ne broji dvaput. */
+  novo(b) {
+    if (Number.isInteger(b) && b <= (this.brUd || 0)) return false;
+    this.brUd = Number.isInteger(b) ? b : (this.brUd || 0) + 1;
+    return true;
+  }
+  javiUdarac(d) {
+    this.zadnjaPoruka = { ...d, o: this.I.stanje(), b: (this.brUd || 0) + 1 };
+    this.brUd = this.zadnjaPoruka.b;
+    this.u.posalji(this.zadnjaPoruka);
+  }
+  ponovi(kome) {
+    if (this.zadnjaPoruka) this.u.posalji(this.zadnjaPoruka, kome);
+  }
   salji(l) {
-    this.u.posalji({ k: 'u', l, o: this.I.stanje() });
+    this.javiUdarac({ k: 'u', l });
     this.primiLoptu(l);
   }
   promasio() {
-    this.u.posalji({ k: 'm', o: this.I.stanje() });
+    this.javiUdarac({ k: 'm' });
     this.dogadaj(this.I.promasaj());
   }
   primiLoptu(l) {
@@ -314,7 +329,6 @@ export class StolniTenis {
   }
   ugasi() {
     this.g.scene.remove(this.root);
-    const P = this.u.def.prijava;
-    if (this.g.region === 'divljina') this.u.postavi(P.x, P.z + 1.5, Math.PI);
+    if (this.g.region === 'divljina') this.u.naPrijavu();
   }
 }

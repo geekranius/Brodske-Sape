@@ -93,12 +93,22 @@ export class NogometIgra extends EkipnaIgra {
       this.trajanje = Math.min(this.trajanje, this.t); // zlatni gol
       return true;
     }
+    this.nakonGola(1 - e);
+    return true;
+  }
+  nakonGola(prva) {
     this.ceka = () => {
-      this.postava(1 - e);
-      this.javi('centar', { prva: 1 - e });
+      this.postava(prva);
+      this.javi('centar', { prva });
       this.stankaDo = this.t + 0.8;
     };
-    return true;
+  }
+  /** Vođenje je preuzeto usred slavlja: lopta je u golu, a gol je već upisan. */
+  preuzmi() {
+    const dx = this.lopta.x - this.teren.x;
+    if (this.kod || Math.abs(dx) < this.teren.hx || this.t > TRAJE) return;
+    this.stankaDo = Math.max(this.stankaDo, this.t + 0.5);
+    this.nakonGola(dx > 0 ? 1 : 0);
   }
   istek() {
     if (this.t < this.stankaDo && this.trajanje === TRAJE) return;

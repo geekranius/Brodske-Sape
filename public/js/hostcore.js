@@ -49,6 +49,8 @@ const OBJ_OSOBNO = /^dv\d+$/; // izgrebeni izvori koje još šalju stare verzije
 // Divljina: sjene koje vidi cijela regija (gradilišta su u gradilista-host.js)
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
+// objekti koji pripadaju jednom igraču (njegov bob, avion, prijava): odlaze zajedno s njim
+const OBJ_IGRACA = /^(?:(?:zp|oi|bobu?|hok[lp]?):|(?:cu|le|utv)_)([A-Za-z0-9_-]{20,})$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'dig', ...POKRET_IDS];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];
@@ -285,8 +287,23 @@ export class GameHost {
     }
   }
 
+  /** Obriši što je igrač ostavio u regiji, inače se popis puni dok netko u njoj stoji. */
+  makniObjekte(p, region) {
+    const objs = this.objs.get(region);
+    if (!objs) return;
+    const moj = String(p.id).replace(/[^A-Za-z0-9_-]/g, '');
+    for (const id of [...objs.keys()]) {
+      const tko = OBJ_IGRACA.exec(id)?.[1];
+      if (!tko || !moj.startsWith(tko)) continue;
+      objs.delete(id);
+      if (id.startsWith('oi:')) continue; // rezultat Zimskih igara vrijedi i kad igrač ode
+      for (const c of this.clients) if (!c.closed && c.player && c.player !== p && c.player.region === region) this.send(c, { t: 'obj', region, id, s: null, from: p.id });
+    }
+  }
+
   dropPlayer(key, p, quiet = false) {
     if (this.players.get(key) !== p) return;
+    this.makniObjekte(p, p.region);
     this.ekipe.izadi(p.id);
     this.vlak.sidji(p.id);
     this.sport.izasao(p.id);
@@ -344,6 +361,7 @@ export class GameHost {
         p.vidjen = now;
         p.region = REGIONS.includes(msg.region) ? msg.region : 'brod';
         if (p.region !== prevRegion) {
+          this.makniObjekte(p, prevRegion);
           this.forgetEmptyRegion(prevRegion);
           const objs = this.objs.get(p.region);
           if (objs?.size) this.send(client, { t: 'objs', region: p.region, list: [...objs.entries()] });

@@ -16,6 +16,7 @@ export const KOSARKA = {
 export const TEREN = { x: P.x, z: P.z, hx: 17, hz: 10, y: SPORT_Y };
 export const KOS = { odRuba: 1.7, h: 2.75, r: 0.42 }; // obruč: od ruba terena, visina i polumjer
 export const TRICA = 7; // m od koša
+const IZNOSI = 2.5; // s nakon primljenog koša u kojima se lopta ne može oteti
 export const ZAKUCAJ = 2.3; // bliže od ovoga pas zakucava
 export const TRAJE = 180;
 export const TRENING = 60;
@@ -76,8 +77,15 @@ export class KosarkaIgra extends EkipnaIgra {
     return !(this.samoEkipa != null && this.t < this.samoDo && p.ekipa !== this.samoEkipa);
   }
   uzmi(p) {
+    // poslije koša loptu se iznosi u miru, inače bi je onaj tko je zabio odmah oteo i zabio opet
+    this.iznosi = this.samoEkipa === p.ekipa && this.t < this.samoDo ? p : null;
+    this.iznosiDo = this.t + IZNOSI;
     this.samoEkipa = null;
     super.uzmi(p);
+  }
+  oduzmi(p) {
+    if (this.iznosi && this.iznosi === this.kod && this.t < this.iznosiDo) return false;
+    return super.oduzmi(p);
   }
 
   /** Branič na putu do koša uspori psa s loptom; finta ga na trenutak oslobodi. */

@@ -51,6 +51,7 @@ import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
 import { Hrana } from './hrana.js';
 import { Cuda } from './cuda.js';
+import { DOGADANJA } from './dogadanja-podaci.js';
 import { Dogadanja } from './dogadanja.js';
 import { Trgovci } from './trgovci.js';
 import { Bozic } from './bozic.js';
@@ -63,7 +64,7 @@ import { sljedecaIgra } from './zabava-logika.js';
 import { Sklonista } from './sklonista.js';
 import { Krajevi } from './krajevi.js';
 import { KN_UKUPNO } from './knjiga-sadrzaj.js';
-import { Igraci } from './igraci.js';
+import { Igraci, mjestoDolaska } from './igraci.js';
 import { Razmjena } from './razmjena.js';
 import { CoporIgraca } from './copor.js';
 import { Pohod } from './pohod.js';
@@ -2755,6 +2756,7 @@ export class Game {
         options: [
           { label: available.story ? 'Pomoći ću' : 'Prihvati quest', primary: true, action: () => { self.ui.closeDialogue(); self.startQuest(available); } },
           ...(npc.trznica ? [{ label: '🧺 Otvori tržnicu', action: () => { self.ui.closeDialogue(); self.trznice.razgovor(npc); } }] : []),
+          ...(npc.zove && self.dogadanja ? [{ label: `${DOGADANJA[npc.zove].icon} ${npc.pocni}`, action: () => { self.ui.closeDialogue(); self.dogadanja.razgovor(npc); } }] : []),
           { label: 'Kasnije', action: () => self.ui.closeDialogue() },
         ],
       });
@@ -3228,7 +3230,13 @@ export class Game {
       this.worlds[prevRegion]?.napusti?.();
     }
     this.applyFog();
-    const sp = opts.pos || SPAWNS[region] || SPAWN;
+    let sp = opts.pos || SPAWNS[region] || SPAWN;
+    // prijatelji koji putuju zajedno ne stoje jedan u drugome (u pohodu mjesta dijeli on sam)
+    if (region !== 'pohod' && !sp.y) {
+      const drugi = [...this.remotes].map(([id, r]) => ({ id, region: r.region, x: r.target.x, z: r.target.z })); // gdje doista jest, a ne dokle je stigla slika
+      const skupa = drugi.filter((r) => r.region === prevRegion && prevRegion !== region && r.id < this.selfId && Math.hypot(r.x - this.pos.x, r.z - this.pos.z) < 12);
+      sp = mjestoDolaska(this.world, sp, drugi.filter((r) => r.region === region), skupa.length);
+    }
     // y ima samo teleport do igrača (kat kuće, krov, most); inače pas stoji na tlu
     this.pos.set(sp.x, Math.max(this.world.groundHeight(sp.x, sp.z), opts.pos?.y ?? -Infinity), sp.z);
     this.vel.set(0, 0, 0);
