@@ -210,6 +210,7 @@ const KRUG = new THREE.RingGeometry(0.62, 0.8, 24);
 const KRUG_MAT = EKIPE.map((e) => new THREE.MeshBasicMaterial({ color: e.boja, transparent: true, opacity: 0.85, depthWrite: false }));
 
 const CEKAM_SERVER = 2500; // ms: toliko server ima da odgovori na „Igraj”
+const SPORA_VEZA = 7500; // ms: toliko se još čeka kad server zna za sport, a veza samo kasni
 
 export class Sportovi {
   constructor(game) {
@@ -222,6 +223,7 @@ export class Sportovi {
     this.lokal = null; // soba na ovom uređaju, kad server ne zna za sport (stara verzija) ili se ne javlja
     this.cekam = null; // { sport, p, zajedno, rok }: poslano „otvori”, a server još nije odgovorio
     this.bezServera = new Set(); // sportovi na koje ovaj server nije odgovorio
+    this.zna = false; // je li se server ikad javio o sportu
     this.modal = document.getElementById('sportModal');
     this.hud = document.createElement('div');
     this.hud.id = 'sportHud';
@@ -293,18 +295,26 @@ export class Sportovi {
   }
   /** Otvori sobu; bez zajedno igra odmah počinje. Server sa starijom verzijom igre na ovo ne odgovori ništa. */
   otvoriSobu(def, zajedno) {
-    this.cekam = { sport: def.id, p: this.postavke(def), zajedno, rok: performance.now() + CEKAM_SERVER };
-    if (this.bezServera.has(def.id)) return this.nemaOdgovora();
+    this.cekam = { sport: def.id, p: this.postavke(def), zajedno, rok: performance.now() + CEKAM_SERVER, cuo: this.bezServera.has(def.id) };
+    if (this.cekam.cuo) return this.nemaOdgovora();
     this.salji({ a: 'otvori', sport: def.id, p: this.cekam.p, s: this.statsi() });
     if (!zajedno) this.salji({ a: 'kreni' });
+    this.salji({ a: 'stanje' }); // na ovo odgovori i server koji ne zna baš taj sport: tako se razlikuje od spore veze
   }
   nemaOdgovora() {
-    const { sport, p, zajedno } = this.cekam;
+    const { sport, p, zajedno, cuo, dulje } = this.cekam;
+    const spora = !cuo && this.zna;
+    if (spora && zajedno && !dulje) {
+      this.cekam.dulje = true;
+      this.cekam.rok += SPORA_VEZA;
+      return;
+    }
     this.cekam = null;
-    this.bezServera.add(sport);
+    if (!spora) this.bezServera.add(sport);
     this.salji({ a: 'izadi' }); // ako odgovor samo kasni, server neka zatvori tu sobu
     if (zajedno) {
       this.osvjeziProzor();
+      if (spora) return this.toast('📶', 'Veza je spora', 'Server još nije odgovorio. Pokušaj ponovno za koji trenutak.');
       return this.toast('🕰️', 'Ovdje još ne može zajedno', 'Ovaj server ima stariju verziju igre. Osvježit će se kad svi nakratko izađu. Protiv botova možeš igrati odmah.', { ms: 10000 });
     }
     // protiv botova server ne treba: istu sobu vodi ovaj uređaj
@@ -335,6 +345,10 @@ export class Sportovi {
       }
       this.prvi = false;
       this.sobe = nove;
+      if (!this.lokal) {
+        this.zna = true;
+        if (this.cekam) this.cekam.cuo = true;
+      }
       this.uskladi();
       if (this.soba) this.cekam = null;
       else if (this.lokal && !nove.length) {
@@ -747,6 +761,7 @@ export class Sportovi {
   povratak() {
     if (this.run && !this.run.ja) this.ispao(); // server se ponovno pokrenuo, pa pas ima novu oznaku
     this.bezServera.clear();
+    this.zna = false; // možda je to sada drugi server
     this.pitaoAt = -1e9;
     if (!this.run || this.lokal) return;
     this.run.posalji({ ponovi: 1 }); // što su drugi javili dok me nije bilo

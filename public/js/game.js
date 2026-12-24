@@ -51,6 +51,7 @@ import { Trznice } from './trznice.js';
 import { Gradnja } from './gradnja.js';
 import { Hrana } from './hrana.js';
 import { Cuda } from './cuda.js';
+import { DOGADANJA } from './dogadanja-podaci.js';
 import { Dogadanja } from './dogadanja.js';
 import { Trgovci } from './trgovci.js';
 import { Bozic } from './bozic.js';
@@ -2755,6 +2756,7 @@ export class Game {
         options: [
           { label: available.story ? 'Pomoći ću' : 'Prihvati quest', primary: true, action: () => { self.ui.closeDialogue(); self.startQuest(available); } },
           ...(npc.trznica ? [{ label: '🧺 Otvori tržnicu', action: () => { self.ui.closeDialogue(); self.trznice.razgovor(npc); } }] : []),
+          ...(npc.zove && self.dogadanja ? [{ label: `${DOGADANJA[npc.zove].icon} ${npc.pocni}`, action: () => { self.ui.closeDialogue(); self.dogadanja.razgovor(npc); } }] : []),
           { label: 'Kasnije', action: () => self.ui.closeDialogue() },
         ],
       });

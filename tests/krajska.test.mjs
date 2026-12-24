@@ -233,3 +233,24 @@ test('„Što sada?” i „Što je novo” vode do lika', () => {
   assert.ok(m.probao({ dogadanja: { vrste: { jezevi: 1 } } }) && !m.treba({ flags: {} }) && m.opis.length <= 110);
   assert.ok(!zaPovratnika({}, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15, sad: Date.parse('2026-12-23T12:00:00Z') }).some((x) => x.id === 'krajevi'), 'tko još ne može na Gajnu, ne dobiva poziv');
 });
+
+test('lik koji poziva na igru zove na nju i dok nudi svoj quest', async () => {
+  const { Game } = await js('game.js');
+  for (const npc of C.ALL_NPCS.filter((n) => n.zove)) {
+    const q = C.ALL_QUESTS.find((x) => x.giver === npc.id);
+    if (!q) continue;
+    const uvjet = [q.require?.quest, ...(q.require?.allQuests || [])].filter(Boolean);
+    let razgovor = null;
+    const zvao = [];
+    const g = Object.assign(Object.create(Game.prototype), {
+      pos: { x: 0, z: 0 }, koraci: { razgovor: () => false }, playersInRegion: () => 1, dogadanja: { razgovor: (n) => zvao.push(n.id) },
+      progress: { quests: Object.fromEntries(uvjet.map((id) => [id, { status: 'done' }])), flags: {}, xp: 1e6, pickedBones: [], achievements: [] },
+      ui: { openDialogue: (d) => { razgovor = d; }, closeDialogue() {} },
+    });
+    g.talk({ npc, mesh: { rotation: {} } });
+    const o = razgovor?.options.find((x) => x.label.includes(npc.pocni));
+    assert.ok(o, `${npc.id}: ${JSON.stringify(razgovor?.options.map((x) => x.label))}`);
+    o.action();
+    assert.deepEqual(zvao, [npc.id]);
+  }
+});
