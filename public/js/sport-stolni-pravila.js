@@ -13,6 +13,6 @@ export const STOLNI = {
     'Visoku lopticu smečiraj, a na tuđi smeč odgovori lobom.',
   ],
   ekipe: 2, po: { min: 1, max: 2, zadano: 1 },
-  staze: [{ id: 'brzo', name: 'Brzo: do 7', icon: '⏱️' }, { id: 'set', name: 'Set do 11', icon: '🏓' }, { id: 'tri', name: 'Dva dobivena seta', icon: '🏅' }],
+  staze: [{ id: 'brzo', name: 'Brzo: do 7', icon: '⏱️' }, { id: 'set', name: 'Set do 11', icon: '🏓', duljina: 1.5 }, { id: 'tri', name: 'Dva dobivena seta', icon: '🏅', duljina: 2.5 }],
   statsi: { okretnost: 3, preciznost: 3, brzina: 1, snaga: 1 }, jed: 'bodova',
 };

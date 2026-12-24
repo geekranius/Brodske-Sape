@@ -78,8 +78,9 @@ test('„Karta podzemlja” u tamnici vodi do sljedećih vrata, a ne van', () =>
 });
 
 test('strelica do duboke tamnice staje u dometu [E]', () => {
-  for (const { ulaz: u } of Object.values(DUBOKE)) {
-    const t = sljedecaDuboka({}, 50, u.region, u);
+  for (const { id, ulaz: u } of Object.values(DUBOKE)) {
+    const dub = Object.fromEntries(Object.keys(DUBOKE).filter((x) => x !== id).map((x) => [x, 1]));
+    const t = sljedecaDuboka({ pohodi: { dub } }, 50, u.region, u);
     assert.ok(Math.hypot(t.x - u.x, t.z - u.z) < u.r - 0.5, `${u.region} ${u.x}`);
   }
   const s = QUEST_BY_ID.dub_prvi.steps[0];

@@ -20,11 +20,11 @@ export const DUB_ZONE = DV.map((D) => ({
 }));
 export const DUB_FAST_TRAVEL = DV.map((D) => ({ skupina: 'Ulazi u tamnice', id: `dub_${D.id}`, region: 'divljina', zone: `dub_${D.id}`, name: D.ime, icon: D.icon, ...D.ulaz.out }));
 
-/** Najbliža duboka tamnica koju pas još nije prošao, a dorastao joj je (za strelicu questa). */
+/** Najbliža duboka tamnica koju pas još nije prošao, a dorastao joj je; one za barem dva psa dolaze zadnje (za strelicu questa). */
 export function sljedecaDuboka(progress, razina = 1, region = '', pos = null) {
   const gotove = progress.pohodi?.dub || {};
   const d = (D) => (D.ulaz.region === region && pos ? Math.hypot(D.ulaz.x - pos.x, D.ulaz.z - pos.z) : 5000 + D.od);
-  const D = DUBOKE_IDS.map((id) => DUBOKE[id]).filter((x) => !gotove[x.id]).sort((a, b) => (a.od > razina) - (b.od > razina) || d(a) - d(b))[0];
+  const D = DUBOKE_IDS.map((id) => DUBOKE[id]).filter((x) => !gotove[x.id]).sort((a, b) => (a.od > razina) - (b.od > razina) || a.min - b.min || d(a) - d(b))[0];
   return D ? { region: D.ulaz.region, ...predUlazom(D.ulaz) } : null;
 }
 
@@ -95,7 +95,7 @@ export const DUB_QUESTS = [
     intro: ['Ostali su najdublji ulazi. Zatrpana palača i Dvorac oluje puštaju samo ekipu.', 'Povedi prijatelja ili psa pomoćnika koji zna ono što ti ne znaš.'],
     text: 'Razveseli svih sedam bosova dubokih tamnica. Za dvije trebaju barem dva psa.',
     steps: [
-      korak({ title: 'Prođi svih sedam dubokih tamnica', flag: 'dub_svi', how: 'Strelica vodi do sljedeće. U Zatrpanu palaču i Dvorac oluje ne može se {sam|sama}: pozovi prijatelja ili unajmi psa.' }),
+      korak({ title: 'Prođi svih sedam dubokih tamnica', flag: 'dub_svi', how: 'Strelica vodi do sljedeće. U Zatrpanu palaču i Dvorac oluje ne može se {sam|sama}: pozovi prijatelja ili unajmi psa. Dvorac oluje pušta pse od 30. razine.' }),
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],
     reward: { bones: 1500, xp: 2000, skillPoint: 2 },

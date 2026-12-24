@@ -17,8 +17,8 @@ const zajednicko = {
   po: { min: 1, max: 4, zadano: 1 },
   staze: [
     { id: 'brza', name: 'Brzo: 2 enda', icon: '⏱️' },
-    { id: 'srednja', name: 'Srednje: 4 enda', icon: '🥌' },
-    { id: 'prava', name: 'Olimpijski: 8 endova', icon: '🏅' },
+    { id: 'srednja', name: 'Srednje: 4 enda', icon: '🥌', duljina: 2 },
+    { id: 'prava', name: 'Olimpijski: 8 endova', icon: '🏅', duljina: 4 },
   ],
   statsi: { preciznost: 3, taktika: 2, snaga: 2, izdrzljivost: 1 },
   jed: 'bodova',

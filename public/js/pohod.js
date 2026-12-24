@@ -753,7 +753,7 @@ export class Pohod {
 
   toggle() {
     if (this.otvoren) return this.g.ui.closeModal('pohodModal');
-    if (!this.g.regionUnlocked('predvorje') && !this.lista.length) return this.g.ui.toast({ icon: '🌀', title: 'Pohodi čopora', text: 'Portal je u Brodu, zapadno od Trga pobjede. Potraži kujicu Buru (razina 2).' });
+    if (!this.g.regionUnlocked('predvorje') && !this.lista.length && !Object.keys(this.p.dub || {}).length) return this.g.ui.toast({ icon: '🌀', title: 'Pohodi čopora', text: 'Portal je u Brodu, zapadno od Trga pobjede. Potraži kujicu Buru (razina 2).' });
     this.otvori();
   }
 

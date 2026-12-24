@@ -1145,6 +1145,7 @@ export class Game {
     this.onChatSendClick = () => this.submitChat();
     this.onChatCloseClick = () => this.ui.closeChat();
     this.onPagehide = () => this.spremiNaOdlasku();
+    this.onBeforeunload = () => this.spremiNaUredaj();
 
     this.vrijeme = new BrojacVremena({ stats: () => this.progress?.stats, spremi: () => this.saveSoon(), izvor: window });
     window.addEventListener('keydown', this.onKeyDown);
@@ -1156,6 +1157,7 @@ export class Game {
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('wheel', this.onWheel, { passive: true });
     window.addEventListener('pagehide', this.onPagehide);
+    window.addEventListener('beforeunload', this.onBeforeunload);
     window.addEventListener('blur', this.onBlur);
     document.addEventListener('visibilitychange', this.onVidljivost);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
@@ -1188,6 +1190,15 @@ export class Game {
     this.rememberPosition(true);
     this.net.saveProgress(this.progress);
     if (this.net.viaRacun) this.net.racun.flush(true);
+  }
+
+  // Preglednik na zauzetom uređaju zna ugasiti stranicu bez pagehide, pa bi ostala kopija stara nekoliko
+  // sekundi. beforeunload uvijek stigne prije toga. Igrač smije i ostati: na račun se zato ništa ne šalje.
+  spremiNaUredaj() {
+    if (!this.progress || this.disposed) return;
+    this.rememberPosition(true);
+    this.net.saveProgress(this.progress);
+    if (this.net.viaRacun) this.net.racun.kopijaSada();
   }
 
   // Zaglavljen pas: natrag na ulaz kraja u kojem je. Vraća razlog ako sada ne može.
@@ -1245,6 +1256,7 @@ export class Game {
     window.removeEventListener('mouseup', this.onMouseUp);
     window.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('pagehide', this.onPagehide);
+    window.removeEventListener('beforeunload', this.onBeforeunload);
     window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('visibilitychange', this.onVidljivost);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
@@ -1818,6 +1830,20 @@ export class Game {
     this.saveSoon();
     // torba ostaje otvorena da igrač odmah vidi nove statse i može dalje slagati opremu
     if (this.ui.el.invModal && !this.ui.el.invModal.classList.contains('hidden')) this.openInventory(true);
+  }
+
+  /** Više stvari odjednom (gumb „Obuci najjače” u torbi). */
+  equipItems(ids) {
+    const nove = ids.filter((id) => ITEMS[id] && this.progress.inventory.equipment.includes(id) && this.oprema.provjeriNosenje(id));
+    if (!nove.length) return;
+    for (const id of nove) this.progress.equipped[ITEMS[id].slot] = id;
+    this.obuci();
+    this.audio.success();
+    this.ui.toast({ icon: '⚡', title: 'Pas nosi najjaču opremu', text: nove.map((id) => ITEMS[id].name).join(', ') });
+    this.checkAchievements();
+    this.updateHud(true);
+    this.saveSoon();
+    this.openInventory(true);
   }
 
   unequipSlot(slot) {

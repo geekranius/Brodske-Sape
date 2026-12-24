@@ -22,7 +22,7 @@ body.sportPloca #touchUI,body.sportPloca #dvDno,body.sportPloca #dvTraka{display
 .curlGumb{min-width:54px; height:54px; padding:0 14px; border-radius:15px; border:1px solid rgba(255,255,255,.4); background:rgba(15,29,49,.85); color:#fff; font:700 21px/1 inherit; font-family:inherit; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none}
 .curlGumb:active,.curlGumb.pritisnut{background:rgba(242,165,65,.8); color:#241505}
 .curlGumb.glavni{min-width:120px; font-size:17px; background:var(--amber2); color:#241505}
-.curlCilj[data-f="pusti"] .curlGumb:not(.glavni),.curlCilj[data-f="meti"] .curlGumb:not(.glavni){display:none}
+.curlCilj[data-f="pusti"] .curlGumb:not(.glavni),.curlCilj[data-f="meti"] .curlGumb:not(.glavni),.curlCilj[data-f="brze"] .curlGumb:not(.glavni){display:none}
 .curlCilj[data-f="nista"]{display:none}
 @media (max-width:600px) and (orientation:portrait){
   .curlKuca{top:calc(86px + env(safe-area-inset-top,0px)); transform:none; height:23vh}
