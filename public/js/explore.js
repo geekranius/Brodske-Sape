@@ -287,9 +287,9 @@ export class Exploration {
     const region = g.region;
     const col = COLLECTION_BY_REGION[region];
     const r = Math.random();
-    const pRare = 0.045 * luck;
+    const pRare = Math.min(0.15, 0.045 * luck);
     const pJack = 0.03;
-    const pCol = 0.26 * luck;
+    const pCol = Math.min(0.45, 0.26 * luck); // uvijek ostane mjesta za poslastice i obične kosti
     const pTreat = 0.18;
     const pos = new THREE.Vector3(spot.x, g.world.groundHeight(spot.x, spot.z) + 0.6, spot.z);
     let done = false;

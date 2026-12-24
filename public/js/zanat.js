@@ -1,7 +1,7 @@
 // Zanat: materijali, dragulji, rune, runske riječi, začaravanje, ojačanje, recepti i stablo zanata.
 // Sve što ovdje piše su podaci i čiste funkcije (bez DOM-a), da se mogu testirati u Nodeu.
 
-import { ITEMS, TREATS, RARITY } from './content.js';
+import { ITEMS, TREATS, RARITY, SHOP } from './content.js';
 import { sumFx, fxAttrs } from './fx.js';
 
 // ---------------------------------------------------------------- MATERIJALI
@@ -257,10 +257,13 @@ export function salvagePreview(kind, id) {
 }
 
 export const PIECE_VALUE = 30;
+// Poslastica se nikad ne prodaje skuplje nego što se najpovoljnije kupi (POPUST_NAJVISE u game.js),
+// inače bi se kupovanjem i prodajom kod istog trgovca kosti množile same.
+const POSLASTICA = Object.fromEntries(SHOP.treats.map((t) => [t.id, Math.min(12, Math.floor((t.price / t.qty) * 0.35))]));
 export function sellPrice(kind, id, craft = {}) {
   let v = 0;
   if (kind === 'item') v = Math.round(itemValue(id) * 0.35);
-  else if (kind === 'treat') v = 12;
+  else if (kind === 'treat') v = POSLASTICA[id] ?? 12;
   else if (kind === 'piece') v = PIECE_VALUE;
   else if (kind === 'mat') v = MAT_VALUE[MATERIALS[id]?.rarity] || 2;
   else if (kind === 'gem') v = parseGem(id)?.tier.value || 10;

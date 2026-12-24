@@ -550,7 +550,7 @@ export class Radionica {
     m.u = u + 1;
     this.addZanatXp(15 * (u + 1));
     this.g.audio.success();
-    this.g.ui.toast({ icon: '🔨', title: `${ITEMS[id].name} +${m.u}`, text: m.u === 3 || m.u === 5 ? 'Osobine predmeta su još +1!' : 'Postoci predmeta su jači.' });
+    this.g.ui.toast({ icon: '🔨', title: `${ITEMS[id].name} +${m.u}`, text: ITEMS[id].attrs && [3, 5, 7].includes(m.u) ? 'Osobine predmeta su još +1!' : 'Postoci predmeta su jači.' });
     this.done();
   }
 
@@ -634,7 +634,7 @@ export class Radionica {
   }
 
   treeAlloc(id) {
-    if ((this.p.skillPoints || 0) <= 0) return this.fail('Nemaš slobodnih bodova. Dobivaš ih novom razinom, treningom i questovima.');
+    if ((this.p.skillPoints || 0) <= 0) return this.fail('Nemaš slobodnih bodova. Dobivaš ih novom razinom, questovima i prvim treninzima kod Borisa.');
     if (!canAllocate(this.p.tree.n, id, this.g.dogId)) return;
     this.p.tree.n.push(id);
     this.p.skillPoints -= 1;
@@ -1065,7 +1065,7 @@ export class Radionica {
           <div class="zUpgRow"><button type="button" class="zAct" data-a="upgrade" ${u >= uMax ? 'disabled' : ''}>🔨 Ojačaj ${u >= uMax ? `(najviše +${uMax})` : `na +${u + 1}`}</button><div class="needs">${u >= uMax ? '' : this.needHtml(upgradeCost(u, craft))}</div></div>
           <div class="zUpgRow"><button type="button" class="zAct" data-a="enchant">✨ ${m.a ? 'Začaraj ponovno' : 'Začaraj'}</button><div class="needs">${this.needHtml(ENCHANT_COST)}</div></div>
           <div class="zUpgRow"><button type="button" class="zAct" data-a="punch" ${canPunch ? '' : 'disabled'}>🕳️ Probuši utor</button><div class="needs">${canPunch ? this.needHtml(SOCKET_COST) : '<span class="need">više ne stane</span>'}</div></div>
-          <div class="zNote small">Ojačanje: postoci predmeta +12% po razini, na +3 i +5 još +1 osobina. Začaravanje daje nasumičan dodatak (npr. „vjetra” = brzina).</div>
+          <div class="zNote small">Ojačanje: postoci predmeta +12% po razini, na +3, +5 i +7 još +1 na osobine koje predmet već ima. Začaravanje daje nasumičan dodatak (npr. „vjetra” = brzina).</div>
         </div>
         <details class="zWords"><summary>📖 Knjiga runskih riječi</summary>${words}</details>
       </div>
