@@ -53,6 +53,7 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
 | **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini su na donjoj traci, na mjestima 2–9) |
+| **Miš, E, Q, Esc u sportu** | lijevi klik: šut ili glavni udarac, desni klik: dodavanje ili drugi udarac, **E** uzmi loptu ili smeč, **Q** finta ili lob, **H** upute, **Esc** izlaz. Brojevi 1–4 i dalje rade. |
 | **Drži B** (🎭 na mobitelu) | kotačić pokreta: pozdravi, salto, ples, stani na dvije noge i još 17 (vide ih i drugi); **E** u kotačiću otvara sve pokrete i uređivanje |
 | **6–0** | prvih pet pokreta s kotačića |
 | **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |
@@ -78,7 +79,7 @@ Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna pa
 
 - Na mobitelu i tabletu igra sama pali **dodirne kontrole**: lijevi palac vozi psa (joystick se pojavi gdje dotakneš), desni prst okreće kameru, dva prsta zumiraju. Gumbi: skok, radnja, njuh, laj, trk. Gornji red: torba, questovi, karta, chat i **☰**, u kojem je sve ostalo, chat, postavke. U postavkama (**O**) ih možeš uključiti i isključiti.
 - **⛶** na početnom ekranu ili u ☰ prebacuje u cijeli zaslon (na mobitelu se zaključa u položeno).
-- **Instalacija kroz preglednik:** gumb **📲 Instaliraj** u lobbyju ili postavkama. Na Androidu, Windowsu, Chromebooku i Steam Decku (Chrome/Edge) dobiješ ikonu na početnom zaslonu i igru bez trake preglednika. Na iPhoneu i iPadu: Safari → Dijeli → **Dodaj na početni zaslon**.
+- **Instalacija:** gumb **Instaliraj igru** na početnom ekranu ili u postavkama. U Chromeu, Edgeu i Samsungovu pregledniku instalira se jednim klikom kad je preglednik ponudi. Na iPhoneu, iPadu, Macu, u Firefoxu i u pregledniku unutar Facebooka gumb pokaže upute sa slikama za taj uređaj. Firefox na Macu i Linuxu ne može instalirati igru, pa gumb ponudi adresu za drugi preglednik.
 - **Kvaliteta slike** (niska, srednja, visoka, ultra) u postavkama, sa ⭐ prijedlogom za taj uređaj: niska gasi sjene i travu za slabije uređaje, visoka ima reljef, prava pročelja i prirodnije ljude, ultra je za računala s jačom grafičkom karticom (krzno, ljudi s pravim licem, kosom i odjećom, reljef kamena i crijepa, odrazi, sunčeve zrake). **Oštrina slike** ubrzava igru na velikim zaslonima.
 - **Vrijeme**: povremeni kratki pljusak i duga nakon njega (`public/js/oborine.js`), po zidnom satu pa ga svi igrači vide isto. Ne pada na Papuku ni u podzemlju. Postavka „uvijek dan” gasi i kišu.
 
@@ -222,7 +223,7 @@ Zimskim kombijem s Dilja vozi te spašavateljica Lana.
 - **Sanjkanje:** zelena, plava, crvena i crna staza. Promašena vratašca nose 3 sekunde kazne.
 - **Skijaški skok, utrka zaprega i bob** (300 m leda, posada do tri psa).
 - **Snowboard:** Snowpark i duga Velika staza s kombinacijama trikova.
-- **Ledena arena:** umjetničko klizanje i hokej s potezima na tipkama 1–5, i curling.
+- **Ledena arena:** umjetničko klizanje i hokej s potezima na mišu i tipkama oko WASD, i curling.
 - **Zimske igre:** svake 4 minute nova disciplina, ista za sve pse u kraju.
 - **Ledena špilja:** tamnica s klizavim blokovima, ledenim sviralama i smrznutim slapom.
 

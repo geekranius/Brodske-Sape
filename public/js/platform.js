@@ -14,8 +14,10 @@ import { Izbornik } from './izbornik.js';
 import { TipkeHud } from './tipke-hud.js';
 import { citac } from './citanje.js';
 import { Automatika, koraciKvalitete } from './automatika.js';
+import { izAplikacije, nacin, uputeHtml } from './instalacija.js';
 
 const LS_KEY = 'bs_settings';
+const LS_IKONA = 'bs_ikona'; // igra je na ovom uređaju već instalirana, gumb više ne treba
 const RAZINA_OPC = [[0, 'Isklj.'], [1, 'Tiho'], [2, 'Srednje'], [3, 'Glasno']];
 // „Čitaj mi”: što piše uz postavku kad uređaj ne može čitati hrvatski
 const BEZ_GLASA = {
@@ -24,7 +26,8 @@ const BEZ_GLASA = {
 };
 const isCoarse = () => window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true;
+// „fullscreen” vrijedi i kad igrač samo pritisne ⛶ u pregledniku, a to nije instalirana igra
+const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (!document.fullscreenElement && window.matchMedia?.('(display-mode: fullscreen)').matches) || navigator.standalone === true;
 
 function press(code, key = '') {
   window.dispatchEvent(new KeyboardEvent('keydown', { code, key: key || code, bubbles: true }));
@@ -77,12 +80,14 @@ export class Platform {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       this.installEvt = e;
-      this.refreshInstallButtons();
+      this.zapamtiIkonu(false); // preglednik nudi instalaciju samo dok igra nije instalirana
+      this.osvjeziUpute();
     });
     window.addEventListener('appinstalled', () => {
       this.installEvt = null;
-      this.refreshInstallButtons();
-      this.game?.ui.toast({ icon: '📲', title: 'Igra je instalirana', text: 'Pokreni je iz ikone Brodske šape.' });
+      this.zapamtiIkonu(true);
+      this.ui.closeModal('instalModal');
+      this.ui.toast({ icon: '📲', title: 'Igra je instalirana', text: 'Pokreni je iz ikone Brodske šape.' });
     });
     window.addEventListener('gamepadconnected', (e) => {
       this.pad.index = e.gamepad.index;
@@ -265,31 +270,72 @@ export class Platform {
   }
 
   // ------------------------------------------------------------ instalacija (PWA)
-  canInstall() {
-    return !!this.installEvt || (isIOS() && !isStandalone());
+  /** Na početnom ekranu gumb stoji dok igrač nema ikonu; u postavkama uvijek, osim u instaliranoj igri. */
+  get imaIkonu() {
+    try {
+      return localStorage.getItem(LS_IKONA) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  zapamtiIkonu(ima) {
+    try {
+      if (ima) localStorage.setItem(LS_IKONA, '1');
+      else localStorage.removeItem(LS_IKONA);
+    } catch {
+      /* privatni način */
+    }
+    this.refreshInstallButtons();
   }
 
   async install() {
-    if (this.installEvt) {
-      this.installEvt.prompt();
-      try {
-        await this.installEvt.userChoice;
-      } catch {
-        /* odustao */
-      }
-      this.installEvt = null;
-      this.refreshInstallButtons();
-      return;
+    const e = this.installEvt;
+    if (!e) return this.otvoriUpute();
+    this.installEvt = null; // isti poziv preglednik prihvaća samo jednom
+    try {
+      await e.prompt();
+      await e.userChoice;
+    } catch {
+      this.otvoriUpute(); // preglednik je odbio pokazati svoj prozor
     }
-    const msg = isIOS()
-      ? 'Na iPhoneu i iPadu: dodirni Podijeli (kvadrat sa strelicom) → „Dodaj na početni zaslon”.'
-      : 'U izborniku preglednika odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.';
-    if (this.game) this.game.ui.toast({ icon: '📲', title: 'Instaliraj igru', text: msg });
-    else alert(msg);
+  }
+
+  otvoriUpute() {
+    if (this.game) this.ui.closeAllModals();
+    this.ui.showModal('instalModal');
+    this.osvjeziUpute();
+  }
+
+  osvjeziUpute() {
+    const modal = document.getElementById('instalModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const put = nacin({ ua: navigator.userAgent, platforma: navigator.platform, dodira: navigator.maxTouchPoints });
+    const body = document.getElementById('instalBody');
+    body.innerHTML = uputeHtml(put, { jednim: !!this.installEvt, izlaz: izAplikacije(put, location.href) });
+    const na = (sto, f) => body.querySelector(`[data-ins="${sto}"]`)?.addEventListener('click', f);
+    na('odmah', () => {
+      this.ui.closeModal('instalModal');
+      this.install();
+    });
+    na('imam', () => {
+      this.ui.closeModal('instalModal');
+      this.zapamtiIkonu(true);
+    });
+    na('kopiraj', async (e) => {
+      const adresa = location.origin + location.pathname;
+      const b = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(adresa);
+        b.textContent = '✓ Adresa je kopirana';
+      } catch {
+        b.textContent = adresa;
+      }
+    });
   }
 
   refreshInstallButtons() {
-    document.querySelectorAll('[data-install]').forEach((b) => b.classList.toggle('hidden', !this.canInstall() || isStandalone()));
+    document.querySelectorAll('[data-install]').forEach((b) => b.classList.toggle('hidden', isStandalone() || this.imaIkonu));
     this.renderSettings();
   }
 
@@ -297,11 +343,14 @@ export class Platform {
     const row = document.createElement('div');
     row.className = 'lobbyTools';
     row.innerHTML = `${izborHtml()}<button type="button" class="ghostBtn" data-fs>⛶</button>
-      <button type="button" class="ghostBtn hidden" data-install>📲 Instaliraj igru</button>
+      <button type="button" class="ghostBtn insGumb hidden" data-install><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9M8 9.500l4 4 4-4M4 16v4h16v-4"/></svg><span>Instaliraj igru</span></button>
       <button type="button" class="ghostBtn" data-report title="Prijavi bug ili pošalji ideju">🐞 Bug ili ideja</button>`;
     document.getElementById('lobby')?.appendChild(row);
     row.querySelector('[data-fs]').addEventListener('click', () => this.toggleFullscreen());
     row.querySelector('[data-install]').addEventListener('click', () => this.install());
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && !this.game) this.ui.closeModal('instalModal');
+    });
     row.querySelector('[data-report]').addEventListener('click', () => this.report?.open());
     this.refreshInstallButtons();
     this.refreshFullscreenButtons();
@@ -369,7 +418,7 @@ export class Platform {
       <div class="setRow"><div><b>↕️ Okreni kameru gore-dolje</b><small>Za one koji su navikli na avione.</small></div>${seg('invertY', s.invertY ? 1 : 0, [[0, 'Ne'], [1, 'Da']])}</div>
       <div class="setRow"><div><b>🎮 Kontroler</b><small>${padName ? `Spojen: ${escapeHtml(padName.slice(0, 48))}` : 'Spoji Xbox/PlayStation kontroler ili igraj na Steam Decku i pritisni bilo koju tipku.'}</small></div><span class="padState ${padName ? 'on' : ''}">${padName ? 'spojen' : 'nije spojen'}</span></div>
       ${padName ? `<div class="padMap">${Object.values(PAD_BUTTONS).map((b) => `<span>${b.label}</span>`).join('')}<span>RB: ljubimac · drži RB + A/B/X/Y: moći 1–4, RB + LB: velika moć</span><span>Lijeva palica: hod · RT: trk · L3: hod → trk → šuljanje</span><span>Desna palica: kamera · uz RB: zum</span><span>U prozorima: križić bira, A potvrdi, B zatvori</span></div>` : ''}
-      <div class="setRow ${this.canInstall() && !isStandalone() ? '' : 'hidden'}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
+      <div class="setRow ${isStandalone() ? 'hidden' : ''}"><div><b>📲 Instaliraj igru</b><small>Ikona na računalu, mobitelu ili tabletu; igra se otvara preko cijelog ekrana.</small></div><button type="button" class="ghostBtn" data-act="install">Instaliraj</button></div>
       <div class="setRow"><div><b>🐞 Bug ili ideja?</b><small>Pošalji prijavu, prijedlog ili ideju za novi svijet. Tipka F2 radi bilo gdje.</small></div><button type="button" class="ghostBtn" data-act="report">Pošalji</button></div>
       <div class="setRow"><div><b>📡 Greške šalji autoru</b><small>Kad nešto pukne, igra sama javi što je puklo, bez imena i osobnih podataka.</small></div>${seg('greske', saljeSe() ? 1 : 0, [[1, 'Da'], [0, 'Ne']])}</div>
       ${this.game?.ukrasi?.ponuda?.ukljuceno ? `<div class="setRow"><div><b>💛 Kartica „Podrži igru”</b><small>U prozoru Ukrasi. Za odrasle koji žele pomoći platiti održavanje igre.</small></div>${seg('podrska', Ukrasi.sakriveno ? 0 : 1, [[1, 'Prikaži'], [0, 'Sakrij']])}</div>` : ''}
