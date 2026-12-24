@@ -28,6 +28,12 @@ export const NOVO = [
     treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => ({ tko: 'Buggy reli', kraj: 'divljina', x: 1357.1, z: 436.3 }),
   },
   {
+    id: 'garaza', od: '2026-12-24T12:30:00Z', icon: '🏎️', ime: 'Odaberi svoje vozilo',
+    opis: 'Svako se vozi drukčije! U auto stanu dvije moći, a bacaš ih naprijed ili iza sebe.',
+    korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => Object.keys(p.vozila || {}).length > 0,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
+  },
+  {
     id: 'olimpijski', od: '2026-12-24T01:30:00Z', icon: '🥌', ime: 'Curling i olimpijski sportovi',
     opis: 'Curling, plivanje, skokovi u vodu, veslanje, atletika i stolni tenis. Protiv botova ili s prijateljima!',
     korak: 'Grga te čeka uz led za curling', probao: (p) => ['curling', 'curling_papuk', 'trcanje', 'dalj', 'koplje', 'plivanje', 'skokovi', 'veslanje', 'stolni'].some((id) => p.sport?.[id]?.i),
