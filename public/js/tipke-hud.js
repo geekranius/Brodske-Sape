@@ -6,8 +6,12 @@ import { tipke } from './tipke.js';
 // id namjerno nije ista riječ kao ime: imena se prevode (prijevod/rijeci.json)
 const PLOCICE = [
   { id: 'hod', ikona: '🐕', ime: 'hodaj', pad: '🕹️' },
+  // gas, kočnica i nos vide se samo u letu (letenje.css)
+  { id: 'ubrzaj', kod: 'KeyW', ikona: '⏫', ime: 'gas', pad: 'RT', drzi: true },
+  { id: 'koci', kod: 'KeyS', ikona: '⏬', ime: 'koči', pad: 'LT', drzi: true },
+  { id: 'visina', ikona: '↕️', ime: 'nos', pad: '🕹️' },
   { id: 'brzo', kod: 'ShiftLeft', ikona: '🏃', ime: 'trk', pad: 'L3' },
-  { id: 'gore', kod: 'Space', ikona: '⤒', ime: 'skok', pad: 'A' },
+  { id: 'gore', kod: 'Space', ikona: '⤒', ime: 'skok', pad: 'A', drzi: true },
   { id: 'akcija', kod: 'KeyE', ikona: '🐾', ime: 'radnja', pad: 'X' },
   { id: 'nos', kod: 'KeyF', ikona: '👃', ime: 'njuh', pad: 'Y' },
   { id: 'glas', kod: 'KeyB', ikona: '📣', ime: 'laj', pad: 'B' },
@@ -57,6 +61,7 @@ export function rasporediHud({ W, H, s = 1, mm = 220, n = 9, divljina = false })
 export function natpisTipke(p, { pad = false, naziv = (k) => tipke.naziv(k) } = {}) {
   if (pad && p.pad) return p.pad;
   if (p.id === 'hod') return ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(naziv).join('').slice(0, 9);
+  if (p.id === 'visina') return `${naziv('ArrowUp')} ${naziv('ArrowDown')}`;
   if (p.id === 'ples') return `drži ${pad ? 'B' : naziv('KeyB')}`;
   return naziv(p.kod);
 }
@@ -69,12 +74,12 @@ export class TipkeHud {
     // hodanje je samo natpis, ostalo se može i kliknuti
     el.innerHTML = PLOCICE.map((p) => {
       const sadrzaj = `<kbd></kbd><i>${p.ikona}</i><small>${p.ime}</small>`;
-      return p.id === 'hod' ? `<div class="tipka" data-tipka="${p.id}">${sadrzaj}</div>` : `<button type="button" class="tipka" data-tipka="${p.id}">${sadrzaj}</button>`;
+      return p.id === 'hod' || p.id === 'visina' ? `<div class="tipka" data-tipka="${p.id}">${sadrzaj}</div>` : `<button type="button" class="tipka" data-tipka="${p.id}">${sadrzaj}</button>`;
     }).join('');
     this.el = el;
     this.polja = PLOCICE.map((p) => ({ p, b: el.querySelector(`[data-tipka="${p.id}"]`) }));
     for (const { p, b } of this.polja) {
-      if (p.id === 'hod') continue;
+      if (p.id === 'hod' || p.id === 'visina') continue;
       const slovo = p.kod === 'Space' ? ' ' : (p.kod || '').replace('Key', '').toLowerCase();
       let drzi = false;
       const pusti = () => {
@@ -92,7 +97,7 @@ export class TipkeHud {
           if (g.keys.has(p.kod)) g.keys.delete(p.kod);
           else g.keys.add(p.kod);
           this.osvjezi();
-        } else if (p.id === 'gore') {
+        } else if (p.drzi) {
           drzi = true;
           press(p.kod, slovo);
         } else tap(p.kod, slovo);

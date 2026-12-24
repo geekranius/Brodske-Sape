@@ -25,7 +25,7 @@ function krug(p, W = svijet(), turbo = true, KOL = L.KOLUTOVI, s0 = L.startPiste
     const y = Math.max(0, visinaTla(k.x, k.z)) + k.h;
     const d = Math.atan2(k.x - s.x, k.z - s.z) - s.ry;
     const e = Math.atan2(Math.sin(d), Math.cos(d));
-    const u = { ix: s.naTlu ? 0 : Math.max(-1, Math.min(1, -e * 2.5)), iz: s.naTlu ? 1 : Math.max(-1, Math.min(1, (y - 1.2 - s.y) * 0.25)), turbo };
+    const u = { ix: s.naTlu ? 0 : Math.max(-1, Math.min(1, -e * 2.5)), iz: s.naTlu ? 1 : Math.max(-1, Math.min(1, (y - 1.2 - s.y) * 0.25)), gas: 1, turbo };
     L.korakAviona(s, u, p, W, DT);
     if (L.krozKolut(s, k, y)) { od ??= t; i++; }
   }
@@ -52,14 +52,53 @@ test('drži natrag nad ravnim: avion mekano sleti i stane', () => {
   assert.equal(s.v, 0);
 });
 
+test('gas i kočnica: četiri jasno različite brzine, a sporiji avion oštrije skreće', () => {
+  const leti = (u, p = SPOR) => {
+    const s = Object.assign(L.noviAvion(0, 0, 0, 60), { naTlu: false, v: 25, uZraku: 9 });
+    for (let i = 0; i < 150; i++) L.korakAviona(s, { ...N, ...u }, p, { ...RAVNO, tlo: () => -200 }, DT);
+    return s;
+  };
+  for (const p of [SPOR, JAK]) {
+    const [koci, lagano, gas, turbo] = [{ gas: -1, iz: 0.11 }, {}, { gas: 1 }, { gas: 1, turbo: true }].map((u) => leti(u, p).v);
+    assert.ok(koci * 1.25 < lagano && lagano * 1.25 < gas && gas * 1.25 < turbo, [koci, lagano, gas, turbo].join());
+  }
+  assert.ok(leti({ gas: -1, ix: -1 }).ry > leti({ gas: 1, ix: -1 }).ry * 1.15);
+});
+
+test('samim gasom avion poleti i digne se, a samom kočnicom sleti i stane', () => {
+  const s = L.noviAvion(0, 0, 0, 2);
+  for (let i = 0; i < 300; i++) L.korakAviona(s, { ...N, gas: 1 }, SPOR, RAVNO, DT);
+  assert.ok(!s.naTlu && s.y > 10, `visina ${s.y}`);
+  let sto = '';
+  for (let i = 0; i < 1500 && sto !== 'sletio'; i++) sto = L.korakAviona(s, { ...N, gas: -1 }, SPOR, RAVNO, DT);
+  assert.equal(sto, 'sletio');
+  for (let i = 0; i < 120; i++) L.korakAviona(s, { ...N, gas: -1 }, SPOR, RAVNO, DT);
+  assert.equal(s.v, 0);
+});
+
+test('zmaj: gas ubrza i strmije spušta, kočnica uspori, a visine ne dobije ni naizmjence', () => {
+  const leti = (f, p = SPOR) => {
+    const s = L.noviZmaj(0, 0, 0, 100, p, 0);
+    for (let i = 0; i < 900 && s.y > 12; i++) L.korakZmaja(s, { ...N, ...f(i) }, p, RAVNO, DT);
+    return s;
+  };
+  const [brzo, obicno, sporo] = [1, 0, -1].map((gas) => leti(() => ({ gas })));
+  assert.ok(brzo.v > obicno.v * 1.25 && obicno.v > sporo.v * 1.4, [brzo.v, obicno.v, sporo.v].join());
+  assert.ok((100 - brzo.y) / brzo.t > ((100 - obicno.y) / obicno.t) * 1.5);
+  for (const p of [SPOR, JAK]) for (const n of [20, 45, 90]) {
+    const s = leti((i) => (i % (2 * n) < n ? { gas: 1 } : { gas: -1, iz: 1 }), p);
+    assert.ok(s.y < 100 - s.t * 0.8, `${n}: ${s.y} nakon ${s.t} s`);
+  }
+});
+
 test('avion bez upravljanja nikad ne prođe kroz brijeg, vodu, strop ni rub svijeta', () => {
   const W = svijet();
   for (let k = 0; k < 24; k++) {
     const s = Object.assign(L.noviAvion(0, 0, (k / 24) * Math.PI * 2, visinaTla(0, 0) + 12), { naTlu: false, v: 30 });
     for (let i = 0; i < 1800; i++) {
-      L.korakAviona(s, { ...N, turbo: k % 2 === 0, iz: k % 3 === 0 ? 1 : 0 }, JAK, W, DT);
+      L.korakAviona(s, { ...N, turbo: k % 2 === 0, iz: k % 3 === 0 ? 1 : 0, gas: (k % 5) / 2 - 1 }, JAK, W, DT);
       assert.ok(s.y >= visinaTla(s.x, s.z) - 0.6, `smjer ${k}: ${(visinaTla(s.x, s.z) - s.y).toFixed(1)} m ispod tla na ${s.x | 0}, ${s.z | 0}`);
-      assert.ok(s.y <= L.STROP && !s.naTlu);
+      assert.ok(s.y <= L.STROP);
       assert.ok(s.x >= DV_BOUNDS.minX && s.x <= DV_BOUNDS.maxX && Math.abs(s.z) <= 792);
     }
   }

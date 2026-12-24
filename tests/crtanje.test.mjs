@@ -74,3 +74,19 @@ test('oprema skinuta dok je pas daleko vidi se kad se opet stavi', () => {
   d.gasiLikove(1, [pas], new THREE.PerspectiveCamera());
   assert.equal(kapa.layers.mask, 1);
 });
+
+test('predmet tek dodan daleko od ishodišta ne nestane dok mu položaj nije preračunat', () => {
+  const korijen = new THREE.Group();
+  const avion = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial());
+  avion.position.set(1260, 3, -427);
+  korijen.add(avion);
+  const kamera = new THREE.PerspectiveCamera();
+  kamera.position.set(1260, 5, -420);
+  const d = new Daljina();
+  d.update(0.1, korijen, kamera);
+  assert.notEqual(avion.layers.mask, 0, 'avion pred kamerom mora se crtati od prve slike');
+  avion.position.set(0, 0, 0);
+  korijen.updateMatrixWorld(true);
+  d.update(0.1, korijen, kamera);
+  assert.equal(avion.layers.mask, 0, 'a kad je stvarno daleko, ne crta se');
+});

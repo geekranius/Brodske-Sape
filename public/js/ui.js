@@ -2041,14 +2041,17 @@ const KEY_NAMES = {
   Sulj: ['Caps Lock', 'gumb 🐢 šuljaj'],
   M: ['M', 'gumb 🗺️'],
   T: ['T', 'gumb 🗺️'],
+  Gas: ['W', 'gumb ⏫'],
+  Kocnica: ['S', 'gumb ⏬'],
+  Nos: ['↑ ↓', 'palica 🕹️'],
 };
 const NA_DODIR = { F: '👃', B: '📣', M: '🗺️', T: '🗺️', I: '🎒', C: 'dodirni sliku psa', X: '⚡', J: 'u izborniku ☰', K: 'u izborniku ☰', Y: 'u izborniku ☰', O: 'u izborniku ☰' };
-const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock', M: 'KeyM', T: 'KeyT' };
+const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock', M: 'KeyM', T: 'KeyT', Gas: 'KeyW', Kocnica: 'KeyS' };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
-  const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj)\]/g, (m, k, i, sve) => {
+  const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj|Gas|Kocnica|Nos)\]/g, (m, k, i, sve) => {
     if (!touch) {
-      const ime = tipke.naziv(KEY_CODES[k]);
+      const ime = KEY_CODES[k] ? tipke.naziv(KEY_CODES[k]) : KEY_NAMES[k][0];
       return ime === 'razmaknica' && /(drži|pritisni|stisni|pritišći|pritisneš) $/i.test(sve.slice(0, i)) ? 'razmaknicu' : ime;
     }
     const ime = KEY_NAMES[k][1];

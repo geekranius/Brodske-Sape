@@ -666,6 +666,8 @@
   "južno": "south"
  },
  "platform.js": {
+  "gas": "faster",
+  "koči": "brake",
   "skok": "jump",
   "radnja": "action",
   "njuh": "sniff",
@@ -843,6 +845,9 @@
   "name:smeđa": "brown"
  },
  "tipke-hud.js": {
+  "gas": "faster",
+  "koči": "brake",
+  "nos": "nose",
   "hodaj": "walk",
   "trk": "run",
   "skok": "jump",
@@ -917,6 +922,10 @@
   "ime:Salto": "Flip"
  },
  "letenje.js": {
+  "gore": "up",
+  "zamah": "flap",
+  "skok": "jump",
+  "trk": "run",
   "broncu": "bronze",
   "srebro": "silver",
   "zlato": "gold",

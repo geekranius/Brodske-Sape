@@ -362,7 +362,7 @@ S karte otputuješ odmah. Na trgu je ploča sa svim sportovima. Biraš igraš li
 | 🛹 Skateboard | kombinacije trikova u skate parku |
 | 🏎️ Automobili, 🏍️ motori, 🚲 bicikli | svaki na svojoj stazi, do 8 vozača |
 | 🏜️ Buggy reli po dinama | gotovo tri kilometra pijeska, deset skokova, četiri buggyja, do 8 vozača |
-| ✈️ Avion i 🪁 zmaj | slobodan let, utrka i slijetanje na metu |
+| ✈️ Avion i 🪁 zmaj | slobodan let, utrka i slijetanje na metu; W je gas, S kočnica, ↑ i ↓ nos |
 | 🥌 Curling | do 4 psa po ekipi, metenje nosi kamen dalje |
 | 🏃 Atletika | trčanje i prepone, skok u dalj, koplje |
 | 🏊 Voda | plivanje, skokovi u vodu, veslanje |
