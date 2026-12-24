@@ -81,7 +81,7 @@ import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
 import { POKRET_BY_ID, TIPKE_POKRETA } from './pokreti.js';
 import { Pokreti } from './pokretiui.js';
-import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
+import { stepText, stepHow, keyText, meetsRequire, stoFali } from './ui.js';
 import { cuvar } from './sigurno.js';
 import { spojiCovjeka, oslobodi } from './spoji.js';
 import { oslobodiKraj } from './memorija.js';
@@ -2504,7 +2504,7 @@ export class Game {
       title: q.title,
       story: q.story || 0,
       status: st?.status || 'new',
-      text: st?.status === 'done' ? q.done : q.text,
+      text: this.ui.rod(st?.status === 'done' ? q.done : q.text),
       giver: giver ? { name: giver.name, region: REGION_INFO[giverRegion]?.short || giverRegion, zone: zoneIn(giverRegion, giver.x, giver.z) } : null,
       steps,
       how: active ? stepHow(q, st.step) : '',
@@ -2836,6 +2836,9 @@ export class Game {
     const idle = npc.idle || ['...'];
     const lines = [this.koraci.sjecanje(npc), idle[Math.floor(Math.random() * idle.length)]].filter(Boolean);
     if (npc.story) lines.push(npc.story);
+    // quest koji je tek na korak daleko: reci što još treba, da lik ne ostane nijem (daleke razine ne spominje)
+    const zasto = locked && (locked.require.level || 0) <= this.levelInfo.level + 3 ? stoFali(locked, this.progress) : '';
+    if (zasto) lines.push(`Imam i posao za tebe, ali ne još. ${zasto}`);
     if (this.tajne?.idleTalk(npc, lines)) return; // lik zna glasinu o skrivenoj tajni
     this.ui.openDialogue({ npc, lines });
   }

@@ -202,15 +202,16 @@ export function sljedecaTamnica(progress, pos = null) {
 const quest = (t, i) => ({
   id: t.id, region: 'divljina', title: t.name, giver: 'dv_vid', coop: true, soloOk: true,
   require: t.id === 'dt_srce' ? { anyFlag: ['dt_kljuc'] } : { quest: i ? DVT[i - 1].id : 'dv_sape' },
-  text: `${t.name} je ${t.gdje}. Tri dvorane i škrinja na kraju. Bez borbe, i sam to možeš.`,
-  intro: [`Sljedeća na mojoj karti je ${t.name}, ${t.gdje}.`, 'Tri dvorane sa zagonetkama i škrinja na kraju. Ideš li pogledati?'],
-  lockedLines: ['Srce Divljine traži svjetlo iz pet škrinja. Otvori još koju tamnicu, pa se vrati.'],
+  text: `Tamnica „${t.name}” je ${t.gdje}. Tri dvorane i škrinja na kraju. Bez borbe, a možeš i bez društva.`,
+  intro: [`Sljedeća na mojoj karti je tamnica „${t.name}”, ${t.gdje}.`, 'Tri dvorane sa zagonetkama i škrinja na kraju. Ideš li pogledati?'],
+  lockedLines: [t.id === 'dt_srce' ? 'Srce Divljine traži svjetlo iz pet škrinja. Otvori još koju tamnicu, pa se vrati.'
+    : i ? `Na mojoj karti prvo je na redu tamnica „${DVT[i - 1].name}”.` : 'Prvo pomozi mlinaru Stipi i napravi šapice od pruća, pa se vrati.'],
   steps: [
     { type: 'flag', title: `Uđi: ${t.name}`, flag: t.flags.enter, region: 'divljina', x: t.entrance.out.x, z: t.entrance.out.z, how: `Ulaz je ${t.gdje}. Oznaka ${t.icon} lebdi iznad njega. Stani pred ulaz i pritisni [E].` },
     ...t.koraci.map(([title, how], k) => ({ type: 'flag', title, how, flag: [t.flags.g1, t.flags.g2, t.flags.chest][k], region: t.id, x: 0, z: [-12, -38, -64][k] })),
   ],
   reward: t.id === 'dt_srce' ? { bones: 400, xp: 500, skillPoint: 2 } : { bones: 120, xp: 150 },
-  done: t.id === 'dt_srce' ? 'Mrak ima svoje svjetlo, a Divljina opet kuca.' : `${t.name} je na Vidovoj karti!`,
+  done: t.id === 'dt_srce' ? 'Mrak ima svoje svjetlo, a Divljina opet kuca.' : `Tamnica „${t.name}” je na Vidovoj karti!`,
 });
 
 export const DVT_QUESTS = [

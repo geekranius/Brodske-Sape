@@ -1,0 +1,44 @@
+// Pregled questova: lik kaže što još fali za zaključan quest, a tekstovi se slažu s igrom.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ALL_QUESTS, QUEST_BY_ID, NPC_BY_ID } from '../public/js/content.js';
+import { DVT, DVT_QUESTS } from '../public/js/tamnice-divljine-podaci.js';
+import { stoFali, meetsRequire } from '../public/js/ui.js';
+
+const prazan = { quests: {}, flags: {}, xp: 0 };
+
+test('zaključan quest kaže što prvo treba dovršiti, a otključan ništa', () => {
+  assert.match(stoFali(QUEST_BY_ID.stara_mreza, prazan), /Rokin splav/);
+  assert.match(stoFali(QUEST_BY_ID.izazov_trk, prazan), /3\. razini/);
+  assert.equal(stoFali(QUEST_BY_ID.stara_mreza, { ...prazan, quests: { splav: { status: 'done' } } }), '');
+  // zaključan pred svaki quest s razinom ili prethodnim questom mora imati razlog
+  for (const q of ALL_QUESTS) {
+    if (!q.require || meetsRequire(q, prazan)) continue;
+    if (q.require.quest || q.require.allQuests || q.require.level || q.require.quests) assert.ok(stoFali(q, prazan), q.id);
+  }
+});
+
+test('Vid ne spominje pet škrinja dok čeka običnu tamnicu', () => {
+  for (const [i, q] of DVT_QUESTS.entries()) {
+    const tekst = (q.lockedLines || []).join(' ');
+    if (q.id === 'dt_srce') assert.match(tekst, /pet škrinja/);
+    else assert.doesNotMatch(tekst, /pet škrinja/, q.id);
+    const prije = DVT.findIndex((t) => t.id === q.id) - 1;
+    if (prije >= 0 && q.id !== 'dt_srce') assert.ok(tekst.includes(DVT[prije].name), `${q.id} ${i}`);
+  }
+});
+
+test('smjer u uputi slaže se s mjestom', () => {
+  const korak = (id, i) => QUEST_BY_ID[id].steps[i];
+  const jelas = korak('jelas', 0);
+  assert.ok(jelas.z > 0 && /na jugu Ramarina/.test(jelas.how));
+  assert.ok(NPC_BY_ID.mato.z < 0);
+  assert.match(QUEST_BY_ID.izgubljeni_gonic.steps.find((s) => s.type === 'trail').how, /na sjeveru ranča/);
+  const kost = QUEST_BY_ID.zv_sirius.steps.find((s) => s.igra === 'crta');
+  assert.ok(kost.z < NPC_BY_ID.mara.z && /Sjeverno od tartufarke Mare/.test(kost.how));
+});
+
+test('završetak ne proturječi igračevu izboru', () => {
+  assert.doesNotMatch(QUEST_BY_ID.splav.done, /"Pas"|„Pas”/); // ime splavu bira igrač
+  assert.doesNotMatch(QUEST_BY_ID.sjenke.done, /otišle/); // sjene mogu ostati uz upaljenu svjetiljku
+});

@@ -86,7 +86,7 @@ export const KN_QUESTS = [
     intro: ['Papir na vodi? Jesam, vidio sam ga! Otplovio je na Gajnu, a jedan se zalijepio ovdje za skelu.', 'Rado bih te odvezao, ali visoka voda mi je odnijela tri daske.', 'Nađi ih po obali, donesi vruću smolu i vozimo se!'],
     text: 'Pomozi skelaru Blažu popraviti skelu, riješi njegovu zagonetku i preplovi na Gajnu.',
     steps: [
-      { type: 'spots', title: 'Pronađi tri daske', count: 3, how: 'Daske je voda izbacila istočno i sjeverno od skele. Priđi žutim krugovima i pritisni [E].',
+      { type: 'spots', title: 'Pronađi tri daske', count: 3, how: 'Daske je voda izbacila zapadno i sjeverno od skele. Priđi žutim krugovima i pritisni [E].',
         spots: [{ x: 70, z: 69, label: 'daska' }, { x: 80, z: 50, label: 'daska' }, { x: 82, z: 38, label: 'daska' }] },
       { type: 'dostava', title: 'Donesi vruću smolu dok se ne stvrdne', label: 'vruća smola', icon: '🪣', od: { x: 18, z: 69.6 }, do: { x: 75, z: 65.5 }, r: 3, vrijeme: 15,
         propalo: 'Smola se stvrdnula!', how: 'Lonac smole grije se na obali istočno od pristaništa. Uzmi ga ([E]) i trči ([Shift]) uz Savu natrag do skele.' },

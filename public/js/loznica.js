@@ -134,7 +134,7 @@ export const LOZNICA = {
   exitIcon: '🏙️',
   exitQuestion: 'Želiš li natrag u grad?',
   lockedText: 'Strojovođa Tomo pazi na vrata. Razgovaraj s njim (razina 5).',
-  travelLines: ['Ložionica je stara, ali sigurna. Tračnice, vagoneti, ventili i moja stara lokomotiva iz 1922.', 'Ako nešto zapne, kamen povratka vraća vagonete. Sretno, kolega!'],
+  travelLines: ['Ložionica je stara, ali sigurna. Tračnice, vagoneti, ventili i moja stara lokomotiva iz 1922.', 'Ako nešto zapne, kamen povratka vraća vagonete. Sretno, {kolega|kolegice}!'],
   chestName: 'Blago ložionice',
   flags: { enter: 'loz_usao', chest: 'loz_skrinja' },
   rules: { heavySnaga: 8, pamet: 7 },

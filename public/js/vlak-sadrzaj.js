@@ -7,7 +7,7 @@ export const VLAK_NPCS = [
     x: 9.4, z: 48, ry: -Math.PI / 2, region: 'divljina', quest: 'dv_vlak',
     look: { shirt: 0x2f4f7a, pants: 0x2a3140, skin: 0xe0b48c, hair: 0xb8b2a8, hat: 0x26364e, scarf: 0xd8362f },
     idle: [
-      'Pruga prolazi kroz svih osam krajeva. Vlakićem si začas ondje kamo bi pješice hodao pola sata!',
+      'Pruga prolazi kroz svih osam krajeva. Vlakićem si začas ondje kamo bi pješice {hodao|hodala} pola sata!',
       'Ako vlakića nema, pozvoni zvonom na peronu i jedan će doći.',
       'Na skretnici pogledaj zelenu ploču: piše kamo vodi lijevo, ravno i desno.',
       'Sretnu li se dva vlakića, jedan preskoči drugoga. Ne pitaj kako. Tajna struke!',

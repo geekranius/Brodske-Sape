@@ -112,7 +112,7 @@ export const ZABAVA_NPCS = [
       'Guraj loptu tijelom, a kad si uz nju, zalaj ([B]): lopta poleti kamo gledaš. Dva gola u minuti i {primljen|primljena} si u ekipu! Kreni s okrugle ploče ([E]).',
     ],
     thanks: ['Goool! Branko je pojeo mrežu od muke. {Primljen|Primljena} si u momčad, {majstore|majstorice}.'],
-    busy: ['Stani na okruglu ploču i pritisni [E]. Tri gola u minuti i {primljen|primljena} si.'],
+    busy: ['Stani na okruglu ploču i pritisni [E]. Dva gola u minuti i {primljen|primljena} si.'],
   },
   {
     id: 'zb_manda', name: 'Teta Manda', role: 'čuva berbu', kind: 'human', emoji: '🍇',
@@ -192,6 +192,7 @@ export const ZABAVA_QUESTS = [
   {
     id: 'zb_q_prvak', region: 'brod', title: 'Prvak svih igara', giver: 'zb_zrinka', require: { level: 5, quest: 'zb_q_ploce' },
     text: 'Svaka mini igra daje do tri zvjezdice. Zrinka želi vidjeti pravog prvaka.',
+    intro: ['Ploče ti idu odlično! A što je s ostalim igrama?', 'Svaka mini igra daje do tri zvjezdice. Skupi ih dovoljno i napisat ću tvoje ime u svim bojama.'],
     steps: [
       { type: 'flag', flag: 'zb_prvak', cilj: 'igra', title: `Skupi ${PRVAK_TREBA} zvjezdica u mini igrama`, how: 'Igraj mini igre po Brodu, Poloju, Ramarinu, Vinogorju, Dilju i Papuku. Popis igara, zvjezdica i rekorda je u dnevniku (tipka Q ili 📜), dio „Mini igre”.', x: ZABAVA.ploce.start.x, z: ZABAVA.ploce.start.z, region: 'brod' },
       { type: 'talk', title: 'Pokaži zvjezdice Zrinki', npc: 'zb_zrinka', how: 'Zrinka stoji uz šareno polje istočno od Trga pobjede. Pritisni [E].' },

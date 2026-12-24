@@ -259,7 +259,7 @@ const LJUDI = [
     kraj: 'cvijet', id: 'dv_medena', name: 'Pčelarka Medena', role: 'pazi na pčele', emoji: '🐝', look: { shirt: 0xf2c94c, pants: 0x6a4a32, skin: 0xe0b48c, hair: 0xc9a060, hat: 0xfff6e0 },
     naslov: 'Najslađi trag',
     intro: ['Polako, bez trčanja kraj košnica! Ja sam Medena.', 'Munja se ovdje sprijateljila s pčelama. Pokazale su joj Div-košnicu, najstariju na svijetu.'],
-    idle: ['Pčela bode samo kad se prepadne. Budi miran i sve je u redu.', 'Stara vjetrenjača još melje, a nitko ne zna za koga.'],
+    idle: ['Pčela bode samo kad se prepadne. Budi {miran|mirna} i sve je u redu.', 'Stara vjetrenjača još melje, a nitko ne zna za koga.'],
     koraci: [stigni('vjetrenjaca', 'Dođi do Stare vjetrenjače', 'Od pčelinjaka prati put na zapad. Krila vjetrenjače vide se izdaleka.', 13), stigni('kosnica', 'Nađi Div-košnicu', 'Od vjetrenjače idi na jugozapad, tamo kamo lete velike pčele.', 14),
       { type: 'dostava', title: 'Odnesi med u vjetrenjaču prije nego scuri', label: 'saće meda', icon: '🍯', od: { x: -650, z: 619 }, do: { x: -540, z: 448 }, r: 3, vrijeme: 57,
         propalo: 'Med je iscurio!', how: 'Pčele su ti dale saće. Uzmi ga ispred Div-košnice ([E]) i trči ([Shift]) natrag do Stare vjetrenjače.' }],

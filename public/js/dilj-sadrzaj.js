@@ -99,7 +99,7 @@ export const DILJ_NPCS = [
       'Pitaj Maru za stari put, pa se vrati meni. Onda idemo gore!',
     ],
     thanks: ['Mara kaže da si {spreman|spremna}? Onda je dogovoreno. Kad god želiš, idemo na Dilj!'],
-    busy: ['Mara je na rubu hrastove šume, zapadno od klijeti.'],
+    busy: ['Mara je na rubu hrastove šume, sjeverozapadno od klijeti.'],
   },
   {
     id: 'dilj_sanja', name: 'Planinarka Sanja', role: 'vodi natrag u Vinogorje', kind: 'human', emoji: '🥾',
@@ -182,7 +182,7 @@ export const DILJ_NPCS = [
       'Tvoja njuška ih nađe brže od mene. Kad priđeš životinji, pritisni [E] i fotoaparat sam snimi.',
       'Samo polako. Ne laj i ne trči do njih, inače pobjegnu iz kadra!',
     ],
-    thanks: ['Pogledaj ovu srnu! Ova ide na naslovnicu. Hvala ti, kolega fotograf!'],
+    thanks: ['Pogledaj ovu srnu! Ova ide na naslovnicu. Hvala ti, {kolega fotograf|kolegice fotografkinjo}!'],
     busy: ['Srna je ovdje na čistini, lisica kod zapadne staze, jež u papratima, a djetlić kuca na suhom deblu kod grebena.'],
   },
   {
@@ -214,7 +214,7 @@ export const DILJ_QUESTS = [
     lockedLines: ['Dilj gora je velika, a puteljci dugi. Dođi kad budeš razina 4, pa idemo zajedno gore!', 'Do tada pomozi ljudima u Vinogorju i Brodu.'],
     steps: [
       { type: 'talk', title: 'Pitaj Maru za stari put', npc: 'mara',
-        how: 'Mara stoji na rubu hrastove šume, zapadno od klijeti. Priđi joj i pritisni [E].',
+        how: 'Mara stoji na rubu hrastove šume, sjeverozapadno od klijeti. Priđi joj i pritisni [E].',
         lines: { mara: ['Stari put na Dilj? Ide sjeverno, iza vidikovca, kroz šumu sve do podnožja gore.', 'Tamo su markacije, crveno-bijeli krugovi na stablima. Dok ih vidiš, ne možeš se izgubiti. Reci Sanji da si {spreman|spremna}.'] } },
       { type: 'talk', title: 'Javi se Sanji', npc: 'dilj_sanja_vino', setFlag: 'dilj_otvoren',
         how: 'Sanja čeka na početku planinarske staze, sjeverozapadno od vidikovca. Pritisni [E] kod nje.' },
@@ -294,7 +294,7 @@ export const DILJ_QUESTS = [
         how: 'Od podnožja idi stazom prema Paprat dolini (zapad). Pritisni [F]: Filipove stvari zasvijetle plavo. Priđi i pritisni [E].',
         spots: [{ x: -26, z: 101, label: 'Filipova kapa' }, { x: -52, z: 82, label: 'list iz herbarija' }, { x: -84, z: 74, label: 'Filipova rukavica' }] },
       { type: 'talk', title: 'Nađi Filipa', npc: 'dilj_filip', setFlag: 'dilj_filip_doma',
-        how: 'Filip je duboko u papratima, sjeverozapadno od Paprat doline. Pritisni [F] da te njuška odvede.',
+        how: 'Filip je duboko u papratima, jugozapadno od Paprat doline. Pritisni [F] da te njuška odvede.',
         lines: { dilj_filip: ['Pas! Pas me {našao|našla}! Toliko sam se zanio lišćem da sam zaboravio gledati markacije.', 'Sanja mi je rekla: ako se izgubiš, stani i čekaj. I jesam, čekao sam. Idem odmah natrag na podnožje!'] } },
       { type: 'talk', title: 'Javi Sanji da je Filip dobro', npc: 'dilj_sanja',
         how: 'Sanja je na podnožju Dilja, kod natpisa DILJ GORA. Pritisni [E].' },

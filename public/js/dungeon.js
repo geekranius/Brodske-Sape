@@ -1147,7 +1147,7 @@ export class Dungeon {
       this.bothTimer = both ? this.bothTimer + dt : 0;
       if (this.bothTimer > 1) this.latchDoor('d1', true);
       else if (this.plates.p1.pressed !== this.plates.p2.pressed && g.pos.z < ROOMS.ploce.z2 && g.pos.z > ROOMS.ploce.z1) {
-        this.hint('plates', { icon: '🐾', title: 'Jedna ploča nije dovoljna', text: 'Treba pritisnuti obje odjednom. Sam? Gurni sanduk na drugu ploču.' }, 12);
+        this.hint('plates', { icon: '🐾', title: 'Jedna ploča nije dovoljna', text: 'Treba pritisnuti obje odjednom. Nemaš društva? Gurni sanduk na drugu ploču.' }, 12);
       }
     }
     for (const [id, d] of Object.entries(this.doors)) {

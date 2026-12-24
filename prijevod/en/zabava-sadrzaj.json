@@ -49,7 +49,7 @@
  "Tražimo napadača! Na golu je jarac Branko, a ti imaš jednu minutu.": "We're looking for a striker! Branko the billy goat is in goal, and you have one minute.",
  "Guraj loptu tijelom, a kad si uz nju, zalaj ([B]): lopta poleti kamo gledaš. Dva gola u minuti i {primljen|primljena} si u ekipu! Kreni s okrugle ploče ([E]).": "Push the ball with your body, and when you're next to it, bark ([B]): the ball flies where you're looking. Two goals in a minute and you're on the team! Start from the round plate ([E]).",
  "Goool! Branko je pojeo mrežu od muke. {Primljen|Primljena} si u momčad, {majstore|majstorice}.": "Gooooal! Branko ate the net out of misery. You're on the team, champ.",
- "Stani na okruglu ploču i pritisni [E]. Tri gola u minuti i {primljen|primljena} si.": "Stand on the round plate and press [E]. Two goals in a minute and you're in.",
+ "Stani na okruglu ploču i pritisni [E]. Dva gola u minuti i {primljen|primljena} si.": "Stand on the round plate and press [E]. Two goals in a minute and you're in.",
  "Teta Manda": "Auntie Manda",
  "čuva berbu": "guards the harvest",
  "Čvorci misle da je vinograd restoran.": "Starlings think a vineyard is a restaurant.",
@@ -129,5 +129,7 @@
  "Zrinka je tvoje ime napisala u svim bojama.": "Zrinka wrote your name in every colour.",
  "Skupi ${0} zvjezdica u mini igrama na otvorenom.": "Collect ${0} stars in outdoor mini games.",
  "Savska knjiga": "The Sava Book",
- "Upoznaj svih deset riba na Savi.": "Meet all ten fish of the Sava."
+ "Upoznaj svih deset riba na Savi.": "Meet all ten fish of the Sava.",
+ "Ploče ti idu odlično! A što je s ostalim igrama?": "You're great at the plates! But what about the other games?",
+ "Svaka mini igra daje do tri zvjezdice. Skupi ih dovoljno i napisat ću tvoje ime u svim bojama.": "Every mini game gives up to three stars. Collect enough of them and I'll write your name in every colour."
 }
