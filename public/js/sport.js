@@ -73,6 +73,8 @@ export class Utakmica {
     this.voditeljId = m.voditelj;
     this.faza = 'start';
     this.t = -m.za / 1000; // sekunde od početka (negativno dok se odbrojava)
+    this.vise = m.sastav.some((i) => !i.bot && i.id !== this.jaId);
+    this.nula = performance.now() + m.za; // trenutak početka po satu
     this.psi = new Map(); // mreže botova
     this.krugovi = new Map();
   }
@@ -157,7 +159,8 @@ export class Utakmica {
   uBota(id) {
     const n = this.natjecatelj(id);
     if (!n || n.bot) return;
-    const kopija = Object.keys(POMOCNICI)[this.sastav.indexOf(n) % Object.keys(POMOCNICI).length];
+    const svi = Object.keys(POMOCNICI);
+    const kopija = svi.find((k) => !this.sastav.some((i) => i.bot && i.dogId === k)) || svi[this.sastav.indexOf(n) % svi.length]; // ime koje se još ne igra
     Object.assign(n, { bot: true, dogId: kopija, ime: POMOCNICI[kopija].ime, s: statsiBota(this.p.tezina, rng(this.sjeme + this.sastav.indexOf(n))) });
   }
   crtaj(dt) {
@@ -406,7 +409,7 @@ export class Sportovi {
       if (n) this.toast('🚪', `${n.ime} izlazi iz igre`, u.def.ekipe === 2 ? 'Umjesto njega nastavlja bot.' : '');
       u.igra.otisao?.(m.id);
       if (!prije && u.voditelj) u.igra.postaoVoditelj?.();
-    } else if (m.a === 'kraj' && u.id === m.id) this.kraj(m.rez || {});
+    } else if (m.a === 'kraj' && u.id === m.id && u.faza !== 'kraj') this.kraj(m.rez || {}); // nakon pukle veze zna stići dvaput
   }
 
   noviVoditelj(id) {
@@ -447,6 +450,7 @@ export class Sportovi {
   }
   pocni(m) {
     if (!SPORT[m.sport] || !SPORT_IGRE[m.sport]) return;
+    if (this.run && m.br != null && this.run.id === m.id && this.run.br === m.br) return; // ista igra, početak je stigao dvaput
     this.prekini();
     this.g.letenje?.prekini(); // tko je u međuvremenu poletio, vraća se na tlo
     if (this.g.moci?.natjecanje?.() || this.g.koraci?.nosi) { // igra već nešto drugo i to ne smije izgubiti
@@ -560,7 +564,9 @@ export class Sportovi {
     }
     const u = this.run;
     if (u) {
-      u.t += dt;
+      // s drugima vrijeme teče po satu: tko je nakratko u drugoj aplikaciji ili ima spor mobitel, ne dobije dulju sekundu
+      if (u.vise) u.t = Math.max(u.t, (performance.now() - u.nula) / 1000);
+      else u.t += dt;
       if (u.faza === 'start') {
         const s = Math.ceil(-u.t);
         if (s !== u.broj) {
@@ -874,6 +880,7 @@ export class Sportovi {
   /** Veza se vratila: server je u međuvremenu mogao izbaciti psa iz igre. */
   povratak() {
     if (this.run && !this.run.ja) this.ispao(); // server se ponovno pokrenuo, pa pas ima novu oznaku
+    for (const x of this.gledatelji) x.onRegion(); // popis onoga što se vozi upravo stiže iznova
     this.bezServera.clear();
     this.zna = false; // možda je to sada drugi server
     this.pitaoAt = -1e9;

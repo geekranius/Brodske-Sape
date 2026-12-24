@@ -422,7 +422,7 @@ export class Utrka {
         }
       }
     }
-    const red = this.poredak();
+    const red = this.poredak().filter((v) => !v.otisao); // tko je izašao, stoji na stazi: botovi ga ne čekaju
     const vodeci = red.find((v) => !v.bot) || red[0];
     for (const v of this.vozaci) {
       const b = v.b;

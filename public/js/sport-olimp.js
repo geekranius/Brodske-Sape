@@ -14,6 +14,7 @@ import { jedinicaSporta } from './sport-varijante.js';
 
 const br = (n, d = 2) => (n == null ? '–' : n.toFixed(d).replace('.', ZAREZ));
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const POSLIJE_PRVOG = 40; // toliko sekundi nakon prvog igrača u cilju ostali još mogu stići
 const STIL = ['', 'pola salta', 'salto', 'salto i pol', 'dva salta', 'dva i pol salta', 'tri salta', 'tri i pol salta', 'četiri salta'];
 
 export class Olimpijska {
@@ -164,7 +165,9 @@ export class Olimpijska {
     const svi = ljudi.every((n) => this.l.get(n.id).g);
     if (svi) this.sviAt ??= this.g.time;
     // tko stoji ili je izgubio vezu ne smije zadržati ostale
-    if ((svi && this.g.time - this.sviAt > 2.2) || this.u.t > (this.D.pokusaja > 1 ? 170 : 150)) this.u.zavrsi({ r: this.sviRezultati() });
+    if (this.D.pokusaja === 1 && ljudi.some((n) => this.l.get(n.id).g)) this.prviAt ??= this.u.t;
+    const najdulje = this.D.pokusaja > 1 ? 170 : Math.min(150, (this.prviAt ?? 150) + POSLIJE_PRVOG);
+    if ((svi && this.g.time - this.sviAt > 2.2) || this.u.t > najdulje) this.u.zavrsi({ r: this.sviRezultati() });
   }
   zapisi() {
     const n = this.n;
@@ -289,7 +292,13 @@ export class Olimpijska {
     const u = this.u;
     if (u.faza === 'igra') {
       if (!n.gotov) {
-        n.korak(Math.min(dt, 0.05), this.ix || 0);
+        // cijelo proteklo vrijeme u malim koracima: botovi idu po satu, pa ni spor mobitel ne smije kasniti za njima
+        let jos = u.vise ? u.t - (this.bioT ?? u.t - dt) : dt;
+        if (jos > 1) { // igra je bila u pozadini: pas je stajao, a štoperica nije
+          if (u.def.manje) n.t += jos - dt;
+          jos = dt;
+        }
+        for (; jos > 1e-4 && !n.gotov; jos -= 0.05) n.korak(Math.min(jos, 0.05), this.ix || 0);
         if (n.uzeo && n.uzeo !== this.bioUzeo) {
           this.bioUzeo = n.uzeo;
           this.g.audio.tone?.(660, 0.18, 'triangle', 0.14, 0, 520);
@@ -303,6 +312,7 @@ export class Olimpijska {
       } else if (!this.l.get(u.jaId).g && this.g.time - this.gotovAt > PAUZA) this.novi();
       if (u.voditelj) this.provjeriKraj();
     }
+    this.bioT = u.t;
     this.crtaj(dt);
   }
 

@@ -62,3 +62,20 @@ test('bot koji pobjegne pričeka igrača, a najbrži drži prednost', () => {
     assert.ok(B.stize <= 0.02, 'bot koji zaostaje ne smije vidljivo ubrzati');
   }
 });
+
+test('kad vodeći igrač izađe, botovi više ne čekaju njegovo vozilo', () => {
+  const voze = (izade) => {
+    const u = new Utrka('auto', [{ id: 'ja', moj: true, s: PAS }, { id: 'drugi', s: PAS }, { id: 'b', bot: true, moj: true, s: statsiBota(0, rng(3), PAS.brzina) }], { seme: 4, tezina: 0, t: -0.01 });
+    const [ja, drugi, bot] = u.vozaci;
+    drugi.otisao = izade;
+    for (let n = 0; n < 60 * 40; n++) {
+      ja.b.put = bot.b.put + 20; // igrač koji je ostao vozi malo ispred bota
+      drugi.b.put = izade ? 2000 : 5;
+      u.korak(1 / 60, new Map());
+    }
+    return bot.b.put;
+  };
+  const mirno = voze(false);
+  const izasao = voze(true);
+  assert.ok(Math.abs(izasao - mirno) < 15, `bot je prešao ${Math.round(izasao)} m, a treba oko ${Math.round(mirno)} m`);
+});
