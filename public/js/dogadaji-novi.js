@@ -174,7 +174,7 @@ export const NOVI = {
     },
     korak(ev) {
       const n = (s) => ev.pacici.filter((p) => p.stanje === s).length;
-      return n('ceka') ? `Pačići kod mame ${n('doma')}/${ev.pacici.length} · za tobom ih ide ${n('ide')}` : 'Svi su za tobom! Vodi ih mami patki.';
+      return n('ceka') ? `Kod mame ${n('doma')}/${ev.pacici.length} · za tobom ${n('ide')}` : 'Svi su za tobom! Vodi ih mami patki.';
     },
     cilj: (ev, g) => ev.pacici.filter((p) => p.stanje === 'ceka').sort((a, b) => blizu(g, a) - blizu(g, b))[0] || ev.spot,
   },

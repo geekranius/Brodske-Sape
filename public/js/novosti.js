@@ -76,6 +76,12 @@ export const NOVO = [
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
   },
   {
+    id: 'raznovrsnost', od: '2026-12-24T14:00:00Z', icon: '🎩', ime: 'Skrivača na novim mjestima',
+    opis: 'Nova skrovišta, nove staze i pjesme. A uz svjetlosne stupove čekaju pačići, šeširi i tamburaš!',
+    korak: 'Mali Ivo na Trgu pobjede opet broji do deset', probao: (p) => (p.igrice?.skrivaca?.wins || 0) > 1 || ima(p.events?.v),
+    kamo: () => lik('ig_ivo'),
+  },
+  {
     id: 'basne', od: '2026-12-24T00:30:00Z', icon: '🦊', ime: 'Dolina basni',
     opis: 'Uđi u bibliobus i pomozi životinjama iz basni. Ondje te čekaju kurjak, kopun, ždral i Satir.',
     korak: 'Uđi u Tenin bibliobus', probao: (p) => !!p.flags?.visitedBasne, kamo: () => lik('bs_tena_brod'),

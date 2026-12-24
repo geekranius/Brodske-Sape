@@ -791,6 +791,8 @@ export class Divljina {
     p.events = p.events || { n: 0, done: [] };
     p.events.done = [...(p.events.done || []), ev.key].slice(-40);
     p.events.n = (p.events.n || 0) + 1;
+    p.events.v = { ...p.events.v, [ev.kind]: (p.events.v?.[ev.kind] || 0) + 1 };
+    if (Object.keys(p.events.v).length >= 12) g.unlock('svi_dogadaji');
     const r = ev.def.reward || {};
     g.dailyEvent?.('dogadaj');
     g.rewardSimple({ bones: r.bones || 0, xp: Math.round((r.xp || 0) * rastSRazinom(g.levelInfo?.level || 1)), icon: ev.def.icon, title: ev.def.name, text });

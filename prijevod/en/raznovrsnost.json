@@ -11,7 +11,6 @@
  "Svi pačići su kod mame. Kva-kva, hvala!": "All the ducklings are back with their mum. Quack-quack, thank you!",
  "Kod mame: ${0}/${1}": "With mum: ${0}/${1}",
  "Još netko pijuče u travi.": "Someone is still peeping in the grass.",
- "Pačići kod mame ${0}/${1} · za tobom ih ide ${2}": "Ducklings with mum ${0}/${1} · following you: ${2}",
  "Svi su za tobom! Vodi ih mami patki.": "They're all behind you! Lead them to mother duck.",
  "Pismo je kod tebe! Poštar ga je već svuda tražio.": "You've got the letter! The postman has been looking everywhere for it.",
  "Vjetar je bio brži!": "The wind was faster!",
@@ -92,5 +91,11 @@
  "Runda ${0}/3: lopoči unatrag (${1}/${2})": "Round ${0}/3: lily pads backwards (${1}/${2})",
  "Tvoj rekord: ${0}": "Your record: ${0}",
  "Stigni do škrinje brže i dobivaš ${0} % više. Zagonetke su danas malo drukčije.": "Reach the chest faster and you get ${0}% more. Today's puzzles are slightly different.",
- "· ⏱️ novi rekord ${0}!": "· ⏱️ new record ${0}!"
+ "· ⏱️ novi rekord ${0}!": "· ⏱️ new record ${0}!",
+ "Kod mame ${0}/${1} · za tobom ${2}": "With mum ${0}/${1} · behind you ${2}",
+ "Skrivača na novim mjestima": "Hide-and-seek in new places",
+ "Mali Ivo na Trgu pobjede opet broji do deset": "Little Ivo on Victory Square is counting to ten again",
+ "Svega je bilo": "Seen it all",
+ "Riješi 12 različitih vrsta događaja u svijetu.": "Solve 12 different kinds of world events.",
+ "Nova skrovišta, nove staze i pjesme. A uz svjetlosne stupove čekaju pačići, šeširi i tamburaš!": "New hiding places, new tracks and songs. And by the pillars of light: ducklings, hats and a tambura player!"
 }
