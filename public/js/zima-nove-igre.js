@@ -1064,7 +1064,7 @@ export class NoveIgre {
   }
   poruka(d) {
     if (d.kind === 'bob') return keyText('Guraj! Brzo pritišći [Skok], pa skreći prema unutra.');
-    if (d.kind === 'daska') return keyText('Na rubu rampe pritisni [Skok], a u zraku J, K ili klik za trikove!');
+    if (d.kind === 'daska') return keyText(nacinIgre(this.g.platform) === 'tipke' ? 'Na rubu rampe pritisni [Skok], a u zraku J, K ili klik za trikove!' : 'Na rubu rampe pritisni [Skok], a u zraku gumbe za trikove!');
     if (d.kind === 'ples') return 'Kliži u krug pa pritišći gumbe koji svijetle!';
     return 'Uzmi pak, dodaj suigraču i drži Pucaj za jak udarac!';
   }

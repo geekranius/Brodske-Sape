@@ -1533,9 +1533,9 @@
  "Brdska petlja": "Hill Loop",
  "Kutija": "Box",
  "Odličan start!": "Great start!",
- "Skok u pravom trenutku daje turbo.": "Jumping at the right moment gives a turbo.",
+ "Gumb pritisnut tik prije starta daje turbo.": "Pressing the button just before the start gives a turbo.",
  "Motor se pregrijao!": "The engine overheated!",
- "Pusti skok na trenutak, pa se ohladi.": "Let go of jump for a moment and it cools down.",
+ "Pusti turbo na trenutak, pa se ohladi.": "Let go of turbo for a moment and it cools down.",
  "Uh, umor!": "Phew, tired!",
  "Pusti sprint i odmori se iza nekoga.": "Stop sprinting and rest behind someone.",
  "Vrijeme: ${0}.": "Time: ${0}.",
@@ -2908,5 +2908,9 @@
  "↩ Vrati prethodno": "↩ Undo",
  "Izgled ${0} već postoji": "Outfit ${0} already exists",
  "Dodirni 💾 još jednom da ga zamijeniš.": "Tap 💾 once more to replace it.",
- "Truba": "Horn"
+ "Truba": "Horn",
+ "Na rubu rampe pritisni [Skok], a u zraku gumbe za trikove!": "Press [Skok] at the lip of a ramp, then the trick buttons in the air!",
+ "Kratki park za vježbu: pet rampi i četiri ograde. Na rubu pritisni Skok, a u zraku izvedi trik.": "A short practice park: five ramps and four rails. Press Jump at the lip and do a trick in the air.",
+ "Opet si u zraku!": "You're back in the air!",
+ "Drži [Gas] i prati zlatni kolut.": "Hold [Gas] and follow the golden ring."
 }

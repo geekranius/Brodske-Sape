@@ -10,7 +10,7 @@
 // Svatko računa samo svoje vozilo (domaćin i botove). O drugima zna mjesto i što su izveli.
 import { uz, umBota, rng } from './sport-logika.js';
 import { GARAZA, brojkeVozila, cistoVozilo } from './vozila-podaci.js';
-import { staza, tockaStaze, nadjiNaStazi, naKrug, razlika, mjestoNaStartu, kut } from './utrke-staze.js';
+import { staza, tockaStaze, nadjiNaStazi, naKrug, razlika, mjestoNaStartu, kut, vratiNaSmjer } from './utrke-staze.js';
 import { korakBuggyja, botBuggyja } from './utrke-buggy.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -110,7 +110,9 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   let skret = V.skret * uz(sO, 0.2);
 
   if (V.nacin === 'klizanje') {
-    if (u.stisak && !b.zrak && Math.abs(u.volan) > 0.25 && b.v > maks * 0.5) {
+    // tko skok već drži pa tek onda skrene, isto počne klizati
+    const hoce = u.stisak || (u.skok && !b.klizi && !b.trava);
+    if (hoce && !b.zrak && Math.abs(u.volan) > 0.25 && b.v > maks * 0.5) {
       b.klizi = Math.sign(u.volan);
       b.naboj = 0;
       ev.push('klizi');
@@ -190,7 +192,7 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
         b.sudar = 0.5;
       }
       b.v *= 1 - Math.min(0.9, uZid * 6 * dt);
-      const uz = Math.cos(b.h - T.h) >= 0 ? T.h : T.h + Math.PI;
+      const uz = b.vraca || Math.cos(b.h - T.h) >= 0 ? T.h : T.h + Math.PI;
       b.h = kut(b.h + kut(uz - b.h) * Math.min(1, dt * 7));
     }
   }
@@ -202,7 +204,7 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   b.put += razlika(S, s0, b.s);
   b.trava = Math.abs(b.u) > S.w / 2 + 0.3;
   const uzStazu = Math.cos(b.h - T.h);
-  b.krivo = uzStazu < -0.3 && b.v > 2 ? b.krivo + dt : 0;
+  b.h = kut(b.h + vratiNaSmjer(b, uzStazu, T.h, dt));
 
   // ---- visina: brijeg podigne vozilo, a s vrha odleti
   const penje = T.nagib * uzStazu;

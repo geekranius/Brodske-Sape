@@ -3,7 +3,7 @@
 //  • s vrha dine vozilo stvarno poleti; naprijed i natrag u zraku namještaju nos za doskok
 //  • let i dobar doskok pune nitro, a [Skok] ga troši
 import { uz } from './sport-logika.js';
-import { tockaStaze, nadjiNaStazi, razlika, kut } from './utrke-staze.js';
+import { tockaStaze, nadjiNaStazi, razlika, kut, vratiNaSmjer } from './utrke-staze.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 const NISTA = { volan: 0, koci: 0, skok: false, stisak: false, nagni: 0 };
@@ -98,7 +98,7 @@ export function korakBuggyja(b, ulaz, dt, S, stat, brzina, V, turboMul) {
         b.sudar = 0.6;
       }
       b.v *= 1 - Math.min(0.9, van * 4 * dt);
-      const uzduz = Math.cos(b.h - T.h) >= 0 ? T.h : T.h + Math.PI;
+      const uzduz = b.vraca || Math.cos(b.h - T.h) >= 0 ? T.h : T.h + Math.PI;
       b.h = kut(b.h + kut(uzduz - b.h) * Math.min(1, dt * 6));
       b.smjer = kut(b.smjer + kut(uzduz - b.smjer) * Math.min(1, dt * 9));
     }
@@ -111,7 +111,7 @@ export function korakBuggyja(b, ulaz, dt, S, stat, brzina, V, turboMul) {
   b.u = Q.u;
   b.put += razlika(S, s0, b.s);
   const uzStazu = Math.cos(b.smjer - T.h);
-  b.krivo = uzStazu < -0.3 && b.v > 2 ? b.krivo + dt : 0;
+  b.h = kut(b.h + vratiNaSmjer(b, uzStazu, T.h, dt));
 
   // ---- visina: slobodan pad dok tlo ne dodirne kotače
   const tlo = S.tlo(b.x, b.z);

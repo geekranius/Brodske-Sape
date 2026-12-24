@@ -1,6 +1,8 @@
 // Što u ovom trenutku rade [Skok] i trk. U mnogim igrama nisu skok ni trk (veslo, kočnica, turbo…), pa se
 // po ovome natpis i slika promijene na gumbima mobitela, na pločicama računala i u tekstovima s [Skok].
 // Gumb koji ne radi ništa (uloga je null) ne vidi se. Nova igra ili vožnja mora dobiti svoje mjesto ovdje.
+import { BOB_FIZ } from './zima-nove.js';
+
 export const SKOK = { ikona: '⤒', ime: 'Skok' };
 export const TRK = { ikona: '🏃', ime: 'Trk' };
 
@@ -27,6 +29,9 @@ const CUDA = { top: { ikona: '💥', ime: 'Pali' }, tanjur: { ikona: '⏫', ime:
 /** Zimske igre u kojima pas trči svojim nogama po snijegu; drugdje se klizi ili sjedi, pa trk ne radi ništa. */
 const ZIMA_TRK = new Set(['zaprega']);
 
+/** U bobu se gura samo na početku; poslije taj gumb ne radi ništa. */
+const gura = (z) => !z.bob || (z.bob.t < BOB_FIZ.zalet && (z.gurao || 0) < BOB_FIZ.guranja);
+
 /** { skok, trk }: svaka uloga je { ikona, ime } ili null kad gumb ne radi ništa. */
 export function ulogeGumba(g) {
   const let_ = g?.letenje;
@@ -40,7 +45,7 @@ export function ulogeGumba(g) {
     return { skok: s.igra.vozi ? null : SKOK, trk };
   }
   const z = g?.zima?.run;
-  if (z && z.phase !== 'done') return { skok: SKOK_U_IGRI[`z_${z.d.kind}`] || SKOK, trk: ZIMA_TRK.has(z.d.kind) ? TRK : null };
+  if (z && z.phase !== 'done') return { skok: gura(z) ? SKOK_U_IGRI[`z_${z.d.kind}`] || SKOK : null, trk: ZIMA_TRK.has(z.d.kind) ? TRK : null };
   if (g?.cuda?.vozi) return { skok: CUDA[g.cuda.v?.m] || null, trk: null };
   if (g?.vlak?.sjedim) return { skok: { ikona: '📯', ime: 'Truba' }, trk: null };
   if (g?.zabava?.run?.id === 'pecanje') return { skok: { ikona: '🎣', ime: 'Povuci' }, trk: null };
