@@ -14,7 +14,8 @@ import {
   OGLEDNO, STATUSI, NARAVI, VELICINE, SLAZE, BRIGA, OMILJENO, PAKETI, PARTNERI_VRSTE, bonovi, KOD_RE, SVJEZE_DANA,
   cistiKod, danas, dobPsa, naravPsa, popraviStanje, raspored, srca, svjeze, uDvoristu, upisiBrigu, zaPrikaz,
 } from './sklonista-podaci.js';
-import { PARCELE, PSI_MJESTA, PLOCA, POMOC, SK_INFO, SK_POVRATAK_BROD, krugSetnje, naParceli, parcelaAt, smjer } from './sklonista-sadrzaj.js';
+import { PARCELE, PSI_MJESTA, PLOCA, POMOC, SK_INFO, SK_POVRATAK_BROD, naParceli, parcelaAt, smjer } from './sklonista-sadrzaj.js';
+import { Pratnja, Povodac, NJUSI_S, SLOBODNO_M, putKuci, rute, slobodanPut } from './setnja.js';
 import { LOKALNO, jednina, spolPsa } from './jezik.js';
 
 const PSI_CRTAJ = { mob: 14, pc: 26 }; // najviše 3D pasa odjednom
@@ -57,7 +58,7 @@ class Stanar {
     this.cilj = null;
     this.ceka = slucajno(1, 6);
     this.poza = Math.random() < 0.5 ? 'sit' : 'lie';
-    this.trag = [];
+    this.pratnja = null; // samo dok je u šetnji
     this.skok = 0;
     this.bojiSe = 0;
   }
@@ -104,18 +105,19 @@ class Stanar {
     let trci = false;
     let poza = null;
     let rep = 1;
+    let dize = 0;
+    let pliva = false;
     if (this.nacin === 'prati') {
-      const kraj = this.trag[this.trag.length - 1];
-      if (!kraj || Math.hypot(kraj.x - g.pos.x, kraj.z - g.pos.z) > 0.4) this.trag.push({ x: g.pos.x, z: g.pos.z });
-      if (dIgr > 15) this.zaostao = true;
-      else if (dIgr < 11) this.zaostao = false;
-      if (this.zaostao) poza = 'sit';
-      else if (dIgr > 1.7) {
-        while (this.trag.length > 1 && Math.hypot(this.trag[0].x - m.x, this.trag[0].z - m.z) < 0.3) this.trag.shift();
-        const t = this.trag[0];
-        const v = Math.min(9.5, 2.2 + dIgr * 1.1);
-        hoda = this.korak(dt, t.x, t.z, v, true);
-        trci = v > 5.5;
+      const k = this.pratnja.update(dt, m, { x: g.pos.x, z: g.pos.z, v: Math.hypot(g.vel.x, g.vel.z) });
+      if (k.stvoren) this.rast = 0;
+      hoda = k.hoda;
+      trci = hoda && k.v > 5.5;
+      dize = k.y;
+      pliva = !!g.world.isWater?.(m.x, m.z);
+      if (hoda) this.ry = kut(this.ry, k.smjer, dt * 11);
+      else {
+        this.ry = kut(this.ry, Math.atan2(g.pos.x - m.x, g.pos.z - m.z), dt * 4);
+        if (this.njuska) poza = 'jede';
       }
       rep = 1.8;
     } else if (this.nacin === 'igra') {
@@ -135,20 +137,25 @@ class Stanar {
           if (!hoda) this.cilj = null;
         }
         if (!hoda) poza = 'lie';
-      } else if (this.zadatak && dIgr > (this.zadatak.slobodno ? 1.6 : 2.9)) {
+      } else if (this.zadatak && dIgr > (this.zadatak.put ? 4.2 : this.zadatak.slobodno ? 1.6 : 2.9)) {
         const z = this.zadatak;
         const d = Math.hypot(z.x - m.x, z.z - m.z);
         if (d > (z.stani || 0.3)) {
           hoda = this.korak(dt, z.x, z.z, z.v, z.slobodno);
           this.zapeo = !hoda;
           trci = hoda && z.v > 4.2;
+        } else if (z.put) {
+          // na putu kući: sljedeća točka, pa opet svoj život u dvorištu
+          if (z.put.length) Object.assign(z, z.put.shift());
+          else this.zadatak = null;
         } else {
           poza = z.poza || null;
           if (z.gledaj) this.ry = kut(this.ry, Math.atan2(z.gledaj.x - m.x, z.gledaj.z - m.z), dt * 6);
         }
         rep = 1.7;
       } else if (dIgr < 4.2) {
-        this.zadatak = null;
+        // tko šeće s njegovateljem ili ide kući samo zastane, inače bi ostao sam na aleji
+        if (!this.zadatak?.slobodno) this.zadatak = null;
         // netko je došao: pogledaj ga i maši repom
         this.cilj = null;
         this.ry = kut(this.ry, Math.atan2(g.pos.x - m.x, g.pos.z - m.z), dt * 5);
@@ -165,7 +172,7 @@ class Stanar {
       } else {
         this.ceka -= dt;
         poza = this.poza;
-        if (this.ceka <= 0) {
+        if (this.ceka <= 0 && !this.kuci()) {
           const a = slucajno(0, Math.PI * 2);
           const r = slucajno(0.5, 2.3);
           this.cilj = { x: this.dom.x + Math.sin(a) * r, z: this.dom.z + Math.cos(a) * r };
@@ -173,9 +180,20 @@ class Stanar {
       }
     }
     if (this.skok > 0) this.skok = Math.max(0, this.skok - dt * 1.8);
-    m.y = Math.abs(Math.sin(this.skok * Math.PI * 2)) * 0.35;
+    m.y = pliva ? -0.45 * (this.mesh.userData.size || 1) : dize + Math.abs(Math.sin(this.skok * Math.PI * 2)) * 0.35;
     this.mesh.rotation.y = this.ry;
-    this.mesh.userData.update(dt, { moving: hoda, running: trci, pose: hoda ? null : poza, wag: rep });
+    this.mesh.userData.update(dt, { moving: hoda, running: trci, pose: hoda ? null : poza, wag: rep, swimming: pliva, airborne: dize > 0.05 });
+  }
+
+  /** Pas koji je daleko od svog mjesta krene onamo svojim nogama: s aleje kroz vrata, u dvorištu oko prepreka. */
+  kuci() {
+    const m = this.mesh.position;
+    if (Math.hypot(m.x - this.dom.x, m.z - this.dom.z) < 4) return false;
+    let put = putKuci(this.parcela, m, this.dom);
+    if (!put && parcelaAt(m.x, m.z) === this.parcela && !slobodanPut(this.sk.world, m, this.dom)) put = [{ x: this.dom.x, z: this.parcela.z + 1 }, { ...this.dom }];
+    if (!put) return false;
+    this.zadatak = { ...put.shift(), put, v: 3.2, stani: 0.4, slobodno: true };
+    return true;
   }
 
   prestrasi() {
@@ -209,6 +227,9 @@ export class Sklonista {
     this.timer = 0;
     this.fx = [];
     this.polakoU = -99;
+    this.usta = new THREE.Vector3();
+    this.vrat = new THREE.Vector3();
+    this.povodac = new Povodac(game.scene);
     this.modal = document.getElementById('sklonistaModal');
     this.body = document.getElementById('sklonistaBody');
     this.naslov = document.getElementById('sklonistaNaslov');
@@ -239,6 +260,7 @@ export class Sklonista {
     this.body?.removeEventListener('click', this.onClick);
     document.getElementById('skInfo')?.removeEventListener('click', this.onClick);
     this.makniStanare();
+    this.povodac.dispose();
     this.g.ui.closeModal('sklonistaModal');
   }
   makniStanare() {
@@ -251,7 +273,7 @@ export class Sklonista {
   }
 
   onRegion(prev, region) {
-    this.prekini(false);
+    this.prekini(true); // otišao je iz doline usred brige
     if (region !== 'sklonista') {
       this.makniStanare();
       return;
@@ -396,7 +418,7 @@ export class Sklonista {
       const d = Math.hypot(a.x - this.g.pos.x, a.z - this.g.pos.z);
       if (d < nd) [naj, nd] = [a, d];
     }
-    this.info(this.run ? null : naj);
+    this.info(this.run ? (this.run.vrsta === 'setnja' ? this.run.a : null) : naj);
   }
 
   /** Psi koji trenutno ništa ne rade i nisu uz igrača. */
@@ -440,14 +462,23 @@ export class Sklonista {
 
   // kartica uz psa kojem si prišao: tko je, u kojem je azilu i kako ga udomiti
   info(a) {
-    if (this.infoId === (a?.pas.id || null)) return;
-    this.infoId = a?.pas.id || null;
+    const setnja = !!this.run;
+    const id = a ? (setnja ? 'setnja:' : '') + a.pas.id : null;
+    if (this.infoId === id) return;
+    this.infoId = id;
     this.infoEl ??= document.getElementById('skInfo');
     const el = this.infoEl;
     if (!el) return;
     el.classList.toggle('hidden', !a);
+    el.classList.toggle('uSetnji', setnja);
+    document.body.classList.toggle('skKartica', !!a && !setnja); // na mobitelu je kartica na mjestu popisa zadataka
     if (!a) return;
     const { pas: p, skloniste: s } = a;
+    if (setnja) {
+      el.innerHTML = `${this.slika(p)}<div><b>${esc(p.ime)}</b><br>🦮 ${esc(this.run.ruta.ime)}<br>🏠 ${esc(s.ime)}</div>
+        <button type="button" class="dlgBtn small" data-sk="zavrsi" aria-label="Završi šetnju">🏁<span> Završi šetnju</span></button>`;
+      return;
+    }
     el.innerHTML = `${this.slika(p)}<div><b>${esc(p.ime)}</b> <span>${'❤️'.repeat(srca(this.st.psi[p.id]?.p))}</span><br>
       ${esc(rasa(p))}${p.nep?.includes('spol') ? '' : ` · ${esc(spolPsa(p.spol))}`}<br>${esc(dobPsa(p))}<br>🏠 ${esc(s.ime)}${s.ogledno ? '<br><i>izmišljen pas, za primjer</i>' : ''}</div>
       <button type="button" class="dlgBtn small" data-sk="udomi" data-id="${esc(p.id)}" aria-label="Udomi: ${esc(p.ime)}">❤️<span> Udomi me</span></button>`;
@@ -469,24 +500,61 @@ export class Sklonista {
       }
       if (r.n >= HRABRI_S) this.zavrsi();
     } else if (r.vrsta === 'setnja') {
-      const c = r.pts[r.i];
-      this.svjetiljka.visible = true;
-      this.svjetiljka.position.set(c.x, 0, c.z);
-      const zadnja = r.i === r.pts.length - 1;
-      if (Math.hypot(c.x - g.pos.x, c.z - g.pos.z) < 3.4 && (!zadnja || d < 7)) {
-        r.i += 1;
-        g.audio.pickup();
-        if (r.i >= r.pts.length) return this.zavrsi();
-      }
-      if (a.zaostao && r.t - r.javi > 8) {
-        r.javi = r.t;
-        g.ui.toast({ icon: '🦮', title: `${a.pas.ime} te čeka`, text: 'Vrati se malo i hodajte zajedno.' });
-      }
+      if (this.updateSetnja(dt, r, d)) return this.zavrsi();
     } else if (r.vrsta === 'lopta') this.updateLopta(dt, r, d);
     if (this.run === r && r.t - (r.trk || 0) > 0.3) {
       r.trk = r.t;
       g.updateTracker();
     }
+  }
+
+  /** Jedan kadar šetnje. Vraća true kad je gotova. */
+  updateSetnja(dt, r, d) {
+    const g = this.g;
+    const { a } = r;
+    const p = { x: g.pos.x, z: g.pos.z };
+    const pomak = r.bio ? Math.hypot(p.x - r.bio.x, p.z - r.bio.z) : 0;
+    r.bio = p;
+    if (pomak < 2) r.m += pomak; // putovanje na drugi kraj nije šetnja
+    const s = g.dog.userData.size || 1;
+    const t = a.mesh.userData.size || 1;
+    this.povodac.postavi(
+      this.usta.set(p.x + Math.sin(g.ry) * 0.8 * s, g.pos.y + 0.8 * s, p.z + Math.cos(g.ry) * 0.8 * s),
+      this.vrat.set(a.x + Math.sin(a.ry) * 0.3 * t, a.mesh.position.y + 0.72 * t, a.z + Math.cos(a.ry) * 0.3 * t),
+    );
+    // njuškanje kod stupa: pričekaj ga ili samo kreni dalje, pas ide s tobom
+    if (r.njuska != null) {
+      r.njuska += dt;
+      const gotovo = r.njuska >= NJUSI_S;
+      if (!gotovo && d < 4.5 && !r.zov) return false;
+      if (gotovo) {
+        r.nanjusio += 1;
+        this.srce(a);
+        this.srce(a);
+        g.audio.pickup();
+      }
+      r.njuska = null;
+      r.zov = false;
+      a.njuska = false;
+    }
+    const slob = r.ruta.id === 'slobodna';
+    const c = r.pts[r.i];
+    this.svjetiljka.visible = !slob || r.m >= SLOBODNO_M;
+    this.svjetiljka.position.set(c.x, 0, c.z);
+    if (slob && !r.javljeno && r.m >= SLOBODNO_M) {
+      r.javljeno = true;
+      g.audio.pickup();
+      g.ui.toast({ icon: '🦮', title: 'Lijepa šetnja!', text: `Kad želiš, vratite se u dvorište. ${a.pas.ime} ide s tobom.` });
+    }
+    const zadnja = r.i === r.pts.length - 1;
+    if (!this.svjetiljka.visible || Math.hypot(c.x - p.x, c.z - p.z) >= 3.4 || (zadnja && d >= 7)) return false;
+    if (r.ruta.njuh.includes(r.i)) {
+      r.njuska = 0;
+      a.njuska = true;
+    }
+    r.i += 1;
+    g.audio.pickup();
+    return r.i >= r.pts.length;
   }
 
   updateLopta(dt, r, d) {
@@ -535,12 +603,13 @@ export class Sklonista {
   }
 
   // ------------------------------------------------------------ briga
-  pokreni(vrsta, id) {
+  pokreni(vrsta, id, ruta = 'aleja') {
     const g = this.g;
     const a = this.stanari.get(id);
     if (!a || this.run) return;
     const ime = a.pas.ime;
-    if (danas(this.st, id, vrsta, dan())) {
+    // prošetati se smije koliko god puta, ali nagrada je jednom dnevno
+    if (vrsta !== 'setnja' && danas(this.st, id, vrsta, dan())) {
       g.ui.toast({ icon: BRIGA[vrsta].icon, title: BRIGA[vrsta].gotovo, text: `Sutra opet! ${ime} će te čekati.` });
       return;
     }
@@ -553,7 +622,7 @@ export class Sklonista {
       g.ui.toast({ icon: '🐾', title: 'Predaleko si', text: `Priđi psu ${ime} u dvorištu.` });
       return;
     }
-    this.run = { vrsta, a, t: 0, n: 0, i: 0, javi: -99 };
+    this.run = { vrsta, a, t: 0, n: 0, i: 0 };
     if (vrsta === 'hrana' || vrsta === 'voda') {
       g.progress.bones -= cijena;
       this.zavrsi();
@@ -564,10 +633,12 @@ export class Sklonista {
       g.ui.toast({ icon: '💛', title: `Ostani uz psa ${ime}`, text: 'Stani blizu i budi {miran|mirna} nekoliko sekundi. Mirno društvo znači više od riječi.' });
     } else if (vrsta === 'setnja') {
       a.nacin = 'prati';
-      a.trag = [];
-      a.zaostao = false;
-      this.run.pts = krugSetnje(a.parcela);
-      g.ui.toast({ icon: '🦮', title: `Idemo u šetnju, ${ime}!`, text: 'Prati svijetle stupove po aleji. Ako odeš predaleko, pas stane i čeka te.' });
+      a.pratnja = new Pratnja(this.world);
+      a.zadatak = null;
+      a.bojiSe = 0;
+      const R = rute(a.parcela).find((x) => x.id === ruta);
+      Object.assign(this.run, { ruta: R, pts: R.pts, m: 0, njuska: null, nanjusio: 0 });
+      g.ui.toast({ icon: '🦮', title: `Idemo u šetnju, ${ime}!`, text: ruta === 'slobodna' ? 'Idi kamo želiš po dolini, pas ide uz tebe.' : 'Prati svijetle stupove, pas ide uz tebe. Kad zastane i njuška, pričekaj ga.' });
     } else {
       a.nacin = 'igra';
       this.baci(this.run);
@@ -583,10 +654,14 @@ export class Sklonista {
     this.lopta.visible = false;
     if (!r) return;
     r.a.nacin = 'dom';
-    r.a.trag = [];
+    r.a.pratnja = null;
+    r.a.njuska = false;
+    r.a.zadatak = null;
+    this.povodac.sakrij();
+    this.svjetiljka.visible = false;
     r.a.cilj = { ...r.a.dom };
-    // nakon prekinute šetnje pas se vrati u dvorište (volonter ga dovede)
-    if (!parcelaBlizu(r.a.parcela, { x: r.a.x, z: r.a.z }, 0)) r.a.mesh.position.set(r.a.dom.x, 0, r.a.dom.z);
+    // nakon prekinute šetnje pas se vrati kući, a ako je predaleko, dovede ga volonter
+    if (!r.a.kuci() && !parcelaBlizu(r.a.parcela, { x: r.a.x, z: r.a.z }, 0)) r.a.mesh.position.set(r.a.dom.x, 0, r.a.dom.z);
     this.g.updateTracker();
   }
 
@@ -599,7 +674,7 @@ export class Sklonista {
 
   zavrsi() {
     const g = this.g;
-    const { vrsta, a } = this.run;
+    const { vrsta, a, m, nanjusio } = this.run;
     const b = BRIGA[vrsta];
     const r = upisiBrigu(this.st, a.pas, vrsta, dan());
     this.kraj();
@@ -607,8 +682,9 @@ export class Sklonista {
     for (let i = 0; i < 4; i++) this.srce(a, 0.9);
     g.progress.bones = (g.progress.bones || 0) + r.bones;
     if (r.xp) g.addXp(r.xp);
+    const setali = vrsta !== 'setnja' ? '' : `Prošetali ste ${Math.round(m)} m${nanjusio ? `, njuškali ${nanjusio}×` : ''}. `;
     const dob = [r.xp ? `+${r.xp} XP` : '', r.bones ? `+${r.bones} 🦴` : ''].filter(Boolean).join(', ');
-    g.ui.toast({ icon: b.icon, title: `${a.pas.ime}: ${'❤️'.repeat(srca(r.p)) || 'upoznajete se'}`, text: `Povjerenje ${r.p}/100${OMILJENO[a.pas.narav] === vrsta ? (a.pas.nep ? ' · dodatni bodovi!' : ' · ovo najviše voli!') : ''}${dob ? ` · ${dob}` : ''}`, kind: 'quest' });
+    g.ui.toast({ icon: b.icon, title: `${a.pas.ime}: ${'❤️'.repeat(srca(r.p)) || 'upoznajete se'}`, text: `${setali}Povjerenje ${r.p}/100${r.prvi && OMILJENO[a.pas.narav] === vrsta ? (a.pas.nep ? ' · dodatni bodovi!' : ' · ovo najviše voli!') : ''}${dob ? ` · ${dob}` : ''}`, kind: 'quest' });
     if (r.srce) {
       g.audio.success();
       g.setFlag('sk_srce');
@@ -679,6 +755,7 @@ export class Sklonista {
 
   onBark(x, z) {
     if (!this.uDolini) return;
+    if (this.run?.njuska != null) this.run.zov = true; // zov prekida njuškanje
     for (const a of this.stanari.values()) {
       if (a.nacin !== 'dom' || Math.hypot(a.x - x, a.z - z) > 9) continue;
       if (a.pas.narav === 'sramezljiv' && (this.st.psi[a.pas.id]?.p || 0) < 40) a.prestrasi();
@@ -754,8 +831,12 @@ export class Sklonista {
     const ime = r.a.pas.ime;
     if (r.vrsta === 'hrabri') return { title: `💛 Ohrabri: ${ime}`, step: 'Ostani blizu i miruj', progress: r.n / HRABRI_S };
     if (r.vrsta === 'setnja') {
+      const title = `🦮 ${r.ruta.ime}: ${ime}`;
+      if (r.njuska != null) return { title, step: `${ime} njuška. Pričekaj trenutak`, progress: Math.max(0, r.njuska / NJUSI_S) };
       const c = r.pts[Math.min(r.i, r.pts.length - 1)];
-      return { title: `🦮 Šetnja: ${ime}`, step: r.a.zaostao ? `${ime} te čeka, vrati se malo` : `Stup ${Math.min(r.i + 1, r.pts.length)}/${r.pts.length} · ${Math.round(Math.hypot(c.x - this.g.pos.x, c.z - this.g.pos.z))} m`, progress: r.i / r.pts.length };
+      const jos = Math.round(Math.hypot(c.x - this.g.pos.x, c.z - this.g.pos.z));
+      if (r.ruta.id === 'slobodna') return r.m < SLOBODNO_M ? { title, step: `Prošetano ${Math.round(r.m)}/${SLOBODNO_M} m`, progress: r.m / SLOBODNO_M } : { title, step: `Vratite se u dvorište · ${jos} m`, progress: 1 };
+      return { title, step: `Stup ${Math.min(r.i + 1, r.pts.length)}/${r.pts.length} · ${jos} m`, progress: r.i / r.pts.length };
     }
     return { title: `🎾 Loptica: ${ime}`, step: r.faza === 'nosi' ? `Donesi lopticu psu ${ime} (${r.n}/${LOPTA_BROJ})` : `Pokupi lopticu (${r.n}/${LOPTA_BROJ})`, progress: r.n / LOPTA_BROJ };
   }
@@ -840,7 +921,7 @@ export class Sklonista {
     const gumbi = Object.entries(BRIGA)
       .map(([k, b]) => {
         const got = danas(this.st, id, k, d);
-        return `<button type="button" class="skBriga${got ? ' gotovo' : ''}${OMILJENO[p.narav] === k ? ' voli' : ''}" data-sk="briga" data-v="${k}" data-id="${esc(id)}"${got || !tu ? ' disabled' : ''}>
+        return `<button type="button" class="skBriga${got && k !== 'setnja' ? ' gotovo' : ''}${OMILJENO[p.narav] === k ? ' voli' : ''}" data-sk="briga" data-v="${k}" data-id="${esc(id)}"${(got && k !== 'setnja') || !tu ? ' disabled' : ''}>
           <i>${b.icon}</i><b>${b.ime}</b><small>${got ? '✓ danas' : b.cijena ? `${b.cijena} 🦴` : OMILJENO[p.narav] === k ? (p.nep ? 'dodatni bodovi' : 'najviše voli') : '&nbsp;'}</small></button>`;
       })
       .join('');
@@ -863,6 +944,18 @@ export class Sklonista {
         <button type="button" class="dlgBtn" data-sk="skloniste" data-id="${esc(s.id)}">Svi psi</button>
         ${bonovi(s).length ? `<button type="button" class="dlgBtn" data-sk="pomoc" data-id="${esc(s.id)}">🎟️ Pokloni bon</button>` : ''}
         <button type="button" class="dlgBtn primary" data-sk="udomi" data-id="${esc(id)}">❤️ Želim ga udomiti</button></div>`);
+  }
+
+  // kamo u šetnju: kratki krug, dugi put ili kamo igrač hoće
+  otvoriSetnju(id) {
+    const a = this.stanari.get(id);
+    if (!a) return;
+    const vec = danas(this.st, id, 'setnja', dan());
+    this.prikazi(`🦮 Šetnja: ${a.pas.ime}`, `
+      <p class="skOpis">Kamo idete? Pas ide uz tebe cijelim putem, i kad trčiš. Šetnju možeš završiti kad god želiš.</p>
+      <div class="skBrige skRute">${rute(a.parcela).map((x) => `<button type="button" class="skBriga" data-sk="briga" data-v="setnja" data-ruta="${x.id}" data-id="${esc(id)}"><i>${x.icon}</i><b>${x.ime}</b><small>${x.id === 'slobodna' ? `kamo želiš, barem ${x.m} m` : `oko ${Math.round(x.m / 10) * 10} m`}</small></button>`).join('')}</div>
+      ${vec ? '<p class="skTiho">Danas ste već šetali. Ova šetnja je za druženje, nova nagrada je sutra.</p>' : ''}
+      <div class="skDno"><button type="button" class="dlgBtn" data-sk="pas" data-id="${esc(id)}">Natrag</button></div>`);
   }
 
   otvoriSkloniste(id) {
@@ -1036,9 +1129,11 @@ export class Sklonista {
     else if (sto === 'info') this.otvoriInfo(d.v);
     else if (sto === 'kod') this.provjeriKod();
     else if (sto === 'iskoristi') this.iskoristiKod(d.v);
+    else if (sto === 'zavrsi') this.prekini(true);
+    else if (sto === 'briga' && d.v === 'setnja' && !d.ruta) this.otvoriSetnju(d.id);
     else if (sto === 'briga') {
       this.zatvori();
-      this.pokreni(d.v, d.id);
+      this.pokreni(d.v, d.id, d.ruta);
     } else if (sto === 'pozovi') {
       this.pozvani = [d.id, ...this.pozvani.filter((x) => x !== d.id)].slice(0, 6);
       const f = this.nadji(d.id);
