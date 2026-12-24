@@ -177,9 +177,12 @@ export function zvjezdice(ishod = {}) {
   return 0;
 }
 const NAGRADA = [{ bones: 6, xp: 10 }, { bones: 22, xp: 28 }, { bones: 38, xp: 44 }, { bones: 60, xp: 66 }];
-/** Teži botovi i pravi protivnici vrijede više. */
-export function nagradaSporta(zv, p = {}) {
+/** Koliko puta više vrijedi odabrana staza jer traje dulje. */
+export const duljinaStaze = (def, id) => def?.staze?.find((s) => s.id === id)?.duljina || 1;
+/** Teži botovi, pravi protivnici i dulja igra vrijede više. */
+export function nagradaSporta(zv, p = {}, def = null) {
   const N = NAGRADA[steg(zv, 0, 3)];
   const k = p.nacin === 'sam' ? 0.7 : p.nacin === 'igraci' ? 1.25 : [0.8, 1, 1.3][p.tezina] || 1;
-  return { bones: Math.round(N.bones * k), xp: Math.round(N.xp * k) };
+  const d = k * duljinaStaze(def, p.staza);
+  return { bones: Math.round(N.bones * d), xp: Math.round(N.xp * d) };
 }

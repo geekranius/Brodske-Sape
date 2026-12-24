@@ -502,7 +502,7 @@
  "Povedi prijatelja ili psa pomoćnika koji zna ono što ti ne znaš.": "Bring a friend or a helper dog who can do what you can't.",
  "Razveseli svih sedam bosova dubokih tamnica. Za dvije trebaju barem dva psa.": "Cheer up all seven Deep Dungeon bosses. Two of the dungeons need at least two dogs.",
  "Prođi svih sedam dubokih tamnica": "Finish all seven Deep Dungeons",
- "Strelica vodi do sljedeće. U Zatrpanu palaču i Dvorac oluje ne može se {sam|sama}: pozovi prijatelja ili unajmi psa.": "The arrow leads to the next one. You can't enter the Buried Palace or Storm Castle alone: invite a friend or hire a dog.",
+ "Strelica vodi do sljedeće. U Zatrpanu palaču i Dvorac oluje ne može se {sam|sama}: pozovi prijatelja ili unajmi psa. Dvorac oluje pušta pse od 30. razine.": "The arrow leads to the next one. You can't enter the Buried Palace or Storm Castle alone: invite a friend or hire a dog. The Storm Castle lets dogs in from level 30.",
  "Svih sedam bosova maše repom. Dublje od toga ne ide nitko!": "All seven bosses are wagging their tails. Nobody goes deeper than that!",
  "Do samog dna": "To the Very Bottom",
  "Prođi jednu duboku tamnicu.": "Finish a Deep Dungeon.",
@@ -2490,5 +2490,13 @@
  "R: dodaj": "R: add",
  "PJESME": "SONGS",
  "⚽ NOGOMET ⚽": "⚽ FOOTBALL ⚽",
- "🐾 DIVLJINA 🐾": "🐾 THE WILDS 🐾"
+ "🐾 DIVLJINA 🐾": "🐾 THE WILDS 🐾",
+  "Ne čeka ti se? Drži [Skok] za brže.": "Don't want to wait? Hold [Skok] to speed up.",
+  "Traje dulje, pa je i nagrada veća: ×${0}": "Takes longer, so the reward is bigger: ×${0}",
+  "bodova: ${0}": "points: ${0}",
+  "· slobodnih bodova: ${0}": "· free points: ${0}",
+  "· bodova za stablo (K): <b>${0}</b>": "· skill tree points (K): <b>${0}</b>",
+  "Pas nosi najjaču opremu": "Your dog is wearing the strongest gear",
+  "Obuci najjače što pas smije nositi. Kompleti i stvari s draguljima, runama ili nadogradnjom ostaju na psu.": "Put on the strongest gear your dog may wear. Sets and items with gems, runes or upgrades stay on.",
+  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})"
 }

@@ -18,7 +18,7 @@ export const TRCANJE = {
     'Na 200 metara čuvaj dah za ravninu.',
   ],
   ...natjecanje,
-  staze: [{ id: 'm100', name: '100 m', icon: '⚡' }, { id: 'prepone', name: '110 m prepone', icon: '🚧' }, { id: 'm200', name: '200 m', icon: '🔄' }],
+  staze: [{ id: 'm100', name: '100 m', icon: '⚡' }, { id: 'prepone', name: '110 m prepone', icon: '🚧' }, { id: 'm200', name: '200 m', icon: '🔄', duljina: 1.5 }],
   statsi: { brzina: 3, ubrzanje: 2, izdrzljivost: 1, okretnost: 1 }, manje: true, jed: 's',
 };
 export const SKOK_DALJ = {
@@ -51,7 +51,7 @@ export const PLIVANJE = {
     'Na 100 metara okreni se blizu zida: [Skok].',
   ],
   ...natjecanje,
-  staze: [{ id: 'm50', name: '50 m', icon: '💦' }, { id: 'm100', name: '100 m s okretom', icon: '🔁' }],
+  staze: [{ id: 'm50', name: '50 m', icon: '💦' }, { id: 'm100', name: '100 m s okretom', icon: '🔁', duljina: 1.5 }],
   statsi: { brzina: 3, izdrzljivost: 2, okretnost: 1, snaga: 1, skok: 1 }, manje: true, jed: 's',
 };
 export const SKOKOVI_VODA = {
@@ -76,7 +76,7 @@ export const VESLANJE = {
     'Vjetar okreće čamac. Kormilari lijevo i desno i ostani među bovama.',
   ],
   ...natjecanje,
-  staze: [{ id: 'm120', name: '120 m', icon: '🚣' }, { id: 'm240', name: '240 m', icon: '🌊' }],
+  staze: [{ id: 'm120', name: '120 m', icon: '🚣' }, { id: 'm240', name: '240 m', icon: '🌊', duljina: 1.5 }],
   statsi: { snaga: 3, izdrzljivost: 2, preciznost: 1, okretnost: 1 }, manje: true, jed: 's',
 };
 export const OLIMPIJSKI = [TRCANJE, SKOK_DALJ, BACANJE_KOPLJA, PLIVANJE, SKOKOVI_VODA, VESLANJE];

@@ -14,7 +14,7 @@ import { povecaj, skupineKrajeva, kraceKartice, skupineMjesta } from './karta-ra
 import { TAJNE } from './tajne-sadrzaj.js';
 import { popisZabave, knjigaRiba } from './zabava-logika.js';
 import { uzPoruku } from './greske.js';
-import { LOKALNO } from './jezik.js';
+import { LOKALNO, ZAREZ } from './jezik.js';
 
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
@@ -68,8 +68,9 @@ const CMP_FLAGS = {
 };
 const CMP_ATTR_NAMES = { snaga: 'Snaga', spretnost: 'Spretnost', izdrzljivost: 'Izdržljivost', njuh: 'Njuh (osobina)', pamet: 'Pamet', sarm: 'Šarm' };
 
+const metri = (n) => n.toFixed(1).replace('.', ZAREZ);
 function cmpFmt(row, v) {
-  if (row.unit === 'm') return `${v.toFixed(1)} m`;
+  if (row.unit === 'm') return `${metri(v)} m`;
   if (row.unit === 'slots') return `+${Math.round(v)}`;
   if (row.unit === 'sek') return `+${Math.round(v)} s`;
   if (row.unit === 'add') return `+${Math.round(v * 100)}%`;
@@ -86,7 +87,7 @@ function cmpDelta(row, a, b) {
 function cmpDeltaText(row, d) {
   const sign = d > 0 ? '+' : '−';
   const n = Math.abs(d);
-  if (row.unit === 'm') return `${sign}${n.toFixed(1)} m`;
+  if (row.unit === 'm') return `${sign}${metri(n)} m`;
   if (row.unit === 'slots') return `${sign}${n}`;
   if (row.unit === 'sek') return `${sign}${n} s`;
   return `${sign}${n}%`;
@@ -514,6 +515,7 @@ export class UI {
         .join('');
     }
     if (foot) html += `<div class="trackFoot">${escapeHtml(foot)}</div>`;
+    html = this.rod(html); // upute koraka imaju {bio|bila}
     if (html !== this._trackerHtml) {
       this._trackerHtml = html;
       this.el.trackerBody.innerHTML = html;
@@ -566,7 +568,7 @@ export class UI {
     const steps = shown.map((s) => `<div class="qdStep${s.done ? ' ok' : ''}${s.current ? ' cur' : ''}"><span>${s.done ? '✓' : '▸'}</span><div>${escapeHtml(s.text)}${s.current && d.progress ? `<div class="trackProgress"><i style="width:${Math.round(d.progress * 100)}%"></i></div>` : ''}</div></div>`).join('')
       + (ahead > 0 && d.status === 'active' ? `<div class="qdStep ahead"><span>…</span><div>još ${ahead} ${ahead === 1 ? 'korak' : 'koraka'} nakon ovoga</div></div>` : '');
     const sad = d.steps.find((s) => s.current);
-    this._qdNaglas = [d.title, d.text, sad && `Sada: ${sad.text}`, d.how].filter(Boolean).map((t) => String(t).replace(/([^.!?…])\s*$/, '$1.')).join(' ');
+    this._qdNaglas = this.rod([d.title, d.text, sad && `Sada: ${sad.text}`, d.how].filter(Boolean).map((t) => String(t).replace(/([^.!?…])\s*$/, '$1.')).join(' '));
     if (!refresh) citac.stani('quest');
     const L = d.loc;
     let loc = '';
@@ -580,7 +582,7 @@ export class UI {
     }
     const story = d.story ? `<span class="qChapter">${d.story}</span>` : '';
     const status = d.status === 'done' ? '<span class="qTag done">Dovršeno</span>' : d.status === 'active' ? '<span class="qTag active">U tijeku</span>' : '';
-    const html = `
+    const html = this.rod(`
       <div class="qdHead">${story}<h3>${escapeHtml(d.title)}</h3>${status}</div>
       ${d.giver ? `<div class="qdGiver">🗣️ Zadatak daje <b>${escapeHtml(d.giver.name)}</b> · ${escapeHtml([d.giver.zone, d.giver.region].filter(Boolean).join(', '))}</div>` : ''}
       <div class="qdText">${escapeHtml(d.text || '')}</div>
@@ -592,7 +594,7 @@ export class UI {
         ${d.selected ? '<span class="qFollow on">🧭 Pratiš ovaj quest</span>' : '<button type="button" class="qFollow" data-qd="follow">🧭 Prati ovaj quest</button>'}
         <button type="button" class="qFollow" data-qd="map">🗺️ Pokaži na karti</button>
         ${L?.here ? `<button type="button" class="qFollow" data-qd="sniff">${this.dodir('🐽 Njuši trag', keyText('🐽 Njuši trag [F]'))}</button>` : ''}
-      </div>` : ''}`;
+      </div>` : ''}`);
     // udaljenost se osvježava sama; ostatak samo kad se nešto stvarno promijeni (da gumbi ne nestanu ispod prsta)
     if (html !== this._qdHtml || !refresh) {
       this._qdHtml = html;
@@ -987,13 +989,13 @@ export class UI {
           <span>🦘 Skok <b class="${cls(st.jump)}">${p(st.jump)}</b></span>
           <span>👃 Njuh <b class="${cls(st.sniff)}">${p(st.sniff)}</b></span>
           <span>🏊 Plivanje <b class="${cls(st.swim)}">${p(st.swim)}</b></span>
-          <span>📣 Lavež <b>${st.bark.toFixed(1)} m</b></span>
+          <span>📣 Lavež <b>${metri(st.bark)} m</b></span>
           <span>⭐ XP <b class="${cls(st.xp)}">${p(st.xp)}</b></span>
           <span>🦴 Kosti <b class="${cls(st.bones)}">${p(st.bones)}</b></span>
           <span>⛏️ Kopanje <b class="${cls(st.dig)}">${p(st.dig)}</b></span>
         </div>
         <div class="isAttrs">${(data.attrs || []).map((a) => `<span title="${a.name}">${a.icon} ${a.short} ${a.total}</span>`).join('')}</div>
-        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · ${data.attrPoints} slobodnih bodova` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
+        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · slobodnih bodova: ${data.attrPoints}` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
       this.el.invStats.querySelector('.isMore').addEventListener('click', () => data.onOpenChar?.());
     }
 
@@ -1123,7 +1125,7 @@ export class UI {
       ['⚡', 'Energija', `${st.energijaMax}`, 'energija'],
       ['👃', 'Njuh', `${Math.round(st.sniff * 100)}%`, 'sniff'],
       ...(st.reveal ? [['✨', 'Njuškanje traje', `+${st.reveal} s`, 'reveal', true, (v) => `+${v} s`]] : []),
-      ['📣', 'Lavež', `${st.bark.toFixed(1)} m`, 'bark'],
+      ['📣', 'Lavež', `${metri(st.bark)} m`, 'bark'],
       ['🏊', 'Plivanje', `${Math.round(st.swim * 100)}%`, 'swim'],
       ['⭐', 'XP', `${Math.round(st.xp * 100)}%`, 'xp'],
       ['🦴', 'Kosti', `${Math.round(st.bones * 100)}%`, 'bones'],
@@ -1146,7 +1148,7 @@ export class UI {
     this.el.charBody.innerHTML = `
       <div class="charHead">
         <div class="charName">${escapeHtml(data.name)} · ${escapeHtml(data.dog.name)}</div>
-        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · <b>${data.skillPoints}</b> skill bod(a) čeka u stablu (K)` : ''}</div>
+        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · bodova za stablo (K): <b>${data.skillPoints}</b>` : ''}</div>
         ${data.klasa ? `<div class="charKlasa" style="--k:${data.klasa.boja}"><b>${data.klasa.icon} ${data.klasa.ime} · rang ${data.klasa.rang}</b> ${data.klasa.opis} <small>Klasu mijenjaš u prozoru pohoda (Z).</small></div>` : ''}
       </div>
       <div class="charGrid">

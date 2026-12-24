@@ -335,11 +335,13 @@ export class Utrka {
   krug(v) {
     return steg(Math.floor(v.b.put / this.S.L) + 1, 1, this.S.krugova);
   }
-  /** Svi ljudi su u cilju, ili je prošlo dovoljno vremena otkad je prvi stigao. */
+  /** Svi ljudi su u cilju, ili je prošlo dovoljno vremena otkad je stigao prvi čovjek ili zadnji bot. */
   get gotova() {
     const ljudi = this.vozaci.filter((v) => !v.bot && !v.otisao);
     const prvi = Math.min(...ljudi.map((v) => v.cilj || Infinity));
-    return ljudi.every((v) => v.cilj) || this.t > prvi + PR.poslijeCilja;
+    const botovi = this.vozaci.filter((v) => v.bot && !v.otisao).map((v) => v.cilj || Infinity);
+    const zadnjiBot = botovi.length ? Math.max(...botovi) : Infinity;
+    return ljudi.every((v) => v.cilj) || this.t > prvi + PR.poslijeCilja || this.t > zadnjiBot * 2.5 + 30;
   }
 
   /**

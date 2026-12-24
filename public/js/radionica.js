@@ -791,7 +791,7 @@ export class Radionica {
   renderHead() {
     const z = zanatLevel(this.p.zanat.xp);
     const pts = craftPoints(this.p.zanat.xp, this.p.zanat.n);
-    if (this.lvlEl) this.lvlEl.innerHTML = `<span>🔨 Zanat <b>${z.level}</b></span><span class="zBar"><i style="width:${Math.round(z.pct * 100)}%"></i></span>${pts > 0 ? `<span class="zPts">${pts} bod(a)</span>` : ''}<span>🦴 <b>${this.p.bones || 0}</b></span>`;
+    if (this.lvlEl) this.lvlEl.innerHTML = `<span>🔨 Zanat <b>${z.level}</b></span><span class="zBar"><i style="width:${Math.round(z.pct * 100)}%"></i></span>${pts > 0 ? `<span class="zPts">bodova: ${pts}</span>` : ''}<span>🦴 <b>${this.p.bones || 0}</b></span>`;
     if (this.tabsEl) {
       const tabs = [['stvari', '🎒 Višak i materijali'], ['recepti', '📜 Recepti'], ['ukrasi', '💎 Ukrasi opreme'], ['kovacnica', '⚒️ Kovačnica'], ['rijetkosti', '📖 Rijetkosti'], ['zanat', '🌳 Stablo zanata']];
       this.tabsEl.innerHTML = tabs.map(([id, n]) => `<button type="button" class="zTab ${this.tab === id ? 'on' : ''}" data-tab="${id}">${n}${id === 'zanat' && pts > 0 ? ' •' : ''}</button>`).join('');

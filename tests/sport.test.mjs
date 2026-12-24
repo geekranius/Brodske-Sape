@@ -266,3 +266,13 @@ test('svaki sport protiv botova krene i bez servera: istu sobu vodi uređaj igra
     assert.deepEqual(stiglo.at(-1), { t: 'sport', a: 'sobe', l: [] }, 'nakon izlaska vrijedi opet server');
   }
 });
+
+test('dulja staza daje više: cijeli curling vrijedi više od kratkog, a najbrža igra ostaje ista', async () => {
+  const { SPORTOVI } = await import('../public/js/sport-popis.js');
+  const curling = Object.values(SPORTOVI).find((d) => d.id === 'curling');
+  const uz = (staza) => L.nagradaSporta(3, { nacin: 'botovi', tezina: 1, staza }, curling).bones;
+  const staze = curling.staze.map((x) => uz(x.id));
+  assert.equal(staze[0], L.nagradaSporta(3, { nacin: 'botovi', tezina: 1 }).bones);
+  assert.ok(staze.every((n, i) => !i || n > staze[i - 1]), staze.join());
+  for (const d of Object.values(SPORTOVI)) for (const x of d.staze || []) assert.ok(!x.duljina || (x.duljina > 1 && x.duljina <= 4), `${d.id} ${x.id}`);
+});

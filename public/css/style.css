@@ -724,9 +724,13 @@ body.touchMode #minimapWrap .bugBtn{display:block; position:absolute; right:100%
 .repDone .repBig{font-size:46px}
 .repDone a{color:var(--amber2); font-weight:700}
 
+/* Pločice na sredini gore (štoperica, pohod, sat Divljine…): na užem zaslonu računala kartica psa
+   seže gotovo do sredine, pa idu ispod nje. */
+@media (min-width:761px) and (max-width:1699px){ body:not(.touchMode){--vrh-sredine:98px} }
+
 /* izazovi s medaljama: štoperica ispod gornje trake (ne zaklanja obruče) */
 :is(#chTimer,#zimaTimer){
-  position:absolute; top:62px; left:50%; transform:translateX(-50%);
+  position:absolute; top:var(--vrh-sredine,62px); left:50%; transform:translateX(-50%);
   display:flex; align-items:center; gap:12px; white-space:nowrap;
   background:rgba(11,22,39,.86); border:1px solid rgba(242,165,65,.5); border-radius:14px;
   padding:5px 16px; box-shadow:var(--shadow); pointer-events:none;

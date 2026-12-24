@@ -18,6 +18,7 @@ import { keyText } from './ui.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 const r2 = (n) => Math.round(n * 100) / 100;
+const BRZE = 4;
 const TEZINA = ['lagan', 'srednji', 'jak'];
 const METACI = [['rexe', 'koda'], ['balto', 'mo']]; // psi koji pomažu mesti kad ih u ekipi nema dovoljno
 const kratko = () => window.matchMedia?.('(pointer: coarse)').matches;
@@ -212,7 +213,7 @@ export class Curling {
         I.mete[t] = this.ljudi(t).length ? snagaMetenja(m) : I.smijeMesti(t) && this.botMete ? 0.85 : 0;
       }
       const faza = I.faza;
-      for (const e of I.korak(dt)) if (e.t !== 'van' && e.t !== 'stao') this.zabiljezi(e);
+      for (const e of I.korak(dt * (this.zuri ? BRZE : 1))) if (e.t !== 'van' && e.t !== 'stao') this.zabiljezi(e);
       if (I.faza === 'zalet' && I.t > ZALET + (this.mojRed ? 0.02 : 1.2)) this.pusti(null, 0);
       if (I.faza === 'kraj') this.u.zavrsi({ b: I.bod }); // ponavlja se dok server ne potvrdi
       if (I.faza !== faza || g.time - this.slao > (I.faza === 'klizi' ? 0.11 : 2)) this.objavi();
@@ -229,6 +230,14 @@ export class Curling {
     }
     this.crtaj(dt);
     this.crtajHud();
+  }
+  /** Jedini igrač smije ubrzati protivnikovo bacanje; čim kamen može mesti, opet ide pravim tempom. */
+  get smijeBrze() {
+    const I = this.igra;
+    return this.vodim && this.ljudi(0).length + this.ljudi(1).length === 1 && this.timBaca !== this.mojTim && (I.faza === 'cilj' || I.faza === 'zalet' || I.faza === 'klizi') && !this.smijem();
+  }
+  get zuri() {
+    return (this.gumb || this.g.keys.has('Space')) && this.smijeBrze;
   }
   vodiBotove() {
     const I = this.igra;
@@ -601,9 +610,10 @@ export class Curling {
       const e = bodoviEnda(I.kamenje);
       t = e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
     }
+    if (this.smijeBrze && !(this.poruka && g.time < this.porukaDo)) t += `${t ? '<br>' : ''}${this.zuri ? '⏩' : keyText('Ne čeka ti se? Drži [Skok] za brže.')}`;
     this.html('curlTekst', t);
-    H.curlCilj.dataset.f = I.faza === 'cilj' && mojeBacanje ? 'cilj' : I.faza === 'zalet' && mojeBacanje && !this.pustio ? 'pusti' : I.faza === 'klizi' && this.smijem() ? 'meti' : 'nista';
-    this.html('glavni', I.faza === 'cilj' ? 'KRENI' : I.faza === 'zalet' ? 'PUSTI' : 'METI');
+    H.curlCilj.dataset.f = I.faza === 'cilj' && mojeBacanje ? 'cilj' : I.faza === 'zalet' && mojeBacanje && !this.pustio ? 'pusti' : I.faza === 'klizi' && this.smijem() ? 'meti' : this.smijeBrze ? 'brze' : 'nista';
+    this.html('glavni', this.smijeBrze ? '⏩' : I.faza === 'cilj' ? 'KRENI' : I.faza === 'zalet' ? 'PUSTI' : 'METI');
     H.curlIgla.classList.toggle('vidi', I.faza === 'zalet' && mojeBacanje);
     if (this.igla != null) H.igla.style.left = `${50 + (this.pustio ? this.puknuto : this.igla) * 48}%`;
     H.curlDah.classList.toggle('vidi', I.faza === 'klizi' && this.smijem());

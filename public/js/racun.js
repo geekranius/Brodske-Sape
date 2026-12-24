@@ -344,6 +344,11 @@ export class Racun {
     if (!this.game.lost) this.saveSoon();
   }
 
+  /** Odmah zapiši kopiju na uređaj (račun je i dalje čeka). */
+  kopijaSada() {
+    if (this.game?.dirty) this.ostaviKopiju(this.game, true);
+  }
+
   saveSoon() {
     clearTimeout(this.saveTimer);
     const sada = Date.now();
@@ -376,7 +381,7 @@ export class Racun {
     const broj = (g.poslano = (g.poslano || 0) + 1);
     const body = { dogId: g.dogId, igra: g.igra, data, sazetak: progressSummary(g.dogId, { name: this.ime, data, updated: Date.now() }) };
     const small = JSON.stringify(body).length < 60000;
-    this.saving = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
+    const slanje = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
       .then((r) => {
         g.osnova = r?.azurirano || g.osnova;
         // samo je potvrda zadnjeg slanja potvrda kopije (pri zatvaranju dva slanja mogu ići usporedno)
@@ -406,9 +411,11 @@ export class Racun {
         if (this.game === g) this.saveSoon();
       })
       .finally(() => {
-        this.saving = null;
+        // pri zatvaranju dva slanja idu usporedno: kraj starijeg ne znači da je i novije stiglo
+        if (this.saving === slanje) this.saving = null;
       });
-    return this.saving;
+    this.saving = slanje;
+    return slanje;
   }
 
   // spremi bez čekanja; true samo ako je račun stvarno primio najnoviji napredak
