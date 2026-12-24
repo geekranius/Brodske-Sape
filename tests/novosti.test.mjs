@@ -17,7 +17,7 @@ test('povratnik dobije najviše pet stvari, samo ono što još nije probao', () 
   assert.equal(l.length, N.NAJVISE);
   assert.equal(l[0].id, 'bozic');
   assert.ok(!l.some((n) => n.id === 'zvijezde'), 'priča za 28. razinu ne zbunjuje mlađeg psa');
-  assert.ok(N.zaPovratnika({ flags: { visitedBasne: true }, pohodi: { najam: { grom: 1 }, dub: { led: 1 } } }, { razina: 30, sad: BADNJAK }).some((n) => n.id === 'zvijezde'));
+  assert.ok(N.zaPovratnika({ flags: { visitedBasne: true }, igrice: { skrivaca: { wins: 2 } }, pohodi: { najam: { grom: 1 }, dub: { led: 1 } } }, { razina: 30, sad: BADNJAK }).some((n) => n.id === 'zvijezde'));
   const znalac = { dogadanja: { vrste: { bor: 1 } }, trgovci: { posjeceno: ['more'] }, quests: { dv_vlak: { status: 'done' } } };
   assert.ok(!N.zaPovratnika(znalac, { sad: BADNJAK }).some((n) => ['dogadanja', 'trgovci', 'vlakic'].includes(n.id)));
   assert.ok(!N.sveNovosti(LJETO).some((n) => n.id === 'bozic'), 'Božić se ne spominje ljeti');
