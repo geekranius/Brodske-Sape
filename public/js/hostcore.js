@@ -405,6 +405,10 @@ export class GameHost {
         if (kind === 'bark') this.ekipe.laj(p.id);
         break;
       }
+      case 'zauzet':
+        // usred igre je: server ne prelazi na novu verziju dok ne završi (nadogradnja-host.js)
+        if (client.player) client.player.zauzet = msg.z === true;
+        break;
       case 'moc': {
         // moć psa: samo psima u istoj regiji, najviše jednom u pola sekunde
         const p = client.player;

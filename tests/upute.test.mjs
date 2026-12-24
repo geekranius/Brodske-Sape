@@ -94,6 +94,10 @@ test('košarka: u skoku lopta ostaje kod psa, a šut uvijek ide prema košu', ()
 test('raspored kao u poznatim igrama: lijevi klik šut, desni dodavanje, E uzmi, Q finta', () => {
   for (const id of ['nogomet', 'kosarka', 'z_hokej']) assert.deepEqual(['KeyE', 'Mouse2', 'Mouse0', 'KeyQ'].map((c) => brojPoteza(c, id)), [1, 2, 3, 4], id);
   assert.deepEqual(['Mouse0', 'Mouse2', 'KeyE', 'KeyQ', 'Digit2'].map((c) => brojPoteza(c, 'stolni')), [1, 2, 3, 4, 2]);
+  // laptop bez miša: J i K su klikovi, L, I i O ostali potezi
+  assert.deepEqual(['KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyO'].map((c) => brojPoteza(c, 'nogomet')), [3, 2, 1, 4, 5]);
+  for (const id of ['stolni', 'skate']) assert.deepEqual(['KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyO'].map((c) => brojPoteza(c, id)), [1, 2, 3, 4, 5], id);
+  assert.deepEqual(['KeyJ', 'KeyK', 'KeyL', 'KeyI'].map((c) => brojPoteza(c, 'curling')), [0, 1, 0, 0]);
   for (const id of ['skate', 'z_daska', 'z_ples']) assert.equal(brojPoteza('KeyE', id), 0, `${id}: E je izlaz`);
   for (const id of Object.keys(UPUTE)) for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'KeyH', 'Escape']) assert.equal(brojPoteza(c, id), 0, `${id}: ${c}`);
 });

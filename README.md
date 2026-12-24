@@ -20,7 +20,7 @@ Igra radi u pregledniku, na računalu, tabletu i mobitelu, bez instalacije. Klik
 
 ## 🆕 Najnovije
 
-- **Izbor vozila i dvije moći:** auti, motori, bicikli, avioni, zmajevi, sanjke i bobovi, svaki s prednostima i manama.
+- **Izbor vozila i dvije moći (1.78):** auti, motori, bicikli, avioni, zmajevi, sanjke i bobovi, svaki s prednostima i manama.
 - **Sport s mišem (1.76):** tipke kao u poznatim igrama, upute uz svaki sport i start bilo gdje na terenu.
 - **Olimpijski sportovi (1.74):** curling, atletika, plivanje, skokovi u vodu, veslanje i stolni tenis.
 - **Traka za gradnju u dva reda (1.73.3):** svih 18 dijelova pod rukom, a kuća mora imati oslonac.

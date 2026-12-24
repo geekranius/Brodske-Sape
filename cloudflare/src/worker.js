@@ -17,12 +17,12 @@ import { jeKljucDevelopera } from '../../public/js/dev-provjera.js';
 import { SLIKA_PRIJAVE_MAX, cistiSliku } from '../../public/js/sklonista-podaci.js';
 import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
 import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
-import { ocistiServere, redServera, samoRelej, serveri, ugasiServer, upisiServer, UPIS_RAZMAK } from './serveri.js';
+import { ocistiServere, redServera, samoRelej, serveri, ugasiServer, upisiServer, verzijaZa, UPIS_RAZMAK } from './serveri.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.76.1';
+const VERZIJA = '1.78.0';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -127,7 +127,7 @@ export default {
           ok: true,
           game: 'brodske-sape',
           mode: 'cloud',
-          version: VERZIJA,
+          version: verzijaZa(req, url, VERZIJA),
           zajednica: !!(env.DB && env.TAJNA),
           prijedlozi: !!env.DB,
           github: !!env.GITHUB_TOKEN,

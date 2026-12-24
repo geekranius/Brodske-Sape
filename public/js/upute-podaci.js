@@ -83,17 +83,17 @@ export const UPUTE = {
   },
   trcanje: {
     cilj: 'Stigni do cilja prije ostalih.', pad: 'sport',
-    tipke: [['LR', 'lijeva pa desna šapa, naizmjence i brzo'], ['1 2', 'isto to: lijevi klik lijeva, desni klik desna šapa', { ik: '🐾🐾' }], ['SPACE', 'skok preko prepone']],
+    tipke: [['LR', 'lijeva pa desna šapa, naizmjence i brzo'], ['1 2', 'isto to: prva tipka lijeva, druga desna šapa', { ik: '🐾🐾' }], ['SPACE', 'skok preko prepone']],
     savjeti: ['Čekaj znak za start. Tko krene prerano, gubi vrijeme.', 'Ravnomjeran ritam brži je od divljeg lupanja.'],
   },
   dalj: {
     cilj: 'Skoči što dalje u pijesak. Imaš tri pokušaja.', pad: 'sport',
-    tipke: [['LR', 'zalet: lijeva pa desna šapa, naizmjence'], ['1 2', 'isto to: lijevi klik lijeva, desni klik desna šapa', { ik: '🐾🐾' }], ['SPACE', 'pred crtom drži, pa pusti kad je kut u zelenom', { drzi: true }]],
+    tipke: [['LR', 'zalet: lijeva pa desna šapa, naizmjence'], ['1 2', 'isto to: prva tipka lijeva, druga desna šapa', { ik: '🐾🐾' }], ['SPACE', 'pred crtom drži, pa pusti kad je kut u zelenom', { drzi: true }]],
     savjeti: ['Tko prijeđe bijelu crtu, tom pokušaj ne vrijedi.'],
   },
   koplje: {
     cilj: 'Baci koplje što dalje. Imaš tri pokušaja.', pad: 'sport',
-    tipke: [['LR', 'zalet: lijeva pa desna šapa, naizmjence'], ['1 2', 'isto to: lijevi klik lijeva, desni klik desna šapa', { ik: '🐾🐾' }], ['SPACE', 'pred crtom drži, pa pusti kad je kut u zelenom', { drzi: true }]],
+    tipke: [['LR', 'zalet: lijeva pa desna šapa, naizmjence'], ['1 2', 'isto to: prva tipka lijeva, druga desna šapa', { ik: '🐾🐾' }], ['SPACE', 'pred crtom drži, pa pusti kad je kut u zelenom', { drzi: true }]],
     savjeti: ['Bacanje preko crte ne vrijedi.'],
   },
   plivanje: {
