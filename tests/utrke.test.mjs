@@ -127,3 +127,15 @@ test('prijava je uz start svoje staze i izvan svake ceste', () => {
     assert.ok(STAZE[VRSTA[d.id]].krugova >= 2);
   }
 });
+
+test('utrka protiv botova završi i kad igrač ne stigne do cilja, a sporom ostane dovoljno vremena', () => {
+  const U = new Utrka('motor', [{ id: 'a' }, { id: 'x', bot: true }, { id: 'y', bot: true }], { t: 0 });
+  U.vozac('x').cilj = 100;
+  U.t = 5000;
+  assert.equal(U.gotova, false, 'još vozi bot');
+  U.vozac('y').cilj = 110;
+  U.t = 250;
+  assert.equal(U.gotova, false);
+  U.t = 310;
+  assert.equal(U.gotova, true);
+});

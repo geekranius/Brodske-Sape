@@ -8,7 +8,7 @@ import {
   sanse, noviPredmet, kompletiNaPsu, prekuj, podigniRazinu, sljedecaRijetkost, mocFx, bacajRijetkost, MAX_RAZINA,
 } from './oprema-podaci.js';
 import {
-  ucinakRazine, razinaSada, cijenaRazineKataloga, popraviOpremu, jeZasluzen, uvjeti, smijeNositi, snagaPredmeta, razinaPredmeta, cistiPredmet, noviBroj, jeVezan,
+  ucinakRazine, razinaSada, cijenaRazineKataloga, popraviOpremu, jeZasluzen, uvjeti, smijeNositi, snagaPredmeta, razinaPredmeta, jaceIzTorbe, cistiPredmet, noviBroj, jeVezan,
   baciPlijen, najboljePoUtoru, SPREMNIK, zaCiscenje, cijenaPrekivanja, cijenaRazine, cijenaSpajanja, cijenaKovanja,
 } from './oprema-logika.js';
 import { upgradeCost, salvageYield, itemValue, displayName } from './zanat.js';
@@ -301,10 +301,12 @@ export class Oprema {
     if (!ima) return;
     const n = this.p.inventory.equipment.filter(jeNaden).length;
     const smece = zaCiscenje(this.p, 'common').length;
+    const jace = Object.values(jaceIzTorbe(this.p, this.g.levelInfo.level));
     const opt = (v, t, sad) => `<option value="${v}" ${v === sad ? 'selected' : ''}>${t}</option>`;
     el.innerHTML = `<label>Poredaj <select data-red>${opt('novo', 'najnovije', this.red)}${opt('snaga', 'po snazi', this.red)}${opt('rijetkost', 'po rijetkosti', this.red)}${opt('razina', 'po razini', this.red)}</select></label>
       <label>Pokaži <select data-filtar>${opt('', 'sve', this.filtar)}${EQUIP_SLOTS.map((s) => opt(s.id, `${s.icon} ${s.name}`, this.filtar)).join('')}</select></label>
       <label title="Slabe stvari odmah pretvori u materijale">Sam rastavi <select data-auto>${opt('', 'ništa', this.o.auto)}${opt('trash', 'otrcano', this.o.auto)}${opt('common', 'do običnog', this.o.auto)}${opt('uncommon', 'do neobičnog', this.o.auto)}</select></label>
+      <button type="button" class="ghostBtn" data-najjace ${jace.length ? '' : 'disabled'} title="Obuci najjače što pas smije nositi. Kompleti i stvari s draguljima, runama ili nadogradnjom ostaju na psu.">⚡ Obuci najjače (${jace.length})</button>
       <button type="button" class="ghostBtn" data-cisti ${smece ? '' : 'disabled'} title="Otrcane i obične nađene stvari koje pas ne nosi i nisu zaključane">⚒️ Rastavi slabo (${smece})</button>
       <span class="opSpremnik">Nađeno ${n}/${SPREMNIK}</span>`;
     el.querySelector('[data-red]').addEventListener('change', (e) => ((this.red = e.target.value), osvjezi()));
@@ -313,6 +315,7 @@ export class Oprema {
       this.o.auto = e.target.value;
       this.g.saveSoon();
     });
+    el.querySelector('[data-najjace]').addEventListener('click', () => this.g.equipItems(jace));
     el.querySelector('[data-cisti]').addEventListener('click', () => {
       this.pocisti('common');
       osvjezi();

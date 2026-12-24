@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../public/js/pohod-logika.js';
 import * as D from '../public/js/dungeoni.js';
+import { sljedecaDuboka } from '../public/js/dungeoni-sadrzaj.js';
 import { Ekipica, Mjesovita } from './pomoc/botovi.mjs';
 
 const opis = (o, e) => `${JSON.stringify(o)} soba ${e.sim.i} ${e.L.sobe[e.sim.i].tip} ${JSON.stringify(e.sim.s).slice(0, 400)}`;
@@ -167,4 +168,12 @@ test('relikvija: prvi put sigurna, peti put bez nje opet sigurna, nakon tri tamn
   assert.ok(D.sansaRelikvije({ izazov: 5 }) > D.sansaRelikvije({ izazov: 0 }));
   assert.ok(D.sansaRelikvije({ bez: 9, danas: 3 }) < 0.1);
   assert.equal(D.rijetkostRelikvije(6), 'epic');
+});
+
+test('strelica questa: tamnica za barem dva psa dolazi tek kad su prođene one za jednog', () => {
+  const palaca = D.DUBOKE.palaca.ulaz;
+  const uz = (dub) => sljedecaDuboka({ pohodi: { dub } }, 24, palaca.region, palaca);
+  const kraj = (c, u) => Math.hypot(c.x - u.x, c.z - u.z) < 8;
+  assert.ok(!kraj(uz({ led: 1, kristal: 1 }), palaca), 'pas sam ne može u palaču');
+  assert.ok(kraj(uz(Object.fromEntries(D.DUBOKE_IDS.filter((id) => D.DUBOKE[id].min < 2).map((id) => [id, 1]))), palaca));
 });

@@ -20,11 +20,11 @@ export const DUB_ZONE = DV.map((D) => ({
 }));
 export const DUB_FAST_TRAVEL = DV.map((D) => ({ skupina: 'Ulazi u tamnice', id: `dub_${D.id}`, region: 'divljina', zone: `dub_${D.id}`, name: D.ime, icon: D.icon, ...D.ulaz.out }));
 
-/** Najbliža duboka tamnica koju pas još nije prošao, a dorastao joj je (za strelicu questa). */
+/** Najbliža duboka tamnica koju pas još nije prošao, a dorastao joj je; one za barem dva psa dolaze zadnje (za strelicu questa). */
 export function sljedecaDuboka(progress, razina = 1, region = '', pos = null) {
   const gotove = progress.pohodi?.dub || {};
   const d = (D) => (D.ulaz.region === region && pos ? Math.hypot(D.ulaz.x - pos.x, D.ulaz.z - pos.z) : 5000 + D.od);
-  const D = DUBOKE_IDS.map((id) => DUBOKE[id]).filter((x) => !gotove[x.id]).sort((a, b) => (a.od > razina) - (b.od > razina) || d(a) - d(b))[0];
+  const D = DUBOKE_IDS.map((id) => DUBOKE[id]).filter((x) => !gotove[x.id]).sort((a, b) => (a.od > razina) - (b.od > razina) || a.min - b.min || d(a) - d(b))[0];
   return D ? { region: D.ulaz.region, ...predUlazom(D.ulaz) } : null;
 }
 

@@ -2490,5 +2490,13 @@
  "R: dodaj": "R: add",
  "PJESME": "SONGS",
  "⚽ NOGOMET ⚽": "⚽ FOOTBALL ⚽",
- "🐾 DIVLJINA 🐾": "🐾 THE WILDS 🐾"
+ "🐾 DIVLJINA 🐾": "🐾 THE WILDS 🐾",
+  "Ne čeka ti se? Drži [Skok] za brže.": "Don't want to wait? Hold [Skok] to speed up.",
+  "Traje dulje, pa je i nagrada veća: ×${0}": "Takes longer, so the reward is bigger: ×${0}",
+  "bodova: ${0}": "points: ${0}",
+  "· slobodnih bodova: ${0}": "· free points: ${0}",
+  "· bodova za stablo (K): <b>${0}</b>": "· skill tree points (K): <b>${0}</b>",
+  "Pas nosi najjaču opremu": "Your dog is wearing the strongest gear",
+  "Obuci najjače što pas smije nositi. Kompleti i stvari s draguljima, runama ili nadogradnjom ostaju na psu.": "Put on the strongest gear your dog may wear. Sets and items with gems, runes or upgrades stay on.",
+  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})"
 }

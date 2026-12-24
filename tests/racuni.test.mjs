@@ -428,3 +428,18 @@ test('preglednik koji ne sprema na uređaj šalje na račun češće', opt, asyn
   A.zatvori();
   t.mock.timers.reset();
 });
+
+test('osvježavanje usred igre: kopija na uređaju je zadnja i kad poslužitelj ne odgovara', opt, async () => {
+  const { A } = await dvaUredaja();
+  await kreni(A);
+  await A.spremi({ xp: 100 });
+  A.bezVeze = true;
+  // game.js na beforeunload samo zapiše kopiju, jer igrač može i ostati
+  await A.na((r) => {
+    r.save({ xp: 130 });
+    r.kopijaSada();
+  });
+  A.zatvori();
+  A.bezVeze = false;
+  assert.equal(await kreni(A), 130);
+});

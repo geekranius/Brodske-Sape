@@ -1,6 +1,6 @@
 /* Divljina: sat dana i noći, traka načina gradnje i prozor izrade/gradnje */
 
-#dvSat{position:fixed; top:calc(env(safe-area-inset-top) + 62px); left:50%; transform:translateX(-50%); z-index:6;
+#dvSat{position:fixed; top:calc(env(safe-area-inset-top) + var(--vrh-sredine,62px)); left:50%; transform:translateX(-50%); z-index:6;
   background:rgba(15,29,49,.72); border:1px solid var(--line); border-radius:999px; padding:5px 14px; font-size:13px;
   color:var(--cream); pointer-events:none; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.3)}
 #dvSat.noc{background:rgba(20,22,52,.85); border-color:rgba(150,160,255,.35)}

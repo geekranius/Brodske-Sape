@@ -16,7 +16,8 @@
 //  ekipe               2 = dvije ekipe, 0 = svatko za sebe (utrke, skokovi…)
 //  po                  { min, max, zadano }: igrača po ekipi, ili natjecatelja kad nema ekipa
 //  sam                 true ako ima smisla i bez protivnika (trening, lov na rekord)
-//  staze               (nije obavezno) [{ id, name, icon }]: staza, disciplina ili duljina koju bira domaćin
+//  staze               (nije obavezno) [{ id, name, icon, duljina }]: staza, disciplina ili duljina koju bira domaćin;
+//                      duljina = koliko puta veća nagrada, jer traje dulje (bez nje 1)
 //  statsi              { brzina: 2, snaga: 1 … }: što je u ovom sportu važno (ključevi iz SPORT_STATSI), za
 //                      prikaz na prozoru i za jakost botova
 //  manje               true ako je manji rezultat bolji (vrijeme), inače je veći bolji
