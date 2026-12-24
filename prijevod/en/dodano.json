@@ -2503,5 +2503,6 @@
   "· bodova za stablo (K): <b>${0}</b>": "· skill tree points (K): <b>${0}</b>",
   "Pas nosi najjaču opremu": "Your dog is wearing the strongest gear",
   "Obuci najjače što pas smije nositi. Kompleti i stvari s draguljima, runama ili nadogradnjom ostaju na psu.": "Put on the strongest gear your dog may wear. Sets and items with gems, runes or upgrades stay on.",
-  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})"
+  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})",
+  "Pozovi brod s mosta: zadatak „Brod dolazi”.": "Call the ship from the bridge: the quest \"The ship is coming\"."
 }

@@ -51,6 +51,12 @@ test('vodič: na višoj razini ponudi novost, i nikad quest koji je već uzet', 
   assert.equal(new Set(l.map((x) => x.q.id)).size, l.length);
 });
 
+test('vodič: čim pas smije pozvati brod za Poloj, to je prvi prijedlog', () => {
+  const smijeBrod = (q) => q.id === 'brodska_noc' || smije(5)(q);
+  const l = prijedlozi(ALL_QUESTS, { quests: {} }, { razina: 5, smije: smijeBrod, npc });
+  assert.equal(l[0].q.id, 'brodska_noc');
+});
+
 test('svaka novost vodi do pravog questa i lika', () => {
   for (const n of NOVOSTI) {
     const q = ALL_QUESTS.find((x) => x.id === n.quest);

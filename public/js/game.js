@@ -2433,7 +2433,7 @@ export class Game {
       const gReg = sn.region;
       const where = gReg !== this.region ? { far: REGION_INFO[gReg]?.short || gReg } : sn.giver ? this.whereTo(sn.giver.x, sn.giver.z) : {};
       if (gReg === this.region && sn.giver) this._trkPts.set('_story', { x: sn.giver.x, z: sn.giver.z });
-      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.quest.story === 1 ? `Nađi: ${sn.giver?.name || ''}. Treba tvoj njuh` : `${sn.giver?.name || ''} ima novo poglavlje`}: „${sn.quest.title}”`, how: gReg === this.region ? keyText('Slijedi strelicu ili pritisni [F] za trag, a kod lika pritisni [E].') : '', progress: 0, selected: !questItems.some((qi) => qi.selected), story: true, ...where });
+      questItems.push({ id: null, title: `📖 Glavna priča · ${sn.quest.story}/5`, step: `${sn.quest.story === 1 ? `Nađi: ${sn.giver?.name || ''}. Treba tvoj njuh` : `${sn.giver?.name || ''} ima novo poglavlje`}: „${sn.quest.title}”`, how: gReg === this.region ? keyText('Slijedi strelicu ili pritisni [F] za trag, a kod lika pritisni [E].') : this.kakoDo(gReg), progress: 0, selected: !questItems.some((qi) => qi.selected), story: true, ...where });
     }
     // „Što sada?”: odabrani prijedlog, ili sam predloži kad pas nema nijedan zadatak
     const vod = this.vodicCilj();
@@ -2796,7 +2796,8 @@ export class Game {
     // 2) novi quest (glavna priča prva)
     const candidates = QUESTS_BY_GIVER[npc.id] || [];
     const moze = candidates.filter((q) => !this.progress.quests[q.id] && meetsRequire(q, this.progress));
-    const available = moze.find((q) => q.lanac) || moze.find((q) => q.zv) || moze[0]; // započeta priča ima prednost pred sporednim questom
+    const predlozen = this.putokaz || this.vodicAuto?.id; // „Što sada?” je psa poslao baš po ovaj quest
+    const available = moze.find((q) => q.id === predlozen) || moze.find((q) => q.lanac) || moze.find((q) => q.zv) || moze[0]; // započeta priča ima prednost pred sporednim questom
     if (available) {
       let lines = (available.id === npc.quest2 && npc.intro2) || (available.id === npc.quest && npc.intro) || available.intro || [available.text];
       if (available.coop && !available.soloOk && this.playersInRegion() < 2) {
@@ -3153,7 +3154,17 @@ export class Game {
     this.saveSoon();
   }
 
+  // Vozač stoji ondje gdje pas stigne. Tko odmah po dolasku lupka [E], ne smije nehotice otići natrag,
+  // pa je tada istaknut zadnji odgovor („Kasnije”, „Ostajem ovdje”).
   openTravelDialogue(npc) {
+    const prije = this.ui.dlg;
+    this.razgovorOPutu(npc);
+    const d = this.ui.dlg;
+    if (!d || d === prije || d.options.length < 2 || this.time - (this.spawnedAt ?? -99) > 25) return;
+    d.options = d.options.map((o, i) => ({ ...o, primary: i === d.options.length - 1 }));
+  }
+
+  razgovorOPutu(npc) {
     if (npc.tamnica && this.tamnice?.travelDialogue(npc)) return;
     if (npc.divljina && this.divljina?.travelDialogue(npc)) return;
     if (npc.zima && this.zima?.travelDialogue(npc)) return;
@@ -4145,6 +4156,8 @@ export class Game {
   startQuest(q) {
     this.progress.quests[q.id] = { status: 'active', step: 0, collected: {}, talked: [] };
     const st = this.progress.quests[q.id];
+    // mlađi pas i onaj kojeg je vodič poslao po ovaj quest očekuju da strelica krene za njim, a iskusan pas zadržava praćeni
+    if (q.id === (this.putokaz || this.vodicAuto?.id) || this.levelInfo.level < 10) this.progress.selectedQuest = q.id;
     if (q.id === 'olimpijada') {
       const step = q.steps[0];
       st.sportsDone = Object.keys(this.progress.sports || {}).filter((t) => step.targets.includes(t) && (this.progress.sports[t] || 0) > 0);
@@ -5278,7 +5291,8 @@ export class Game {
       const done = Object.values(this.progress.quests).filter((st) => st.status === 'done').length;
       const need = QUEST_BY_ID.brodska_noc?.require?.quests || 9;
       if (done < need) return `Do Poloja vozi brod. Pomozi ljudima i životinjama u Brodu (questovi ${done}/${need}), pa ga kod djeda Luke u parku pozovi s mosta.`;
-      return 'Do Poloja vozi brod: djed Luka u parku zna kako ga pozvati (quest „Brod dolazi”, s prijateljem ili Bundašem).';
+      if (this.progress.quests.brodska_noc?.status === 'active') return 'Pozovi brod s mosta: zadatak „Brod dolazi”.';
+      return 'Vrijeme je za brod do Poloja! Djed Luka u parku zna kako ga pozvati, a pomoći će i pas Bundaš.';
     }
     if (req.anyFlag?.includes('ramarinUnlocked') && !has(req.anyFlag)) return `Do Ramarina: ${REGION_INFO.ramarin?.lockHint || 'otključava se na Poloju.'}`;
     if (req.level) return `Treba razina ${req.level}.`;

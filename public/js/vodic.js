@@ -35,6 +35,8 @@ export function prijedlozi(questovi, progress, { razina = 1, region = 'brod', po
     // metri do lika i XP kao mjera težine; kad igra sam, zajednički questovi čekaju
     let ocjena = (ovdje ? Math.hypot(n.x - pos.x, n.z - pos.z) : 400) + (q.reward?.xp || 0) * 0.6;
     if (q.coop && sam) ocjena += 250;
+    // brod za Poloj otvara nastavak glavne priče, pa čim smije ide prije svih (sam pas ima Bundaša)
+    if (q.id === 'brodska_noc') ocjena = -1;
     slobodni.push({ q, npc: n, kraj, ovdje, novost, ocjena, rano: !!novost && razina < novost.od });
   }
   slobodni.sort((a, b) => a.ocjena - b.ocjena);
