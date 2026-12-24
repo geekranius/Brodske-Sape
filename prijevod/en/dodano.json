@@ -2505,7 +2505,7 @@
  "Obuci najjače što pas smije nositi. Kompleti i stvari s draguljima, runama ili nadogradnjom ostaju na psu.": "Put on the strongest gear your dog may wear. Sets and items with gems, runes or upgrades stay on.",
  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})",
  "Pozovi brod s mosta: zadatak „Brod dolazi”.": "Call the ship from the bridge: the quest \"The ship is coming\".",
- "Izašla je nova verzija igre. Server prelazi na nju kad završe utakmice i pohodi koji traju.": "A new version of the game is out. The server will switch to it when the current matches and expeditions end.",
+ "Izašla je nova verzija igre. Server prelazi na nju kad nitko nije usred igre, pohoda ili tamnice.": "A new version of the game is out. The server will switch to it when nobody is in the middle of a game, an expedition or a dungeon.",
  "Izašla je nova verzija igre. Server za jednu minutu prelazi na nju. Napredak je spremljen, a u igru se vraćaš automatski.": "A new version of the game is out. The server switches to it in one minute. Your progress is saved and you will return to the game automatically.",
  "✨ <b>Server prelazi na novu verziju.</b>": "✨ <b>The server is switching to a new version.</b>",
  "Za nekoliko sekundi opet si u igri.": "You will be back in the game in a few seconds.",
@@ -2722,5 +2722,8 @@
  "📋 Kopiraj adresu igre": "📋 Copy the game address",
  "✓ Adresa je kopirana": "✓ Address copied",
  "👤 Igra s ikone i ova stranica ne dijele napredak na uređaju. Napravi račun i prijavi se u oboje, pa te napredak prati.": "👤 The game from the icon and this page don't share progress on the device. Create an account and sign in to both, and your progress follows you.",
- "Instaliraj igru": "Install the game"
+ "Instaliraj igru": "Install the game",
+  "<b>✨ Igra ima novu verziju</b>": "<b>✨ The game has a new version</b>",
+  "Vraćam te na isti server, s istim psom. Napredak je spremljen.": "Taking you back to the same server with the same dog. Your progress is saved.",
+  "Ostani na početnom ekranu": "Stay on the start screen"
 }

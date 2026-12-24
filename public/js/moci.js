@@ -117,6 +117,11 @@ export class Moci {
     return this.natjecanje() || !!this.g.letenje?.vozi || !!this.g.cuda?.vozi;
   }
 
+  /** Usred nečega što se ne smije prekinuti: server zbog toga odgađa prijelaz na novu verziju. */
+  get neDiraj() {
+    return this.zauzet || this.g.region === 'pohod' || this.zagonetke();
+  }
+
   /** Tko je preuzeo tipke 1–5: daska, klizanje ili hokej. */
   get potezi() {
     return this.g.daska?.vozi ? this.g.daska : this.g.zima;
