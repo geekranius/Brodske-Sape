@@ -127,6 +127,18 @@ export const UPUTE = {
     ],
     savjeti: ['Gledaj mjeru iznad gumba: udari kad je u zelenom.', 'Dok udaraš, drži lijevo ili desno i loptica ide na tu stranu.'],
   },
+  tenis: {
+    cilj: 'Vrati lopticu preko mreže u protivnikovo polje. Gem dobiješ s četiri boda: 15, 30, 40, gem.', pad: 'sport',
+    tipke: [
+      ['MOVE', 'trči do zelenog kruga, a dok udaraš, biraj kamo loptica ide'],
+      ['SPACE 1', 'topspin: brz i siguran udarac, a visoku lopticu pas smečira', { ik: '🎾' }],
+      ['2', 'rezani: sporiji udarac, loptica nisko odskoči', { ik: '🌀' }],
+      ['3', 'kratka: padne odmah iza mreže', { ik: '🪶' }],
+      ['4', 'lob: visoko, preko protivnika uz mrežu', { ik: '🌈' }],
+      ['SPACE 1', 'servis: baci lopticu, pa je udari kad je mjera u zelenom', { ik: '🎾' }],
+    ],
+    savjeti: ['Pritisni udarac malo ranije: pas zamahne sam kad mu je loptica najbliža.', 'Crveni krug znači da loptica ide van. Pusti je.', 'Najtočniji je udarac kad pas stigne na mjesto i stane.'],
+  },
   avioni: {
     cilj: 'Proleti kroz sve kolutove prije ostalih.',
     tipke: [['UD', 'naprijed: poleti i penji se · natrag: spusti se'], ['LR', 'skreći'], ['SHIFT', 'turbo, sam se puni']],

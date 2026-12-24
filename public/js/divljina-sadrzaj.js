@@ -58,6 +58,7 @@ const SPORT_ZANIMLJIVO = {
   nogomet: 'Nogometaš u jednoj utakmici pretrči oko 10 kilometara. Pas bi to pretrčao za pola sata.',
   kosarka: 'Prvi koš bio je košara za breskve s dnom. Poslije svakog pogotka netko se morao popeti po loptu!',
   stolni: 'Loptica za stolni tenis teška je samo 2,7 grama i šuplja je.',
+  tenis: 'Teniske loptice su žute od 1972. godine: tako se bolje vide na televiziji.',
   atletika: 'Pas može skočiti u dalj više od 9 metara, dalje od ljudskog svjetskog rekorda.',
   bazeni: 'Olimpijski bazen dug je 50 metara i u njega stane oko 2,5 milijuna litara vode.',
   curling: 'Granit za kamenje za curling vadi se na malom nenaseljenom otoku kraj Škotske.',

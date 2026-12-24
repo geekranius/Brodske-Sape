@@ -125,7 +125,7 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
 
 #uputeIgre{position:absolute; left:16px; top:104px; width:auto; max-width:300px; border-radius:16px; background:rgba(12,30,18,.9); color:var(--cream); box-shadow:var(--shadow); pointer-events:auto; zoom:var(--hud-scale,1); z-index:4}
 #uputeIgre.hidden{display:none}
-@media (orientation:portrait) and (max-width:600px){ body.touchMode #uputeIgre{left:58px} } /* lijevo je ✕ za izlaz */
+@media (orientation:portrait) and (max-width:600px){ body.touchMode #uputeIgre{left:58px; top:136px} } /* lijevo je ✕ za izlaz, a iznad je rezultat */
 #uputeIgre.otvoreno{width:300px}
 #uputeIgre .upGumb{display:flex; align-items:center; gap:6px; width:100%; min-height:38px; padding:7px 13px; border:0; background:none; color:#fff; font:inherit; font-size:14px; font-weight:800; cursor:pointer}
 #uputeIgre .upGumb kbd{padding:1px 6px; border-radius:5px; background:rgba(255,255,255,.2); font:inherit; font-size:11px}
