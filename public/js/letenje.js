@@ -392,7 +392,7 @@ export class Letenje {
     } else if (sto === 'sletio') {
       g.audio.noise?.(0.25, 0.2, 500);
       g.effects.dust(V.set(s.x, s.y + 0.1, s.z), 0xc7b299);
-      if (s.najvisa > 15) this.toast('🛬', 'Meko slijetanje!', `Put: ${Math.round(s.put)} m. Najviše: ${Math.round(s.najvisa)} m iznad tla. Drži [Kocnica] da staneš.`);
+      if (s.najvisa > 15 && !this.natjecaj) this.toast('🛬', 'Meko slijetanje!', `Put: ${Math.round(s.put)} m. Najviše: ${Math.round(s.najvisa)} m iznad tla. Drži [Kocnica] da staneš.`);
       s.put = 0;
       s.najvisa = 0;
     } else if (sto === 'odskok' || sto === 'voda') {

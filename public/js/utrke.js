@@ -269,7 +269,7 @@ export class UtrkaIgra {
       this.kod(v.b, 0.4);
       if (e === 'nitro') this.ton(260, 0.5, 'sawtooth', 0.07, 0, 460);
       else if (e === 'raketa') {
-        g.ui.toast({ icon: '🚀', title: 'Odličan start!', text: 'Skok u pravom trenutku daje turbo.', usput: true });
+        g.ui.toast({ icon: '🚀', title: 'Odličan start!', text: 'Gumb pritisnut tik prije starta daje turbo.', usput: true });
         this.ton(300, 0.6, 'sawtooth', 0.08, 0, 500);
       } else if (e === 'turbo' || e === 'ploca') {
         this.ton(420, 0.35, 'sawtooth', 0.07, 0, 520);
@@ -299,10 +299,16 @@ export class UtrkaIgra {
         } else this.ton(500, 0.2, 'triangle', 0.12, 0, p === 'kost' ? 500 : 200);
       } else if (e === 'pregrijan') {
         g.audio?.noise?.(0.6, 0.1, 900);
-        g.ui.toast({ icon: '♨️', title: 'Motor se pregrijao!', text: 'Pusti skok na trenutak, pa se ohladi.', usput: true });
-      } else if (e === 'umoran') g.ui.toast({ icon: '😮‍💨', title: 'Uh, umor!', text: 'Pusti sprint i odmori se iza nekoga.', usput: true });
+        this.savjet({ icon: '♨️', title: 'Motor se pregrijao!', text: 'Pusti turbo na trenutak, pa se ohladi.', usput: true });
+      } else if (e === 'umoran') this.savjet({ icon: '😮‍💨', title: 'Uh, umor!', text: 'Pusti sprint i odmori se iza nekoga.', usput: true });
       else if (e === 'cilj') this.uCilju();
     }
+  }
+  /** Savjet koji bi se inače ponavljao svakih nekoliko sekundi; stanje ionako piše uz traku. */
+  savjet(o) {
+    if (this.t < (this.savjetDo || 0)) return;
+    this.savjetDo = this.t + 25;
+    this.g.ui.toast(o);
   }
   kod(b, dy = 0) {
     return V.set(b.x + TRKALISTE.x, b.y + TRKALISTE.y + dy, b.z + TRKALISTE.z);

@@ -156,6 +156,10 @@ test('gumbi za skok i trk pišu što stvarno rade, a bez uloge se ne vide', asyn
   assert.equal(zima('pista').skok.ime, 'koči');
   assert.equal(zima('hokej').trk, null);
   assert.equal(zima('zaprega').trk, TRK);
+  const bob = (t, gurao = 0) => ulogeGumba({ zima: { run: { phase: 'go', d: { kind: 'bob' }, bob: { t }, gurao } } }).skok;
+  assert.equal(bob(1).ime, 'Guraj');
+  assert.equal(bob(1, 6), null, 'dosta je guranja');
+  assert.equal(bob(5), null, 'poslije zaleta se samo skreće');
   assert.equal(ulogeGumba({ letenje: { vozi: true, v: { m: 'zmaj' } } }).skok.ime, 'zamah');
   assert.deepEqual(ulogeGumba({ cuda: { vozi: true, v: { m: 'tobogan' } } }), { skok: null, trk: null });
 });

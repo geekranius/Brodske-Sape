@@ -263,3 +263,18 @@ export const mostU = (x, z, noge) => TRKALISTE.y + visinaMosta(x - TRKALISTE.x, 
 
 /** Mjesta na startu: dva reda naizmjence, iza crte. */
 export const mjestoNaStartu = (S, i) => ({ s: naKrug(S, -5 - i * (S.id === 'auto' ? 4 : 3)), u: (i % 2 ? -1 : 1) * S.w * 0.22 });
+
+const KRIVO_S = 1.6; // toliko sekundi u krivom smjeru, pa se vozilo počne samo okretati
+const OKRENI = 3.2; // radijana u sekundi
+/**
+ * Tko vozi u krivom smjeru, vozilo ga nakon kratke stanke samo okrene natrag: na uskoj stazi uz ogradu mnogi to ne
+ * mogu izvesti. Vraća koliko u ovom koraku treba okrenuti nos.
+ */
+export function vratiNaSmjer(b, uzStazu, smjerStaze, dt) {
+  b.krivo = uzStazu < -0.3 && b.v > 2 ? b.krivo + dt : 0;
+  if (b.krivo > KRIVO_S) b.vraca = true;
+  else if (uzStazu > 0.8) b.vraca = false;
+  if (!b.vraca || b.zrak) return 0;
+  const d = kut(smjerStaze - b.h);
+  return Math.sign(d) * Math.min(Math.abs(d), OKRENI * dt);
+}
