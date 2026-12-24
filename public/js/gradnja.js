@@ -10,7 +10,7 @@ import {
 } from './gradnja-podaci.js';
 import { NAJVISE_GRADILISTA, cijenaSljedeceg } from './gradilista-podaci.js';
 import {
-  popraviStanje, ukupno, kapacitetTorbe, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
+  popraviStanje, ukupno, kapacitetTorbe, istresiSitnice, oduzmi, dodaj, vjestina, VJ, razinaGraditelja, bodoviVjestina,
   mozeUcitiVjestinu, xpDoSljedece, udaraca, UDARAC_S, dobitIzvora, trosiSapice, izdrzeJos, sapiceZa, sapiceZaGrebanje, udioSapica,
   mjesta, cxz, poljeOd, prviSlobodniKat, prvoMiniMjesto, cijenaZa, mozePostaviti,
   sazmi, rasklopi, ocjenaNoci, SMJER, STRANA, POLJA, TRAKA_MJESTA, TRAKA_RED, zakljucanDio, zidIza, rubZida, bezZida,
@@ -1013,7 +1013,8 @@ export class Gradnja {
     }
     // kanta vode
     if (!this.st.kanta && (g.swimming || this.w.isWater(px + Math.sin(g.ry) * 1.4, pz + Math.cos(g.ry) * 1.4))) {
-      out.push({ d: 0.5, prompt: 'napuni kantu vodom 💧', run: () => this.napuniKantu() });
+      // tko stoji uz lika na obali (mlinar Stipe), prvo želi razgovarati; za vodu se malo odmakne
+      out.push({ d: g.nearestNpc?.() ? 3.9 : 0.5, prompt: 'napuni kantu vodom 💧', run: () => this.napuniKantu() });
     }
     // zajednička radna mjesta na Vatrištu
     for (const [k, p] of Object.entries(this.w.javna)) {
@@ -1095,6 +1096,11 @@ export class Gradnja {
       g.audio.error?.();
       g.ui.toast({ icon: '🐾', title: `Za ${iz.name} trebaš jače šapice`, text: `${treba.icon} ${treba.name} (razina psa ${treba.level}). Izradi ih u izradi (🎒 na traci → Šapice).` });
       return;
+    }
+    if (this.st.plot == null && ukupno(this.st.res) >= kapacitetTorbe(this.st)) {
+      // bez parcele nema sanduka: pas istrese višak sitnica da prvo drvo uopće stane
+      const van = istresiSitnice(this.st, Object.keys(this.sakupljanje.mreze));
+      if (Object.keys(van).length) g.ui.toast({ icon: '🎒', title: 'Pas je napravio mjesta u torbi', text: `Višak je ostavio na tlu: ${popisRes(van)}` });
     }
     if (ukupno(this.st.res) >= kapacitetTorbe(this.st)) {
       g.ui.toast({ icon: '🎒', title: 'Torba je puna', text: 'Spremi stvari u sanduk na svojoj parceli ili ih iskoristi za gradnju.' });

@@ -167,6 +167,11 @@ export class Igrice {
     return out;
   }
 
+  /** Koji je ovo revanš: -1 = prva pobjeda još nije osvojena (igra iz questa), poslije 0, 1, 2… Poraz ga ne mijenja. */
+  revans(id) {
+    return this.game.progress.flags?.[IGRE[id].flag] ? Math.max(0, this.stanje(id).wins - 1) : -1;
+  }
+
   // ------------------------------------------------------------ start i kraj
   start(id) {
     const g = this.game;
@@ -177,7 +182,15 @@ export class Igrice {
     const w = g.worlds[def.region];
     const gy = (x, z) => w.groundHeight(x, z);
     if (id === 'skrivaca') {
-      run.kids = def.djeca.map((k, i) => {
+      const rv = this.revans(id);
+      if (rv >= 0) {
+        // revanš: pet novih skrovišta, a svaki drugi put netko usput promijeni mjesto
+        const mjesta = [...def.skrovista, ...def.djeca].map(({ x, z }) => ({ x, z })).sort(() => Math.random() - 0.5);
+        const imena = [...def.imena].sort(() => Math.random() - 0.5);
+        run.djeca = mjesta.slice(0, 5).map((m, i) => ({ ...m, ime: imena[i] }));
+        run.bjezi = rv % 2 === 1 ? mjesta[5] : null;
+      }
+      run.kids = (run.djeca || def.djeca).map((k, i) => {
         const mesh = createHuman({ id: `ig_dijete_${i}`, look: { shirt: [0xff8a65, 0x6fc3ff, 0xffd84a, 0x9be36a, 0xd28dff][i], pants: 0x3a4f7a, skin: [0xe7bb91, 0xd8a179, 0xf0c8a0, 0xc68a5a, 0xe0b48c][i], hair: [0x7a4a24, 0x2a1e18, 0xc98a4a, 0x111111, 0x8a5a2a][i] } });
         mesh.scale.setScalar(0.62);
         mesh.position.set(k.x, gy(k.x, k.z), k.z);
@@ -186,11 +199,15 @@ export class Igrice {
         this.objs.push(mesh);
         return { ...k, mesh, found: false };
       });
-      g.ui.toast({ icon: '🙈', title: 'Skrivača!', text: keyText('Ivo broji do deset… Djeca su se skrila! Njuši [F] da vidiš smjer, a kod djeteta pritisni [E].'), kind: 'quest' });
+      g.ui.toast({ icon: '🙈', title: 'Skrivača!', text: keyText('Ivo broji do deset… Djeca su se skrila! Njuši [F] da vidiš smjer, a kod djeteta pritisni [E].') + (rv >= 0 ? ' Ovaj put su na novim mjestima.' : ''), kind: 'quest' });
     }
     if (id === 'kovanice') {
-      run.left = def.vrijeme;
-      run.coins = def.kovanice.map((c) => {
+      const rv = this.revans(id);
+      const lik = rv >= 0 ? def.rasporedi[rv % def.rasporedi.length] : null;
+      const vrijeme = lik?.vrijeme || def.vrijeme;
+      run.left = vrijeme;
+      run.lik = lik;
+      run.coins = (lik ? lik.t.map(([x, z]) => ({ x, z })) : def.kovanice).map((c) => {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 18), lam(0xff3b3b, { emissive: 0x551010 }));
         m.rotation.x = Math.PI / 2;
         m.position.set(c.x, gy(c.x, c.z) + 0.8, c.z);
@@ -199,15 +216,19 @@ export class Igrice {
         return { ...c, mesh: m, got: false };
       });
       g.audio.tone?.(784, 0.1, 'square', 0.08);
-      g.ui.toast({ icon: '🔴', title: 'Crvene kovanice!', text: `Skupi svih 8 za ${def.vrijeme} sekundi. Strelica pokazuje najbližu.`, kind: 'quest' });
+      g.ui.toast({ icon: '🔴', title: 'Crvene kovanice!', text: `Skupi svih 8 za ${vrijeme} sekundi. Strelica pokazuje najbližu.${lik ? ` Danas su poslagane drukčije, ${lik.ime}.` : ''}`, kind: 'quest' });
     }
     if (id === 'utrka') {
       run.countdown = 3;
       run.next = 0;
-      run.hoops = def.obruci.map((o, i) => {
+      const rv = this.revans(id);
+      const staza = rv >= 0 ? [...def.staze, null][rv % (def.staze.length + 1)] : null; // četvrti revanš opet ide prvom stazom
+      const obruci = (run.obruci = staza ? staza.t.map(([x, z]) => ({ x, z })) : def.obruci);
+      run.brzina = rv >= 0 ? Math.min(def.zecNajbrzi, def.zecBrzina + 0.1 * (rv + 1)) : def.zecBrzina;
+      run.hoops = obruci.map((o, i) => {
         const h = createHoop(i);
-        const last = i === def.obruci.length - 1;
-        const prev = i ? def.obruci[i - 1] : def.start;
+        const last = i === obruci.length - 1;
+        const prev = i ? obruci[i - 1] : def.start;
         h.rotation.y = Math.atan2(o.x - prev.x, o.z - prev.z) + Math.PI / 2;
         h.position.set(o.x, gy(o.x, o.z), o.z);
         if (last) h.userData.ring.material = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -219,7 +240,7 @@ export class Igrice {
       const pts = [[def.start.x, def.start.z]];
       let prev = def.start;
       const nav = g.navFor?.(w);
-      for (const o of def.obruci) {
+      for (const o of obruci) {
         const seg = nav?.findPath(prev.x, prev.z, o.x, o.z);
         if (seg && seg.length > 1) for (const p of seg.slice(1)) pts.push([p[0], p[1]]);
         else pts.push([o.x, o.z]);
@@ -234,10 +255,14 @@ export class Igrice {
       w.root.add(rab);
       this.objs.push(rab);
       run.rabbit = rab;
-      g.ui.toast({ icon: '🐇', title: 'Na mjesta…', text: 'Prođi kroz obruče redom i stigni na cilj prije Brzića!', kind: 'quest' });
+      g.ui.toast({ icon: '🐇', title: 'Na mjesta…', text: `Prođi kroz obruče redom i stigni na cilj prije Brzića!${staza ? ` Današnja staza: ${staza.ime}.` : ''}`, kind: 'quest' });
     }
     if (id === 'zabe') {
       run.round = 0;
+      const rv = this.revans(id);
+      run.pjesma = rv >= 0 ? [...def.pjesme, null][rv % (def.pjesme.length + 1)] : null;
+      run.runde = run.pjesma?.runde || def.runde;
+      if (run.pjesma) g.ui.toast({ icon: '🐸', title: run.pjesma.ime, text: run.pjesma.text, kind: 'quest' });
       this.novaRunda();
     }
     g.updateTracker();
@@ -278,6 +303,7 @@ export class Igrice {
       g.setFlag(def.flag);
     } else {
       g.oprema?.nagradi('igra');
+      g.dailyEvent?.('mini');
       const udio = udioZaDanas(g.progress, `ig_${id}`);
       g.rewardSimple({ bones: Math.round(45 * udio), xp: Math.round(50 * udio * rastSRazinom(g.levelInfo.level)), icon: def.icon, title: `Revanš: ${def.name}`, text: `${text}${rekord ? ` Novi rekord: ${fmt(st.best)}!` : ''}${napomenaUdjela(udio)}` });
     }
@@ -299,6 +325,16 @@ export class Igrice {
     const n = r.kids.filter((x) => x.found).length;
     if (n >= r.kids.length) {
       this.pobjeda('skrivaca', 'Sve si ih {našao|našla}!', r.t);
+      return;
+    }
+    if (n === 2 && r.bjezi) {
+      // najdalje skriveno dijete pretrči u drugo skrovište
+      const daleko = r.kids.filter((x) => !x.found).sort((a, b) => Math.hypot(b.x - g.pos.x, b.z - g.pos.z) - Math.hypot(a.x - g.pos.x, a.z - g.pos.z))[0];
+      Object.assign(daleko, r.bjezi);
+      daleko.mesh.position.set(daleko.x, g.world.groundHeight(daleko.x, daleko.z), daleko.z);
+      r.bjezi = null;
+      g.ui.toast({ icon: '🏃', title: `${daleko.ime} mijenja skrovište!`, text: keyText('Čulo se hihotanje i brzi koraci. Njuši [F] da nađeš novi trag.') });
+      g.updateTracker();
       return;
     }
     g.ui.toast({ icon: '🙈', title: `${k.ime}: „{Našao|Našla} si me!” (${n}/${r.kids.length})`, text: keyText('Njuši [F] za sljedeće dijete.') });
@@ -340,7 +376,7 @@ export class Igrice {
       return c && { x: c.x, z: c.z, label: 'crvena kovanica' };
     }
     if (r.id === 'utrka') {
-      const o = r.def.obruci[r.next];
+      const o = r.obruci[r.next];
       return o && { x: o.x, z: o.z, label: `obruč ${r.next + 1}` };
     }
     return null;
@@ -349,13 +385,14 @@ export class Igrice {
   // ------------------------------------------------------------ žablji zbor
   novaRunda() {
     const r = this.run;
-    const n = r.def.runde[r.round];
+    const n = r.runde[r.round];
     r.seq = [];
     for (let i = 0; i < n; i++) {
       let k;
       do k = Math.floor(Math.random() * 4); while (i && k === r.seq[i - 1]);
       r.seq.push(k);
     }
+    r.red = r.pjesma?.unatrag ? [...r.seq].reverse() : r.seq; // kojim redom pas staje
     this.pokaziPjesmu();
   }
 
@@ -365,7 +402,7 @@ export class Igrice {
     r.showT = -1.0;
     r.input = [];
     r.onPad = -1;
-    this.game.ui.toast({ icon: '🐸', title: `Runda ${r.round + 1}/${r.def.runde.length}`, text: `Gledaj i slušaj: ${r.seq.length} kreketa.` });
+    this.game.ui.toast({ icon: '🐸', title: `Runda ${r.round + 1}/${r.runde.length}`, text: `Gledaj i slušaj: ${r.seq.length} kreketa.${r.pjesma?.unatrag ? ' Ponovi ih unatrag!' : ''}` });
   }
 
   krek(i) {
@@ -393,13 +430,13 @@ export class Igrice {
     if (r.phase === 'show') {
       const prev = r.showT;
       r.showT += dt;
-      const step = 0.75;
+      const step = r.pjesma?.korak || 0.75;
       const a = Math.floor(prev / step);
       const b = Math.floor(r.showT / step);
       if (b > a && b >= 0 && b < r.seq.length) this.krek(r.seq[b]);
       if (r.showT > r.seq.length * step + 0.3) {
         r.phase = 'input';
-        g.ui.toast({ icon: '🐸', title: 'Tvoj red!', text: 'Stani na lopoče istim redom.' });
+        g.ui.toast({ icon: '🐸', title: 'Tvoj red!', text: r.pjesma?.unatrag ? 'Stani na lopoče unatrag, od zadnjeg prema prvom.' : 'Stani na lopoče istim redom.' });
       }
       return;
     }
@@ -411,7 +448,7 @@ export class Igrice {
     if (on !== r.onPad) {
       r.onPad = on;
       r.padT = 0;
-      r.krivi = on >= 0 && on !== r.seq[r.input.length];
+      r.krivi = on >= 0 && on !== r.red[r.input.length];
       if (on < 0) return;
       // lopoči su u redu, pa se do daljeg trči preko bližeg: krivi broji tek kad pas na njemu ostane
       if (r.krivi) return;
@@ -419,7 +456,7 @@ export class Igrice {
       r.input.push(on);
       if (r.input.length >= r.seq.length) {
         r.round += 1;
-        if (r.round >= r.def.runde.length) this.pobjeda('zabe', 'Žabe su otpjevale cijelu pjesmu s tobom!');
+        if (r.round >= r.runde.length) this.pobjeda('zabe', 'Žabe su otpjevale cijelu pjesmu s tobom!');
         else {
           g.audio.pickup?.();
           this.novaRunda();
@@ -517,7 +554,7 @@ export class Igrice {
       return;
     }
     // zec
-    r.rabbitD = Math.min(r.len, r.rabbitD + r.def.zecBrzina * dt);
+    r.rabbitD = Math.min(r.len, r.rabbitD + r.brzina * dt);
     let d = r.rabbitD;
     const P = r.path;
     for (let i = 1; i < P.length; i++) {
@@ -533,12 +570,12 @@ export class Igrice {
       d -= L;
     }
     // obruči redom
-    const o = r.def.obruci[r.next];
+    const o = r.obruci[r.next];
     if (o && Math.hypot(g.pos.x - o.x, g.pos.z - o.z) < 1.9) {
       r.hoops[r.next].visible = false;
       r.next += 1;
       g.audio.pickup?.();
-      if (r.next >= r.def.obruci.length) {
+      if (r.next >= r.obruci.length) {
         this.pobjeda('utrka', `{Stigao|Stigla} si na cilj za ${fmt(r.t)}, prije Brzića!`, r.t);
         return;
       }
@@ -565,13 +602,18 @@ export class Igrice {
       this.fallWarned = true;
       this.maxStump = -1;
     }
+    // štoperica kreće odrazom s prvog panja (rekord ima smisla tek uz isti početak)
+    if (on === 0) this.panjOd = g.time;
+    if (on < 0 && g.grounded) this.panjOd = null;
     if (on >= 0) this.fallWarned = false;
     const last = def.panjevi[def.panjevi.length - 1];
     const sy = vrhPanja(last);
     if (Math.hypot(g.pos.x - last.x, g.pos.z - last.z) < 1.2 && g.pos.y > sy - 0.2) {
       if (!this.starAt || g.time - this.starAt > 5) {
         this.starAt = g.time;
-        this.pobjeda('panjevi', 'Zvijezda je tvoja!');
+        const vrijeme = this.panjOd != null ? g.time - this.panjOd : null;
+        this.panjOd = null;
+        this.pobjeda('panjevi', vrijeme != null ? `Zvijezda je tvoja za ${fmt(vrijeme)}!` : 'Zvijezda je tvoja!', vrijeme);
       }
     }
   }
@@ -607,11 +649,11 @@ export class Igrice {
       step = `Kovanice ${n}/8 · još ${fmt(r.left)}${d}`;
       progress = n / 8;
     } else if (r.id === 'utrka') {
-      step = r.countdown > 0 ? 'Na mjesta, pozor…' : `Obruč ${r.next + 1}/${r.def.obruci.length}${d} · Brzić: ${Math.round((r.rabbitD / r.len) * 100)} %`;
-      progress = r.next / r.def.obruci.length;
+      step = r.countdown > 0 ? 'Na mjesta, pozor…' : `Obruč ${r.next + 1}/${r.obruci.length}${d} · Brzić: ${Math.round((r.rabbitD / r.len) * 100)} %`;
+      progress = r.next / r.obruci.length;
     } else if (r.id === 'zabe') {
-      step = r.phase === 'show' ? `Runda ${r.round + 1}/3: gledaj žabe…` : `Runda ${r.round + 1}/3: stani na lopoče (${r.input.length}/${r.seq.length})`;
-      progress = r.round / r.def.runde.length;
+      step = r.phase === 'show' ? `Runda ${r.round + 1}/3: gledaj žabe…` : r.pjesma?.unatrag ? `Runda ${r.round + 1}/3: lopoči unatrag (${r.input.length}/${r.seq.length})` : `Runda ${r.round + 1}/3: stani na lopoče (${r.input.length}/${r.seq.length})`;
+      progress = r.round / r.runde.length;
     }
     return { title: `🎮 ${r.def.icon} ${r.def.name}`, step, progress };
   }

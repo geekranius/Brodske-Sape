@@ -28,6 +28,8 @@ export function canvasTex(size, draw, repeat = 1, h = size) {
   t.repeat.set(repeat, repeat);
   return t;
 }
+const REKORD_BONUS = 1.25; // škrinja kad pas u ponovnom prolazu obori svoje najbolje vrijeme
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export function rnd(seed) {
   let s = seed >>> 0;
   return () => {
@@ -1066,6 +1068,7 @@ export class Tamnica {
     this.runRewarded = false;
     this.zajednoN = 1;
     this.runSawOthers = false;
+    this.runT = 0; // trajanje ovog prolaza, za rekord
     this.revealUntil = 0;
     this.revealCount = 0;
     this.lastZone = null;
@@ -1080,6 +1083,15 @@ export class Tamnica {
     this.reset();
     if (this.spec.flags?.enter) this.game.setFlag?.(this.spec.flags.enter);
     this.spec.onEnter?.(this);
+    // ponovni prolaz: pas se utrkuje sa svojim najboljim vremenom
+    const best = this.rekordZaObaranje();
+    if (best) this.game.ui.toast({ icon: '⏱️', title: `Tvoj rekord: ${mmss(best)}`, text: `Stigni do škrinje brže i dobivaš ${Math.round((REKORD_BONUS - 1) * 100)} % više. Zagonetke su danas malo drukčije.`, ms: 7000, kind: 'quest' });
+  }
+
+  /** Najbolje vrijeme koje danas vrijedi oboriti (sam pas, škrinja je još puna), inače null. */
+  rekordZaObaranje() {
+    const rec = this.game.progress.tamnice?.[this.id];
+    return rec?.best && rec.lastDay !== today() && !this.runSawOthers && !this.othersInside() ? rec.best : null;
   }
 
   onLeave() {
@@ -1423,7 +1435,11 @@ export class Tamnica {
     const rec = (p.tamnice[this.id] = p.tamnice[this.id] || { firstDone: false, lastDay: null, clears: 0 });
     const day = today();
     const n = Math.max(this.dogsNearChest(), this.zajednoN);
-    const mult = 1 + Math.min(3, n - 1) * this.rules.coopBonus;
+    // rekord vrijedi samo kad je pas sve prošao sam: s ekipom su dio zagonetki riješili drugi
+    const vrijeme = !this.runSawOthers && this.runT > 5 ? Math.round(this.runT * 10) / 10 : null;
+    const oboren = vrijeme != null && rec.best && vrijeme < rec.best && rec.lastDay !== day;
+    const mult = (1 + Math.min(3, n - 1) * this.rules.coopBonus) * (oboren ? REKORD_BONUS : 1);
+    if (vrijeme != null && (!rec.best || vrijeme < rec.best)) rec.best = vrijeme;
     const C = S.chest;
     g.effects.confetti(new THREE.Vector3(C.x, this.world.groundHeight(C.x, C.z) + 1.6, C.z));
     if (S.flags?.chest) g.setFlag(S.flags.chest);
@@ -1454,7 +1470,7 @@ export class Tamnica {
       g.ui.toast({
         icon: '🗝️',
         title: first ? `${S.chestName || 'Blago'} je tvoje!` : `Dnevno blago: ${S.name}`,
-        text: `+${bones} 🦴 · +${xp} XP${itemText}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}`,
+        text: `+${bones} 🦴 · +${xp} XP${itemText}${n >= 2 ? ` · bonus za ${n} psa: +${Math.round((mult - 1) * 100)} %` : ''}${oboren ? ` · ⏱️ novi rekord ${mmss(vrijeme)}!` : ''}`,
         kind: 'quest',
       });
       g.ui.addChat({ sys: true, text: `🗝️ ${S.name}: škrinja je otvorena!${n >= 2 ? ` Bonus za zajednički rad: +${Math.round((mult - 1) * 100)} %. Svaki pas otvara svoju škrinju.` : ''}` });
@@ -1579,6 +1595,7 @@ export class Tamnica {
     const g = this.game;
     if (!this.inRegion()) return;
     if (!this.runSawOthers && this.othersInside()) this.runSawOthers = true;
+    if (!this.st.ch) this.runT += dt;
     if (this.lamp) this.lamp.position.set(g.pos.x, g.pos.y + 2.4, g.pos.z);
     const ease = (k) => 1 - Math.exp(-dt * k);
 
@@ -1707,7 +1724,7 @@ export class Tamnica {
     const steps = this.spec.tracker || [];
     const parts = steps.map((s) => `${s.done(this) ? '✔' : '○'} ${typeof s.label === 'function' ? s.label(this) : s.label}`);
     const done = steps.filter((s) => s.done(this)).length;
-    return { title: `${this.spec.icon} ${this.spec.name}`, step: parts.join(' · '), progress: steps.length ? done / steps.length : 0 };
+    return { title: `${this.spec.icon} ${this.spec.name}${!this.st.ch && this.rekordZaObaranje() ? ` · ${mmss(this.runT)} / ${mmss(this.rekordZaObaranje())}` : ''}`, step: parts.join(' · '), progress: steps.length ? done / steps.length : 0 };
   }
 
   travelDialogue(npc) {

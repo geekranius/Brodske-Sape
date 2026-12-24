@@ -314,6 +314,26 @@ export function dodaj(st, id, n) {
   if (k > 0) st.res[id] = (st.res[id] || 0) + k;
   return k;
 }
+/**
+ * Sitnice s tla (grančice, travke, perca) skupljaju se same i zato znaju napuniti cijelu torbu.
+ * Kad ih je već puno, a mjesta malo, pas ih ostavi da stanu drvo i kamen.
+ */
+export const MJESTA_ZA_GRADU = 50;
+export const DOSTA_SITNICA = 20;
+export function ostaviSitnicu(st, id) {
+  return (st.res[id] || 0) >= DOSTA_SITNICA && kapacitetTorbe(st) - ukupno(st.res) <= MJESTA_ZA_GRADU;
+}
+/** Izvadi iz torbe do n sitnica, uvijek onih kojih ima najviše. Vrati { id: koliko }. */
+export function istresiSitnice(st, sitnice, n = MJESTA_ZA_GRADU) {
+  const van = {};
+  for (let i = 0; i < n; i++) {
+    const id = sitnice.filter((k) => (st.res[k] || 0) > DOSTA_SITNICA).sort((a, b) => st.res[b] - st.res[a])[0];
+    if (!id) break;
+    st.res[id]--;
+    van[id] = (van[id] || 0) + 1;
+  }
+  return van;
+}
 
 // ---------------------------------------------------------------- vještine Divljine
 export const VJ = Object.fromEntries(VJESTINE.map((v) => [v.id, v]));

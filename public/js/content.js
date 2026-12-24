@@ -1294,6 +1294,13 @@ export const DAILY_TASKS = [
   { id: 'setnja', icon: '🐾', title: 'Prošetaj 800 m', type: 'walk', goal: 800, reward: { bones: 45, xp: 45 } },
   { id: 'kopanje', icon: '⛏️', title: 'Iskopaj 4 rupe s blagom (F pa E)', type: 'dig', goal: 4, reward: { bones: 60, xp: 55 } },
   { id: 'izgubljeno', icon: '💝', title: 'Vrati vlasniku izgubljenu stvar', type: 'lost', goal: 1, reward: { bones: 70, xp: 60 } },
+  { id: 'dogadaj', icon: '🌟', title: 'Riješi događaj u svijetu (svjetlosni stup)', type: 'dogadaj', goal: 1, reward: { bones: 80, xp: 70 } },
+  { id: 'mini', icon: '🎮', title: 'Osvoji zvjezdicu u mini igri ili pobijedi na revanšu', type: 'mini', goal: 1, reward: { bones: 80, xp: 70 } },
+  { id: 'razgovor', icon: '💬', title: 'Popričaj s 4 različita lika', type: 'razgovor', goal: 4, reward: { bones: 45, xp: 50 } },
+  { id: 'mjesta', icon: '🧭', title: 'Obiđi 5 različitih mjesta s karte', type: 'mjesto', goal: 5, reward: { bones: 50, xp: 55 } },
+  { id: 'krajevi', icon: '🗺️', title: 'Budi danas u 2 različita kraja', type: 'kraj', goal: 2, reward: { bones: 50, xp: 50 } },
+  { id: 'ograde', icon: '🐕', title: 'Preskoči 6 ograda ili živica (trči i skoči)', type: 'ograda', goal: 6, reward: { bones: 50, xp: 50 } },
+  { id: 'skloniste', icon: '🧡', title: 'Pomozi psu u Dolini skloništa', type: 'skloniste', goal: 1, reward: { bones: 60, xp: 60 } },
 ];
 export const DAILY = { count: 3, streakBonus: 0.1, maxStreakBonus: 0.5 };
 

@@ -138,7 +138,13 @@ Umjesto borbe pas otkriva svijet nosom i šapama:
 
 ## Dnevni zadaci
 
-Svaki dan tri zadatka (skupljanje kostiju, lavež, sprint, plivanje, igre, druženje s prijateljem…). Isti su za sve igrače pa ih prijatelji rade zajedno. Tko dovrši sva tri više dana zaredom, dobiva bonus niza (do +50 %).
+Svaki dan tri zadatka (skupljanje kostiju, lavež, sprint, plivanje, igre, razgovori, obilazak mjesta, pomoć psu u skloništu…). Isti su za sve igrače pa ih prijatelji rade zajedno. Ima ih 21 i miješaju se kao karte: dok svi ne prođu, nijedan se ne vraća. Tko dovrši sva tri više dana zaredom, dobiva bonus niza (do +50 %).
+
+## Događaji u svijetu
+
+Svakih nekoliko minuta u kraju se nešto dogodi. Mjesto pokazuje svjetlosni stup, a do njega vode zlatna točka na karti i njuh (**F**). Vrsta je 17 i nikad ne dolazi ista dvaput zaredom: izgubljeni pačići, pismo na vjetru, brojevi u travi, lopta za Janka, tamburaš Pajo, tri šešira, velike pahulje, vilinski krug, duga, pala zvijezda, srna, torbar i drugi. Događaji su u Brodu, na Poloju, Ramarinu, Dilju, Gajni i Papuku, u Vinogorju, Šumi Striborovoj i Dolini basni.
+
+**Revanši su svaki put drukčiji.** Skrivača ima nova skrovišta, crvene kovanice drukčiji raspored, zec Brzić druge staze i brže noge, a žablji zbor pjeva unatrag, brzo ili dulje. U tamnici koju je pas već prošao mjeri se vrijeme: tko sam obori svoj rekord, dobiva 25 % više iz škrinje.
 
 ## Svjetovi
 

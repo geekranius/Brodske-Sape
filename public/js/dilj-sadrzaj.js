@@ -398,6 +398,7 @@ export const DILJ_ACHIEVEMENTS = [
   { id: 'torbar', icon: '🧭', name: 'Torbarov nasljednik', desc: 'Nađi Torbarevo sklonište.' },
   { id: 'svjedok', icon: '🌟', name: 'Svjedok čuda', desc: 'Sudjeluj u događaju u svijetu.' },
   { id: 'lovac_dogadaja', icon: '🎪', name: 'Lovac na događaje', desc: 'Sudjeluj u 10 događaja u svijetu.' },
+  { id: 'svi_dogadaji', icon: '🎡', name: 'Svega je bilo', desc: 'Riješi 12 različitih vrsta događaja u svijetu.' },
 ];
 
 // novi predmet: nagrada za Torbarevo sklonište
