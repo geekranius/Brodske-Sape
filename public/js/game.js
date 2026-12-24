@@ -1386,6 +1386,7 @@ export class Game {
     this.gradnja?.povratak(m);
     this.dogadanja?.povratak();
     this.sportovi?.povratak();
+    this.sklonista?.povratak();
     this.serverPlayers = m.players;
     this.updateOnline();
     // napredak koji je nastao dok veze nije bilo

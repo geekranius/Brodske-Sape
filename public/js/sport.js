@@ -55,7 +55,8 @@ export class Utakmica {
     this.p = m.p; // { nacin, po, popuni, tezina, staza }
     this.prostor = PROSTOR[this.def.prostor] || null;
     this.sjeme = m.sjeme; // isto kod svih igrača
-    this.sastav = m.sastav; // [{ id, ime, dogId, ekipa, s: statsi 0–1, bot }]
+    // imena botova su s domaćina, dakle hrvatska: svatko ih čita na svom jeziku
+    this.sastav = m.sastav.map((i) => (i.bot && POMOCNICI[i.dogId] ? { ...i, ime: i.ime.replace(/^\S+/, POMOCNICI[i.dogId].ime) } : i)); // [{ id, ime, dogId, ekipa, s: statsi 0–1, bot }]
     this.voditeljId = m.voditelj;
     this.faza = 'start';
     this.t = -m.za / 1000; // sekunde od početka (negativno dok se odbrojava)
@@ -713,7 +714,7 @@ export class Sportovi {
       const igrac = (i) => `<li>${esc(i.ime)}${i.id === soba.domacin ? ' 👑' : ''}${i.id === g.selfId ? ' (ti)' : ''}</li>`;
       if (def.ekipe === 2 && p.nacin === 'igraci') {
         const mojaE = soba.igraci.find((i) => i.id === g.selfId)?.ekipa;
-        h += `<div class="spEkipe">${EKIPE.map((E, e) => `<div class="e${e}"><b>${E.icon} ${E.name}</b><ul>${soba.igraci.filter((i) => i.ekipa === e).map(igrac).join('') || '<li class="nitko">nitko</li>'}</ul>${mojaE === e ? '' : `<button type="button" class="dogGumb" data-sp="ekipa" data-v="${e}">Prijeđi ovamo</button>`}</div>`).join('')}</div>`;
+        h += `<div class="spEkipe">${EKIPE.map((E, e) => `<div class="e${e}"><b>${E.icon} ${E.name}</b><ul>${soba.igraci.filter((i) => i.ekipa === e).map(igrac).join('') || '<li class="spNitko">nitko</li>'}</ul>${mojaE === e ? '' : `<button type="button" class="dogGumb" data-sp="ekipa" data-v="${e}">Prijeđi ovamo</button>`}</div>`).join('')}</div>`;
       } else h += `<div class="spEkipe"><div><b>U igri (${soba.igraci.length}/${mjestaZaIgrace(def, p)})</b><ul>${soba.igraci.map(igrac).join('')}</ul></div></div>`;
       const z = zapreka(def, p, soba.igraci);
       if (soba.faza === 'igra') h += '<p class="spMalo">Igra je u tijeku.</p>';

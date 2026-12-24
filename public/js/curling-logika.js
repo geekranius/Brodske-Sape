@@ -38,6 +38,7 @@ export const BOTOVI = {
   srednji: { id: 'srednji', greska: 0.75, izbor: 0.2 },
   jak: { id: 'jak', greska: 0.32, izbor: 0.04 },
 };
+export const DODATNIH = 2; // dodatnih endova kad je neriješeno
 export const CILJANJE = 45; // sekundi za bacanje, poslije baca bot umjesto igrača
 export const ZALET = 2.6; // sekundi od stope do crte puštanja
 
@@ -369,6 +370,15 @@ export class CurlingIgra {
     while (Math.hypot(k.vx, k.vy) >= FIZ.stane && ++n < 700) korakBez(k, 0.05);
     return { x: k.x, y: k.y };
   }
+  /** Novi domaćin nastavlja kamen koji klizi: zna samo gdje je i gdje bi trebao stati. */
+  nastavi(k, stane) {
+    const dx = stane.x - k.x;
+    const dy = stane.y - k.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 0.05) return;
+    const v = Math.sqrt(2 * FIZ.a * d);
+    Object.assign(k, { vx: (dx / d) * v, vy: (dy / d) * v, rot: 0 });
+  }
   korak(dt) {
     const out = [];
     this.t += dt;
@@ -412,7 +422,7 @@ export class CurlingIgra {
     } else if (this.faza === 'end' && this.t > 5) {
       if (this.gotovo) {
         this.uFazu('kraj');
-        out.push({ t: 'kraj', tim: this.bod[0] > this.bod[1] ? 0 : 1 });
+        out.push({ t: 'kraj', tim: this.bod[0] === this.bod[1] ? null : this.bod[0] > this.bod[1] ? 0 : 1 });
       } else {
         this.end++;
         this.noviEnd();
@@ -429,8 +439,9 @@ export class CurlingIgra {
       this.cekic = 1 - b.tim; // tko je bodovao, u idućem endu počinje
     }
     this.endovi.push(red);
-    // poslije zadnjeg enda neriješeno: igra se dodatni end
-    this.gotovo = this.endovi.length >= this.f.endova && this.bod[0] !== this.bod[1];
+    // poslije zadnjeg enda neriješeno: igraju se najviše dva dodatna enda, pa ostaje neriješeno
+    const n = this.endovi.length;
+    this.gotovo = n >= this.f.endova && (this.bod[0] !== this.bod[1] || n >= this.f.endova + DODATNIH);
     this.uFazu('end');
     return { t: 'end', tim: b.tim, bodova: b.bodova };
   }

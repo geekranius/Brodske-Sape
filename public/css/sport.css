@@ -25,7 +25,7 @@
 .spEkipe .e0{border-color:#3f8cff}
 .spEkipe .e1{border-color:#ff5648}
 .spEkipe ul{margin:6px 0; padding:0; list-style:none; font-size:14px; line-height:1.5}
-.spEkipe .nitko{opacity:.6}
+.spEkipe .spNitko{opacity:.6}
 .spDolje{position:sticky; bottom:-24px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin:14px -6px 0; padding:8px 6px 16px; background:#0f1d30; z-index:2}
 .dogGumb.spGlavni{min-height:44px; padding:9px 24px; background:#5fc24a; color:#0d2a08; font-size:17px}
 .dogGumb.spGlavni:hover:not(:disabled){background:#7ddc66}
