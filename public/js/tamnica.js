@@ -436,7 +436,7 @@ export function createTamnicaWorld(scene, spec) {
       // na otvorenom: ploča na dva stupića
       const px = room.plaqueX ?? -6;
       m.position.set(px, y, room.z1 + 0.65);
-      for (const sx of [-1.4, 1.4]) box(0.14, 1.6, 0.14, lam(0x6b4a2a), px + sx, 0.8, room.z1 + 0.6, { shadow: false }).userData.razmakIgnore = true;
+      for (const sx of [-1.4, 1.4]) box(0.14, 1.6, 0.14, lam(0x6b4a2a), px + sx, 0.8, room.z1 + 0.55, { shadow: false }).userData.razmakIgnore = true;
     } else {
       m.position.set(0, y, room.z1 + 0.62);
     }

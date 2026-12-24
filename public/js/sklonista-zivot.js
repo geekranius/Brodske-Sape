@@ -121,7 +121,10 @@ export class Njegovatelj {
     this.kanta.removeFromParent();
   }
   pustiPse() {
-    for (const [a, z] of this.psi || []) if (a.zadatak === z) a.zadatak = null;
+    for (const [a, z] of this.psi || []) if (a.zadatak === z) {
+      a.zadatak = null;
+      a.kuci(); // ako je šetnja prekinuta na aleji
+    }
     this.psi = [];
     this.kanta.visible = false;
   }
@@ -194,7 +197,7 @@ export class Njegovatelj {
     else if (this.posao === 'setnja') {
       for (const [k, [, z]] of this.psi.entries()) {
         const bok = k ? 1 : -1;
-        Object.assign(z, { x: this.x - Math.sin(this.ry) * 0.9 + Math.cos(this.ry) * bok * 0.8, z: this.z - Math.cos(this.ry) * 0.9 - Math.sin(this.ry) * bok * 0.8, v: 3.2, stani: 0.3, slobodno: true });
+        Object.assign(z, { x: this.x - Math.sin(this.ry) * 0.9 + Math.cos(this.ry) * bok * 0.8, z: this.z - Math.cos(this.ry) * 0.9 - Math.sin(this.ry) * bok * 0.8, v: 3.8, stani: 0.3, slobodno: true });
       }
       if (this.hodaj(dt)) {
         if (this.put.length) this.cilj = this.put.shift();

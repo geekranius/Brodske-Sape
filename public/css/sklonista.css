@@ -19,6 +19,7 @@
 .skTiho{font-size:12.5px; opacity:.8; margin:8px 0}
 .skBrige{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
 .skBriga{display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; border-radius:14px; cursor:pointer; border:1px solid var(--line); background:rgba(255,255,255,.07); color:var(--cream); font:inherit}
+.skRute{grid-template-columns:repeat(3,1fr)}
 .skBriga i{font-style:normal; font-size:26px; line-height:1.2}
 .skBriga b{font-size:13px}
 .skBriga small{font-size:11px; opacity:.75}
@@ -57,6 +58,13 @@
 #skInfo .skFoto{width:66px; height:66px}
 #skInfo .dlgBtn{grid-column:1/-1; pointer-events:auto}
 body.touchMode #skInfo{left:calc(env(safe-area-inset-left) + 12px); top:158px; width:200px; grid-template-columns:auto 1fr auto; font-size:10.5px; line-height:1.3; padding:6px 8px; gap:4px 8px; align-items:center}
+body.touchMode.skKartica #questTracker{display:none}
+/* u šetnji popis zadataka ostaje, a od kartice samo gumb za kraj */
+body.touchMode #skInfo.uSetnji{left:50%; top:auto; bottom:calc((env(safe-area-inset-bottom) + 42px) / var(--hud-scale,1)); transform:translateX(-50%); width:auto; display:block; padding:0; background:none; border:0}
+body.touchMode #skInfo.uSetnji > :not(.dlgBtn){display:none}
+body.touchMode #skInfo.uSetnji .dlgBtn{font-size:13px; padding:9px 14px; background:rgba(15,29,49,.86)}
+body.touchMode #skInfo.uSetnji .dlgBtn span{display:inline}
+@media (orientation:portrait){ body.touchMode #skInfo.uSetnji{bottom:calc((env(safe-area-inset-bottom) + 204px) / var(--hud-scale,1))} }
 body.touchMode #skInfo b{font-size:13px}
 body.touchMode #skInfo .skFoto{width:44px; height:44px; font-size:22px}
 body.touchMode #skInfo .dlgBtn{grid-column:auto; padding:8px; font-size:15px}

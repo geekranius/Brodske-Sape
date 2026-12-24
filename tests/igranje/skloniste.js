@@ -24,13 +24,14 @@
     bot.nalaz('sklonište', `ne mogu prići psu: ${g().interactionCandidates().map((x) => x.prompt).join(' | ')}`);
     return false;
   };
-  const briga = async (v) => {
+  const briga = async (v, ruta = 'aleja') => {
     if (!(await doPsa())) return false;
     if (!(await bot.klik(`[data-sk="briga"][data-v="${v}"]`))) { bot.nalaz('gumb', `na kartici nema gumba: ${v}`); return false; }
+    if (v === 'setnja' && !(await bot.klik(`[data-sk="briga"][data-ruta="${ruta}"]`))) { bot.nalaz('gumb', `nema rute: ${ruta}`); return false; }
     const od = g().time;
     while (S().run && g().time - od < 180) {
       const r = S().run;
-      if (r.vrsta === 'setnja') await bot.idi(() => (r.a.zaostao ? r.a : r.pts[Math.min(r.i, r.pts.length - 1)]), { r: 2, max: 6, trk: false, dok: () => S().run !== r });
+      if (r.vrsta === 'setnja') await bot.idi(() => (r.njuska != null ? r.a : r.pts[Math.min(r.i, r.pts.length - 1)]), { r: 2, max: 6, trk: false, dok: () => S().run !== r });
       else if (r.vrsta === 'lopta') await bot.idi(() => (r.faza === 'nosi' ? r.a : S().lopta.position), { r: 1, max: 6, dok: () => S().run !== r });
       else await bot.tik(10);
     }
