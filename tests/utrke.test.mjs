@@ -3,11 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STAZA_IDS, STAZE, staza, tockaStaze, nadjiNaStazi, visinaStaze, nasipU, mostU, TRKALISTE } from '../public/js/utrke-staze.js';
 import { Utrka, STVARI, PR, izKutije, zavrti } from '../public/js/utrke-pravila.js';
+import { PROSTOR } from '../public/js/divljina-krajevi.js';
+import { visinaTla } from '../public/js/divljina-teren.js';
 import { UTRKE } from '../public/js/sport-utrke-pravila.js';
 import { statsiBota, rng, ocjenaPsa } from '../public/js/sport-logika.js';
 
-const VRSTA = { auti: 'auto', motori: 'motor', bicikli: 'bicikl' };
+const VRSTA = { auti: 'auto', motori: 'motor', bicikli: 'bicikl', buggy: 'buggy' };
 const def = (vrsta) => UTRKE.find((d) => VRSTA[d.id] === vrsta);
+
+const S_dine = (id) => !!STAZE[id].prostor;
 
 /** Osam botova odveze utrku do kraja. */
 function utrka(vrsta, tezina, seme, statsi = null, prosjek = 0.35) {
@@ -21,9 +25,10 @@ const sredina = (U) => U.vozaci.reduce((n, v) => n + (v.cilj || 999), 0) / U.voz
 test('staze stanu u svoj prostor i ne dodiruju se', () => {
   const sve = STAZA_IDS.map(staza);
   for (const S of sve) {
+    const P = PROSTOR[S.prostor || 'utrke'];
     for (const p of S.pts) {
-      const r = S.w / 2 + 5.5; // cesta, trava, ograda i nasip
-      assert.ok(Math.abs(p.x) + r <= TRKALISTE.w / 2 && Math.abs(p.z) + r <= TRKALISTE.d / 2, `${S.id} izlazi iz prostora na ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+      const r = S.w / 2 + (S.prostor ? p.rame + 3 : 5.5); // cesta, trava ili pijesak, ograda i nasip
+      assert.ok(Math.abs(p.x + TRKALISTE.x - P.x) + r <= P.w / 2 && Math.abs(p.z + TRKALISTE.z - P.z) + r <= P.d / 2, `${S.id} izlazi iz prostora na ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
     }
     for (const D of sve) {
       if (D === S) continue;
@@ -47,7 +52,7 @@ test('pas može hodati po stazi: tlo i most imaju visinu ceste', () => {
   for (const id of STAZA_IDS) {
     for (const p of staza(id).pts) {
       const [X, Z] = [p.x + TRKALISTE.x, p.z + TRKALISTE.z];
-      const tlo = p.most ? mostU(X, Z, TRKALISTE.y + p.y) : TRKALISTE.y + nasipU(X, Z);
+      const tlo = S_dine(id) ? visinaTla(X, Z) : p.most ? mostU(X, Z, TRKALISTE.y + p.y) : TRKALISTE.y + nasipU(X, Z);
       assert.ok(Math.abs(tlo - TRKALISTE.y - p.y) < 0.35, `${id} s=${p.s.toFixed(0)}: ${tlo - TRKALISTE.y} ≠ ${p.y}`);
     }
   }
@@ -63,7 +68,7 @@ test('svi botovi stignu na cilj, a teži su brži', () => {
       return sredina(U);
     });
     assert.ok(t[0] > t[1] * 1.03 && t[1] > t[2] * 1.02, `${vrsta}: ${t.map((x) => x.toFixed(1))}`);
-    assert.ok(t[1] > 70 && t[1] < 150, `${vrsta}: utrka traje ${t[1].toFixed(0)} s`);
+    assert.ok(t[1] > 70 && t[1] < (S_dine(vrsta) ? 170 : 150), `${vrsta}: utrka traje ${t[1].toFixed(0)} s`);
   }
 });
 
@@ -117,14 +122,14 @@ test('utrka čeka ljude, ali ne zauvijek', () => {
 });
 
 test('prijava je uz start svoje staze i izvan svake ceste', () => {
-  assert.equal(UTRKE.length, 3);
+  assert.equal(UTRKE.length, 4);
   for (const d of UTRKE) {
     const [x, z] = [d.prijava.x - TRKALISTE.x, d.prijava.z - TRKALISTE.z];
     const S = staza(VRSTA[d.id]);
     const p = tockaStaze(S, 0, 0, {});
     assert.ok(Math.hypot(p.x - x, p.z - z) < 34, `${d.id}: predaleko od starta`);
     for (const id of STAZA_IDS) for (const q of staza(id).pts) assert.ok(Math.hypot(q.x - x, q.z - z) > staza(id).w / 2 + 6.5, `${d.id}: na cesti`);
-    assert.ok(STAZE[VRSTA[d.id]].krugova >= 2);
+    assert.ok(S.L * S.krugova > 1300, `${d.id}: prekratka utrka`);
   }
 });
 

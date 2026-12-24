@@ -5,6 +5,7 @@
 //  • visina se crta iznad ravnog tla, a nasip uz stazu je dio tla, pa po njoj smije hodati svaki pas
 
 import { PROSTOR, SPORT_Y } from './divljina-krajevi.js';
+import { DINE, dodajSkokove, sirinaPijeska, tloDina } from './utrke-dine.js';
 
 const { x: X0, z: Z0, w: W0, d: D0 } = PROSTOR.utrke;
 export const TRKALISTE = { x: X0, z: Z0, y: SPORT_Y, w: W0, d: D0 };
@@ -48,6 +49,7 @@ export const STAZE = {
     turbo: [],
     kutije: [],
   },
+  buggy: DINE, // po pravom pješčanom terenu, vidi utrke-dine.js
 };
 export const STAZA_IDS = Object.keys(STAZE);
 
@@ -113,6 +115,7 @@ function izgradi(S) {
       if (ds < pola) p.y += vis * glatko(1 - ds / pola);
     }
   }
+  if (S.skokovi) dodajSkokove(S, pts, L);
   pts.forEach((p, i) => {
     const a = pts[(i + N - 1) % N];
     const b = pts[(i + 1) % N];
@@ -121,6 +124,12 @@ function izgradi(S) {
   });
   pts.forEach((p, i) => (p.k = kut(pts[(i + 2) % N].h - pts[(i + N - 2) % N].h) / (4 * korak)));
   zagladi('k', 4);
+  if (S.prostor) {
+    for (const p of pts) p.rame = sirinaPijeska(S, p.s);
+    const G = { ...S, pts, L, N, korak };
+    const tlo = tloDina(G);
+    return Object.assign(G, { tlo: tlo.h, vrh: tlo.vrh, naStazi: tlo.staza });
+  }
   // most: tu bi nasip pao na donju cestu, pa umjesto njega ima stupove
   for (const p of pts) {
     const siroko = S.w + RUB + p.y * NASIP + 1;
@@ -156,7 +165,7 @@ export function tockaStaze(S, s, u = 0, o = {}) {
   o.nagib = a.nagib + (b.nagib - a.nagib) * f;
   o.x = a.x + (b.x - a.x) * f + Math.cos(o.h) * u;
   o.z = a.z + (b.z - a.z) * f - Math.sin(o.h) * u;
-  o.y = a.y + (b.y - a.y) * f;
+  o.y = S.tlo ? S.tlo(o.x, o.z) : a.y + (b.y - a.y) * f;
   o.rame = a.rame + (b.rame - a.rame) * f;
   return o;
 }
@@ -190,6 +199,7 @@ const C = 8;
 function mreza() {
   const m = new Map();
   for (const id of STAZA_IDS) {
+    if (STAZE[id].prostor) continue; // dine su već dio tla
     const S = staza(id);
     for (const p of S.pts) {
       const kk = `${Math.floor(p.x / C)},${Math.floor(p.z / C)}`;
@@ -241,6 +251,11 @@ export function visinaMosta(x, z, noge) {
   });
   return y;
 }
+
+/** Visina dine u vrhu mreže tla (svjetske koordinate), za divljina-teren.js. */
+export const dinaU = (x, z) => staza('buggy').vrh(x - TRKALISTE.x, z - TRKALISTE.z);
+/** Koliko je tlo ondje utabana buggy staza: 0 do 1. */
+export const stazaDina = (x, z) => staza('buggy').naStazi(x - TRKALISTE.x, z - TRKALISTE.z);
 
 /** Isto u svjetskim koordinatama: koliko je tlo na (x, z) više zbog staze, i visina mosta. */
 export const nasipU = (x, z) => visinaStaze(x - TRKALISTE.x, z - TRKALISTE.z);

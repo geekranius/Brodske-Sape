@@ -15,7 +15,7 @@ test('prostori za sportove su ravni, unutar svijeta i ne preklapaju se', () => {
     for (const b of PROSTORI) if (a.id < b.id) assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.z - b.z) >= (a.d + b.d) / 2, `${a.id} i ${b.id} se preklapaju`);
     for (let x = a.x - a.w / 2 + 1; x < a.x + a.w / 2; x += 7) for (let z = a.z - a.d / 2 + 1; z < a.z + a.d / 2; z += 7) {
       if (SPORT_VODE.some((v) => Math.abs(x - v.x) <= v.w / 2 + 2 && Math.abs(z - v.z) <= v.d / 2 + 2)) continue;
-      assert.ok(Math.abs(visinaTla(x, z) - SPORT_Y) < 0.05, `${a.id} nije ravan na ${x}, ${z}`);
+      if (!a.dine) assert.ok(Math.abs(visinaTla(x, z) - SPORT_Y) < 0.05, `${a.id} nije ravan na ${x}, ${z}`);
       assert.ok(!slobodnoTlo(x, z), `na ${a.id} nešto raste`);
     }
   }

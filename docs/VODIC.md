@@ -351,6 +351,8 @@ Nova tamnica je opis u `tamnice-divljine.js` složen od mehanika iz `tamnica-meh
 
 ![Utrka automobila](slike/utrka.jpg)
 
+![Buggy leti s Velike dine](slike/buggy.jpg)
+
 S karte otputuješ odmah. Na trgu je ploča sa svim sportovima. Biraš igraš li protiv botova ili prijatelja, veličinu ekipe i koliko su botovi jaki.
 
 | Sport | Kako se igra |
@@ -359,11 +361,16 @@ S karte otputuješ odmah. Na trgu je ploča sa svim sportovima. Biraš igraš li
 | 🏀 Košarka | do 3 na 3, ili trening |
 | 🛹 Skateboard | kombinacije trikova u skate parku |
 | 🏎️ Automobili, 🏍️ motori, 🚲 bicikli | svaki na svojoj stazi, do 8 vozača |
+| 🏜️ Buggy reli po dinama | gotovo tri kilometra pijeska, deset skokova, četiri buggyja, do 8 vozača |
 | ✈️ Avion i 🪁 zmaj | slobodan let, utrka i slijetanje na metu |
 | 🥌 Curling | do 4 psa po ekipi, metenje nosi kamen dalje |
 | 🏃 Atletika | trčanje i prepone, skok u dalj, koplje |
 | 🏊 Voda | plivanje, skokovi u vodu, veslanje |
 | 🏓 Stolni tenis | jedan na jedan ili u paru |
+
+**Vozila** biraš u prozoru utrke: četiri auta, četiri motora, četiri bicikla, tri aviona i tri zmaja. Na Papuku biraš i sanjke i bob. Trake pokazuju u čemu je koje bolje, a nijedno nije najbolje u svemu.
+
+**Moći u utrci automobila:** iz šarenih kutija stanu dvije. **E** baca naprijed, **Q** iza sebe, **F** ih zamijeni. Sapunica i loptica idu na obje strane, a veliki lavež zavrti sve na strani na koju laješ.
 
 ### Zajednička događanja
 

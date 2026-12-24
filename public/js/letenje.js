@@ -9,6 +9,8 @@ import {
   VRSTE, zmajZa, noviAvion, korakAviona, noviZmaj, korakZmaja, uzgonNa, najbliziTopli, ZMAJ, ravnoZaSlijetanje,
   AEROI, BOJE_AVIONA, BOJE_UTRKE, PARKING_Z, startPiste, ZMAJISTA, METE_ZMAJA, zvjezdiceMete, KOLUTOVI, krozKolut, medalja, VRIJEME_KOLUTOVA, popraviLetenje,
 } from './letenje-podaci.js';
+import { GARAZA, cistoVozilo, mojeVozilo } from './vozila-podaci.js';
+import { prozorGaraze } from './garaza.js';
 import { napraviAvion, napraviZmaj, napraviKolutove, napraviTopli, SJEDALO } from './letenje-modeli.js';
 import { vidiVozilo } from './cuda-modeli.js';
 import { VODA_Y } from './divljina-teren.js';
@@ -124,7 +126,7 @@ export class Letenje {
   javi() {
     const g = this.g;
     if (!this.ovdje || !g.selfId) return;
-    const s = this.v ? { v: this.v.m, b: this.v.boja } : null;
+    const s = this.v ? { v: this.v.m, b: this.v.boja, m: this.v.s.model } : null;
     const kljuc = JSON.stringify(s);
     if (kljuc === (this.javljeno ?? 'null')) return;
     this.javljeno = kljuc;
@@ -133,7 +135,7 @@ export class Letenje {
   primi(id, s) {
     if (typeof id !== 'string' || !id.startsWith('le_')) return;
     const tko = id.slice(3);
-    if (s && VRSTE.includes(s.v)) this.drugi.set(tko, { v: s.v, b: Math.max(0, Math.min(BOJE_UTRKE.length - 1, s.b | 0)) });
+    if (s && VRSTE.includes(s.v)) this.drugi.set(tko, { v: s.v, b: Math.max(0, Math.min(BOJE_UTRKE.length - 1, s.b | 0)), m: cistoVozilo(s.v, s.m) });
     else this.drugi.delete(tko);
   }
   onRegion() {
@@ -175,9 +177,9 @@ export class Letenje {
     };
     for (const a of AEROI) {
       if (Math.abs(x - a.x) > a.w || Math.abs(z - a.z) > a.d) continue;
-      for (const b of BOJE_AVIONA) dodaj(a.x + b.x, a.z + PARKING_Z - 1, 4.2, `sjedni u avion · ${b.ime}`, () => this.udjiAvion(b.id, a));
+      for (const b of BOJE_AVIONA) dodaj(a.x + b.x, a.z + PARKING_Z - 1, 4.2, `sjedni u avion · ${GARAZA.avion[b.id].ime}`, () => this.udjiAvion(b.id, a));
     }
-    ZMAJISTA.forEach((q, i) => dodaj(q.x, q.z, 3.4, 'poleti zmajem', () => this.saZmajista(q, i)));
+    ZMAJISTA.forEach((q, i) => dodaj(q.x, q.z, 3.4, 'poleti zmajem', () => this.smije() && prozorGaraze(g, 'zmaj', { gumb: 'Poleti! 🪁', kad: () => this.saZmajista(q, i) })));
     if (this.parkiran) dodaj(this.parkiran.s.x, this.parkiran.s.z, 4.5, 'sjedni natrag u avion', () => this.natragUAvion());
     // sklopivi zmaj: nagrada pilotkinje Zore, radi u svakom skoku s visine
     if (!out.length && !g.grounded && !g.swimming && g.progress.quests?.dv_pilot?.status === 'done' && g.pos.y - this.w.groundHeight(x, z) > 5) {
@@ -197,7 +199,7 @@ export class Letenje {
     if (g.suljanje) g.toggleSuljanje?.(false);
     this.makni();
     this.v = { m, s, boja, zvuk: 0, uputa: 0 };
-    this.mesh = m === 'avion' ? napraviAvion(boja) : napraviZmaj(boja);
+    this.mesh = m === 'avion' ? napraviAvion(boja, false, s.model) : napraviZmaj(boja, s.model);
     this.mesh.rotation.order = 'YXZ';
     this.w.root.add(this.mesh);
     this.meko = false;
@@ -245,17 +247,17 @@ export class Letenje {
     if (!this.smije()) return;
     const p = startPiste(boja, a);
     this.makniParkiran();
-    this.kreni('avion', noviAvion(p.x, p.z, p.ry, this.w.groundHeight(p.x, p.z)), boja);
+    this.kreni('avion', noviAvion(p.x, p.z, p.ry, this.w.groundHeight(p.x, p.z), GARAZA.avion[boja].id), boja);
     this.g.snapCamera = true;
     this.paliMotor();
     this.kolutoviVidljivi();
-    this.toast('✈️', 'Kapetane, pista je slobodna!', 'Drži [Gas]: avion ubrza i poleti. [Kocnica] ga uspori. Gore i dolje: [Nos], a lijevo i desno skrećeš. Trk ([Shift]) je turbo.', 9000);
+    this.toast('✈️', 'Kapetane, pista je slobodna!', `${GARAZA.avion[boja].ime}: ➕ ${GARAZA.avion[boja].plus}. ➖ ${GARAZA.avion[boja].minus}. Drži [Gas]: avion ubrza i poleti. [Kocnica] ga uspori. Gore i dolje: [Nos], a lijevo i desno skrećeš. Trk ([Shift]) je turbo.`, 9000);
   }
   natragUAvion() {
     if (!this.parkiran || !this.smije()) return;
     const { s, boja } = this.parkiran;
     this.makniParkiran();
-    this.kreni('avion', noviAvion(s.x, s.z, s.ry, s.y), boja);
+    this.kreni('avion', noviAvion(s.x, s.z, s.ry, s.y, s.model), boja);
     this.paliMotor();
     this.kolutoviVidljivi();
   }
@@ -318,7 +320,7 @@ export class Letenje {
     if (!this.smije()) return;
     const g = this.g;
     const { x, y, z } = g.pos;
-    this.kreni('zmaj', noviZmaj(x, z, g.ry, y, this.pilot(), vitlo), boja);
+    this.kreni('zmaj', noviZmaj(x, z, g.ry, y, this.pilot(), vitlo, mojeVozilo(g.progress, 'zmaj').id), boja);
     g.audio.noise?.(0.5, 0.16, 900);
     if (!this.st.gotovo.includes('zmaj')) this.zavrsi('zmaj', '🪁', 'Letiš zmajem!', 'Zmaj nema motor: nosi te samo zrak. Topli zrak iznad vatre diže te uvis.');
   }
@@ -548,7 +550,7 @@ export class Letenje {
     for (const r of g.remotes.values()) {
       const d = r.region === 'divljina' && r.mesh.visible ? this.drugi.get(r.id) : null;
       let t = this.tude.get(r.id);
-      if (t && (!d || d.v !== t.v || d.b !== t.b)) {
+      if (t && (!d || d.v !== t.v || d.b !== t.b || d.m !== t.m)) {
         t.mesh.removeFromParent();
         this.tude.delete(r.id);
         r.mesh.rotation.set(0, r.ry, 0, 'XYZ');
@@ -556,7 +558,7 @@ export class Letenje {
       }
       if (!d) continue;
       if (!t) {
-        t = { ...d, mesh: d.v === 'avion' ? napraviAvion(d.b) : napraviZmaj(d.b), ry: r.ry, y: r.mesh.position.y, nagib: 0, kut: 0 };
+        t = { ...d, mesh: d.v === 'avion' ? napraviAvion(d.b, false, d.m) : napraviZmaj(d.b, d.m), ry: r.ry, y: r.mesh.position.y, nagib: 0, kut: 0 };
         t.mesh.rotation.order = 'YXZ';
         r.mesh.rotation.order = 'YXZ';
         this.w.root.add(t.mesh);
@@ -636,7 +638,7 @@ export class Letenje {
       else if (vis < 25 && !this.krug) u = ravnoZaSlijetanje(this.W, s.x, s.z) ? 'drži [Kocnica] i sletjet ćeš' : 'ovdje se ne može sletjeti';
       return { b, i, traka: s.turbo, u };
     }
-    return { b, i: `${N ? `${N} · ` : ''}💨 ${'●'.repeat(s.zamaha)}${'○'.repeat(Math.max(0, zmajZa(this.pilot()).zamaha - s.zamaha))}`, u: s.uzgon > 1 ? 'Topli zrak te diže! Kruži ovdje.' : uputa < 14 ? 'brže [Gas] · sporije [Kocnica] · nos [Nos] · zamah [Skok]' : '' };
+    return { b, i: `${N ? `${N} · ` : ''}💨 ${'●'.repeat(s.zamaha)}${'○'.repeat(Math.max(0, zmajZa(this.pilot(), s.model).zamaha - s.zamaha))}`, u: s.uzgon > 1 ? 'Topli zrak te diže! Kruži ovdje.' : uputa < 14 ? 'brže [Gas] · sporije [Kocnica] · nos [Nos] · zamah [Skok]' : '' };
   }
   crtajHud(h) {
     const txt = h ? `<b>${h.b}</b>${h.traka != null ? `<div class="letTraka"><s style="width:${Math.round(h.traka * 100)}%"></s></div>` : ''}${h.i ? `<i>${h.i}</i>` : ''}${h.u ? `<small>${keyText(h.u)}</small>` : ''}` : '';

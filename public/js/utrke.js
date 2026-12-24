@@ -7,15 +7,16 @@
 // Tko ne vozi, iz poruke "obj" utv_ID zna koje vozilo treba nacrtati pod psom (Gledatelji).
 import * as THREE from 'three';
 import { TRKALISTE, tockaStaze, nadjiNaStazi, kut, staza } from './utrke-staze.js';
-import { Utrka, VOZILA, STVARI, PR, MEDALJE, razinaNaboja, novoVozilo } from './utrke-pravila.js';
+import { Utrka, VOZILA, STVARI, PR, MEDALJE, razinaNaboja, novoVozilo, brojke as brojkeVozila } from './utrke-pravila.js';
 import { napraviVozilo, napraviStvari, mjestoPrijave, BOJE_VOZILA } from './utrke-modeli.js';
+import { nagibTla } from './utrke-buggy.js';
+import { DIONICE, OKO } from './utrke-dine.js';
 import { rng } from './sport-logika.js';
 import { ZAREZ } from './jezik.js';
 
 const V = new THREE.Vector3();
 const V2 = new THREE.Vector3();
 const T = {};
-const VRSTA = { auti: 'auto', motori: 'motor', bicikli: 'bicikl' };
 const cist = (id) => String(id ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja';
 const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -23,6 +24,7 @@ const brojke = (p, n) => Array.isArray(p) && p.length >= n && p.every(Number.isF
 // na vozilu rade samo kretanje, lavež, chat i postavke
 const DOPUSTENE = /^(Key[WASDBUOV]|Arrow\w+|Space|Shift\w+|Enter|Escape)$/;
 
+const nacinVoznje = (b) => VOZILA[b.vrsta].nacin;
 export const vrijemeTekst = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0').replace('.', ZAREZ)}`;
 
 /** Redoslijed na startu: izmiješan, ali isti kod svih igrača. */
@@ -40,9 +42,9 @@ export class UtrkaIgra {
   constructor(u) {
     this.u = u;
     const g = (this.g = u.g);
-    this.vrsta = VRSTA[u.def.id];
+    this.vrsta = u.def.vozila;
     this.vise = u.sastav.some((i) => !i.bot && i.id !== u.jaId);
-    this.U = new Utrka(this.vrsta, startniRed(u.sastav, u.sjeme).map((i) => ({ id: i.id, ime: i.ime, bot: i.bot, s: i.s, moj: i.id === u.jaId })), { seme: u.sjeme, tezina: u.p.tezina, t: u.t });
+    this.U = new Utrka(this.vrsta, startniRed(u.sastav, u.sjeme).map((i) => ({ id: i.id, ime: i.ime, bot: i.bot, s: i.s, vozilo: i.vozilo, moj: i.id === u.jaId })), { seme: u.sjeme, tezina: u.p.tezina, t: u.t, krugova: u.p.staza === 'dva' ? 2 : 0 });
     this.v = this.U.vozac(u.jaId);
     this.nula = performance.now() - u.t * 1000; // trenutak starta po satu, isti za sve
     this.t = 0;
@@ -56,7 +58,7 @@ export class UtrkaIgra {
     this.stvari.g.position.set(TRKALISTE.x, TRKALISTE.y, TRKALISTE.z);
     g.scene.add(this.stvari.g);
     this.U.vozaci.forEach((v, i) => {
-      const m = napraviVozilo(this.vrsta, BOJE_VOZILA[i % BOJE_VOZILA.length]);
+      const m = napraviVozilo(this.vrsta, BOJE_VOZILA[i % BOJE_VOZILA.length], v.b.vozilo);
       g.scene.add(m);
       this.vozila.set(v.id, m);
     });
@@ -69,7 +71,7 @@ export class UtrkaIgra {
     this.motorUp();
     this.gradiHud();
     this.hudMapa();
-    g.net?.send?.({ t: 'obj', region: 'divljina', id: `utv_${cist(u.jaId)}`, s: { v: this.vrsta, i: this.U.vozaci.indexOf(this.v) } });
+    g.net?.send?.({ t: 'obj', region: 'divljina', id: `utv_${cist(u.jaId)}`, s: { v: this.vrsta, i: this.U.vozaci.indexOf(this.v), m: this.v.b.vozilo } });
   }
   get vozi() {
     return true;
@@ -86,27 +88,38 @@ export class UtrkaIgra {
     this.stisak = true;
     return true;
   }
-  /** Tipke koje na vozilu nemaju smisla miruju; [E] iskoristi stvar iz kutije. */
+  /** Tipke koje na vozilu nemaju smisla miruju; moći i njihove tipke su u gumbi(). */
   tipka(code) {
-    if (code === 'KeyE') this.radnja('stvar', true);
     return !DOPUSTENE.test(code) && !/^(Digit|Numpad)/.test(code);
   }
+  /** Na ekranu uvijek piše što koja tipka radi, i dok je vozilo prazno. */
   gumbi() {
-    if (this.vrsta !== 'auto') return [];
-    const st = STVARI[this.v.b.stvar];
-    return [{ id: 'stvar', icon: st ? st.icon.slice(0, 2) : '🎁', name: st ? st.ime : 'Kutija', ugasen: !st }];
+    const O = VOZILA[this.vrsta];
+    const l = [{ id: 'skok', skok: true, icon: O.skok.icon, name: O.skok.ime }];
+    if (!O.stvari) return l;
+    const [a, b] = this.v.b.stvari;
+    const st = a && STVARI[a.id];
+    return [
+      { id: 'naprijed', n: 1, icon: st ? st.icon : '⬆️', name: st && !st.smjer ? 'Upotrijebi' : 'Naprijed', ugasen: !st },
+      { id: 'iza', n: 2, icon: st?.smjer ? st.icon : '⬇️', name: 'Iza sebe', ugasen: !st?.smjer },
+      { id: 'zamijeni', n: 3, icon: b ? STVARI[b.id].icon : '🔄', name: 'Zamijeni', ugasen: !b },
+      ...l,
+    ];
   }
   radnja(id, dolje) {
-    if (id === 'stvar' && dolje && this.v.b.stvar) this.baci = true;
+    if (!dolje || !this.v.b.stvari.length) return;
+    if (id === 'zamijeni') this.zamijeni = true;
+    else if (id === 'naprijed' || id === 'iza') this.baci = id === 'iza' ? -1 : 1;
   }
   /** Zove game.update umjesto hodanja. ix: lijevo-desno, iz: naprijed-natrag. */
   vodi(dt, ix, iz) {
     const { U, v, u, g } = this;
     const ulaz = {
       volan: Math.max(-1, Math.min(1, -(ix || 0))), koci: Math.max(0, -(iz || 0)), nagni: iz || 0,
-      skok: g.keys.has('Space') || !!this.stisak, stisak: !!this.stisak, baci: !!this.baci,
+      skok: g.keys.has('Space') || !!this.stisak, stisak: !!this.stisak, baci: this.baci || 0, zamijeni: !!this.zamijeni,
     };
-    this.stisak = this.baci = false;
+    this.stisak = this.zamijeni = false;
+    this.baci = 0;
     // voditelj zašutio (igra mu je u pozadini): botove do daljnjega računam sam, da ne stanu
     const mojiBotovi = u.voditelj || U.t - this.botAt > 2;
     for (const q of U.vozaci) if (q.bot) q.moj = mojiBotovi;
@@ -121,11 +134,13 @@ export class UtrkaIgra {
     const n = Math.ceil(Math.max(0, jos) / 0.017);
     for (let i = 0; i < n; i++) {
       this.dogadaji(U.korak(jos / n, ulazi));
-      ulaz.stisak = ulaz.baci = false;
+      ulaz.stisak = ulaz.zamijeni = false;
+      ulaz.baci = 0;
     }
     if (!n) {
       this.stisak = ulaz.stisak;
       this.baci = ulaz.baci;
+      this.zamijeni = ulaz.zamijeni;
     }
     for (const [id, m] of this.poruke) {
       const q = U.vozac(id);
@@ -176,7 +191,7 @@ export class UtrkaIgra {
     if (!v || (v !== izvor && (!v.bot || !vodi))) return;
     if (e.k === 'cilj') {
       if (Number.isFinite(e.t) && e.t > 20) v.cilj = e.t;
-    } else if (e.k === 'x' || (STVARI[e.k] && Number.isFinite(e.s) && Number.isFinite(e.u))) this.dogadaji(U.izvedi(v, e));
+    } else if (e.k === 'x' || (STVARI[e.k] && Number.isFinite(e.s) && Number.isFinite(e.u) && (e.sm == null || Math.abs(e.sm) === 1))) this.dogadaji(U.izvedi(v, e));
   }
   ponovi(kome) {
     for (const v of this.U.vozaci) {
@@ -220,6 +235,12 @@ export class UtrkaIgra {
     tockaStaze(S, b.s, b.u, T);
     const cy = b.zrak ? y : T.y;
     b.y += (cy - b.y) * (daleko ? 1 : Math.min(1, dt * 14));
+    if (S.tlo) {
+      nagibTla(S, b.x, b.z, b.h, T);
+      T.nagib = T.uz;
+      T.h = b.h;
+      b.bok = b.zrak ? (b.bok || 0) * 0.97 : Math.atan(T.bok);
+    }
     b.nagib = b.zrak ? b.nagib * 0.97 : Math.atan(T.nagib) * Math.cos(b.h - T.h);
   }
 
@@ -246,7 +267,8 @@ export class UtrkaIgra {
       }
       if (!moj) continue;
       this.kod(v.b, 0.4);
-      if (e === 'raketa') {
+      if (e === 'nitro') this.ton(260, 0.5, 'sawtooth', 0.07, 0, 460);
+      else if (e === 'raketa') {
         g.ui.toast({ icon: '🚀', title: 'Odličan start!', text: 'Skok u pravom trenutku daje turbo.', usput: true });
         this.ton(300, 0.6, 'sawtooth', 0.08, 0, 500);
       } else if (e === 'turbo' || e === 'ploca') {
@@ -269,7 +291,8 @@ export class UtrkaIgra {
       } else if (e === 'stit') {
         this.ton(900, 0.2, 'sine', 0.14, 0, 300);
         g.effects?.burst?.(V, 0xaee8ff, 26, 4);
-      } else if (e === 'stvar') {
+      } else if (e === 'zamjena') this.ton(440, 0.09, 'triangle', 0.12, 0, 180);
+      else if (e === 'stvar') {
         if (p === 'lavez') {
           g.audio?.bark?.(0.35, g.dogSize());
           g.effects?.ring?.(V, 0xffd23f, 9, 0.7);
@@ -295,7 +318,7 @@ export class UtrkaIgra {
     this.prikaziPlocu();
     const vrijeme = this.v.cilj ? r2(this.v.cilj) : null;
     const opis = vrijeme ? `Vrijeme: ${vrijemeTekst(vrijeme)}.` : 'Do cilja je ostalo još malo.';
-    if (this.U.vozaci.length === 1) return { zvjezdice: vrijeme ? MEDALJE[this.vrsta].filter((m) => vrijeme <= m).length : 0, rezultat: vrijeme, opis };
+    if (this.U.vozaci.length === 1) return { zvjezdice: vrijeme ? MEDALJE[this.vrsta].filter((m) => vrijeme <= m * (this.U.S.krugova / staza(this.vrsta).krugova)).length : 0, rezultat: vrijeme, opis };
     const mjesto = red.findIndex((x) => x[0] === this.v.id) + 1 || red.length;
     return { mjesto, od: red.length, rezultat: vrijeme, opis };
   }
@@ -325,7 +348,7 @@ export class UtrkaIgra {
       const ime = v !== this.v && pas.userData.tag;
       if (ime) ime.visible = V.distanceTo(g.camera.position) > 11;
       pas.position.copy(V);
-      pas.rotation.set(-(v.b.nagib || 0), h, m.userData.tijelo.rotation.z * 0.8, 'YXZ');
+      pas.rotation.set(-(v.b.nagib || 0), h, m.userData.tijelo.rotation.z * 0.8 + (v.b.bok || 0), 'YXZ');
     }
     this.stvari.osvjezi(U, this.t);
     this.trag(this.v.b, dt);
@@ -336,7 +359,7 @@ export class UtrkaIgra {
     const g = this.g;
     document.body.classList.remove('utrkaVozi');
     this.ekran.remove();
-    this.ploca.remove();
+    this.poredakEl.remove();
     this.motorStop();
     g.camera.fov = this.fov;
     g.camera.updateProjectionMatrix();
@@ -370,13 +393,25 @@ export class UtrkaIgra {
     this.dim = (this.dim || 0) - dt;
     if (this.dim > 0 || b.v < 4) return;
     this.dim = 0.05;
+    if (nacinVoznje(b) === 'nitro') return this.pijesak(b);
     const n = razinaNaboja(b.naboj);
     this.kod(b, 0.15);
     V.x -= Math.sin(b.h) * 1.1;
     V.z -= Math.cos(b.h) * 1.1;
     if (b.klizi && !b.zrak) this.g.effects?.burst?.(V, [0xe8e4da, 0x5ac8ff, 0xffa52e, 0xff6ad5][n], n ? 4 : 2, 2);
     else if (b.trava && !b.zrak) this.g.effects?.burst?.(V, 0x8fbf5a, 2, 2);
-    else if (b.vrsta === 'motor' && !b.zrak && Math.random() < 0.6) this.g.effects?.burst?.(V, 0xa87a4c, 2, 2);
+    else if (nacinVoznje(b) === 'turbo' && !b.zrak && Math.random() < 0.6) this.g.effects?.burst?.(V, 0xa87a4c, 2, 2);
+  }
+  /** Oblak pijeska iza kotača, a u oazi prskanje. */
+  pijesak(b) {
+    if (b.zrak) return;
+    const voda = Math.hypot(b.x - OKO.x, b.z - OKO.z) < OKO.r;
+    for (const s of [-0.9, 0.9]) {
+      this.kod(b, 0.2);
+      V.x += -Math.sin(b.h) * 1.2 + Math.cos(b.h) * s;
+      V.z += -Math.cos(b.h) * 1.2 - Math.sin(b.h) * s;
+      this.g.effects?.burst?.(V, voda ? 0xbfeaff : 0xe6c484, voda ? 5 : b.trava ? 3 : b.klizi ? 2 : 1, voda ? 4 : 2);
+    }
   }
   /** Kamera iza vozila; vraća true kad ju je namjestila. */
   kamera(cam, dt) {
@@ -387,12 +422,17 @@ export class UtrkaIgra {
     this.kamH = kut(this.kamH + kut(cilj - this.kamH) * Math.min(1, dt * (b.vrti > 0 ? 1 : 5)));
     this.kamY = Math.abs((this.kamY ?? P.y) - P.y) > 6 ? P.y : (this.kamY ?? P.y) + (P.y - (this.kamY ?? P.y)) * Math.min(1, dt * 8);
     const uspravno = innerHeight > innerWidth;
-    const d = (this.vrsta === 'auto' ? 6 : 5.2) + (uspravno ? 1.6 : 0);
-    const vis = (this.vrsta === 'auto' ? 2.7 : 2.9) + (uspravno ? 0.7 : 0);
+    const d = VOZILA[this.vrsta].kam[0] + (uspravno ? 1.6 : 0);
+    const vis = VOZILA[this.vrsta].kam[1] + (uspravno ? 0.7 : 0);
     // poslije cilja kamera polako kruži oko psa
     if (this.v.cilj) this.krugKam = (this.krugKam || 0) + dt * 0.5;
     const h = this.kamH + (this.krugKam || 0);
     cam.position.set(P.x - Math.sin(h) * d, this.kamY + vis, P.z - Math.cos(h) * d);
+    // iza vrha dine kamera ostane iznad pijeska
+    if (this.U.S.tlo) for (const k of [1, 0.6]) {
+      const tlo = this.U.S.tlo(b.x - Math.sin(h) * d * k, b.z - Math.cos(h) * d * k) + TRKALISTE.y + 1.1;
+      cam.position.y = Math.max(cam.position.y, P.y + (tlo - P.y) / k);
+    }
     cam.lookAt(P.x + Math.sin(h) * 3.4, this.kamY + 1.05, P.z + Math.cos(h) * 3.4);
     const fov = this.fov + (b.turbo > 0 ? 10 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) {
@@ -407,7 +447,7 @@ export class UtrkaIgra {
   motorUp() {
     const a = this.g.audio;
     this.motorStop();
-    if (!a?.ctx || !a.sfx || this.vrsta === 'bicikl') return;
+    if (!a?.ctx || !a.sfx || VOZILA[this.vrsta].nacin === 'sprint') return;
     const c = a.ctx;
     const o = c.createOscillator();
     const f = c.createBiquadFilter();
@@ -424,8 +464,8 @@ export class UtrkaIgra {
     const m = this.motor;
     if (!m) return;
     const c = this.g.audio.ctx;
-    const k = Math.max(0, b.v) / VOZILA[b.vrsta].maks;
-    m.o.frequency.setTargetAtTime((b.vrsta === 'motor' ? 70 : 52) + k * 85 + (b.turbo > 0 ? 28 : 0) + (b.zrak ? 22 : 0), c.currentTime, 0.06);
+    const k = Math.max(0, b.v) / brojkeVozila(b).maks;
+    m.o.frequency.setTargetAtTime((nacinVoznje(b) === 'turbo' ? 70 : 52) + k * 85 + (b.turbo > 0 ? 28 : 0) + (b.zrak ? 22 : 0), c.currentTime, 0.06);
     m.f.frequency.setTargetAtTime(320 + k * 520, c.currentTime, 0.08);
     m.gl.gain.setTargetAtTime(document.hidden ? 0 : 0.035 + k * 0.03, c.currentTime, 0.1);
   }
@@ -444,16 +484,16 @@ export class UtrkaIgra {
     this.ekran = document.createElement('div');
     this.ekran.id = 'utrkaHud';
     this.ekran.innerHTML = `<div class="utMjesto"><b></b><small></small></div>
-      <div class="utSred"><div class="utStvar"></div><div class="utTraka"><s></s></div><small class="utSto"></small></div>
+      <div class="utSred"><div class="utStvari"><div class="utStvar"></div><div class="utStvar"></div></div><div class="utTraka"><s></s></div><small class="utSto"></small></div>
       <div class="utDesno"><canvas width="220" height="160"></canvas><span class="utVrijeme"></span></div>
       <div class="utVeliko"></div>`;
-    this.ploca = document.createElement('div');
-    this.ploca.id = 'utrkaPloca';
-    this.ploca.className = 'hidden';
+    this.poredakEl = document.createElement('div');
+    this.poredakEl.id = 'utrkaPloca';
+    this.poredakEl.className = 'hidden';
     const dom = document.getElementById('hud') || document.body;
-    dom.append(this.ekran, this.ploca);
+    dom.append(this.ekran, this.poredakEl);
     const q = (s) => this.ekran.querySelector(s);
-    this.el = { mjesto: q('.utMjesto b'), krug: q('.utMjesto small'), stvar: q('.utStvar'), traka: q('.utTraka'), puni: q('.utTraka s'), sto: q('.utSto'), mapa: q('canvas'), vrijeme: q('.utVrijeme'), veliko: q('.utVeliko') };
+    this.el = { mjesto: q('.utMjesto b'), krug: q('.utMjesto small'), stvari: q('.utStvari'), traka: q('.utTraka'), puni: q('.utTraka s'), sto: q('.utSto'), mapa: q('canvas'), vrijeme: q('.utVrijeme'), veliko: q('.utVeliko') };
     this.zadnji = {};
   }
   pisi(k, txt) {
@@ -473,7 +513,7 @@ export class UtrkaIgra {
     p.closePath();
     this.mapa.put = p;
     this.zadnji = {};
-    this.ekran.dataset.vrsta = this.vrsta;
+    this.ekran.classList.toggle('imaStvari', !!VOZILA[this.vrsta].stvari);
   }
   crtajHud() {
     const { U, v } = this;
@@ -498,20 +538,30 @@ export class UtrkaIgra {
     // sredina: stvar iz kutije te naboj klizanja, toplina motora ili snaga
     let puni = 0;
     let boja = '#5ac8ff';
-    if (this.vrsta === 'auto') {
-      this.pisi('stvar', b.stvar ? (b.stvar === 'trokost' ? '🍖'.repeat(b.komada) : STVARI[b.stvar].icon) : '');
+    const { nacin, stvari } = VOZILA[this.vrsta];
+    if (stvari) this.crtajStvari(b.stvari);
+    if (nacin === 'klizanje') {
       const n = razinaNaboja(b.naboj);
       puni = b.klizi ? Math.min(1, b.naboj / PR.klizanje[2]) : 0;
       boja = ['#e8e4da', '#5ac8ff', '#ffa52e', '#ff6ad5'][n];
-      this.pisi('sto', b.klizi ? (n ? 'Pusti za turbo!' : 'Klizanje…') : b.stvar ? STVARI[b.stvar].ime : '');
-    } else if (this.vrsta === 'motor') {
+      const st = STVARI[b.stvari[0]?.id];
+      this.pisi('sto', b.klizi ? (n ? 'Pusti za turbo!' : 'Klizanje…') : st ? `${st.ime}: ${st.opis}` : '');
+    } else if (nacin === 'turbo') {
       puni = b.pregrijan ? b.pregrijan / PR.pregrijan : b.vruc;
       boja = b.pregrijan || b.vruc > 0.75 ? '#ff5a4a' : '#ffa52e';
       this.pisi('sto', b.pregrijan ? 'Hladi se…' : 'Toplina motora');
-    } else {
+    } else if (nacin === 'sprint') {
       puni = b.snaga;
       boja = b.umoran ? '#ff5a4a' : b.zavjetrina ? '#5ac8ff' : '#3ee06a';
       this.pisi('sto', b.umoran ? 'Odmori se…' : b.zavjetrina ? 'U zavjetrini!' : 'Snaga');
+    } else if (nacin === 'nitro') {
+      puni = b.nitro || 0;
+      boja = puni > 0.95 ? '#ff6ad5' : '#ffa52e';
+      this.pisi('sto', b.zrak && b.zrakS > 0.5 ? 'Letiš!' : puni > 0.95 ? 'Nitro je pun!' : 'Nitro');
+      // ime dionice kad pas uđe u nju
+      const D = DIONICE.findLast(([s]) => b.s >= s);
+      if (D && D !== this.dio && U.t > 0 && !v.cilj) this.veliko(D[1], 1.6);
+      if (D) this.dio = D;
     }
     const w = `${Math.round(puni * 100)}%`;
     if (this.zadnji.w !== w) this.el.puni.style.width = this.zadnji.w = w;
@@ -536,6 +586,17 @@ export class UtrkaIgra {
     }
     if (this.plocaT != null && this.t - this.plocaT > 0.5) this.prikaziPlocu();
   }
+  /** Dvije moći: prva je odabrana, druga čeka. */
+  crtajStvari(l) {
+    const k = l.map((x) => x.id + x.n).join('|');
+    if (this.zadnji.stvari === k) return;
+    this.zadnji.stvari = k;
+    [...this.el.stvari.children].forEach((e, i) => {
+      const x = l[i];
+      e.textContent = x ? `${STVARI[x.id].icon}${x.n > 1 ? `×${x.n}` : ''}` : '';
+      e.classList.toggle('puna', !!x);
+    });
+  }
   tockaMape(c, q, i, r) {
     c.beginPath();
     c.arc(q.b.x * this.mapa.k + this.mapa.x, q.b.z * this.mapa.k + this.mapa.z, r, 0, 7);
@@ -555,7 +616,7 @@ export class UtrkaIgra {
     const kljuc = red.map((v) => `${v.id}${v.cilj}`).join('|');
     if (kljuc === this.plocaK) return;
     this.plocaK = kljuc;
-    const p = this.ploca;
+    const p = this.poredakEl;
     p.classList.remove('hidden');
     p.replaceChildren();
     const el = (tag, txt, cls = '') => {
@@ -588,7 +649,7 @@ export class Gledatelji {
       const id = m.region === 'divljina' && /^utv_(.+)$/.exec(String(m.id))?.[1];
       if (!id || id === cist(game.selfId)) return;
       this.makni(id);
-      if (m.s && VOZILA[m.s.v]) this.tko.set(id, { v: m.s.v, i: Number(m.s.i) || 0 });
+      if (m.s && VOZILA[m.s.v]) this.tko.set(id, { v: m.s.v, i: Number(m.s.i) || 0, vozilo: String(m.s.m || '') });
     };
     game.net?.on?.('obj', primi);
     game.netHandlers?.push(['obj', primi]);
@@ -612,8 +673,8 @@ export class Gledatelji {
       if (q.m) q.m.visible = !!vidi;
       if (!vidi) continue;
       if (!q.m) {
-        q.m = napraviVozilo(q.v, BOJE_VOZILA[q.i % BOJE_VOZILA.length]);
-        q.b = { ...novoVozilo(q.v, staza(q.v), 0) };
+        q.m = napraviVozilo(q.v, BOJE_VOZILA[q.i % BOJE_VOZILA.length], q.vozilo);
+        q.b = { ...novoVozilo(q.v, staza(q.v), 0, q.vozilo) };
         g.scene.add(q.m);
         q.x = P.x;
         q.z = P.z;

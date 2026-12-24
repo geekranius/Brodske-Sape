@@ -80,9 +80,12 @@ export function putanja(staza, i, tlo) {
   };
 }
 
-/** Kako bot leti utrku: najveća brzina i ubrzanje. Pametniji bot bolje čuva turbo za ravninu. */
+// Bot leti točno po sredini kolutova i nikad ne griješi, pa je sporiji od aviona igrača. Među sobom se razlikuju
+// do 12 %, da ih igrač jednog po jednog stiže.
+const TEMPO_AVIONA = [0.79, 0.92, 1.05];
+/** Kako bot leti utrku: najveća brzina i ubrzanje. */
 export function botAviona(s, tezina, r) {
-  return { v: AVION.krstari * uz(s.brzina, 0.26) * (0.8 + 0.3 * umBota(tezina)) * (0.985 + r() * 0.03), a: AVION.ubrzaj * uz(s.ubrzanje, 0.4) };
+  return { v: AVION.krstari * uz(s.brzina, 0.26) * TEMPO_AVIONA[tezina in TEMPO_AVIONA ? tezina : 1] * (0.94 + r() * 0.12), a: AVION.ubrzaj * uz(s.ubrzanje, 0.4) };
 }
 /** Koliko je bot prešao t sekundi nakon starta. */
 export function putBota(B, t) {
@@ -122,7 +125,7 @@ export const zvjezdiceZmaja = (b) => (b >= 255 ? 3 : b >= 195 ? 2 : b >= 100 ? 1
 
 // ------------------------------------------------------------------ zapisi za odabir sporta
 export const AVIONI = {
-  id: 'avioni', name: 'Utrka aviona', icon: '✈️', prostor: 'aerodrom',
+  id: 'avioni', vozila: 'avion', name: 'Utrka aviona', icon: '✈️', prostor: 'aerodrom',
   opis: 'Poleti s piste i projuri kroz sve kolutove prije ostalih.',
   kako: ['Drži [Gas]: avion ubrza i poleti. [Kocnica] ga uspori pa oštrije skreće. Gore i dolje: [Nos].', 'Prati zlatni kolut. Trk ([Shift]) je turbo, a sam se puni.', 'Pobjeđuje tko prvi prođe zadnji kolut iznad piste.'],
   prijava: NA(10, 14),
@@ -132,7 +135,7 @@ export const AVIONI = {
   manje: true, jed: 's',
 };
 export const ZMAJEVI = {
-  id: 'zmajevi', name: 'Zmajem na metu', icon: '🪁', prostor: 'aerodrom',
+  id: 'zmajevi', vozila: 'zmaj', name: 'Zmajem na metu', icon: '🪁', prostor: 'aerodrom',
   opis: 'Vitlo te povuče uvis, a ti zmajem sleti što bliže sredini mete.',
   kako: ['[Gas] ubrzava, [Kocnica] usporava. Gore i dolje: [Nos].', 'Skok ([Skok]) je zamah krilima. Sleti u žuti krug!', 'Svatko ima tri leta. Sredina vrijedi 100 bodova.'],
   prijava: NA(-74, 15),

@@ -6,6 +6,7 @@
 // iz 1 nos gore … -1 dolje, gas 1 ubrzaj … -1 koči (0 = ni jedno ni drugo). Svijet W = { tlo(x, z), voda(x, z), zapreka(x, z, y), granice, uzgon(x, z, y) }.
 import { AERODROMI, METE_ZMAJA, TABORI, ZNAMENITOSTI, PROSTOR } from './divljina-krajevi.js';
 import { uz } from './sport-logika.js';
+import { mnozi, nadjiVozilo, cistoVozilo } from './vozila-podaci.js';
 
 export { AERODROMI, METE_ZMAJA };
 export const STROP = 150; // najviša visina leta (server reže iznad 160)
@@ -19,12 +20,15 @@ const prema = (a, b, k) => a + (b - a) * (1 - Math.exp(-k));
 
 // ------------------------------------------------------------------ avion
 export const AVION = { uzlet: 16, najmanje: 15, krstari: 31, prilaz: 14, ubrzaj: 5.8, koci: 13, gore: 11, dolje: 11, okret: 1.15, turbo: 1.38, turboS: 6.5, razmak: 4, lagano: 0.75, uspon: 2.2 };
-/** Brojke aviona za psa: brz pas leti brže, spretan jače skreće i penje, izdržljiv ima dulji turbo. */
-export const avionZa = (p) => ({
-  krstari: AVION.krstari * uz(p.brzina, 0.26), ubrzaj: AVION.ubrzaj * uz(p.ubrzanje, 0.4), okret: AVION.okret * uz(p.okretnost, 0.4),
-  gore: AVION.gore * uz(p.okretnost, 0.36), turboS: AVION.turboS * uz(p.izdrzljivost, 0.4),
-});
-export const noviAvion = (x, z, ry, y) => ({ x, y, z, ry, v: 0, vy: 0, nagib: 0, turbo: 1, naTlu: true, najvisa: 0, put: 0 });
+/** Brojke aviona za psa: brz pas leti brže, spretan jače skreće i penje, izdržljiv ima dulji turbo. model = avion iz garaže. */
+export const avionZa = (p, model = '') => {
+  const m = (k) => mnozi('avion', model, k);
+  return {
+    krstari: AVION.krstari * uz(p.brzina, 0.26) * m('krstari'), ubrzaj: AVION.ubrzaj * uz(p.ubrzanje, 0.4) * m('ubrzaj'), okret: AVION.okret * uz(p.okretnost, 0.4) * m('okret'),
+    gore: AVION.gore * uz(p.okretnost, 0.36) * m('gore'), turboS: AVION.turboS * uz(p.izdrzljivost, 0.4) * m('turboS'),
+  };
+};
+export const noviAvion = (x, z, ry, y, model = '') => ({ model: cistoVozilo('avion', model), x, y, z, ry, v: 0, vy: 0, nagib: 0, turbo: 1, naTlu: true, najvisa: 0, put: 0 });
 
 /** Sporija letjelica skreće oštrije, brža šire. k = brzina prema običnoj (1 = okret iz brojki). */
 const okretnost = (k) => stegni(1 + (1 - k) * 0.6, 0.75, 1.35);
@@ -58,7 +62,7 @@ export function ravnoZaSlijetanje(W, x, z) {
 
 /** Jedan korak aviona (mijenja s). Vraća što se dogodilo: '' | 'poletio' | 'sletio' | 'odskok' | 'voda' | 'zapeo'. */
 export function korakAviona(s, u, p, W, dt) {
-  const A = avionZa(p);
+  const A = avionZa(p, s.model);
   const gas = u.gas || 0;
   const sx = Math.sin(s.ry);
   const sz = Math.cos(s.ry);
@@ -164,15 +168,17 @@ export function korakAviona(s, u, p, W, dt) {
 
 // ------------------------------------------------------------------ zmaj (glider)
 export const ZMAJ = { brzina: 15, dolje: 9, propada: 1.42, ponire: 25, okret: 1.4, vitlo: 2.4, vitloGore: 9, zamaha: 3, zamahGore: 7, zamahS: 0.9, uzgon: 6.5, uzgonDo: 125, brze: 0.35, sporije: 0.38, strmije: 0.9 };
-/** Brojke zmaja: brz pas klizi brže, spretan jače skreće, izdržljiv sporije propada i ima više zamaha. */
-export const zmajZa = (p) => ({
-  brzina: ZMAJ.brzina * uz(p.brzina, 0.26), okret: ZMAJ.okret * uz(p.okretnost, 0.4), propada: ZMAJ.propada * uz(1 - p.izdrzljivost, 0.4), zamaha: ZMAJ.zamaha + Math.round(2 * p.izdrzljivost),
+/** Brojke zmaja: brz pas klizi brže, spretan jače skreće, izdržljiv sporije propada i ima više zamaha.
+ * `zamaha` je u garaži iznimka: ne množi, nego dodaje zamahe. */
+export const zmajZa = (p, model = '') => ({
+  brzina: ZMAJ.brzina * uz(p.brzina, 0.26) * mnozi('zmaj', model, 'brzina'), okret: ZMAJ.okret * uz(p.okretnost, 0.4) * mnozi('zmaj', model, 'okret'),
+  propada: ZMAJ.propada * uz(1 - p.izdrzljivost, 0.4) * mnozi('zmaj', model, 'propada'), zamaha: ZMAJ.zamaha + Math.round(2 * p.izdrzljivost) + (nadjiVozilo('zmaj', model).m.zamaha || 0),
 });
-export const noviZmaj = (x, z, ry, y, p, vitlo = ZMAJ.vitlo) => ({ x, y, z, ry, v: zmajZa(p).brzina, vy: 2, nagib: 0, vitlo, zamaha: zmajZa(p).zamaha, zamahT: 0, najvisa: 0, put: 0, t: 0, uzgon: 0, puni: 0 });
+export const noviZmaj = (x, z, ry, y, p, vitlo = ZMAJ.vitlo, model = '') => ({ model: cistoVozilo('zmaj', model), x, y, z, ry, v: zmajZa(p, model).brzina, vy: 2, nagib: 0, vitlo, zamaha: zmajZa(p, model).zamaha, zamahT: 0, najvisa: 0, put: 0, t: 0, uzgon: 0, puni: 0 });
 
 /** Jedan korak zmaja (mijenja s). Vraća '' | 'zamah' | 'pun' | 'sletio' | 'voda' | 'zapeo'. Zadnja tri završavaju let. */
 export function korakZmaja(s, u, p, W, dt) {
-  const Z = zmajZa(p);
+  const Z = zmajZa(p, s.model);
   s.t += dt;
   let sto = '';
   const gas = u.gas || 0;

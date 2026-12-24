@@ -21,6 +21,7 @@
 //                      duljina = koliko puta veća nagrada, jer traje dulje (bez nje 1)
 //  statsi              { brzina: 2, snaga: 1 … }: što je u ovom sportu važno (ključevi iz SPORT_STATSI), za
 //                      prikaz na prozoru i za jakost botova
+//  vozila              (nije obavezno) ključ iz GARAZA (vozila-podaci.js): igrač bira vozilo, a u sastavu je `vozilo`
 //  manje               true ako je manji rezultat bolji (vrijeme), inače je veći bolji
 //  jed                 jedinica rezultata za ispis ('s', 'm', 'bodova')
 import { PROSTOR } from './divljina-krajevi.js';

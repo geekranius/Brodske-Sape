@@ -18,6 +18,7 @@ import { stolniSvijet, StolniTenis } from './sport-stolni.js';
 import { skateSvijet, Skate } from './sport-skate.js';
 import { UtrkaIgra, Gledatelji } from './utrke.js';
 import { stazaSvijet } from './utrke-modeli.js';
+import { dineSvijet } from './utrke-buggy-modeli.js';
 import { UtrkaAviona, ZmajNaMetu } from './sport-letenje.js';
 
 export const SPORT_IGRE = {
@@ -36,6 +37,7 @@ export const SPORT_IGRE = {
   auti: { svijet: (W, P) => stazaSvijet('auto', W, P), igra: UtrkaIgra, gledatelji: Gledatelji },
   motori: { svijet: (W, P) => stazaSvijet('motor', W, P), igra: UtrkaIgra },
   bicikli: { svijet: (W, P) => stazaSvijet('bicikl', W, P), igra: UtrkaIgra },
+  buggy: { svijet: dineSvijet, igra: UtrkaIgra },
   avioni: { igra: UtrkaAviona },
   zmajevi: { igra: ZmajNaMetu },
 };

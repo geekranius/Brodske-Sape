@@ -44,6 +44,25 @@
 #sportTraka span{font-size:12px; font-weight:700}
 #sportTraka kbd,#sportIzlaz kbd{font:inherit; font-size:11px; padding:0 5px; border-radius:5px; background:rgba(255,255,255,.2)}
 #sportTraka kbd{position:absolute; top:3px; left:4px}
+/* podsjetnik što radi razmaknica: nije gumb */
+#sportTraka .spSkok{display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:104px; height:66px; padding:0 8px; border:2px dashed rgba(143,224,106,.55); border-radius:14px; background:rgba(12,30,18,.7); color:#fff; box-sizing:border-box}
+#sportTraka .spSkok kbd{position:static; white-space:nowrap}
+#sportTraka .spSkok i{font-size:19px}
+/* izbor vozila (garaza.js) */
+.garaza{display:grid; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)); gap:9px; margin:6px 0 12px}
+.garaza button{display:flex; flex-direction:column; gap:3px; min-width:0; padding:8px 10px 10px; border:2px solid rgba(247,239,226,.2); border-radius:14px; background:rgba(255,255,255,.06); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.garaza button.on{border-color:#8fe06a; background:rgba(95,194,74,.22)}
+.garaza button:disabled{cursor:default; opacity:.7}
+.garaza img{align-self:center; width:100%; max-width:150px; aspect-ratio:3/2; object-fit:contain}
+.garaza button>i{align-self:center; font-style:normal; font-size:44px}
+.garaza b{font-size:15.5px}
+.garaza small{font-size:12.5px; line-height:1.3; opacity:.85}
+.garaza em{font-style:normal; font-size:12.5px; line-height:1.3}
+.garaza .plus{color:#b6f09a}
+.garaza .minus{color:#ffc2a8}
+.garTrake{display:grid; grid-template-columns:1fr 1fr; gap:3px 9px; margin:4px 0; font-size:11.5px}
+.garTrake u{display:block; height:6px; margin-top:1px; border-radius:3px; background:rgba(255,255,255,.15); overflow:hidden; text-decoration:none}
+.garTrake s{display:block; height:100%; background:linear-gradient(90deg,#5fc24a,#c4ec6a)}
 #sportIzlaz{position:absolute; top:var(--vrh-sredine,62px); left:calc(50% + 150px); padding:8px 12px; min-height:36px; border:1px solid rgba(255,255,255,.35); border-radius:10px; background:rgba(40,14,10,.85); color:#fff; font:inherit; font-size:13px; pointer-events:auto; cursor:pointer; zoom:var(--hud-scale,1); z-index:4}
 #sportMjera{position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 96px); transform:translateX(-50%); width:min(320px,60vw); height:20px; border:2px solid #fff; border-radius:11px; background:rgba(12,30,18,.85); overflow:hidden; pointer-events:none; zoom:var(--hud-scale,1); z-index:4}
 #sportMjera s{position:absolute; inset:5px auto 5px 0; border-radius:0 5px 5px 0; background:linear-gradient(90deg,#ffe27a,#ff8a3a)}

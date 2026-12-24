@@ -120,6 +120,9 @@ export class Daljina {
       if (o.layers.mask === 0) {
         if (d < doseg) o.layers.mask = o.userData.sloj ?? 1;
       } else if (d > doseg * 1.06 && d > 14) {
+        // tek stvoren ili upravo premješten predmet još ima stari položaj: provjeri pravi prije gašenja
+        o.updateWorldMatrix(true, false);
+        if (this.p.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(kamera.position) <= doseg) continue;
         o.userData.sloj = o.layers.mask;
         o.layers.mask = 0;
       }
