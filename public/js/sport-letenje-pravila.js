@@ -122,7 +122,7 @@ export const zvjezdiceZmaja = (b) => (b >= 255 ? 3 : b >= 195 ? 2 : b >= 100 ? 1
 
 // ------------------------------------------------------------------ zapisi za odabir sporta
 export const AVIONI = {
-  id: 'avioni', name: 'Utrka aviona', icon: '✈️', prostor: 'aerodrom',
+  id: 'avioni', vozila: 'avion', name: 'Utrka aviona', icon: '✈️', prostor: 'aerodrom',
   opis: 'Poleti s piste i projuri kroz sve kolutove prije ostalih.',
   kako: ['Drži naprijed: avion ubrza i poleti. U zraku je naprijed gore, a natrag dolje.', 'Prati zlatni kolut. Trk ([Shift]) je turbo, a sam se puni.', 'Pobjeđuje tko prvi prođe zadnji kolut iznad piste.'],
   prijava: NA(10, 14),
@@ -132,7 +132,7 @@ export const AVIONI = {
   manje: true, jed: 's',
 };
 export const ZMAJEVI = {
-  id: 'zmajevi', name: 'Zmajem na metu', icon: '🪁', prostor: 'aerodrom',
+  id: 'zmajevi', vozila: 'zmaj', name: 'Zmajem na metu', icon: '🪁', prostor: 'aerodrom',
   opis: 'Vitlo te povuče uvis, a ti zmajem sleti što bliže sredini mete.',
   kako: ['Natrag poniri i ubrza, a naprijed te digne i uspori.', 'Skok ([Skok]) je zamah krilima. Sleti u žuti krug!', 'Svatko ima tri leta. Sredina vrijedi 100 bodova.'],
   prijava: NA(-74, 15),

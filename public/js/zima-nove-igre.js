@@ -13,7 +13,10 @@ import {
   BOB_FIZ, noviBob, korakBoba, skreciZajedno,
   POTEZI, program, Nastup, suci, HOKEJ, TIMOVI, HokejIgra,
 } from './zima-nove.js';
-import { bobMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
+import { bobMesh } from './zima-sanjke.js';
+import { cistoVozilo, mojeVozilo } from './vozila-podaci.js';
+import { prozorGaraze, garazaRedak } from './garaza.js';
+import { hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.js';
 import { createDog } from './models.js';
 import { POKRET_BY_ID } from './pokreti.js';
 import { keyText } from './ui.js';
@@ -22,7 +25,7 @@ import { znakPoteza } from './igra-tipke.js';
 import { ZAREZ } from './jezik.js';
 
 export const NOVE_VRSTE = new Set(['bob', 'daska', 'ples', 'hokej']);
-const cist = (id) => String(id ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja';
+export const cist = (id) => String(id ?? 'ja').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'ja';
 const r2 = (n) => Math.round(n * 100) / 100;
 const r1 = (n) => Math.round(n * 10) / 10;
 const SJEDALA = { 1: [0.3], 2: [0.9, -0.7], 3: [1.2, 0, -1.2] };
@@ -77,7 +80,8 @@ export class NoveIgre {
     const [vrsta, host] = String(id).split(':');
     if (!host || host === this.ja) return;
     const t = this.g.time;
-    if (vrsta === 'bob') this.primiBob(host, s, t, m.staro);
+    if (vrsta === 'san') this.zima.primiSanjke(host, s);
+    else if (vrsta === 'bob') this.primiBob(host, s, t, m.staro);
     else if (vrsta === 'bobu') this.primiVolan(host, s, t);
     else if (vrsta === 'hok' || vrsta === 'hokl') this.primiHokej(vrsta, host, s, t, m.staro);
     else if (vrsta === 'hokp') this.primiIgraca(host, s, t);
@@ -286,6 +290,8 @@ export class NoveIgre {
       }
       options.push({ label: 'Vozi bez posade 🛷', primary: !options.length, action: () => { ui.closeDialogue(); this.zima.arm('bob', null, { host: this.ja, posada: [this.ja] }); } });
       options.push({ label: 'Pozovi posadu 🐾', action: () => { ui.closeDialogue(); this.pozoviPosadu(); } });
+      const bob = mojeVozilo(g.progress, 'bob').id;
+      options.push({ label: `Tvoj bob: ${garazaRedak('bob', bob)} (promijeni)`, action: () => { ui.closeDialogue(); prozorGaraze(g, 'bob', { gumb: 'Vozim ovaj! 🐾', kad: () => this.pitaj(d) }); } });
       options.push(zatvori);
       ui.openDialogue({ npc: { name: 'Bob staza', emoji: '🛷' }, questTag: 'BOB', lines: ['U bob stanu jedan, dva ili tri psa. Svi skreću zajedno: kad se složite, bob sluša još bolje!', keyText('Na startu brzo pritišći [Skok] da pogurate bob. U zavoju skreći prema unutra.')], options });
       return true;
@@ -334,12 +340,12 @@ export class NoveIgre {
     if (k === 'bob') {
       r.host = opt?.host || this.ja;
       r.posada = opt?.posada || [this.ja];
-      r.bob = noviBob();
+      r.bob = noviBob(r.host === this.ja ? mojeVozilo(g.progress, 'bob').id : cistoVozilo('bob', this.bobovi.get(r.host)?.s.m));
       r.ulazi = new Map();
       r.volan = 0;
       r.gurao = 0;
       r.cuo = g.time;
-      r.mreza = bobMesh();
+      r.mreza = bobMesh(r.bob.model);
       this.zima.world?.root.add(r.mreza);
       if (r.host === this.ja && r.posada.length > 1) this.objaviBob(r);
     } else if (k === 'daska') {
@@ -490,7 +496,7 @@ export class NoveIgre {
   objaviBob(r) {
     const b = r.bob;
     r.slao = this.g.time;
-    this.posalji(`bob:${this.ja}`, { st: 'v', i: r.posada, s: r2(b.s), v: r2(b.v), u: r2(b.u), w: r2(b.w), t: r2(b.t), r: r2(r.volan) });
+    this.posalji(`bob:${this.ja}`, { st: 'v', m: b.model, i: r.posada, s: r2(b.s), v: r2(b.v), u: r2(b.u), w: r2(b.w), t: r2(b.t), r: r2(r.volan) });
   }
   sjedni(r, dt) {
     const g = this.g;
@@ -962,7 +968,7 @@ export class NoveIgre {
     for (const [host, b] of this.bobovi) {
       const p = this.tu(host);
       const vidi = b.s.st === 'v' && p?.mesh && r?.host !== host && g.time - b.primljeno < 8;
-      this.tudji(this.tudjiBob, host, vidi, bobMesh, p, (m) => {
+      this.tudji(this.tudjiBob, host, vidi, () => bobMesh(b.s.m), p, (m) => {
         m.position.copy(p.mesh.position);
         m.position.y -= 0.16;
         m.rotation.y = p.mesh.rotation.y;

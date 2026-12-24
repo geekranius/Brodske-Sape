@@ -17,8 +17,11 @@ import {
   ZIMSKI_SPORTOVI, startSporta, medalZaRezultat, IGRE, igreKrug, poredak, PAPUK_PLOCE,
   PAPUK_ULAZ_DILJ, PAPUK_POVRATAK_DILJ, PAPUK_SPAWN, ZVJEZDICE,
 } from './papuk-sadrzaj.js';
-import { korakSanjki, korakLeda, odskok, zvjezdice } from './zima-fizika.js';
-import { NoveIgre, NOVE_VRSTE } from './zima-nove-igre.js';
+import { sanjkeMesh } from './zima-sanjke.js';
+import { cistoVozilo, mojeVozilo, brojkeVozila } from './vozila-podaci.js';
+import { prozorGaraze } from './garaza.js';
+import { SANJKE, korakSanjki, korakLeda, odskok, zvjezdice } from './zima-fizika.js';
+import { NoveIgre, NOVE_VRSTE, cist } from './zima-nove-igre.js';
 import { keyText } from './ui.js';
 import { MEDALS } from './content.js';
 import { createBeacon } from './models.js';
@@ -111,56 +114,6 @@ export function addPapukEntrance(world) {
 function lam(c, e = 0) {
   return new THREE.MeshLambertMaterial({ color: c, emissive: e });
 }
-function sanjkeMesh(zaprega = false) {
-  const g = new THREE.Group();
-  const wood = lam(0xb0703a);
-  const red = lam(0xd0302a);
-  const metal = lam(0x5a6470);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 1.4), zaprega ? wood : red);
-  board.position.y = 0.22;
-  g.add(board);
-  for (const sx of [-0.32, 0.32]) {
-    const runner = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.7), metal);
-    runner.position.set(sx, 0.05, 0.05);
-    g.add(runner);
-    const tip = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 5, 10, Math.PI / 2), metal);
-    tip.rotation.y = Math.PI / 2;
-    tip.position.set(sx, 0.2, 0.9);
-    g.add(tip);
-    for (const z of [-0.45, 0.45]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.17, 0.04), metal);
-      leg.position.set(sx, 0.12, z);
-      g.add(leg);
-    }
-  }
-  if (zaprega) {
-    // mali Leo sjedi na saonicama, u plavoj jakni i crvenoj kapi
-    const kid = new THREE.Group();
-    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.55, 8), lam(0x2f7fc1));
-    coat.position.y = 0.55;
-    kid.add(coat);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), lam(0xf0c8a0));
-    head.position.y = 0.95;
-    kid.add(head);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.25, 8), lam(0xd0302a));
-    hat.position.y = 1.12;
-    kid.add(hat);
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), lam(0xffffff));
-    pom.position.y = 1.25;
-    kid.add(pom);
-    kid.position.z = -0.25;
-    g.add(kid);
-    g.userData.kid = kid;
-    // užad do psa
-    for (const sx of [-0.2, 0.2]) {
-      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 4), lam(0x3a2a1a));
-      rope.rotation.x = Math.PI / 2 - 0.25;
-      rope.position.set(sx * 0.6, 0.35, 1.25);
-      g.add(rope);
-    }
-  }
-  return g;
-}
 function padMesh(color, label) {
   const g = new THREE.Group();
   const disc = new THREE.Mesh(new THREE.CircleGeometry(PAD_R, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false }));
@@ -224,6 +177,7 @@ export class Zima {
     this.ledS = { vx: 0, vz: 0 };
     this.sled = null;
     this.remoteSleds = new Map();
+    this.tudjeSanjke = new Map(); // igrač → model sanjki
     this.el = document.createElement('div');
     this.el.id = 'zimaTimer';
     this.el.className = 'hidden';
@@ -388,7 +342,7 @@ export class Zima {
       for (const d of Object.values(ZIMSKI_SPORTOVI)) {
         const s = startSporta(d);
         const dd = near(s.x, s.z, PAD_R + 0.3);
-        if (dd != null) out.push({ d: dd - 0.3, prompt: `start: ${d.name}`, run: () => (!this.zakljucano(d) && this.nove.pitaj(d)) || this.arm(d.id) });
+        if (dd != null) out.push({ d: dd - 0.3, prompt: `start: ${d.name}`, run: () => this.naStartu(d) });
       }
       this.nove.interactions(out, near);
       const W = this.world;
@@ -423,6 +377,12 @@ export class Zima {
   }
 
   // ------------------------------------------------------------ discipline
+  /** [E] na startu: sanjke se prvo biraju u garaži, bob i hokej pitaju s kim, ostalo kreće odmah. */
+  naStartu(d) {
+    if (this.zakljucano(d)) return this.arm(d.id);
+    if (d.kind === 'pista' || d.kind === 'skok') return prozorGaraze(this.game, 'sanjke', { naslov: `${d.icon} ${d.name}`, gumb: 'Kreni! 🐾', kad: () => this.arm(d.id) });
+    if (!this.nove.pitaj(d)) this.arm(d.id);
+  }
   arm(id, olimp = null, nova = null) {
     const g = this.game;
     const d = ZIMSKI_SPORTOVI[id];
@@ -491,15 +451,19 @@ export class Zima {
     this.detachSled();
     if (!kind) return;
     const g = this.game;
-    const m = sanjkeMesh(kind === 'zaprega');
+    const model = mojeVozilo(g.progress, 'sanjke').id;
+    if (this.run && kind === 'sanjke') this.run.sanjke = model;
+    const m = sanjkeMesh(kind === 'zaprega', model);
     const s = 1 / Math.max(0.6, g.dog.scale?.x || 1);
     m.scale.setScalar(s);
     if (kind === 'zaprega') m.position.set(0, 0, -1.9 * s);
     g.dog.add(m);
     this.sled = m;
+    if (kind === 'sanjke') this.nove.posalji(`san:${this.nove.ja}`, { m: model });
   }
   detachSled() {
     if (this.sled) {
+      if (!this.sled.userData.kid) this.nove.posalji(`san:${this.nove.ja}`, null);
       this.sled.removeFromParent();
       this.sled = null;
     }
@@ -595,7 +559,7 @@ export class Zima {
         // na zaletištu se ne skreće: palica samo malo pomiče lijevo-desno
         const u = ulaz ? { x: ulaz.x * 0.25, z: 1 } : { x: 0, z: 1 };
         r.s.h = 0;
-        const v = korakSanjki(r.s, g.pos.x, g.pos.z, u, dt, (x, z) => this.gy(x, z), brzina);
+        const v = korakSanjki(r.s, g.pos.x, g.pos.z, u, dt, (x, z) => this.gy(x, z), brzina, { model: r.sanjke });
         // prag: odskok (Skok pritisnut malo prije praga = puni odraz)
         const zNext = g.pos.z + v.vz * dt;
         if (g.jumpQueued != null && g.time - g.jumpQueued < 0.5) r.skokT = g.jumpQueued;
@@ -617,7 +581,7 @@ export class Zima {
       }
       g.jumpQueued = null;
       // kočnica: drži Skok (razmaknica, gumb ⤒, A na gamepadu); šuljanje drži sanjke sporima
-      const v = korakSanjki(r.s, g.pos.x, g.pos.z, ulaz, dt, (x, z) => this.gy(x, z), brzina, { koci: g.keys.has('Space'), polako: !!g.suljanje });
+      const v = korakSanjki(r.s, g.pos.x, g.pos.z, ulaz, dt, (x, z) => this.gy(x, z), brzina, { koci: g.keys.has('Space'), polako: !!g.suljanje, model: r.sanjke });
       if (!ulaz && r.s.v > 0.5) g.ry = r.s.h;
       return v;
     }
@@ -634,6 +598,11 @@ export class Zima {
     }
     this.naLeduBio = false;
     return null;
+  }
+
+  /** Koliko brzo pas pada sa skakaonice: tanjur lebdi, ledena strijela prije padne. */
+  get tezina() {
+    return this.run?.leti && this.run.d.kind === 'skok' ? brojkeVozila('sanjke', this.run.sanjke, SANJKE).let : 1;
   }
 
   /** Zaprega: saonice su teške (sporije), a trk troši snagu. */
@@ -1107,6 +1076,10 @@ export class Zima {
     T.tex.needsUpdate = true;
   }
 
+  primiSanjke(tko, s) {
+    if (s?.m) this.tudjeSanjke.set(tko, s.m);
+    else this.tudjeSanjke.delete(tko);
+  }
   // sanjke ispod drugih pasa koji se spuštaju (vide se kao pas koji sjedi i klizi)
   updateRemoteSleds() {
     const g = this.game;
@@ -1115,8 +1088,14 @@ export class Zima {
       if (r.region !== 'papuk' || !r.mesh) continue;
       const on = r.target?.anim === 'sit' && !naLedu(r.mesh.position.x, r.mesh.position.z) && r.mesh.position.z < 80 && !uzBobStazu(r.mesh.position.x, r.mesh.position.z);
       let s = this.remoteSleds.get(r);
+      const model = cistoVozilo('sanjke', this.tudjeSanjke.get(cist(r.id)));
+      if (s && on && s.userData.model !== model) {
+        s.removeFromParent();
+        s = null;
+      }
       if (on && !s) {
-        s = sanjkeMesh(false);
+        s = sanjkeMesh(false, model);
+        s.userData.model = model;
         r.mesh.add(s);
         this.remoteSleds.set(r, s);
       }

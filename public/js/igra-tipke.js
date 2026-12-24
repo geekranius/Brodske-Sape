@@ -7,10 +7,11 @@ import { tipke } from './tipke.js';
 const OSNOVNO = ['Mouse0', 'Mouse2', 'KeyE', 'KeyQ', 'KeyF'];
 const LOPTA = ['KeyE', 'Mouse2', 'Mouse0', 'KeyQ', 'KeyF']; // uzmi, dodaj, pucaj, finta, juriš
 const S_IZLAZOM_NA_E = ['Mouse0', 'Mouse2', 'KeyQ', 'KeyF', 'KeyR']; // ondje je [E] silazak ili odustajanje
+const MOCI = ['KeyE', 'KeyQ', 'KeyF']; // u utrkama: baci naprijed, baci iza sebe, zamijeni moć
 const RASPORED = {
   nogomet: LOPTA, kosarka: LOPTA, z_hokej: LOPTA,
   skate: S_IZLAZOM_NA_E, z_daska: S_IZLAZOM_NA_E, z_ples: S_IZLAZOM_NA_E,
-  curling: ['Mouse2'], curling_papuk: ['Mouse2'], auti: ['KeyE'],
+  curling: ['Mouse2'], curling_papuk: ['Mouse2'], auti: MOCI,
 };
 /** Igre u kojima je glavna radnja razmaknica, pa je radi i lijevi klik. */
 const KLIK_JE_SKOK = new Set(['curling', 'curling_papuk', 'auti', 'motori', 'bicikli', 'zmajevi']);
@@ -34,3 +35,5 @@ export function znakKlika(code, rijeci = false) {
   const [strana, ime] = MIS[code];
   return `<i class="misZnak ${strana}" title="${ime}"></i>${rijeci ? ` ${ime}` : ''}`;
 }
+/** Pločica glavne radnje na razmaknici, s klikom gdje i on to radi. */
+export const znakSkoka = (id) => `${tipke.naziv('Space')}${klikJeSkok(id) ? ` / ${znakKlika('Mouse0')}` : ''}`;

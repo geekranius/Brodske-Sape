@@ -5807,7 +5807,7 @@ export class Game {
         this.audio.ui();
       }
       // kraći skok ako se tipka pusti rano (bolja kontrola)
-      const gravity = (this.vy > 0 && !this.keys.has('Space') && !this.vault && !this.moci?.mekano && !this.cuda?.meko && !this.letenje?.meko ? 30 : 19) * (this.cuda?.tezina ?? 1);
+      const gravity = (this.vy > 0 && !this.keys.has('Space') && !this.vault && !this.moci?.mekano && !this.cuda?.meko && !this.letenje?.meko ? 30 : 19) * (this.cuda?.tezina ?? 1) * (this.zima?.tezina ?? 1);
       this.vy -= gravity * dt;
       this.pos.y += this.vy * dt;
       // u tunelu se glavom ne prolazi kroz strop
