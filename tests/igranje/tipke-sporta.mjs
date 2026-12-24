@@ -91,7 +91,7 @@ try {
     // isto bez miša: J i K umjesto klikova, L i I za ostalo (O otvara postavke)
     const bezMisa = await (async () => {
       await p.evaluate(() => { window.stiglo.length = 0; });
-      for (const k of ['k', 'j', 'l', 'i']) {
+      for (const k of ['k', 'j', 'l', 'i', 'f']) {
         await p.keyboard.press(k, { delay: 40 });
         await p.evaluate(() => window.tik(2));
       }
