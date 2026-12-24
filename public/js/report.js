@@ -7,6 +7,7 @@ import { redact, uredaj, zadnje, zadnjeGreske } from './greske.js';
 import { naMomJeziku } from './poruke.js';
 import { gasenja } from './platna.js';
 import { uJpeg } from './snimka.js';
+import { imaTeksta, naGresku, naObicnu, prazanNacrt, spremiNacrt, ucitajNacrt } from './nacrt.js';
 
 const REPO_URL = 'https://github.com/geekranius/brodske-sape';
 const SLUZBENI = 'https://brodske-sape.paw-to-paw.com';
@@ -35,7 +36,8 @@ export class Report {
     this.base = (base || SLUZBENI).replace(/\/$/, '');
     this.version = version || '';
     this.mode = mode || '';
-    this.kind = 'bug';
+    this.nacrt = ucitajNacrt(); // neposlano ostaje i nakon zatvaranja i ponovnog učitavanja
+    if (!KIND[this.nacrt.kind]) this.nacrt.kind = 'bug';
     this.greska = null; // greška koju igrač prijavljuje jednim gumbom
     this.sending = false;
     this.snimi = snimi || (() => null);
@@ -53,6 +55,14 @@ export class Report {
       if (this.isOpen) this.close();
       else this.open('bug');
     }, true);
+  }
+
+  get kind() {
+    return this.nacrt.kind;
+  }
+
+  set kind(k) {
+    this.nacrt.kind = k;
   }
 
   get isOpen() {
@@ -169,7 +179,7 @@ export class Report {
       }
       c.igraca = 1 + (g.remotes?.size || 0);
       const ui = g.ui || {};
-      c.stanje = [ui.chatOpen && 'chat', ui.dialogueOpen && 'razgovor', ui.modalOpen && 'prozor', g.traveling && 'putovanje', g.mounted && 'jahanje', g.swimming && 'plivanje', g.challenges?.run && `izazov ${g.challenges.run.id}`].filter(Boolean).join(', ') || 'ništa';
+      c.stanje = [ui.chatOpen && 'chat', ui.dialogueOpen && 'razgovor', ui.modalOpen && 'prozor', g.traveling && 'putovanje', g.mounted && 'jahanje', g.swimming && 'plivanje', g.challenges?.run && `izazov ${g.challenges.run.id}`, g.sportovi?.run && `sport ${g.sportovi.run.def.id}`].filter(Boolean).join(', ') || 'ništa';
     } else c.stanje = 'početni ekran';
     if (prozori.length) c.stanje = `${prozori.join(', ')} (${c.stanje})`;
     const gr = zadnjeGreske();
@@ -209,16 +219,25 @@ export class Report {
   // Otvara se iznad svega što je već otvoreno, pa se igrač poslije vrati točno gdje je bio.
   open(kind, greska = null, snimka = null) {
     this.ensureModal();
-    if (!this.isOpen) this.pripremiSliku(snimka || this.uhvati());
-    if (kind && KIND[kind]) this.kind = kind;
-    this.greska = greska;
+    const n = this.nacrt;
+    const pisano = imaTeksta(n);
+    if (!this.isOpen) {
+      // uz nedovršenu prijavu ostaju slika i podaci iz trenutka kad je pisanje počelo
+      if (!pisano || !this.slika) this.pripremiSliku(snimka || this.uhvati());
+      if (!pisano || !n.ctx) n.ctx = this.context();
+    }
+    if (!pisano && kind && KIND[kind]) this.kind = kind;
+    if (greska) n.greska = greska;
+    else if (!n.radio.trim()) n.greska = null;
+    this.greska = n.greska;
+    this.vraceno = pisano;
     const g = this.getGame?.();
     g?.keys?.clear?.();
     if (g) g.analog = null;
     this.render();
     this.ui.showModal('reportModal');
     // na mobitelu tipkovnica ne iskače sama preko gumba za slanje
-    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => (this.greska ? $('repSend') : $('repTitle'))?.focus(), 50);
+    if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => (this.greska ? $('repSend') : $('repTitle')?.value ? $('repText') : $('repTitle'))?.focus(), 50);
   }
 
   close() {
@@ -240,16 +259,13 @@ export class Report {
         : `<div class="repDone"><div class="repBig">📬</div><h3>Hvala! Prijava je spremljena.</h3>
            <p>${esc(naMomJeziku(done.napomena) || 'Autor igre će je vidjeti i prebaciti na GitHub.')}</p>
            <button type="button" class="ghostBtn" data-new>Pošalji još jednu</button></div>`;
-      body.querySelector('[data-new]').addEventListener('click', () => {
-        this.greska = null;
-        this.render();
-      });
+      body.querySelector('[data-new]').addEventListener('click', () => this.ispocetka());
       return;
     }
     if (this.greska) return this.renderGreska(body);
     const pamti = zadnje().slice(-3).reverse();
     const k = KIND[this.kind];
-    const ctx = this.context();
+    const ctx = this.podaci();
     const g = this.getGame?.();
     const ime = g?.playerName || '';
     const zapamceno = this.kind === 'bug' && pamti.length
@@ -258,6 +274,7 @@ export class Report {
     body.innerHTML = `
       <div class="repKinds">${REPORT_KINDS.map((x) => `<button type="button" class="${x.id === this.kind ? 'on' : ''}" data-kind="${x.id}"><span>${x.icon}</span>${x.label}</button>`).join('')}</div>
       ${zapamceno}
+      ${this.vracenoHtml()}
       <label class="repLbl" for="repTitle">Naslov</label>
       <input id="repTitle" maxlength="90" autocomplete="off" placeholder="${this.kind === 'bug' ? 'npr. Pas propada kroz most na Poloju' : this.kind === 'svijet' ? 'npr. Tamnica ispod Tvrđave sa zagonetkama' : 'Kratko, u jednoj rečenici'}">
       <label class="repLbl" for="repText">Opis</label>
@@ -274,17 +291,18 @@ export class Report {
         <a class="ghostBtn" id="repGh" target="_blank" rel="noopener">Otvori na GitHubu ↗</a>
         <a class="repAll" href="${REPO_URL}/issues" target="_blank" rel="noopener">Sve prijave i ideje ↗</a>
       </div>`;
-    body.querySelectorAll('[data-pamti]').forEach((b) => b.addEventListener('click', () => this.open('bug', pamti[Number(b.dataset.pamti)])));
+    body.querySelectorAll('[data-pamti]').forEach((b) => b.addEventListener('click', () => {
+      naGresku(this.nacrt, pamti[Number(b.dataset.pamti)]);
+      this.predi();
+    }));
     body.querySelectorAll('[data-kind]').forEach((b) =>
       b.addEventListener('click', () => {
-        const t = $('repTitle').value;
-        const d = $('repText').value;
         this.kind = b.dataset.kind;
+        spremiNacrt(this.nacrt);
         this.render();
-        $('repTitle').value = t;
-        $('repText').value = d;
       }),
     );
+    this.povezi({ repTitle: 'naslov', repText: 'opis' });
     const upd = () => ($('repGh').href = this.githubLink());
     ['repTitle', 'repText', 'repCtx'].forEach((id) => $(id).addEventListener('input', upd));
     $('repCtx').addEventListener('change', upd);
@@ -293,14 +311,68 @@ export class Report {
     $('repSend').addEventListener('click', () => this.send());
   }
 
+  // na drugi obrazac, s istim tekstom
+  predi() {
+    this.greska = this.nacrt.greska;
+    spremiNacrt(this.nacrt);
+    this.render();
+  }
+
+  podaci() {
+    return this.nacrt.ctx || this.context();
+  }
+
+  vracenoHtml() {
+    if (!this.vraceno) return '';
+    return '<div class="repVraceno"><span>✏️ Ova prijava još nije poslana. Možeš je nastaviti.</span><button type="button" class="ghostBtn" data-ispocetka>Počni ispočetka</button></div>';
+  }
+
+  ispocetka() {
+    this.odbaciNacrt();
+    this.greska = null;
+    this.pripremiSliku(this.uhvati());
+    this.nacrt.ctx = this.context();
+    this.render();
+  }
+
+  odbaciNacrt() {
+    this.nacrt = { ...prazanNacrt(), kind: this.kind };
+    this.vraceno = false;
+    spremiNacrt(this.nacrt);
+  }
+
+  // polja obrasca pune se iz nacrta, a svako slovo se odmah sprema
+  povezi(polja) {
+    const n = this.nacrt;
+    for (const [id, ime] of Object.entries(polja)) {
+      $(id).value = n[ime];
+      $(id).addEventListener('input', (e) => {
+        n[ime] = e.target.value;
+        spremiNacrt(n);
+      });
+    }
+    if ($('repCtx')) $('repCtx').checked = !n.bezPodataka;
+    $('repCtx')?.addEventListener('change', (e) => {
+      n.bezPodataka = !e.target.checked;
+      spremiNacrt(n);
+    });
+    if ($('repSign')) $('repSign').checked = n.potpis;
+    $('repSign')?.addEventListener('change', (e) => {
+      n.potpis = e.target.checked;
+      spremiNacrt(n);
+    });
+    $('reportBody').querySelector('[data-ispocetka]')?.addEventListener('click', () => this.ispocetka());
+  }
+
   // Kratki obrazac: greška je već poznata, dovoljno je pritisnuti Pošalji.
   renderGreska(body) {
     const g = this.greska;
-    const ctx = this.context();
+    const ctx = this.podaci();
     body.innerHTML = `
+      ${this.vracenoHtml()}
       <div class="repGreska"><small>${esc(g.mjesto || 'Greška u igri')}</small><b>${esc(g.poruka)}</b>${g.detalji ? `<small>${esc(g.detalji)}</small>` : ''}</div>
       <label class="repLbl" for="repText">Što si radio/la? (nije obavezno)</label>
-      <textarea id="repText" maxlength="2000" rows="3" placeholder="npr. Odabrao/la sam fotografiju iz galerije"></textarea>
+      <textarea id="repText" maxlength="4000" rows="3" placeholder="npr. Odabrao/la sam fotografiju iz galerije"></textarea>
       <input id="repWeb" class="repHp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <details class="repCtxBox"><summary>Što se šalje?</summary><pre>${esc([g.stog, this.contextText(ctx)].filter(Boolean).join('\n\n'))}</pre></details>
       <div id="repSlika" class="repSlika"></div>
@@ -310,7 +382,11 @@ export class Report {
         <button type="button" class="repSendBtn" id="repSend">📨 Pošalji prijavu</button>
         <button type="button" class="ghostBtn" data-drugo>Prijavi nešto drugo</button>
       </div>`;
-    body.querySelector('[data-drugo]').addEventListener('click', () => this.open('bug'));
+    this.povezi({ repText: 'radio' });
+    body.querySelector('[data-drugo]').addEventListener('click', () => {
+      naObicnu(this.nacrt);
+      this.predi();
+    });
     this.prikaziSliku();
     $('repSend').addEventListener('click', () => this.send());
   }
@@ -318,11 +394,11 @@ export class Report {
   collect() {
     if (this.greska) {
       const { vrsta, mjesto, poruka, detalji, stog, n } = this.greska;
-      return { vrsta: 'bug', naslov: `Greška: ${poruka}`.slice(0, 90), opis: redact($('repText').value.trim()), greska: { vrsta, mjesto, poruka, detalji, stog, n }, kontekst: this.context(), web: $('repWeb').value };
+      return { vrsta: 'bug', naslov: `Greška: ${poruka}`.slice(0, 90), opis: redact($('repText').value.trim()), greska: { vrsta, mjesto, poruka, detalji, stog, n }, kontekst: this.podaci(), web: $('repWeb').value };
     }
     const naslov = redact($('repTitle').value.trim());
     const opis = redact($('repText').value.trim());
-    const ctx = $('repCtx').checked ? this.context() : null;
+    const ctx = $('repCtx').checked ? this.podaci() : null;
     const ime = $('repSign')?.checked ? this.getGame?.()?.playerName || '' : '';
     return { vrsta: this.kind, naslov, opis, kontekst: ctx, ime, web: $('repWeb').value };
   }
@@ -350,6 +426,7 @@ export class Report {
     if (this.saSlikom && this.slika?.url) d.slika = this.slika.url;
     if (!d.greska && d.naslov.length < 4) return this.msg('Napiši naslov (barem 4 slova).');
     if (!d.greska && d.opis.length < 10) return this.msg('Opiši malo više (barem 10 znakova), da autor zna što misliš.');
+    const poslano = this.nacrt;
     d.dev = devKljuc(); // developer nema ograničenje broja prijava
     this.sending = true;
     $('repSend').disabled = true;
@@ -359,6 +436,7 @@ export class Report {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(naMomJeziku(j.error) || 'Server ne odgovara.');
       this.saSlikom = false; // iduća prijava opet pita
+      if (this.nacrt === poslano) this.odbaciNacrt();
       this.render(j);
       this.getGame?.()?.ui?.toast?.({ icon: '🐞', title: 'Hvala na prijavi!', text: j.url ? `Prijava #${j.broj} je na GitHubu.` : 'Prijava je spremljena.' });
     } catch (err) {

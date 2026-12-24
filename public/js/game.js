@@ -839,6 +839,11 @@ export class Game {
   bindEvents() {
     this.onKeyDown = (e) => {
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      // prijava buga je iznad svega: tipke ne idu igri ispod nje
+      if (this.ui.prijavaOtvorena) {
+        if (e.code === 'Escape') this.ui.closeModal('reportModal');
+        return;
+      }
       if (e.key === 'Tab') {
         e.preventDefault();
         this.ui.toggleAchievements(this.progress);

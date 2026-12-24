@@ -33,7 +33,8 @@ export class PadProzor {
   }
 
   korijen() {
-    const m = [...document.querySelectorAll('.modal:not(.hidden)')].pop();
+    // prijava buga stoji iznad svih prozora, i onih koji se otvore nakon nje
+    const m = document.querySelector('#reportModal:not(.hidden)') || [...document.querySelectorAll('.modal:not(.hidden)')].pop();
     if (m) return m;
     const lobby = document.getElementById('lobby');
     return lobby && !lobby.classList.contains('hidden') ? lobby : null;
