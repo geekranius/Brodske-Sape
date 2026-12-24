@@ -6,6 +6,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ## 24. prosinca 2026.
 
+- **1.75.0 Server sam prelazi na novu verziju:** javni server više ne čeka da svi izađu. Pričeka kraj utakmica i pohoda, minutu ranije pokaže odbrojavanje, a igrači se zatim automatski vrate u igru s istim psom. [#179](https://github.com/geekranius/Brodske-Sape/pull/179)
 - **1.74.9 Lakši početak za nove igrače:** njuh i strelica vode ravno do zadatka, a ne u ogradu. Vodič Tin i kapetan Šime više ne odvedu psa slučajno, „Što sada” vodi do broda za Poloj, a u igri skrivača strelica pokazuje djecu. Vlastiti pas može se napraviti bez fotografija, a u torbi je prvo oprema koju pas već smije nositi. [#178](https://github.com/geekranius/Brodske-Sape/pull/178)
 - **1.74.8 Večer s prijateljima:** prijatelji vide psa kojeg šećeš u skloništu, curling pokazuje gdje će kamen stati i uvijek ima kraj, a čopor javi kad stigne molba i kad te prime. [#177](https://github.com/geekranius/Brodske-Sape/pull/177)
 - **1.74.7 Pregled očima iskusnog igrača:** osvježavanje stranice više ne vraća psa nekoliko sekundi unatrag. Strelica do dubokih tamnica prvo vodi u one u koje pas smije sam. Dulji sportovi daju veću nagradu, protivnikovo bacanje u curlingu može se ubrzati, a utrka protiv botova završi i kad stojiš. U torbi je novi gumb „Obuci najjače”, a pločice na zaslonu manjeg računala više se ne prekrivaju. [#176](https://github.com/geekranius/Brodske-Sape/pull/176)

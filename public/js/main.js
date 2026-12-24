@@ -60,6 +60,7 @@ import { RacunPanel } from './racunpanel.js';
 import { devMax, devUlaz } from './developer.js';
 import { postaviDevPanel } from './devpanel.js';
 import { naMomJeziku } from './poruke.js';
+import { Najava, zapamtiPovratak, uzmiPovratak } from './nadogradnja.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
 import { imeProbe, pripremiProbu } from './proba.js';
@@ -322,11 +323,8 @@ function resetJoinBtn() {
   ui.refreshJoinState();
 }
 
-// „Uđi u Brod” je dovoljan jedan klik: ako server još ne radi, ovdje se pokrene ili se spoji na upisani kod
-async function osigurajServer() {
-  if (net.connected) return true;
-  if (!playPanel) return false;
-  const stigao = new Promise((resolve) => {
+function cekajLobby() {
+  return new Promise((resolve) => {
     const gotovo = () => {
       clearTimeout(rok);
       net.off('lobby', gotovo);
@@ -335,6 +333,13 @@ async function osigurajServer() {
     const rok = setTimeout(gotovo, 8000);
     net.on('lobby', gotovo);
   });
+}
+
+// „Uđi u Brod” je dovoljan jedan klik: ako server još ne radi, ovdje se pokrene ili se spoji na upisani kod
+async function osigurajServer() {
+  if (net.connected) return true;
+  if (!playPanel) return false;
+  const stigao = cekajLobby();
   await playPanel.osiguraj();
   if (net.connected) await stigao;
   return net.connected;
@@ -563,6 +568,38 @@ resumeEl.id = 'resumeBanner';
 resumeEl.className = 'hidden';
 document.getElementById('hud')?.appendChild(resumeEl);
 
+// server prelazi na novu verziju: odbrojavanje dok veza još radi, a kad se zatvori, povratak
+const najava = new Najava();
+net.on('nadogradnja', (m) => najava.primi(m));
+
+// Igra je starija od servera na koji se vraća: otvori stranicu ponovno, pa je i ona nova.
+async function vratiSeSNovom() {
+  resumeEl.innerHTML = '✨ <b>Učitavam novu verziju igre.</b> <span>Odmah se vraćaš na isti server.</span>';
+  resumeEl.classList.remove('hidden');
+  resume = { until: Infinity, tries: 0, timer: null, busy: true }; // dok se sprema, ništa drugo se ne spaja
+  const spremljeno = await Promise.resolve(game.spremiOdmah()).catch(() => false);
+  if (!resume) return; // igrač je u međuvremenu sam izašao na početni ekran
+  resume = null;
+  // napredak koji nije stigao na račun ostaje na uređaju, ali tada je sigurnije ne otvarati stranicu
+  if (spremljeno === false || !zapamtiPovratak({ kod: playPanel.joinedRoom, javni: playPanel.naJavnom, pas: lastJoin.dogId })) return startResume();
+  await spremiPrijeOdlaska();
+  location.reload();
+}
+
+/** Nakon ponovnog otvaranja: spoji se na isti server i uđi s istim psom, bez klika. */
+async function nastaviNakonNadogradnje({ kod, javni, pas }) {
+  if (DOG_BY_ID[pas] && (pas !== 'moj' || DOG_BY_ID.moj.izgled)) ui.odaberiPsa(pas);
+  const rok = Date.now() + RESUME_MS;
+  while (!net.connected && Date.now() < rok) {
+    if (playPanel.bh || joining || game) return; // igrač je odabrao nešto drugo
+    const lobby = cekajLobby();
+    await playPanel.vrati(kod, javni);
+    if (net.connected) await lobby;
+    else await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (net.connected && playPanel.joinedRoom === kod && !game) tryJoin();
+}
+
 function canResume(kind) {
   if (!game || !lastJoin || leaveReason) return false;
   if (kind === 'ws') return mode === 'node';
@@ -572,7 +609,9 @@ function canResume(kind) {
 
 function startResume() {
   resume = { until: Date.now() + RESUME_MS, tries: 0, timer: null, busy: false };
-  resumeEl.innerHTML = '📶 <b>Veza je pukla.</b> <span>Spajam ponovno… igra te čeka.</span>';
+  resumeEl.innerHTML = najava.prelazi
+    ? '✨ <b>Server prelazi na novu verziju.</b> <span>Za nekoliko sekundi opet si u igri.</span>'
+    : '📶 <b>Veza je pukla.</b> <span>Spajam ponovno… igra te čeka.</span>';
   resumeEl.classList.remove('hidden');
   tryResume();
 }
@@ -613,6 +652,7 @@ async function tryResume() {
 function finishResume(m) {
   clearTimeout(resume?.timer);
   resume = null;
+  najava.zaboravi();
   resumeEl.classList.add('hidden');
   game.povratakVeze(m);
   game.postaviJavno(m.javno);
@@ -622,6 +662,11 @@ function finishResume(m) {
 // Domaćin na mobitelu ode u drugu aplikaciju: njegov server tada stoji. Reci zašto se psi ne miču.
 setInterval(() => {
   if (resume || !game) return;
+  if (najava.jos) {
+    resumeEl.innerHTML = `✨ <b>Nova verzija igre za ${najava.jos} s.</b> <span>Server se nakratko gasi, a ti se vraćaš automatski.</span>`;
+    resumeEl.classList.remove('hidden');
+    return;
+  }
   const ceka = net.kind === 'rtc' && net.connected && (net.link?.tisina?.() || 0) > 4000;
   if (ceka) resumeEl.innerHTML = '⏸️ <b>Domaćin se ne javlja.</b> <span>Možda je u drugoj aplikaciji. Igra ga čeka.</span>';
   resumeEl.classList.toggle('hidden', !ceka);
@@ -644,7 +689,8 @@ net.on('disconnected', (m) => {
     return;
   }
   if (canResume(m?.kind)) {
-    startResume();
+    if (najava.prelazi && najava.v !== net.verzija && mode === 'cloud') vratiSeSNovom();
+    else startResume();
     return;
   }
   goToLobby(m);
@@ -666,6 +712,7 @@ function svijetBroda() {
 }
 
 function goToLobby(m) {
+  najava.zaboravi();
   game?.dispose();
   game = null;
   devZnak(false);
@@ -950,7 +997,9 @@ async function boot() {
   }
   ui.el.lanInfo.textContent = 'Igraj na svom serveru, upiši kod prijatelja ili odaberi javni server.';
   playPanel = new PlayPanel({ net, ui, env: { base: cloudBase, racunBase, lokalniRacun: () => (racun?.signedIn ? { racun: racun.state.id, ime: racun.ime } : null), googleClientId: status?.googleClientId || CONFIG.googleClientId }, version });
+  const povratak = uzmiPovratak();
   await playPanel.init();
+  if (povratak) nastaviNakonNadogradnje(povratak);
 }
 
 // visoka grafika ide kroz sloj slike, ostale crtaju izravno na zaslon

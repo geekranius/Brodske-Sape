@@ -23,7 +23,7 @@ export const OTISAK_PRIJEVODA = createHash('sha256').update(izvor.join('\0')).di
 export const SAMO_HRVATSKI = /^(devpanel|developer|konzola|sklonista-admin|greske|config|snimka|dev-provjera)\b/;
 
 /** Kod domaćina sobe: šalje poruke igračima na oba jezika, pa ostaje hrvatski (vidi public/js/poruke.js). */
-export const DOMACIN = /^(hostcore|razmjena-host|pohod-ekipe|dogadanja-host|vlak-host|gradilista-host|verzija)\.js$/;
+export const DOMACIN = /^(hostcore|razmjena-host|pohod-ekipe|dogadanja-host|vlak-host|gradilista-host|verzija|nadogradnja-host)\.js$/;
 
 /** nadji(tekst, niz) za alat.mjs, s riječima te datoteke. */
 export function zaDatoteku(ime) {

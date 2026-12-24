@@ -2,6 +2,7 @@
 // (IndexedDB + soba s kodom preko Cloudflarea), samo ga pokreće headless Chrome.
 // Stanje je u window.konzola, a host.mjs ga čita preko DevTools protokola.
 import { BrowserHost } from './browserhost.js';
+import { Nadogradnja } from './nadogradnja-host.js';
 import { listWorlds, createWorld, importWorld, exportJson, putWorld } from './worldstore.js';
 
 const params = new URLSearchParams(location.search);
@@ -22,6 +23,17 @@ const log = (...a) => {
 };
 
 let bh = null;
+let nadogradnja = null;
+let igraci = [];
+
+// host.mjs prelazi na novu verziju kad je popis igrača prazan, i prije toga pozove konzolaStop() i čeka
+// ga. Zato se popis isprazni čim je nova verzija spremna, a najava i odbrojavanje idu u konzolaStop().
+// Tako prijelaz s igračima radi i na računalima sa starijim host.mjs.
+function osvjeziPopis() {
+  const prelazi = !!nadogradnja?.spremna;
+  stanje.igraci = prelazi ? [] : igraci;
+  if (prelazi) stanje.popis = `Nova verzija ${nadogradnja.nova} je spremna: server je najavi igračima i prelazi na nju.`;
+}
 
 async function start() {
   const worlds = await listWorlds();
@@ -48,18 +60,32 @@ async function start() {
       log('stanje:', s, a || '');
     },
     onPlayers: (list) => {
-      stanje.igraci = list.map((p) => `${p.name || '?'} (${p.dogId || '-'})`);
+      igraci = list.map((p) => `${p.name || '?'} (${p.dogId || '-'})`);
+      osvjeziPopis();
     },
   });
   stanje.kod = w.room;
   stanje.najvise = bh.granica();
   bh.start();
+  nadogradnja = new Nadogradnja({
+    host: bh.host,
+    moja: verzija,
+    dohvati: async () => (await (await fetch(base + '/api/status', { cache: 'no-store' })).json()).version,
+  });
+  if (verzija && base) nadogradnja.kreni();
+  setInterval(osvjeziPopis, 1000);
   log('Soba:', w.room);
 }
 
 // pozivi iz host.mjs
+let gasenje = null;
 window.konzolaStop = async () => {
-  if (bh) await bh.stop();
+  if (!bh) return true;
+  await bh.flush(); // ako se računalo gasi, svijet je spremljen i prije odbrojavanja
+  await nadogradnja?.prijelaz();
+  nadogradnja?.stani();
+  gasenje ??= bh.stop();
+  await gasenje;
   return true;
 };
 window.konzolaIzvoz = async () => {

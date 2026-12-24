@@ -172,6 +172,13 @@ export class PlayPanel {
     this.renderJavne();
   }
 
+  /** Povratak na isti server nakon njegova prijelaza na novu verziju. */
+  async vrati(kod, javni) {
+    this.tab(javni ? 'javni' : 'join');
+    $('roomInput').value = kod;
+    await this.join(javni ? this.javni?.find((s) => s.kod === kod) || { kod } : null);
+  }
+
   // ---------------------------------------------------------------- postavke servera
   async prikaziPostavke() {
     const w = this.bh ? this.bh.world : await this.selectedWorld().catch(() => null);

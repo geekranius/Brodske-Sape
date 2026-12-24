@@ -8,5 +8,9 @@
 <p>Server Brodskih šapa iz konzole (<code>node host.mjs</code>). Ova stranica nema grafiku, samo drži sobu otvorenom.</p>
 <pre id="log"></pre>
 <script type="module" src="js/konzola.js"></script>
+<script>
+// Odmah nakon objave neka datoteka zna nedostajati, pa se server ne bi pokrenuo: probaj ponovno.
+setTimeout(() => window.konzola || location.reload(), 45000);
+</script>
 </body>
 </html>
