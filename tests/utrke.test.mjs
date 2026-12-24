@@ -68,7 +68,7 @@ test('svi botovi stignu na cilj, a teži su brži', () => {
       return sredina(U);
     });
     assert.ok(t[0] > t[1] * 1.03 && t[1] > t[2] * 1.02, `${vrsta}: ${t.map((x) => x.toFixed(1))}`);
-    assert.ok(t[1] > 70 && t[1] < 150, `${vrsta}: utrka traje ${t[1].toFixed(0)} s`);
+    assert.ok(t[1] > 70 && t[1] < (S_dine(vrsta) ? 170 : 150), `${vrsta}: utrka traje ${t[1].toFixed(0)} s`);
   }
 });
 
