@@ -380,7 +380,7 @@ Otvoreni svijet u kojem svako sklonište ima dvorište s psećim hotelom, a u nj
 
 1. **Stvarni psi:** popis se svaka 3 sata čita s javnih stranica (Azil Dumovec, Sretna šapica Slavonski Brod). Novi pas dođe u dvorište, a pas kojeg više nema na stranici ode i iz igre. Boje, uši, rep i veličinu model procijeni s fotografije.
 2. **Život u dvorištu:** psi se love, skaču, njuškaju i drijemaju zajedno, a njegovatelji ih hrane, četkaju, bacaju loptu i vode u šetnju.
-3. **Briga:** priđi psu za karticu (ime, sklonište, pasmina, dob) i pritisni **E**: nahrani, natoči vodu, ohrabri, loptica, šetnja. Svaka briga vrijedi jednom dnevno i daje XP, kosti i materijal za Divljinu.
+3. **Briga:** priđi psu za karticu (ime, sklonište, pasmina, dob) i pritisni **E**: nahrani, natoči vodu, ohrabri, loptica, šetnja. Za šetnju biraš krug po aleji, dulji put ili slobodnu šetnju, a pas ide na povodcu uz tebe. Svaka briga vrijedi jednom dnevno i daje XP, kosti i materijal za Divljinu.
 4. **Udomljavanje:** ❤️ vodi na stranicu tog psa i kontakt skloništa. Kod udomljenja pretvara psa u „Moj pas”, uz paket i značku.
 5. **Donacije:** ravno skloništu (njegova stranica, IBAN ili trgovina). Igra novac ne prima. Donacija je čist dar: tko pomogne dobije zahvalu i značku, bez kostiju, XP-a ili opreme.
    **Poklon bon:** ako sklonište potvrdi da ga prima, odrasla osoba kupi bon u trgovini i kod pošalje ravno skloništu. Kod ne prolazi kroz igru, a trgovine i mail potvrđuje samo sklonište.
@@ -426,7 +426,7 @@ Svaka nova medalja daje kosti i XP (zlato i bod vještine). Questovi: po jedan z
 - **12 moći i velika moć svakog psa**: juriš, vodohod, pjesma čopora, sidro… Uče se i jačaju bodovima moći. Isključene su u natjecanjima, a one za kretanje i u labirintu i tamnicama sa zagonetkama.
 - **Majstorstva i slava**: 12 majstorstava po 5 stupnjeva daje bodove slave i ligu koju vide i drugi igrači (Y).
 - **Stablo vještina (K):** 109 čvorova u šest grana, po jedna za svaku osobinu. Tu su, među ostalim, Kopač, Plivač, Akrobat (dvostruki skok), Tragač, Arheolog i Supernjuh.
-- **Bodovi** kroz razine i trening kod Borisa na livadi.
+- **Bodovi** kroz razine, questove i prvih pet treninga kod Borisa na livadi.
 - **Osobine (C), kao u D&D-u:** svaki pas ima 6 atributa: **Snaga** (kopanje, lavež, guranje teških stvari), **Spretnost** (brzina, skok), **Izdržljivost** (plivanje, trajanje poslastica), **Njuh** (njuškanje, vidiš dalje, sreća u kopanju), **Pamet** (više XP-a) i **Šarm** (više kostiju, popust u dućanima, koze te slušaju s veće udaljenosti). Svaka razina do 20. daje **2 boda**, a poslije po jedan, koje sam rasporediš (najviše 20 po atributu). Prvo resetiranje je besplatno, kasnije 150 🦴. Oprema i privjesci daju dodatne bodove.
 - U osobinama vidiš svaki stat i **odakle dolazi**: pasmina, oprema, vještine, osobine, poslastice.
 - **Više od 170 postignuća**, uključujući heroja azila, glumca (pokreti), vrijedne šape (dnevni zadaci), jahača, pilota, bikersku kolonu, kozara, sportaša i stvarnog šetača (Šapa po šapa).

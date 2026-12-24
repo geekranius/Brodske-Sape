@@ -42,9 +42,9 @@ export const FLAG_NAMES = {
   fastdig: '⛏️ Brzo kopanje',
   lucky: '🍀 Sretna šapa (dvostruka šansa za rijetko)',
   dowsing: '🧭 Blago na minimapi',
-  reflect: '🦺 Tragovi na minimapi',
+  reflect: '🦺 Nanjušeni put na minimapi',
   read: '👓 Čita rune i skrivene tragove',
-  waterproof: '💧 Vodootporan',
+  waterproof: '💧 Vodootporan (plivanje ne umara)',
   kopac: '⛏️ Kopač (dodatne kosti iz rupa)',
 };
 
@@ -54,7 +54,7 @@ export const CRAFT_NAMES = {
   upgPower: '🔨 ojačanje jače',
   upgMax: '🔨 najveće ojačanje',
   socketMax: '🕳️ dodatnih utora',
-  gemPower: '💎 dragulji jači',
+  gemPower: '💎 postoci dragulja jači',
   fuseTwo: '💎 spajanje 2 → 1',
   freeRemove: '💎 vađenje besplatno',
   gemsBoth: '👑 dragulji daju i osobinu i postotak',

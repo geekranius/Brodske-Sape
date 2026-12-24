@@ -116,7 +116,7 @@ export const SK_QUESTS = [
     text: 'Povedi psa iz skloništa u šetnju i odigraj s njim lopticu.',
     steps: [
       { type: 'flag', title: 'Prošeći psa po aleji', flag: 'sk_setao', region: 'sklonista', ...naParceli(PARCELE[0], 6, 0),
-        how: 'Na kartici psa odaberi 🦮 Šetnja i prati svijetle stupove. Čekaj ga ako zaostane.' },
+        how: 'Na kartici psa odaberi 🦮 Šetnja i jedan od putova. Prati svijetle stupove, a pas ide uz tebe.' },
       { type: 'flag', title: 'Odigraj lopticu', flag: 'sk_loptao', region: 'sklonista', ...naParceli(PARCELE[0], 6, 0),
         how: 'Na kartici psa odaberi 🎾 Loptica: pokupi lopticu i donesi je prijatelju četiri puta.' },
       { type: 'talk', title: 'Javi se Niki', npc: 'sk_nika', how: 'Nika stoji na Trgu dobrih šapa, na početku aleje.' },
