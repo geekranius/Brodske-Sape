@@ -34,7 +34,7 @@ function razlika(vrsta, mjeri, najvise) {
 }
 
 test('zapisi: prvo je osnova, svako drugo nešto dobiva i nešto gubi, svaka brojka postoji', () => {
-  const osnova = { auto: P.VOZILA.auto, motor: P.VOZILA.motor, bicikl: P.VOZILA.bicikl, avion: L.AVION, zmaj: L.ZMAJ, sanjke: F.SANJKE, bob: N.BOB_FIZ };
+  const osnova = { auto: P.VOZILA.auto, motor: P.VOZILA.motor, bicikl: P.VOZILA.bicikl, buggy: P.VOZILA.buggy, avion: L.AVION, zmaj: L.ZMAJ, sanjke: F.SANJKE, bob: N.BOB_FIZ };
   for (const vrsta of V.KLJUCEVI) {
     const l = V.GARAZA[vrsta];
     assert.ok(l.length >= 3, vrsta);
@@ -56,7 +56,7 @@ test('svaki sport s vozilima ima garažu, a svako vozilo i svoj izgled', () => {
   const s = SPORTOVI.filter((d) => d.vozila);
   assert.ok(s.length >= 5);
   for (const d of s) assert.ok(V.GARAZA[d.vozila], d.id);
-  const izgled = ['vozila-modeli.js', 'letenje-modeli.js', 'zima-sanjke.js'].map((f) => readFileSync(join(mapa, f), 'utf8')).join('\n');
+  const izgled = ['vozila-modeli.js', 'utrke-buggy-modeli.js', 'letenje-modeli.js', 'zima-sanjke.js'].map((f) => readFileSync(join(mapa, f), 'utf8')).join('\n');
   for (const vrsta of V.KLJUCEVI) for (const v of V.GARAZA[vrsta]) assert.match(izgled, new RegExp(`\\n  ${v.id}\\(`), `${vrsta}.${v.id}`);
 });
 
@@ -69,7 +69,7 @@ test('nepoznato vozilo iz mreže ili starog napretka postaje zadano', () => {
   assert.equal(V.mojeVozilo(p, 'bob').id, 'tuljan');
 });
 
-for (const vrsta of ['auto', 'motor', 'bicikl']) test(`${vrsta}: u utrci osam jednakih botova nijedno vozilo nije najbolje`, () => {
+for (const vrsta of ['auto', 'motor', 'bicikl', 'buggy']) test(`${vrsta}: u utrci osam jednakih botova nijedno vozilo nije najbolje`, () => {
   const l = V.GARAZA[vrsta];
   const z = {};
   for (let s = 1; s <= 8; s++) {

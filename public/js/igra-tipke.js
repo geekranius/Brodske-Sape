@@ -11,10 +11,10 @@ const MOCI = ['KeyE', 'KeyQ', 'KeyF']; // u utrkama: baci naprijed, baci iza seb
 const RASPORED = {
   nogomet: LOPTA, kosarka: LOPTA, z_hokej: LOPTA,
   skate: S_IZLAZOM_NA_E, z_daska: S_IZLAZOM_NA_E, z_ples: S_IZLAZOM_NA_E,
-  curling: ['Mouse2'], curling_papuk: ['Mouse2'], auti: MOCI,
+  curling: ['Mouse2'], curling_papuk: ['Mouse2'], auti: MOCI, buggy: MOCI,
 };
 /** Igre u kojima je glavna radnja razmaknica, pa je radi i lijevi klik. */
-const KLIK_JE_SKOK = new Set(['curling', 'curling_papuk', 'auti', 'motori', 'bicikli', 'zmajevi']);
+const KLIK_JE_SKOK = new Set(['curling', 'curling_papuk', 'auti', 'motori', 'bicikli', 'buggy', 'zmajevi']);
 
 export const klikJeSkok = (id) => KLIK_JE_SKOK.has(id);
 

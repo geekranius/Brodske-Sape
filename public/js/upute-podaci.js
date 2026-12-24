@@ -83,7 +83,7 @@ export const UPUTE = {
   },
   buggy: {
     cilj: 'Prođi veliki krug po dinama prije ostalih.',
-    tipke: [['LR', 'skreći; gas ide sam'], ['SPACE', 'nitro, dok ga ima u mjeraču', { drzi: true }], ['UD', 'u zraku poravnaj buggy s dinom']],
+    tipke: [['LR', 'skreći; gas ide sam'], ['SPACE', 'nitro, dok ga ima u mjeraču', { drzi: true }], ['UD', 'u zraku poravnaj buggy s dinom'], ['1', 'baci moć naprijed (ili je upotrijebi)', { ik: '⬆️' }], ['2', 'baci moć iza sebe', { ik: '⬇️' }], ['3', 'zamijeni: odaberi drugu moć', { ik: '🔄' }]],
     savjeti: ['Skokovi i dobar doskok pune nitro.', 'Preko mekog pijeska smiješ sjeći zavoj, ali sporije.', 'Stisni nitro tik prije „Kreni!” za brzi start.'],
   },
   trcanje: {

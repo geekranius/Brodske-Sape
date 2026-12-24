@@ -41,12 +41,12 @@ export const UTRKE = [
   },
   {
     ...zajedno,
-    id: 'buggy', name: 'Buggy reli po dinama', icon: '🏜️', prostor: 'dine_staza',
+    id: 'buggy', vozila: 'buggy', name: 'Buggy reli po dinama', icon: '🏜️', prostor: 'dine_staza',
     opis: 'Gotovo tri kilometra pijeska: letovi s dina, kosti zmaja i oaza. Najveća staza u igri!',
     kako: [
       'Gas ide sam, ti skrećeš. Po utabanom je najbrže, a mekani pijesak koči.',
       'U zraku tipkama naprijed i natrag poravnaj buggy s dinom: dobar doskok puni nitro.',
-      'Drži [Skok] za nitro. Tik prije „Kreni!” daje brzi start.',
+      'Drži [Skok] za nitro. Moći iz kutija: [E] baca naprijed, [Q] iza sebe, a [F] ih zamijeni.',
     ],
     staze: [{ id: 'krug', name: 'Jedan krug', icon: '🏜️' }, { id: 'dva', name: 'Dva kruga', icon: '🐪', duljina: 1.8 }],
     prijava: { x: 1357.1, z: 436.3 },

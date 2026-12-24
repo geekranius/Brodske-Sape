@@ -6,6 +6,7 @@ import { TRKALISTE } from './utrke-staze.js';
 import { cistoVozilo } from './vozila-podaci.js';
 import { spojiNepomicno } from './spoji.js';
 import { vozilo } from './cuda-modeli.js';
+import { buggy } from './utrke-buggy-modeli.js';
 
 const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 export const BOJE_VOZILA = [0xe8413a, 0x2f7fe0, 0xf2b632, 0x3fae5a, 0x9a5fd0, 0xff8a3d, 0x2fb8b0, 0xf07ab0];
@@ -302,7 +303,7 @@ const bicikl = {
     return { sjedalo: { y: 0.48, z: -0.28 }, pedale, mjehur: 1.5 };
   },
 };
-export const IZGLED = { auto, motor, bicikl };
+export const IZGLED = { auto, motor, bicikl, buggy };
 
 // ------------------------------------------------------------------ vozilo
 /** Vozilo okrenuto prema +z, kotači na y = 0. userData: sjedalo, osvjezi(dt, b) i pokazi(b). */
@@ -391,7 +392,7 @@ export function napraviVozilo(vrsta, boja, model = '') {
       zanos += ((b.klizi || 0) * 0.42 - zanos) * m;
       const vrtnja = b.vrti > 0 ? (0.95 - b.vrti) * Math.PI * 4.2 : 0;
       root.position.set(b.x + TRKALISTE.x, b.y + TRKALISTE.y + 0.08, b.z + TRKALISTE.z);
-      root.rotation.set(-(b.nagib || 0), b.h + zanos + vrtnja, 0, 'YXZ');
+      root.rotation.set(-(b.nagib || 0), b.h + zanos + vrtnja, b.bok || 0, 'YXZ');
       tijelo.rotation.z = nagnut;
       tijelo.position.y = b.v > 3 && !b.zrak ? Math.sin(t * 34) * (b.trava ? 0.035 : 0.008) : 0;
       okret += b.v * dt;

@@ -28,7 +28,7 @@ export function nagibTla(S, x, z, h, o = {}) {
 const N = {};
 
 /**
- * Jedan korak. ulaz i ev kao u korakVozila. V: brojke vozila (maks, ubrz, skret, trava, r, g, ovjes).
+ * Jedan korak. ulaz i ev kao u korakVozila. V: brojke vozila (maks, ubrz, skret, trava, r, g, ovjes, nitro).
  * v je brzina, h kamo gleda nos, smjer kamo stvarno klizi.
  */
 export function korakBuggyja(b, ulaz, dt, S, stat, brzina, V, turboMul) {
@@ -42,7 +42,7 @@ export function korakBuggyja(b, ulaz, dt, S, stat, brzina, V, turboMul) {
   let gas = V.ubrz * uz(sU);
 
   // ---- nitro
-  b.nitro = Math.min(1, b.nitro + BP.puni * dt);
+  b.nitro = Math.min(1, b.nitro + BP.puni * (V.nitro ?? 1) * dt);
   if (u.skok && b.nitro > 0 && (b.pali || b.nitro > 0.08)) {
     if (!b.pali) ev.push('nitro');
     b.pali = true;
@@ -56,7 +56,7 @@ export function korakBuggyja(b, ulaz, dt, S, stat, brzina, V, turboMul) {
   b.trava = pijesak > 0.4;
   nagibTla(S, b.x, b.z, b.smjer, N);
   if (!b.zrak) {
-    const koci = 1 - pijesak * (1 - V.trava);
+    const koci = 1 - pijesak * (1 - Math.min(1, V.trava));
     maks *= b.turbo > 0 ? 1 - (1 - koci) * 0.45 : koci;
     maks *= steg(1 - N.uz * 0.75, 0.72, 1.25);
     if (b.gaz) maks *= 0.86;
@@ -136,7 +136,7 @@ export function korakBuggyja(b, ulaz, dt, S, stat, brzina, V, turboMul) {
       b.zrak = false;
       const greska = Math.abs(b.nagib - nagib);
       if (b.zrakS > 0.45) {
-        b.nitro = Math.min(1, b.nitro + Math.min(1.6, b.zrakS) * BP.let);
+        b.nitro = Math.min(1, b.nitro + Math.min(1.6, b.zrakS) * BP.let * (V.nitro ?? 1));
         if (greska < BP.dobar) {
           b.nitro = Math.min(1, b.nitro + BP.doskok);
           b.turbo = Math.max(b.turbo, 0.5);

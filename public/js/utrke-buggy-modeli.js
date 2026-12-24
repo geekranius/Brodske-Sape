@@ -345,18 +345,9 @@ export function dineSvijet(W) {
 }
 
 // ------------------------------------------------------------------ vozila
-/**
- * Dijelovi buggyja. alat: { dio, skupina, kotac, tijelo, volani, mb, tam, crna, siva, krem } iz napraviVozilo().
- * Vraća mjesto psa. Svaki model ima svoj oblik, da se već izdaleka zna tko vozi što.
- */
-export function buggyDijelovi(alat, model) {
-  const { dio, skupina, kotac, tijelo, volani, mb, tam, crna, siva, krem } = alat;
-  const O = {
-    bg_lisica: { sir: 0.78, naprijed: 0.92, natrag: 0.86, rp: 0.36, rz: 0.47, vis: 0.42, luk: 1.62 },
-    bg_skakavac: { sir: 0.98, naprijed: 1.12, natrag: 1.05, rp: 0.5, rz: 0.54, vis: 0.78, luk: 2.02 },
-    bg_deva: { sir: 1.02, naprijed: 1.18, natrag: 1.1, rp: 0.56, rz: 0.62, vis: 0.6, luk: 1.95 },
-    bg_skarabej: { sir: 0.88, naprijed: 0.98, natrag: 0.92, rp: 0.42, rz: 0.52, vis: 0.48, luk: 1.72 },
-  }[model] || { sir: 0.88, naprijed: 0.98, natrag: 0.92, rp: 0.42, rz: 0.52, vis: 0.48, luk: 1.72 };
+/** Šasija od cijevi, ovjes, motor, volan i kotači; svaki buggy preko toga ima svoj oblik. */
+function sasija(A, O) {
+  const { dio, skupina, kotac, tijelo, volani, mb, tam, crna, siva, krem } = A;
   const y = O.vis;
   const cijev = (a, b, r = 0.045, m = siva) => {
     const A = new THREE.Vector3(...a);
@@ -387,51 +378,6 @@ export function buggyDijelovi(alat, model) {
   // zastavica na dugoj antenici: vidi se i iza dine
   cijev([-0.42, y + 0.3, -0.95], [-0.46, O.luk + 1, -1.1], 0.018, krem);
   dio(new THREE.BoxGeometry(0.03, 0.24, 0.42), mb, -0.46, O.luk + 0.9, -1.32);
-
-  const svjetla = (z, h, r = 0.13) => {
-    for (const s of [-1, 1]) dio(new THREE.SphereGeometry(r, 10, 8), krem, s * 0.27, h, z);
-  };
-  if (model === 'bg_lisica') {
-    // šiljata njuška, velike uši i kitnjast rep
-    dio(new THREE.ConeGeometry(0.44, 1.25, 10), mb, 0, y + 0.2, 1.2, [Math.PI / 2, 0, 0]).scale.set(1.05, 1, 0.62);
-    dio(new THREE.SphereGeometry(0.1, 9, 7), crna, 0, y + 0.2, 1.84);
-    for (const s of [-1, 1]) {
-      dio(new THREE.ConeGeometry(0.17, 0.5, 6), mb, s * 0.27, y + 0.66, 0.78, [-0.2, 0, -s * 0.25]);
-      dio(new THREE.ConeGeometry(0.09, 0.32, 6), krem, s * 0.27, y + 0.64, 0.84, [-0.2, 0, -s * 0.25]);
-    }
-    dio(new THREE.CapsuleGeometry(0.17, 0.5, 5, 10), mb, 0, y + 0.72, -1.5, [-0.7, 0, 0]);
-    dio(new THREE.SphereGeometry(0.17, 9, 7), krem, 0, y + 0.98, -1.74);
-    svjetla(1.12, y + 0.42, 0.1);
-  } else if (model === 'bg_skakavac') {
-    // dugi ticali, oči sa strane i skakavčeve noge preko stražnjih kotača
-    dio(new THREE.CapsuleGeometry(0.34, 0.7, 5, 12), mb, 0, y + 0.26, 1.02, [Math.PI / 2, 0, 0]);
-    for (const s of [-1, 1]) {
-      dio(new THREE.SphereGeometry(0.2, 11, 9), krem, s * 0.32, y + 0.5, 1.28);
-      dio(new THREE.SphereGeometry(0.1, 9, 7), crna, s * 0.38, y + 0.54, 1.42);
-      cijev([s * 0.16, y + 0.55, 1.2], [s * 0.4, y + 1.2, 1.75], 0.022, crna);
-      dio(new THREE.SphereGeometry(0.06, 7, 6), mb, s * 0.4, y + 1.2, 1.75);
-      cijev([s * 0.6, y + 0.2, -0.4], [s * 0.78, y + 1.05, -1.0], 0.09, mb);
-      cijev([s * 0.78, y + 1.05, -1.0], [s * 0.84, y + 0.15, -1.7], 0.05, tam);
-    }
-  } else if (model === 'bg_deva') {
-    // dvije grbe na krovu, bisage i široki branik
-    dio(new THREE.BoxGeometry(0.96, 0.5, 0.86), mb, 0, y + 0.26, 1.04);
-    dio(new THREE.BoxGeometry(1.5, 0.2, 0.16), siva, 0, y - 0.02, 1.62);
-    for (const z of [-0.5, 0.06]) dio(new THREE.SphereGeometry(0.4, 12, 9), mb, 0, O.luk + 0.02, z).scale.set(1.15, 0.8, 0.72);
-    for (const s of [-1, 1]) {
-      dio(new THREE.BoxGeometry(0.22, 0.42, 0.7), tam, s * 0.7, y + 0.34, -0.2);
-      dio(new THREE.BoxGeometry(0.24, 0.1, 0.74), krem, s * 0.7, y + 0.58, -0.2);
-      cijev([s * 0.36, y + 0.5, 1.2], [s * 0.36, y + 0.05, 1.7], 0.05);
-    }
-    svjetla(1.48, y + 0.32, 0.15);
-  } else {
-    // skarabej: okrugao oklop s crtom po sredini i mali rog
-    dio(new THREE.SphereGeometry(0.62, 14, 10), mb, 0, y + 0.12, 0.86).scale.set(1, 0.72, 1.05);
-    dio(new THREE.SphereGeometry(0.6, 14, 10), mb, 0, y + 0.3, -1.12).scale.set(1.1, 0.8, 0.8);
-    dio(new THREE.BoxGeometry(0.05, 0.05, 1.0), crna, 0, y + 0.74, -1.12, [0.1, 0, 0]);
-    dio(new THREE.ConeGeometry(0.11, 0.55, 8), crna, 0, y + 0.5, 1.5, [0.7, 0, 0]);
-    svjetla(1.36, y + 0.3, 0.12);
-  }
   const v = skupina(tijelo, 0, y + 0.52, 0.42);
   dio(new THREE.TorusGeometry(0.2, 0.035, 8, 18), crna, 0, 0, 0, [-0.7, 0, 0], v);
   v.userData.volan = 1;
@@ -444,5 +390,69 @@ export function buggyDijelovi(alat, model) {
     kotac(p, 0, 0, 0, O.rp, 0.32);
     kotac(tijelo, s * (O.sir + 0.04), O.rz, -O.natrag, O.rz, 0.46);
   }
-  return { y: y + 0.18, z: -0.3 };
+  const svjetla = (z, h, r = 0.13) => {
+    for (const s of [-1, 1]) dio(new THREE.SphereGeometry(r, 10, 8), krem, s * 0.27, h, z);
+  };
+  const plamen = [-0.25, 0.25].map((x) => [x, 1.1, -1.75]);
+  return { y, cijev, svjetla, kraj: { sjedalo: { y: y + 0.18, z: -0.3 }, plamen, mjehur: 1.9 } };
 }
+
+/** Izgled po id-ju iz garaže (vozila-podaci.js). Gradi u `A`, kao i ostala vozila u vozila-modeli.js. */
+export const buggy = {
+  skarabej(A) {
+    const { dio, mb, crna } = A;
+    const { y, svjetla, kraj } = sasija(A, { sir: 0.88, naprijed: 0.98, natrag: 0.92, rp: 0.42, rz: 0.52, vis: 0.48, luk: 1.72 });
+    // skarabej: okrugao oklop s crtom po sredini i mali rog
+    dio(new THREE.SphereGeometry(0.62, 14, 10), mb, 0, y + 0.12, 0.86).scale.set(1, 0.72, 1.05);
+    dio(new THREE.SphereGeometry(0.6, 14, 10), mb, 0, y + 0.3, -1.12).scale.set(1.1, 0.8, 0.8);
+    dio(new THREE.BoxGeometry(0.05, 0.05, 1.0), crna, 0, y + 0.74, -1.12, [0.1, 0, 0]);
+    dio(new THREE.ConeGeometry(0.11, 0.55, 8), crna, 0, y + 0.5, 1.5, [0.7, 0, 0]);
+    svjetla(1.36, y + 0.3, 0.12);
+    return kraj;
+  },
+  lisica(A) {
+    const { dio, mb, crna, krem } = A;
+    const { y, svjetla, kraj } = sasija(A, { sir: 0.78, naprijed: 0.92, natrag: 0.86, rp: 0.36, rz: 0.47, vis: 0.42, luk: 1.62 });
+    // šiljata njuška, velike uši i kitnjast rep
+    dio(new THREE.ConeGeometry(0.44, 1.25, 10), mb, 0, y + 0.2, 1.2, [Math.PI / 2, 0, 0]).scale.set(1.05, 1, 0.62);
+    dio(new THREE.SphereGeometry(0.1, 9, 7), crna, 0, y + 0.2, 1.84);
+    for (const s of [-1, 1]) {
+      dio(new THREE.ConeGeometry(0.17, 0.5, 6), mb, s * 0.27, y + 0.66, 0.78, [-0.2, 0, -s * 0.25]);
+      dio(new THREE.ConeGeometry(0.09, 0.32, 6), krem, s * 0.27, y + 0.64, 0.84, [-0.2, 0, -s * 0.25]);
+    }
+    dio(new THREE.CapsuleGeometry(0.17, 0.5, 5, 10), mb, 0, y + 0.72, -1.5, [-0.7, 0, 0]);
+    dio(new THREE.SphereGeometry(0.17, 9, 7), krem, 0, y + 0.98, -1.74);
+    svjetla(1.12, y + 0.42, 0.1);
+    return kraj;
+  },
+  skakac(A) {
+    const { dio, mb, tam, crna, krem } = A;
+    const { y, cijev, kraj } = sasija(A, { sir: 0.98, naprijed: 1.12, natrag: 1.05, rp: 0.5, rz: 0.54, vis: 0.78, luk: 2.02 });
+    // dugi ticali, oči sa strane i skakavčeve noge preko stražnjih kotača
+    dio(new THREE.CapsuleGeometry(0.34, 0.7, 5, 12), mb, 0, y + 0.26, 1.02, [Math.PI / 2, 0, 0]);
+    for (const s of [-1, 1]) {
+      dio(new THREE.SphereGeometry(0.2, 11, 9), krem, s * 0.32, y + 0.5, 1.28);
+      dio(new THREE.SphereGeometry(0.1, 9, 7), crna, s * 0.38, y + 0.54, 1.42);
+      cijev([s * 0.16, y + 0.55, 1.2], [s * 0.4, y + 1.2, 1.75], 0.022, crna);
+      dio(new THREE.SphereGeometry(0.06, 7, 6), mb, s * 0.4, y + 1.2, 1.75);
+      cijev([s * 0.6, y + 0.2, -0.4], [s * 0.78, y + 1.05, -1.0], 0.09, mb);
+      cijev([s * 0.78, y + 1.05, -1.0], [s * 0.84, y + 0.15, -1.7], 0.05, tam);
+    }
+    return kraj;
+  },
+  deva(A) {
+    const { dio, mb, tam, siva, krem } = A;
+    const { y, cijev, svjetla, kraj } = sasija(A, { sir: 1.02, naprijed: 1.18, natrag: 1.1, rp: 0.56, rz: 0.62, vis: 0.6, luk: 1.95 });
+    // dvije grbe na krovu, bisage i široki branik
+    dio(new THREE.BoxGeometry(0.96, 0.5, 0.86), mb, 0, y + 0.26, 1.04);
+    dio(new THREE.BoxGeometry(1.5, 0.2, 0.16), siva, 0, y - 0.02, 1.62);
+    for (const z of [-0.5, 0.06]) dio(new THREE.SphereGeometry(0.4, 12, 9), mb, 0, 1.97, z).scale.set(1.15, 0.8, 0.72);
+    for (const s of [-1, 1]) {
+      dio(new THREE.BoxGeometry(0.22, 0.42, 0.7), tam, s * 0.7, y + 0.34, -0.2);
+      dio(new THREE.BoxGeometry(0.24, 0.1, 0.74), krem, s * 0.7, y + 0.58, -0.2);
+      cijev([s * 0.36, y + 0.5, 1.2], [s * 0.36, y + 0.05, 1.7], 0.05);
+    }
+    svjetla(1.48, y + 0.32, 0.15);
+    return kraj;
+  },
+};

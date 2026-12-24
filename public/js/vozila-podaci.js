@@ -29,6 +29,12 @@ export const GARAZA = {
     { id: 'brdski', ime: 'Brdski', icon: '⛰️', opis: 'Debele gume i jaki amortizeri.', plus: 'Uzbrdo ide kao od šale, i po travi', minus: 'Sporiji na ravnom', m: { maks: 0.972, trava: 1.35, brdo: 0.45 } },
     { id: 'bmx', ime: 'BMX', icon: '🤘', opis: 'Mali bicikl za nagle poteze.', plus: 'Naglo ubrza, a snaga se brzo vraća', minus: 'Sprint mu kratko traje', m: { maks: 0.985, ubrz: 1.6, skret: 1.18, sprint: 0.6, odmor: 0.52, masa: 0.8 } },
   ],
+  buggy: [
+    { id: 'skarabej', ime: 'Skarabej', icon: '🪲', opis: 'Okrugao i čvrst, stvoren za pijesak.', plus: 'Sve mu ide dobro', minus: 'Ni u čemu nije najbolji', m: {} },
+    { id: 'lisica', ime: 'Pustinjska lisica', icon: '🦊', opis: 'Mala, niska i laka.', plus: 'Naglo ubrza i lako skreće', minus: 'U mekom pijesku zapne, a svi je odguruju', m: { ubrz: 1.35, skret: 1.15, trava: 0.8, masa: 0.65, ovjes: 0.85 } },
+    { id: 'skakac', ime: 'Skakač', icon: '🦗', opis: 'Dugi amortizeri i kotači daleko od trupa.', plus: 'Leti najdalje i mekano doskoči', minus: 'Manja najveća brzina', m: { maks: 0.97, g: 0.85, ovjes: 1.6, nitro: 1.2 } },
+    { id: 'deva', ime: 'Deva', icon: '🐪', opis: 'Velika i teška, s dvije grbe opreme.', plus: 'Brza, a meki pijesak je jedva koči', minus: 'Tromo ubrza i široko skreće', m: { maks: 1.02, ubrz: 0.72, skret: 0.87, trava: 1.3, masa: 1.8 } },
+  ],
   // redni broj je ujedno avion na parkingu aerodroma (crveni, plavi, žuti)
   avion: [
     { id: 'lasta', ime: 'Lasta', icon: '✈️', opis: 'Dvokrilac s propelerom na nosu.', plus: 'Lako se vodi', minus: 'Ni u čemu nije najbolji', m: {} },
@@ -57,6 +63,7 @@ export const TRAKE = {
   auto: [['maks', 'Brzina', 9], ['ubrz', 'Ubrzanje', 0.8], ['skret', 'Skretanje', 3], ['naboj', 'Klizanje', 1.2], ['trava', 'Po travi', 0.7], ['masa', 'Težina', 0.5]],
   motor: [['maks', 'Brzina', 9], ['ubrz', 'Ubrzanje', 1.2], ['skret', 'Skretanje', 2.8], ['gas2', 'Jačina turba', 4], ['zagrij', 'Hlađenje', 1.1], ['g', 'Skokovi', -2]],
   bicikl: [['maks', 'Brzina', 9], ['ubrz', 'Ubrzanje', 0.7], ['skret', 'Skretanje', 2], ['brdo', 'Uzbrdo', -0.8], ['odmor', 'Odmor', -0.8], ['trava', 'Po travi', 1.1]],
+  buggy: [['maks', 'Brzina', 9], ['ubrz', 'Ubrzanje', 1.1], ['skret', 'Skretanje', 2.8], ['trava', 'Po pijesku', 1.4], ['ovjes', 'Amortizeri', 0.8], ['masa', 'Težina', 0.5]],
   avion: [['krstari', 'Brzina', 9], ['ubrzaj', 'Ubrzanje', 1.4], ['okret', 'Skretanje', 1.6], ['gore', 'Penjanje', 1.3], ['turboS', 'Trajanje turba', 0.9]],
   zmaj: [['brzina', 'Brzina', 2.5], ['okret', 'Skretanje', 1.8], ['propada', 'Lebdenje', -1.2]],
   sanjke: [['maks', 'Brzina', 5], ['okret', 'Skretanje', 1.1], ['koci', 'Kočenje', 0.8], ['let', 'Skok', -2]],
