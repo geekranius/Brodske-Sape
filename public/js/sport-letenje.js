@@ -145,14 +145,23 @@ export class UtrkaAviona extends Let {
     if (u.faza === 'igra') {
       // tko je nekako ostao bez aviona (brzo putovanje), nastavlja od zadnjeg koluta
       if (!L.vozi) this.vratiUZrak();
+      // tko sleti ili zapne usred utrke, ne mora tražiti pistu: avion se opet digne kod zadnjeg koluta
+      const { naTlu } = L.v.s;
+      this.bioGore ||= !naTlu;
+      this.naTluS = naTlu ? (this.naTluS || 0) + dt : 0;
+      if (this.naTluS > (this.bioGore ? 3 : 15)) {
+        this.naTluS = 0;
+        this.vratiUZrak();
+        L.toast('🛩️', 'Opet si u zraku!', 'Drži [Gas] i prati zlatni kolut.', 3500);
+      }
       this.tickKolut();
       this.provjeriKraj();
     }
   }
   vratiUZrak() {
     const l = this.staza.kolutovi;
-    const a = l[Math.max(0, Math.min(this.k, l.length - 1) - 1)];
     const b = l[Math.min(this.k, l.length - 1)];
+    const a = this.k ? l[Math.min(this.k, l.length - 1) - 1] : { ...startUtrke(this.ja), h: b.h };
     const s = noviAvion(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z), Math.max(0, this.tlo(a.x, a.z)) + a.h, this.model);
     this.L.kreni('avion', Object.assign(s, { naTlu: false, v: 27 }), this.ja % BOJE_UTRKE.length);
     this.g.snapCamera = true;

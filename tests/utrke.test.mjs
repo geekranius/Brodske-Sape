@@ -144,3 +144,35 @@ test('utrka protiv botova završi i kad igrač ne stigne do cilja, a sporom osta
   U.t = 310;
   assert.equal(U.gotova, true);
 });
+
+test('vozilo okrenuto u krivi smjer samo se vrati, i kad vozač ne zna kako', () => {
+  for (const vrsta of STAZA_IDS) for (const volan of [0, 1, -1]) {
+    const U = new Utrka(vrsta, [{ id: 'ja', moj: true, s: {} }], { seme: 4, t: 0 });
+    const { b } = U.vozaci[0];
+    for (let n = 0; n < 60 * 3; n++) U.korak(1 / 60, new Map());
+    b.h += Math.PI;
+    if (b.smjer != null) b.smjer = b.h;
+    const ulaz = { volan, koci: 0, nagni: 0, skok: false, stisak: false };
+    let naprijed = false;
+    let najvise = 0;
+    for (let n = 0; n < 60 * 12; n++) {
+      U.korak(1 / 60, new Map([['ja', ulaz]]));
+      najvise = Math.max(najvise, b.krivo);
+      naprijed ||= n > 60 && Math.cos(b.h - tockaStaze(U.S, b.s, 0, {}).h) > 0.7;
+    }
+    assert.ok(naprijed, `${vrsta}, volan ${volan}: vozilo je ostalo okrenuto krivo`);
+    assert.ok(najvise < 4, `${vrsta}, volan ${volan}: predugo u krivom smjeru (${najvise.toFixed(1)} s)`);
+  }
+});
+
+test('auto počne klizati i kad se gumb drži prije skretanja', () => {
+  const U = new Utrka('auto', [{ id: 'ja', moj: true, s: {} }], { seme: 4, t: 0 });
+  const vozi = (s, u) => {
+    let klizi = false;
+    for (let n = 0; n < 60 * s; n++) klizi ||= !!(U.korak(1 / 60, new Map([['ja', { volan: 0, koci: 0, nagni: 0, stisak: false, ...u }]])), U.vozaci[0].b.klizi);
+    return klizi;
+  };
+  vozi(1.7, { skok: false });
+  assert.equal(vozi(0.3, { skok: true }), false, 'ravno se ne kliže');
+  assert.equal(vozi(0.3, { skok: true, volan: 0.8 }), true);
+});
