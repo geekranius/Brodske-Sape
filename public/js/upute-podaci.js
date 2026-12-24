@@ -124,12 +124,12 @@ export const UPUTE = {
   },
   avioni: {
     cilj: 'Proleti kroz sve kolutove prije ostalih.',
-    tipke: [['UD', 'naprijed: poleti i penji se · natrag: spusti se'], ['LR', 'skreći'], ['SHIFT', 'turbo, sam se puni']],
-    savjeti: ['Prati zlatni kolut i strelicu.'],
+    tipke: [['GAS', 'gas: ubrzaj i poleti', { drzi: true }], ['KOCI', 'kočnica: uspori, a nisko i sleti', { drzi: true }], ['LR', 'skreći'], ['NOS', 'nos gore i dolje'], ['TURBO', 'turbo, sam se puni']],
+    savjeti: ['Prati zlatni kolut i strelicu.', 'Prije oštrog zavoja uspori: sporiji avion oštrije skreće.'],
   },
   zmajevi: {
     cilj: 'Sleti što bliže sredini žutog kruga. Imaš tri leta.',
-    tipke: [['UD', 'natrag: poniri i ubrzaj · naprijed: digni se i uspori'], ['LR', 'skreći'], ['SPACE', 'zamah krilima']],
+    tipke: [['GAS', 'brže, ali strmije'], ['KOCI', 'sporije'], ['LR', 'skreći'], ['NOS', 'poniri ili se digni'], ['SPACE', 'zamah krilima']],
     savjeti: ['Pred krugom uspori, da ga ne preletiš.'],
   },
   // ---------------- zimske igre na Papuku (ključ je vrsta igre u papuk-sadrzaj.js)

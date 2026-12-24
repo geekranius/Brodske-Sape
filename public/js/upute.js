@@ -6,9 +6,9 @@ import { znakPoteza, znakKlika, klikJeSkok } from './igra-tipke.js';
 
 const LS = 'bs_upute';
 const OTVORENO_PUTA = 3; // toliko prvih igara ploča na računalu ostaje otvorena
-const KOD = { SPACE: 'Space', SHIFT: 'ShiftLeft', E: 'KeyE', F: 'KeyF', B: 'KeyB' };
-const DODIR = { SPACE: '⤒', SHIFT: '🏃', E: '🐾', F: '👃', B: '📣' };
-const PAD = { SPACE: 'A', SHIFT: 'RT', E: 'X', F: 'Y', B: 'B' };
+const KOD = { SPACE: 'Space', SHIFT: 'ShiftLeft', E: 'KeyE', F: 'KeyF', B: 'KeyB', GAS: 'KeyW', KOCI: 'KeyS', TURBO: 'ShiftLeft' };
+const DODIR = { SPACE: '⤒', SHIFT: '🏃', E: '🐾', F: '👃', B: '📣', GAS: '⏫', KOCI: '⏬', TURBO: '🏃' };
+const PAD = { SPACE: 'A', SHIFT: 'RT', E: 'X', F: 'Y', B: 'B', GAS: 'RT', KOCI: 'LT', TURBO: 'L3' };
 /** Gumbi kontrolera umjesto brojeva 1–5 u pojedinoj vrsti igre. */
 export const PAD_BROJEVI = {
   sport: ['X', 'Y', 'B', 'LB'],
@@ -18,6 +18,7 @@ export const PAD_BROJEVI = {
 
 /** Što piše na pločici: tipka na računalu, gumb na zaslonu ili gumb kontrolera. */
 export function znakTipke(t, { nacin = 'tipke', pad = 'sport', id, naziv = (k) => tipke.naziv(k) } = {}) {
+  if (t === 'NOS') return nacin === 'tipke' ? `${naziv('ArrowUp')} ${naziv('ArrowDown')}` : '🕹️ ▲ ▼';
   const smjer = { LR: ['KeyA', 'KeyD'], UD: ['KeyW', 'KeyS'], MOVE: ['KeyW', 'KeyA', 'KeyS', 'KeyD'] }[t];
   if (smjer) return nacin === 'tipke' ? smjer.map(naziv).join(' ') : { LR: '🕹️ ◀ ▶', UD: '🕹️ ▲ ▼', MOVE: '🕹️' }[t];
   if (nacin === 'dodir') return DODIR[t] || t;
