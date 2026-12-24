@@ -171,3 +171,16 @@ test('uz lika na obali [E] prvo nudi razgovor, a punjenje kante tek kad se pas o
   assert.ok(red({}) > 3.8, 'lik je u dometu do 3,8 m');
   assert.ok(red(null) < 1);
 });
+
+test('sitnice s tla ne zatrpaju torbu: ostane mjesta za drvo, a višak se može istresti', async () => {
+  const L = await import('../public/js/gradnja-logika.js');
+  const st = { res: { grancica: 111, kamencic: 54, travka: 46, perce: 13, zir: 10, skoljka: 16 }, vj: {} };
+  assert.equal(L.ukupno(st.res), L.kapacitetTorbe(st), 'tako je bila puna Roxyna torba prije prve breze');
+  assert.ok(L.ostaviSitnicu(st, 'grancica') && !L.ostaviSitnicu(st, 'perce'));
+  const van = L.istresiSitnice(st, ['grancica', 'kamencic', 'travka', 'perce', 'zir', 'skoljka']);
+  assert.deepEqual(van, { grancica: L.MJESTA_ZA_GRADU });
+  assert.equal(L.dodaj(st, 'breza', 4), 4);
+  assert.ok(!L.ostaviSitnicu({ res: { grancica: 30 }, vj: {} }, 'grancica'), 'dok ima mjesta, skuplja sve');
+  const drvo = { res: { breza: 250 }, vj: {} };
+  assert.deepEqual(L.istresiSitnice(drvo, ['grancica']), {}, 'građa se nikad ne baca');
+});

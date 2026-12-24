@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RESURSI, IZVORI, SAPICE, RECEPTI, DIJELOVI, STANICE } from './gradnja-podaci.js';
 import { sitniceKomada, komadiOko, SITNICE_SLOT, SITNICE_SLOTOVA, MJESTA } from './divljina-teren.js';
-import { dodaj, vjestina, VJ, sapiceZa, UZETE_MAX } from './gradnja-logika.js';
+import { dodaj, ostaviSitnicu, vjestina, VJ, sapiceZa, UZETE_MAX } from './gradnja-logika.js';
 import { izvoriZa, kodStipe, ZAMAH, uZlatnom, bonusZamaha } from './izrada.js';
 
 const VIDIK = 70; // m: toliko daleko se crtaju sitnice
@@ -295,9 +295,11 @@ export class Sakupljanje {
     const { pos, time } = this.g;
     const doseg = DOSEG + vjestina(this.d.st, 'ostar_nos') * VJ.ostar_nos.po;
     let uzeto = 0;
+    const trazi = this.trazim();
     for (const it of this.zive) {
       if (Math.abs(it.x - pos.x) > doseg || Math.abs(it.z - pos.z) > doseg) continue;
       if (Math.hypot(it.x - pos.x, it.z - pos.z) > doseg || Math.abs(it.y - pos.y) > 1.8) continue;
+      if (!trazi?.has(it.id) && ostaviSitnicu(this.d.st, it.id)) continue; // mjesto za drvo i kamen
       const n = dodaj(this.d.st, it.id, it.n);
       if (!n) {
         if (time - this.toastT > 120) { // puna torba je dugo puna: podsjeti, ne zatrpavaj

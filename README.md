@@ -20,6 +20,7 @@ Igra radi u pregledniku, na računalu, tabletu i mobitelu, bez instalacije. Klik
 
 ## 🆕 Najnovije
 
+- **Raznovrsnija igra (1.83):** osam novih događaja u svijetu, drukčiji revanši u mini igrama, rekordi tamnica i novi dnevni zadaci.
 - **Veći skate park (1.81):** nove rampe i ograde, lakši trikovi i škola trikova na ekranu.
 - **Tenis (1.80):** pravi teren, servis, gemovi i parovi, protiv botova ili prijatelja.
 - **Buggy reli po dinama (1.79):** najveća staza u igri, 2,8 km pijeska, skokovi, nitro i četiri buggyja.
