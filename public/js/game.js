@@ -39,6 +39,7 @@ import { Maze } from './maze.js';
 import { Tamnice } from './tamnica.js';
 import { TAMNICE_SPECS } from './razine.js';
 import { Divljina } from './divljina.js';
+import { zadaciZaDan } from './dnevni.js';
 import { Tajne } from './tajne.js';
 import { Igrice } from './igrice.js';
 import { Zabava } from './zabava.js';
@@ -195,18 +196,7 @@ function localDay(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Isti dan = isti zadaci za sve igrače (jednostavni hash datuma).
-function pickDaily(day) {
-  let h = 2166136261;
-  for (const ch of day) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  const pool = DAILY_TASKS.map((d) => d.id);
-  const out = [];
-  while (out.length < DAILY.count && pool.length) {
-    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-    out.push(pool.splice(h % pool.length, 1)[0]);
-  }
-  return out;
-}
+const pickDaily = (day) => zadaciZaDan(day, DAILY_TASKS.map((d) => d.id), DAILY.count);
 
 // Pas koji prati igrača (štene Mrvica): lokalno ili kod drugih igrača.
 class Follower {
@@ -2781,12 +2771,27 @@ export class Game {
     }
   }
 
+  /** Rečenica za obični razgovor: lik ne ponovi ništa dok ne izgovori sve što zna. */
+  novaRecenica(id, sve) {
+    const receno = ((this._receno ||= {})[id] ||= []);
+    let ostalo = sve.filter((r) => !receno.includes(r));
+    if (!ostalo.length) {
+      const zadnja = receno.at(-1);
+      receno.length = 0;
+      ostalo = sve.length > 1 ? sve.filter((r) => r !== zadnja) : sve;
+    }
+    const r = ostalo[Math.floor(Math.random() * ostalo.length)];
+    receno.push(r);
+    return r;
+  }
+
   talk(entry) {
     const npc = entry.npc;
     // okreni lika prema psu
     entry.mesh.rotation.y = Math.atan2(this.pos.x - npc.x, this.pos.z - npc.z);
     this.sugovornik = entry.mesh;
     this.zadnjiSugovornik = entry;
+    this.dailyEvent('razgovor', 1, npc.id);
     const self = this;
     // pas nosi stvar koju je ovaj lik izgubio
     if (this.explore?.handleTalk(npc)) return;
@@ -2892,7 +2897,7 @@ export class Game {
     if (npc.dogadanja && !actives.some((q) => q.giver === npc.id)) {
       this.ui.openDialogue({
         npc,
-        lines: [npc.idle[Math.floor(Math.random() * npc.idle.length)]],
+        lines: [this.novaRecenica(npc.id, npc.idle)],
         options: [
           { label: '📯 Što se događa?', primary: true, action: () => { self.ui.closeDialogue(); self.dogadanja.otvoriPlocu(); } },
           { label: 'Bok!', action: () => self.ui.closeDialogue() },
@@ -2950,7 +2955,7 @@ export class Game {
 
     // običan razgovor
     const idle = npc.idle || ['...'];
-    const lines = [this.koraci.sjecanje(npc), idle[Math.floor(Math.random() * idle.length)]].filter(Boolean);
+    const lines = [this.koraci.sjecanje(npc), this.novaRecenica(npc.id, idle)].filter(Boolean);
     if (npc.story) lines.push(npc.story);
     // quest koji je tek na korak daleko: reci što još treba, da lik ne ostane nijem (daleke razine ne spominje)
     const zasto = locked && (locked.require.level || 0) <= this.levelInfo.level + 3 ? stoFali(locked, this.progress) : '';
@@ -3240,7 +3245,7 @@ export class Game {
         questTag: into ? 'LABIRINT' : 'IZLAZ',
         lines: into
           ? ['Kukuruz je visok, ali put uvijek postoji. Njuh (F) pokaže nekoliko polja, a s vidikovca se vidi sve.', 'Labirint je danas drukčiji nego jučer. Sretno!']
-          : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš li natrag na ranč?'],
+          : [this.novaRecenica(npc.id, npc.idle), 'Želiš li natrag na ranč?'],
         options: [
           { label: into ? 'Uđi u labirint 🌽' : 'Natrag na ranč 🐴', primary: true, action: () => { self.ui.closeDialogue(); into ? self.maze?.enterFromRamarin() : self.maze?.exitToRamarin(); } },
           { label: into ? 'Kasnije' : 'Ostajem ovdje', action: () => self.ui.closeDialogue() },
@@ -3255,7 +3260,7 @@ export class Game {
         questTag: down ? 'KATAKOMBE' : 'IZLAZ',
         lines: down
           ? ['Stube su strme, ali sigurne. Dolje nema čudovišta, samo stari mehanizmi.', 'Ako zapneš, kamen povratka vrati sanduke. A prijatelj uvijek pomaže.']
-          : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš li gore u Tvrđavu?'],
+          : [this.novaRecenica(npc.id, npc.idle), 'Želiš li gore u Tvrđavu?'],
         options: [
           { label: down ? 'Siđi u katakombe 🕯️' : 'Natrag u Tvrđavu 🏰', primary: true, action: () => { self.ui.closeDialogue(); down ? self.dungeon?.enterFromFort() : self.dungeon?.exitToFort(); } },
           { label: down ? 'Kasnije' : 'Ostajem dolje', action: () => self.ui.closeDialogue() },
@@ -4450,12 +4455,17 @@ export class Game {
     return this.progress.daily;
   }
 
-  dailyEvent(type, amount = 1) {
+  /** `sto`: kad se broje različite stvari (lik, mjesto, kraj), ista se istog dana ne broji dvaput. */
+  dailyEvent(type, amount = 1, sto = null) {
     const d = this.ensureDaily();
     let changed = false;
     for (const t of d.tasks) {
       const def = DAILY_BY_ID[t.id];
       if (!def || def.type !== type || t.done) continue;
+      if (sto != null) {
+        if (t.sto?.includes(sto)) continue;
+        t.sto = [...(t.sto || []), sto];
+      }
       t.n = Math.min(def.goal, (t.n || 0) + amount);
       changed = true;
       if (t.n >= def.goal) {
@@ -5538,6 +5548,8 @@ export class Game {
     const zone = this.world.zoneAt(this.pos.x, this.pos.z);
     this.ui.setZone(zone.name);
     if (!force && this.letenje?.visoko) return; // mjesto se otkrije kad mu se priđe, a ne iz oblaka
+    if (zone !== (ZONES_BY_REGION[this.region] || ZONES).at(-1)) this.dailyEvent('mjesto', 1, zone.id); // širi kraj oko mjesta ne vrijedi kao mjesto
+    this.dailyEvent('kraj', 1, this.region);
     if (!this.progress.visited.includes(zone.id)) {
       this.progress.visited.push(zone.id);
       if (this.region === 'divljina') this.istraga?.provjeri();
@@ -5830,6 +5842,7 @@ export class Game {
           const cur = Math.hypot(this.vel.x, this.vel.z);
           this.vault = { c: v.c, dirX: fdx, dirZ: fdz, speed: Math.max((v.dist / flight) * 1.08, Math.min(cur, 9)), start: this.time, until: this.time + flight + 0.3 };
           this.progress.stats.vaults = (this.progress.stats.vaults || 0) + 1;
+          this.dailyEvent('ograda');
           if (this.progress.stats.vaults >= 10) this.unlock('preskakac');
         }
         this.vy = this.zima ? this.zima.skokNaLedu(vy, !!v) : vy;

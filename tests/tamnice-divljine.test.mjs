@@ -442,6 +442,31 @@ test('ulaz je otvoren svima i pokrene quest, a Srce traži pet škrinja', () => 
   s.t.dispose();
 });
 
+test('ponovni prolaz: oboren rekord daje četvrtinu više, ali ne s prijateljima i ne dvaput u danu', () => {
+  const prolaz = (rec, t, drugi = false) => {
+    const p = pas('dt_krijesnice');
+    p.game.levelInfo = { level: 1 };
+    let kosti = 0;
+    p.game.progress.tamnice = { dt_krijesnice: rec };
+    Object.defineProperty(p.game.progress, 'bones', { get: () => kosti, set: (v) => (kosti = v), configurable: true });
+    p.t.runT = t;
+    p.t.runSawOthers = drugi;
+    p.t.reward();
+    p.t.dispose();
+    return kosti;
+  };
+  const bez = { firstDone: true, lastDay: '2020-01-01', clears: 1 };
+  const rec = { ...bez };
+  const obicno = prolaz(rec, 200); // stari zapis nema rekorda: ovaj prolaz ga postavi
+  assert.equal(rec.best, 200);
+  rec.lastDay = '2020-01-02';
+  assert.equal(prolaz(rec, 150), Math.round(obicno * 1.25));
+  assert.equal(rec.best, 150);
+  assert.equal(prolaz(rec, 100), 0, 'isti dan nema druge nagrade');
+  assert.equal(prolaz({ ...bez, best: 150 }, 100, true), obicno, 's prijateljima se rekord ne mjeri');
+  assert.equal(prolaz({ ...bez, best: 150 }, 170), obicno);
+});
+
 test('ključ Srca: peta različita škrinja, ne peti dolazak u istu', () => {
   const p = pas('dt_krijesnice');
   const rec = (n) => Object.fromEntries(P.DVT_IDS.slice(0, n).map((id) => [id, { firstDone: true }]));

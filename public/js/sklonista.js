@@ -787,6 +787,7 @@ export class Sklonista {
     for (let i = 0; i < 4; i++) this.srce(a, 0.9);
     g.progress.bones = (g.progress.bones || 0) + r.bones;
     if (r.xp) g.addXp(r.xp);
+    g.dailyEvent?.('skloniste');
     const setali = vrsta !== 'setnja' ? '' : `Prošetali ste ${Math.round(m)} m${nanjusio ? `, njuškali ${nanjusio}×` : ''}. `;
     const dob = [r.xp ? `+${r.xp} XP` : '', r.bones ? `+${r.bones} 🦴` : ''].filter(Boolean).join(', ');
     g.ui.toast({ icon: b.icon, title: `${a.pas.ime}: ${'❤️'.repeat(srca(r.p)) || 'upoznajete se'}`, text: `${setali}Povjerenje ${r.p}/100${r.prvi && OMILJENO[a.pas.narav] === vrsta ? (a.pas.nep ? ' · dodatni bodovi!' : ' · ovo najviše voli!') : ''}${dob ? ` · ${dob}` : ''}`, kind: 'quest' });
