@@ -2417,9 +2417,11 @@ export class Game {
         text = `${step.title}${this.playersInRegion() < 2 ? ' · zalaj kod svog zvona, Bundaš kod drugog' : ''}`;
       }
       const selected = q.id === sel;
+      const igra = selected && this.igrice?.zaKorak(step) ? this.igrice.redak() : null;
+      if (igra) ({ step: text, progress } = igra);
       // udaljenost i smjer za svaki quest (ravna crta do cilja; praćenom smjer popravi updateTrackerArrows)
       const where = this.questWhere(q);
-      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, sad) : '', progress, selected, story: !!q.story, ...where });
+      questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected && !igra ? stepHow(q, sad) : '', progress, selected, story: !!q.story, ...where });
     }
     // glavna priča još nije počela: pokaži kamo ići
     const sn = this.storyNextGiver();
@@ -2640,7 +2642,9 @@ export class Game {
     // lik koji baš sada čeka psa (upitnik) ide prije ploče mini igre ili bunara pokraj njega,
     // a lik s novim questom (uskličnik) kad pas stoji bliže njemu nego sredini ploče
     // (osim kad je pas stigao na mjesto koje traži odabrani quest: tada ga novi quest ne prekida)
-    const prednost = npcEntry && !(npcEntry.markerKind === '!' && this.naMjestuQuesta()) ? { '?': 2.5, '!': 1.2 }[npcEntry.markerKind] || 0 : 0;
+    // Lik koji sada ništa ne treba ustupa mjesto zastavici ili ploči pokraj sebe kad quest traži baš nju.
+    const naMjestu = npcEntry && npcEntry.markerKind !== '?' && !this.igrice?.run && this.naMjestuQuesta();
+    const prednost = naMjestu ? (npcEntry.markerKind === '!' ? 0 : -4) : { '?': 2.5, '!': 1.2 }[npcEntry?.markerKind] || 0;
     if (npcEntry) out.push({ d: near(npcEntry.npc.x, npcEntry.npc.z) - prednost, prompt: `razgovor · ${npcEntry.npc.name}`, run: () => this.talk(npcEntry) });
     for (const it of this.extraInteractions()) out.push(it);
     out.sort((a, b) => a.d - b.d);
@@ -4819,6 +4823,9 @@ export class Game {
     const step = q.steps[this.korakSad(q, st)];
     if (!step) return null;
     const region = stepRegion(q, step);
+    // mini igra za ovaj korak već traje: strelica vodi do njezina cilja, a ne natrag na start
+    const uIgri = this.igrice?.zaKorak(step) && this.igrice.cilj();
+    if (uIgri) return { x: uIgri.x, z: uIgri.z, label: uIgri.label || step.title, region };
     const near = (list) => {
       let best = null;
       let bestD = Infinity;

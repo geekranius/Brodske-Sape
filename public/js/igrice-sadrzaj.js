@@ -56,13 +56,13 @@ export const IGRE_NPCS = [
     id: 'ig_ivo', name: 'Mali Ivo', role: 'igra skrivača', kind: 'human', emoji: '🙈', scale: 0.7,
     x: 8.5, z: 38, ry: 3.4, region: 'brod', quest: 'ig_q_skrivaca',
     look: look(0xe06a3b, 0x3a4f7a, 0xe7bb91, 0x7a4a24),
-    idle: ['Ja sam najbolji u skrivača u cijelom Brodu! Pa, drugi najbolji.', 'Hoćeš opet igrati? Pritisni [E] kod zelene zastavice.'],
+    idle: ['Ja sam najbolji u skrivača u cijelom Brodu! Pa, drugi najbolji.', 'Hoćeš opet igrati? Pritisni [E] kod zastavice s brojem 1.'],
     intro: [
       'Igraš skrivača s nama? Petero mojih prijatelja skriva se po Brodu: Lana, Toni, Mia, Fran i Ema. Pritisni [E] kod zastavice pored mene i krećemo!',
       'Skrivaju se iza zgrada i drveća. Njuši ([F]) pa ćeš vidjeti u kojem je smjeru najbliži. Kad nekog nađeš, priđi i pritisni [E].',
     ],
     thanks: ['Sve si nas {našao|našla}! Ti si pravi prvak skrivača. Sad ti brojiš!'],
-    busy: ['Još se netko skriva! Njuši [F] i prati strelicu.'],
+    busy: ['Pritisni [E] kod zastavice s brojem 1 pored mene i krećemo! Onda njuši [F] i prati strelicu.'],
   },
   {
     id: 'ig_petra', name: 'Petra', role: 'skuplja crvene kovanice', kind: 'human', emoji: '🔴',

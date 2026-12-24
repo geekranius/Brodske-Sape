@@ -3,6 +3,7 @@
 // Svaka igra ima lika, quest (korak `flag`) i može se igrati ponovno za mali poklon.
 import * as THREE from 'three';
 import { IGRE } from './igrice-sadrzaj.js';
+import { QUEST_BY_ID } from './content.js';
 import { circleCollider } from './physics.js';
 import { createHuman, createRabbit, createHoop, createRaceFlag } from './models.js';
 import { keyText } from './ui.js';
@@ -149,8 +150,8 @@ export class Igrice {
     for (const [id, def] of Object.entries(IGRE)) {
       if (def.region !== g.region || id === 'kovanice' || id === 'panjevi') continue;
       const d = Math.hypot(g.pos.x - def.start.x, g.pos.z - def.start.z);
-      if (d > 2.4) continue;
-      if (this.run?.id === id) out.push({ d, prompt: `prekini: ${def.name}`, run: () => this.stop('Igra je prekinuta. Pritisni [E] kod zastavice za novi pokušaj.') });
+      if (d > (this.run ? 2.4 : 3.6)) continue; // dohvat s mjesta na kojem pas razgovara s likom pokraj zastavice
+      if (this.run?.id === id && this.run.t > 6) out.push({ d, prompt: `prekini: ${def.name}`, run: () => this.stop('Igra je prekinuta. Pritisni [E] kod zastavice za novi pokušaj.') });
       else if (!this.run) {
         out.push({ d, prompt: this.moze(id) ? `kreni: ${def.name}` : `${def.name}: prvo razgovaraj s likom`, run: () => (this.moze(id) ? this.start(id) : g.ui.toast({ icon: def.icon, title: def.name, text: 'Pravila ti objasni lik pored zastavice. Pritisni [E] kod njega.' })) });
       }
@@ -576,7 +577,20 @@ export class Igrice {
   }
 
   // ------------------------------------------------------------ traka zadataka i karta
+  /** Traje li igra koju traži ovaj korak questa. */
+  zaKorak(step) {
+    return step?.type === 'flag' && this.run?.def.flag === step.flag;
+  }
+
+  /** Redak u „Tvoj put”. Kad igru traži odabrani quest, isti tekst stoji u retku questa. */
   trackerItem() {
+    const p = this.game.progress;
+    const st = p.quests[p.selectedQuest];
+    if (st?.status === 'active' && this.zaKorak(QUEST_BY_ID[p.selectedQuest]?.steps[st.step])) return null;
+    return this.redak();
+  }
+
+  redak() {
     const r = this.run;
     if (!r) return null;
     const g = this.game;
