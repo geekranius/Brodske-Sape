@@ -47,6 +47,7 @@ import { MojPasPanel, lokalniMojPas } from './mojpaspanel.js';
 import { createDog } from './models.js';
 import { Pocetna, opisPsa, otvoriSvijet } from './pocetna.js';
 import { stvoriPortrete } from './portret.js';
+import { stvoriSlikeVozila } from './vozila-slike.js';
 import { postaviStudio } from './ukrasi-studio.js';
 import { CONFIG } from './config.js';
 import { PlayPanel } from './lobbyhost.js';
@@ -233,6 +234,7 @@ const ui = new UI({
 postaviMojPas(lokalniMojPas());
 ui.portraits = makeDogPortraits();
 ui.portretLika = stvoriPortrete(renderer, () => ultra.razina > 0);
+ui.slikaVozila = stvoriSlikeVozila(renderer);
 postaviStudio(renderer);
 document.getElementById('statQuests').textContent = String(ALL_QUESTS.length);
 document.getElementById('statAch').textContent = String(ACHIEVEMENTS.length);

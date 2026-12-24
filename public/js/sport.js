@@ -8,6 +8,7 @@
 //   otisao(id)                 igrač je izašao (voditelj mu može dati bota: u.uBota(id))
 //   postaoVoditelj()           stari voditelj je otišao, od sada ja računam botove, loptu i kraj
 //   gumbi()                    [{ id, icon, name, drzi, ugasen }] najviše četiri; tipke su u igra-tipke.js, n je redni broj kad nije redom
+//                              skok: true je podsjetnik što radi [Skok] (na dodir ga nema, ondje je gumb za skok)
 //   radnja(id, dolje)          gumb je pritisnut (true) ili pušten (false)
 //   tipka(code)                druge tipke; vrati true ako ih sport uzima (igra ih tada ne vidi)
 //   skokNajvise                najveća brzina odraza u ovom sportu (da jak skok ne pokvari igru)
@@ -40,7 +41,9 @@ import { createDog } from './models.js';
 import { pasPomocnik, POMOCNICI } from './pomocnici.js';
 import { keyText } from './ui.js';
 import { uputeHtml, nacinIgre, PAD_BROJEVI } from './upute.js';
-import { brojPoteza, znakPoteza } from './igra-tipke.js';
+import { brojPoteza, znakPoteza, znakSkoka } from './igra-tipke.js';
+import { garazaHtml, garazaRedak } from './garaza.js';
+import { mojaVozila, mojeVozilo, nadjiVozilo } from './vozila-podaci.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const EKIPE = [{ name: 'Plavi', icon: '🔵', boja: 0x3f8cff }, { name: 'Crveni', icon: '🔴', boja: 0xff5648 }];
@@ -59,7 +62,9 @@ export class Utakmica {
     this.prostor = PROSTOR[this.def.prostor] || null;
     this.sjeme = m.sjeme; // isto kod svih igrača
     // imena botova su s domaćina, dakle hrvatska: svatko ih čita na svom jeziku
-    this.sastav = m.sastav.map((i) => (i.bot && POMOCNICI[i.dogId] ? { ...i, ime: i.ime.replace(/^\S+/, POMOCNICI[i.dogId].ime) } : i)); // [{ id, ime, dogId, ekipa, s: statsi 0–1, bot }]
+    this.sastav = m.sastav.map((i) => (i.bot && POMOCNICI[i.dogId] ? { ...i, ime: i.ime.replace(/^\S+/, POMOCNICI[i.dogId].ime) } : i)); // [{ id, ime, dogId, ekipa, s: statsi 0–1, bot, vozilo }]
+    // server sa starijom verzijom ne prenosi vozila: svoje ipak znam
+    if (this.def.vozila && this.ja) this.ja.vozilo ||= sportovi.vozilo(this.def).id;
     this.voditeljId = m.voditelj;
     this.faza = 'start';
     this.t = -m.za / 1000; // sekunde od početka (negativno dok se odbrojava)
@@ -285,6 +290,19 @@ export class Sportovi {
     const g = this.g;
     return sportStatsi(Object.fromEntries(ATTRS.map((a) => [a.id, g.attrTotal(a.id)])), g.getStats());
   }
+  /** Vozilo koje sam odabrao za ovaj sport. */
+  vozilo(def) {
+    return mojeVozilo(this.g.progress, def.vozila);
+  }
+  odaberiVozilo(def, id) {
+    mojaVozila(this.g.progress)[def.vozila] = nadjiVozilo(def.vozila, id).id;
+    this.g.saveSoon();
+    if (this.soba) this.salji({ a: 'vozilo', vozilo: id });
+  }
+  /** Statsi i vozilo s kojima ulazim u igru. */
+  prijava(def) {
+    return { s: this.statsi(), ...(def.vozila ? { vozilo: this.vozilo(def).id } : {}) };
+  }
   get soba() {
     return this.sobe.find((s) => s.igraci.some((i) => i.id === this.g.selfId)) || null;
   }
@@ -296,7 +314,7 @@ export class Sportovi {
   otvoriSobu(def, zajedno) {
     this.cekam = { sport: def.id, p: this.postavke(def), zajedno, rok: performance.now() + CEKAM_SERVER, cuo: this.bezServera.has(def.id) };
     if (this.cekam.cuo) return this.nemaOdgovora();
-    this.salji({ a: 'otvori', sport: def.id, p: this.cekam.p, s: this.statsi() });
+    this.salji({ a: 'otvori', sport: def.id, p: this.cekam.p, ...this.prijava(def) });
     if (!zajedno) this.salji({ a: 'kreni' });
     this.salji({ a: 'stanje' }); // na ovo odgovori i server koji ne zna baš taj sport: tako se razlikuje od spore veze
   }
@@ -322,7 +340,7 @@ export class Sportovi {
     const klijent = { player: ja };
     const host = new SportHost({ clients: [klijent], players: new Map([[ja.id, ja]]), send: (c, m) => c && this.primi(m) });
     this.lokal = { host, klijent };
-    this.salji({ a: 'otvori', sport, p, s: this.statsi() });
+    this.salji({ a: 'otvori', sport, p, ...this.prijava(SPORT[sport]) });
     this.salji({ a: 'kreni' });
   }
   toast(icon, title, text, extra = {}) {
@@ -556,8 +574,9 @@ export class Sportovi {
       }
     }
     const l = u && u.faza !== 'kraj' ? u.igra.gumbi?.() || [] : [];
-    const znak = (n) => (nacinIgre(this.g.platform) === 'pad' ? PAD_BROJEVI.sport[n - 1] : znakPoteza(u.def.id, n));
-    const t = l.map((b, i) => `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${znak(b.n ?? i + 1)}</kbd></button>`).join('');
+    const nacin = nacinIgre(this.g.platform);
+    const znak = (n) => (nacin === 'pad' ? PAD_BROJEVI.sport[n - 1] : znakPoteza(u.def.id, n));
+    const t = l.map((b, i) => (b.skok ? (nacin === 'dodir' ? '' : `<span class="spSkok"><kbd>${nacin === 'pad' ? 'A' : znakSkoka(u.def.id)}</kbd><i>${b.icon}</i><span>${esc(b.name)}</span></span>`) : `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${znak(b.n ?? i + 1)}</kbd></button>`)).join('');
     if (t !== this.trakaTxt) {
       this.trakaTxt = t;
       this.traka.innerHTML = t;
@@ -598,7 +617,7 @@ export class Sportovi {
   }
   /** Gumb po rednom broju poteza. */
   gumbBr(n) {
-    return this.run?.igra.gumbi?.().find((b, i) => (b.n ?? i + 1) === n);
+    return this.run?.igra.gumbi?.().find((b, i) => !b.skok && (b.n ?? i + 1) === n);
   }
   /** Tipka ili gumb miša za potez (igra-tipke.js). Vraća true ako ju je sport uzeo. */
   tipka(code, dolje) {
@@ -726,6 +745,7 @@ export class Sportovi {
     // statsi psa koji ovdje vrijede
     const vazni = SPORT_STATSI_IDS.filter((k) => def.statsi?.[k]).sort((a, b) => def.statsi[b] - def.statsi[a]);
     if (vazni.length) h += `<div class="spStatsi">${vazni.map((k) => `<span title="${SPORT_STATSI[k].opis}">${SPORT_STATSI[k].icon} ${SPORT_STATSI[k].name}<u><s style="width:${Math.round(s[k] * 100)}%"></s></u></span>`).join('')}</div><p class="spMalo">Tvoj pas ovdje vrijedi ${Math.round(ocjenaPsa(def, s) * 100)} od 100. Osobine, vještine i oprema to podižu.</p>`;
+    if (def.vozila) h += garazaHtml(def.vozila, this.vozilo(def).id, { slika: this.g.ui.slikaVozila, zakljucano: soba?.faza === 'igra' });
     const druge = soba ? [] : this.sobe.filter((x) => x.sport === def.id);
     if (druge.length) h += `<h3 class="dogH">Otvorene igre</h3>${druge.map((x) => `<div class="dogRed"><span class="dogTxt"><b>${esc(x.igraci[0]?.ime)}</b><small>${NACINI[x.p.nacin].name} · igrača: ${x.igraci.length}/${x.max}</small></span>${x.faza === 'ceka' && x.igraci.length < x.max ? `<button type="button" class="dogGumb" data-sp="udji" data-id="${x.id}">Uđi</button>` : `<small>${x.faza === 'ceka' ? 'puno' : 'u tijeku'}</small>`}</div>`).join('')}`;
     h += redak('Kako', izbor('nacin', naciniZa(def).map((id) => ({ id, ...NACINI[id] })), p.nacin)) + `<p class="spMalo">${NACINI[p.nacin].opis}</p>`;
@@ -736,7 +756,7 @@ export class Sportovi {
       if (p.nacin === 'botovi' || p.popuni) h += redak('Botovi', izbor('tezina', TEZINE.map((t, id) => ({ id, name: t.name, icon: t.icon })), p.tezina));
     }
     if (soba) {
-      const igrac = (i) => `<li>${esc(i.ime)}${i.id === soba.domacin ? ' 👑' : ''}${i.id === g.selfId ? ' (ti)' : ''}</li>`;
+      const igrac = (i) => `<li>${esc(i.ime)}${i.id === soba.domacin ? ' 👑' : ''}${i.id === g.selfId ? ' (ti)' : ''}${def.vozila && i.vozilo ? ` · ${garazaRedak(def.vozila, i.vozilo)}` : ''}</li>`;
       if (def.ekipe === 2 && p.nacin === 'igraci') {
         const mojaE = soba.igraci.find((i) => i.id === g.selfId)?.ekipa;
         h += `<div class="spEkipe">${EKIPE.map((E, e) => `<div class="e${e}"><b>${E.icon} ${E.name}</b><ul>${soba.igraci.filter((i) => i.ekipa === e).map(igrac).join('') || '<li class="spNitko">nitko</li>'}</ul>${mojaE === e ? '' : `<button type="button" class="dogGumb" data-sp="ekipa" data-v="${e}">Prijeđi ovamo</button>`}</div>`).join('')}</div>`;
@@ -769,8 +789,9 @@ export class Sportovi {
       const novo = { [k]: k === 'popuni' ? v === 'true' : k === 'po' || k === 'tezina' ? Number(v) : v };
       this.zeljene[def.id] = { ...this.postavke(def), ...novo };
       if (this.soba) return this.salji({ a: 'postavke', p: novo });
-    } else if (sp === 'ekipa') return this.salji({ a: 'ekipa', ekipa: Number(v) });
-    else if (sp === 'udji') return this.salji({ a: 'udji', id, s: this.statsi() });
+    } else if (sp === 'vozilo') this.odaberiVozilo(def, id);
+    else if (sp === 'ekipa') return this.salji({ a: 'ekipa', ekipa: Number(v) });
+    else if (sp === 'udji') return this.salji({ a: 'udji', id, ...this.prijava(def) });
     else if (sp === 'izadi') return this.salji({ a: 'izadi' });
     else if (sp === 'kreni') return this.salji({ a: 'kreni' });
     else if (sp === 'put') {

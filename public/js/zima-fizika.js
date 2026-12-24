@@ -5,6 +5,8 @@ import { LED } from './papuk-teren.js';
 //  • led: klizanje s malim trenjem (zalet traje, kočenje traje)
 //  • odskok: koliko pas poleti na pragu skakaonice
 
+import { brojkeVozila } from './vozila-podaci.js';
+
 export const SANJKE = {
   g: 15, // koliko nagib ubrzava (arkadno, da je zabavno)
   trenje: 0.45,
@@ -15,6 +17,7 @@ export const SANJKE = {
   koci: 11, // kočnica (drži Skok ili palicu unatrag)
   brzinaMax: 1.6, // jako brz pas (oprema, stablo, dev lik) ne smije sanjkama postati neupravljiv
   polako: 6, // šuljanje: sanjke ne idu brže od ovoga (m/s)
+  let: 1, // koliko brzo sanjke padaju sa skakaonice (LET_G)
 };
 
 function kut(a) {
@@ -24,9 +27,10 @@ function kut(a) {
 }
 
 /** Jedan korak vožnje sanjkama. s = { v, h } (brzina i smjer, h = atan2(dx, dz)). Vraća { vx, vz }.
- *  opt.koci = kočnica (drži Skok), opt.polako = šuljanje (sanjke ne idu brže od SANJKE.polako). */
+ *  opt.koci = kočnica (drži Skok), opt.polako = šuljanje (sanjke ne idu brže od SANJKE.polako),
+ *  opt.model = sanjke iz garaže. */
 export function korakSanjki(s, x, z, ulaz, dt, tlo, brzina = 1, opt = {}) {
-  const C = SANJKE;
+  const C = brojkeVozila('sanjke', opt.model, SANJKE);
   brzina = Math.min(brzina, C.brzinaMax);
   let koci = !!opt.koci;
   if (ulaz) {

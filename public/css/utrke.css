@@ -5,12 +5,14 @@
 .utMjesto b{display:block; font-size:64px; font-weight:900; color:#ffd23f}
 .utMjesto small{display:block; margin-top:4px; font-size:16px; font-weight:700}
 .utSred{position:absolute; left:50%; top:12px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:5px; width:190px}
-.utStvar{min-width:74px; height:60px; padding:0 10px; display:flex; align-items:center; justify-content:center; font-size:36px; background:rgba(18,15,12,.7); border:3px solid #ffd23f; border-radius:16px; box-sizing:border-box}
-#utrkaHud:not([data-vrsta="auto"]) .utStvar{display:none}
-.utStvar:empty{border-color:rgba(255,255,255,.35)}
+.utStvari{display:none; align-items:flex-end; gap:7px}
+.imaStvari .utStvari{display:flex}
+.utStvar{box-sizing:border-box; display:flex; align-items:center; justify-content:center; min-width:52px; height:46px; padding:0 7px; border:2px solid rgba(255,255,255,.35); border-radius:13px; background:rgba(18,15,12,.7); font-size:25px; font-weight:800}
+.utStvar:first-child{min-width:76px; height:62px; border-width:3px; border-radius:16px; font-size:36px}
+.utStvar:first-child.puna{border-color:#ffd23f; box-shadow:0 0 14px rgba(255,210,63,.55)}
 .utTraka{width:100%; height:12px; border-radius:7px; background:rgba(18,15,12,.65); overflow:hidden}
 .utTraka s{display:block; height:100%; width:0; border-radius:7px}
-.utSto{font-size:14px; font-weight:700; min-height:18px}
+.utSto{width:max-content; max-width:min(340px,46vw); font-size:14px; font-weight:700; min-height:18px; text-align:center}
 .utDesno{position:absolute; right:16px; top:12px; display:grid; justify-items:end; gap:4px}
 .utDesno canvas{width:176px; height:128px}
 .utVrijeme{font-size:20px; font-weight:800}
@@ -40,7 +42,8 @@ body.utrkaVozi :is(#topbar, #questTracker, #minimapWrap, #buffBar, #helpHint, #d
   .utMjesto b{font-size:46px}
   .utMjesto small{font-size:13px}
   .utSred{width:140px; top:8px}
-  .utStvar{height:46px; font-size:27px; min-width:60px}
+  .utStvar{height:36px; font-size:20px; min-width:42px}
+  .utStvar:first-child{height:46px; font-size:27px; min-width:60px}
   .utSto{font-size:12px}
   .utDesno{right:10px; top:8px}
   .utDesno canvas{width:118px; height:86px}

@@ -7,6 +7,7 @@ import {
   STAZE_LETA, startUtrke, putanja, botAviona, putBota, vrijemeBota, poredakUtrke, medaljaUtrke, sjemeBota,
   KOLA, META_SPORT, startZmaja, bodoviSlijetanja, letoviBota, KOLO_S, LET_S, zvjezdiceZmaja, AVIONI, ZMAJEVI,
 } from './sport-letenje-pravila.js';
+import { voziloBota } from './vozila-podaci.js';
 import { ZAREZ } from './jezik.js';
 
 const sek = (t) => t.toFixed(1).replace('.', ZAREZ);
@@ -23,6 +24,7 @@ class Let {
     this.w = this.g.worlds.divljina;
     this.tlo = (x, z) => this.w.groundHeight(x, z);
     this.ja = u.sastav.indexOf(u.ja);
+    this.model = u.sastav[this.ja]?.vozilo || ''; // avion ili zmaj iz garaže
     this.rez = {}; // id → rezultat igrača (ljudi)
     this.letjelice = new Map();
   }
@@ -110,11 +112,11 @@ export class UtrkaAviona extends Let {
       if (!n.bot) return [];
       const B = botAviona(n.s, u.p.tezina, sjemeBota(u.sjeme, i));
       const P = putanja(this.staza, i, this.tlo);
-      return [{ id: n.id, i, B, P, t: vrijemeBota(B, P.duljina), nagib: 0, y: null }];
+      return [{ id: n.id, i, vozilo: voziloBota('avion', u.sjeme, i), B, P, t: vrijemeBota(B, P.duljina), nagib: 0, y: null }];
     });
     this.L.natjecaj = { ceka: true, hud: () => this.stanje(), zmajSletio() {} };
     const S = startUtrke(this.ja);
-    this.L.kreni('avion', noviAvion(S.x, S.z, S.ry, this.tlo(S.x, S.z)), this.ja % BOJE_UTRKE.length);
+    this.L.kreni('avion', noviAvion(S.x, S.z, S.ry, this.tlo(S.x, S.z), this.model), this.ja % BOJE_UTRKE.length);
     this.L.paliMotor();
     this.g.snapCamera = true;
     this.crtajBotove(0);
@@ -148,7 +150,7 @@ export class UtrkaAviona extends Let {
     const l = this.staza.kolutovi;
     const a = l[Math.max(0, Math.min(this.k, l.length - 1) - 1)];
     const b = l[Math.min(this.k, l.length - 1)];
-    const s = noviAvion(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z), Math.max(0, this.tlo(a.x, a.z)) + a.h);
+    const s = noviAvion(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z), Math.max(0, this.tlo(a.x, a.z)) + a.h, this.model);
     this.L.kreni('avion', Object.assign(s, { naTlu: false, v: 27 }), this.ja % BOJE_UTRKE.length);
     this.g.snapCamera = true;
   }
@@ -193,7 +195,7 @@ export class UtrkaAviona extends Let {
       }
       const zrak = put > 28;
       u.bot(b.id, p.x, p.z, p.ry, { y: p.y + SJEDALO, poza: 'sit', glatko: dt > 0 });
-      const q = this.letjelica(b.id, () => napraviAvion(b.i % BOJE_UTRKE.length));
+      const q = this.letjelica(b.id, () => napraviAvion(b.i % BOJE_UTRKE.length, false, b.vozilo));
       if (!q) continue;
       const k = 1 - Math.exp(-dt * 4);
       b.nagib += ((zrak ? THREE.MathUtils.clamp(-p.zavoj * 5, -0.7, 0.7) : 0) - b.nagib) * k;
@@ -271,7 +273,7 @@ export class ZmajNaMetu extends Let {
     this.najdulje = 200;
     this.bodovi = [];
     this.S = startZmaja(this.ja);
-    this.botovi = u.sastav.flatMap((n, i) => (n.bot ? [{ id: n.id, i, S: startZmaja(i), letovi: letoviBota(n.s, u.p.tezina, sjemeBota(u.sjeme, i)) }] : []));
+    this.botovi = u.sastav.flatMap((n, i) => (n.bot ? [{ id: n.id, i, vozilo: voziloBota('zmaj', u.sjeme, i), S: startZmaja(i), letovi: letoviBota(n.s, u.p.tezina, sjemeBota(u.sjeme, i)) }] : []));
     this.najkrace = this.botovi.length ? KOLO_S * (KOLA - 1) + LET_S + u.sastav.length * 0.8 : 0; // i botovi odlete svoje
     this.L.natjecaj = { ceka: false, hud: () => this.stanje(), zmajSletio: (sto, s) => this.sletio(sto, s) };
     this.naStart();
@@ -291,7 +293,7 @@ export class ZmajNaMetu extends Let {
   }
   poleti() {
     this.naStart();
-    this.L.kreni('zmaj', noviZmaj(this.S.x, this.S.z, this.S.ry, this.g.pos.y, this.L.pilot(), ZMAJ.vitlo), this.ja % 4);
+    this.L.kreni('zmaj', noviZmaj(this.S.x, this.S.z, this.S.ry, this.g.pos.y, this.L.pilot(), ZMAJ.vitlo, this.model), this.ja % 4);
     this.g.audio.noise?.(0.5, 0.16, 900);
     this.opetAt = null;
   }
@@ -342,7 +344,7 @@ export class ZmajNaMetu extends Let {
       const h = leti ? 30 * Math.min(1, f * 6) ** 0.8 * (1 - f ** 1.6) : 0;
       u.bot(b.id, x, z, b.S.ry, { y: leti ? this.tlo(x, z) + h : null, poza: leti ? 'jump' : f >= 1 ? 'sit' : null, glatko: dt > 0 && b.kolo === kolo });
       b.kolo = kolo;
-      const q = this.letjelica(b.id, () => napraviZmaj(b.i));
+      const q = this.letjelica(b.id, () => napraviZmaj(b.i, b.vozilo));
       if (!q) continue;
       q.m.visible = leti || t < 0;
       q.b.mesh.rotation.z = leti ? Math.sin(t * 1.3 + b.i) * 0.12 : 0;

@@ -5,6 +5,7 @@
 //  • hokej: pas nosi pak, oduzima, dodaje i puca, vratari brane, botovi popune momčadi
 import { LED } from './papuk-teren.js';
 import { BOB, bobStaza, bobTocka } from './bob-staza.js';
+import { brojkeVozila } from './vozila-podaci.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 export function rng(seed) {
@@ -35,7 +36,8 @@ export const BOB_FIZ = {
   zalet: 3, // koliko sekundi se gura
   posada: 3,
 };
-export const noviBob = () => ({ s: 0, v: 3.5, u: 0, w: 0, t: 0, struze: false, udarci: 0 });
+/** model = bob iz garaže; cijela posada vozi pilotov. */
+export const noviBob = (model = '') => ({ model, s: 0, v: 3.5, u: 0, w: 0, t: 0, struze: false, udarci: 0 });
 
 /** Zajedničko skretanje: prosjek svih, a kad se svi slože, bob sluša još bolje. */
 export function skreciZajedno(ulazi) {
@@ -48,7 +50,7 @@ export function skreciZajedno(ulazi) {
 const T = {};
 /** Jedan korak boba. volan: -1 desno … 1 lijevo. Vraća true kad je bob u cilju. */
 export function korakBoba(b, volan, dt, brzina = 1) {
-  const C = BOB_FIZ;
+  const C = brojkeVozila('bob', b.model, BOB_FIZ);
   const q = Math.min(brzina, C.brzinaMax);
   bobTocka(b.s, 0, T);
   const rub = BOB.pol - 0.5;

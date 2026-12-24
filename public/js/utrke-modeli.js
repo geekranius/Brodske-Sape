@@ -2,13 +2,15 @@
 // a sve što se ne miče spojeno je u nekoliko mreža po stazi, da mobitel ne crta tisuće dijelova.
 import * as THREE from 'three';
 import { TRKALISTE, staza, tockaStaze, NASIP } from './utrke-staze.js';
+import { PR } from './utrke-pravila.js';
 import { circleCollider, boxCollider } from './physics.js';
 import { textBoard } from './papuk.js';
 import { spojiNepomicno } from './spoji.js';
-import { vozilo } from './cuda-modeli.js';
+import { BOJE_VOZILA } from './vozila-modeli.js';
+
+export { napraviVozilo, BOJE_VOZILA } from './vozila-modeli.js';
 
 const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
-export const BOJE_VOZILA = [0xe8413a, 0x2f7fe0, 0xf2b632, 0x3fae5a, 0x9a5fd0, 0xff8a3d, 0x2fb8b0, 0xf07ab0];
 const P = {};
 
 // ------------------------------------------------------------------ trake duž staze
@@ -358,14 +360,16 @@ export function napraviStvari() {
       kutije.instanceMatrix.needsUpdate = true;
       const s = sapun(U.zamke.length);
       U.zamke.forEach((z, i) => {
-        tockaStaze(U.S, z.s, z.u, P);
-        s[i].position.set(P.x, P.y, P.z);
+        // bačena naprijed leti u luku od vozača do svog mjesta
+        const f = z.iz == null ? 1 : Math.min(1, (U.t - z.od) / PR.letS);
+        tockaStaze(U.S, f < 1 ? z.iz + PR.baci * f : z.s, z.u, P);
+        s[i].position.set(P.x, P.y + Math.sin(f * Math.PI) * 3.2, P.z);
       });
       const l = lopta(U.lopte.length);
       U.lopte.forEach((z, i) => {
         tockaStaze(U.S, z.s, z.u, P);
         l[i].position.set(P.x, P.y + 0.55, P.z);
-        l[i].rotation.set(z.t * 18, P.h, 0, 'YXZ');
+        l[i].rotation.set(z.t * 18 * z.sm, P.h, 0, 'YXZ');
       });
     },
     dispose() {
@@ -374,190 +378,6 @@ export function napraviStvari() {
       g.removeFromParent();
     },
   };
-}
-
-// ------------------------------------------------------------------ vozila
-/** Vozilo okrenuto prema +z, kotači na y = 0. userData: sjedalo, osvjezi(dt, b) i pokazi(b). */
-export function napraviVozilo(vrsta, boja) {
-  const root = new THREE.Group();
-  const tijelo = new THREE.Group(); // naginje se u zavoju
-  root.add(tijelo);
-  const kotaci = [];
-  const volani = [];
-  const crna = lam(0x24262b);
-  const siva = lam(0xaeb4bb);
-  const mb = lam(boja);
-  const tam = lam(new THREE.Color(boja).multiplyScalar(0.62).getHex());
-  const krem = lam(0xfff0d6);
-  const dio = (geo, m, x, y, z, rot = null, p = tijelo) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    if (rot) o.rotation.set(...rot);
-    o.castShadow = true;
-    o.userData.bezKrosnje = true;
-    p.add(o);
-    return o;
-  };
-  const skupina = (p, x, y, z) => {
-    const o = new THREE.Group();
-    o.position.set(x, y, z);
-    o.userData.giba = true;
-    p.add(o);
-    return o;
-  };
-  const kotac = (p, x, y, z, r, sir, zbice) => {
-    const k = skupina(p, x, y, z);
-    k.userData.r = r;
-    if (zbice) {
-      dio(new THREE.TorusGeometry(r - 0.03, 0.04, 8, 28), crna, 0, 0, 0, [0, Math.PI / 2, 0], k);
-      for (let i = 0; i < 5; i++) dio(new THREE.BoxGeometry(0.015, r * 1.9, 0.015), siva, 0, 0, 0, [(i * Math.PI) / 5, 0, 0], k);
-      dio(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), siva, 0, 0, 0, [0, 0, Math.PI / 2], k);
-    } else {
-      dio(new THREE.CylinderGeometry(r, r, sir, 18), crna, 0, 0, 0, [0, 0, Math.PI / 2], k);
-      dio(new THREE.CylinderGeometry(r * 0.55, r * 0.55, sir + 0.03, 12), krem, 0, 0, 0, [0, 0, Math.PI / 2], k);
-      for (let i = 0; i < 3; i++) dio(new THREE.BoxGeometry(sir + 0.05, r * 1, r * 0.16), mb, 0, 0, 0, [(i * Math.PI) / 3, 0, 0], k);
-    }
-    spojiNepomicno(k);
-    kotaci.push(k);
-    return k;
-  };
-  let sjedalo;
-  let pedale = null;
-  if (vrsta === 'auto') {
-    sjedalo = { y: 0.34, z: -0.28 };
-    dio(new THREE.BoxGeometry(1.15, 0.2, 2.1), tam, 0, 0.3, 0);
-    dio(new THREE.CapsuleGeometry(0.42, 0.7, 6, 14), mb, 0, 0.42, 0.95, [Math.PI / 2, 0, 0]).scale.set(1.15, 1, 0.62);
-    // njuška sprijeda: nos i dva oka, uši na vrhu
-    dio(new THREE.SphereGeometry(0.13, 12, 9), crna, 0, 0.5, 1.72);
-    for (const s of [-1, 1]) {
-      dio(new THREE.SphereGeometry(0.12, 12, 9), krem, s * 0.2, 0.66, 1.3);
-      dio(new THREE.SphereGeometry(0.06, 8, 6), crna, s * 0.2, 0.7, 1.39);
-      dio(new THREE.CapsuleGeometry(0.24, 1.1, 5, 12), mb, s * 0.68, 0.42, -0.15, [Math.PI / 2, 0, 0]);
-      dio(new THREE.SphereGeometry(0.15, 10, 8), tam, s * 0.36, 0.72, 0.98).scale.set(0.6, 1, 0.35);
-      dio(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 8), siva, s * 0.25, 0.55, -1.2, [Math.PI / 2 - 0.3, 0, 0]);
-      dio(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), crna, s * 0.45, 0.8, -1.0);
-    }
-    dio(new THREE.BoxGeometry(1.0, 0.62, 0.16), tam, 0, 0.66, -0.74, [-0.2, 0, 0]);
-    dio(new THREE.BoxGeometry(1.5, 0.07, 0.36), mb, 0, 1.06, -1.05);
-    const v = skupina(tijelo, 0, 0.78, 0.36);
-    dio(new THREE.TorusGeometry(0.19, 0.035, 8, 18), crna, 0, 0, 0, [-0.7, 0, 0], v);
-    v.userData.volan = 1;
-    volani.push(v);
-    for (const s of [-1, 1]) {
-      const p = skupina(tijelo, s * 0.78, 0.3, 0.82);
-      p.userData.volan = 0.5;
-      p.userData.okomito = true;
-      volani.push(p);
-      kotac(p, 0, 0, 0, 0.3, 0.3);
-      kotac(tijelo, s * 0.8, 0.35, -0.82, 0.35, 0.38);
-    }
-  } else if (vrsta === 'motor') {
-    sjedalo = { y: 0.62, z: -0.28 };
-    const prednji = skupina(tijelo, 0, 0.42, 0.78);
-    prednji.userData.volan = 0.4;
-    prednji.userData.okomito = true;
-    volani.push(prednji);
-    kotac(prednji, 0, 0, 0, 0.42, 0.18);
-    kotac(tijelo, 0, 0.42, -0.78, 0.42, 0.24);
-    for (const s of [-1, 1]) {
-      dio(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 7), siva, s * 0.14, 0.42, -0.12, [-0.35, 0, 0], prednji);
-      dio(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 7), crna, s * 0.4, 0.88, -0.3, [0, 0, Math.PI / 2], prednji);
-      dio(new THREE.BoxGeometry(0.05, 0.07, 0.8), siva, s * 0.17, 0.46, -0.5);
-    }
-    dio(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 7), siva, 0, 0.88, -0.3, [0, 0, Math.PI / 2], prednji);
-    dio(new THREE.BoxGeometry(0.26, 0.05, 0.7), mb, 0, 0.5, 0.02, [0.12, 0, 0], prednji); // blatobran
-    dio(new THREE.BoxGeometry(0.3, 0.34, 0.05), krem, 0, 0.78, 0, [-0.3, 0, 0], prednji);
-    dio(new THREE.BoxGeometry(0.3, 0.36, 0.5), siva, 0, 0.5, 0.02);
-    dio(new THREE.CapsuleGeometry(0.2, 0.36, 5, 12), mb, 0, 0.86, 0.22, [Math.PI / 2 - 0.25, 0, 0]);
-    dio(new THREE.BoxGeometry(0.34, 0.14, 0.95), crna, 0, 0.78, -0.42);
-    dio(new THREE.BoxGeometry(0.28, 0.05, 0.6), mb, 0, 0.86, -1.05, [0.25, 0, 0]);
-    dio(new THREE.CylinderGeometry(0.07, 0.05, 0.9, 8), siva, 0.24, 0.52, -0.6, [Math.PI / 2 - 0.2, 0, 0]);
-  } else {
-    sjedalo = { y: 0.66, z: -0.3 };
-    const prednji = skupina(tijelo, 0, 0.42, 0.66);
-    prednji.userData.volan = 0.45;
-    prednji.userData.okomito = true;
-    volani.push(prednji);
-    kotac(prednji, 0, 0, 0, 0.42, 0, true);
-    kotac(tijelo, 0, 0.42, -0.62, 0.42, 0, true);
-    const cijev = (a, b, r = 0.035, m = mb, p = tijelo) => {
-      const A = new THREE.Vector3(...a);
-      const Bv = new THREE.Vector3(...b);
-      const o = dio(new THREE.CylinderGeometry(r, r, A.distanceTo(Bv), 7), m, 0, 0, 0, null, p);
-      o.position.copy(A).add(Bv).multiplyScalar(0.5);
-      o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), Bv.sub(A).normalize());
-    };
-    cijev([0, 0.42, -0.62], [0, 0.4, -0.02]);
-    cijev([0, 0.4, -0.02], [0, 0.86, 0.46]);
-    cijev([0, 0.4, -0.02], [0, 0.84, -0.26]);
-    cijev([0, 0.84, -0.26], [0, 0.42, -0.62]);
-    cijev([0, 0.8, -0.22], [0, 0.9, 0.44]);
-    for (const s of [-1, 1]) cijev([s * 0.07, 0, 0], [s * 0.07, 0.56, -0.2], 0.028, siva, prednji);
-    cijev([-0.3, 0.64, -0.2], [0.3, 0.64, -0.2], 0.03, crna, prednji);
-    dio(new THREE.BoxGeometry(0.3, 0.1, 0.42), crna, 0, 0.84, -0.32);
-    // košarica s kosti
-    dio(new THREE.BoxGeometry(0.42, 0.26, 0.28), lam(0xc99a5a), 0, 0.56, 0.12, null, prednji);
-    pedale = skupina(tijelo, 0, 0.4, -0.02);
-    dio(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 14), siva, 0.07, 0, 0, [0, 0, Math.PI / 2], pedale);
-    for (const s of [-1, 1]) {
-      dio(new THREE.BoxGeometry(0.03, 0.2, 0.04), siva, s * 0.11, s * 0.1, 0, null, pedale);
-      dio(new THREE.BoxGeometry(0.14, 0.03, 0.1), crna, s * 0.18, s * 0.2, 0, null, pedale);
-    }
-    spojiNepomicno(pedale);
-  }
-  for (const v of volani) spojiNepomicno(v);
-  spojiNepomicno(tijelo);
-  // mjehurić štita, iskre i plamen turba
-  const mjehur = new THREE.Mesh(new THREE.SphereGeometry(1.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.28, depthWrite: false }));
-  mjehur.position.y = 0.95;
-  mjehur.visible = false;
-  mjehur.userData.bezKrosnje = true;
-  const plamen = new THREE.Group();
-  for (const s of vrsta === 'auto' ? [-0.25, 0.25] : [0]) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.95, 9), new THREE.MeshBasicMaterial({ color: 0xffa52e, transparent: true, opacity: 0.9 }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(s, 0.52, -1.75);
-    plamen.add(m);
-  }
-  plamen.visible = false;
-  root.add(mjehur, plamen);
-  root.name = `vozilo ${vrsta}`;
-  root.userData.razmakIgnore = true;
-  root.userData.giba = true;
-  let okret = 0;
-  let nagnut = 0;
-  let zanos = 0;
-  Object.assign(root.userData, {
-    sjedalo,
-    tijelo,
-    /** b: { x, y, z, h, v, volan, nagib, klizi, vrti, turbo, stit } lokalno na trkalištu. Vraća kut psa. */
-    osvjezi(dt, b, t) {
-      const m = Math.min(1, dt * 9);
-      nagnut += ((vrsta === 'auto' ? b.volan * 0.07 : -b.volan * Math.min(1, b.v / 10) * 0.42) - nagnut) * m;
-      zanos += ((b.klizi || 0) * 0.42 - zanos) * m;
-      const vrtnja = b.vrti > 0 ? (0.95 - b.vrti) * Math.PI * 4.2 : 0;
-      root.position.set(b.x + TRKALISTE.x, b.y + TRKALISTE.y + 0.08, b.z + TRKALISTE.z);
-      root.rotation.set(-(b.nagib || 0), b.h + zanos + vrtnja, 0, 'YXZ');
-      tijelo.rotation.z = nagnut;
-      tijelo.position.y = b.v > 3 && !b.zrak ? Math.sin(t * 34) * (b.trava ? 0.035 : 0.008) : 0;
-      okret += b.v * dt;
-      for (const k of kotaci) k.rotation.x = okret / k.userData.r;
-      for (const v of volani) {
-        if (v.userData.okomito) v.rotation.y = b.volan * v.userData.volan;
-        else v.rotation.z = -b.volan * v.userData.volan;
-      }
-      if (pedale) pedale.rotation.x = okret * 1.1;
-      mjehur.visible = b.stit > 0 && (b.stit > 2 || Math.sin(t * 16) > 0);
-      plamen.visible = b.turbo > 0;
-      plamen.scale.setScalar(0.8 + Math.sin(t * 50) * 0.25);
-      return b.h + zanos + vrtnja;
-    },
-    dispose() {
-      root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
-      root.removeFromParent();
-    },
-  });
-  return vozilo(root);
 }
 
 /** Jedna staza sa svime uz nju. Zove se kad se slaže Divljina (sport-igre.js). */

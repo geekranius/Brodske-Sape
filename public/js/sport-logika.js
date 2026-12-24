@@ -1,5 +1,6 @@
 // Zajednička pravila svih sportova: kako statsi psa djeluju, kakvi su botovi, tko je u kojoj ekipi i kolika
 // je nagrada. Jedino mjesto za te odluke; nijedan sport ih ne računa po svome. Bez Three.js, za igru, domaćina i testove.
+import { cistoVozilo, voziloBota } from './vozila-podaci.js';
 import { POMOCNICI, POMOCNICI_IDS } from './pomocnici.js';
 
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -134,7 +135,7 @@ export function zapreka(def, p, igraci) {
 
 /**
  * Konačni sastav: ljudi i botovi. Isti ulaz daje isti izlaz (sjeme).
- * igraci: [{ id, ime, dogId, ekipa, s }] → [{ id, ime, dogId, ekipa, s, bot }]; bez ekipa je ekipa redni broj natjecatelja.
+ * igraci: [{ id, ime, dogId, ekipa, s, vozilo }] → [{ id, ime, dogId, ekipa, s, bot, vozilo }]; bez ekipa je ekipa redni broj natjecatelja.
  */
 export function sloziSastav(def, p, igraci, sjeme = 1) {
   const r = rng(sjeme);
@@ -144,13 +145,13 @@ export function sloziSastav(def, p, igraci, sjeme = 1) {
     [psi[i], psi[j]] = [psi[j], psi[i]];
   }
   const prosjek = igraci.reduce((n, i) => n + ocjenaPsa(def, i.s), 0) / (igraci.length || 1);
-  const out = igraci.map((i) => ({ id: i.id, ime: i.ime, dogId: i.dogId, ekipa: i.ekipa, s: cistiStatse(i.s), bot: false }));
+  const out = igraci.map((i) => ({ id: i.id, ime: i.ime, dogId: i.dogId, ekipa: i.ekipa, s: cistiStatse(i.s), bot: false, ...(def.vozila ? { vozilo: cistoVozilo(def.vozila, i.vozilo) } : {}) }));
   let n = 0;
   const bot = (ekipa) => {
     const pas = psi[n % psi.length];
     const krug = Math.floor(n / psi.length); // više od osam botova: isto ime dobije broj
     n++;
-    out.push({ id: `bot${n}`, ime: `${POMOCNICI[pas].ime}${krug ? ` ${krug + 1}` : ''}`, dogId: pas, ekipa, s: statsiBota(p.tezina, r, prosjek), bot: true });
+    out.push({ id: `bot${n}`, ime: `${POMOCNICI[pas].ime}${krug ? ` ${krug + 1}` : ''}`, dogId: pas, ekipa, s: statsiBota(p.tezina, r, prosjek), bot: true, ...(def.vozila ? { vozilo: voziloBota(def.vozila, sjeme, n) } : {}) });
   };
   if (p.nacin === 'sam') return out.map((o, i) => ({ ...o, ekipa: def.ekipe === 2 ? 0 : i }));
   if (def.ekipe === 2) {
