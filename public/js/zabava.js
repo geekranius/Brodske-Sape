@@ -26,7 +26,6 @@ export { addZabavaProps };
 const NAGRADA = [{ bones: 5, xp: 8 }, { bones: 30, xp: 35 }, { bones: 45, xp: 48 }, { bones: 60, xp: 62 }]; // prve tri na dan, poslije trećina
 const NOVA_ZVJEZDICA = { bones: 40, xp: 45 }; // jednom po zvjezdici i igri
 const IGRA_DANA = { bones: 80, xp: 90 };
-const SMJER = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 export class Zabava {
   constructor(game) {
@@ -693,7 +692,7 @@ export class Zabava {
     const g = this.game;
     const P = r.def.plovak;
     // kretanje prekida pecanje (palica ili tipke)
-    const mice = SMJER.some((k) => g.keys?.has(k)) || (g.analog && Math.hypot(g.analog.x, g.analog.z) > 0.5);
+    const mice = g.hodaTipkama || (g.analog && Math.hypot(g.analog.x, g.analog.z) > 0.5);
     r.mice = mice ? (r.mice || 0) + dt : 0;
     if (r.mice > 0.3) {
       this.stop('Pecanje je gotovo. Stani opet na daske i pritisni [E] kad poželiš.');

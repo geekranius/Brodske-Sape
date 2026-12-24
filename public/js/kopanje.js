@@ -162,14 +162,14 @@ export class Kopanje {
     const razlog = d.build.razlog;
     const kako = DODIR()
       ? (kopa ? '👆 Dodir kopa, odozgo ili sa strane · drži za dalje' : '👆 Dodir dodaje kocku, i sa strane · drži za dalje')
-      : (kopa ? 'Lijevi klik kopa, desni dodaje, i sa strane. Drži za dalje.' : 'Lijevi klik dodaje, desni kopa, i sa strane. Drži za dalje.');
+      : (kopa ? 'Lijevi klik ili J kopa, desni klik ili K dodaje, i sa strane. Drži za dalje.' : 'Lijevi klik ili J dodaje, desni klik ili K kopa, i sa strane. Drži za dalje.');
     const poruka = razlog ? `⚠️ ${g.ui.rod(razlog)}` : kako;
     return `<div class="gSel"><b>${kopa ? '⛏️ Kopaš zemlju' : '⛰️ Dodaješ zemlju'}</b> <span class="gChip ok">besplatno</span></div><div class="gRazlog ${razlog ? 'no' : 'ok'}">${poruka}</div>`;
   }
   trackerItem() {
     return {
       title: this.smjer < 0 ? '⛏️ Kopaš zemlju' : '⛰️ Dodaješ zemlju',
-      step: DODIR() ? '⛏️ kopaj · ⛰️ dodaj · ↩️ vrati · 🐾 gotovo' : 'R kopaj ili dodaj · Q veličina · U vrati · V odozgo · T gotovo',
+      step: DODIR() ? '⛏️ kopaj · ⛰️ dodaj · ↩️ vrati · 🐾 gotovo' : 'J ili klik radi · K ili desni klik obrnuto · R kopaj ili dodaj · Q veličina · U vrati · V odozgo · T gotovo',
     };
   }
 

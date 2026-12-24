@@ -21,7 +21,7 @@ function lazna(region) {
   const nagrade = [];
   const poslano = [];
   const game = {
-    worlds, region, world: worlds[region], pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, ry: 0, time: 0, grounded: true, keys: new Set(),
+    worlds, region, world: worlds[region], pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, ry: 0, time: 0, grounded: true, keys: new Set(), get hodaTipkama() { return this.keys.has('KeyW'); },
     progress: { flags: {}, quests: {}, achievements: [] }, netHandlers: [], levelInfo: { level: 1 }, selfId: 'p1', playerName: 'Bot',
     net: { on() {}, send: (m) => poslano.push(m) },
     ui: { toast: (t) => toasts.push(t) }, audio: {}, effects: {},

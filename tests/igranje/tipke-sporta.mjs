@@ -86,19 +86,27 @@ try {
       await p.evaluate(() => window.tik(2));
     }
     const o = await p.evaluate(() => {
-      window.vratiDasku?.();
-      window.vratiDasku = null;
       return { stiglo: window.stiglo, poruke: window.poruke, mis: window.pustenMis, meni: document.body.classList.contains('dvMeniOtv'), prozor: window.__brod.ui.modalOpen, igra: !!window.__brod.game.sportovi.run };
     });
+    // isto bez miša: J i K umjesto klikova, L i I za ostalo (O otvara postavke)
+    const bezMisa = await (async () => {
+      await p.evaluate(() => { window.stiglo.length = 0; });
+      for (const k of ['k', 'j', 'l', 'i']) {
+        await p.keyboard.press(k, { delay: 40 });
+        await p.evaluate(() => window.tik(2));
+      }
+      return p.evaluate(() => window.stiglo);
+    })();
     const [prva, druga] = s.id.length % 2 ? ['9', '9'] : ['Escape', 'Enter'];
+    await p.evaluate(() => { window.vratiDasku?.(); window.vratiDasku = null; });
     await p.keyboard.press(prva);
     await p.keyboard.press(druga);
     const izasao = await p.evaluate(() => { window.tik(2); const g = window.__brod.game; const van = !g.sportovi.run; if (!van) g.sportovi.izadi(); window.__brod.ui.closeAllModals(); g.gradnja.brza.zatvori(); return van; });
     const treba = gumbi.daska ? 4 : gumbi.n;
     const plus = (l) => new Set(l.filter((x) => x.endsWith('+'))).size;
-    const dobro = plus(odBrojeva) >= Math.min(treba, 1) && plus(o.stiglo) >= plus(odBrojeva) && o.stiglo.filter((x) => x.endsWith('+')).length >= Math.min(treba, 1) && !o.mis && !o.meni && !o.prozor && !o.poruke.some((x) => /ne radi|zaključano/.test(x)) && izasao;
+    const dobro = plus(odBrojeva) >= Math.min(treba, 1) && plus(o.stiglo) >= plus(odBrojeva) && (plus(bezMisa) >= plus(odBrojeva) || /curling/.test(s.id)) && o.stiglo.filter((x) => x.endsWith('+')).length >= Math.min(treba, 1) && !o.mis && !o.meni && !o.prozor && !o.poruke.some((x) => /ne radi|zaključano/.test(x)) && izasao;
     if (!dobro) lose++;
-    console.log(`${dobro ? '✅' : '❌'} ${s.id}: gumba ${gumbi.n}, brojevi ${odBrojeva.join(' ') || 'ništa'}, miš i slova ${o.stiglo.join(' ') || 'ništa'}, pušten miš ${o.mis}×, izbornik ${o.meni}, ${prva} izlazi ${izasao}${o.poruke.length ? `, poruke: ${o.poruke.join(' | ')}` : ''}`);
+    console.log(`${dobro ? '✅' : '❌'} ${s.id}: gumba ${gumbi.n}, brojevi ${odBrojeva.join(' ') || 'ništa'}, miš i slova ${o.stiglo.join(' ') || 'ništa'}, bez miša ${bezMisa.join(' ') || 'ništa'}, pušten miš ${o.mis}×, izbornik ${o.meni}, ${prva} izlazi ${izasao}${o.poruke.length ? `, poruke: ${o.poruke.join(' | ')}` : ''}`);
   }
 } catch (e) {
   lose++;
