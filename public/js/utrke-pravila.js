@@ -36,8 +36,23 @@ export const PR = {
   baci: 26, letS: 0.55, // sapunica bačena naprijed: koliko daleko i koliko leti
   poslijeCilja: 35, // koliko se najviše čeka na ostale nakon prvog
 };
-// koliko su botovi brzi po težini (0 lako, 1 srednje, 2 teško); koliko misle kaže umBota
-export const TEMPO = [0.87, 0.94, 0.985];
+// Botovi po težini (0 lako, 1 srednje, 2 teško); koliko misle kaže umBota.
+//   tempo    brzina srednjeg bota prema istom takvom vozilu igrača (bot ne griješi, pa mora biti sporiji)
+//   razmak   najbrži i najsporiji bot su toliko iznad i ispod tempa: uvijek netko bježi i nekoga se stiže
+//   ceka     koliko najviše uspori bot koji je pobjegao prvom igraču, stize koliko ubrza onaj koji zaostaje
+//   oko      oko igrača se botovi rasporede: najbrži drži toliko metara prednosti, najsporiji toliko zaostaje, pa ga
+//            stignu i spori i brzi igrači; pomak pomiče cijelu skupinu (minus = iza igrača)
+// Provjerava ih tests/vozila.test.mjs s igračem koji kasni i griješi.
+export const BOTOVI = [
+  { tempo: 0.8, razmak: 0.06, ceka: 0.34, stize: 0, oko: 40, pomak: -34 },
+  { tempo: 0.86, razmak: 0.06, ceka: 0.24, stize: 0.01, oko: 45, pomak: -12 },
+  { tempo: 0.93, razmak: 0.05, ceka: 0.12, stize: 0.02, oko: 45, pomak: 5 },
+];
+/** Koliko bot uspori ili ubrza kad je `ispred` metara ispred prvog igrača (negativno: iza njega). mjesto: -1 najsporiji bot … 1 najbrži. */
+export const gumica = (B, ispred, mjesto = 0) => {
+  const d = ispred - B.pomak - B.oko * mjesto;
+  return d > 0 ? -steg(d / 300, 0, B.ceka) : steg((-d - 20) / 900, 0, B.stize);
+};
 // trening bez protivnika: sekunde za tri, dvije i jednu zvjezdicu
 export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138], buggy: [124, 136, 160] }; // buggy: za jedan krug
 export const STVARI = {
@@ -343,16 +358,20 @@ export class Utrka {
     this.S = staza(vrsta);
     if (krugova) this.S = { ...this.S, krugova };
     this.r = rng(seme);
+    this.B = BOTOVI[tezina] || BOTOVI[1];
     this.t = t; // sekunde od starta, prije njega negativno
     this.zamke = []; // sapunice: { id, tko, s, u, od, do, iz }; iz = odakle leti kad je bačena naprijed
     this.lopte = []; // { id, tko, meta, sm, s, u, t }
     this.kutije = this.S.kutije.flatMap(([s, us]) => us.map((u) => ({ s, u, od: -99 })));
     this.broj = 0;
+    // svaki bot dobije svoje mjesto u razmaku, promiješano iz sjemena (isto kod svih igrača)
+    const red = vozaci.filter((v) => v.bot).map((v, i) => [rng(seme * 17 + i * 389)(), v.id]).sort((a, b) => a[0] - b[0]).map(([, id]) => id);
+    const mjesto = (id) => (red.length > 1 ? (red.indexOf(id) / (red.length - 1)) * 2 - 1 : 0);
     this.vozaci = vozaci.map((v, i) => {
       const w = rng(seme * 31 + i * 977);
       return {
         ...v, b: novoVozilo(vrsta, this.S, i, v.vozilo), cilj: 0,
-        um: v.bot ? { r: w, linija: w() * 2 - 1, vjestina: steg(umBota(tezina) * 1.25 - 0.2 + (w() - 0.5) * 0.25, 0, 1), brzina: (TEMPO[tezina] || TEMPO[1]) * (0.985 + w() * 0.04) } : null,
+        um: v.bot ? { r: w, linija: w() * 2 - 1, vjestina: steg(umBota(tezina) * 1.25 - 0.2 + (w() - 0.5) * 0.25, 0, 1), mjesto: mjesto(v.id), brzina: this.B.tempo * (1 + this.B.razmak * mjesto(v.id)) } : null,
       };
     });
   }
@@ -411,8 +430,8 @@ export class Utrka {
       if (v.cilj || v.bot) {
         v.um ||= { r: rng(7), linija: 0, vjestina: 0.3, brzina: 0.7 };
         ulaz = ulazBota(b, v.um, this.S, this.vozaci.filter((q) => q !== v && !q.otisao).map((q) => q.b), this.zamke, dt);
-        // botovi malo pričekaju zaostalog igrača i malo potrče za onim koji bježi
-        brzina = v.um.brzina * (v.bot && !v.cilj ? 1 + steg((vodeci.b.put - b.put) / 900, -0.07, 0.05) : 0.8);
+        // bot koji pobjegne pričeka igrača, a potrčati za njim smije samo malo
+        brzina = v.um.brzina * (v.bot && !v.cilj ? (vodeci.bot ? 1 : 1 + gumica(this.B, b.put - vodeci.b.put, v.um.mjesto)) : 0.8);
       }
       if (VOZILA[this.vrsta].nacin === 'sprint') b.zavjetrina = this.vozaci.some((q) => q !== v && !q.otisao && razlika(this.S, b.s, q.b.s) > 1.2 && razlika(this.S, b.s, q.b.s) < 6.5 && Math.abs(q.b.u - b.u) < 1.3);
       for (const e of korakVozila(b, ulaz, dt, this.S, v.s, brzina)) ev.push([e, v]);
