@@ -16,7 +16,10 @@ export const FIZ = {
   odvoji: 2.2, // nagla promjena nagiba baci dasku u zrak
   vrti: 5.4, // rad/s u zraku
   poravnaj: 4.6, // bez palice se daska sama poravna
-  krivo: 0.8, // toliko radijana smije faliti do ravnog doskoka
+  krivo: 0.95, // toliko radijana smije faliti do ravnog doskoka
+  ravnaj: 0.12, // toliko sekundi prije doskoka daska se ravna i dok igrač još vrti
+  dosta: 0.45, // toliki dio trika mora proći prije doskoka; ostatak pas dovrši na tlu
+  ceka: 1.1, // s: potez pritisnut na tlu čeka odraz
   pad: 1.15, // s ležanja nakon pada
   milost: 0.45, // s nakon doskoka u kojima Balans još spaja kombinaciju
   korak: 1 / 120,
@@ -25,7 +28,7 @@ export const VRSTE = {
   // staza vuče niz brijeg: pas sam vozi, a palica skreće
   snijeg: { brzina: 12.5, brzo: 16, koci: 5, vuce: 0.55, skreci: 2.1, vrati: 1.7, najviseH: 1.15, najvise: 21 },
   // park: slobodna vožnja u svim smjerovima
-  beton: { brzina: 7.2, brzo: 9.6, koci: 1.2, vuce: 0.8, skreci: 2.9, vrati: 0, najviseH: 0, najvise: 13 },
+  beton: { brzina: 7.8, brzo: 10.4, koci: 1.2, vuce: 0.8, skreci: 2.9, vrati: 0, najviseH: 0, najvise: 13 },
 };
 
 export class Voznja {
@@ -46,6 +49,7 @@ export class Voznja {
     this.sina = null;
     this.balans = null; // { b, w, t } na tlu
     this.milost = 0;
+    this.ceka = null; // { n, s, t }: potez pritisnut na tlu, izvede se čim daska poleti
     this.slova = new Set();
     this.srusio = new Set();
     this.dogadaji = [];
@@ -90,6 +94,12 @@ export class Voznja {
     }
     if (n === 3) {
       this.zeliSinu = { t: this.t, s };
+      if (this.na === 'tlo') {
+        // pritisnuto dok pas vozi prema ogradi: sam skoči na nju
+        if (!this.ogradaIspred()) return false;
+        this.skoci();
+        return true;
+      }
       // već kliže: nova inačica je novi trik
       if (this.na === 'sina') {
         const def = this.grupa[3][s];
@@ -101,18 +111,52 @@ export class Voznja {
       }
       return true;
     }
-    if (this.na !== 'zrak' || this.trik) return false;
-    if (n === 5) {
-      if (!this.b.spreman) return false;
-      this.b.potrosi();
+    if (n === 5 && !this.b.spreman) return false;
+    if (this.na === 'tlo') {
+      // na tlu isti gumb i skoči i izvede trik; na rampi pas pričeka rub
+      this.ceka = { n, s, t: this.t };
+      this.skoci();
+      return true;
     }
-    const def = this.grupa[n][s];
+    if (this.na !== 'zrak' || this.trik) return false;
+    const def = s === 'o' ? this.sljedeci(n) : this.grupa[n][s];
+    if (def.traje && this.doTla() < def.traje * (FIZ.dosta + 0.08)) return false; // prenisko: bolje ništa nego pad
+    if (n === 5) this.b.potrosi();
     this.trik = { def, tipka: n, od: this.t };
     if (n !== 2) this.novi(def, true);
     return true;
   }
+  /** Bez smjera svaki pritisak daje drugi trik: onaj koji je u ovoj vožnji najmanje puta izveden. */
+  sljedeci(n) {
+    const G = this.grupa[n];
+    const puta = (d) => this.b.puta[d.id] || 0;
+    return ['o', 'g', 'l', 'd', 'n'].map((k) => G[k]).reduce((a, d) => (puta(d) < puta(a) ? d : a));
+  }
+  /** Koliko sekundi do doskoka, ako je tlo ispod psa ravno. */
+  doTla() {
+    const y = Math.max(0, this.y - this.T.visina(this.x, this.z));
+    return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * FIZ.g * y))) / FIZ.g;
+  }
+  /** Ograda ispred psa na koju stigne skočiti. */
+  ogradaIspred() {
+    const dx = Math.sin(this.h);
+    const dz = Math.cos(this.h);
+    return this.T.sine.some((s) => {
+      const lx = s.b[0] - s.a[0];
+      const lz = s.b[1] - s.a[1];
+      const L = Math.hypot(lx, lz);
+      if (Math.abs(dx * lx + dz * lz) / L < 0.5) return false;
+      const d = Math.max(3, this.v) * 0.5;
+      const px = this.x + dx * d;
+      const pz = this.z + dz * d;
+      const t = ((px - s.a[0]) * lx + (pz - s.a[1]) * lz) / (L * L);
+      const y = s.a[2] + (s.b[2] - s.a[2]) * steg(t, 0, 1);
+      return t > -0.1 && t < 0.92 && y - this.y < 1.3 && Math.abs(((px - s.a[0]) * lz - (pz - s.a[1]) * lx) / L) < 1.9;
+    });
+  }
   /** Pusti držani hvat. */
   pusti(n) {
+    if (n === 2 && this.ceka?.n === 2) this.ceka.pusten = true;
     if (n !== 2 || this.trik?.tipka !== 2) return;
     this.krajHvata();
   }
@@ -126,7 +170,7 @@ export class Voznja {
   novi(def, zrak = false) {
     const s = this.b.dodaj(def);
     if (zrak) this.uZraku.push(s);
-    this.javi('trik', { ime: def.ime, b: s.b, poseban: def.baza >= 1600 });
+    this.javi('trik', { ime: def.ime, tipka: [1, 2, 5].find((n) => Object.values(this.grupa[n]).some((q) => q.id === def.id)), b: s.b, poseban: def.baza >= 1600 });
   }
 
   // ---------------------------------------------------------------- korak
@@ -144,8 +188,48 @@ export class Voznja {
     else if (this.na === 'zrak') this.poZraku(dt, u);
     else if (this.na === 'sina') this.poSini(dt, u);
     else this.lezi(dt);
+    if (this.T.vrsta === 'beton' && (this.na === 'tlo' || this.na === 'zrak')) this.odmakni(dt);
     this.pokupi(sad, sadZ);
     this.b.mjerac = Math.max(0, this.b.spreman ? 1 : this.b.mjerac - 0.008 * dt);
+  }
+  /** Koliko je daleko okomita stijena (bok rampe ili pozornice) u smjeru dx, dz; Infinity ako je nema do L. */
+  stijena(dx, dz, L) {
+    let h = this.T.visina(this.x, this.z);
+    for (let d = 0.1; d < L + 0.01; d += 0.1) {
+      const v = this.T.visina(this.x + dx * d, this.z + dz * d);
+      if (v - h > 0.35 && v - this.y > 0.35) return d;
+      h = v;
+    }
+    return Infinity;
+  }
+  /** Pas i daska imaju širinu i duljinu: drži ih podalje od stijene, da ne uđu u nju. */
+  odmakni(dt) {
+    const dx = Math.sin(this.h);
+    const dz = Math.cos(this.h);
+    const tlo = this.na === 'tlo';
+    let mx = 0;
+    let mz = 0;
+    for (const [ax, az, L] of [[dz, -dx, 0.5], [-dz, dx, 0.5], [dx, dz, 0.7], [-dx, -dz, 0.7]]) {
+      const d = this.stijena(ax, az, L);
+      if (d > L) continue;
+      mx -= ax * (L - d + 0.05);
+      mz -= az * (L - d + 0.05);
+      if (!tlo || L < 0.6 || ax !== dx || az !== dz) continue;
+      // ravno pred stijenom: skreni uz nju, a ako nema kamo, okreni se
+      const lijevo = this.stijena(Math.sin(this.h + 0.8), Math.cos(this.h + 0.8), 0.9);
+      const desno = this.stijena(Math.sin(this.h - 0.8), Math.cos(this.h - 0.8), 0.9);
+      if (lijevo !== desno) this.h += (lijevo > desno ? 1 : -1) * 9 * dt;
+      else if (d < 0.35) {
+        this.h = kut(this.h + PI);
+        this.vid = kut(this.vid - PI);
+        this.v = Math.min(this.v, 3);
+        this.javi('zid');
+      }
+    }
+    if (!mx && !mz) return;
+    const k = Math.min(1, (10 * dt) / Math.hypot(mx, mz));
+    [this.x, this.z] = this.uGranice(this.x + mx * k, this.z + mz * k);
+    if (tlo) this.y = this.T.visina(this.x, this.z);
   }
   nagib(x, z, dx, dz) {
     const e = 0.12;
@@ -215,6 +299,10 @@ export class Voznja {
     const skok = this.t - this.skokT < 0.22;
     // na rampi Skok čeka rub, da odraz ispadne točno na vrhu
     const uzRampu = this.vyTla > 1.4;
+    if (this.ceka) {
+      if (this.t - this.ceka.t > FIZ.ceka) this.ceka = null;
+      else if (uzRampu) this.skokT = this.t;
+    }
     if (this.vyTla - vyTla > FIZ.odvoji) {
       this.odraz(this.vyTla + (this.t - this.skokT < 0.42 ? FIZ.rub * this.st.skok : 0), dx * vh, dz * vh, this.t - this.skokT < 0.42);
       return;
@@ -266,6 +354,13 @@ export class Voznja {
     }
     this.y += Math.max(0, this.vy) * 0.008;
     this.javi('odraz', { naRubu, vy: this.vy });
+    const c = this.ceka;
+    this.ceka = null;
+    if (c) {
+      const [ix, iz] = { o: [0, 0], l: [-1, 0], d: [1, 0], g: [0, 1], n: [0, -1] }[c.s];
+      this.potez(c.n, ix, iz);
+      if (c.pusten && this.trik) this.trik.kratko = true; // samo dodirnut gumb: kratak hvat
+    }
   }
   poZraku(dt, u) {
     const { T } = this;
@@ -277,10 +372,11 @@ export class Voznja {
     const ny = this.y + this.vy * dt;
     [nx, nz] = this.uGranice(nx, nz);
     // vrtnja: palica vrti, bez nje se daska sama poravna
-    if (Math.abs(ix) > 0.25 && !(this.trik && this.trik.tipka === 5)) this.rot -= ix * FIZ.vrti * this.st.okret * dt;
+    const predDoskok = this.vy < 0 && this.doTla() < FIZ.ravnaj;
+    if (Math.abs(ix) > 0.25 && !predDoskok && !(this.trik && this.trik.tipka === 5)) this.rot -= ix * FIZ.vrti * this.st.okret * dt;
     else this.rot += steg(Math.round(this.rot / PI) * PI - this.rot, -FIZ.poravnaj * dt, FIZ.poravnaj * dt);
     if (this.trik && this.trik.def.traje && this.t - this.trik.od >= this.trik.def.traje) this.trik = null;
-    if (this.trik?.tipka === 2) this.b.kapaj(0);
+    if (this.trik?.kratko && this.t - this.trik.od > 0.4) this.krajHvata();
     if (this.uhvatiSinu(nx, nz, ny)) return;
     const tlo = T.visina(nx, nz);
     if (ny > tlo) {
@@ -313,7 +409,7 @@ export class Voznja {
     const krivo = Math.abs(Math.abs(this.rot) - pola * PI);
     // hvat koji pas još drži računa se kao gotov, ali zakašnjeli salto ili okret daske je pad
     if (this.trik?.tipka === 2) this.krajHvata();
-    const nedovrsen = this.trik && (this.t - this.trik.od) / this.trik.def.traje < 0.82;
+    const nedovrsen = this.trik && (this.t - this.trik.od) / this.trik.def.traje < FIZ.dosta;
     this.trik = null;
     if (krivo > FIZ.krivo || nedovrsen) return this.padni(nedovrsen ? 'trik' : 'krivo');
     const y = this.zrakT;
@@ -351,6 +447,7 @@ export class Voznja {
     this.sina = null;
     this.vy = 0;
     this.vyTla = 0;
+    this.ceka = null;
     this.javi('pad', { zasto, izgubio: this.b.izgubi() });
   }
   lezi(dt) {
@@ -389,7 +486,7 @@ export class Voznja {
     const k = this.st.balans;
     // šum je zadan vremenom, da ista vožnja uvijek ispadne ista
     const sum = Math.sin(o.t * 2.3 + this.odZbroj()) * 0.9 + Math.sin(o.t * 5.1) * 0.35;
-    o.w += ((o.b * (1.3 + o.t * 0.45) + sum * (0.5 + o.t * 0.12)) * k + ix * 3.6 - o.w * 1.1) * dt;
+    o.w += ((o.b * (0.8 + o.t * 0.4) + sum * (0.32 + o.t * 0.1)) * k + ix * 3.6 - o.w * 1.1) * dt;
     o.b += o.w * dt;
     if (Math.abs(o.b) > 1) pao();
   }
@@ -398,7 +495,7 @@ export class Voznja {
   }
   uhvatiSinu(nx, nz, ny) {
     if (this.vy > 2.2) return false;
-    const zeli = this.t - (this.zeliSinu?.t ?? -9) < 0.55;
+    const zeli = this.t - (this.zeliSinu?.t ?? -9) < 0.9;
     const v = Math.hypot(this.vx, this.vz);
     if (v < 1.5) return false;
     for (const s of this.T.sine) {
@@ -409,12 +506,12 @@ export class Voznja {
       const t = ((nx - s.a[0]) * lx + (nz - s.a[1]) * lz) / (L * L);
       if (t < -0.02 || t > 0.97) continue;
       const bok = Math.abs(((nx - s.a[0]) * lz - (nz - s.a[1]) * lx) / L);
-      if (bok > (zeli ? 1.15 : 0.4)) continue;
+      if (bok > (zeli ? 1.7 : 0.7)) continue;
       const y = s.a[2] + (s.b[2] - s.a[2]) * t;
-      if (ny > y + (zeli ? 0.5 : 0.12) || this.y < y - (zeli ? 0.45 : 0.2)) continue;
+      if (ny > y + (zeli ? 0.6 : 0.2) || this.y < y - (zeli ? 0.6 : 0.3)) continue;
       const uz = (this.vx * lx + this.vz * lz) / (L * v);
       if (Math.abs(uz) < 0.45) continue;
-      const nedovrsen = this.trik && this.trik.tipka !== 2 && (this.t - this.trik.od) / this.trik.def.traje < 0.82;
+      const nedovrsen = this.trik && this.trik.tipka !== 2 && (this.t - this.trik.od) / this.trik.def.traje < FIZ.dosta;
       if (nedovrsen) continue;
       if (this.trik?.tipka === 2) this.krajHvata();
       this.trik = null;
@@ -425,6 +522,10 @@ export class Voznja {
       this.rot = 0;
       const smj = uz > 0 ? 1 : -1;
       this.sina = { s, t, L, smj, v: Math.max(5, v), def, okret: def.okret, b: 0, w: 0, od: this.t };
+      // pas do ograde doklizi, a ne preskoči u jednoj slici
+      this.sina.dx = nx - s.a[0] - lx * t;
+      this.sina.dz = nz - s.a[1] - lz * t;
+      this.sina.dy = ny - y;
       const h = Math.atan2(lx * smj, lz * smj);
       this.vid = kut(this.vid + this.h - h);
       this.h = h;
@@ -442,9 +543,10 @@ export class Voznja {
     o.t2 = (o.t2 || 0) + dt;
     o.t += (o.smj * o.v * dt) / o.L;
     const t = steg(o.t, 0, 1);
-    this.x = s.a[0] + (s.b[0] - s.a[0]) * t;
-    this.z = s.a[1] + (s.b[1] - s.a[1]) * t;
-    this.y = s.a[2] + (s.b[2] - s.a[2]) * t;
+    const blize = Math.exp(-o.t2 * 16);
+    this.x = s.a[0] + (s.b[0] - s.a[0]) * t + o.dx * blize;
+    this.z = s.a[1] + (s.b[1] - s.a[1]) * t + o.dz * blize;
+    this.y = s.a[2] + (s.b[2] - s.a[2]) * t + Math.max(0, o.dy) * blize;
     this.b.kapaj(260 * dt);
     const skok = this.t - this.skokT < 0.15;
     const kraj = o.t <= 0 || o.t >= 1;

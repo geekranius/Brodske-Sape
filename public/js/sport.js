@@ -133,7 +133,7 @@ export class Utakmica {
     return { x: P.x, y: P.y, z: P.z, ry: r.ry, vx: q.vx, vz: q.vz };
   }
   /** Postavi bota (računa ga voditelj, ostali iz poruke). glatko = false ga premjesti odmah. */
-  bot(id, x, z, ry, { trci = false, y = null, poza = null, glatko = true } = {}) {
+  bot(id, x, z, ry, { trci = false, y = null, poza = null, glatko = true, glatkoY = false } = {}) {
     let b = this.psi.get(id);
     if (!b) {
       const n = this.natjecatelj(id);
@@ -145,8 +145,8 @@ export class Utakmica {
       this.psi.set(id, b);
       glatko = false;
     }
-    Object.assign(b, { cx: x, cz: z, cy: y, cry: ry, trci, poza });
-    if (!glatko) Object.assign(b, { x, z, ry, vx: 0, vz: 0 });
+    Object.assign(b, { cx: x, cz: z, cy: y, cry: ry, trci, poza, glatkoY });
+    if (!glatko) Object.assign(b, { x, z, ry, vx: 0, vz: 0, y: y ?? b.y });
   }
   /** Igrač koji je otišao postane bot na istom mjestu. */
   uBota(id) {
@@ -175,7 +175,8 @@ export class Utakmica {
       b.x += (b.cx - b.x) * k;
       b.z += (b.cz - b.z) * k;
       b.ry = kut(b.ry, b.cry, k);
-      b.y = b.cy ?? g.world.groundHeight(b.x, b.z);
+      if (b.glatkoY && b.cy != null) b.y += (b.cy - b.y) * k; // na rampi visina mora pratiti isti zaostatak kao mjesto
+      else b.y = b.cy ?? g.world.groundHeight(b.x, b.z);
       if (dt > 0) {
         b.vx = (b.x - px) / dt;
         b.vz = (b.z - pz) / dt;
@@ -183,6 +184,7 @@ export class Utakmica {
       const v = Math.hypot(b.vx, b.vz);
       b.mesh.position.set(b.x, b.y, b.z);
       b.mesh.rotation.y = b.ry;
+      if (b.glatkoY) g.daska?.osloni(b.mesh, b.poza, dt);
       b.mesh.userData.update?.(dt, { moving: v > 0.4 && !b.poza, running: v > 4.6, speed: v, pose: b.poza, airborne: !b.poza && b.cy != null && b.cy > g.world.groundHeight(b.x, b.z) + 0.15 });
     }
     if (this.def.ekipe === 2 && !this.igra.bezKrugova) this.crtajKrugove();

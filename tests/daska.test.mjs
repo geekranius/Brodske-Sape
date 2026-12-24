@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Voznja } from '../public/js/daska-fizika.js';
 import * as S from '../public/js/staza-daske.js';
 import * as P from '../public/js/sport-skate-pravila.js';
+import { sviSvjetovi } from './pomoc/svjetovi.mjs';
 import { Bodovi, TRIKOVI, POTEZI, BALANS, statiDaske } from '../public/js/trikovi.js';
 import { SNOWPARK, PARK, papukTlo } from '../public/js/papuk-teren.js';
 import { ZIMSKI_SPORTOVI, medalZaRezultat } from '../public/js/papuk-sadrzaj.js';
@@ -129,4 +130,101 @@ test('gumbi za trikove vide se i dok traje sport u Sportskom svijetu', () => {
   // sport.css za vrijeme igre skriva traku moći, a na dasci su na njoj trikovi
   const css = readFileSync(new URL('../public/css/daska.css', import.meta.url), 'utf8');
   assert.match(css, /body\.sportIgra\.naDasci #mociBar\s*\{\s*display:\s*flex !important/);
+});
+
+test('skate park: ono što se vidi je i ono po čemu pas vozi', async () => {
+  // beton je nekoć bio nacrtan preko rampi, pa je pas izgledao kao da propada do 90 cm u njih
+  const { THREE, js } = await sviSvjetovi();
+  const { skateMreza } = await js('sport-skate.js');
+  const m = skateMreza();
+  const p = m.geometry.attributes.position;
+  // za svaku točku najviši trokut iznad nje, bez ograda (tanke su i pas je na njima namjerno)
+  const uzOgradu = (x, z) => P.SINE.some((s) => {
+    const lx = s.b[0] - s.a[0];
+    const lz = s.b[1] - s.a[1];
+    const t = Math.max(0, Math.min(1, ((x - s.a[0]) * lx + (z - s.a[1]) * lz) / (lx * lx + lz * lz)));
+    return Math.hypot(x - s.a[0] - lx * t, z - s.a[1] - lz * t) < 0.6;
+  });
+  const lose = [];
+  const T = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const tocke = [];
+  for (let x = -48.9; x < 49; x += 0.83) for (let z = P.PRED + 1.13; z < 39; z += 0.89) {
+    const stube = x > P.BINA.x2 && x < P.BINA.x2 + P.BINA.stube && z > P.BINA.z1 && z < P.BINA.z2;
+    const hrbat = Math.abs(x - P.HRBAT.x) < 0.1;
+    if (!uzOgradu(x, z) && !stube && !hrbat) tocke.push({ x, z, y: -1 });
+  }
+  const stupac = new Map();
+  for (const t of tocke) { const k = Math.floor(t.x); (stupac.get(k) || stupac.set(k, []).get(k)).push(t); }
+  for (let i = 0; i < p.count; i += 3) {
+    T.forEach((v, k) => v.fromBufferAttribute(p, i + k));
+    const [a, b, c] = T;
+    const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+    if (Math.abs(det) < 1e-6) continue;
+    for (let k = Math.floor(Math.min(a.x, b.x, c.x)); k <= Math.max(a.x, b.x, c.x); k++) for (const t of stupac.get(k) || []) {
+      const u = ((b.z - c.z) * (t.x - c.x) + (c.x - b.x) * (t.z - c.z)) / det;
+      const v = ((c.z - a.z) * (t.x - c.x) + (a.x - c.x) * (t.z - c.z)) / det;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      t.y = Math.max(t.y, u * a.y + v * b.y + (1 - u - v) * c.y);
+    }
+  }
+  for (const t of tocke) {
+    const d = t.y - P.visinaParka(t.x, t.z);
+    if (d > 0.09 || d < -0.02) lose.push(`${t.x.toFixed(1)},${t.z.toFixed(1)}: ${d.toFixed(2)}`);
+  }
+  assert.ok(tocke.length > 7000);
+  assert.deepEqual(lose.slice(0, 12), []);
+});
+
+const cekaj = (v, s, u = {}) => {
+  const van = [];
+  for (let i = 0; i < s * 60; i++) {
+    v.korak(1 / 60, { ix: 0, iz: 0, ...u });
+    van.push(...v.dogadaji.splice(0));
+  }
+  return van;
+};
+const naRavnom = (o = {}) => {
+  const v = new Voznja(P.SKATE_PARK, { x: 0, z: -34, h: 0, atributi: {}, ...o });
+  v.v = 6;
+  return v;
+};
+
+test('lakši trikovi: jedan pritisak na tlu je i skok i gotov trik', () => {
+  for (const n of [1, 2]) {
+    const v = naRavnom();
+    assert.ok(v.potez(n));
+    const d = cekaj(v, 1.2);
+    assert.ok(d.some((e) => e.tip === 'trik' && e.tipka === n), `potez ${n}`);
+    assert.ok(!d.some((e) => e.tip === 'pad'), `potez ${n} bez pada`);
+  }
+});
+
+test('lakši trikovi: isti gumb bez smjera svaki put daje drugi trik', () => {
+  const v = naRavnom();
+  const imena = new Set();
+  for (let i = 0; i < 5; i++) {
+    Object.assign(v, { x: 0, z: -34, h: 0, v: 6 });
+    v.potez(1);
+    for (const e of cekaj(v, 1.3)) if (e.tip === 'trik') imena.add(e.ime);
+  }
+  assert.equal(imena.size, 5);
+});
+
+test('lakši trikovi: prenizak trik se ne počne, a pas sa zadržanim smjerom ne padne', () => {
+  const v = naRavnom();
+  v.skoci();
+  cekaj(v, 0.05);
+  while (v.na === 'zrak' && v.doTla() > 0.1) cekaj(v, 1 / 60);
+  assert.equal(v.potez(1), false);
+  const w = naRavnom();
+  w.potez(1);
+  assert.ok(!cekaj(w, 1.2, { ix: 1 }).some((e) => e.tip === 'pad'));
+});
+
+test('lakši trikovi: potez 3 na tlu skoči na ogradu ispred psa', () => {
+  const s = P.SINE[0];
+  const v = naRavnom({ x: s.a[0] + 0.8, z: s.a[1] - 2 });
+  assert.ok(v.potez(3));
+  assert.ok(cekaj(v, 1).some((e) => e.tip === 'sina'));
+  assert.equal(naRavnom({ x: 0, z: -34 }).potez(3), false, 'bez ograde ne skače');
 });

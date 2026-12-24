@@ -6,15 +6,13 @@ import * as THREE from 'three';
 import { Voznja, kut } from './daska-fizika.js';
 import { POTEZI, SLOVA } from './trikovi.js';
 import { POKRET_BY_ID, PIVOT } from './pokreti.js';
-import { keyText } from './ui.js';
-import { brojPoteza } from './igra-tipke.js';
+import { brojPoteza, znakPoteza } from './igra-tipke.js';
+import { PAD_BROJEVI, nacinIgre } from './upute.js';
 import { daskaMesh, skateMesh } from './daska-svijet.js';
 import { ZAREZ } from './jezik.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 const VIS_DASKE = { snijeg: 0.09, beton: 0.2 };
-// desna ruka na tipkovnici: J K L I O isto što i 1–5 (lijeva drži WASD)
-const DESNA = { KeyJ: 1, KeyK: 2, KeyL: 3, KeyI: 4, KeyO: 5 };
 const PAD = { 2: 1, 1: 2, 3: 3, 4: 4, 5: 5 }; // X okret, B hvat, Y klizanje, LB balans, RB posebni
 const ravno = (x, z, y, van) => { van.x = x; van.y = y; van.z = z; van.h = 0; return van; };
 export const tisuce = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ZAREZ === ',' ? '.' : ',');
@@ -42,6 +40,61 @@ function smjestiDasku(m, pas, id, t, vis) {
   m.position.set((piv[0] - V.x) * vel, (piv[1] - V.y) * vel, (piv[2] - V.z) * vel);
   m.rotation.copy(E);
 }
+
+const POLA_DASKE = 0.75; // m od sredine do kraja daske
+const BOK_DASKE = 0.24;
+const KORAK_DASKE = 0.15;
+/** Točke podloge od sredine prema kraju daske: [udaljenost, visina]. Staje pred okomitom stijenom ili rubom. */
+function podDaskom(tlo, x, z, f, s, L) {
+  const t = [];
+  let h = tlo(x, z);
+  for (let d = KORAK_DASKE; d < L + 0.01; d += KORAK_DASKE) {
+    const v = tlo(x + Math.sin(f) * d * s, z + Math.cos(f) * d * s);
+    if (Math.abs(v - h) > KORAK_DASKE * 3.2) break; // najstrmija rampa je blaža od toga
+    h = v;
+    t.push([d, v]);
+  }
+  return t;
+}
+/** Nagib podloge ispod cijele daske u smjeru f, ne samo ispod sredine. Zid pokraj daske nije podloga. */
+function nagibDaske(tlo, x, z, f, L) {
+  const h = tlo(x, z);
+  let a = 0;
+  let n = 0;
+  for (const s of [-1, 1]) {
+    const kraj = podDaskom(tlo, x, z, f, s, L).pop();
+    if (!kraj) continue;
+    a += ((kraj[1] - h) / kraj[0]) * s;
+    n++;
+  }
+  return n ? steg(a / n, -2.8, 2.8) : 0;
+}
+/** Koliko treba dići dasku nagiba nx (rotation.x) da joj nijedan kraj nije ispod podloge. y = visina kotača. */
+export function digniDasku(tlo, x, z, y, f, nx) {
+  let dig = Math.max(0, tlo(x, z) - y);
+  const k = Math.tan(nx);
+  for (const s of [-1, 1]) for (const [d, h] of podDaskom(tlo, x, z, f, s, POLA_DASKE * Math.cos(nx))) dig = Math.max(dig, h - (y - k * d * s));
+  return Math.min(dig, 1.1);
+}
+// u balansu je prednji kraj daske u zraku, pa stražnji kotači, a ne sredina, stoje na tlu
+const DIGNI_BALANS = 0.14;
+
+// Škola trikova: jedan po jedan, dok ih pas sve ne izvede. {t} = tipka ili gumb tog poteza.
+const SKOLA = {
+  1: 'Dok voziš, pritisni {t}. Pas sam skoči i napravi trik.',
+  2: 'Drži {t}, pa pusti prije doskoka. Što duže držiš, to više bodova.',
+  3: 'Vozi prema ogradi i pritisni {t}. Pas sam skoči na nju.',
+  4: 'Čim doskočiš, pritisni {t}. Balans spaja trikove u veću kombinaciju.',
+  5: 'Zvijezda je puna! Pritisni {t} za posebni trik.',
+};
+const LS_SKOLA = 'bs_daska_skola';
+const ucitajSkolu = () => {
+  try {
+    return new Set((localStorage.getItem(LS_SKOLA) || '').split('').map(Number).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+};
 
 export class Daskanje {
   constructor(game) {
@@ -74,6 +127,7 @@ export class Daskanje {
     g.dog.rotation.order = 'YXZ';
     this.pozaId = '';
     this.zvukAt = 0;
+    this.zna = ucitajSkolu();
     this.napraviHud();
     this.postavi(0, true);
     g.moci?.crtajTraku?.();
@@ -102,9 +156,9 @@ export class Daskanje {
   // ---------------------------------------------------------------- tipke
   smjer() {
     const g = this.g;
-    const k = g.keys;
-    let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    let iz = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const ima = (slovo, strelica) => g.keys.has(slovo) || (!g.streliceGledaju && g.keys.has(strelica)); // uz WASD strelice okreću kameru
+    let ix = (ima('KeyD', 'ArrowRight') ? 1 : 0) - (ima('KeyA', 'ArrowLeft') ? 1 : 0);
+    let iz = (ima('KeyW', 'ArrowUp') ? 1 : 0) - (ima('KeyS', 'ArrowDown') ? 1 : 0);
     if (!ix && !iz && g.analog) {
       ix = g.analog.x;
       iz = g.analog.z;
@@ -125,14 +179,14 @@ export class Daskanje {
     this.v?.pusti(i + 1);
   }
   naTipku(code, ponovljena) {
-    const n = DESNA[code] || brojPoteza(code, 'skate');
+    const n = brojPoteza(code, 'skate');
     if (!n || !this.slobodan) return false;
     if (!ponovljena) this.tipka(n - 1);
     return true;
   }
   /** Brojeve pušta moci.js. */
   tipkuPusti(code) {
-    const n = /^(Digit|Numpad)/.test(code) ? 0 : DESNA[code] || brojPoteza(code, 'skate');
+    const n = /^(Digit|Numpad)/.test(code) ? 0 : brojPoteza(code, 'skate');
     if (n) this.tipkaGore(n - 1);
   }
   /** Gumb kontrolera; true = potrošen. */
@@ -148,10 +202,11 @@ export class Daskanje {
     const v = this.v;
     if (!v) return null;
     const zrak = v.na === 'zrak';
+    const uci = this.lekcija;
     const nadOgradom = zrak && v.vy < 3 && this.blizuSine();
     return POTEZI[v.T.vrsta].map((p) => ({
       icon: p.icon, ime: p.ime, sek: 0, udio: 0,
-      sad: p.n === 3 ? nadOgradom : p.n === 5 ? zrak && v.b.spreman && !v.trik : p.n === 4 ? v.na === 'tlo' && v.milost > 0 : zrak && !v.trik && !nadOgradom && v.zrakT < 0.5,
+      sad: p.n === uci ? v.na !== 'sina' && !v.balans && !v.trik : p.n === 3 ? nadOgradom : p.n === 5 ? zrak && v.b.spreman && !v.trik : p.n === 4 ? v.na === 'tlo' && v.milost > 0 : zrak && !v.trik && !nadOgradom && v.zrakT < 0.5,
       ne: p.n === 5 ? !v.b.spreman : false,
       puni: p.n === 5 ? v.b.mjerac : 0,
     }));
@@ -202,7 +257,7 @@ export class Daskanje {
   }
   /** Zove se svaku sliku nakon što je pas postavljen: nagib, daska, natpisi. */
   update(dt) {
-    this.ostali();
+    this.ostali(dt);
     const v = this.v;
     if (!v) return;
     const g = this.g;
@@ -210,21 +265,30 @@ export class Daskanje {
       this.pozaId = v.poza;
       this.pozaT = 0;
     } else this.pozaT += dt;
-    // nagib prema podlozi, a u zraku prema putanji
+    // nagib prema podlozi, a u zraku prema putanji; tik iznad rampe pas se već namješta na nju
     let nx = 0;
     let nz = 0;
-    if (v.na === 'tlo') {
-      const f = v.ry;
-      nx = -Math.atan(steg(v.nagib(v.x, v.z, Math.sin(f), Math.cos(f)), -2.6, 2.6));
-      nz = Math.atan(steg(v.nagib(v.x, v.z, Math.cos(f), -Math.sin(f)), -2.6, 2.6)) + this.smjer()[0] * 0.16;
+    const tlo = v.T.visina;
+    const dolje = () => [-Math.atan(nagibDaske(tlo, v.x, v.z, v.ry, POLA_DASKE)), Math.atan(nagibDaske(tlo, v.x, v.z, v.ry + Math.PI / 2, BOK_DASKE))];
+    if (v.na === 'tlo' || v.na === 'pad') {
+      [nx, nz] = dolje();
+      nz += this.smjer()[0] * 0.16;
       if (v.balans) nz += v.balans.b * 0.4;
-    } else if (v.na === 'zrak') nx = -steg(v.vy * 0.045, -0.35, 0.45) * Math.cos(v.rot);
-    else if (v.na === 'sina') nz = v.sina.b * 0.45;
-    const q = 1 - Math.exp(-dt * (v.na === 'zrak' ? 4 : 13));
+    } else if (v.na === 'zrak') {
+      nx = -steg(v.vy * 0.045, -0.35, 0.45) * Math.cos(v.rot);
+      const blizu = v.vy < 0 ? steg(1 - (v.y - tlo(v.x, v.z)) / 1.6, 0, 1) : 0;
+      if (blizu) {
+        const [px, pz] = dolje();
+        nx += (px - nx) * blizu;
+        nz = pz * blizu;
+      }
+    } else if (v.na === 'sina') nz = v.sina.b * 0.45;
+    const q = 1 - Math.exp(-dt * (v.na === 'zrak' ? (v.vy < 0 ? 11 : 4) : 20));
     this.nag.x += (nx - this.nag.x) * q;
     this.nag.z += (nz - this.nag.z) * q;
     g.dog.rotation.x = this.nag.x;
     g.dog.rotation.z = this.nag.z;
+    if (v.na !== 'sina') g.dog.position.y += digniDasku(tlo, v.x, v.z, v.y, v.ry, this.nag.x) + (v.balans ? DIGNI_BALANS * Math.min(1, this.pozaT * 6) : 0);
     smjestiDasku(this.m, g.dog, v.poza, this.pozaT, VIS_DASKE[v.T.vrsta]);
     this.zvukVoznje();
     this.crtajHud(dt);
@@ -248,6 +312,7 @@ export class Daskanje {
     const v = this.v;
     const a = g.audio;
     const T = new THREE.Vector3(g.pos.x, g.pos.y + 0.2, g.pos.z);
+    if (d.tip === 'sina') this.nauci(3);
     if (d.tip === 'odraz') {
       a?.noise?.(0.08, 0.1, 900);
       if (d.naRubu) {
@@ -255,6 +320,7 @@ export class Daskanje {
         a?.tone?.(520, 0.12, 'triangle', 0.1, 0, 260);
       }
     } else if (d.tip === 'trik') {
+      this.nauci(d.tipka);
       a?.tone?.(480 + Math.min(12, v.b.x) * 45, 0.09, 'triangle', 0.1);
       if (d.poseban) {
         [523, 659, 784, 1047].forEach((n, i) => a?.tone?.(n, 0.2, 'triangle', 0.12, i * 0.06));
@@ -275,7 +341,7 @@ export class Daskanje {
       a?.error?.();
       g.effects?.burst?.(T, v.T.vrsta === 'beton' ? 0xc9c3b8 : 0xffffff, 30, 4);
       this.iskoci('Pad!', 'pad');
-      this.savjet(d.zasto === 'trik' ? 'Trik treba završiti prije doskoka. Kreni ranije!' : 'Prije doskoka pusti lijevo i desno, pa se daska sama poravna.');
+      this.savjet(d.zasto === 'trik' ? 'Trik treba završiti prije doskoka. Kreni malo ranije!' : 'Prije doskoka pusti lijevo i desno, pa se daska sama poravna.');
     } else if (d.tip === 'ravnoteza') {
       a?.tone?.(240, 0.2, 'triangle', 0.1, 0, -80);
       if (d.izgubio) this.iskoci('Ispao iz ravnoteže', 'pad');
@@ -325,6 +391,7 @@ export class Daskanje {
     const v = this.v;
     const h = this.h;
     document.body.classList.toggle('voziDasku', !this.stoji);
+    if (v.balans?.t > 0.5) this.nauci(4);
     const nj = !this.stoji && (v.sina || v.balans);
     h.vaga.classList.toggle('hidden', !nj);
     if (nj) {
@@ -342,29 +409,87 @@ export class Daskanje {
       h.niz.textContent = `${niz.length > 4 ? '… ' : ''}${niz.slice(-4).map((s) => s.ime).join(' + ')}`;
       h.broj.textContent = `${tisuce(v.b.zbroj)} × ${v.b.x}`;
     }
-    h.savjet.textContent = savjet;
+    h.savjet.innerHTML = savjet; // samo naši tekstovi
+    h.savjet.classList.toggle('skola', !!savjet);
   }
-  /** Kratka uputa dok pas uči: što se sada može pritisnuti. */
+  /** Koji potez pas sada uči: 1–4 redom, a 5 čim se napuni zvijezda. 0 = zna sve. */
+  get lekcija() {
+    const v = this.v;
+    if (!v || this.stoji) return 0;
+    if (!this.zna.has(5) && v.b.spreman && v.na !== 'sina') return 5;
+    return [1, 2, 3, 4].find((n) => !this.zna.has(n)) || 0;
+  }
+  nauci(n) {
+    if (!n || this.zna.has(n)) return;
+    this.zna.add(n);
+    try {
+      localStorage.setItem(LS_SKOLA, [...this.zna].join(''));
+    } catch { /* privatni prozor: uči ponovno idući put */ }
+    this.iskoci('✓ Naučeno!', 'prijelaz');
+  }
+  /** Ime tipke, gumba na zaslonu ili gumba kontrolera za potez n. */
+  znak(n) {
+    const nacin = nacinIgre(this.g.platform);
+    const p = POTEZI[this.v.T.vrsta][n - 1];
+    if (nacin === 'dodir') return `<kbd>${p.icon} ${p.ime}</kbd>`;
+    return `<kbd>${nacin === 'pad' ? PAD_BROJEVI.daska[n - 1] : znakPoteza(this.v.T.vrsta === 'beton' ? 'skate' : 'z_daska', n, { rijeci: true })}</kbd>`;
+  }
+  /** Strelica prema najbližoj ogradi, gledano u smjeru vožnje. */
+  premaOgradi() {
+    const v = this.v;
+    let naj = null;
+    for (const s of v.T.sine) for (const k of [s.a, s.b]) {
+      const d = Math.hypot(k[0] - v.x, k[1] - v.z);
+      if (d > 3 && (!naj || d < naj.d)) naj = { d, k };
+    }
+    if (!naj) return '';
+    const a = kut(Math.atan2(naj.k[0] - v.x, naj.k[1] - v.z) - v.h);
+    return Math.abs(a) < 0.4 ? '⬆️' : Math.abs(a) > 2.4 ? '⬇️' : a > 0 ? '⬅️' : '➡️';
+  }
+  /** Što sada pritisnuti (HTML). Prazno kad pas zna sve poteze. */
   uputa() {
     const v = this.v;
-    if (this.stoji || v.b.trikova > 7) return '';
-    const dodir = document.body.classList.contains('touchMode');
-    if (v.na === 'zrak') return v.trik ? '' : dodir ? 'Dodirni potez! Lijevo i desno vrte psa.' : 'Pritisni 1 ili 2 (J, K). Lijevo i desno vrte psa.';
-    if (v.na === 'sina' || v.balans) return 'Drži strelicu u sredini!';
-    if (v.na === 'tlo') return keyText('Na rubu rampe pritisni [Skok]!');
-    return '';
+    if (this.stoji) return '';
+    if (v.sina || v.balans) return this.zna.has(4) && v.b.trikova > 7 ? '' : 'Lijevo i desno: drži strelicu u sredini!';
+    const n = this.lekcija;
+    if (!n) return '';
+    const kamo = n === 3 && v.T.vrsta === 'beton' ? `${this.premaOgradi()} ` : '';
+    return `${kamo}${SKOLA[n].replace('{t}', this.znak(n))}`;
   }
 
   // ---------------------------------------------------------------- daske drugih igrača i botova
-  ostali() {
+  ostali(dt) {
     const g = this.g;
     for (const t of this.tudje.values()) t.ima = false;
     for (const [id, r] of g.remotes || []) this.tudja(id, r.mesh, r.target?.anim, r.region !== 'papuk');
+    for (const r of g.remotes?.values() || []) if (r.mesh?.visible && r.region !== 'papuk') this.osloni(r.mesh, r.target?.anim, dt);
     for (const [id, b] of g.sportovi?.run?.psi || []) this.tudja(id, b.mesh, b.poza, true);
     for (const [id, t] of this.tudje) if (!t.ima) {
       t.m.removeFromParent();
       this.tudje.delete(id);
     }
+  }
+  /** Pas drugog igrača ili bot na dasci: nagni ga niz rampu i digni ako bi mu daska ušla u nju. */
+  osloni(mesh, anim, dt) {
+    const o = mesh.userData;
+    if (!POKRET_BY_ID[anim]?.daska) {
+      if (!o.nagDaske) return;
+      mesh.rotation.set(0, mesh.rotation.y, 0, o.nagDaske.red);
+      delete o.nagDaske;
+      return;
+    }
+    const n = (o.nagDaske ||= { x: 0, z: 0, red: mesh.rotation.order });
+    const W = this.g.world;
+    const { x, y, z } = mesh.position;
+    const f = mesh.rotation.y;
+    const tlo = (a, b) => W.groundHeight(a, b);
+    const kotaci = y - VIS_DASKE.beton;
+    const blizu = steg(1 - (kotaci - tlo(x, z)) / 1.2, 0, 1);
+    const k = 1 - Math.exp(-dt * 14);
+    n.x += (-Math.atan(nagibDaske(tlo, x, z, f, POLA_DASKE)) * blizu - n.x) * k;
+    n.z += (Math.atan(nagibDaske(tlo, x, z, f + Math.PI / 2, BOK_DASKE)) * blizu - n.z) * k;
+    mesh.rotation.set(n.x, f, n.z, 'YXZ');
+    mesh.position.y += digniDasku(tlo, x, z, kotaci, f, n.x) + (anim === 'dbalans' ? DIGNI_BALANS * blizu : 0);
   }
   tudja(id, mesh, anim, beton) {
     const g = this.g;
