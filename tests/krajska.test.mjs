@@ -226,7 +226,7 @@ test('„Što sada?” i „Što je novo” vode do lika', () => {
   assert.equal(n.kamo({ flags: {} }, { kraj: 'brod' }).kraj, 'gajna');
   assert.ok(!n.probao({ dogadanja: { vrste: { kolo: 3 } } }) && n.probao({ dogadanja: { vrste: { domaci: 1 } } }));
   assert.ok(n.opis.length <= 110);
-  assert.ok(zaPovratnika({ flags: { visitedGajna: true, visitedBasne: true } }, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15 }).some((x) => x.id === 'krajevi'));
+  assert.ok(zaPovratnika({ flags: { visitedGajna: true, visitedBasne: true } }, { zadnjiPut: Date.parse('2026-12-23T00:00:00Z'), razina: 15, sad: Date.parse('2026-12-23T12:00:00Z') }).some((x) => x.id === 'krajevi'));
   const m = NOVO.find((x) => x.id === 'kaca');
   assert.equal(m.kamo({ flags: { visitedVinogorje: true } }, { kraj: 'brod' }).kraj, 'vinogorje');
   assert.equal(m.kamo({ flags: { visitedVinogorje: true, visitedDilj: true } }, { kraj: 'dilj' }).kraj, 'dilj');

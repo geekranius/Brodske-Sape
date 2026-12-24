@@ -172,8 +172,8 @@ export const ZV_QUESTS = [
 ];
 
 export const ZV_ITEMS = {
-  charm_furud: { id: 'charm_furud', slot: 'charm', rarity: 'legendary', name: 'Mrvica zvijezde', icon: '🌠', desc: 'Pamet +2, Njuh +2. XP +10%, njuh +10%. Dar samotnjaka Furuda iz priče „Zvijezde Velikog Psa”.', attrs: { pamet: 2, njuh: 2 }, stats: { xp: 1.1, sniff: 1.1 } },
-  charm_veliki_pas: { id: 'charm_veliki_pas', slot: 'charm', rarity: 'legendary', name: 'Srce Velikog Psa', icon: '🌌', desc: 'Pamet +3, Njuh +3. XP +12%, njuh +12%. Palo je s neba čuvaru Velikog Psa, na kraju priče „Zvijezde Velikog Psa”.', attrs: { pamet: 3, njuh: 3 }, stats: { xp: 1.12, sniff: 1.12 } },
+  charm_furud: { id: 'charm_furud', slot: 'charm', rarity: 'legendary', lvl: 37, name: 'Mrvica zvijezde', icon: '🌠', desc: 'Pamet +2, Njuh +2. XP +10%, njuh +10%. Dar samotnjaka Furuda iz priče „Zvijezde Velikog Psa”.', attrs: { pamet: 2, njuh: 2 }, stats: { xp: 1.1, sniff: 1.1 } },
+  charm_veliki_pas: { id: 'charm_veliki_pas', slot: 'charm', rarity: 'legendary', lvl: 49, name: 'Srce Velikog Psa', icon: '🌌', desc: 'Pamet +3, Njuh +3. XP +12%, njuh +12%. Palo je s neba čuvaru Velikog Psa, na kraju priče „Zvijezde Velikog Psa”.', attrs: { pamet: 3, njuh: 3 }, stats: { xp: 1.12, sniff: 1.12 } },
 };
 
 export const ZV_ACHIEVEMENTS = [

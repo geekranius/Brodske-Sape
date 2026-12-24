@@ -75,7 +75,7 @@ import { Napredak } from './napredak.js';
 import { Ukrasi } from './ukrasi.js';
 import { obuciPsa } from './ukrasi-modeli.js';
 import { izgledPsa, nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
-import { bodoviOsobina, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
+import { bodoviOsobina, bodoviOsobinaZa, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { BrojacVremena } from './vrijeme.js';
 import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
@@ -86,7 +86,7 @@ import { cuvar } from './sigurno.js';
 import { spojiCovjeka, oslobodi } from './spoji.js';
 import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
-import { udioZaDanas, napomenaUdjela, rastSRazinom } from './nagrade.js';
+import { udioZaDanas, napomenaUdjela, rastSRazinom, kostiZaKost, nagradaTreninga, POPUST_NAJVISE } from './nagrade.js';
 import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
 import { ucinakRazine } from './oprema-logika.js';
 import { sljedecaDuboka } from './dungeoni-sadrzaj.js';
@@ -1675,7 +1675,7 @@ export class Game {
     const a = ATTR_BY_ID[id];
     if (!a) return;
     if ((this.progress.attrPoints || 0) <= 0) {
-      this.ui.toast({ icon: '🎲', title: 'Nemaš slobodnih bodova', text: `Svaka nova razina daje ${ATTR_RULES.perLevel} boda osobina.` });
+      this.ui.toast({ icon: '🎲', title: 'Nemaš slobodnih bodova', text: this.levelInfo.level >= LEVELS.length ? 'Tvoj pas je na najvišoj razini i dobio je sve bodove osobina.' : bodoviOsobinaZa(this.levelInfo.level + 1) === 1 ? 'Sljedeća razina daje 1 bod osobina.' : 'Sljedeća razina daje 2 boda osobina.' });
       return;
     }
     if (this.attrBase(id) + (this.progress.attrs[id] || 0) >= ATTR_RULES.max) return;
@@ -1897,7 +1897,7 @@ export class Game {
 
   // šarm snižava cijene u trgovini
   shopPrice(base) {
-    return Math.max(1, Math.round(base * this.getStats().shop));
+    return Math.max(1, Math.round(base * Math.max(1 - POPUST_NAJVISE, this.getStats().shop)));
   }
 
   buy(kind, id, { equip = false } = {}) {
@@ -3072,20 +3072,21 @@ export class Game {
 
   finishTraining() {
     this.dailyEvent('sport');
-    const runs = (this.progress.stats.trainingRuns || 0) + 1;
+    const runs = (this.progress.stats.trainingRuns || 0) + 1; // nagradaTreninga broji i ovaj
     this.progress.stats.trainingRuns = runs;
     this.progress.lastTraining = Date.now();
     this.progress.flags.trainingDone = true;
     this.cancelTraining(false);
-    this.progress.bones = (this.progress.bones || 0) + TRAINING.reward.bones;
-    this.progress.skillPoints = (this.progress.skillPoints || 0) + TRAINING.reward.skillPoint;
-    this.addXp(TRAINING.reward.xp);
+    const { bones, xp, bod, udio } = nagradaTreninga(this.progress, this.levelInfo.level, this.getStats());
+    this.progress.bones = (this.progress.bones || 0) + bones;
+    this.progress.skillPoints = (this.progress.skillPoints || 0) + bod;
+    this.addXp(xp);
     this.audio.levelUp();
     this.effects.confetti(new THREE.Vector3(this.pos.x, 1.3, this.pos.z));
     this.ui.toast({
       icon: '🏅',
       title: 'Trening završen!',
-      text: `+${TRAINING.reward.xp} XP, +${TRAINING.reward.bones} 🦴, +${TRAINING.reward.skillPoint} skill bod.`,
+      text: `+${xp} XP, +${bones} 🦴${bod ? `, +${bod} skill bod` : ''}.${napomenaUdjela(udio)}`,
       kind: 'quest',
     });
     this.checkAchievements();
@@ -4325,8 +4326,9 @@ export class Game {
         d.total = (d.total || 0) + 1;
         const bonus = 1 + Math.min(DAILY.maxStreakBonus, (d.streak || 0) * DAILY.streakBonus);
         const rast = rastSRazinom(this.levelInfo.level);
-        const bones = Math.round(def.reward.bones * bonus * rast);
-        const xp = Math.round(def.reward.xp * bonus * rast);
+        const st = this.getStats();
+        const bones = Math.round(def.reward.bones * bonus * rast * st.bones);
+        const xp = Math.round(def.reward.xp * bonus * rast * st.xp);
         this.progress.bones = (this.progress.bones || 0) + bones;
         this.addXp(xp);
         this.audio.success();
@@ -5033,6 +5035,7 @@ export class Game {
     const s = this.sniff;
     if (!s) return;
     const st = this.navStep(s.fx, s.fz, s.label);
+    if (this.statsNow?.flags.has('reflect')) this.nanjuseno = { x: s.fx, z: s.fz, label: s.label, region: this.region, pts: st.pts, at: this.time + 1.5 };
     s.x = st.x;
     s.z = st.z;
     this.showSniffTrail(st.pts ? samplePath(st.pts, this.pos.x, this.pos.z, 1.5, 24) : []);
@@ -5418,7 +5421,6 @@ export class Game {
   }
 
   updateBones() {
-    const bonus = Math.max(1, Math.round(this.getStats().bones));
     for (const b of this.bones) {
       if (b.taken || b.region !== this.region) continue;
       const d = Math.hypot(b.x - this.pos.x, b.z - this.pos.z);
@@ -5431,6 +5433,7 @@ export class Game {
         }
         if (!this.progress.pickedBones.includes(b.key)) this.progress.pickedBones.push(b.key);
         this.dailyEvent('bone');
+        const bonus = kostiZaKost(this.getStats().bones);
         this.progress.bones = (this.progress.bones || 0) + bonus;
         this.audio.pickup();
         this.ui.toast({ icon: '🦴', title: `+${bonus} kost${bonus > 1 ? 'i' : ''}`, text: `Ukupno kostiju: ${this.progress.bones}` });
@@ -6268,12 +6271,29 @@ export class Game {
       chests: this.chests.filter((c) => c.region === this.region).map((c) => ({ x: c.x, z: c.z, opened: c.opened })),
       digs: this.stvariNaKarti(),
       course: this.minimapCourse(),
+      put: this.putNaKarti(),
     });
+  }
+
+  /** Oprema s „tragovi na minimapi”: put koji je pas zadnji nanjušio, do cilja (null = nema ga). */
+  putNaKarti() {
+    const n = this.nanjuseno;
+    if (!n) return null;
+    if (n.region !== this.region || !this.statsNow?.flags.has('reflect') || Math.hypot(n.x - this.pos.x, n.z - this.pos.z) < 4) {
+      this.nanjuseno = null;
+      return null;
+    }
+    if (!n.pts || this.time > n.at) {
+      n.at = this.time + 1.5; // novi put kako pas ide dalje
+      const k = this.navStep(n.x, n.z, n.label);
+      n.pts = k.pts || [[this.pos.x, this.pos.z], [k.x, k.z]];
+    }
+    return n.pts;
   }
 
   /** Sitna mjesta na objema kartama: rupe, izgubljene stvari, sajam, vlak, događanja, štandovi… */
   stvariNaKarti() {
-    return [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? this.gradnja.nap.tockeNaKarti() : [])];
+    return [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? [...this.gradnja.nap.tockeNaKarti(), ...this.gradnja.sjeneNaKarti()] : [])];
   }
 
   // staza izazova ili mini-igre na minimapi: start, brojevi i cilj, spojeni crtkano

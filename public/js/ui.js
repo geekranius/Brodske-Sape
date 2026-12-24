@@ -35,6 +35,8 @@ const CMP_STATS = [
   { k: 'speed', icon: '🏃', name: 'Brzina', why: 'brže trčiš, utrke i dostave' },
   { k: 'jump', icon: '🦘', name: 'Skok', why: 'više skačeš, ograde i grede' },
   { k: 'sniff', icon: '👃', name: 'Njuh', why: 'dalje njušiš tragove' },
+  { k: 'energija', icon: '⚡', name: 'Energija', why: 'dulje trčiš i skačeš' },
+  { k: 'reveal', icon: '✨', name: 'Njuškanje traje', unit: 'sek', why: 'dulje vidiš skrivene tragove' },
   { k: 'swim', icon: '🏊', name: 'Plivanje', why: 'brže plivaš u Savi' },
   { k: 'bark', icon: '📣', name: 'Lavež', unit: 'm', why: 'lavež se čuje dalje' },
   { k: 'xp', icon: '⭐', name: 'XP', why: 'brže dižeš razine' },
@@ -51,14 +53,15 @@ const CMP_STATS = [
   { k: 'pack', icon: '🐾', name: 'Čopor', unit: 'add', why: 'više XP-a i kostiju uz drugog psa' },
 ];
 const CMP_FLAGS = {
-  waterproof: '💧 Ne smočiš krzno',
-  reflect: '🦺 Tragovi i na minimapi',
+  waterproof: '💧 Plivanje te ne umara',
+  reflect: '🦺 Nanjušeni put na minimapi',
   read: '👓 Čitaš rune i skrivene tragove',
   mud: '🥾 Blato te ne usporava',
   lucky: '🍀 Dvostruka šansa za rijetke nalaze',
   dowsing: '🧭 Rupe s blagom vidiš izdaleka',
   fastdig: '⛏️ Kopanje 25% brže',
-  night: '🌙 Vidiš noću',
+  night: '🌙 Vidiš skrivene tragove',
+  kopac: '⛏️ +5 kostiju iz svake rupe',
   doublejump: '🤸 Dvostruki skok',
   supersniff: '👃 Super njuh',
   rider: '🐎 Jahanje',
@@ -68,6 +71,7 @@ const CMP_ATTR_NAMES = { snaga: 'Snaga', spretnost: 'Spretnost', izdrzljivost: '
 function cmpFmt(row, v) {
   if (row.unit === 'm') return `${v.toFixed(1)} m`;
   if (row.unit === 'slots') return `+${Math.round(v)}`;
+  if (row.unit === 'sek') return `+${Math.round(v)} s`;
   if (row.unit === 'add') return `+${Math.round(v * 100)}%`;
   return `${Math.round(v * 100)}%`;
 }
@@ -75,7 +79,7 @@ function cmpFmt(row, v) {
 // razlika u „bodovima” koje igrač vidi (postotni bodovi, metri, mjesta)
 function cmpDelta(row, a, b) {
   if (row.unit === 'm') return Math.round((b - a) * 10) / 10;
-  if (row.unit === 'slots') return Math.round(b - a);
+  if (row.unit === 'slots' || row.unit === 'sek') return Math.round(b - a);
   return Math.round(b * 100) - Math.round(a * 100);
 }
 
@@ -84,6 +88,7 @@ function cmpDeltaText(row, d) {
   const n = Math.abs(d);
   if (row.unit === 'm') return `${sign}${n.toFixed(1)} m`;
   if (row.unit === 'slots') return `${sign}${n}`;
+  if (row.unit === 'sek') return `${sign}${n} s`;
   return `${sign}${n}%`;
 }
 
@@ -1088,7 +1093,7 @@ export class UI {
         const pct = Math.min(100, (a.total / ATTR_RULES.max) * 100);
         const parts = [`pasmina ${a.base}`];
         if (a.spent) parts.push(`bodovi +${a.spent}`);
-        if (a.items) parts.push(`oprema +${a.items}`);
+        if (a.items) parts.push(`oprema i stablo +${a.items}`);
         const can = data.points > 0 && !a.capped;
         return `<div class="attrRow">
           <div class="attrIcon">${a.icon}</div>
@@ -1117,6 +1122,7 @@ export class UI {
       ['🦘', 'Skok', `${Math.round(st.jump * 100)}%`, 'jump'],
       ['⚡', 'Energija', `${st.energijaMax}`, 'energija'],
       ['👃', 'Njuh', `${Math.round(st.sniff * 100)}%`, 'sniff'],
+      ...(st.reveal ? [['✨', 'Njuškanje traje', `+${st.reveal} s`, 'reveal', true, (v) => `+${v} s`]] : []),
       ['📣', 'Lavež', `${st.bark.toFixed(1)} m`, 'bark'],
       ['🏊', 'Plivanje', `${Math.round(st.swim * 100)}%`, 'swim'],
       ['⭐', 'XP', `${Math.round(st.xp * 100)}%`, 'xp'],
@@ -1129,12 +1135,13 @@ export class UI {
       ['🍪', 'Trajanje poslastica', `${Math.round(st.buff * 100)}%`, 'buff'],
       ['💫', 'Snaga moći', `+${Math.round(st.pow * 100)}%`, 'pow', true, (v) => `+${Math.round(v * 100)}%`],
       ['⏱️', 'Kraće čekanje', `−${Math.round(Math.min(0.4, st.cdr) * 100)}%`, 'cdr', true, (v) => `−${Math.round(v * 100)}%`],
+      ...(st.pack ? [['🐾', 'Uz drugog psa', `+${Math.round(st.pack * 100)}%`, 'pack', true, (v) => `+${Math.round(v * 100)}%`]] : []),
       ['🎒', 'Torba', `+${st.bag} mjesta`, 'bag', true, (v) => `+${v}`],
     ];
     const statRows = rows
       .map(([icon, name, val, key, addMode, fmt]) => `<div class="statRow"><span class="stIcon">${icon}</span><span class="stName">${name}</span><b class="stVal">${val}</b><div class="stSrc">${chips(key, addMode, fmt)}</div></div>`)
       .join('');
-    const FLAG_NAMES = { kopac: '⛏️ Kopač', doublejump: '🤸 Dvostruki skok', supersniff: '👃 Supernjuh', rider: '🐎 Jahač', mud: '🥾 Blato ne usporava', night: '🌙 Noćni vid', fastdig: '⛏️ Brzo kopanje', lucky: '🍀 Sretna šapa', dowsing: '🧭 Blago na minimapi', reflect: '🦺 Tragovi na minimapi', read: '👓 Čita rune', waterproof: '💧 Vodootporan' };
+    const FLAG_NAMES = { kopac: '⛏️ Kopač', doublejump: '🤸 Dvostruki skok', supersniff: '👃 Supernjuh', rider: '🐎 Jahač', mud: '🥾 Blato ne usporava', night: '🌙 Noćni vid', fastdig: '⛏️ Brzo kopanje', lucky: '🍀 Sretna šapa', dowsing: '🧭 Blago na minimapi', reflect: '🦺 Nanjušeni put na minimapi', read: '👓 Čita rune', waterproof: '💧 Vodootporan' };
     const flags = [...st.flags].map((f) => `<span class="flagChip">${FLAG_NAMES[f] || f}</span>`).join('') || '<span class="flagNone">Još nema posebnih moći. Dobivaš ih vještinama (K) i opremom.</span>';
     this.el.charBody.innerHTML = `
       <div class="charHead">
