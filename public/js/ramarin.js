@@ -225,7 +225,7 @@ export function createRamarinWorld(scene) {
     ctx.font = '900 44px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 68);
+    ctx.fillText(text, 256, 68, 476);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group();
@@ -648,10 +648,14 @@ export function createRamarinWorld(scene) {
     if (!blizuStvari('ramarin', x, z)) tree(x, z, 0.8 + Math.random() * 0.4, Math.random() > 0.6 ? 'willow' : 'poplar');
   }
   // daleka brda (Dilj)
+  // iza sjeverne granice (z = -90): prije su sezala i do 45 m u kraj, pa su Mato i pas stajali u brdu
+  const brdoGeo = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const brdoMat = [new THREE.MeshLambertMaterial({ color: 0x5f8a3c }), new THREE.MeshLambertMaterial({ color: 0x4f7a38 })];
   for (let i = 0; i < 9; i++) {
-    const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x4a6b3a, flatShading: true }));
+    const hill = new THREE.Mesh(brdoGeo, brdoMat[i % 2]);
     hill.scale.set(30 + Math.random() * 30, 10 + Math.random() * 12, 25 + Math.random() * 20);
-    hill.position.set(-80 + i * 45, 1, -90 - Math.random() * 20);
+    hill.position.set(-80 + i * 45, -0.5, -94 - hill.scale.z - Math.random() * 10);
+    hill.name = 'brdo';
     root.add(hill);
   }
   // poljske ograde

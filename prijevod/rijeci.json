@@ -350,7 +350,8 @@
   "boda": "points",
   "speed:brzina": "speed",
   "swim:plivanje": "swimming",
-  "jump:skok": "jump"
+  "jump:skok": "jump",
+  "bones:kosti": "bones"
  },
  "napredak.js": {
   "${11} slave${12}": "${11} glory${12}",
@@ -501,7 +502,11 @@
  "trznice-sadrzaj.js": {
   "label:lampion": "lantern"
  },
+ "izbornik.js": {
+  "ime:Ukrasi": "Cosmetics"
+ },
  "ui.js": {
+  "${8}oprema · ${9}": "${8}gear · ${9}",
   "pasmina ${0}": "breed ${0}",
   "pasmina:pasmina": "breed",
   "oprema": "gear",
@@ -700,6 +705,7 @@
   "ime:Tama": "Darkness"
  },
  "ukrasi-podaci.js": {
+  "name:Šape": "Paws",
   "name:Trag": "Trail"
  },
  "community.js": {
@@ -860,6 +866,7 @@
   "Trening": "Training"
  },
  "sport.js": {
+  "${0} na ${1}": "${0} v ${1}",
   "Uđi": "Join",
   "puno": "full",
   "Neriješeno": "Draw",

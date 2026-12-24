@@ -285,7 +285,7 @@ export function stvoriNebo(scene) {
         b.lerp(SIVA.setRGB(siva * 0.96, siva, siva * 1.06), ki * 0.8);
       }
       uni.uKisa.value = ki;
-      uni.uDuga.value = this.duga;
+      uni.uDuga.value = this.duga * Math.max(0, 1 - tama * 2.5); // bez sunca nema duge
       uni.uBrda.value = this.brda;
       uni.uOblaci.value = THREE.MathUtils.lerp(this.oblaci, 2, ki);
       // sjene oblaka klize preko krajolika u smjeru vjetra

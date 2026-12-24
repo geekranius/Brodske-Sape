@@ -77,8 +77,10 @@ function brda(x, z) {
   h += 0.9 * Math.sin(x * 0.071 + 1.3) * Math.cos(z * 0.063 - 0.4) + 0.5 * Math.sin(x * 0.13 - z * 0.11 + 2.1);
   // rub svijeta se diže (dolina je zatvorena brdima)
   const edge = Math.max(Math.abs(x) - 118, -z - 118, 0);
-  h += edge * edge * 0.035;
-  return h;
+  h += Math.min(edge, 30) ** 2 * 0.035;
+  // iza granice kraja greben se opet spušta: bez toga se penjao na 300 m i završavao ravnim rezom usred neba
+  const vani = Math.max(Math.abs(x) - 146, -z - 146, z - 138, 0);
+  return h + (-3 - h) * smooth(0, 62, vani);
 }
 
 const J = MJESTA.jezero;

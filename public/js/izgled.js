@@ -85,6 +85,11 @@ export function ukljuciIzgled(renderer) {
 		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
 	#endif
 	vec3 bojaMagle = fogColor;
+	#ifdef TONE_MAPPING
+		// nebo prolazi kroz film, pa mora i magla: inače su daleka brda noću svjetlija od neba iza njih
+		bojaMagle = mix( pow( bojaMagle * 0.9478672986 + 0.0521327014, vec3( 2.4 ) ), bojaMagle * 0.0773993808, vec3( lessThanEqual( bojaMagle, vec3( 0.04045 ) ) ) );
+		bojaMagle = linearToOutputTexel( vec4( toneMapping( bojaMagle ), 1.0 ) ).rgb;
+	#endif
 	#if defined( LAMBERT ) || defined( PHONG ) || defined( STANDARD )
 	#if NUM_DIR_LIGHTS > 0
 		float premaSuncu = max( 0.0, dot( normalize( - vViewPosition ), directionalLights[ 0 ].direction ) );
