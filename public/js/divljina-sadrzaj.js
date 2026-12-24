@@ -64,6 +64,7 @@ const SPORT_ZANIMLJIVO = {
   veslanje: 'Veslači sjede leđima prema cilju, pa zadnji metri uvijek budu iznenađenje.',
   skate: 'Skateboard su izmislili surferi koji su htjeli surfati i kad nema valova.',
   utrke: 'Trkaći auto u zavoju drži se ceste i zato što ga zrak gura prema dolje.',
+  dine_staza: 'Dina putuje! Vjetar nosi zrnca preko vrha, pa se cijelo pješčano brdo godišnje pomakne i dvadeset metara.',
   aerodrom: 'Krilo je odozgo zaobljeno: zrak ga zbog toga podiže i avion leti.',
 };
 const pravokutnik = (p) => [p.x - p.w / 2, p.z - p.d / 2, p.x + p.w / 2, p.z + p.d / 2];

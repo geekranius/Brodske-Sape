@@ -132,6 +132,7 @@ export const PUTEVI = [
   [[980, 0], [980, 96], [1000, 110], [1000, 250]],
   [[1000, 110], [1200, 115], [1350, 130]],
   [[980, 0], [980, -130], [1200, -130]],
+  [[1000, 250], [1085, 262], [1110, 406], [1340, 406]], // do buggy staze po dinama
   [[1200, 115], [1200, 0], [1200, -130], [1212, -290], [1230, -386]],
 ];
 
@@ -245,12 +246,11 @@ export const PROSTORI = [
   { id: 'skate', name: 'Skate park', icon: '🛹', x: 930, z: 160, w: 110, d: 88 },
   { id: 'utrke', name: 'Trkalište', icon: '🏎️', x: 1350, z: 270, w: 380, d: 260 },
   { id: 'aerodrom', name: 'Sportski aerodrom', icon: '🛩️', x: 1250, z: -440, w: 300, d: 88 },
+  { id: 'dine_staza', name: 'Zlatne dine reli', icon: '🏜️', x: 1325, z: 578, w: 890, d: 332, dine: true }, // jedini nije ravan
   // slobodno za iduće sportove
   { id: 'slobodno1', x: 980, z: 330, w: 160, d: 140 },
-  { id: 'slobodno2', x: 1000, z: 560, w: 200, d: 180 },
-  { id: 'slobodno3', x: 1350, z: 570, w: 340, d: 200 },
   { id: 'slobodno4', x: 1680, z: 0, w: 120, d: 200 },
-  { id: 'slobodno5', x: 1690, z: 330, w: 120, d: 200 },
+  { id: 'slobodno5', x: 1690, z: 310, w: 120, d: 180 },
   { id: 'slobodno6', x: 950, z: -470, w: 160, d: 160 },
 ];
 export const PROSTOR = Object.fromEntries(PROSTORI.map((p) => [p.id, p]));

@@ -13,6 +13,7 @@ import {
 } from './divljina-krajevi.js';
 import { prugaUdaljenost, tloUzPrugu } from './vlak-pruga.js';
 import { mostUdaljenost } from './mostovi.js';
+import { dinaU } from './utrke-staze.js';
 
 export const CELL = 2; // mreža gradnje i terena
 export const KOMAD = 64; // komad svijeta koji se učitava odjednom
@@ -332,6 +333,7 @@ function sportTlo(x, z) {
   for (const p of PROSTORI) d = Math.min(d, doPravokutnika(p, x, z));
   let h = SPORT_Y;
   if (d > 0) h += smooth(0, 40, d) * smooth(2, 26, putUdaljenost(x, z)) * (5 * sum2(x * 0.018 + 9, z * 0.018) + sum2(x * 0.07, z * 0.07));
+  if (d === 0 && prostorNa(x, z)?.dine) h += dinaU(x, z);
   for (const v of SPORT_VODE) {
     const u = Math.min(v.w / 2 - Math.abs(x - v.x), v.d / 2 - Math.abs(z - v.z)); // koliko je unutra
     if (u > 0) h += (v.dno - h) * (v.obala ? smooth(0, v.obala, u) : 1);
