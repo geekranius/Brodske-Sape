@@ -460,6 +460,10 @@ export class Challenges {
       g.ui.toast({ icon: '🐴', title: 'Bez jahanja', text: 'Ovo je izazov za šape. Siđi s konja.' });
       return;
     }
+    if (g.zabava?.run || g.igrice?.run || g.training || g.activity) {
+      g.ui.toast({ icon: ch.icon, title: ch.name, text: 'Prvo završi igru koju već igraš.' });
+      return;
+    }
     this.cancel(false);
     this.run = { id, phase: 'armed', t0: 0, next: 0 };
     this.showGates(id);
@@ -550,7 +554,8 @@ export class Challenges {
       this.trackTowerJump();
     }
     this.updateCourse(dt, t);
-    this.updateRun();
+    if (this.run && g.stanka) this.run.t0 += dt; // otvoren je prozor ili razgovor: vrijeme čeka
+    else this.updateRun();
     this.checkUnarmed();
   }
 

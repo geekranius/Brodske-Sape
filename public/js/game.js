@@ -282,6 +282,14 @@ const GUSTO = Array.from({ length: 24 }, (_, k) => (k + 1) / 25);
 // krug uz natpis već piše „E”; ime tipke u zagradi treba samo na dodir, kontroleru i kad je tipka promijenjena
 const tipkaUZagradi = () => (keyText('[E]') === 'E' ? '' : ` <span style="opacity:.55">(${keyText('[E]')})</span>`);
 
+/** Dijelovi koji se gase kad igrač izlazi iz igre. */
+const DIJELOVI_IGRE = [
+  'dungeon', 'maze', 'tamnice', 'divljina', 'tajne', 'igrice', 'zabava', 'zima', 'daska', 'gradnja', 'cuda',
+  'dogadanja', 'sportovi', 'upute', 'izlazIgre', 'trgovci', 'bozic', 'novosti', 'vlak', 'letenje', 'sklonista',
+  'krajevi', 'trznice', 'igraci', 'razmjena', 'copori', 'pokreti', 'pohod', 'moci', 'izdrzljivost', 'trenuci',
+  'put', 'ukrasi', 'challenges',
+];
+
 export class Game {
   constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false, cloudBase = '', javno = false }) {
     this.scene = scene;
@@ -838,7 +846,7 @@ export class Game {
 
   bindEvents() {
     this.onKeyDown = (e) => {
-      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.target && (['INPUT', 'TEXTAREA'].includes(e.target.tagName) || (e.target.tagName === 'SELECT' && e.code !== 'Escape'))) return;
       // prijava buga je iznad svega: tipke ne idu igri ispod nje
       if (this.ui.prijavaOtvorena) {
         if (e.code === 'Escape') this.ui.closeModal('reportModal');
@@ -1327,40 +1335,14 @@ export class Game {
     if (this.sniffArrow) this.scene.remove(this.sniffArrow);
     if (this.sniffTrail) this.scene.remove(this.sniffTrail);
     if (this.pet) this.scene.remove(this.pet.mesh);
-    this.dungeon?.dispose();
-    this.maze?.dispose();
-    this.tamnice?.dispose();
-    this.divljina?.dispose();
-    this.tajne?.dispose();
-    this.igrice?.dispose();
-    this.zabava?.dispose();
-    this.zima?.dispose();
-    this.daska?.dispose();
-    this.gradnja?.dispose();
-    this.cuda?.dispose();
-    this.dogadanja?.dispose();
-    this.sportovi?.dispose();
-    this.upute?.dispose();
-    this.izlazIgre?.dispose();
-    this.trgovci?.dispose();
-    this.bozic?.dispose();
-    this.novosti?.dispose();
-    this.vlak?.dispose();
-    this.letenje?.dispose();
-    this.sklonista?.dispose();
-    this.krajevi?.dispose();
-    this.trznice?.dispose();
-    this.igraci?.dispose();
-    this.razmjena?.dispose();
-    this.copori?.dispose();
-    this.pokreti?.dispose();
-    this.pohod?.dispose();
-    this.moci?.dispose();
-    this.izdrzljivost?.dispose();
-    this.trenuci?.dispose();
-    this.put?.dispose();
-    this.ukrasi?.dispose();
-    this.challenges?.dispose();
+    for (const ime of DIJELOVI_IGRE) {
+      try {
+        this[ime]?.dispose();
+      } catch (err) {
+        // greška u jednom dijelu ne smije zaustaviti izlazak: igrač bi ostao između igre i početnog ekrana
+        globalThis.reportError?.(err);
+      }
+    }
     for (const [type, fn] of this.netHandlers || []) this.net.off?.(type, fn);
     const own = [];
     this.scene.traverse((o) => {
@@ -3135,6 +3117,10 @@ export class Game {
 
   startTraining() {
     if (this.training) return;
+    if (this.challenges?.run || this.zabava?.run || this.igrice?.run) {
+      this.ui.toast({ icon: '🏃', title: 'Trening', text: 'Prvo završi igru koju već igraš.' });
+      return;
+    }
     const cd = Math.max(0, ((this.progress.lastTraining || 0) + TRAINING.cooldown - Date.now()));
     if (cd > 0) {
       this.ui.toast({ icon: '🏃', title: 'Odmori malo', text: `Trener Boris te čeka za ${Math.ceil(cd / 1000)} s.` });
@@ -3159,6 +3145,11 @@ export class Game {
     this.updateTracker();
   }
 
+  /** Pas stoji jer je otvoren prozor, razgovor, chat ili pitanje „Izaći iz igre?”. Igre za jednog psa tada čekaju. */
+  get stanka() {
+    return this.ui.dialogueOpen || this.ui.chatOpen || this.ui.modalOpen || !!(this.izlazIgre?.otvoreno && this.izlazIgre.mala);
+  }
+
   updateTraining(dt) {
     if (!this.training) {
       this.hoopGroup.visible = false;
@@ -3166,6 +3157,11 @@ export class Game {
     }
     if (this.region !== 'brod') {
       this.cancelTraining(false);
+      return;
+    }
+    if (this.stanka) {
+      this.training.endsAt += dt;
+      this.training.start += dt;
       return;
     }
     if (this.time > this.training.endsAt) {
@@ -3761,7 +3757,7 @@ export class Game {
     }
     this.clearGroup(this.convoyGroup);
     this.convoy = null;
-    if (msg) this.ui.toast({ icon: '🏍️', title: 'Kolona je stala', text: 'Bikeri te čekaju kad se vratiš.' });
+    if (msg) this.ui.toast({ icon: '🏍️', title: 'Kolona je stala', text: 'Kolona opet kreće kad odeš s Poloja i vratiš se.' });
     this.updateTracker();
   }
 
@@ -3856,6 +3852,10 @@ export class Game {
       this.ui.toast({ icon: '🏟️', title: 'Igra je u tijeku', text: 'Prvo završi trenutnu igru.' });
       return;
     }
+    if (this.igrice?.run || this.zabava?.run) {
+      this.ui.toast({ icon: '🏟️', title: 'Igra je u tijeku', text: 'Prvo završi trenutnu igru.' });
+      return;
+    }
     const cd = (this.progress.sportCooldowns[type] || 0) - Date.now();
     if (cd > 0) {
       this.ui.toast({ icon: '⏱️', title: 'Odmori malo', text: `Rudi te čeka za ${Math.ceil(cd / 1000)} s.` });
@@ -3939,6 +3939,11 @@ export class Game {
     }
     if (this.region !== 'poloj') {
       this.cancelActivity(false);
+      return;
+    }
+    if (this.stanka) {
+      a.endsAt += dt;
+      a.start += dt;
       return;
     }
     if (this.time > a.endsAt) {
@@ -5660,7 +5665,7 @@ export class Game {
     this.vrijeme.update(!!this.analog && (this.analog.x !== 0 || this.analog.z !== 0));
     cuvar.korak('vlakVoznja', () => this.vlak?.vozi(dt));
     const uVlaku = !!this.vlak?.sjedim;
-    const blocked = this.ui.dialogueOpen || this.ui.chatOpen || this.ui.modalOpen || this.traveling || !!this.zabava?.drzi || uVlaku;
+    const blocked = this.stanka || this.traveling || !!this.zabava?.drzi || uVlaku;
     const stats = this.getStats();
     this.herdPower = stats.herd;
     this.statsNow = stats;

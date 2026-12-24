@@ -159,3 +159,9 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
 #uputeIgre .upTipke span{width:96px; justify-content:flex-start}
 /* popis zadataka je na istom mjestu, a u igri vrijede samo njezina pravila */
 body.imaUpute #questTracker{display:none !important}
+
+/* ✕ za mini igre, izazove i treninge: na računalu desno od štoperice, na mobitelu lijevo od karte, iznad 🐞 */
+#sportIzlaz.mala{left:calc(50% + 250px)}
+body.touchMode #sportIzlaz.mala{left:auto; right:calc((env(safe-area-inset-right) + 128px) / var(--hud-scale,1)); top:calc((env(safe-area-inset-top) + 92px) / var(--hud-scale,1))}
+/* ploča „Kako se igra” i popis zadataka dijele isto mjesto */
+#hud:has(#uputeIgre:not(.hidden)) #questTracker:not(.hudMoved){display:none}

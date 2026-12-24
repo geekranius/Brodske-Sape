@@ -9,6 +9,7 @@ import { mozeNaUredaju, modelSpremljen, prepoznajNaUredaju, VELICINA_MB } from '
 import { cistiMojPas, mojPasDef, paletaSlike, spojiPalete, izPalete, izAnalize, rgbBroj, ZADANI_IZGLED, UZORCI, USI, REPOVI } from './mojpas.js';
 
 const KEY = 'bs_moj_pas';
+const NACRT = 'bs_moj_pas_nacrt'; // nedovršen pas: ostaje dok ga igrač ne spremi ili ne odustane
 const MAX_SLIKA = 3;
 const AI_PX = 512;
 const PAL_PX = 160;
@@ -29,6 +30,14 @@ function spremiLokalno(iz) {
     localStorage.setItem(KEY, JSON.stringify(iz));
   } catch {
     /* privatni način */
+  }
+}
+
+function nacrtPsa() {
+  try {
+    return cistiMojPas(JSON.parse(localStorage.getItem(NACRT) || 'null'));
+  } catch {
+    return null;
   }
 }
 
@@ -172,14 +181,16 @@ export class MojPasPanel {
   }
 
   open() {
-    this.iz = cistiMojPas(DOG_BY_ID.moj?.izgled || lokalniMojPas() || ZADANI_IZGLED);
-    this.slike = [];
+    const nacrt = this.pamti ? nacrtPsa() : null;
+    this.iz = nacrt || cistiMojPas(DOG_BY_ID.moj?.izgled || lokalniMojPas() || ZADANI_IZGLED);
+    if (!nacrt) this.slike = [];
     this.slot = 'coat';
     if (!this.el) this.build();
     this.el.classList.remove('hidden');
     this.fillForm();
     this.renderPhotos();
     this.status('');
+    if (nacrt) this.javiNacrt();
     this.renderGdje();
     this.startPreview();
   }
@@ -205,10 +216,44 @@ export class MojPasPanel {
     return r && !r.disabled ? r.value : null;
   }
 
+  /** Prozor za psa iz skloništa (skloniste-portal.js) uređuje tuđe pse, pa nacrt ne pamti. */
+  get pamti() {
+    return true;
+  }
+  zapamti() {
+    if (!this.pamti) return;
+    try {
+      localStorage.setItem(NACRT, JSON.stringify(this.iz));
+    } catch {
+      /* privatni način: nacrt se izgubi */
+    }
+  }
+  zaboravi() {
+    this.slike = [];
+    try {
+      if (this.pamti) localStorage.removeItem(NACRT);
+    } catch {
+      /* privatni način */
+    }
+  }
+  javiNacrt() {
+    this.status('Ovo je tvoj nedovršeni pas. ');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'miniBtn';
+    b.textContent = 'Počni ispočetka';
+    b.onclick = () => {
+      this.zaboravi();
+      this.open();
+    };
+    this.el.querySelector('[data-status]').append(b);
+  }
+
+  /** ✕ i dodir pokraj prozora samo zatvaraju. Odbacuje tek „Odustani”. */
   close() {
     this.el?.classList.add('hidden');
     this.stopPreview();
-    this.slike = [];
+    if (!this.pamti) this.slike = [];
   }
 
   build() {
@@ -251,13 +296,17 @@ export class MojPasPanel {
       </div>
       <div class="tiny mojPasTajna">🔒 Fotografije se nigdje ne spremaju. Boje se uvijek računaju na tvom uređaju. Prepoznavanje „Na ovom uređaju” ne šalje fotografije nikamo; „Na serveru” ih jednom pošalje na Cloudflare Workers AI, koji ih odmah zaboravi. Spremi se samo opis psa (boje, uši, rep).</div>
       <div class="mojPasDno">
-        <span class="mojPasDnoGumbi"><button class="miniBtn" type="button" data-x>Odustani</button><button class="miniBtn main" type="button" data-spremi>🐾 Spremi psa</button></span>
+        <span class="mojPasDnoGumbi"><button class="miniBtn" type="button" data-odustani>Odustani</button><button class="miniBtn main" type="button" data-spremi>🐾 Spremi psa</button></span>
       </div>
     </div>`;
     document.body.appendChild(m);
     this.el = m;
     const q = (s) => m.querySelector(s);
     m.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => this.close()));
+    q('[data-odustani]').addEventListener('click', () => {
+      this.zaboravi();
+      this.close();
+    });
     m.addEventListener('click', (e) => {
       if (e.target === m) this.close();
     });
@@ -302,6 +351,7 @@ export class MojPasPanel {
       else o.boje[c.dataset.boja] = parseInt(c.value.slice(1), 16);
     }
     this.iz = cistiMojPas(o);
+    this.zapamti();
     this.rebuildDog();
   }
 
@@ -335,6 +385,7 @@ export class MojPasPanel {
   postaviBoju(n) {
     const b = { ...this.iz.boje, [this.slot]: n };
     this.iz = cistiMojPas({ ...this.iz, boje: b });
+    this.zapamti();
     this.renderBoje();
     this.rebuildDog();
   }
@@ -359,6 +410,7 @@ export class MojPasPanel {
     this.renderPhotos();
     // boje odmah s fotografija, bez čekanja na prepoznavanje
     this.iz = izPalete(this.paleta(), this.iz);
+    this.zapamti();
     this.fillForm();
     this.rebuildDog();
     this.status(this.gdje() ? 'Boje su uzete s fotografija. Klikni ✨ Prepoznaj psa za uši, rep i šare.' : 'Boje su uzete s fotografija. Uši, rep i šare odaberi desno.');
@@ -454,6 +506,7 @@ export class MojPasPanel {
       const ime = this.iz.ime;
       this.iz = izAnalize(r.ai, this.paleta(), this.iz);
       this.iz.ime = ime; // ime ne pogađamo
+      this.zapamti();
       this.fillForm();
       this.rebuildDog();
       const gdjeTxt = gdje === 'uredaj' ? 'na tvom uređaju' : 'na Cloudflareu';
@@ -476,6 +529,7 @@ export class MojPasPanel {
       return;
     }
     spremiLokalno(iz);
+    this.zaboravi();
     if (this.racun?.signedIn) {
       try {
         await this.racun.spremiMojPas(iz);

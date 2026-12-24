@@ -58,6 +58,7 @@ export class Ukrasi {
     this.tab = 'pas';
     this.utor = 'glava';
     this.stil = ''; // filtar u prozoru: '' sve, 'z', 'm', 's' ili 'ima'
+    this.prije = null; // odjeća prije „Skini sve” ili spremljenog izgleda, za „Vrati prethodno”
     this.proba = {}; // što igrač isprobava (nije spremljeno)
     this.probaBoje = {}; // i u kojim bojama
     this.dio = 'glava'; // „Podrži igru”: koji dio psa (ili 'dom') i cijena se gleda
@@ -296,8 +297,7 @@ export class Ukrasi {
     const ui = this.g.ui;
     if (this.otvoren && !tab) return ui.closeModal('ukrasiModal');
     ui.closeAllModals();
-    if (tab) this.tab = tab;
-    this.odbaci();
+    if (tab) this.tab = tab; // isprobana kombinacija čeka i kad se prozor zatvori
     this.korak = null;
     this.noviPas();
     this.crtaj();
@@ -381,6 +381,13 @@ export class Ukrasi {
     const s = this.body.querySelector('.ukSadrzaj');
     if (s && kljuc === this.zadnjiKljuc) s.scrollTop = stara;
     this.zadnjiKljuc = kljuc;
+    const bon = document.getElementById('ukBonPolje');
+    if (bon) {
+      bon.value = this.bonUpis || '';
+      bon.addEventListener('input', () => {
+        this.bonUpis = bon.value;
+      });
+    }
     // na uskom ekranu redovi idu u stranu: odabrani gumb ostaje vidljiv
     for (const r of this.body.querySelectorAll('.ukUtori')) {
       const on = r.querySelector('.on');
@@ -414,7 +421,7 @@ export class Ukrasi {
     const boje = naPsu && UKRASI_PAS[naPsu].boja !== undefined ? `<div class="ukBoje" role="group" aria-label="Boja ukrasa"><button type="button" class="${this.bojeProbe[naPsu] ? '' : 'on'}" data-u="boja" data-v="" style="--b:#${UKRASI_PAS[naPsu].boja.toString(16).padStart(6, '0')}" title="početna boja" aria-label="početna boja">↺</button>${Object.entries(PALETA).map(([s, b]) => `<button type="button" class="${this.bojeProbe[naPsu] === s ? 'on' : ''}" data-u="boja" data-v="${s}" style="--b:#${b.hex.toString(16).padStart(6, '0')}" title="${b.name}" aria-label="${b.name}"></button>`).join('')}</div>` : '';
     const izgledi = this.st.izgledi.map((iz, i) => `<span><button type="button" class="ghostBtn" data-u="izgled" data-v="${i}" ${iz ? '' : 'disabled'}>👗 ${i + 1}</button><button type="button" class="ghostBtn" data-u="spremiIzgled" data-v="${i}" title="Spremi izgled" aria-label="Spremi izgled ${i + 1}">💾</button></span>`).join('');
     return `<div class="ukPas"><div class="ukSoba"><canvas id="ukrasiProba" width="384" height="384"></canvas><div class="ukAlati"><small>${isprobava ? 'Isprobavaš. Ovako bi izgledalo.' : 'Ovako te vide drugi igrači.'}</small>${boje}
-      <div class="ukGumbi">${isprobava ? `${zadrzi ? '<button type="button" class="dlgBtn small primary" data-u="zadrzi">Zadrži</button>' : ''}<button type="button" class="ghostBtn" data-u="odbaci">Vrati staro</button>` : ''}<button type="button" class="ghostBtn" data-u="kocka">🎲 Iznenadi me</button>${Object.keys(this.st.nosi).length && !isprobava ? '<button type="button" class="ghostBtn" data-u="skiniSve">Skini sve</button>' : ''}</div>
+      <div class="ukGumbi">${isprobava ? `${zadrzi ? '<button type="button" class="dlgBtn small primary" data-u="zadrzi">Zadrži</button>' : ''}<button type="button" class="ghostBtn" data-u="odbaci">Vrati staro</button>` : ''}<button type="button" class="ghostBtn" data-u="kocka">🎲 Iznenadi me</button>${this.prije && !isprobava ? '<button type="button" class="ghostBtn" data-u="prethodno">↩ Vrati prethodno</button>' : ''}${Object.keys(this.st.nosi).length && !isprobava ? '<button type="button" class="ghostBtn" data-u="skiniSve">Skini sve</button>' : ''}</div>
       ${isprobava ? '' : `<div class="ukIzgledi">${izgledi}</div>`}</div></div>
       <div class="ukDesno"><div class="ukUtori">${UTORI.map((u) => `<button type="button" class="${u.id === this.utor ? 'on' : ''}" data-u="utor" data-v="${u.id}">${u.icon} ${u.name}${this.st.nosi[u.id] ? ' ✓' : ''}</button>`).join('')}</div>
       <div class="ukUtori ukStilovi">${[...STILOVI, { id: 'ima', name: 'Moji ukrasi', icon: '✓' }].map((s) => `<button type="button" class="${s.id === this.stil ? 'on' : ''}" data-u="stil" data-v="${s.id}">${s.icon} ${s.name}</button>`).join('')}</div>
@@ -535,9 +542,11 @@ export class Ukrasi {
         const r = await this.racun.api('/api/racun/podrska/bon', ukras ? { bon, ukras } : { bon });
         if (r.izaberi) {
           this.bon = { bon, cijena: r.cijena };
+          this.bonUpis = bon;
           this.porukaBona = '';
         } else {
           this.bon = null;
+          this.bonUpis = '';
           this.primiKupljeno(r.ukrasi);
           this.porukaBona = `Otključano: ${UKRASI[r.ukras]?.name || r.ukras}. Hvala!`;
         }
@@ -554,6 +563,9 @@ export class Ukrasi {
     this.proba = {};
     this.probaBoje = {};
     this.obuciLutku();
+  }
+  zapamtiPrije() {
+    this.prije = Object.keys(this.st.nosi).length ? { nosi: { ...this.st.nosi }, boje: { ...this.st.boje } } : null;
   }
   spremi() {
     this.g.obuci();
@@ -608,7 +620,20 @@ export class Ukrasi {
       case 'odbaci':
         this.odbaci();
         break;
+      case 'prethodno':
+        if (!this.prije) return;
+        this.st.nosi = this.prije.nosi;
+        this.st.boje = this.prije.boje;
+        this.prije = null;
+        this.spremi();
+        break;
       case 'spremiIzgled':
+        if (this.st.izgledi[v] && this.zamijeni !== v) {
+          this.zamijeni = v;
+          g.ui.toast({ icon: '💾', title: `Izgled ${Number(v) + 1} već postoji`, text: 'Dodirni 💾 još jednom da ga zamijeniš.' });
+          return;
+        }
+        this.zamijeni = null;
         this.st.izgledi[v] = { nosi: { ...this.st.nosi }, boje: Object.fromEntries(Object.values(this.st.nosi).filter((id) => this.st.boje[id]).map((id) => [id, this.st.boje[id]])) };
         g.ui.toast({ icon: '💾', title: `Izgled ${Number(v) + 1} je spremljen`, text: 'Vrati ga kad god želiš.' });
         g.saveSoon();
@@ -616,6 +641,7 @@ export class Ukrasi {
       case 'izgled': {
         const iz = this.st.izgledi[v];
         if (!iz) return;
+        this.zapamtiPrije();
         this.st.nosi = Object.fromEntries(Object.entries(iz.nosi).filter(([, id]) => this.ima(id)));
         for (const id of Object.values(this.st.nosi)) if (!iz.boje[id]) delete this.st.boje[id];
         Object.assign(this.st.boje, iz.boje);
@@ -643,6 +669,7 @@ export class Ukrasi {
         this.spremi();
         break;
       case 'skiniSve':
+        this.zapamtiPrije();
         this.st.nosi = {};
         this.proba = {};
         this.spremi();

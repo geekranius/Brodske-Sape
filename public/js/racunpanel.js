@@ -10,6 +10,7 @@ import { Drive } from './drive.js';
 import { pawAppLink } from './ui.js';
 import { LOKALNO } from './jezik.js';
 import { naMomJeziku } from './poruke.js';
+import { zapamtiUpisano } from './upisano.js';
 
 const DRIVE_KEY = 'bs_racun_drive';
 
@@ -421,12 +422,19 @@ export class RacunPanel {
   async openModal() {
     $('racunModal').classList.remove('hidden');
     this.modalMsg('');
+    // novi račun počinje praznim prozorom, a lozinke se ne vraćaju ni istom
+    if (this.prozorZa !== this.racun.ime) $('racunBody').innerHTML = '';
+    this.prozorZa = this.racun.ime;
+    for (const p of $('racunBody').querySelectorAll('[type="password"]')) p.value = '';
     this.renderModal();
     await this.refresh();
     this.renderModal();
   }
 
   renderModal() {
+    // prozor se crta iznova i nakon odgovora servera: upisano, popis za prijenos i kod za aplikaciju ostaju
+    const vrati = zapamtiUpisano($('racunBody'));
+    const ostaje = ['racunUvozLista', 'modPawOut'].map((id) => $(id)).filter((x) => x?.childElementCount);
     const psi = DOGS.map((d) => {
       const s = this.psi[d.id];
       return `<div>${d.emoji || '🐕'} <b>${esc(d.name)}</b>: ${s?.started ? `razina ${s.level}, ${s.questsDone}/${s.questsTotal} questova${s.stats?.igraSec ? `, igrano ${trajanjeTekst(s.stats.igraSec)}` : ''}` : '<span class="tiny">još nije igrano</span>'}</div>`;
@@ -454,7 +462,7 @@ export class RacunPanel {
         <div class="formRow"><input id="racunEmailLozinka" type="password" placeholder="tvoja lozinka (za potvrdu)" autocomplete="current-password" /></div>
         <button id="racunEmailGo" class="miniBtn" type="button">${this.email ? 'Promijeni mail' : 'Dodaj mail'}</button>
       </div>
-      ${this.email ? `<label class="racunCheck"><input id="racunTjednoSet" type="checkbox" ${this.tjedno ? 'checked' : ''} /> Šalji tjedni pregled napretka na mail</label>` : ''}
+      ${this.email ? `<label class="racunCheck"><input id="racunTjednoSet" type="checkbox" data-ziv ${this.tjedno ? 'checked' : ''} /> Šalji tjedni pregled napretka na mail</label>` : ''}
       ${this.zajednicaHtml()}
       <div class="racunSekcija">${this.pawHtml('mod')}</div>
       ${
@@ -462,7 +470,7 @@ export class RacunPanel {
           ? `<div class="racunSekcija">
         <h3>☁️ Kopija na Google Drive</h3>
         <p class="tiny">Napredak svih pasa s računa sprema se i na tvoj Google Drive (igra vidi samo svoje datoteke). ${this.driveInfo()}</p>
-        <label class="racunCheck"><input id="racunDriveAuto" type="checkbox" ${this.driveOn() ? 'checked' : ''} /> Spremaj automatski dok igram (svakih 5 min i na kraju igre)</label>
+        <label class="racunCheck"><input id="racunDriveAuto" type="checkbox" data-ziv ${this.driveOn() ? 'checked' : ''} /> Spremaj automatski dok igram (svakih 5 min i na kraju igre)</label>
         <div class="playRow">
           <button id="racunDriveSave" class="miniBtn" type="button">☁️ Spremi kopiju sada</button>
           <button id="racunDriveLoad" class="miniBtn" type="button">📥 Vrati s Drivea</button>
@@ -482,12 +490,14 @@ export class RacunPanel {
         <button id="racunOdjavaSve" class="miniBtn" type="button">Odjavi sve uređaje</button>
         <button id="racunBrisi" class="miniBtn" type="button">🗑️ Obriši račun</button>
       </div>`;
+    for (const x of ostaje) $(x.id).replaceWith(x);
     $('racunUvozSvijet').onclick = () => this.listLocalWorlds();
     $('racunUvozDatoteka').onclick = () => $('racunUvozFile').click();
     $('racunUvozFile').onchange = (e) => this.importFile(e.target.files?.[0]);
     $('racunLozinkaGo').onclick = () => this.changePassword();
     $('racunEmailGo').onclick = () => this.changeEmail();
     this.bindPaw('mod');
+    vrati();
     if ($('racunZajGo')) $('racunZajGo').onclick = () => this.setCommunity(true, $('racunZajOdrasla').checked);
     if ($('racunZajPonovi')) $('racunZajPonovi').onclick = () => this.setCommunity(true, !!this.odrasla);
     if ($('racunZajIzlaz')) $('racunZajIzlaz').onclick = () => this.setCommunity(false);
@@ -677,6 +687,7 @@ export class RacunPanel {
     try {
       const r = await this.racun.setEmail($('racunNoviEmail').value.trim(), $('racunEmailLozinka').value);
       this.email = r.email;
+      $('racunNoviEmail').value = $('racunEmailLozinka').value = '';
       this.renderModal();
       this.modalMsg('✓ Mail je spremljen. Poslali smo poruku na tu adresu.');
     } catch (err) {

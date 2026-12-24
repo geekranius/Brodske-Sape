@@ -15,6 +15,7 @@ import { TreeView } from './stablopanel.js';
 import { cistiStavku, neMozeSeDati } from './razmjena-podaci.js';
 import { opremaFx, smijeNositi, ucinakRazine, oslabi } from './oprema-logika.js';
 import { itemBonusLines } from './ui.js';
+import { traziPotvrdu } from './upisano.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KIND_NAMES = { item: 'oprema', treat: 'poslastica', piece: 'dio zbirke', mat: 'materijal', gem: 'dragulj', rune: 'runa' };
@@ -38,6 +39,8 @@ export class Radionica {
     this.selItem = null; // odabrani predmet u tabu „Ukrasi”
     this.selSocket = null;
     this.confirm = null;
+    this.giftTo = null; // kome se poklanja: izbor ostaje i kad se prozor nacrta iznova
+    this.izbor = {}; // odabrani dragulj ili runa po receptu
     this.pendingGifts = new Map();
     this.normalize();
     this.modal = document.getElementById('zanatModal');
@@ -735,7 +738,8 @@ export class Radionica {
     sum.innerHTML = `<div class="treeSumHead"><b>Uloženo: ${this.p.tree.n.length}</b>
       <button type="button" class="ghostBtn treeReset" ${this.p.tree.n.length ? '' : 'disabled'}>↺ Novo stablo ${free ? '(prvi put besplatno)' : `(${TREE_RULES.respecCost} 🦴)`}</button></div>
       <div class="treeSumList">${lines.map((l) => `<span>${esc(l)}</span>`).join('') || '<span>Još ništa. Uloži prvi bod pokraj svog početka.</span>'}</div>`;
-    sum.querySelector('.treeReset')?.addEventListener('click', () => this.treeReset());
+    const novo = sum.querySelector('.treeReset');
+    if (novo) traziPotvrdu(novo, 'Sigurno? Svi čvorovi se brišu, bodovi se vraćaju', () => this.treeReset());
   }
 
   // ---------------------------------------------------------------- stablo zanata
@@ -885,11 +889,15 @@ export class Radionica {
     const rar = RARITY[this.rarityOf(kind, id)];
     const desc = this.opisStvari(kind, id);
     const players = this.g.drugiIgraci();
+    if (!players.some((r) => r.id === this.giftTo)) {
+      if (this.confirm?.startsWith('gift:')) this.confirm = null; // onaj kome je bilo namijenjeno je otišao
+      this.giftTo = players[0]?.id ?? null;
+    }
     const zasto = this.zastoNeDati(kind, id);
     const giftSel = zasto
       ? `<div class="zNote">🔒 ${esc(zasto)}</div>`
       : players.length
-      ? `<select class="zGiftTo">${players.map((r) => `<option value="${esc(r.id)}">${esc(r.name)} · ${esc(DOG_BY_ID[r.dogId]?.name || r.dogId)}</option>`).join('')}</select>`
+      ? `<select class="zGiftTo">${players.map((r) => `<option value="${esc(r.id)}" ${r.id === this.giftTo ? 'selected' : ''}>${esc(r.name)} · ${esc(DOG_BY_ID[r.dogId]?.name || r.dogId)}</option>`).join('')}</select>`
       : '<div class="zNote">Nema drugih igrača u igri. Pozovi prijatelja (kod sobe) pa mu pokloni.</div>';
     const last = kind === 'item' && !(this.p.inventory.spare[id] > 0);
     const isConfirm = (a) => this.confirm === `${a}:${kind}:${id}`;
@@ -918,6 +926,9 @@ export class Radionica {
   }
 
   bindDetail() {
+    this.body.querySelector('.zGiftTo')?.addEventListener('change', (e) => {
+      this.giftTo = e.target.value;
+    });
     this.body.querySelectorAll('.zAct[data-a]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.a;
       const { kind, id } = this.sel || {};
@@ -962,9 +973,9 @@ export class Radionica {
             [icon, name, desc, rar] = [it.icon, it.name, `${it.desc} Utora: ${BASE_SOCKETS[it.rarity || 'common']}.`, it.rarity || 'common'];
           }
           const choose = gv.gem === 'choose'
-            ? `<select class="zChoose">${Object.values(GEMS).map((g) => `<option value="${g.id}">${g.name} (${esc(fxLines({ attrs: { [g.attr]: 1 } })[0].split(' ').slice(0, 2).join(' '))})</option>`).join('')}</select>`
+            ? `<select class="zChoose">${Object.values(GEMS).map((g) => `<option value="${g.id}" ${this.izbor[r.id] === g.id ? 'selected' : ''}>${g.name} (${esc(fxLines({ attrs: { [g.attr]: 1 } })[0].split(' ').slice(0, 2).join(' '))})</option>`).join('')}</select>`
             : gv.rune === 'choose'
-              ? `<select class="zChoose">${Object.values(RUNES).map((r2) => `<option value="${r2.id}">${r2.id} · ${r2.name} (${esc(fxLines(r2.fx)[0])})</option>`).join('')}</select>`
+              ? `<select class="zChoose">${Object.values(RUNES).map((r2) => `<option value="${r2.id}" ${this.izbor[r.id] === r2.id ? 'selected' : ''}>${r2.id} · ${r2.name} (${esc(fxLines(r2.fx)[0])})</option>`).join('')}</select>`
               : '';
           return `<div class="zRecipe ${st.lock ? 'locked' : st.ok ? 'ready' : ''}" style="--r:${RARITY[rar].color}">
             <div class="zrIcon">${esc(icon)}</div>
@@ -978,6 +989,7 @@ export class Radionica {
     this.body.innerHTML = `<div class="zRecipesWrap"><div class="zNote">Zanat razina ${lv}. Svaka izrada daje zanatski XP, nova razina daje bod za stablo zanata i otključava recepte.</div>${cards}</div>`;
     this.body.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
       const choice = b.closest('.zRecipe')?.querySelector('.zChoose')?.value;
+      this.izbor[b.dataset.r] = choice;
       this.craftRecipe(b.dataset.r, choice);
     }));
   }
@@ -1133,7 +1145,7 @@ export class Radionica {
       <div class="zNote">XP zanata: ${this.p.zanat.xp}${z.next ? ` / ${z.next}` : ''} · slobodnih bodova: <b>${Math.max(0, pts)}</b></div>
       <div class="treeSumList">${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</div>
       <button type="button" class="ghostBtn zCraftReset" ${this.p.zanat.n.length ? '' : 'disabled'}>↺ Novo stablo zanata ${this.p.flags.craftRespecUsed ? '(100 🦴)' : '(prvi put besplatno)'}</button>`;
-    side.querySelector('.zCraftReset')?.addEventListener('click', () => this.craftReset());
+    traziPotvrdu(side.querySelector('.zCraftReset'), 'Sigurno? Svi čvorovi se brišu, bodovi se vraćaju', () => this.craftReset());
   }
 }
 

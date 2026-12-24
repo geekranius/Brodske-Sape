@@ -2899,5 +2899,14 @@
  "Skok": "Jump",
  "Trk": "Run",
  "✏️ Ova prijava još nije poslana. Možeš je nastaviti.": "✏️ This report has not been sent yet. You can carry on with it.",
- "Počni ispočetka": "Start over"
+ "Počni ispočetka": "Start over",
+ "Trening": "Training",
+ "Kolona opet kreće kad odeš s Poloja i vratiš se.": "The convoy sets off again when you leave Poloj and come back.",
+ "Igra je prekinuta. Možeš je opet pokrenuti kad želiš.": "The game has been stopped. You can start it again whenever you like.",
+ "Ovo je tvoj nedovršeni pas.": "This is your unfinished dog.",
+ "Sigurno? Svi čvorovi se brišu, bodovi se vraćaju": "Are you sure? All nodes are cleared and the points are returned",
+ "↩ Vrati prethodno": "↩ Undo",
+ "Izgled ${0} već postoji": "Outfit ${0} already exists",
+ "Dodirni 💾 još jednom da ga zamijeniš.": "Tap 💾 once more to replace it.",
+ "Truba": "Horn"
 }

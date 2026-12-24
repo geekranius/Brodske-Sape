@@ -1,5 +1,6 @@
 // Izlaz iz sporta ili igre na ledu: Esc (ili 9, ili gumb ✕) uvijek otvori mali izbor, a miš se oslobodi.
-// Igra ispod se ne zaustavlja jer u njoj mogu biti i drugi igrači.
+// Sport ispod se ne zaustavlja jer u njemu mogu biti i drugi igrači. Mini igre, izazove i treninge igra jedan pas,
+// pa oni dok je izbor otvoren stoje (game.stanka); kod njih izbor otvara samo gumb ✕ ili View, a Esc ostaje izbornik.
 import { nacinIgre } from './upute.js';
 
 // čime se otvara izbor, čime se izlazi i čime se igra nastavlja
@@ -30,11 +31,26 @@ export class IzlazIgre {
       else if (b) this.nastavi();
     });
   }
-  /** Što prekida igru koja traje, ili null. */
-  get prekid() {
+  /** Izlaz iz sporta ili igre na ledu, ili null. Njihove su i tipke Esc i 9. */
+  get sport() {
     const { sportovi, zima } = this.g;
     if (sportovi?.run) return () => sportovi.izadi();
     return zima?.imaPoteze ? () => zima.odustani() : null;
+  }
+  /** Izlaz iz mini igre, izazova, treninga ili igre na Poloju, ili null. */
+  get mala() {
+    const g = this.g;
+    if (g.zabava?.run) return () => g.zabava.prekini();
+    if (g.igrice?.run) return () => g.igrice.stop('Igra je prekinuta. Možeš je opet pokrenuti kad želiš.');
+    if (g.challenges?.run) return () => g.challenges.cancel();
+    if (g.training) return () => g.cancelTraining(true);
+    if (g.activity) return () => g.cancelActivity(true);
+    if (g.golf?.active) return () => g.golf.stop('Pas-golf je prekinut.');
+    return g.convoy ? () => g.cancelConvoy(true) : null;
+  }
+  /** Što prekida igru koja traje, ili null. */
+  get prekid() {
+    return this.sport || this.mala;
   }
   /** Prvi poziv otvori izbor, drugi izlazi. */
   pitaj() {
@@ -62,11 +78,11 @@ export class IzlazIgre {
   /** Esc dok je miš uhvaćen preglednik zadrži za sebe: igra vidi samo da je miš pušten. */
   misPusten() {
     const { ui } = this.g;
-    if (this.otvoreno || !document.hasFocus() || ui.modalOpen || ui.dialogueOpen || ui.chatOpen) return;
+    if (!this.sport || this.otvoreno || !document.hasFocus() || ui.modalOpen || ui.dialogueOpen || ui.chatOpen) return;
     this.pitaj();
   }
   naTipku(code) {
-    if (!this.prekid) return false;
+    if (!this.sport && !(this.otvoreno && this.prekid && (code === 'Escape' || code === 'Enter'))) return false;
     if (code === 'Digit9' || code === 'Numpad9') this.pitaj();
     else if (code === 'Escape') {
       if (!this.otvoreno) this.pitaj();
@@ -83,9 +99,11 @@ export class IzlazIgre {
   }
   znakovi() {
     const nacin = nacinIgre(this.g.platform);
-    if (nacin === this.nacin) return;
+    const bezEsc = nacin === 'tipke' && !this.sport;
+    if (nacin === this.nacin && bezEsc === this.bezEsc) return;
     this.nacin = nacin;
-    const [otvori, da, ne] = ZNAK[nacin];
+    this.bezEsc = bezEsc;
+    const [otvori, da, ne] = bezEsc ? ['', ZNAK.tipke[1], ZNAK.tipke[2]] : ZNAK[nacin];
     for (const [q, z] of [[this.gumb, otvori], [this.el.querySelector('[data-izlaz="da"]'), da], [this.el.querySelector('[data-izlaz="ne"]'), ne]]) {
       const k = q.querySelector('kbd');
       k.textContent = z;
@@ -98,6 +116,11 @@ export class IzlazIgre {
   }
   update() {
     const ima = !!this.prekid;
+    const mala = ima && !this.sport;
+    if (mala !== this.jeMala) {
+      this.jeMala = mala;
+      this.gumb.classList.toggle('mala', mala);
+    }
     if (ima !== this.ima) {
       this.ima = ima;
       this.gumb.classList.toggle('hidden', !ima);

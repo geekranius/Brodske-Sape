@@ -88,7 +88,7 @@ export class Razmjena {
   // zašto se baš sada ne može otvoriti prozor (utrka, mini igra…)
   zauzet() {
     const g = this.g;
-    return [g.challenges?.run, g.igrice?.run, g.zima?.run, g.sklonista?.run].some((x) => x && x.phase !== 'done');
+    return !!g.moci?.neDiraj || [g.challenges?.run, g.igrice?.run, g.zima?.run, g.sklonista?.run].some((x) => x && x.phase !== 'done');
   }
 
   radnja(a, v) {
@@ -197,7 +197,8 @@ export class Razmjena {
       this.sigurno = false;
       this.g.audio.pickup();
     }
-    if (nova) this.otvori();
+    // usred utrke ili igre prozor ne iskače: na kartici piše „Otvori”
+    if (nova && !this.zauzet()) this.otvori();
     else this.crtaj();
   }
 
