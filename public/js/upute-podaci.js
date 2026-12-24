@@ -10,12 +10,12 @@
 // pad: koji gumbi kontrolera zamjenjuju brojeve ('sport', 'led' ili 'daska')
 const DASKA = [
   ['LR', 'skreći, a u zraku vrti psa'],
-  ['SPACE', 'odraz na rubu rampe'],
-  ['1', 'okret u zraku', { ik: '🌀' }],
-  ['2', 'hvat u zraku', { ik: '🐾', drzi: true }],
-  ['3', 'klizanje, kad si iznad ograde', { ik: '🛤️' }],
-  ['4', 'balans nakon doskoka: spaja trikove', { ik: '⚖️' }],
+  ['1', 'skoči i napravi trik; sa smjerom biraš koji', { ik: '🌀' }],
+  ['2', 'skoči i uhvati dasku', { ik: '🐾', drzi: true }],
+  ['3', 'skoči na ogradu ispred sebe i kliži', { ik: '🛤️' }],
+  ['4', 'balans odmah nakon doskoka: spaja trikove', { ik: '⚖️' }],
   ['5', 'posebni trik, kad se napuni zvijezda', { ik: '⭐' }],
+  ['SPACE', 'običan skok; na rubu rampe leti najviše'],
 ];
 const CURLING = {
   cilj: 'Zaustavi kamen što bliže sredini kuće. Bod nosi svaki kamen bliži od najboljeg protivničkog.',
@@ -64,7 +64,7 @@ export const UPUTE = {
   curling_papuk: { ...CURLING, pad: 'sport' },
   skate: {
     cilj: 'Skupi što više bodova trikovima prije isteka vremena.', pad: 'daska', tipke: DASKA,
-    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Pričekaj da trik završi prije doskoka, inače pas padne.'],
+    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Na rampi trik pritisni ranije: pas sam pričeka rub.', 'Prije doskoka pusti sve tipke, pa se daska sama poravna.'],
   },
   auti: {
     cilj: 'Prođi tri kruga prije ostalih.', pad: 'sport',
@@ -141,12 +141,12 @@ export const UPUTE = {
   },
   avioni: {
     cilj: 'Proleti kroz sve kolutove prije ostalih.',
-    tipke: [['UD', 'naprijed: poleti i penji se · natrag: spusti se'], ['LR', 'skreći'], ['SHIFT', 'turbo, sam se puni']],
-    savjeti: ['Prati zlatni kolut i strelicu.'],
+    tipke: [['GAS', 'gas: ubrzaj i poleti', { drzi: true }], ['KOCI', 'kočnica: uspori, a nisko i sleti', { drzi: true }], ['LR', 'skreći'], ['NOS', 'nos gore i dolje'], ['TURBO', 'turbo, sam se puni']],
+    savjeti: ['Prati zlatni kolut i strelicu.', 'Prije oštrog zavoja uspori: sporiji avion oštrije skreće.'],
   },
   zmajevi: {
     cilj: 'Sleti što bliže sredini žutog kruga. Imaš tri leta.',
-    tipke: [['UD', 'natrag: poniri i ubrzaj · naprijed: digni se i uspori'], ['LR', 'skreći'], ['SPACE', 'zamah krilima']],
+    tipke: [['GAS', 'brže, ali strmije'], ['KOCI', 'sporije'], ['LR', 'skreći'], ['NOS', 'poniri ili se digni'], ['SPACE', 'zamah krilima']],
     savjeti: ['Pred krugom uspori, da ga ne preletiš.'],
   },
   // ---------------- zimske igre na Papuku (ključ je vrsta igre u papuk-sadrzaj.js)
@@ -168,7 +168,7 @@ export const UPUTE = {
   },
   z_daska: {
     cilj: 'Spusti se do cilja i skupi bodove trikovima.', pad: 'daska', tipke: DASKA,
-    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Pričekaj da trik završi prije doskoka, inače pas padne.'],
+    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Na rampi trik pritisni ranije: pas sam pričeka rub.', 'Prije doskoka pusti sve tipke, pa se daska sama poravna.'],
   },
   z_bob: {
     cilj: 'Spusti bob do cilja što brže.',

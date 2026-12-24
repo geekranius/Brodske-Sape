@@ -2,8 +2,8 @@
 // Čista matematika bez Three.js, pa je koriste igra (letenje.js), izgled (letenje-modeli.js) i testovi.
 //
 // Stanje leta s = { x, y, z, ry, v, vy, nagib, … }: y je visina kotača ili šapa, ry smjer nosa kao kod psa
-// (0 = +z), v brzina naprijed u m/s. Upravljanje u = { ix, iz, turbo, zamah }: ix -1 lijevo … 1 desno,
-// iz 1 gore … -1 dolje. Svijet W = { tlo(x, z), voda(x, z), zapreka(x, z, y), granice, uzgon(x, z, y) }.
+// (0 = +z), v brzina naprijed u m/s. Upravljanje u = { ix, iz, gas, turbo, zamah }: ix -1 lijevo … 1 desno,
+// iz 1 nos gore … -1 dolje, gas 1 ubrzaj … -1 koči (0 = ni jedno ni drugo). Svijet W = { tlo(x, z), voda(x, z), zapreka(x, z, y), granice, uzgon(x, z, y) }.
 import { AERODROMI, METE_ZMAJA, TABORI, ZNAMENITOSTI, PROSTOR } from './divljina-krajevi.js';
 import { uz } from './sport-logika.js';
 import { mnozi, nadjiVozilo, cistoVozilo } from './vozila-podaci.js';
@@ -19,7 +19,7 @@ const prema = (a, b, k) => a + (b - a) * (1 - Math.exp(-k));
 // Pilot p su statsi psa u sportu (game.sportovi.statsi(), svaki od 0 do 1), a množitelj je uvijek `uz`.
 
 // ------------------------------------------------------------------ avion
-export const AVION = { uzlet: 16, najmanje: 15, krstari: 31, prilaz: 14, ubrzaj: 5.8, koci: 13, gore: 11, dolje: 11, okret: 1.15, turbo: 1.38, turboS: 6.5, razmak: 4 };
+export const AVION = { uzlet: 16, najmanje: 15, krstari: 31, prilaz: 14, ubrzaj: 5.8, koci: 13, gore: 11, dolje: 11, okret: 1.15, turbo: 1.38, turboS: 6.5, razmak: 4, lagano: 0.75, uspon: 2.2 };
 /** Brojke aviona za psa: brz pas leti brže, spretan jače skreće i penje, izdržljiv ima dulji turbo. model = avion iz garaže. */
 export const avionZa = (p, model = '') => {
   const m = (k) => mnozi('avion', model, k);
@@ -30,6 +30,8 @@ export const avionZa = (p, model = '') => {
 };
 export const noviAvion = (x, z, ry, y, model = '') => ({ model: cistoVozilo('avion', model), x, y, z, ry, v: 0, vy: 0, nagib: 0, turbo: 1, naTlu: true, najvisa: 0, put: 0 });
 
+/** Sporija letjelica skreće oštrije, brža šire. k = brzina prema običnoj (1 = okret iz brojki). */
+const okretnost = (k) => stegni(1 + (1 - k) * 0.6, 0.75, 1.35);
 const skreni = (s, ix, okret, dt) => {
   s.nagib = prema(s.nagib, ix, dt * 5);
   s.ry -= s.nagib * okret * dt;
@@ -61,11 +63,15 @@ export function ravnoZaSlijetanje(W, x, z) {
 /** Jedan korak aviona (mijenja s). Vraća što se dogodilo: '' | 'poletio' | 'sletio' | 'odskok' | 'voda' | 'zapeo'. */
 export function korakAviona(s, u, p, W, dt) {
   const A = avionZa(p, s.model);
+  const gas = u.gas || 0;
   const sx = Math.sin(s.ry);
   const sz = Math.cos(s.ry);
   if (s.naTlu) {
+    // na pisti i nos gore znači naprijed, a nos dolje kočnicu
+    const vuce = Math.max(gas, u.iz);
+    const koci = Math.min(gas, u.iz) < -0.1;
     s.vy = 0;
-    s.v = stegni(s.v + (u.iz > 0.1 ? A.ubrzaj * u.iz : u.iz < -0.1 ? -AVION.koci : -1.6) * dt, 0, A.krstari);
+    s.v = stegni(s.v + (koci ? -AVION.koci : vuce > 0.1 ? A.ubrzaj * vuce : -1.6) * dt, 0, A.krstari);
     s.nagib = prema(s.nagib, 0, dt * 6);
     s.ry -= u.ix * (0.7 + 0.5 * Math.min(1, s.v / 5)) * dt * (s.v > 10 ? 0.6 : 1);
     const nx = s.x + sx * s.v * dt;
@@ -81,7 +87,7 @@ export function korakAviona(s, u, p, W, dt) {
       s.z = nz;
     }
     s.y = W.tlo(s.x, s.z);
-    if (s.v >= AVION.uzlet && u.iz > 0.1) {
+    if (s.v >= AVION.uzlet && vuce > 0.1 && !koci) {
       s.naTlu = false;
       s.vy = 3;
       s.uZraku = 0;
@@ -92,20 +98,27 @@ export function korakAviona(s, u, p, W, dt) {
   s.uZraku = (s.uZraku || 0) + dt;
   const tlo = W.tlo(s.x, s.z);
   const h = s.y - tlo;
-  const slijece = u.iz < -0.1;
+  // tko koči do kraja, polako tone, pa se i samom kočnicom može sletjeti
+  const tone = gas < -0.1 && u.iz <= 0.1 && s.v < A.krstari * 0.6;
+  const slijece = u.iz < -0.1 || tone;
   // turbo se troši dok se drži i sam se puni
   const gura = u.turbo && s.turbo > 0 && !s.prazan;
   s.turbo = stegni(s.turbo + (gura ? -1 / A.turboS : 0.09) * dt, 0, 1);
   if (s.turbo <= 0) s.prazan = true;
   else if (!u.turbo || s.turbo > 0.25) s.prazan = false;
   s.gura = !!gura;
-  const cilj = slijece && h < 16 ? AVION.prilaz : A.krstari * (gura ? AVION.turbo : 1) - s.vy * 0.7;
-  s.v = Math.max(slijece && h < 16 ? AVION.prilaz : AVION.najmanje, prema(s.v, cilj, dt * (gura ? 1.6 : 0.9)));
+  // puni gas = krstari, bez gasa nešto sporije, kočnica do najmanje brzine
+  const mjera = gura ? AVION.turbo : gas < 0 ? AVION.lagano * (1 + gas) : AVION.lagano + (1 - AVION.lagano) * gas;
+  const prilaz = slijece && h < 16 && gas <= 0.1 && !gura;
+  const cilj = prilaz ? AVION.prilaz : A.krstari * mjera - s.vy * 0.7;
+  s.v = Math.max(prilaz ? AVION.prilaz : AVION.najmanje, prema(s.v, cilj, dt * (gura ? 1.6 : gas < -0.1 ? 1.1 : 0.9)));
   drziURubu(s, W, dt);
-  skreni(s, u.ix, A.okret, dt);
+  skreni(s, u.ix, A.okret * okretnost(s.v / A.krstari), dt);
 
-  // visina: palica gore penje, dolje spušta, a pred brijegom i krošnjom avion se sam digne
+  // visina: nos gore penje, dolje spušta, a pred brijegom i krošnjom avion se sam digne
   let vy = u.iz > 0 ? u.iz * A.gore : u.iz * AVION.dolje;
+  if (tone && u.iz >= -0.1) vy = -4;
+  if (s.uZraku < AVION.uspon && !u.iz && !tone) vy = 6; // nakon uzleta se sam digne iznad trave
   if (slijece && h < 7) vy = Math.max(vy, -1.4 - h * 0.75); // mekano pred tlom
   let najnize = -Infinity;
   for (const t of [0.35, 0.8, 1.4]) {
@@ -154,7 +167,7 @@ export function korakAviona(s, u, p, W, dt) {
 }
 
 // ------------------------------------------------------------------ zmaj (glider)
-export const ZMAJ = { brzina: 15, dolje: 9, propada: 1.42, ponire: 25, okret: 1.4, vitlo: 2.4, vitloGore: 9, zamaha: 3, zamahGore: 7, zamahS: 0.9, uzgon: 6.5, uzgonDo: 125 };
+export const ZMAJ = { brzina: 15, dolje: 9, propada: 1.42, ponire: 25, okret: 1.4, vitlo: 2.4, vitloGore: 9, zamaha: 3, zamahGore: 7, zamahS: 0.9, uzgon: 6.5, uzgonDo: 125, brze: 0.35, sporije: 0.38, strmije: 0.9 };
 /** Brojke zmaja: brz pas klizi brže, spretan jače skreće, izdržljiv sporije propada i ima više zamaha.
  * `zamaha` je u garaži iznimka: ne množi, nego dodaje zamahe. */
 export const zmajZa = (p, model = '') => ({
@@ -168,19 +181,22 @@ export function korakZmaja(s, u, p, W, dt) {
   const Z = zmajZa(p, s.model);
   s.t += dt;
   let sto = '';
+  const gas = u.gas || 0;
   const tlo = W.tlo(s.x, s.z);
   const h = s.y - tlo;
   drziURubu(s, W, dt);
-  skreni(s, u.ix, Z.okret, dt);
+  skreni(s, u.ix, Z.okret * okretnost(s.v / Z.brzina), dt);
   if (s.vitlo > 0) {
     s.vitlo -= dt;
     s.vy = prema(s.vy, ZMAJ.vitloGore, dt * 5);
   } else {
-    // palica dolje: pas ponire i ubrza, palica gore: zalet pretvori u visinu i uspori
-    const cilj = u.iz < 0 ? Z.brzina + (ZMAJ.ponire - Z.brzina) * -u.iz : Z.brzina * (1 - 0.3 * u.iz);
-    const visak = Math.max(0, s.v - cilj);
-    s.v = prema(s.v, cilj, dt * (u.iz < 0 ? 0.8 : 1.25));
-    let vy = -Z.propada + (u.iz < 0 ? u.iz * ZMAJ.dolje : visak * 0.85 * u.iz);
+    // gas povuče krilo naprijed: brže, ali strmije. Kočnica uspori, a tone jednako.
+    const lagano = Z.brzina * (1 + (gas > 0 ? ZMAJ.brze : ZMAJ.sporije) * gas);
+    // nos dolje: pas ponire i ubrza, nos gore: zalet pretvori u visinu i uspori
+    const cilj = u.iz < 0 ? lagano + (Math.max(ZMAJ.ponire, lagano) - lagano) * -u.iz : lagano * (1 - 0.3 * u.iz);
+    const visak = Math.max(0, s.v - Math.max(cilj, Z.brzina * (1 - 0.3 * u.iz))); // kočenje samo ne daje visinu
+    s.v = prema(s.v, cilj, dt * (u.iz < 0 || gas > 0 ? 0.8 : 1.25));
+    let vy = -Z.propada * (1 + Math.max(0, gas) * ZMAJ.strmije) + (u.iz < 0 ? u.iz * ZMAJ.dolje : visak * 0.85 * u.iz);
     if (u.zamah && s.zamaha > 0 && s.zamahT <= 0) {
       s.zamaha--;
       s.zamahT = ZMAJ.zamahS;
@@ -313,13 +329,13 @@ export const LET_QUESTS = [{
   text: 'Nauči letjeti avionom i zmajem iznad cijele Divljine.',
   steps: [
     { type: 'flag', title: 'Poleti avionom i popni se na 40 metara', flag: 'dv_let_avion', region: 'divljina', ...naAerodromu(-13, 5),
-      how: 'Na aerodromu priđi avionu i pritisni [E]. Drži naprijed: avion ubrza i sam poleti. Naprijed je gore, natrag je dolje, a lijevo i desno skrećeš.' },
+      how: 'Na aerodromu priđi avionu i pritisni [E]. Drži [Gas]: avion ubrza i sam poleti. Nos dižeš i spuštaš na [Nos], a lijevo i desno skrećeš.' },
     { type: 'flag', title: 'Proleti kroz sve kolutove', flag: 'dv_let_kolutovi', region: 'divljina', ...naAerodromu(-13, 5),
       how: `Poleti avionom i prati zlatni kolut. Ima ih ${KOLUTOVI.length}, a strelica uvijek pokazuje sljedeći. Vrijeme kreće od prvoga.` },
     { type: 'flag', title: 'Poleti zmajem', flag: 'dv_let_zmaj', region: 'divljina', x: ZMAJISTA[0].x, z: ZMAJISTA[0].z - 2,
       how: 'Zmajevi stoje na aerodromu pokraj aviona. Pritisni [E] i vitlo te povuče uvis. Skok ([Skok]) je zamah krilima.' },
     { type: 'flag', title: 'Sleti zmajem na metu', flag: 'dv_let_meta', region: 'divljina', x: M_.x, z: M_.z,
-      how: 'Sa zmajišta poleti prema šarenoj meti na livadi. Palicom natrag se spuštaš. Što bliže sredini sletiš, to više zvjezdica.' },
+      how: 'Sa zmajišta poleti prema šarenoj meti na livadi. Uspori na [Kocnica], a strmije siđi na [Nos]. Što bliže sredini sletiš, to više zvjezdica.' },
     { type: 'talk', title: 'Javi se pilotkinji Zori', npc: 'dv_zora', how: 'Zora stoji na Livadskom aerodromu, između aviona i zmajeva.' },
   ],
   reward: { bones: 380, xp: 420 },

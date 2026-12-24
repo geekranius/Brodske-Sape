@@ -21,7 +21,15 @@
 body.uLetu #dvDno, body.uLetu #dvSat{display:none}
 /* poruka uz [E] stoji ispod letjelice, a ne preko nje */
 body.uDivljini.uLetu:not(.touchMode) #interactPrompt{bottom:max(9%, calc(env(safe-area-inset-bottom) + 34px))}
-/* na dodir: u zraku ostaju samo palica, trk (turbo), skok (zamah) i radnja */
+/* na dodir: u zraku ostaju palica, trk (turbo), skok (gore ili zamah) i radnja, a dođu gas i kočnica */
 body.uLetu #touchUI :is(.tSniff,.tBark,.tPokret,.tSulj){display:none}
 /* isto na zaslonu računala: pločice koje u zraku ništa ne rade */
-body.uLetu #tipkeHud :is([data-tipka="nos"],[data-tipka="glas"],[data-tipka="ples"],[data-tipka="polako"]){display:none}
+body.uLetu #tipkeHud :is([data-tipka="hod"],[data-tipka="nos"],[data-tipka="glas"],[data-tipka="ples"],[data-tipka="polako"]){display:none}
+/* gas, kočnica i nos postoje samo u letu, a zmaj nema turbo */
+body:not(.uLetu) :is(.tGas,.tKoci), body:not(.uLetu) #tipkeHud :is([data-tipka="ubrzaj"],[data-tipka="koci"],[data-tipka="visina"]){display:none}
+body.uZmaju :is(.tRun,[data-tipka="brzo"]){display:none}
+/* palac najviše drži gas, pa je on velik i u kutu, a skok se makne iznad njega */
+.tGas{width:84px; height:84px; right:0; bottom:0; font-size:28px}
+.tKoci{width:62px; height:62px; right:92px; bottom:75px}
+body.uLetu .tRun{right:118px; bottom:144px}
+body.uLetu .tJump{width:62px; height:62px; right:8px; bottom:96px; font-size:20px}

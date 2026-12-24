@@ -211,8 +211,17 @@ export class Letenje {
     g.gledaoAt = undefined;
     vidiVozilo(true);
     document.body.classList.add('uLetu');
+    document.body.classList.toggle('uZmaju', m === 'zmaj');
+    this.natpisi(m);
     this.postavi();
     this.javi();
+  }
+  /** U letu gumbi za skok i trk rade nešto drugo, pa im se promijeni i ime. */
+  natpisi(m) {
+    const skok = m === 'avion' ? 'gore' : m ? 'zamah' : 'skok';
+    const trk = m ? 'turbo' : 'trk';
+    for (const e of document.querySelectorAll('.tJump small, [data-tipka="gore"] small')) e.textContent = skok;
+    for (const e of document.querySelectorAll('.tRun small, [data-tipka="brzo"] small')) e.textContent = trk;
   }
   makni() {
     this.mesh?.removeFromParent();
@@ -226,7 +235,8 @@ export class Letenje {
     this.makni();
     this.krug = null;
     vidiVozilo(false);
-    document.body.classList.remove('uLetu');
+    document.body.classList.remove('uLetu', 'uZmaju');
+    this.natpisi(null);
     g.dog.rotation.set(0, g.ry, 0, 'XYZ');
     g.vy = 0;
     if (this.w?.letenje?.kolutovi) this.w.letenje.kolutovi.visible = false;
@@ -241,7 +251,7 @@ export class Letenje {
     this.g.snapCamera = true;
     this.paliMotor();
     this.kolutoviVidljivi();
-    this.toast('✈️', 'Kapetane, pista je slobodna!', `${GARAZA.avion[boja].ime}: ➕ ${GARAZA.avion[boja].plus}. ➖ ${GARAZA.avion[boja].minus}. Drži naprijed: avion ubrza i poleti. U zraku je naprijed gore, natrag dolje, a lijevo i desno skrećeš. Trk ([Shift]) je turbo.`, 9000);
+    this.toast('✈️', 'Kapetane, pista je slobodna!', `${GARAZA.avion[boja].ime}: ➕ ${GARAZA.avion[boja].plus}. ➖ ${GARAZA.avion[boja].minus}. Drži [Gas]: avion ubrza i poleti. [Kocnica] ga uspori. Gore i dolje: [Nos], a lijevo i desno skrećeš. Trk ([Shift]) je turbo.`, 9000);
   }
   natragUAvion() {
     if (!this.parkiran || !this.smije()) return;
@@ -294,7 +304,7 @@ export class Letenje {
     this.g.pos.set(x, y + 1, z);
     this.g.ry = ry;
     this.rasiri(1, 0.7);
-    this.toast('🪁', 'Juhuuu!', 'Zmaj te nosi, a avion se sam vraća kući. Drži natrag za spuštanje.');
+    this.toast('🪁', 'Juhuuu!', 'Zmaj te nosi, a avion se sam vraća kući. [Gas] ubrzava, [Kocnica] usporava.');
   }
   saZmajista(q, i) {
     if (!this.smije()) return;
@@ -304,7 +314,7 @@ export class Letenje {
     this.rasiri(i, ZMAJ.vitlo);
     this.v.zmajiste = q.id;
     g.snapCamera = true;
-    this.toast('🪁', 'Vitlo vuče!', 'Palicom natrag poniri i ubrzaj, naprijed se digni. Skok ([Skok]) je zamah krilima. Iznad tabora te diže topli zrak. Sleti na šarenu metu!', 9000);
+    this.toast('🪁', 'Vitlo vuče!', '[Gas] ubrzava, [Kocnica] usporava. Gore i dolje: [Nos]. Skok ([Skok]) je zamah krilima. Iznad tabora te diže topli zrak. Sleti na šarenu metu!', 9000);
   }
   rasiri(boja, vitlo) {
     if (!this.smije()) return;
@@ -316,11 +326,31 @@ export class Letenje {
   }
 
   // ------------------------------------------------------------ let
-  /** Zove game.update umjesto hoda: ix, iz = palica, turbo = tipka za trk. */
-  vodi(dt, ix, iz, turbo) {
+  /**
+   * Što igrač traži od letjelice. Raspored je kao u Battlefieldu: W gas, S kočnica, A i D skretanje, strelice
+   * nos i skretanje, Shift turbo. U avionu i razmaknica diže nos, a zmaju je ona zamah. Na dodir i kontroleru
+   * palica drži nos i skretanje, a gas i kočnica su gumbi (RT i LT).
+   */
+  upravljanje() {
     const g = this.g;
-    if (this.natjecaj?.ceka) ix = iz = turbo = 0; // odbrojavanje: motori rade, nitko ne kreće
+    const os = (a, b) => (g.keys.has(a) ? 1 : 0) - (g.keys.has(b) ? 1 : 0);
+    const stegni = (v) => THREE.MathUtils.clamp(v, -1, 1);
+    const pad = g.platform?.pad;
+    const gore = this.v.m === 'avion' && g.keys.has('Space') ? 1 : 0;
+    return {
+      ix: stegni(os('KeyD', 'KeyA') + os('ArrowRight', 'ArrowLeft') + (g.analog?.x || 0)),
+      iz: stegni(os('ArrowUp', 'ArrowDown') + gore + (g.analog?.z || 0)),
+      gas: stegni(os('KeyW', 'KeyS') + (pad?.gas || 0)),
+      turbo: g.keys.has('ShiftLeft') || g.keys.has('ShiftRight') || !!pad?.sprint,
+    };
+  }
+  /** Zove game.update umjesto hoda. miruj = otvoren je prozor, razgovor ili chat. */
+  vodi(dt, miruj = false) {
+    const g = this.g;
+    // odbrojavanje: motori rade, nitko ne kreće
+    const kom = miruj || this.natjecaj?.ceka ? { ix: 0, iz: 0, gas: 0, turbo: false } : this.upravljanje();
     const v = this.v;
+    v.gas = kom.gas;
     const zamah = g.jumpQueued != null && g.time - g.jumpQueued < 0.2;
     g.jumpQueued = null;
     const p = this.pilot();
@@ -328,7 +358,7 @@ export class Letenje {
     // mali koraci, da ni pri niskom broju slika avion ne prođe kroz brijeg
     const n = Math.max(1, Math.ceil(dt / 0.034));
     for (let i = 0; i < n && !sto; i++) {
-      const u = { ix, iz, turbo, zamah: zamah && i === 0 };
+      const u = { ...kom, zamah: zamah && i === 0 };
       sto = v.m === 'avion' ? korakAviona(v.s, u, p, this.W, dt / n) : korakZmaja(v.s, u, p, this.W, dt / n);
     }
     g.ry = v.s.ry;
@@ -371,7 +401,7 @@ export class Letenje {
     } else if (sto === 'sletio') {
       g.audio.noise?.(0.25, 0.2, 500);
       g.effects.dust(V.set(s.x, s.y + 0.1, s.z), 0xc7b299);
-      if (s.najvisa > 15) this.toast('🛬', 'Meko slijetanje!', `Put: ${Math.round(s.put)} m. Najviše: ${Math.round(s.najvisa)} m iznad tla. Drži natrag da staneš.`);
+      if (s.najvisa > 15) this.toast('🛬', 'Meko slijetanje!', `Put: ${Math.round(s.put)} m. Najviše: ${Math.round(s.najvisa)} m iznad tla. Drži [Kocnica] da staneš.`);
       s.put = 0;
       s.najvisa = 0;
     } else if (sto === 'odskok' || sto === 'voda') {
@@ -379,7 +409,7 @@ export class Letenje {
       else g.effects.burst(V.set(s.x, s.y, s.z), 0xffffff, 12, 4);
       this.ton(170, 0.25, 'sine', 0.2, 0, 220);
     } else if (sto === 'zapeo') {
-      this.toast('✋', 'Stani malo', 'Ovdje dalje ne može. Okreni se lijevo ili desno pa opet naprijed.');
+      this.toast('✋', 'Stani malo', 'Ovdje dalje ne može. Okreni se lijevo ili desno pa opet daj gas.');
       this.ton(150, 0.2, 'square', 0.08, 0, -40);
     }
     if (!this.natjecaj && !s.naTlu && s.najvisa >= 40 && !this.st.gotovo.includes('avion')) this.zavrsi('avion', '✈️', 'Iznad oblaka!', '{Popeo|Popela} si se na 40 metara. Odavde se vidi pola Divljine.');
@@ -594,21 +624,21 @@ export class Letenje {
 
   hudPodaci() {
     if (this.natjecaj?.ceka) return null;
-    const { m, s, uputa } = this.v;
+    const { m, s, uputa, gas } = this.v;
     const kmh = Math.round(s.v * 3.6);
     const vis = Math.max(0, Math.round(this.visina));
-    const b = `${m === 'avion' ? '✈️' : '🪁'} ${kmh} km/h · ⬆ ${vis} m`;
+    const b = `${m === 'avion' ? '✈️' : '🪁'} ${kmh} km/h${gas > 0.1 || s.gura ? ' ▲' : gas < -0.1 ? ' ▼' : ''} · ⬆ ${vis} m`;
     const N = this.natjecaj?.hud();
     if (m === 'avion') {
-      if (N) return { b, i: N, traka: s.turbo, u: uputa < 9 ? 'Trk ([Shift]) je turbo' : '' };
+      if (N) return { b, i: N, traka: s.turbo, u: uputa < 9 ? 'gas [Gas] · koči [Kocnica] · turbo [Shift]' : '' };
       const i = this.krug ? `⭕ ${this.krug.i}/${KOLUTOVI.length} · ${sek(this.krug.t)} s` : '';
       let u = '';
-      if (s.naTlu) u = s.v > 1 && s.put < 1 ? '' : 'naprijed: ubrzaj i poleti';
-      else if (uputa < 14) u = '▲ gore · ▼ dolje · ◀ ▶ skreći';
-      else if (vis < 25 && !this.krug) u = ravnoZaSlijetanje(this.W, s.x, s.z) ? 'drži ▼ i sletjet ćeš' : 'ovdje se ne može sletjeti';
+      if (s.naTlu) u = s.v > 1 && s.put < 1 ? '' : 'drži [Gas] i poleti';
+      else if (uputa < 14) u = 'gas [Gas] · koči [Kocnica] · gore i dolje [Nos]';
+      else if (vis < 25 && !this.krug) u = ravnoZaSlijetanje(this.W, s.x, s.z) ? 'drži [Kocnica] i sletjet ćeš' : 'ovdje se ne može sletjeti';
       return { b, i, traka: s.turbo, u };
     }
-    return { b, i: `${N ? `${N} · ` : ''}💨 ${'●'.repeat(s.zamaha)}${'○'.repeat(Math.max(0, zmajZa(this.pilot(), s.model).zamaha - s.zamaha))}`, u: s.uzgon > 1 ? 'Topli zrak te diže! Kruži ovdje.' : uputa < 14 ? '▼ poniri · ▲ digni se · zamah: [Skok]' : '' };
+    return { b, i: `${N ? `${N} · ` : ''}💨 ${'●'.repeat(s.zamaha)}${'○'.repeat(Math.max(0, zmajZa(this.pilot(), s.model).zamaha - s.zamaha))}`, u: s.uzgon > 1 ? 'Topli zrak te diže! Kruži ovdje.' : uputa < 14 ? 'brže [Gas] · sporije [Kocnica] · nos [Nos] · zamah [Skok]' : '' };
   }
   crtajHud(h) {
     const txt = h ? `<b>${h.b}</b>${h.traka != null ? `<div class="letTraka"><s style="width:${Math.round(h.traka * 100)}%"></s></div>` : ''}${h.i ? `<i>${h.i}</i>` : ''}${h.u ? `<small>${keyText(h.u)}</small>` : ''}` : '';

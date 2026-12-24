@@ -127,7 +127,7 @@ export const zvjezdiceZmaja = (b) => (b >= 255 ? 3 : b >= 195 ? 2 : b >= 100 ? 1
 export const AVIONI = {
   id: 'avioni', vozila: 'avion', name: 'Utrka aviona', icon: '✈️', prostor: 'aerodrom',
   opis: 'Poleti s piste i projuri kroz sve kolutove prije ostalih.',
-  kako: ['Drži naprijed: avion ubrza i poleti. U zraku je naprijed gore, a natrag dolje.', 'Prati zlatni kolut. Trk ([Shift]) je turbo, a sam se puni.', 'Pobjeđuje tko prvi prođe zadnji kolut iznad piste.'],
+  kako: ['Drži [Gas]: avion ubrza i poleti. [Kocnica] ga uspori pa oštrije skreće. Gore i dolje: [Nos].', 'Prati zlatni kolut. Trk ([Shift]) je turbo, a sam se puni.', 'Pobjeđuje tko prvi prođe zadnji kolut iznad piste.'],
   prijava: NA(10, 14),
   ekipe: 0, po: { min: 2, max: 6, zadano: 4 }, sam: true,
   staze: [{ id: 'krug', name: 'Krug oko igrališta', icon: '🏟️' }, { id: 'divljina', name: 'Preko brda i kanjona', icon: '🏔️', duljina: 1.4 }],
@@ -137,7 +137,7 @@ export const AVIONI = {
 export const ZMAJEVI = {
   id: 'zmajevi', vozila: 'zmaj', name: 'Zmajem na metu', icon: '🪁', prostor: 'aerodrom',
   opis: 'Vitlo te povuče uvis, a ti zmajem sleti što bliže sredini mete.',
-  kako: ['Natrag poniri i ubrza, a naprijed te digne i uspori.', 'Skok ([Skok]) je zamah krilima. Sleti u žuti krug!', 'Svatko ima tri leta. Sredina vrijedi 100 bodova.'],
+  kako: ['[Gas] ubrzava, [Kocnica] usporava. Gore i dolje: [Nos].', 'Skok ([Skok]) je zamah krilima. Sleti u žuti krug!', 'Svatko ima tri leta. Sredina vrijedi 100 bodova.'],
   prijava: NA(-74, 15),
   ekipe: 0, po: { min: 2, max: 6, zadano: 4 }, sam: true,
   statsi: { preciznost: 2, okretnost: 2, izdrzljivost: 1, brzina: 1 },
