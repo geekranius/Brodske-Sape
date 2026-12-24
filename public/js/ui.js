@@ -1509,7 +1509,13 @@ export class UI {
   }
 
   closeAllModals() {
-    MODALS.forEach((id) => this.closeModal(id));
+    // prijavu buga zatvara samo igrač: kad igra završi ili otvori svoj prozor, pisanje se ne prekida
+    MODALS.forEach((id) => id !== 'reportModal' && this.closeModal(id));
+  }
+
+  get prijavaOtvorena() {
+    const el = document.getElementById('reportModal');
+    return !!el && !el.classList.contains('hidden');
   }
 
   get modalOpen() {
