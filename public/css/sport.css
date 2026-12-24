@@ -95,6 +95,10 @@
 #izlazIgre div{display:flex; flex-wrap:wrap; justify-content:center; gap:10px}
 #izlazIgre button{min-height:44px; padding:9px 18px; font-size:16px}
 body.touchMode #sportTraka kbd,body.touchMode #sportIzlaz kbd,body.touchMode #sportIzlaz span{display:none}
+/* prst hvata i malo izvan malog ✕ */
+body.touchMode #sportIzlaz::after{content:''; position:absolute; inset:-9px}
+#izlazIgre kbd{margin-left:4px; padding:1px 6px; border-radius:5px; background:rgba(0,0,0,.22); font:inherit; font-size:12px}
+#sportIzlaz kbd[hidden],#izlazIgre kbd[hidden]{display:none}
 
 /* na ledu i dasci tipke pokazuju potezi; ✕ stoji ispod trake s rezultatom */
 body.potezi #tipkeHud{display:none !important}
@@ -113,6 +117,7 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
   body.touchMode #sportTraka{right:calc(12px / var(--hud-scale,1)); bottom:calc((env(safe-area-inset-bottom) + 196px) / var(--hud-scale,1))}
   body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 356px) / var(--hud-scale,1))}
   #sportIzlaz{left:10px; top:88px}
+  body.sportPloca #sportIzlaz{left:auto; right:12px} /* u curlingu je lijevo karta kuće */
 }
 @media (max-width:600px){
   .spBrzo{grid-template-columns:1fr}

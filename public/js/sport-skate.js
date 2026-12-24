@@ -120,6 +120,7 @@ export class Skate {
     this.bodovi = new Map(u.sastav.map((i) => [i.id, 0]));
     this.gotovi = new Set();
     this.botovi = new Map();
+    this.zadnje = new Map(); // gdje je tko zadnji put viđen: { x, z, y, h, v, t }, za onoga tko preuzme vožnju
     this.slao = 0;
     const i = u.sastav.indexOf(u.ja);
     this.start = (k) => startNa(k, u.sastav.length);
@@ -143,9 +144,21 @@ export class Skate {
       if (!n.bot || this.botovi.has(n.id)) return;
       const b = new BotSkate({ s: n.s, tezina: u.p.tezina, r: rng(u.sjeme + i * 7919), start: this.start(i), varijanta: u.p.varijanta });
       b.v.b.ukupno = this.bodovi.get(n.id) || 0; // tko je zamijenio igrača nastavlja s njegovim bodovima
+      const gdje = this.zadnje.get(n.id);
+      if (gdje) b.nastavi(gdje);
       this.botovi.set(n.id, b);
     });
     this.crtajBotove();
+  }
+  /** Zapamti mjesto u parku; smjer i brzina su iz pomaka, jer se pas u triku vrti. */
+  vidjen(id, x, z, y, ry) {
+    const t = this.g.time;
+    const p = this.zadnje.get(id);
+    const dt = p ? t - p.t : 0;
+    if (p && dt < 0.05) return;
+    const d = p ? Math.hypot(x - p.x, z - p.z) : 0;
+    const isto = d > 0.1 && dt < 1;
+    this.zadnje.set(id, { x, z, y, t, h: isto ? Math.atan2(x - p.x, z - p.z) : p?.h ?? ry, v: isto ? Math.min(10, d / dt) : p?.v ?? 6 });
   }
   crtajBotove(glatko = false) {
     for (const [id, b] of this.botovi) {
@@ -159,6 +172,11 @@ export class Skate {
   update(dt) {
     const { u, v, g } = this;
     if (u.faza !== 'igra') return;
+    const O = uSvijetParka(0, 0, 0);
+    for (const n of u.sastav) {
+      const P = !n.bot && n.id !== u.jaId && u.gdje(n.id);
+      if (P) this.vidjen(n.id, P.x - O.x, P.z - O.z, P.y - O.y, P.ry);
+    }
     for (const b of this.botovi.values()) if (u.t < TRAJANJE) b.korak(Math.min(dt, 0.1));
     this.crtajBotove(true);
     if (u.t >= TRAJANJE && !this.kraj) {
@@ -194,6 +212,7 @@ export class Skate {
     } else if (Number.isFinite(d?.b) && !this.gotovi.has(od)) this.bodovi.set(od, d.b);
     if (Array.isArray(d?.v) && od === u.voditeljId) for (const [id, x, z, y, ry, poza, b] of d.v) {
       if (!u.natjecatelj(id)?.bot) continue;
+      this.vidjen(id, x, z, y, ry);
       const p = uSvijetParka(x, z, y + 0.2);
       u.bot(id, p.x, p.z, ry, { y: p.y, poza: POKRET_IDS[poza] || 'dvozi', glatkoY: true });
       this.bodovi.set(id, b);

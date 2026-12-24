@@ -642,13 +642,9 @@ export class Sportovi {
     if (this.tipka(code, true)) return true;
     return !SMIJE_U_SPORTU.test(code); // torba, karta i slično usred igre samo bi pustili miš
   }
-  /** Gumb kontrolera: X, Y, B i LB su potezi 1–4, View je izlaz. */
+  /** Gumb kontrolera: X, Y, B i LB su potezi 1–4. (View je izlaz, vidi izlaz-igre.js.) */
   padGumb(i, dolje) {
     if (!this.run) return false;
-    if (i === 8) {
-      if (dolje) this.pitajIzlaz();
-      return true;
-    }
     const b = this.gumbBr([2, 3, 1, 4].indexOf(i) + 1);
     if (b) this.pritisni(b.id, dolje);
     return !!b;

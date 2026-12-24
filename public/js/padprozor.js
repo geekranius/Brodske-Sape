@@ -5,6 +5,7 @@ const PRVO_MS = 380; // držanje smjera: prvi korak pa ponavljanje
 const DALJE_MS = 130;
 
 // Najbolji sljedeći gumb u smjeru (dx, dy): što bliži, a što manje u stranu.
+// Lijevo i desno prvo traže u istom redu, da odabir ne pobjegne na gumb red iznad.
 export function sljedeci(popis, od, dx, dy) {
   let naj = null;
   let najB = Infinity;
@@ -13,7 +14,8 @@ export function sljedeci(popis, od, dx, dy) {
     const vy = p.y - od.y;
     const naprijed = vx * dx + vy * dy;
     if (naprijed < 4) continue;
-    const bod = naprijed + Math.abs(vx * dy + vy * dx) * 2.2;
+    const bok = Math.abs(vx * dy + vy * dx);
+    const bod = naprijed + bok * 2.2 + (dx && bok > 24 ? 1e5 : 0);
     if (bod < najB) {
       najB = bod;
       naj = p;
@@ -97,6 +99,8 @@ export class PadProzor {
       this.zatvori();
       this.root = root;
     }
+    // prozor se iscrtao iznova (stigao odgovor servera): okvir ostaje na istom mjestu
+    if (this.el && !this.el.isConnected) this.oznaci(this.trenutni(this.popis(root)));
     if (g.ry) {
       const od = (this.el?.isConnected && this.klizac(this.el, root)) || [...root.querySelectorAll('*')].find((e) => this.klizac(e, e)) || null;
       if (od) od.scrollTop += g.ry * g.dt * 900;
@@ -133,7 +137,7 @@ export class PadProzor {
     const sad = this.trenutni(popis);
     if (!sad) {
       // prvi odabir: glavni gumb, inače prvi koji nije ✕
-      return this.oznaci(popis.find((p) => p.el.matches('.primary,.joinBtn,#joinBtn')) || popis.find((p) => !p.el.matches('.closeBtn')) || popis[0]);
+      return this.oznaci(popis.find((p) => p.el.matches('.primary,.spGlavni,.joinBtn,#joinBtn')) || popis.find((p) => !p.el.matches('.closeBtn')) || popis[0]);
     }
     if (dx && sad.el.type === 'range') {
       sad.el[dx > 0 ? 'stepUp' : 'stepDown']();

@@ -122,7 +122,7 @@ export class TipkeHud {
   osvjezi() {
     const g = this.platform.game;
     if (!g || document.hidden || document.body.classList.contains('touchMode')) return;
-    const pad = this.platform.pad.index != null;
+    const pad = this.platform.pad.index != null && !this.platform.pad.tipke;
     for (const { p, b } of this.polja) {
       const t = natpisTipke(p, { pad });
       const kbd = b.firstElementChild;

@@ -41,7 +41,7 @@ export function znakovi([oznake, , o = {}], opcije) {
 
 export function nacinIgre(platform) {
   if (typeof document !== 'undefined' && document.body.classList.contains('touchMode')) return 'dodir';
-  return platform?.pad?.index != null ? 'pad' : 'tipke';
+  return platform?.pad?.index != null && !platform.pad.tipke ? 'pad' : 'tipke';
 }
 
 /** Cilj, tipke i savjeti kao HTML. */

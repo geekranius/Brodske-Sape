@@ -148,6 +148,16 @@ export class BotSkate {
     this.cekaj = 0;
     this.odT = 0;
   }
+  /** Drugi igrač preuzima bota (ili bot igrača) usred vožnje: nastavi ondje gdje je bio, a ne sa starta. */
+  nastavi({ x, z, y, h = 0, v = 6 }) {
+    const q = this.v;
+    [q.x, q.z] = q.uGranice(x, z);
+    const tlo = q.T.visina(q.x, q.z);
+    Object.assign(q, { h, v, y: Math.max(tlo, y) });
+    if (q.y - tlo > 0.3) Object.assign(q, { na: 'zrak', vx: Math.sin(h) * v, vz: Math.cos(h) * v }); // u skoku: doleti do tla
+    const daleko = ([a, b]) => Math.hypot(a - q.x, b - q.z);
+    this.i = LINIJE.reduce((naj, t, i) => (daleko(t) < daleko(LINIJE[naj]) ? i : naj), 0);
+  }
   korak(dt) {
     const { v, um, r } = this;
     let ix = 0;

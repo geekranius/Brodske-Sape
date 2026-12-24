@@ -101,6 +101,8 @@ test('na mobitelu upute ne spominju tipke tipkovnice', () => {
     assert.equal(keyText('Hodaj. [F] ih osvijetli, pa pritisni [E].'), 'Hodaj. Gumb 👃 njuh ih osvijetli, pa pritisni gumb 🐾.');
     assert.equal(keyText('[E]'), 'gumb 🐾'); // samostalno, npr. u zagradi iza „razgovor”
     assert.equal(keyText('Kopaj (F pa E), izvedi 3 pokreta (drži B, 6–0 ili 🎭).'), 'Kopaj (👃 pa 🐾), izvedi 3 pokreta (🎭).');
+    globalThis.document = { body: { classList: { contains: (c) => c === 'padMode' } } };
+    assert.equal(keyText('Otvori torbu (I). Njuškaj (F), pa radi (E). Drži [Skok], trči: [Shift].'), 'Otvori torbu (▼). Njuškaj (Y), pa radi (X). Drži A, trči: RT.');
     globalThis.document = { body: { classList: { contains: () => false } } };
     assert.equal(keyText('Otvori torbu (I).'), 'Otvori torbu (I).');
   } finally {

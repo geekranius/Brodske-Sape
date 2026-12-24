@@ -96,9 +96,12 @@ export class Platform {
     });
     window.addEventListener('gamepaddisconnected', () => {
       this.pad.index = null;
+      this.cimeIgra(false);
       if (this.game) this.game.analog = null;
       this.renderSettings();
     });
+    // uz spojen kontroler, tko se vrati tipkovnici opet vidi tipke (press() ispod nije isTrusted)
+    window.addEventListener('keydown', (e) => { if (e.isTrusted) this.cimeIgra(false); }, true);
     document.addEventListener('fullscreenchange', () => this.refreshFullscreenButtons());
 
     // service worker za instalaciju (i rad bez interneta za već učitane dijelove)
@@ -769,6 +772,13 @@ export class Platform {
   }
 
   // ------------------------------------------------------------ gamepad
+  /** Tekstovi i pločice pišu gumbe onoga čime se zadnje igralo. */
+  cimeIgra(pad) {
+    if (this.pad.tipke === !pad) return;
+    this.pad.tipke = !pad;
+    document.body.classList.toggle('padMode', pad);
+    this.game?.updateHud?.(true);
+  }
   update(dt) {
     const game = this.game;
     // gumb 🏃 uvijek pokazuje stvarno stanje trka
@@ -794,13 +804,25 @@ export class Platform {
     const b = (i) => !!pad.buttons[i]?.pressed;
     const rt = (pad.buttons[7]?.value || 0) > 0.4;
     const m = Math.hypot(lx, ly);
-    if (lx || ly || rx || ry || pad.buttons.some((x) => x.pressed)) this.pad.kad = performance.now(); // vlak.js: čime se zadnje igralo
-    const prozor = game?.ui.dialogueOpen || game?.ui.chatOpen ? null : this.padProzor.korijen();
+    if (lx || ly || rx || ry || pad.buttons.some((x) => x.pressed)) {
+      this.pad.kad = performance.now(); // vlak.js: čime se zadnje igralo
+      if (Math.max(m, Math.hypot(rx, ry)) > 0.25 || pad.buttons.some((x) => x.pressed)) this.cimeIgra(true); // palica koja sama malo bježi se ne broji
+    }
+    // u razgovoru palica i križić biraju odgovor, a na početku je odabran istaknuti
+    const odgovori = game?.ui.dialogueOpen && game.ui.dlg?.optionsShown ? game.ui.el.dlgActions : null;
+    if (odgovori && !this.pad.tipke && this.odgovor !== odgovori.firstChild) {
+      this.padProzor.zatvori();
+      this.padProzor.root = odgovori;
+      this.padProzor.pomakni(odgovori, 0, 1);
+    }
+    this.odgovor = this.pad.tipke ? null : odgovori?.firstChild;
+    const prozor = odgovori || (game?.ui.dialogueOpen || game?.ui.chatOpen ? null : this.padProzor.korijen());
     if (prozor) {
       if (game?.analog?.pad) game.analog = null;
-      this.padProzor.update(prozor, { gumb: b, prije: (i) => !!this.pad.prev[i], lx, ly, ry, dt });
+      const prerano = odgovori && performance.now() - game.ui.dlg.optionsAt < (game.ui.dlg.odluka ? 900 : 300); // isti A je maloprije ubrzao rečenicu
+      this.padProzor.update(prozor, { gumb: (i) => b(i) && !(prerano && i === 0), prije: (i) => !!this.pad.prev[i], lx, ly, ry, dt });
       if (b(1) && !this.pad.prev[1]) press('Escape', 'Escape');
-      if (b(9) && !this.pad.prev[9] && game) press('KeyO', 'o');
+      if (b(9) && !this.pad.prev[9] && game && !odgovori) press('KeyO', 'o');
       // gumb pritisnut prije otvaranja prozora ne smije ostati „držan”
       for (const [i, map] of Object.entries(PAD_BUTTONS)) if (!b(Number(i)) && this.pad.prev[i]) release(map.code, map.key);
       this.pad.prev = pad.buttons.map((x) => x.pressed);
@@ -853,6 +875,7 @@ export class Platform {
       const now = b(Number(i));
       const was = !!this.pad.prev[i];
       if (leti && Number(i) === 6) continue;
+      if (now !== was && !busy && game.izlazIgre?.naGumb(Number(i), now)) continue;
       if (vozi && now !== was && game.daska.gumb(Number(i), now)) continue;
       if (now !== was && !vozi && !busy && game.sportovi?.padGumb(Number(i), now)) continue;
       if (now && !was && rb && Number(i) <= 4) {
@@ -862,8 +885,6 @@ export class Platform {
         // B u prozoru zatvara prozor (kao Esc)
         if (Number(i) === 1 && (game.ui.modalOpen || game.ui.dialogueOpen || game.ui.chatOpen)) press('Escape', 'Escape');
         else if (Number(i) === 0 && game.ui.dialogueOpen) press('KeyE', 'e');
-        else if (Number(i) === 2 && game.ui.dialogueOpen) press('Digit2', '2');
-        else if (Number(i) === 3 && game.ui.dialogueOpen) press('Digit3', '3');
         else press(map.code, map.key);
       } else if (!now && was) {
         if (Number(i) <= 4) game.moci?.pusti(Number(i));

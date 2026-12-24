@@ -126,6 +126,38 @@ test('skate botovi: teži skupe više, ostaju u parku i ne zapnu', () => {
   assert.ok(prosjek[0] > 1000 && prosjek[0] < prosjek[1] && prosjek[1] < prosjek[2], prosjek.join(' '));
 });
 
+test('skate: tko preuzme vođenje, bota vozi dalje s istog mjesta', async () => {
+  const { js } = await sviSvjetovi();
+  const { Skate } = await js('sport-skate.js');
+  const vozaci = new Map();
+  const sastav = [{ id: 1, s: {} }, { id: 'b1', bot: true, s: statsiBota(1, rng(5)) }];
+  const u = {
+    sastav, jaId: 1, voditeljId: 2, voditelj: false, sjeme: 9, p: { tezina: 1, varijanta: '' }, faza: 'igra',
+    natjecatelj: (id) => sastav.find((n) => n.id === id), bot: (id, x, z, ry, o) => vozaci.set(id, { x, z, y: o.y }),
+  };
+  const S = Object.assign(Object.create(Skate.prototype), { u, g: { time: 0 }, bodovi: new Map([['b1', 0]]), gotovi: new Set(), botovi: new Map(), zadnje: new Map(), start: (i) => P.startNa(i, 2) });
+  const pravi = new P.BotSkate({ s: sastav[1].s, tezina: 1, r: rng(3), start: P.startNa(1, 2) });
+  let uZraku = 0;
+  for (let i = 0; i < 40 * 30; i++) {
+    pravi.korak(1 / 30);
+    S.g.time += 1 / 30;
+    const q = pravi.v;
+    if (i % 4 === 0) S.primi(2, { v: [['b1', q.x, q.z, q.y, q.ry, 0, 1234]] });
+    if (i % 97 || i < 97) continue;
+    Object.assign(u, { voditeljId: 1, voditelj: true });
+    S.dodajBotove();
+    const b = S.botovi.get('b1');
+    assert.ok(Math.hypot(b.v.x - q.x, b.v.z - q.z) < 1.5, `skok s ${q.x},${q.z} na ${b.v.x},${b.v.z}`);
+    assert.equal(b.v.b.ukupno, 1234);
+    if (b.v.na === 'zrak') uZraku++;
+    for (let k = 0; k < 150; k++) b.korak(1 / 30);
+    assert.ok(Math.abs(b.v.x) <= P.RUB.x + RUBNIK && Math.abs(b.v.z) <= P.RUB.z + RUBNIK && b.v.y >= P.visinaParka(b.v.x, b.v.z) - 0.05);
+    Object.assign(u, { voditeljId: 2, voditelj: false });
+    S.botovi.clear();
+  }
+  assert.ok(uZraku, 'isprobano je i usred skoka');
+});
+
 test('gumbi za trikove vide se i dok traje sport u Sportskom svijetu', () => {
   // sport.css za vrijeme igre skriva traku moći, a na dasci su na njoj trikovi
   const css = readFileSync(new URL('../public/css/daska.css', import.meta.url), 'utf8');
