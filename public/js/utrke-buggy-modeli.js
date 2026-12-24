@@ -328,7 +328,7 @@ export function dineSvijet(W) {
   }
   const mjesto = (x, z, r, doseg, napravi) => W.mjesto(TRKALISTE.x + x, TRKALISTE.z + z, () => {
     const g = new THREE.Group();
-    g.name = 'buggy staza';
+    g.name = 'buggy';
     g.position.set(TRKALISTE.x, y, TRKALISTE.z);
     g.add(napravi());
     return g;
