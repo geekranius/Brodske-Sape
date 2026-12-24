@@ -1002,7 +1002,8 @@ export class UI {
     const alati = document.getElementById('invTools');
     if (alati && data.oprema) data.oprema.alatna(alati, osvjezi);
     const slobodna = data.equipment.filter((id) => !Object.values(data.equipped).includes(id));
-    const owned = data.oprema ? data.oprema.poredaj(slobodna) : slobodna;
+    const owned = data.oprema ? data.oprema.poredaj(slobodna).sort((a, b) => data.oprema.smije(b).ok - data.oprema.smije(a).ok) : slobodna;
+    // ^ prvo ono što pas sada može nositi, a oprema za više razine iza
     let shown = 0;
     for (const id of owned) {
       const item = ITEMS[id];
