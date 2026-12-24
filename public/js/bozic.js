@@ -76,7 +76,8 @@ export class Bozic {
     // lampice: oko trga, uz Korzo i pod krovovima kuća koje gledaju na njega
     const y = 4.35;
     const trg = [[-12, 2], [12, 2], [12, 27], [-12, 27]];
-    const nizovi = trg.map(([x, z], i) => [x, y, z, trg[(i + 1) % 4][0], y, trg[(i + 1) % 4][1], 0.95]);
+    // južna strana ostaje bez niza: ondje je kamera kad pas prvi put stane na trg, pa bi mu žaruljice bile preko cijelog zaslona
+    const nizovi = [0, 1, 3].map((i) => [trg[i][0], y, trg[i][1], trg[(i + 1) % 4][0], y, trg[(i + 1) % 4][1], 0.95]);
     const korzo = [[-38, 2.4], [-25, 2.4], [-12, 2]];
     const istok = [[12, 2], [14, 2.4], [32, 2.4], [47, 2.4], [58, 2.4]];
     for (const l of [korzo, istok]) for (let i = 1; i < l.length; i++) nizovi.push([l[i - 1][0], y, l[i - 1][1], l[i][0], y, l[i][1], 0.8]);

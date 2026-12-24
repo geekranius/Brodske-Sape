@@ -249,8 +249,8 @@ export class MojPasPanel {
           <div class="mojPasBoje" data-boje></div>
         </div>
       </div>
+      <div class="tiny mojPasTajna">🔒 Fotografije se nigdje ne spremaju. Boje se uvijek računaju na tvom uređaju. Prepoznavanje „Na ovom uređaju” ne šalje fotografije nikamo; „Na serveru” ih jednom pošalje na Cloudflare Workers AI, koji ih odmah zaboravi. Spremi se samo opis psa (boje, uši, rep).</div>
       <div class="mojPasDno">
-        <span class="tiny">🔒 Fotografije se nigdje ne spremaju. Boje se uvijek računaju na tvom uređaju. Prepoznavanje „Na ovom uređaju” ne šalje fotografije nikamo; „Na serveru” ih jednom pošalje na Cloudflare Workers AI, koji ih odmah zaboravi. Spremi se samo opis psa (boje, uši, rep).</span>
         <span class="mojPasDnoGumbi"><button class="miniBtn" type="button" data-x>Odustani</button><button class="miniBtn main" type="button" data-spremi>🐾 Spremi psa</button></span>
       </div>
     </div>`;
@@ -308,7 +308,7 @@ export class MojPasPanel {
   renderBoje() {
     const b = this.iz.boje;
     this.el.querySelector('[data-boje]').innerHTML =
-      `<label class="tiny">Boje (klikni ▸ pa dodirni fotografiju ili boju ispod fotografija)</label>` +
+      `<label class="tiny">${this.slike.length ? 'Boje (klikni ▸ pa dodirni fotografiju ili boju ispod fotografija)' : 'Boje (dodirni kvadratić i odaberi boju)'}</label>` +
       SLOTOVI.map(
         ([k, ime]) => `<div class="mojPasBoja${this.slot === k ? ' sel' : ''}">
           <button type="button" class="mojPasSlot" data-slot="${k}" title="Uzmi boju s fotografije">▸</button>
@@ -374,10 +374,11 @@ export class MojPasPanel {
   }
 
   renderPhotos() {
+    if (this.iz) this.renderBoje();
     const box = this.el.querySelector('.mojPasFotke');
     box.innerHTML = this.slike
       .map((s, i) => `<div class="mojPasFotka${i === this.aktivna ? ' sel' : ''}" data-i="${i}"><img src="${s.dataUrl}" alt="fotografija ${i + 1}"><button type="button" class="mojPasMakni" data-makni="${i}" title="Makni">✕</button></div>`)
-      .join('') || '<div class="tiny mojPasPrazno">Još nema fotografija.</div>';
+      .join('') || '<div class="tiny mojPasPrazno">Još nema fotografija. Možeš i bez njih: odaberi uši, rep, šare i boje.</div>';
     box.querySelectorAll('[data-i]').forEach((d) =>
       d.addEventListener('click', (e) => {
         if (e.target.dataset.makni != null) {

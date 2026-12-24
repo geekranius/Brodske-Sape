@@ -171,7 +171,7 @@ class Izgled extends MojPasPanel {
     this.iz = cistiMojPas({ ...ZADANI_IZGLED, ...iz });
     this.el.querySelector('h2').textContent = '🎨 Izgled psa u igri';
     this.el.querySelector('.modalHead + p').textContent = 'Dodaj fotografije psa, pa klikni „Prepoznaj psa”. Prepoznavanje radi na tvom uređaju. Sve možeš i ručno popraviti.';
-    this.el.querySelector('.mojPasDno .tiny').textContent = '';
+    this.el.querySelector('.mojPasTajna').textContent = '';
     this.el.querySelector('[data-gdje-server]').closest('label').classList.add('hidden'); // traži račun igrača
     for (const k of ['ime', 'spol', 'pasmina']) this.el.querySelector(`[data-f="${k}"]`).closest('.formRow').classList.add('hidden');
     this.fillForm();

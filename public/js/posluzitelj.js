@@ -16,12 +16,17 @@ const ROK_MS = 6000;
  * Tko poslužuje igru. Kad poslužitelj odbija ili šuti, vrijedi zadnji odgovor s ove adrese.
  * @returns {Promise<{status: object|null, odmaraSe: boolean}>} status null = obični statični hosting
  */
-export async function stanjePosluzitelja({ dohvati = (o) => fetch('/api/status', { cache: 'no-store', ...o }), spremnik = globalThis.localStorage } = {}) {
+export async function stanjePosluzitelja({ cekajMs = 900, dohvati = (o) => fetch('/api/status', { cache: 'no-store', ...o }), spremnik = globalThis.localStorage } = {}) {
   const prekid = new AbortController();
   const rok = setTimeout(() => prekid.abort(), ROK_MS);
   let odbija = false;
   try {
-    const r = await dohvati({ signal: prekid.signal });
+    // Veza zna puknuti baš na prvom upitu. Bez odgovora početni ekran ne bi imao „Isprobaj odmah”, zato još jednom.
+    const r = await dohvati({ signal: prekid.signal }).catch(async (err) => {
+      if (prekid.signal.aborted) throw err;
+      await new Promise((ok) => setTimeout(ok, cekajMs));
+      return dohvati({ signal: prekid.signal });
+    });
     if (r.ok) {
       const status = await r.json();
       try {

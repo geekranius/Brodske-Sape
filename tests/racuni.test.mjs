@@ -309,11 +309,23 @@ test('puna memorija uređaja: ne ostaje stara kopija kao da je zadnja', opt, asy
   assert.equal(await kreni(A), 200);
 });
 
+test('stanje poslužitelja: jedna pukla veza ne sakrije „Isprobaj odmah”', async () => {
+  const { stanjePosluzitelja } = await import('../public/js/posluzitelj.js');
+  let n = 0;
+  const dohvati = async () => {
+    if (!n++) throw new TypeError('Failed to fetch');
+    return Response.json({ game: 'brodske-sape', mode: 'cloud' });
+  };
+  const o = await stanjePosluzitelja({ spremnik: null, cekajMs: 1, dohvati });
+  assert.equal(o.status.mode, 'cloud');
+  assert.equal(n, 2);
+});
+
 test('stanje poslužitelja: odbijanje i tišina vrijede kao Cloudflare, a 404 kao obični hosting', async () => {
   const { stanjePosluzitelja } = await import('../public/js/posluzitelj.js');
   const m = new Map();
   const spremnik = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
-  const s = (r) => stanjePosluzitelja({ spremnik, dohvati: async () => { if (!r) throw new Error('mreža'); return r; } });
+  const s = (r) => stanjePosluzitelja({ spremnik, cekajMs: 1, dohvati: async () => { if (!r) throw new Error('mreža'); return r; } });
   assert.deepEqual(await s(null), { status: null, odmaraSe: false }, 'nepoznata adresa bez odgovora');
   assert.equal((await s(new Response('1027', { status: 429 }))).status.mode, 'cloud');
   assert.deepEqual(await s(new Response('', { status: 404 })), { status: null, odmaraSe: false });

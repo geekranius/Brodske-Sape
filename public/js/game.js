@@ -286,6 +286,9 @@ function lerpAngle(a, b, t) {
 // rub iskopane rupe je oštar: pogled do kamere provjeri se na svakih 4 % puta
 const GUSTO = Array.from({ length: 24 }, (_, k) => (k + 1) / 25);
 
+// krug uz natpis već piše „E”; ime tipke u zagradi treba samo na dodir, kontroleru i kad je tipka promijenjena
+const tipkaUZagradi = () => (keyText('[E]') === 'E' ? '' : ` <span style="opacity:.55">(${keyText('[E]')})</span>`);
+
 export class Game {
   constructor({ scene, camera, canvas, world, worlds, ui, audio, net, dogId, playerName, progress, spawnPoint, selfId, players, rewards = [], linked = false, cloudBase = '', javno = false }) {
     this.scene = scene;
@@ -2388,7 +2391,7 @@ export class Game {
         text = `${step.title}${this.playersInRegion() < 2 ? ' · zalaj kod svog zvona, Bundaš kod drugog' : ''}`;
       }
       const selected = q.id === sel;
-      // udaljenost i smjer za svaki quest (ravna crta do cilja, bez obilaska puta: jeftino i stabilno)
+      // udaljenost i smjer za svaki quest (ravna crta do cilja; praćenom smjer popravi updateTrackerArrows)
       const where = this.questWhere(q);
       questItems.push({ id: q.id, title: q.story ? `📖 ${q.title}` : q.title, step: text, how: selected ? stepHow(q, sad) : '', progress, selected, story: !!q.story, ...where });
     }
@@ -2411,6 +2414,8 @@ export class Game {
       if (here) this._trkPts.set('_vodic', { x: vod.x, z: vod.z });
       questItems.push({ id: null, vodic: true, odabran: !!this.putokaz, title: `💡 Što sada: ${vod.naslov}`, step: vod.korak, tid: '_vodic', how: here ? keyText(`Slijedi strelicu ili pritisni [F] za trag, a ${vod.cilj ? 'na mjestu' : 'kod lika'} pritisni [E].`) : this.kakoDo(vod.kraj), progress: 0, selected: !questItems.some((qi) => qi.selected), ...(here ? this.whereTo(vod.x, vod.z) : { far: REGION_INFO[vod.kraj]?.short || vod.kraj }) });
     }
+    const glavni = questItems.find((it) => it.selected);
+    this._trkSel = glavni ? glavni.tid || glavni.id || '_story' : null;
     // kao u velikim RPG-ovima: najbliži quest gore, questovi u drugim krajevima na dnu
     const sortMode = this.ui.trackerSort?.() || 'dist';
     // ono što je igrač upravo odabrao s „Vodi me” stoji prvo
@@ -2435,7 +2440,24 @@ export class Game {
     if (!pts?.size) return;
     const fresh = new Map();
     for (const [id, p] of pts) fresh.set(id, this.whereTo(p.x, p.z));
+    const glavni = fresh.get(this._trkSel);
+    if (glavni && glavni.dist >= 6) {
+      const n = this.skretanje(pts.get(this._trkSel));
+      if (n) glavni.ang = this.whereTo(n.x, n.z).ang;
+    }
     this.ui.setTrackerArrows(fresh);
+  }
+
+  // Strelica praćenog zadatka vodi do prvog skretanja na putu, kao i njuška: ravna crta bi psa
+  // vodila u ogradu ili kuću. Na sporom uređaju put se traži rjeđe (razmak raste s cijenom).
+  skretanje(cilj) {
+    const s = this._skret;
+    const isti = s && s.x === cilj.x && s.z === cilj.z && s.region === this.region;
+    if (isti && this.time < s.opet) return s.n;
+    const t = performance.now();
+    const st = this.navStep(cilj.x, cilj.z);
+    this._skret = { x: cilj.x, z: cilj.z, region: this.region, n: { x: st.x, z: st.z }, opet: this.time + Math.max(0.6, (performance.now() - t) * 0.06) };
+    return this._skret.n;
   }
 
   // udaljenost (m) i smjer strelice u odnosu na kameru (stupnjevi, 0 = ravno naprijed, + = desno)
@@ -2628,7 +2650,7 @@ export class Game {
       return;
     }
     if (this.mounted) {
-      this.ui.prompt(`sjaši s ${this.mounted.gen || this.mounted.name} <span style="opacity:.55">(${keyText('[E]')})</span>`);
+      this.ui.prompt(`sjaši s ${this.mounted.gen || this.mounted.name}${tipkaUZagradi()}`);
       return;
     }
     if (this.digging) {
@@ -2637,7 +2659,7 @@ export class Game {
     }
     const best = this.interactionCandidates()[0];
     if (best) {
-      this.ui.prompt(`${best.prompt} <span style="opacity:.55">(${keyText('[E]')})</span>`);
+      this.ui.prompt(best.prompt + tipkaUZagradi());
       return;
     }
     const shadowNear = this.objectives.find((o) => o.kind === 'bark' && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 9);
@@ -5281,9 +5303,12 @@ export class Game {
     if (this.divljina?.onSniff()) return; // događaj u blizini (pala zvijezda, duga…)
     if (this.maze?.onSniff()) return; // u labirintu njuh pokazuje samo nekoliko polja
     const extra = found.text ? ` · ${found.text}` : '';
+    // Njuška vodi onamo kamo i „Tvoj put”. Izgubljena stvar ima prednost samo kad je pred nosom,
+    // a početniku nikad: tek mu je rečeno da ga [F] vodi do prvog zadatka.
+    const usputna = found.lost && !this.pocetnik && found.lost.d < 15 ? found.lost : null;
 
     // 0) igrač je u popisu questova odabrao „Vodi me”
-    if (this.putokaz && !found.lost && this.njusiVodica(extra)) return;
+    if (this.putokaz && this.njusiVodica(extra)) return;
     // 1) odabrani quest ima prednost, ali samo ako je u ovoj regiji. Ako je drugdje, njuška
     //    vodi do questa koji se može riješiti ovdje, pa tek onda kaže kamo otputovati.
     const tKey = this.isTouch() ? '🗺️' : 'T';
@@ -5333,7 +5358,7 @@ export class Game {
 
     // 2) glavna priča čeka: njuška vodi do lika koji ima sljedeće poglavlje
     const sn = this.storyNextGiver();
-    if (sn && sn.giver && !found.lost) {
+    if (sn && sn.giver && !usputna) {
       if (sn.region !== this.region) {
         this.sniff = null;
         this.ui.toast({ icon: '🧭', title: `Trag vodi u ${REGION_INFO[sn.region]?.short || sn.region}`, text: `${sn.giver.name} ima novo poglavlje priče. ${this.kakoDo(sn.region, tKey)}` });
@@ -5350,7 +5375,7 @@ export class Game {
     }
 
     // 3) bez questa: lik kojeg predlaže vodič, inače najbliža korisna stvar
-    if (!found.lost && this.njusiVodica(extra)) return;
+    if (!usputna && this.njusiVodica(extra)) return;
     const targets = [];
     for (const b of this.bones) {
       if (!b.taken && b.region === this.region) targets.push({ x: b.x, z: b.z, label: 'kost' });
@@ -5375,7 +5400,7 @@ export class Game {
     }
     if (found.lost) {
       const l = found.lost;
-      this.sniff = { x: l.item.x, z: l.item.z, until: this.time + sniffTime, label: l.item.name };
+      this.sniff = { x: l.item.x, z: l.item.z, fx: l.item.x, fz: l.item.z, until: this.time + sniffTime, label: l.item.name };
       this.audio.tone(880, 0.1, 'sine', 0.1);
       this.ui.toast({ icon: l.item.icon, title: `Izgubljena stvar: ${l.item.name}`, text: `${Math.round(l.d)} m odavde. ${found.spots ? `I ${found.spots} rupa s blagom u blizini.` : ''}` });
       return;
@@ -5741,6 +5766,12 @@ export class Game {
     if (moving && !vozi) {
       const targetRy = Math.atan2(this.vel.x, this.vel.z);
       this.ry = lerpAngle(this.ry, targetRy, dt * 10);
+    } else if (this.sugovornik && this.ui.dialogueOpen && !this.mounted && !this.swimming && !vozi) {
+      // pas gleda onoga s kim razgovara
+      const dx = this.sugovornik.position.x - this.pos.x;
+      const dz = this.sugovornik.position.z - this.pos.z;
+      const r = Math.hypot(dx, dz);
+      if (r > 0.3 && r < 7) this.ry = lerpAngle(this.ry, Math.atan2(dx, dz), Math.min(1, dt * 6));
     }
     // kamera sama dođe iza psa dok se hoda palicom (nakon ručnog okretanja malo pričeka)
     if (poPalici && !ride && !vozi && !this.suljanje && !this.gradnja?.build && this.pitch < 1 && this.platform?.kameraPrati() && this.time - (this.gledaoAt ?? -9) > 1.1) {

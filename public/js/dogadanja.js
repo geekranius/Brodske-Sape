@@ -661,8 +661,8 @@ export class Dogadanja {
   trackerItem() {
     if (!this.ovdje || !this.e || this.e.faza === 'kraj' || (!this.uDivljini && !this.naIgralistu(10))) return null;
     const D = DOGADANJA[this.e.v];
-    if (this.e.faza === 'najava') return { title: `📯 ${D.name}`, step: `Počinje za ${mmss(this.e.do - Date.now())} ${D.gdje}`, progress: 0 };
-    return { title: `${D.icon} ${D.name}`, step: `Zajedno ${this.e.n}/${this.e.cilj} · ti ${this.moje} · još ${mmss(this.e.do - Date.now())}`, progress: Math.min(1, this.e.n / this.e.cilj) };
+    if (this.e.faza === 'najava') return { usput: true, title: `📯 ${D.name}`, step: `Počinje za ${mmss(this.e.do - Date.now())} ${D.gdje}`, progress: 0 };
+    return { usput: !this.moje, title: `${D.icon} ${D.name}`, step: `Zajedno ${this.e.n}/${this.e.cilj} · ti ${this.moje} · još ${mmss(this.e.do - Date.now())}`, progress: Math.min(1, this.e.n / this.e.cilj) };
   }
 
   // ------------------------------------------------------------ svaka slika
