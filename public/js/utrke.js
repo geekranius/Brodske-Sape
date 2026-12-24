@@ -651,8 +651,16 @@ export class Gledatelji {
       this.makni(id);
       if (m.s && VOZILA[m.s.v]) this.tko.set(id, { v: m.s.v, i: Number(m.s.i) || 0, vozilo: String(m.s.m || '') });
     };
-    game.net?.on?.('obj', primi);
-    game.netHandlers?.push(['obj', primi]);
+    // tko u Divljinu dođe usred utrke, sva vozila dobije odjednom
+    const sve = (m) => {
+      if (m.region !== 'divljina' || !Array.isArray(m.list)) return;
+      this.onRegion();
+      for (const [id, st] of m.list) primi({ region: m.region, id, s: st });
+    };
+    for (const [tip, fn] of [['obj', primi], ['objs', sve]]) {
+      game.net?.on?.(tip, fn);
+      game.netHandlers?.push([tip, fn]);
+    }
   }
   makni(id) {
     const q = this.tko.get(id);

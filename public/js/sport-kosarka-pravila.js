@@ -188,6 +188,14 @@ export class KosarkaIgra extends EkipnaIgra {
     this.samoDo = this.t + 4;
     if (this.trajanje > TRAJE && !this.sam) this.trajanje = this.t; // produžetak: prvi koš odlučuje
   }
+  // „Vrući niz” mora preživjeti i kad igru počne voditi drugi igrač
+  dodatnoStanje() {
+    return this.v === 'vatra' ? { n: [this.niz.e, this.niz.n] } : {};
+  }
+  primiStanje(m) {
+    super.primiStanje(m);
+    if (Array.isArray(m.n)) this.niz = { e: m.n[0], n: m.n[1] };
+  }
   get sansaOduzimanja() {
     return 0.42;
   }

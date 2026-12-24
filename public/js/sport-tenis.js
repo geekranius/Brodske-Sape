@@ -241,6 +241,7 @@ export class Tenis {
     const b = Object.assign(new TenisBot(id, this.u.p.tezina, this.u.sjeme + 5), P);
     this.botovi.set(id, b);
     this.mjesta.set(id, { x: b.x, z: b.z });
+    this.I.ljudi.delete(id); // pomoć početniku je za igrača, a ne za bota koji ga zamijeni
   }
 
   // ------------------------------------------------------------ upravljanje
