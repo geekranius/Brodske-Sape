@@ -35,6 +35,10 @@ body.utrkaVozi #toasts, body.touchMode.utrkaVozi #toasts{top:228px}
 body.touchMode.utrkaVozi #toasts{top:92px; left:10px; right:auto; transform:none; width:200px; align-items:flex-start; zoom:.85}
 body.touchMode.utrkaVozi .tAct{display:none}
 body.touchMode.utrkaVozi #sportTraka{left:auto; right:calc(env(safe-area-inset-right) + 118px); transform:none}
+/* uspravan mobitel: moći u jednom redu odmah iznad skoka, ispod vozila */
+@media (orientation:portrait) and (max-width:600px){
+  body.touchMode.utrkaVozi #sportTraka{grid-template-columns:repeat(3,auto); right:calc(12px / var(--hud-scale,1)); bottom:calc((env(safe-area-inset-bottom) + 104px) / var(--hud-scale,1))}
+}
 /* u utrci je na ekranu samo utrka */
 body.utrkaVozi :is(#topbar, #questTracker, #minimapWrap, #buffBar, #helpHint, #dvSat, #dvDno, #mocBar, #chatWrap, .tSniff, .tBark, .tPokret, .tRun, .tSulj, .tMenu){display:none !important}
 @media (max-width:760px),(max-height:520px){

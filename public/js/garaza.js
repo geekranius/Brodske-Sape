@@ -1,5 +1,7 @@
 // Izbor vozila: kartice sa slikom, trakama, prednošću i manom. Pokazuje ih prozor sporta (sport.js)
 // i prozorGaraze (sanjke, bob, zmajišta). Podaci su u vozila-podaci.js.
+import { nacinIgre } from './upute.js';
+import { keyText } from './ui.js';
 import { GARAZA, trakeVozila, nadjiVozilo, mojeVozilo, mojaVozila } from './vozila-podaci.js';
 
 /** slika(vrsta, id) → adresa slike ili null (tada ostaje sličica). */
@@ -30,7 +32,7 @@ export function prozorGaraze(g, vrsta, { naslov = '🛠️ Garaža', gumb = 'Kre
   if (!modal) return kad();
   const crtaj = () => {
     modal.querySelector('#garazaNaslov').textContent = sad.naslov;
-    modal.querySelector('#garazaBody').innerHTML = `${garazaHtml(sad.vrsta, mojeVozilo(sad.g.progress, sad.vrsta).id, { slika: sad.g.ui.slikaVozila })}<div class="spDolje"><button type="button" class="dogGumb spGlavni" data-garaza="kreni">${sad.gumb}</button></div>`;
+    modal.querySelector('#garazaBody').innerHTML = `${garazaHtml(sad.vrsta, mojeVozilo(sad.g.progress, sad.vrsta).id, { slika: sad.g.ui.slikaVozila })}${nacinIgre(sad.g.platform) === 'tipke' ? `<p class="spMalo">${keyText('Brojevi biraju vozilo, a [E] kreće.')}</p>` : ''}<div class="spDolje"><button type="button" class="dogGumb spGlavni" data-garaza="kreni">${sad.gumb}</button></div>`;
     modal.querySelector('[data-garaza="kreni"]').focus({ preventScroll: true });
   };
   const biraj = (id) => {
