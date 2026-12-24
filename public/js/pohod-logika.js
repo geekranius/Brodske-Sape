@@ -250,7 +250,8 @@ export const ZAGONETKE = {
       s.k = k;
       s.p = [...m.blizu, ...m.daleko].map((q) => (c.psi.some((d) => naploci(d, q)) ? 1 : 0));
       const da = drzi(m.blizu) || drzi(m.daleko);
-      if (da) s.t = c.now + (c.n === 1 ? SAM_POPUST : c.P.popust * 1000);
+      // Skakaču most stoji dulje i kad je sam
+      if (da) s.t = c.now + (c.n === 1 ? SAM_POPUST + (c.P.popust - c.L.P.popust) * 1000 : c.P.popust * 1000);
       s.o = da || s.t > c.now ? 1 : 0;
       return sviPreko(c, -5.3);
     },
@@ -655,8 +656,7 @@ export const ZAGONETKE = {
           s.m = Math.min(100, s.m + Math.ceil((100 / P.dogadjaja) * udio * (P.radost || 1)));
           c.fx('veseo');
         } else {
-          s.h -= 1;
-          c.greska();
+          if (!c.greska()) s.h -= 1; // Mudrac: prva pogreška ne odnosi ni srce
           c.fx('tuzan');
           if (s.h <= 0) {
             s.h = s.H;
@@ -1083,6 +1083,7 @@ export class PohodSim {
     this.n = this.min;
     this.kraj = null;
     this.lajanja = [];
+    this.udarci = [];
     this.fx = [];
     this.s = {};
     this.ocekuje = opts.ekipa || this.min;
@@ -1122,10 +1123,15 @@ export class PohodSim {
     return false;
   }
 
-  // uređaj igrača javlja: pao u ponor, zahvatio ga valjak, val ili kamen kod čuvara
+  // uređaj igrača javlja: pao u ponor, zahvatio ga valjak, val ili kamen kod čuvara.
+  // Broji se u sljedećem koraku, da i poruka o oproštenoj pogrešci stigne ekipi.
   udarac(vrsta) {
+    this.udarci.push(vrsta);
+  }
+
+  primiUdarac(vrsta) {
     const soba = this.L.sobe[this.i];
-    if (vrsta === 'pad' || vrsta === 'valjak') this.greske += 1;
+    if (vrsta === 'pad' || vrsta === 'valjak') this.greska();
     else if (soba.tip === 'cuvar' && this.s.e && this.s.e.v === vrsta) this.s.e.hit = 1;
   }
 
@@ -1135,7 +1141,10 @@ export class PohodSim {
     this.fx = [];
     const laj = this.lajanja;
     this.lajanja = [];
+    const udarci = this.udarci;
+    this.udarci = [];
     if (this.kraj) return;
+    for (const v of udarci) this.primiUdarac(v);
     const L = this.L;
     const soba = L.sobe[this.i];
     const [fx, fz] = SMJER[soba.h];

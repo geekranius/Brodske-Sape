@@ -6,6 +6,9 @@
 // brodska_noc („Brod dolazi”): PRIJATELJ=pomaze (zadano), grad (drugi pas je u gradu) ili stoji (drugi pas samo
 // stoji kod mosta). Prvi pas u sva tri slučaja mora moći dovršiti quest.
 // duboka_led, duboka_oluja…: duboka tamnica od ulaza do bosove škrinje; IZADI=1: izađe na odmorištu i nastavi.
+// pohod_tamnica, pohod_oblaci, pohod_vrt: jedan pohod te vrste (barem dva psa ili pomoćnik).
+// IZAZOV=15: izazov za duboka_* i pohod_*; RAZINA=50: razina svih pasa; KLASE=tragac,planinar: klasa svakog psa redom; RANG=5: njezin rang.
+// NESPRETAN=0.3: toliki dio igara kod čuvara psi namjerno odstoje.
 // Pohodi teku u stvarnom vremenu. Nikad ne dira pravi save.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -23,6 +26,8 @@ const SAVE = process.env.SAVE || '';
 const psi = (process.env.PSI || 'roxy,mo').split(',');
 const pomocnici = (process.env.POMOCNICI || '').split(',').filter(Boolean);
 const jezici = (process.env.JEZICI || '').split(',');
+const IZAZOV = Number(process.env.IZAZOV || 0);
+const klase = (process.env.KLASE || '').split(',');
 const VRSTA = { copor_zov: 'tamnica', copor_oblaci: 'oblaci', copor_vrt: 'vrt', copor_izazov: 'tamnica' };
 
 const server = spawn('node', ['server.mjs'], { cwd: join(ovdje, '../..'), env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import ${new URL('./sat.mjs', import.meta.url)}`, RACUNI: '0', PORT, DATA_DIR: mkdtempSync(join(tmpdir(), 'bot-')) }, stdio: 'ignore' });
@@ -30,7 +35,7 @@ let br;
 let lose = 0;
 const greske = new Set();
 try {
-  await new Promise((r) => setTimeout(r, 900));
+  for (let k = 0; k < 60 && !(await fetch(`http://localhost:${PORT}/`).then(() => true, () => false)); k++) await new Promise((r) => setTimeout(r, 500));
   br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const str = [];
   for (const [i, pas] of psi.entries()) {
@@ -48,11 +53,19 @@ try {
     await p.evaluate(([ime, d]) => window.__brod.net.join(ime, d, '', '', null), [`Bot${i + 1}`, pas]);
     await p.waitForFunction(() => window.__brod.game, null, { timeout: 60000 });
     if (SAVE && existsSync(SAVE)) await p.evaluate((pr) => { const g = window.__brod.game; Object.assign(g.progress, pr); g.refreshNpcMarkers(); g.refreshQuestVisuals(); g.updateHud(true); }, JSON.parse(readFileSync(SAVE, 'utf8')));
+    await p.evaluate(async ({ razina, izazov, kl, rang }) => {
+      const g = window.__brod.game;
+      if (razina) g.progress.xp = Math.max(g.progress.xp || 0, (await import('/js/content.js')).LEVELS[razina - 1].xp);
+      if (izazov) g.pohod.p.izazov = Math.max(g.pohod.p.izazov, izazov);
+      if (kl) { g.pohod.p.kl = kl; g.pohod.p.kn = { ...g.pohod.p.kn, [kl]: (await import('/js/klase.js')).RANGOVI[rang - 1] }; }
+      g.updateHud(true);
+    }, { razina: Number(process.env.RAZINA || 0), izazov: IZAZOV, kl: klase[i] || '', rang: Number(process.env.RANG || 1) });
     if (en) await p.evaluate(hrvatskiIzrazi, natrag());
     for (const f of ['bot.js', 'posebno.js', 'pohod.js', 'zvijezde.js', 'divljina.js']) {
       const s = readFileSync(join(ovdje, f), 'utf8');
       await p.addScriptTag({ content: en ? zaEngleski(s) : s });
     }
+    await p.evaluate((n) => { window.__bot.nespretan = n; }, Number(process.env.NESPRETAN || 0));
     str.push(p);
   }
   const svi = (f, a) => Promise.all(str.map((p, i) => p.evaluate(f, { i, ...a })));
@@ -71,6 +84,10 @@ try {
     }
     for (const b of ostali) await kadGumb(b, '[data-p="udi"]');
     await svi(({ n }) => window.__bot.uzivo(() => window.__brod.game.pohod.moja?.clanovi.length === n, 10), { n: str.length + pomocnici.length });
+  };
+  // vođa digne izazov prije nego što napravi ekipu ili uđe sam
+  const digniIzazov = async (a, koliko) => {
+    for (let k = 0; k < koliko; k++) await kadGumb(a, '[data-p="izazov"][data-v="1"]');
   };
   const pohod = async (vrsta, izazov) => {
     const [a] = str;
@@ -131,6 +148,7 @@ try {
       }, { m: mjesto });
       const [a, ...ostali] = str;
       const e = await a.evaluate(() => { const c = window.__brod.game.interactionCandidates()[0]; window.__brod.game.interact(); return c?.prompt; });
+      await digniIzazov(a, IZAZOV);
       const kreni = async () => {
         if (pomocnici.length || ostali.length) {
           if (!pomocnici.length) await kadGumb(a, '[data-p="stvori"]');
@@ -166,7 +184,7 @@ try {
         G.interact();
         await window.__bot.uzivo(() => false, 4);
         const pr = G.progress;
-        return { e: c, ceka: pr.pohodi.ceka, dub: pr.pohodi.dub, skr: pr.pohodi.skr, relikvije: pr.inventory.equipment.filter((x) => /rel_/.test(x)), otvoren: P.otvoren, questovi: ['dub_prvi', 'dub_kocka'].map((q) => pr.quests[q].step), znacke: Object.keys(pr.achievements || {}).filter((x) => /^dub_/.test(x)), zastavice: Object.keys(pr.flags).filter((x) => /^dub_/.test(x)) };
+        return { e: c, ceka: pr.pohodi.ceka, dub: pr.pohodi.dub, skr: pr.pohodi.skr, relikvije: pr.inventory.equipment.filter((x) => /rel_/.test(x)), otvoren: P.otvoren, questovi: ['dub_prvi', 'dub_kocka'].map((q) => pr.quests[q].step), znacke: (pr.achievements || []).filter((x) => /^dub_/.test(x)), zastavice: Object.keys(pr.flags).filter((x) => /^dub_/.test(x)) };
       });
       await spremi(a, 'kraj');
       const van = await svi(async () => { const G = window.__brod.game; G.pohod.klik('predvorje'); await window.__bot.uzivo(() => G.region !== 'pohod' && !G.traveling, 20); return [G.region, +G.pos.x.toFixed(0), +G.pos.z.toFixed(0)]; });
@@ -174,6 +192,12 @@ try {
       if (!ok) lose++;
       console.log(`${ok ? '✅' : '❌'} ${id} „${e}” [${((Date.now() - t) / 1000).toFixed(0)} s]${nastavak ? ` nastavak ${JSON.stringify(nastavak)}` : ''}`);
       for (const [i, x] of r.entries()) console.log(`      ${psi[i]} ${JSON.stringify(x)}\n      ${JSON.stringify(kraj[i])} van: ${van[i]}`);
+      continue;
+    }
+    if (id.startsWith('pohod_')) {
+      const ok = await pohod(id.slice(6), IZAZOV);
+      if (!ok) lose++;
+      console.log(`${ok ? '✅' : '❌'} ${id} izazov ${IZAZOV} [${((Date.now() - t) / 1000).toFixed(0)} s]`);
       continue;
     }
     if (id === 'brodska_noc') {

@@ -184,6 +184,9 @@
       case 'cuvar': {
         const e = s.e;
         if (!e) return u(soba, red * 3, 5, 1);
+        // nespretan pas (NESPRETAN=0.3): dio igara čuvara odstoji, da se vidi što donose srca i oprost
+        if (m.igra !== e.od) { m.igra = e.od; m.stoji = Math.random() < (bot.nespretan || 0); }
+        if (m.stoji) return pusti();
         if (e.v === 'lopovi') return goni(e.l, L_.HRPA_BOS);
         if (e.v === 'stit') { const jos = e.a.filter((q) => q.h < 1); const q = jos[ja % Math.max(1, jos.length)]; return q ? u(soba, q.x, q.z, 0.5) : pusti(); }
         if (e.v === 'krug') return u(soba, e.x + red * 0.6, e.z, 0.4);
@@ -211,6 +214,19 @@
   bot.pohod = async (max = 1500, stani = null) => {
     L_ ??= await import('/js/pohod-logika.js');
     if (!(await bot.uzivo(() => H().uPohodu && H().st && !H().kraj, 30))) return { ok: false, gdje: 'polazak' };
+    // što se događalo: koje su igre čuvara pošle krivo, koliko je puta Mudrac oprostio, koliko je bilo padova
+    const bilo = { tuzan: {}, veseo: 0, iznova: 0, oprost: 0, udarci: {}, srca: 0 };
+    const P0 = H();
+    if (!P0.botBroji) {
+      P0.botBroji = true;
+      const dog = P0.dogadjaj.bind(P0); const ud = P0.g.net.send.bind(P0.g.net);
+      let igra = null;
+      const pr = P0.primi.bind(P0);
+      P0.primi = (s) => { if (s.s?.e) igra = s.s.e.v; if (s.s?.H) bot.bilo.srca = s.s.H; return pr(s); };
+      P0.dogadjaj = (f) => { const B = bot.bilo; if (f.v === 'tuzan') B.tuzan[igra] = (B.tuzan[igra] || 0) + 1; else if (f.v in B && typeof B[f.v] === 'number') B[f.v]++; return dog(f); };
+      P0.g.net.send = (m) => { if (m.t === 'pohod' && m.a === 'udar') bot.bilo.udarci[m.v] = (bot.bilo.udarci[m.v] || 0) + 1; return ud(m); };
+    }
+    bot.bilo = bilo;
     const od = performance.now();
     const sobe = []; let i = -1; let m = {}; let sOd = od; let z = { n: 0, x: 0, z: 0, do: 0 };
     while (!H().kraj && performance.now() - od < max * 1000) {
@@ -238,6 +254,6 @@
     }
     pusti();
     const L = H().L;
-    return { ok: !!H().kraj, tema: L.tema, izazov: L.izazov, mijene: L.mijene, d: +L.P.d.toFixed(2), sobe: [...sobe, [L.sobe[i].tip, Math.round((performance.now() - sOd) / 1000)]], greske: H().st.g, zvj: H().st.kraj?.zvj, rok: L.rok / 1000 };
+    return { ok: !!H().kraj, tema: L.tema, izazov: L.izazov, mijene: L.mijene, d: +L.P.d.toFixed(2), sobe: [...sobe, [L.sobe[i].tip, Math.round((performance.now() - sOd) / 1000)]], greske: H().st.g, zvj: H().st.kraj?.zvj, rok: L.rok / 1000, klase: H().st.kraj?.tim, bilo };
   };
 })();
