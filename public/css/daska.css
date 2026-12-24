@@ -19,6 +19,16 @@ body.hudOff #daskaHud{display:none}
 .dsKombo span{display:block; font-size:15px; font-weight:700}
 .dsKombo b{display:block; font-size:25px; line-height:1.15; font-weight:900; color:#ffd84a; font-variant-numeric:tabular-nums}
 .dsSavjet{position:absolute; left:50%; bottom:134px; transform:translateX(-50%); width:86vw; font-size:14px; font-weight:700; text-shadow:0 1px 4px #000,0 0 2px #000}
+.dsSavjet.skola{width:max-content; max-width:min(620px,86vw); box-sizing:border-box; padding:8px 16px; border-radius:14px; font-size:17px; line-height:1.45; background:rgba(11,22,39,.82); border:1.5px solid #ffd84a}
+.dsSavjet kbd{display:inline-block; padding:0 8px; border-radius:7px; font:inherit; font-weight:900; white-space:nowrap; color:#3a2408; background:#ffd84a; text-shadow:none}
+/* na računalu kombinacija stane u jedan red, a uputa iznad nje, da se pas vidi */
+body:not(.touchMode) .dsKombo{bottom:132px; display:flex; align-items:center; gap:12px; padding:4px 16px; white-space:nowrap}
+body:not(.touchMode) .dsKombo.hidden{display:none}
+.dsKombo:not(.hidden)~.dsSavjet.skola{bottom:180px}
+/* u sportu su bodovi na vrhu, pa slova idu ispod njih */
+body.sportIgra .dsSlova{top:164px}
+body.sportIgra .dsPop{top:204px}
+body.sportIgra .dsVaga{top:38%}
 body.touchMode .dsKombo{bottom:34px; max-width:38vw; padding:4px 12px}
 body.touchMode .dsKombo span{font-size:12px}
 body.touchMode .dsKombo b{font-size:20px}
@@ -33,3 +43,11 @@ body.uDivljini.naDasci #mociBar, body.sportIgra.naDasci #mociBar{display:flex !i
 body.naDasci #dvDno{display:none !important}
 /* dok pas stvarno vozi, obavijesti na mobitelu ne pokrivaju stazu (na startu i na kraju se vide) */
 body.voziDasku.touchMode #toasts{visibility:hidden}
+/* uputa na mobitelu: vodoravno iznad kombinacije dolje, uspravno između psa i gumba */
+body.touchMode .dsSavjet.skola{width:max-content; max-width:40vw; padding:6px 12px; font-size:13px}
+body.touchMode .dsKombo:not(.hidden)~.dsSavjet.skola{bottom:94px}
+@media (max-height:520px){ body.sportIgra .dsSlova{top:98px} body.sportIgra .dsPop{top:130px} body.sportIgra .dsVaga{top:36%} }
+@media (max-width:620px) and (orientation:portrait){
+  body.touchMode .dsSavjet.skola, body.touchMode .dsKombo:not(.hidden)~.dsSavjet.skola{bottom:auto; top:58%; width:max-content; max-width:88vw}
+  body.touchMode.sportIgra .dsVaga{top:32%}
+}

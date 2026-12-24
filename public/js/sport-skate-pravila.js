@@ -11,71 +11,110 @@ export const ZVJEZDICE = [3000, 15000, 40000]; // sam: toliko bodova za 1, 2 i 3
 export const SKATE = {
   id: 'skate', name: 'Skateboarding', icon: '🛹', prostor: 'skate',
   opis: 'Rampe, ograde i trikovi! Spajaj poteze u kombinacije i skupi najviše bodova.',
-  kako: ['Na rubu rampe pritisni [Skok]. U zraku pritisni Okret daske ili drži Hvat.', 'Klizanje: pritisni iznad ograde. Balans nakon doskoka spaja kombinaciju.', 'Lijevo i desno vrte psa. Kad se napuni ⭐, u zraku pritisni Posebni!'],
-  prijava: { x: P.x, z: P.z - 27 },
+  kako: ['Okret daske i Hvat: pritisni dok voziš, pas sam skoči. Na rampi leti više, pa stane više trikova.', 'Klizanje: vozi prema ogradi i pritisni. Balans odmah nakon doskoka spaja trikove u kombinaciju.', 'Kad se napuni ⭐, pritisni Posebni! Lijevo i desno u zraku vrte psa.'],
+  prijava: { x: P.x, z: P.z - 41.5 },
   ekipe: 0, po: { min: 2, max: 4, zadano: 4 }, sam: true,
   statsi: { okretnost: 3, skok: 3, brzina: 2, izdrzljivost: 1, taktika: 1 },
   jed: 'bodova',
 };
 
 // ------------------------------------------------------------------ oblik parka
-export const RUB = { x: 30, z: 22, polaX: 18, polaZ: 14, r: 3, sir: 2.82, pod: 1.4 };
+// Svaka rampa je jedan zapis: pravokutnik, visina h(x, z) unutar njega i podjela mreže (nx × nz).
+// Isti zapis čitaju vožnja, hodanje i crtanje, pa se ono što se vidi i ono po čemu pas ide ne mogu razići.
+export const RUB = { x: 48, z: 38, polaX: 28, polaZ: 22, r: 3.4, sir: 3.2, pod: 1.6 };
 export const VIS_RUBA = RUB.r - Math.sqrt(RUB.r ** 2 - RUB.sir ** 2);
-export const KUTIJA = { x: 2.5, z: 3, vis: 1.1, rampa: 3.5 };
-export const HRBAT = { x: 14, z1: -14, z2: -5, pol: 3, vis: 1.5 };
-export const BINA = { x0: -24, x1: -20, x2: -14, z1: -16, z2: -8, vis: 1.2, stube: 2.4 };
-const luk = (d) => { const u = Math.min(RUB.sir, d); return RUB.r - Math.sqrt(RUB.r * RUB.r - u * u); };
+export const KUTIJA = { x: 5, z: 3, vis: 1.5, rampa: 4.2 }; // ravno ispred starta, vozi se naprijed-natrag
+export const STOL = { x: -16, z: 20, polaX: 2.6, polaZ: 5, vis: 2, rampa: 5 }; // veliki skok, lijevo-desno
+export const HRBAT = { x: 21, z1: -21, z2: -9, pol: 3.6, vis: 1.8 };
+export const BINA = { x0: -38, x1: -33, x2: -25, z1: -23, z2: -12, vis: 1.4, stube: 2.8 };
+export const VALOVI = { x1: 12, x2: 36, z1: 15, z2: 21, vis: 0.8, n: 4 };
+export const VULKAN = { x: 33, z: 3, r: 5, vrh: 1.1, vis: 1.8 };
+const luk = (d) => { const u = Math.max(0, Math.min(RUB.sir, d)); return RUB.r - Math.sqrt(RUB.r * RUB.r - u * u); };
+/** Rampa od 0 do 1: dolje blago, gore strmije. */
+const uspon = (t, e = 1.6) => Math.max(0, Math.min(1, t)) ** e;
+const SLOJ = [0x9fb4c8, 0x8fa8c0];
+const VRH_RUBA = 0x6f7f90;
+const rubna = (id, x1, x2, z1, z2, h, pod, uz) => ({
+  id, x1, x2, z1, z2, h, bok: 0x4f6b8a, ...(uz === 'x' ? { nx: 15, nz: 14 } : { nx: 11, nz: 15 }), boja: (i, j) => (pod(i, j) ? VRH_RUBA : SLOJ[(uz === 'x' ? i : j) % 2]),
+});
+const vanX = RUB.x + RUB.pod;
+const vanZ = RUB.z + RUB.pod;
+export const OBLICI = [
+  rubna('lijevo', -vanX, -RUB.x + RUB.sir, -RUB.polaX, RUB.polaX, (x) => luk(-x - RUB.x + RUB.sir), (i) => i < 5, 'x'),
+  rubna('desno', RUB.x - RUB.sir, vanX, -RUB.polaX, RUB.polaX, (x) => luk(x - RUB.x + RUB.sir), (i) => i >= 10, 'x'),
+  rubna('kraj', -RUB.polaZ, RUB.polaZ, RUB.z - RUB.sir, vanZ, (x, z) => luk(z - RUB.z + RUB.sir), (i, j) => j >= 10, 'z'),
+  {
+    id: 'kutija', x1: -KUTIJA.x, x2: KUTIJA.x, z1: -KUTIJA.z - KUTIJA.rampa, z2: KUTIJA.z + KUTIJA.rampa, nx: 2, nz: 24, bok: 0xc46a2a,
+    h: (x, z) => KUTIJA.vis * uspon((KUTIJA.z + KUTIJA.rampa - Math.abs(z)) / KUTIJA.rampa), boja: (i, j) => (j > 6 && j < 17 ? 0xffd08a : j % 2 ? 0xf0a35a : 0xf5b876),
+  },
+  {
+    id: 'stol', x1: STOL.x - STOL.polaX - STOL.rampa, x2: STOL.x + STOL.polaX + STOL.rampa, z1: STOL.z - STOL.polaZ, z2: STOL.z + STOL.polaZ, nx: 28, nz: 2, bok: 0x8a3a52,
+    h: (x) => STOL.vis * uspon((STOL.polaX + STOL.rampa - Math.abs(x - STOL.x)) / STOL.rampa), boja: (i) => (i > 8 && i < 19 ? 0xf7b3c2 : i % 2 ? 0xe0788f : 0xe98ca0),
+  },
+  {
+    id: 'hrbat', x1: HRBAT.x - HRBAT.pol, x2: HRBAT.x + HRBAT.pol, z1: HRBAT.z1, z2: HRBAT.z2, nx: 20, nz: 2, bok: 0x3f7f4a,
+    h: (x) => HRBAT.vis * uspon((HRBAT.pol - Math.abs(x - HRBAT.x)) / HRBAT.pol), boja: (i) => (i % 2 ? 0x8ccf8a : 0x79bd78),
+  },
+  {
+    id: 'bina', x1: BINA.x0, x2: BINA.x2, z1: BINA.z1, z2: BINA.z2, nx: 13, nz: 3, bok: 0x7a5a94,
+    h: (x) => BINA.vis * Math.min(1, (x - BINA.x0) / (BINA.x1 - BINA.x0)), boja: (i, j) => (i < 5 ? (i % 2 ? 0xb79ad0 : 0xa988c6) : (i + j) % 2 ? 0xcdb8e0 : 0xbfa6d6),
+  },
+  {
+    id: 'valovi', x1: VALOVI.x1, x2: VALOVI.x2, z1: VALOVI.z1, z2: VALOVI.z2, nx: 64, nz: 1, bok: 0x2f7f8a,
+    h: (x) => (VALOVI.vis / 2) * (1 - Math.cos((2 * Math.PI * VALOVI.n * (x - VALOVI.x1)) / (VALOVI.x2 - VALOVI.x1))), boja: (i) => ((i >> 2) % 2 ? 0x6cc6cf : 0x82d6dc),
+  },
+  {
+    id: 'vulkan', krug: true, x1: VULKAN.x - VULKAN.r, x2: VULKAN.x + VULKAN.r, z1: VULKAN.z - VULKAN.r, z2: VULKAN.z + VULKAN.r, nx: 12, nz: 24, bok: 0,
+    h: (x, z) => VULKAN.vis * uspon((VULKAN.r - Math.hypot(x - VULKAN.x, z - VULKAN.z)) / (VULKAN.r - VULKAN.vrh)), boja: (i, j) => (i < 3 ? 0xffe27a : (i + j) % 2 ? 0xf2a03c : 0xf7b45a),
+  },
+];
 
 /** Visina parka iznad ravnog betona. */
 export function visinaParka(x, z) {
-  const ax = Math.abs(x);
   let h = 0;
-  const dx = ax - (RUB.x - RUB.sir);
-  if (dx > 0 && Math.abs(z) < RUB.polaX && ax < RUB.x + RUB.pod) h = luk(dx);
-  const dz = z - (RUB.z - RUB.sir);
-  if (dz > 0 && ax < RUB.polaZ && z < RUB.z + RUB.pod) h = Math.max(h, luk(dz));
-  if (Math.abs(z) < KUTIJA.z) {
-    const t = (KUTIJA.x + KUTIJA.rampa - ax) / KUTIJA.rampa;
-    if (t > 0) h = Math.max(h, KUTIJA.vis * Math.min(1, t) ** 1.3);
-  }
-  if (z > HRBAT.z1 && z < HRBAT.z2) {
-    const t = (HRBAT.pol - Math.abs(x - HRBAT.x)) / HRBAT.pol;
-    if (t > 0) h = Math.max(h, HRBAT.vis * t ** 1.6);
-  }
-  if (z > BINA.z1 && z < BINA.z2 && x > BINA.x0 && x < BINA.x2) h = Math.max(h, BINA.vis * Math.min(1, (x - BINA.x0) / (BINA.x1 - BINA.x0)));
+  for (const o of OBLICI) if (x >= o.x1 && x <= o.x2 && z >= o.z1 && z <= o.z2) h = Math.max(h, o.h(x, z));
   return h;
 }
 const vr = VIS_RUBA + 0.06;
 export const SINE = [
-  { a: [-14, 8, 0.6], b: [-4, 8, 0.6], vrsta: 'cijev' },
-  { a: [4, 12, 0.55], b: [14, 12, 0.55], vrsta: 'kutija' },
-  { a: [-7, -14, 0.6], b: [5, -14, 0.6], vrsta: 'trupac' },
-  { a: [-15, -9.4, BINA.vis + 0.6], b: [-9.6, -9.4, 0.6], vrsta: 'cijev' }, // rukohvat niz stube
+  // prve dvije ograde su odmah kraj starta
+  { a: [-10, -26, 0.6], b: [-10, -14, 0.6], vrsta: 'cijev' },
+  { a: [10, -26, 0.55], b: [10, -14, 0.55], vrsta: 'kutija' },
+  { a: [3.6, -3, KUTIJA.vis + 0.5], b: [3.6, 3, KUTIJA.vis + 0.5], vrsta: 'cijev' }, // na kutiji
+  { a: [-38, 4, 0.6], b: [-22, 4, 0.6], vrsta: 'cijev' },
+  { a: [10, 9.5, 0.6], b: [24, 9.5, 0.6], vrsta: 'trupac' },
+  { a: [6, 28, 0.55], b: [24, 28, 0.55], vrsta: 'kutija' },
+  { a: [BINA.x2 - 1, -13.6, BINA.vis + 0.6], b: [BINA.x2 + 5, -13.6, 0.6], vrsta: 'cijev' }, // rukohvat niz stube
   // rub svake velike rampe
-  { a: [-RUB.x, -17.5, vr], b: [-RUB.x, 17.5, vr], vrsta: 'rub' },
-  { a: [RUB.x, -17.5, vr], b: [RUB.x, 17.5, vr], vrsta: 'rub' },
-  { a: [-13.5, RUB.z, vr], b: [13.5, RUB.z, vr], vrsta: 'rub' },
+  { a: [-RUB.x, -RUB.polaX + 0.5, vr], b: [-RUB.x, RUB.polaX - 0.5, vr], vrsta: 'rub' },
+  { a: [RUB.x, -RUB.polaX + 0.5, vr], b: [RUB.x, RUB.polaX - 0.5, vr], vrsta: 'rub' },
+  { a: [-RUB.polaZ + 0.5, RUB.z, vr], b: [RUB.polaZ - 0.5, RUB.z, vr], vrsta: 'rub' },
 ];
-export const SLOVA_PARKA = [{ x: -28.8, z: 5, y: 3.7 }, { x: 0, z: 0, y: 3 }, { x: -11.8, z: -11.5, y: 2 }, { x: 5, z: 20.8, y: 3.7 }];
+export const SLOVA_PARKA = [{ x: -RUB.x + 1.2, z: 6, y: VIS_RUBA + 1.5 }, { x: 0, z: 0, y: KUTIJA.vis + 1.9 }, { x: BINA.x2 + 2, z: -17.5, y: 2.2 }, { x: 5, z: RUB.z - 1.2, y: VIS_RUBA + 1.5 }];
+const uz = (o, x, z) => x > o.x1 && x < o.x2 && z > o.z1 && z < o.z2;
+const OBLIK = Object.fromEntries(OBLICI.map((o) => [o.id, o]));
+export const PRED = -36; // ulaz i niska ograda
 export const SKATE_PARK = {
   vrsta: 'beton', visina: visinaParka, sine: SINE, slova: SLOVA_PARKA,
-  granice: { x1: -31.2, x2: 31.2, z1: -20, z2: 23.2 },
+  granice: { x1: -RUB.x - 1.3, x2: RUB.x + 1.3, z1: PRED + 0.6, z2: RUB.z + 1.3 },
   rubovi(x, z) {
     if (Math.abs(x) > RUB.x - 0.9 && Math.abs(z) < RUB.polaX) return [Math.sign(x), 0];
     return z > RUB.z - 0.9 && Math.abs(x) < RUB.polaZ ? [0, 1] : null;
   },
   prijelazi: [
-    { id: 'kutija', ime: 'Preko kutije', b: 400, preko: (ox, oz, x, z) => Math.min(ox, x) < -KUTIJA.x + 0.4 && Math.max(ox, x) > KUTIJA.x - 0.4 && Math.abs(oz) < KUTIJA.z && Math.abs(z) < KUTIJA.z + 1.5 },
+    { id: 'kutija', ime: 'Preko kutije', b: 400, preko: (ox, oz, x, z) => oz * z < 0 && Math.min(Math.abs(oz), Math.abs(z)) > KUTIJA.z - 0.6 && Math.abs(ox) < KUTIJA.x + 0.5 && Math.abs(x) < KUTIJA.x + 1.5 },
+    { id: 'stol', ime: 'Preko velikog stola', b: 700, preko: (ox, oz, x, z) => (ox - STOL.x) * (x - STOL.x) < 0 && Math.min(Math.abs(ox - STOL.x), Math.abs(x - STOL.x)) > STOL.polaX - 0.6 && Math.abs(oz - STOL.z) < STOL.polaZ + 0.5 && Math.abs(z - STOL.z) < STOL.polaZ + 1.5 },
     { id: 'hrbat', ime: 'Preko hrpta', b: 300, preko: (ox, oz, x) => (ox - HRBAT.x) * (x - HRBAT.x) < 0 && Math.abs(ox - HRBAT.x) < 1.2 && Math.abs(x - HRBAT.x) > 1.6 && oz > HRBAT.z1 && oz < HRBAT.z2 },
     { id: 'stube', ime: 'Preko stuba', b: 500, preko: (ox, oz, x) => ox < BINA.x2 + 0.6 && ox > BINA.x1 && x > BINA.x2 + BINA.stube && oz > BINA.z1 && oz < BINA.z2 },
+    { id: 'vulkan', ime: 'Preko vulkana', b: 500, preko: (ox, oz, x, z) => uz(OBLIK.vulkan, ox, oz) && (ox - VULKAN.x) * (x - VULKAN.x) + (oz - VULKAN.z) * (z - VULKAN.z) < 0 && Math.hypot(x - ox, z - oz) > 3 },
   ],
-  start: { x: 0, z: -17.5, h: 0 },
+  start: { x: 0, z: -33, h: 0 },
 };
 /** Tlo parka u svijetu, za psa koji hoda (0 izvan parka). */
 export function skateTlo(wx, wz) {
   const x = wx - P.x;
   const z = wz - P.z;
-  return Math.abs(x) > 32 || Math.abs(z) > 24 ? 0 : visinaParka(x, z);
+  return Math.abs(x) > vanX || Math.abs(z) > vanZ ? 0 : visinaParka(x, z);
 }
 export const uSvijetParka = (x, z, y, van = {}) => {
   van.x = P.x + x;
@@ -86,14 +125,14 @@ export const uSvijetParka = (x, z, y, van = {}) => {
 };
 
 // ------------------------------------------------------------------ mjesta na startu i kraj
-export const startNa = (i, n) => ({ x: (i - (n - 1) / 2) * 4, z: -17.5, h: 0 });
+export const startNa = (i, n) => ({ x: (i - (n - 1) / 2) * 4, z: -33, h: 0 });
 export const zvjezdiceZa = (b) => ZVJEZDICE.filter((q) => b >= q).length;
 /** [[id, bodovi], …] → isti popis od najboljeg. */
 export const poredaj = (l) => [...l].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
 
 // ------------------------------------------------------------------ bot
 // kuda bot vozi: točke redom, od rampe do rampe
-const LINIJE = [[-29, 4], [-9, 3], [0, 0], [29, 0], [24, -9.5], [14, -9.5], [5, -10], [-9, 6], [0, 21.5], [12, 11], [29, 6], [6, 1], [0, 1], [-29, -3], [-27, -12], [-17, -12], [-8, -12], [8, 4], [3, 21.5]];
+const LINIJE = [[-3, -12], [0, 0], [0, 12], [2, 37], [8, 28], [26, 28], [47, 20], [36, 18], [12, 18], [-4, 20], [-28, 20], [-47, 14], [-38, 4], [-20, 4], [-10, -8], [-10, -28], [-30, -30], [-42, -17], [-28, -17], [-14, -17], [10, -28], [10, -10], [21, -15], [47, -15], [33, 3], [22, 9.5], [8, 9.5], [-8, 30], [-6, 37], [-2, 12], [-2, -12], [12, -15], [30, -15], [47, -4]];
 const SMJEROVI = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]];
 
 /** Bot vozi istu dasku i istu fiziku kao igrač; težina mu mijenja točnost i hrabrost. */

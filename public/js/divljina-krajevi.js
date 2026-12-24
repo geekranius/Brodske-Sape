@@ -239,6 +239,7 @@ export const PROSTORI = [
   { id: 'nogomet', name: 'Nogometni stadion', icon: '⚽', x: 1040, z: -75, w: 100, d: 70 },
   { id: 'kosarka', name: 'Košarkaško igralište', icon: '🏀', x: 1030, z: 62, w: 70, d: 52 },
   { id: 'stolni', name: 'Stolni tenis', icon: '🏓', x: 1120, z: 62, w: 44, d: 44 },
+  { id: 'tenis', name: 'Teniski tereni', icon: '🎾', x: 1060, z: 160, w: 80, d: 64 },
   { id: 'atletika', name: 'Atletski stadion', icon: '🏃', x: 1070, z: -215, w: 200, d: 130 },
   { id: 'bazeni', name: 'Bazeni', icon: '🏊', x: 1290, z: -80, w: 100, d: 80 },
   { id: 'curling', name: 'Curling dvorana', icon: '🥌', x: 1290, z: 62, w: 80, d: 44 },

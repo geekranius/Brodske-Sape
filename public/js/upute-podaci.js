@@ -10,12 +10,12 @@
 // pad: koji gumbi kontrolera zamjenjuju brojeve ('sport', 'led' ili 'daska')
 const DASKA = [
   ['LR', 'skreći, a u zraku vrti psa'],
-  ['SPACE', 'odraz na rubu rampe'],
-  ['1', 'okret u zraku', { ik: '🌀' }],
-  ['2', 'hvat u zraku', { ik: '🐾', drzi: true }],
-  ['3', 'klizanje, kad si iznad ograde', { ik: '🛤️' }],
-  ['4', 'balans nakon doskoka: spaja trikove', { ik: '⚖️' }],
+  ['1', 'skoči i napravi trik; sa smjerom biraš koji', { ik: '🌀' }],
+  ['2', 'skoči i uhvati dasku', { ik: '🐾', drzi: true }],
+  ['3', 'skoči na ogradu ispred sebe i kliži', { ik: '🛤️' }],
+  ['4', 'balans odmah nakon doskoka: spaja trikove', { ik: '⚖️' }],
   ['5', 'posebni trik, kad se napuni zvijezda', { ik: '⭐' }],
+  ['SPACE', 'običan skok; na rubu rampe leti najviše'],
 ];
 const CURLING = {
   cilj: 'Zaustavi kamen što bliže sredini kuće. Bod nosi svaki kamen bliži od najboljeg protivničkog.',
@@ -64,7 +64,7 @@ export const UPUTE = {
   curling_papuk: { ...CURLING, pad: 'sport' },
   skate: {
     cilj: 'Skupi što više bodova trikovima prije isteka vremena.', pad: 'daska', tipke: DASKA,
-    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Pričekaj da trik završi prije doskoka, inače pas padne.'],
+    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Na rampi trik pritisni ranije: pas sam pričeka rub.', 'Prije doskoka pusti sve tipke, pa se daska sama poravna.'],
   },
   auti: {
     cilj: 'Prođi tri kruga prije ostalih.', pad: 'sport',
@@ -127,6 +127,18 @@ export const UPUTE = {
     ],
     savjeti: ['Gledaj mjeru iznad gumba: udari kad je u zelenom.', 'Dok udaraš, drži lijevo ili desno i loptica ide na tu stranu.'],
   },
+  tenis: {
+    cilj: 'Vrati lopticu preko mreže u protivnikovo polje. Gem dobiješ s četiri boda: 15, 30, 40, gem.', pad: 'sport',
+    tipke: [
+      ['MOVE', 'trči do zelenog kruga, a dok udaraš, biraj kamo loptica ide'],
+      ['SPACE 1', 'topspin: brz i siguran udarac, a visoku lopticu pas smečira', { ik: '🎾' }],
+      ['2', 'rezani: sporiji udarac, loptica nisko odskoči', { ik: '🌀' }],
+      ['3', 'kratka: padne odmah iza mreže', { ik: '🪶' }],
+      ['4', 'lob: visoko, preko protivnika uz mrežu', { ik: '🌈' }],
+      ['SPACE 1', 'servis: baci lopticu, pa je udari kad je mjera u zelenom', { ik: '🎾' }],
+    ],
+    savjeti: ['Pritisni udarac malo ranije: pas zamahne sam kad mu je loptica najbliža.', 'Crveni krug znači da loptica ide van. Pusti je.', 'Najtočniji je udarac kad pas stigne na mjesto i stane.'],
+  },
   avioni: {
     cilj: 'Proleti kroz sve kolutove prije ostalih.',
     tipke: [['UD', 'naprijed: poleti i penji se · natrag: spusti se'], ['LR', 'skreći'], ['SHIFT', 'turbo, sam se puni']],
@@ -156,7 +168,7 @@ export const UPUTE = {
   },
   z_daska: {
     cilj: 'Spusti se do cilja i skupi bodove trikovima.', pad: 'daska', tipke: DASKA,
-    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Pričekaj da trik završi prije doskoka, inače pas padne.'],
+    savjeti: ['Različiti trikovi u nizu vrijede više od istih.', 'Na rampi trik pritisni ranije: pas sam pričeka rub.', 'Prije doskoka pusti sve tipke, pa se daska sama poravna.'],
   },
   z_bob: {
     cilj: 'Spusti bob do cilja što brže.',

@@ -16,16 +16,15 @@ Igra radi u pregledniku, na računalu, tabletu i mobitelu, bez instalacije. Klik
 
 | 🗺️ Krajevi | 📜 Questovi | 🧑‍🌾 Likovi | 🏛️ Tamnice | 🏅 Sportovi | 🎨 Ukrasi |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 11 | više od 190 | oko 200 | 23 | 16 | 264 |
+| 11 | više od 190 | oko 200 | 23 | 18 | 264 |
 
 ## 🆕 Najnovije
 
+- **Veći skate park (1.81):** nove rampe i ograde, lakši trikovi i škola trikova na ekranu.
+- **Tenis (1.80):** pravi teren, servis, gemovi i parovi, protiv botova ili prijatelja.
 - **Buggy reli po dinama (1.79):** najveća staza u igri, 2,8 km pijeska, skokovi, nitro i četiri buggyja.
 - **Izbor vozila i dvije moći (1.78):** auti, motori, bicikli, avioni, zmajevi, sanjke i bobovi, svaki s prednostima i manama.
 - **Sport s mišem (1.76):** tipke kao u poznatim igrama, upute uz svaki sport i start bilo gdje na terenu.
-- **Olimpijski sportovi (1.74):** curling, atletika, plivanje, skokovi u vodu, veslanje i stolni tenis.
-- **Traka za gradnju u dva reda (1.73.3):** svih 18 dijelova pod rukom, a kuća mora imati oslonac.
-- **Dolina basni (1.73):** priče po Relkoviću i Ivani Brlić-Mažuranić.
 
 Sve verzije su u [popisu izmjena](IZMJENE.md).
 
