@@ -3114,7 +3114,7 @@ export class Game {
     this.ui.toast({
       icon: '🏅',
       title: 'Trening završen!',
-      text: `+${xp} XP, +${bones} 🦴${bod ? `, +${bod} skill bod` : ''}.${napomenaUdjela(udio)}`,
+      text: `+${xp} XP, +${bones} 🦴${bod ? `, +${bod} bod vještina` : ''}.${napomenaUdjela(udio)}`,
       kind: 'quest',
     });
     this.checkAchievements();
@@ -4204,7 +4204,7 @@ export class Game {
     this.ui.toast({
       icon: '🏆',
       title: `Quest dovršen: ${q.title}`,
-      text: `${q.done} (+${bones} 🦴, +${xp} XP${q.reward.skillPoint ? `, +${q.reward.skillPoint} skill bod` : ''})`,
+      text: `${q.done} (+${bones} 🦴, +${xp} XP${q.reward.skillPoint ? `, +${q.reward.skillPoint} bod vještina` : ''})`,
       kind: 'quest',
     });
     // nagrade se javljaju poslije: prvo se vidi da je quest gotov
@@ -5905,7 +5905,11 @@ export class Game {
       const sp = entry.markerKind ? entry.sprites[entry.markerKind] : null;
       if (sp) sp.rotation.z = Math.sin(this.time * 2) * 0.08;
       // dok pas razgovara s likom, njegov uskličnik ne smeta u kadru
-      entry.wrap.visible = entry.imaOznaku !== false && !(this.sugovornik === entry.mesh && this.ui.dialogueOpen);
+      // oznaka tik pred kamerom prekrila bi psa i pola zaslona (najviše na mobitelu)
+      const kp = this.camera.position;
+      const mp = entry.mesh.position;
+      const predKamerom = entry.imaOznaku !== false && (kp.x - mp.x) ** 2 + (kp.z - mp.z) ** 2 + (kp.y - mp.y - entry.baseY) ** 2 < 16;
+      entry.wrap.visible = entry.imaOznaku !== false && !predKamerom && !(this.sugovornik === entry.mesh && this.ui.dialogueOpen);
     }
 
     // ---- animacije ciljeva

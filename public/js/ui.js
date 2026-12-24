@@ -993,7 +993,7 @@ export class UI {
           <span>⛏️ Kopanje <b class="${cls(st.dig)}">${p(st.dig)}</b></span>
         </div>
         <div class="isAttrs">${(data.attrs || []).map((a) => `<span title="${a.name}">${a.icon} ${a.short} ${a.total}</span>`).join('')}</div>
-        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · ${data.attrPoints} slobodnih bodova` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
+        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi${this.dodir('', ' (C)')}${data.attrPoints ? ` · slobodni bodovi: ${data.attrPoints}` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
       this.el.invStats.querySelector('.isMore').addEventListener('click', () => data.onOpenChar?.());
     }
 
@@ -1146,8 +1146,8 @@ export class UI {
     this.el.charBody.innerHTML = `
       <div class="charHead">
         <div class="charName">${escapeHtml(data.name)} · ${escapeHtml(data.dog.name)}</div>
-        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · <b>${data.skillPoints}</b> skill bod(a) čeka u stablu (K)` : ''}</div>
-        ${data.klasa ? `<div class="charKlasa" style="--k:${data.klasa.boja}"><b>${data.klasa.icon} ${data.klasa.ime} · rang ${data.klasa.rang}</b> ${data.klasa.opis} <small>Klasu mijenjaš u prozoru pohoda (Z).</small></div>` : ''}
+        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · bodovi vještina: <b>${data.skillPoints}</b>` : ''}</div>
+        ${data.klasa ? `<div class="charKlasa" style="--k:${data.klasa.boja}"><b>${data.klasa.icon} ${data.klasa.ime} · rang ${data.klasa.rang}</b> ${data.klasa.opis} <small>Klasu mijenjaš u prozoru pohoda.</small></div>` : ''}
       </div>
       <div class="charGrid">
         <div class="charCol">

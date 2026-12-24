@@ -337,7 +337,7 @@ export class Bozic {
     if (!this.uBrodu || this.st.predano) return null;
     const n = this.st.nadjeno.length;
     if (!n && !this.vodi) return null;
-    return { title: '🎄 Izgubljeni pokloni', step: n >= POKLONA ? 'Odnesi ih Vilku pod veliki bor na trgu' : `Nađi poklone po Brodu ${n}/${POKLONA}`, progress: n / POKLONA };
+    return { usput: !this.vodi, title: '🎄 Izgubljeni pokloni', step: n >= POKLONA ? 'Odnesi ih Vilku pod veliki bor na trgu' : `Nađi poklone po Brodu ${n}/${POKLONA}`, progress: n / POKLONA };
   }
   onRegion() {
     this.vodi = false;
