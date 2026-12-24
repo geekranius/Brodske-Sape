@@ -10,7 +10,7 @@ const zajednicko = {
   kako: [
     'Kad bacaš, namjesti metlu lijevo ili desno i snagu gore ili dolje. Kreni: [Skok].',
     'Pusti kamen kad je igla u zelenom, prije crvene crte: [Skok].',
-    'Dok kamen klizi, meti da ide dalje i ravnije: drži [Skok].',
+    'Dok kamen klizi, meti da ide dalje i ravnije: drži [Skok]. Kad je kružić na karti zelen, stani.',
     'Bod nosi svaki kamen koji je bliži sredini od najboljeg protivničkog.',
   ],
   ekipe: 2,

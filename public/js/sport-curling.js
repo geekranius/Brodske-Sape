@@ -112,12 +112,13 @@ export class Curling {
   objavi() {
     if (!this.vodim) return;
     this.slao = this.g.time;
-    this.u.posalji({ vrsta: 's', ...this.igra.stanje(), d: this.zadnji || null, w: this.igra.mete.map((x) => (x > 0 ? 1 : 0)), n: this.namjeraBota || null });
+    this.u.posalji({ vrsta: 's', ...this.igra.stanje(), d: this.zadnji || null, w: this.igra.mete.map((x) => (x > 0 ? 1 : 0)), n: this.namjeraBota || null, kr: this.stane ? [r2(this.stane.x), r2(this.stane.y)] : null });
   }
   primi(od, s) {
     if (s.vrsta === 's' && od === this.u.voditeljId && !this.vodim) {
       this.igra.primi(s);
       this.igra.mete = s.w || [0, 0];
+      this.stane = Array.isArray(s.kr) ? { x: Number(s.kr[0]) || 0, y: Number(s.kr[1]) || 0 } : null;
       if (s.n) this.tudji = { cilj: s.n[0], v: s.n[1], rot: s.n[2] };
       if (s.d && s.d[0] !== this.dog) {
         this.dog = s.d[0];
@@ -179,19 +180,20 @@ export class Curling {
   ishod(rez) {
     const b = rez.b || this.igra.bod;
     const E = this.mojTim;
-    return { pobjeda: b[E] > b[1 - E], opis: `${this.imeEkipe(0)} ${b[0]} : ${b[1]} ${this.imeEkipe(1)}` };
+    return { pobjeda: b[E] === b[1 - E] ? null : b[E] > b[1 - E], opis: `${this.imeEkipe(0)} ${b[0]} : ${b[1]} ${this.imeEkipe(1)}` };
   }
   otisao(id) {
     this.u.uBota(id);
     this.mete.delete(id);
   }
   postaoVoditelj() {
-    // domaćin je otišao usred bacanja: kamen koji je klizio staje gdje je
+    // domaćin je otišao usred bacanja: kamen klizi dalje prema mjestu na kojem bi stao
     const I = this.igra;
     if (I.faza === 'klizi') {
       I.moj = I.kamenje.at(-1) || null;
       I.prije = I.kamenje.slice(0, -1).map((k) => ({ ...k }));
       if (!I.moj) I.uFazu('pauza');
+      else if (this.stane) I.nastavi(I.moj, this.stane);
     }
     this.dog += 100;
   }
@@ -212,6 +214,11 @@ export class Curling {
         I.mete[t] = this.ljudi(t).length ? snagaMetenja(m) : I.smijeMesti(t) && this.botMete ? 0.85 : 0;
       }
       const faza = I.faza;
+      if (I.faza !== 'klizi') this.stane = null;
+      else if (!this.stane || g.time - (this.staneAt || 0) > 0.1) {
+        this.staneAt = g.time;
+        this.stane = I.predvidi();
+      }
       for (const e of I.korak(dt)) if (e.t !== 'van' && e.t !== 'stao') this.zabiljezi(e);
       if (I.faza === 'zalet' && I.t > ZALET + (this.mojRed ? 0.02 : 1.2)) this.pusti(null, 0);
       if (I.faza === 'kraj') this.u.zavrsi({ b: I.bod }); // ponavlja se dok server ne potvrdi
@@ -338,6 +345,10 @@ export class Curling {
     if (this.vodim) return I.smijeMesti(this.mojTim);
     const k = I.kamenje.at(-1);
     return I.faza === 'klizi' && !!k && !k.van && (this.timBaca === this.mojTim || k.y > 0);
+  }
+  /** Kamen moje ekipe i bez metenja stiže do sredine: tko mete dalje, izgurat će ga van. */
+  get dosta() {
+    return this.igra.faza === 'klizi' && this.timBaca === this.mojTim && !!this.stane && this.stane.y > -0.35;
   }
   okreni() {
     if (this.igra.faza !== 'cilj' || !this.mojRed) return;
@@ -596,7 +607,7 @@ export class Curling {
       const s = Math.ceil(CILJANJE - I.t);
       t = mojeBacanje ? `Bacaš ti: <b>${imeTezine(this.tezina)}</b>${s <= 15 ? ` · još ${s} s` : ''}<br>${tip ? 'Namjesti metlu, snagu i vrtnju.' : keyText('A i D metla · W i S snaga · 1 vrtnja · kreni: [Skok]')}` : `Baca ${esc(this.u.natjecatelj(this.tkoBaca)?.ime)} (${this.imeEkipe(this.timBaca)})`;
     } else if (I.faza === 'zalet') t = mojeBacanje ? (this.pustio ? '' : keyText('Pusti kamen kad je igla u zelenom: [Skok]')) : '';
-    else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? keyText('Meti, da kamen ide dalje i ravnije: drži [Skok]') : keyText('Kamen je iza sredine! Izmeti ga van: drži [Skok]')) : 'Gledaj kamo kamen skreće.';
+    else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? (this.dosta ? 'Dosta! Kamen stiže u kuću. Pusti ga da stane.' : keyText('Meti, da kamen ide dalje i ravnije: drži [Skok]')) : keyText('Kamen je iza sredine! Izmeti ga van: drži [Skok]')) : 'Gledaj kamo kamen skreće.';
     else if (I.faza === 'pauza' || I.faza === 'end') {
       const e = bodoviEnda(I.kamenje);
       t = e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
@@ -641,6 +652,16 @@ export class Curling {
       c.lineWidth = 2;
       c.strokeStyle = '#23272e';
       c.stroke();
+    }
+    // gdje će kamen koji klizi stati ako ga nitko više ne mete
+    if (I.faza === 'klizi' && this.stane && Math.abs(this.stane.x) < STAZA.pola && this.stane.y < STAZA.straznja + 0.6) {
+      c.strokeStyle = this.dosta ? '#1fa34a' : '#e08a1c';
+      c.lineWidth = 3;
+      c.setLineDash([5, 4]);
+      c.beginPath();
+      c.arc(X(this.stane.x), Math.max(8, Y(this.stane.y)), KAMEN.r * m, 0, 7);
+      c.stroke();
+      c.setLineDash([]);
     }
     if (I.faza === 'cilj' && this.mojRed && this.put) {
       c.strokeStyle = '#1fa34a';
