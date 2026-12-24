@@ -2,6 +2,7 @@
 // za mobitel i tablet te instalacija igre iz preglednika (PWA).
 // Sve tipke idu kroz iste događaje kao tipkovnica, pa dijalozi i prozori rade jednako.
 
+import { UlogeGumba } from './uloge-gumba.js';
 import { izborHtml } from './izborjezika.js';
 import { postaviSlanje, saljeSe } from './greske.js';
 import { HudSettings } from './hud.js';
@@ -556,12 +557,12 @@ export class Platform {
     el.innerHTML = `
       <div class="tStickZone"><div class="tStick"><div class="tKnob"></div></div></div>
       <div class="tBtns">
-        <button type="button" class="tBtn tJump" data-code="Space" data-hold="1">⤒<small>skok</small></button>
+        <button type="button" class="tBtn tJump" data-code="Space" data-hold="1"><i>⤒</i><small>skok</small></button>
         <button type="button" class="tBtn tAct" data-code="KeyE">🐾<small>radnja</small></button>
         <button type="button" class="tBtn tSniff" data-code="KeyF">👃<small>njuh</small></button>
         <button type="button" class="tBtn tBark" data-code="KeyB">📣<small>laj</small></button>
         <button type="button" class="tBtn tPokret" data-pokreti title="Pokreti psa">🎭<small>pokreti</small></button>
-        <button type="button" class="tBtn tRun" data-code="ShiftLeft" data-toggle="1">🏃<small>trk</small></button>
+        <button type="button" class="tBtn tRun" data-code="ShiftLeft" data-toggle="1"><i>🏃</i><small>trk</small></button>
         <button type="button" class="tBtn tGas" data-code="KeyW" data-hold="1">⏫<small>gas</small></button>
         <button type="button" class="tBtn tKoci" data-code="KeyS" data-hold="1">⏬<small>koči</small></button>
         <button type="button" class="tBtn tSulj" data-code="CapsLock">🐢<small>šuljaj</small></button>
@@ -781,6 +782,7 @@ export class Platform {
   }
   update(dt) {
     const game = this.game;
+    if (game) (this.uloge ||= new UlogeGumba()).update(game); // što sada rade skok i trk
     // gumb 🏃 uvijek pokazuje stvarno stanje trka
     if (game && this.touchEl) {
       const rb = this._runBtn || (this._runBtn = this.touchEl.querySelector('.tRun'));

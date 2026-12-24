@@ -362,7 +362,7 @@ export class Plivanje {
 }
 
 // ------------------------------------------------------------------ veslanje: povuci, pusti u zelenom, vrati vesla
-export const VES = { puni: 0.95, od: 0.74, do: 0.92, vrati: 0.55, snaga: 1.85, otpor: 0.28, pola: 3.1 };
+export const VES = { puni: 0.95, od: 0.74, do: 0.92, vrati: 0.55, snaga: 1.85, otpor: 0.28, pola: 3.1, odboj: 0.1 };
 export const VESLANJE_STAZE = { m120: { m: 120 }, m240: { m: 240 } };
 export class Veslanje {
   constructor(s, staza = 'm120', sjeme = 1, varijanta = '') {
@@ -394,17 +394,24 @@ export class Veslanje {
     const vise = (VES.do - VES.od) * (this.pomoc.sire - 1);
     return [VES.od - sire - vise * 0.7, VES.do + sire * 0.3 + vise * 0.6];
   }
+  /** Gumb je pritisnut. Tko ga stisne dok se vesla još vraćaju, povuče čim se vrate. */
   povuci() {
+    this.drzi = true;
     if (this.gotov || this.vuce || this.odmor > 0 || this.kazna > 0) return false;
     this.vuce = true;
     this.k = 0;
     return true;
   }
   pusti() {
+    this.drzi = false;
+    return this.zavrsi();
+  }
+  zavrsi() {
     if (!this.vuce) return 0;
     this.vuce = false;
     const [a, b] = this.zeleno;
     const q = this.k >= a && this.k <= b ? 1 : this.k < a ? steg(this.k / a) ** 1.5 * 0.7 : 0.45;
+    this.kasno = this.k > b;
     this.v += VES.snaga * uz(this.s.snaga, 0.4) * q * (this.dah < 0.15 ? 0.6 : 1) * nizRitma(this, q);
     this.dah = steg(this.dah - 0.05 / uz(this.s.izdrzljivost, 0.4));
     this.odmor = VES.vrati;
@@ -424,10 +431,11 @@ export class Veslanje {
     }
     if (this.vuce) {
       this.k += (dt / VES.puni) * uz(this.s.ubrzanje, 0.16);
-      if (this.k > 1.15) this.pusti();
+      if (this.k > 1.15) this.zavrsi();
     } else {
       this.odmor = Math.max(0, this.odmor - dt);
       this.dah = steg(this.dah + dt * 0.035);
+      if (this.drzi && !this.odmor) this.povuci();
     }
     // vjetar polako okreće čamac, kormilo ga vraća
     this.vjetar += (this.r() - 0.5) * 0.12 * dt;
@@ -436,12 +444,16 @@ export class Veslanje {
     this.v *= Math.exp(-dt * (VES.otpor + Math.abs(smjer) * 0.05));
     this.y += Math.sin(this.kurs) * this.v * dt;
     if (Math.abs(this.y) > VES.pola) {
-      // bove uz rub staze
-      this.y = Math.sign(this.y) * VES.pola;
-      if (Math.sign(this.kurs) === Math.sign(this.y)) {
-        this.kurs *= -0.3;
-        this.v *= 0.72;
-        this.udario = this.t;
+      // Bove uz rub staze: čamac se odbije natrag prema sredini i pritom malo uspori. Udarac košta najviše
+      // jednom u sekundi, inače bi čamac uz bove stao na mjestu.
+      const rub = Math.sign(this.y);
+      this.y = rub * VES.pola;
+      if (Math.sign(this.kurs) === rub) {
+        this.kurs = -rub * VES.odboj;
+        if (this.udario == null || this.t - this.udario > 1) {
+          this.v *= 0.85;
+          this.udario = this.t;
+        }
       }
     }
     const prije = this.x;

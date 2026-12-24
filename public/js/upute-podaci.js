@@ -23,8 +23,8 @@ const CURLING = {
     ['LR', 'kamo kamen ide'],
     ['UD', 'koliko jako'],
     ['1', 'u koju se stranu kamen vrti', { ik: '↻' }],
-    ['SPACE', 'kreni, pa pusti kamen kad je igla u zelenom'],
-    ['SPACE', 'dok kamen klizi: metenje, ide dalje i ravnije', { drzi: true }],
+    ['SPACE', 'kreni, pa pusti kamen kad je igla u zelenom', { dodir: ['KRENI', 'PUSTI'] }],
+    ['SPACE', 'dok kamen klizi: metenje, ide dalje i ravnije', { drzi: true, dodir: ['METI'] }],
   ],
   savjeti: ['Kamen pusti prije crvene crte.', 'Kad je kružić na karti zelen, prestani mesti.'],
 };
@@ -114,7 +114,7 @@ export const UPUTE = {
   veslanje: {
     cilj: 'Doveslaj do cilja prije ostalih.', pad: 'sport',
     tipke: [['SPACE 1', 'povuci vesla, a pusti u zelenom', { ik: '🚣', drzi: true }], ['LR', 'kormilari: ostani među bovama']],
-    savjeti: ['Pričekaj da se vesla vrate, pa povuci opet.'],
+    savjeti: ['Vesla se poslije svakog zaveslaja vrate sama. Ako gumb držiš, odmah vučeš dalje.', 'Čamac koji dotakne bovu uspori, pa kormilari natrag prema sredini.'],
   },
   stolni: {
     cilj: 'Vrati lopticu na protivnikovu stranu stola. Bod dobiješ kad je on ne vrati.', pad: 'sport',
@@ -163,7 +163,7 @@ export const UPUTE = {
   },
   z_led: {
     cilj: 'Skupi svih deset zvjezdica što brže.',
-    tipke: [['MOVE', 'kliži'], ['SHIFT', 'brže']],
+    tipke: [['MOVE', 'kliži']],
     savjeti: ['Koči tako da se okreneš na drugu stranu.'],
   },
   z_daska: {

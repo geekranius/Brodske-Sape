@@ -278,9 +278,9 @@ export class Tenis {
   }
   gumbi() {
     const I = this.I;
-    if (I.faza === 'servis' && I.server === this.u.jaId) return [{ id: 'dr', icon: '🎾', name: this.bacio == null ? 'Baci lopticu' : 'Servis' }, { id: 'rez', icon: '🌀', name: 'Sigurni servis' }];
+    if (I.faza === 'servis' && I.server === this.u.jaId) return [{ id: 'dr', naSkok: true, icon: '🎾', name: this.bacio == null ? 'Baci lopticu' : 'Servis' }, { id: 'rez', icon: '🌀', name: 'Sigurni servis' }];
     const smec = this.moja && I.lopta.v === 'lob';
-    return [smec ? { id: 'dr', icon: '💥', name: 'Smeč' } : { id: 'dr', icon: '🎾', name: 'Topspin' }, { id: 'rez', icon: '🌀', name: 'Rezani' }, { id: 'skr', icon: '🪶', name: 'Kratka' }, { id: 'lob', icon: '🌈', name: 'Lob' }];
+    return [smec ? { id: 'dr', naSkok: true, icon: '💥', name: 'Smeč' } : { id: 'dr', naSkok: true, icon: '🎾', name: 'Topspin' }, { id: 'rez', icon: '🌀', name: 'Rezani' }, { id: 'skr', icon: '🪶', name: 'Kratka' }, { id: 'lob', icon: '🌈', name: 'Lob' }];
   }
   radnja(id, dolje) {
     if (dolje) this.udari(id);

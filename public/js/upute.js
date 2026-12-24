@@ -3,6 +3,7 @@
 import { varijanta } from './sport-varijante.js';
 import { UPUTE, kljucUpute } from './upute-podaci.js';
 import { tipke } from './tipke.js';
+import { SKOK_U_IGRI } from './uloge-gumba.js';
 import { znakPoteza, znakKlika, klikJeSkok } from './igra-tipke.js';
 
 const LS = 'bs_upute';
@@ -22,7 +23,7 @@ export function znakTipke(t, { nacin = 'tipke', pad = 'sport', id, naziv = (k) =
   if (t === 'NOS') return nacin === 'tipke' ? `${naziv('ArrowUp')} ${naziv('ArrowDown')}` : '🕹️ ▲ ▼';
   const smjer = { LR: ['KeyA', 'KeyD'], UD: ['KeyW', 'KeyS'], MOVE: ['KeyW', 'KeyA', 'KeyS', 'KeyD'] }[t];
   if (smjer) return nacin === 'tipke' ? smjer.map(naziv).join(' ') : { LR: '🕹️ ◀ ▶', UD: '🕹️ ▲ ▼', MOVE: '🕹️' }[t];
-  if (nacin === 'dodir') return DODIR[t] || t;
+  if (nacin === 'dodir') return (t === 'SPACE' && SKOK_U_IGRI[id]?.ikona) || DODIR[t] || t;
   if (nacin === 'pad') return PAD[t] || PAD_BROJEVI[pad]?.[Number(t) - 1] || t;
   return KOD[t] ? naziv(KOD[t]) : znakPoteza(id, Number(t), { rijeci: true, naziv });
 }
@@ -35,8 +36,9 @@ export function znakovi([oznake, , o = {}], opcije) {
     if (opcije.nacin !== 'pad' && l.includes('SPACE') && klikJeSkok(opcije.id)) z.push(znakKlika('Mouse0', true));
     return z;
   }
+  if (o.dodir) return o.dodir;
   const slova = l.filter((t) => !/\d/.test(t)).map((t) => znakTipke(t, opcije));
-  return o.ik && l.some((t) => /\d/.test(t)) ? [...slova, o.ik] : slova;
+  return o.ik && l.some((t) => /\d/.test(t)) ? [...new Set([...slova, o.ik])] : slova;
 }
 
 export function nacinIgre(platform) {

@@ -248,3 +248,32 @@ test('stolni tenis: botovi odigraju meč, loptica prelazi mrežu, bolji pas pobj
   }
   assert.ok(jaki >= 11, `jači par dobiva ${jaki}/16`);
 });
+
+test('veslanje: uz bove čamac uspori, ali nikad ne stane', () => {
+  for (const smjer of [0, 1, -1]) for (const sjeme of [1, 2, 3]) {
+    const n = new O.Veslanje(S(50), 'm120', sjeme);
+    let najmanje = 9;
+    for (let i = 0; i < 60 * 120 && !n.gotov; i++) {
+      if (!n.vuce) n.povuci();
+      else if (n.k > 0.83) n.pusti();
+      n.korak(1 / 60, smjer);
+      if (n.t > 5) najmanje = Math.min(najmanje, n.v);
+    }
+    assert.ok(n.gotov, `smjer ${smjer}: nije stigao do cilja`);
+    assert.ok(najmanje > 0.8, `smjer ${smjer}: brzina pala na ${najmanje}`);
+  }
+});
+
+test('veslanje: gumb pritisnut dok se vesla vraćaju ne propadne', () => {
+  const n = new O.Veslanje(S(50), 'm120', 1);
+  n.povuci();
+  for (let i = 0; i < 50; i++) n.korak(1 / 60);
+  n.pusti();
+  n.korak(1 / 60);
+  assert.equal(n.povuci(), false, 'vesla se još vraćaju');
+  for (let i = 0; i < 60; i++) n.korak(1 / 60);
+  assert.ok(n.vuce, 'vuče čim se vrate');
+  n.pusti();
+  for (let i = 0; i < 60; i++) n.korak(1 / 60);
+  assert.ok(!n.vuce, 'pušten gumb ne vuče');
+});

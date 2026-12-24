@@ -187,9 +187,9 @@ export class StolniTenis {
     return true;
   }
   gumbi() {
-    if (this.I.faza === 'servis' && this.I.naPotezu === this.u.jaId) return [{ id: 'dr', icon: '🏓', name: 'Servis' }, { id: 'rez', icon: '🌀', name: 'Rezani' }];
+    if (this.I.faza === 'servis' && this.I.naPotezu === this.u.jaId) return [{ id: 'dr', naSkok: true, icon: '🏓', name: 'Servis' }, { id: 'rez', icon: '🌀', name: 'Rezani' }];
     const v = this.I.visoka && this.I.naPotezu === this.u.jaId;
-    return [{ id: 'dr', icon: '🏓', name: IMENA.dr }, { id: 'rez', icon: '🌀', name: IMENA.rez }, { id: 'smec', icon: '💥', name: IMENA.smec, ugasen: !v }, { id: 'lob', icon: '🌈', name: IMENA.lob }];
+    return [{ id: 'dr', naSkok: true, icon: '🏓', name: IMENA.dr }, { id: 'rez', icon: '🌀', name: IMENA.rez }, { id: 'smec', icon: '💥', name: IMENA.smec, ugasen: !v }, { id: 'lob', icon: '🌈', name: IMENA.lob }];
   }
   radnja(id, dolje) {
     if (dolje) this.udari(id);
