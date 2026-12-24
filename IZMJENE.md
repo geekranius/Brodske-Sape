@@ -8,6 +8,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ![Utrka automobila u Sportskom svijetu](docs/slike/utrka.jpg)
 
+- **1.74.3 Pregled questova i priča:** upute pokazuju pravi smjer, tekst poštuje tvoje odluke, a dnevnik kaže što treba za zaključan quest. [#173](https://github.com/geekranius/Brodske-Sape/pull/173)
 - **1.74.1 Pregled vještina i napredovanja:** svaka vještina i oprema radi ono što piše, a nagrade za razine su u punoj snazi. [#171](https://github.com/geekranius/Brodske-Sape/pull/171)
 - **1.74.0 Olimpijski sportovi:** curling, trčanje i prepone, skok u dalj, koplje, plivanje, skokovi u vodu, veslanje i stolni tenis. [#168](https://github.com/geekranius/Brodske-Sape/pull/168)
 - **1.73.4** Sport krene i na serveru sa starijom verzijom igre. [#169](https://github.com/geekranius/Brodske-Sape/pull/169)
