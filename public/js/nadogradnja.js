@@ -18,6 +18,7 @@ export class Najava {
   primi(m) {
     const za = Number(m.za);
     if (!Number.isFinite(za)) return;
+    if (za < 0) return this.zaboravi(); // odgođeno: netko je usred igre
     this.kraj = this.sada() + Math.max(0, Math.min(600, za)) * 1000;
     this.v = String(m.v || '');
   }

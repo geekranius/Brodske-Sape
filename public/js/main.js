@@ -570,6 +570,7 @@ resumeEl.className = 'hidden';
 document.getElementById('hud')?.appendChild(resumeEl);
 
 // server prelazi na novu verziju: odbrojavanje dok veza još radi, a kad se zatvori, povratak
+let zauzet = { z: false, t: 0 }; // što je serveru zadnje javljeno
 const najava = new Najava();
 net.on('nadogradnja', (m) => najava.primi(m));
 
@@ -588,17 +589,41 @@ async function vratiSeSNovom() {
 }
 
 /** Nakon ponovnog otvaranja: spoji se na isti server i uđi s istim psom, bez klika. */
-async function nastaviNakonNadogradnje({ kod, javni, pas }) {
+async function nastaviNakonNadogradnje(p) {
+  const zaslon = document.createElement('div');
+  zaslon.id = 'povratakZaslon';
+  zaslon.innerHTML = '<b>✨ Igra ima novu verziju</b><span>Vraćam te na isti server, s istim psom. Napredak je spremljen.</span>';
+  const g = document.createElement('button');
+  g.type = 'button';
+  g.className = 'miniBtn';
+  g.textContent = 'Ostani na početnom ekranu';
+  let odustao = false;
+  g.onclick = () => {
+    odustao = true;
+    zaslon.remove();
+  };
+  zaslon.append(g);
+  document.body.append(zaslon);
+  try {
+    await spojiOpet(p, () => odustao);
+    const rok = Date.now() + 30000;
+    while (joining && !odustao && Date.now() < rok) await new Promise((r) => setTimeout(r, 200));
+  } finally {
+    zaslon.remove(); // ušao je, ili početni ekran kaže što ne valja
+  }
+}
+
+async function spojiOpet({ kod, javni, pas }, odustao) {
   if (DOG_BY_ID[pas] && (pas !== 'moj' || DOG_BY_ID.moj.izgled)) ui.odaberiPsa(pas);
   const rok = Date.now() + RESUME_MS;
   while (!net.connected && Date.now() < rok) {
-    if (playPanel.bh || joining || game) return; // igrač je odabrao nešto drugo
+    if (odustao() || playPanel.bh || joining || game) return; // igrač je odabrao nešto drugo
     const lobby = cekajLobby();
     await playPanel.vrati(kod, javni);
     if (net.connected) await lobby;
     else await new Promise((r) => setTimeout(r, 2000));
   }
-  if (net.connected && playPanel.joinedRoom === kod && !game) tryJoin();
+  if (!odustao() && net.connected && playPanel.joinedRoom === kod && !game) await tryJoin();
 }
 
 function canResume(kind) {
@@ -663,6 +688,11 @@ function finishResume(m) {
 // Domaćin na mobitelu ode u drugu aplikaciju: njegov server tada stoji. Reci zašto se psi ne miču.
 setInterval(() => {
   if (resume || !game) return;
+  const z = !!game.moci?.neDiraj;
+  if (z !== zauzet.z || Date.now() - zauzet.t > 10000) {
+    zauzet = { z, t: Date.now() };
+    net.send({ t: 'zauzet', z });
+  }
   if (najava.jos) {
     resumeEl.innerHTML = `✨ <b>Nova verzija igre za ${najava.jos} s.</b> <span>Server se nakratko gasi, a ti se vraćaš automatski.</span>`;
     resumeEl.classList.remove('hidden');

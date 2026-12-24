@@ -61,21 +61,38 @@ test('prazan server i obično gašenje ne čekaju ništa', async (t) => {
   assert.equal(najave(pun.box).length, 0);
 });
 
-test('utakmica se dočeka, ali ne dulje od petnaest minuta', async (t) => {
-  for (const zavrsi of [true, false]) {
+test('igra se dočeka do kraja i kad traje dulje od sat vremena; samo zaboravljena ne drži server zauvijek', async (t) => {
+  for (const [kraj, cekanje] of [[70 * 60, 70 * 60], [Infinity, 3 * 60 * 60]]) {
     const { host, n, sat, box, objavi } = await proba(t);
     await objavi('1.1.0');
+    const od = sat.t;
     sat.t += 120_000;
     host.sport.sobe.set('x', { faza: 'igra', igraci: [] });
-    const od = sat.t;
-    sat.svake = () => zavrsi && sat.t - od >= 30_000 && host.sport.sobe.clear();
+    sat.svake = () => sat.t - od >= kraj * 1000 && host.sport.sobe.clear();
     await n.prijelaz();
     const trajalo = (sat.t - od) / 1000;
-    const cekanje = zavrsi ? 30 : 900;
     assert.ok(Math.abs(trajalo - cekanje - NAJAVA_S) < 5, `${trajalo}`);
     assert.equal(sys(box, PORUKE_SERVERA.ceka), 1);
     host.sport.sobe.clear();
   }
+});
+
+test('tko zaigra usred odbrojavanja, odgodi prijelaz do kraja svoje igre', async (t) => {
+  const { host, c, n, sat, box, objavi } = await proba(t);
+  await objavi('1.1.0');
+  sat.t += 120_000;
+  const od = sat.t;
+  sat.svake = () => {
+    const s = (sat.t - od) / 1000;
+    if (s === 59) host.receive(c, { t: 'zauzet', z: true }); // npr. curling na uređaju, za koji server ne zna
+    if (s === 600) host.receive(c, { t: 'zauzet', z: false });
+  };
+  await n.prijelaz();
+  const l = najave(box).map((m) => m.za);
+  const odgoda = l.indexOf(-1);
+  assert.ok(odgoda > 0 && !l.slice(0, odgoda).includes(0));
+  assert.equal(l[odgoda + 1], NAJAVA_S); // nakon igre odbrojavanje ide ispočetka
+  assert.ok((sat.t - od) / 1000 >= 660);
 });
 
 test('gašenje servisa usred odbrojavanja ne čeka', async (t) => {
@@ -97,8 +114,8 @@ test('igrač razlikuje najavljeni prijelaz od pukle veze', () => {
   assert.deepEqual([n.jos, n.prelazi], [40, false]);
   n.primi({ za: 0, v: '1.1.0' });
   assert.deepEqual([n.jos, n.prelazi, n.v], [0, true, '1.1.0']);
-  n.zaboravi();
-  assert.equal(n.prelazi, false);
+  n.primi({ za: -1 });
+  assert.deepEqual([n.jos, n.prelazi], [null, false]);
 });
 
 test('povratak vrijedi jednom i samo nekoliko minuta', () => {
