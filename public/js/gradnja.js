@@ -51,6 +51,8 @@ const strana = (dx, dz) => STRANE_SVIJETA[(Math.round(Math.atan2(dx, -dz) / (Mat
 const TABOVI_IZRADE = [['sapice', '🐾 Šapice'], ['materijali', '🧱 Materijali'], ['hrana', '🥧 Hrana'], ['ostalo', '✨ Ostalo']];
 const tabRecepta = (r) => (TABOVI_IZRADE.some(([id]) => id === r.tab) ? r.tab : 'ostalo');
 
+const SJENE_NA_KARTI = 20; // m; toliko ih vidi pas bez vještine Noćne oči
+
 export class Gradnja {
   constructor(game) {
     this.g = game;
@@ -2510,6 +2512,12 @@ export class Gradnja {
     this.noc.bilo++;
     this.g.effects.burst(new THREE.Vector3(x, s.mesh.position.y, z), 0x5a2a8a, 16, 2, { up: 1 });
     if (this.noc.bilo === 1) this.g.ui.toast({ icon: '👻', title: 'Sjene dolaze!', text: 'Idu prema tvojim sanducima. Laj na njih (B) da pobjegnu. Sjenice ne ulaze u svjetlo baklji.', ms: 7000 });
+  }
+  /** Sjene na kartama: svaki pas ih vidi do 20 m, a vještina Noćne oči dalje. */
+  sjeneNaKarti() {
+    const doseg = SJENE_NA_KARTI + vjestina(this.st, 'nocne_oci') * VJ.nocne_oci.po;
+    const { x, z } = this.g.pos;
+    return [...this.sjene.values()].filter((s) => Math.hypot(s.x - x, s.z - z) <= doseg).map((s) => ({ x: s.x, z: s.z, kind: 'sjena' }));
   }
   ciljSjene(s) {
     const p = PARCELE[this.mojPlot];

@@ -360,7 +360,7 @@ export const NPCS = [
       'Pas koji vježba, pas je koji zna kamo ide.',
     ],
     trainingLines: [
-      'Hoćeš trening? Pet obruča, 60 sekundi. Prođi kroz sve po redu i zaradi bodove za skill stablo.',
+      'Hoćeš trening? Pet obruča, 60 sekundi. Prođi kroz sve po redu! Prvih pet treninga daje i bod za stablo vještina.',
       'Možeš vježbati svaku minutu. Pamet u šape!',
     ],
   },
@@ -672,9 +672,9 @@ export const ITEMS = sNadenim({
   collar_rope: { id: 'collar_rope', slot: 'collar', name: 'Ogrlica od konopa', icon: '🪢', desc: 'Njuh +15%. Miris mora i trave.', stats: { sniff: 1.15 }, price: 120 },
   collar_silver: { id: 'collar_silver', slot: 'collar', name: 'Srebrna ogrlica', icon: '🔗', desc: 'XP +20%. Blista kao Sava u sumrak.', stats: { xp: 1.2 }, price: 260 },
   collar_bells: { id: 'collar_bells', slot: 'collar', name: 'Ogrlica sa zvečkama', icon: '🔔', desc: 'Lavež +30% dometa. Čuje se do Tvrđave.', stats: { bark: 1.3 }, price: 220 },
-  vest_rain: { id: 'vest_rain', slot: 'vest', name: 'Kišni prsluk', icon: '🧥', desc: 'Plivanje +50%. Više ne smočiš krznu.', stats: { swim: 1.5 }, flags: ['waterproof'], price: 240 },
+  vest_rain: { id: 'vest_rain', slot: 'vest', name: 'Kišni prsluk', icon: '🧥', desc: 'Plivanje +50% i plivanje te više ne umara.', stats: { swim: 1.5 }, flags: ['waterproof'], price: 240 },
   vest_pockets: { id: 'vest_pockets', slot: 'vest', name: 'Prsluk s džepovima', icon: '🎽', desc: '+4 mjesta u torbici.', stats: { bag: 4 }, price: 260 },
-  vest_reflect: { id: 'vest_reflect', slot: 'vest', name: 'Reflektirajući prsluk', icon: '🦺', desc: 'Tragovi su vidljivi i na minimapi.', stats: {}, flags: ['reflect'], price: 180 },
+  vest_reflect: { id: 'vest_reflect', slot: 'vest', name: 'Reflektirajući prsluk', icon: '🦺', desc: 'Put koji nanjušiš ostane nacrtan na minimapi.', stats: {}, flags: ['reflect'], price: 180 },
   hat_fisher: { id: 'hat_fisher', slot: 'hat', name: 'Ribarska kapa', icon: '🧢', desc: 'Njuh +10%. Miriše na Jozu.', stats: { sniff: 1.1 }, price: 140 },
   hat_helmet: { id: 'hat_helmet', slot: 'hat', name: 'Kaciga', icon: '⛑️', desc: 'Snaga +1. Skok +15%. Za hrabre skakače.', attrs: { snaga: 1 }, stats: { jump: 1.15 }, price: 200 },
   hat_cap: { id: 'hat_cap', slot: 'hat', name: 'Šilterica', icon: '🧢', desc: 'Brzina +8%. Lagana kao pero.', stats: { speed: 1.08 }, price: 160 },
@@ -711,11 +711,11 @@ export const ITEMS = sNadenim({
 });
 // nagrade sa staze razina (napredak-podaci.js) — ne prodaju se
 Object.assign(ITEMS, {
-  charm_putokaz: { id: 'charm_putokaz', slot: 'charm', rarity: 'rare', name: 'Svjetleći putokaz', icon: '🔆', desc: 'Pamet +1. XP +8%, njuh +8%. Nagrada za 15. razinu.', attrs: { pamet: 1 }, stats: { xp: 1.08, sniff: 1.08 } },
-  boots_munja: { id: 'boots_munja', slot: 'boots', rarity: 'epic', name: 'Čizmice munje', icon: '⚡', desc: 'Spretnost +2. Brzina +10%, skok +8%, blato te ne usporava. Nagrada za 25. razinu.', attrs: { spretnost: 2 }, stats: { speed: 1.1, jump: 1.08 }, flags: ['mud'] },
-  vest_zvjezdani: { id: 'vest_zvjezdani', slot: 'vest', rarity: 'epic', name: 'Zvjezdani prsluk', icon: '🌌', desc: 'Izdržljivost +2. +4 mjesta u torbi, plivanje +25%, kosti +8%. Nagrada za 35. razinu.', attrs: { izdrzljivost: 2 }, stats: { bag: 4, swim: 1.25, bones: 1.08 }, flags: ['waterproof'] },
-  hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
-  collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
+  charm_putokaz: { id: 'charm_putokaz', slot: 'charm', rarity: 'rare', lvl: 15, name: 'Svjetleći putokaz', icon: '🔆', desc: 'Pamet +1. XP +8%, njuh +8%. Nagrada za 15. razinu.', attrs: { pamet: 1 }, stats: { xp: 1.08, sniff: 1.08 } },
+  boots_munja: { id: 'boots_munja', slot: 'boots', rarity: 'epic', lvl: 25, name: 'Čizmice munje', icon: '⚡', desc: 'Spretnost +2. Brzina +10%, skok +8%, blato te ne usporava. Nagrada za 25. razinu.', attrs: { spretnost: 2 }, stats: { speed: 1.1, jump: 1.08 }, flags: ['mud'] },
+  vest_zvjezdani: { id: 'vest_zvjezdani', slot: 'vest', rarity: 'epic', lvl: 35, name: 'Zvjezdani prsluk', icon: '🌌', desc: 'Izdržljivost +2. +4 mjesta u torbi, plivanje +25% i ne umara, kosti +8%. Nagrada za 35. razinu.', attrs: { izdrzljivost: 2 }, stats: { bag: 4, swim: 1.25, bones: 1.08 }, flags: ['waterproof'] },
+  hat_kruna: { id: 'hat_kruna', slot: 'hat', rarity: 'legendary', lvl: 45, name: 'Kruna Posavine', icon: '👑', desc: 'Šarm +2, Pamet +1. XP +10%, kosti +12%. Nagrada za 45. razinu.', attrs: { sarm: 2, pamet: 1 }, stats: { xp: 1.1, bones: 1.12 } },
+  collar_cuvar: { id: 'collar_cuvar', slot: 'collar', rarity: 'legendary', lvl: 50, name: 'Ogrlica čuvara Broda', icon: '🔱', desc: 'Sve osobine +2. Brzina, skok i njuh +8%, XP +12%. Nagrada za 50. razinu.', attrs: { snaga: 2, spretnost: 2, izdrzljivost: 2, njuh: 2, pamet: 2, sarm: 2 }, stats: { speed: 1.08, jump: 1.08, sniff: 1.08, xp: 1.12 } },
 });
 Object.assign(ITEMS, DILJ_ITEMS, PAPUK_ITEMS, SK_ITEMS, TRZ_ITEMS, DOG_ITEMS, POHOD_ITEMS, KN_ITEMS, DVT_ITEMS, ZV_ITEMS, BS_ITEMS);
 
@@ -787,6 +787,7 @@ export const TRAINING = {
     { x: 58, z: 40 }, { x: 68, z: 44 }, { x: 80, z: 48 }, { x: 88, z: 34 }, { x: 82, z: 24 },
   ],
   reward: { xp: 70, bones: 40, skillPoint: 1 },
+  bodova: 5, // bod za stablo daje samo prvih pet treninga; poslije trening nosi XP i kosti
 };
 
 export const SHOP = {

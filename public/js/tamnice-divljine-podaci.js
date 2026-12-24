@@ -164,7 +164,7 @@ export const DVT_ITEMS = Object.fromEntries([
   it('hat_rudar', 'hat', 'epic', 'Rudarska kaciga', '⛑️', 'Snaga +1, Izdržljivost +1. Kosti +10%, kopanje brže. Iz Zaboravljenog rudnika.', { snaga: 1, izdrzljivost: 1 }, { bones: 1.1 }, { flags: ['fastdig'] }),
   it('collar_skoljka', 'collar', 'epic', 'Ogrlica od školjki', '🐚', 'Izdržljivost +1, Šarm +1. Plivanje +35%, njuh +8%. Iz Potopljenog hrama.', { izdrzljivost: 1, sarm: 1 }, { swim: 1.35, sniff: 1.08 }),
   it('boots_vjetar', 'boots', 'epic', 'Vjetrene čizmice', '🌬️', 'Spretnost +2. Brzina +9%, skok +6%. Iz Vjetrene kule.', { spretnost: 2 }, { speed: 1.09, jump: 1.06 }),
-  it('charm_vila', 'charm', 'epic', 'Vilinska kapica', '🍄', 'Šarm +1, Njuh +1. Dvostruka šansa za rijetke nalaze. Dar vilinskog kola.', { sarm: 1, njuh: 1 }, { sniff: 1.05 }, { flags: ['lucky'] }),
+  it('charm_vila', 'charm', 'epic', 'Vilinska kapica', '🍄', 'Šarm +1, Njuh +1. Njuh +5%, dvostruka šansa za rijetke nalaze. Dar vilinskog kola.', { sarm: 1, njuh: 1 }, { sniff: 1.05 }, { flags: ['lucky'] }),
   it('boots_led', 'boots', 'epic', 'Čizmice ledolomca', '❄️', 'Snaga +1, Izdržljivost +1. Skok +12%, blato te ne usporava. Iz Ledenice.', { snaga: 1, izdrzljivost: 1 }, { jump: 1.12 }, { flags: ['mud'] }),
   it('hat_srce', 'hat', 'legendary', 'Kruna Divljine', '👑', 'Sve osobine +1. XP i kosti +10%, njuh +8%. Dar Mraka, koji se više ne boji tame.', { snaga: 1, spretnost: 1, izdrzljivost: 1, njuh: 1, pamet: 1, sarm: 1 }, { xp: 1.1, bones: 1.1, sniff: 1.08 }),
 ]);
