@@ -6,7 +6,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ## 24. prosinca 2026.
 
-- **1.74.4 Ljepši i čišći izgled:** brda u daljini više nisu odrezana, noću nema oštrog ruba svijeta, natpisi stanu na ploče, a poruke ne prekrivaju popis questova. [#PR](https://github.com/geekranius/Brodske-Sape/pull/PR)
+- **1.74.4 Ljepši i čišći izgled:** brda u daljini više nisu odrezana, noću nema oštrog ruba svijeta, natpisi stanu na ploče, a poruke ne prekrivaju popis questova. [#174](https://github.com/geekranius/Brodske-Sape/pull/174)
 - **1.74.2 Šetnje u skloništima:** pas ide uz tebe na povodcu i više ne zaostaje. Biraš krug po aleji, dulji put ili slobodnu šetnju. [#172](https://github.com/geekranius/Brodske-Sape/pull/172)
 
 ## 23. prosinca 2026.
