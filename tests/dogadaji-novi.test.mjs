@@ -157,3 +157,17 @@ test('dnevni zadaci: isti za sve, a nijedan se ne vrati idućih dana', () => {
   }
   for (const id of ids) assert.equal(broj[id] >= 28 && broj[id] <= 32, true, `${id}: ${broj[id]}`);
 });
+
+test('uz lika na obali [E] prvo nudi razgovor, a punjenje kante tek kad se pas odmakne', async () => {
+  const { Gradnja } = await import('../public/js/gradnja.js');
+  const red = (lik) => {
+    const ja = {
+      uDivljini: true, st: { kanta: false, dijelovi: [] }, w: { isWater: () => true, javna: {} }, mojPlot: null,
+      nap: { interactions: () => [] }, copor: { interactions: () => [] }, parcele: new Map(),
+      najbliziIzvor: () => null, g: { pos: { x: 0, z: 0 }, ry: 0, nearestNpc: () => lik },
+    };
+    return Gradnja.prototype.interactions.call(ja).find((x) => /kantu/.test(x.prompt)).d;
+  };
+  assert.ok(red({}) > 3.8, 'lik je u dometu do 3,8 m');
+  assert.ok(red(null) < 1);
+});

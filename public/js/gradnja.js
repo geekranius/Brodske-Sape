@@ -1013,7 +1013,8 @@ export class Gradnja {
     }
     // kanta vode
     if (!this.st.kanta && (g.swimming || this.w.isWater(px + Math.sin(g.ry) * 1.4, pz + Math.cos(g.ry) * 1.4))) {
-      out.push({ d: 0.5, prompt: 'napuni kantu vodom 💧', run: () => this.napuniKantu() });
+      // tko stoji uz lika na obali (mlinar Stipe), prvo želi razgovarati; za vodu se malo odmakne
+      out.push({ d: g.nearestNpc?.() ? 3.9 : 0.5, prompt: 'napuni kantu vodom 💧', run: () => this.napuniKantu() });
     }
     // zajednička radna mjesta na Vatrištu
     for (const [k, p] of Object.entries(this.w.javna)) {
