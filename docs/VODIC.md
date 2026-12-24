@@ -54,6 +54,8 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
 | **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini su na donjoj traci, na mjestima 2–9) |
 | **Miš, E, Q, Esc u sportu** | lijevi klik: šut ili glavni udarac, desni klik: dodavanje ili drugi udarac, **E** uzmi loptu ili smeč, **Q** finta ili lob, **H** upute, **Esc** izlaz. Brojevi 1–4 i dalje rade. |
+| **J i K** | umjesto lijevog i desnog klika, za laptop s touchpadom: u sportu, na dasci, u hokeju, gradnji i kopanju. **L** i **I** su preostali potezi u sportu. |
+| **Strelice** | okreću kameru kad hodaš s WASD. Tko hoda strelicama, i dalje hoda. U vožnji skreću. |
 | **Drži B** (🎭 na mobitelu) | kotačić pokreta: pozdravi, salto, ples, stani na dvije noge i još 17 (vide ih i drugi); **E** u kotačiću otvara sve pokrete i uređivanje |
 | **6–0** | prvih pet pokreta s kotačića |
 | **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |

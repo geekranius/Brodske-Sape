@@ -70,7 +70,7 @@ async function start() {
   nadogradnja = new Nadogradnja({
     host: bh.host,
     moja: verzija,
-    dohvati: async () => (await (await fetch(base + '/api/status', { cache: 'no-store' })).json()).version,
+    dohvati: async () => (await (await fetch(base + '/api/status?ceka=1', { cache: 'no-store' })).json()).version,
   });
   if (verzija && base) nadogradnja.kreni();
   setInterval(osvjeziPopis, 1000);

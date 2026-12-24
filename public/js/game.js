@@ -648,7 +648,7 @@ export class Game {
     if (isNew) {
       // na mobitelu je chat uzak i reže upute, pa novi igrač kretanje dobije kao obavijest
       if (this.isTouch()) this.ui.toast({ icon: '🕹️', title: 'Kako se krećeš', text: 'Lijevim palcem vodiš psa, prstom po ekranu okrećeš kameru.', ms: 9000 });
-      else this.ui.addChat({ sys: true, text: 'Klikni mišem za kameru. Esc oslobađa miš. F = trag do cilja. H = pomoć.' });
+      else this.ui.addChat({ sys: true, text: 'Kamera: miš ili strelice. Esc oslobađa miš. F = trag do cilja. H = pomoć.' });
     } else if (!this.isTouch()) {
       this.ui.addChat({ sys: true, text: 'T = karta i brzo putovanje · R = odaberi quest · F = trag do odabranog questa.' });
     }
@@ -918,6 +918,13 @@ export class Game {
         return;
       }
 
+      // J umjesto lijevog klika ondje gdje je klik isto što i razmaknica
+      if (e.code === 'KeyJ' && !this.ui.modalOpen && this.sportovi?.run && klikJeSkok(this.sportovi.run.def.id)) {
+        e.preventDefault();
+        this.misPotez(0, true);
+        return;
+      }
+
       // dok traje sport, sve su tipke njegove: prije trake u Divljini, koja bi 1–9 potrošila na moći i pustila miš
       if (!this.ui.modalOpen && this.sportovi?.naTipku(e.code)) {
         e.preventDefault();
@@ -1068,11 +1075,13 @@ export class Game {
           else if (e.key?.toLowerCase() === 'z') this.pohod?.toggle();
           break;
       }
+      if (/^Key[WASD]$/.test(e.code)) this.hodaWasd = true;
       this.keys.add(e.code);
     };
 
     this.onKeyUp = (e) => {
       this.keys.delete(e.code);
+      if (e.code === 'KeyJ') this.misPotez(0, false);
       if (this.sportovi?.run) this.sportovi.tipka(e.code, false);
       if (e.code === 'KeyB') this.pokreti?.pusti();
       this.daska?.tipkuPusti(e.code);
@@ -5602,6 +5611,29 @@ export class Game {
     }
   }
 
+  /**
+   * Tko hoda s WASD, strelicama okreće kameru (bez miša i klika). Tko hoda strelicama, i dalje hoda.
+   * U vožnji i u sportu koji sam vodi kameru strelice uvijek skreću.
+   */
+  get streliceGledaju() {
+    const s = this.sportovi;
+    return !!this.hodaWasd && !s?.vozi && !s?.kadar && !this.cuda?.vozi && !this.daska?.vozi && !this.zima?.vozi && !this.letenje?.vozi;
+  }
+  /** Drži li igrač tipku za hodanje; strelica koja okreće kameru ne prekida kopanje ni pecanje. */
+  get hodaTipkama() {
+    return [...this.keys].some((k) => (/^Arrow/.test(k) ? !this.streliceGledaju : KRETANJE.has(k) && !k.startsWith('Shift')));
+  }
+  gledajStrelicama(dt) {
+    const k = this.keys;
+    const x = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0);
+    const y = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
+    if (!x && !y) return;
+    const sens = this.platform?.settings.sens || 1;
+    this.gledaoAt = this.time;
+    this.yaw -= x * dt * 2.4 * sens;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - y * dt * 1.2 * sens * (this.platform?.settings.invertY ? -1 : 1), -0.06, this.maxPitch());
+  }
+
   // ------------------------------------------------------------ update
   update(dt, t) {
     WATER_TIME.value = this.time % 3600;
@@ -5621,10 +5653,13 @@ export class Game {
     let iz = 0;
     let poPalici = false;
     if (!blocked) {
-      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) iz += 1;
-      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iz -= 1;
-      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
-      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
+      const k = this.keys;
+      const gledaj = this.streliceGledaju;
+      if (k.has('KeyW') || (!gledaj && k.has('ArrowUp'))) iz += 1;
+      if (k.has('KeyS') || (!gledaj && k.has('ArrowDown'))) iz -= 1;
+      if (k.has('KeyD') || (!gledaj && k.has('ArrowRight'))) ix += 1;
+      if (k.has('KeyA') || (!gledaj && k.has('ArrowLeft'))) ix -= 1;
+      if (gledaj) this.gledajStrelicama(dt);
       // palica (gamepad ili dodir)
       if (this.analog && ix === 0 && iz === 0) {
         ix = this.analog.x;

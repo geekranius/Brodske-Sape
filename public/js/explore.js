@@ -226,7 +226,7 @@ export class Exploration {
     // kopanje traje kratko; pomak ga prekida
     const dig = g.digging;
     if (dig) {
-      const moving = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].some((k) => g.keys.has(k));
+      const moving = g.hodaTipkama || g.keys.has('Space');
       if (moving || g.region !== dig.region) {
         g.digging = null;
         return;
