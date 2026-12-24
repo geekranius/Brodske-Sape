@@ -61,6 +61,11 @@ test('kontroler u prozoru: bira gumb u smjeru', () => {
   assert.equal(sljedeci(p, { x: 0, y: 0 }, 0, 1), p[1]);
   assert.equal(sljedeci(p, { x: 0, y: 0 }, 1, 0), p[0]);
   assert.equal(sljedeci(p, { x: 0, y: 0 }, -1, 0), null);
+  // desno ostaje u istom redu i kad je gumb red iznad bliži
+  const iznad = { x: 15, y: -33 };
+  const uRedu = { x: 125, y: 0 };
+  assert.equal(sljedeci([iznad, uRedu], { x: 0, y: 0 }, 1, 0), uRedu);
+  assert.equal(sljedeci([iznad], { x: 0, y: 0 }, 1, 0), iznad);
 });
 
 test('neispravna poruka ne ruši server', () => {

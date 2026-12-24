@@ -752,8 +752,9 @@ export class UI {
   }
 
   // na mobitelu nema tipki, pa uputa govori o dodiru
-  dodir(naDodir, naTipke) {
-    return document.body.classList.contains('touchMode') ? naDodir : naTipke;
+  dodir(naDodir, naTipke, naPadu = naTipke) {
+    const c = document.body.classList;
+    return c.contains('touchMode') ? naDodir : c.contains('padMode') ? naPadu : naTipke;
   }
 
   showLine(i) {
@@ -768,7 +769,7 @@ export class UI {
     this.el.dlgActions.innerHTML = '';
     this.typeText(d.lines[i]);
     this.javiRecenicu(this.citajRazgovor);
-    this.el.dlgHint.textContent = this.dodir('Dodirni za nastavak', 'E / Space za nastavak');
+    this.el.dlgHint.textContent = this.dodir('Dodirni za nastavak', 'E / Space za nastavak', 'A za nastavak');
   }
 
   /** Rečenica na ekranu: lik je izgovori ili je pročita „Čitaj mi” (tada i ponuđene odgovore). */
@@ -842,7 +843,7 @@ export class UI {
     const last = d.index >= d.lines.length - 1;
     if (last && d.options.length) this.showOptions();
     else if (last) {
-      this.el.dlgHint.textContent = this.dodir('Dodirni za kraj razgovora', 'E / Space za zatvaranje');
+      this.el.dlgHint.textContent = this.dodir('Dodirni za kraj razgovora', 'E / Space za zatvaranje', 'A za kraj razgovora');
     }
   }
 
@@ -863,7 +864,7 @@ export class UI {
       });
       this.el.dlgActions.appendChild(b);
     });
-    this.el.dlgHint.textContent = this.dodir('Dodirni odgovor', 'Klikni ili pritisni broj (E = istaknuti odgovor)');
+    this.el.dlgHint.textContent = this.dodir('Dodirni odgovor', 'Klikni ili pritisni broj (E = istaknuti odgovor)', 'Palicom odaberi odgovor, pa A');
   }
 
   chooseOption(i) {
@@ -2045,11 +2046,15 @@ const KEY_NAMES = {
   Kocnica: ['S', 'gumb ⏬'],
   Nos: ['↑ ↓', 'palica 🕹️'],
 };
+// Dok se igra kontrolerom (platform.js stavi razred padMode), u tekstovima su njegovi gumbi.
+const NA_PADU = { E: 'X', F: 'Y', B: 'B', M: 'View', T: 'View', G: 'LT', Shift: 'RT', Skok: 'A', Sulj: 'L3', Gas: 'RT', Kocnica: 'LT', Nos: '🕹️', I: '▼', C: '▶', K: '◀', X: 'R3', O: 'Menu' };
 const NA_DODIR = { F: '👃', B: '📣', M: '🗺️', T: '🗺️', I: '🎒', C: 'dodirni sliku psa', X: '⚡', J: 'u izborniku ☰', K: 'u izborniku ☰', Y: 'u izborniku ☰', O: 'u izborniku ☰' };
 const KEY_CODES = { E: 'KeyE', F: 'KeyF', B: 'KeyB', G: 'KeyG', Shift: 'ShiftLeft', Skok: 'Space', Sulj: 'CapsLock', M: 'KeyM', T: 'KeyT', Gas: 'KeyW', Kocnica: 'KeyS' };
 export function keyText(text) {
   const touch = typeof document !== 'undefined' && document.body?.classList.contains('touchMode');
+  const pad = !touch && typeof document !== 'undefined' && document.body?.classList.contains('padMode');
   const t = String(text || '').replace(/\[(E|F|B|G|M|T|Shift|Skok|Sulj|Gas|Kocnica|Nos)\]/g, (m, k, i, sve) => {
+    if (pad) return NA_PADU[k];
     if (!touch) {
       const ime = KEY_CODES[k] ? tipke.naziv(KEY_CODES[k]) : KEY_NAMES[k][0];
       return ime === 'razmaknica' && /(drži|pritisni|stisni|pritišći|pritisneš) $/i.test(sve.slice(0, i)) ? 'razmaknicu' : ime;
@@ -2057,6 +2062,7 @@ export function keyText(text) {
     const ime = KEY_NAMES[k][1];
     return m.length < sve.length && /(^|[.!?] )$/.test(sve.slice(0, i)) ? ime[0].toUpperCase() + ime.slice(1) : ime; // „Gumb 👃 …” na početku rečenice
   });
+  if (pad) return t.replace(/\(F (\p{L}+) E\)/gu, '(Y $1 X)').replace(/\((E|F|B|M|T|I|C|X|K|O)\)/g, (_, k) => `(${NA_PADU[k]})`);
   // „torba (I)”: na mobitelu nema tipki, pa piše što dodirnuti
   return touch ? t.replace(/\(F (\p{L}+) E\)/gu, '(👃 $1 🐾)').replace(/\([^()]*\bB\b[^()]*🎭\)/gu, '(🎭)').replace(/\((E|F|B|M|T|I|C|X|J|K|Y|O)\)/g, (_, k) => `(${NA_DODIR[k] || KEY_NAMES[k][1]})`) : t;
 }

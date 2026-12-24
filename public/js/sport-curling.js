@@ -22,6 +22,8 @@ const r2 = (n) => Math.round(n * 100) / 100;
 const BRZE = 4;
 const TEZINA = ['lagan', 'srednji', 'jak'];
 const METACI = [['rexe', 'koda'], ['balto', 'mo']]; // psi koji pomažu mesti kad ih u ekipi nema dovoljno
+/** Uputa za glavni gumb: na mobitelu ovdje nema gumba za skok, nego veliki gumb s natpisom. */
+const uputa = (t, gumb) => (document.body.classList.contains('touchMode') ? t.replace('[Skok]', `<b>${gumb}</b>`) : keyText(t));
 const kratko = () => window.matchMedia?.('(pointer: coarse)').matches;
 
 /** Curling u Sportskom svijetu. Na Papuku stazu slaže papuk.js. */
@@ -622,14 +624,14 @@ export class Curling {
     if (this.poruka && g.time < this.porukaDo) t = this.poruka;
     else if (I.faza === 'cilj') {
       const s = Math.ceil(CILJANJE - I.t);
-      t = mojeBacanje ? `Bacaš ti: <b>${imeTezine(this.tezina)}</b>${s <= 15 ? ` · još ${s} s` : ''}<br>${tip ? 'Namjesti metlu, snagu i vrtnju.' : keyText('A i D metla · W i S snaga · 1 vrtnja · kreni: [Skok]')}` : `Baca ${esc(this.u.natjecatelj(this.tkoBaca)?.ime)} (${this.imeEkipe(this.timBaca)})`;
-    } else if (I.faza === 'zalet') t = mojeBacanje ? (this.pustio ? '' : keyText('Pusti kamen kad je igla u zelenom: [Skok]')) : '';
-    else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? (this.prolazi ? 'Kamen ide jako i proći će kroz kuću. Ne treba mesti.' : this.dosta ? 'Dosta! Kamen stiže u kuću. Pusti ga da stane.' : keyText('Meti, da kamen ide dalje i ravnije: drži [Skok]')) : keyText('Kamen je iza sredine! Izmeti ga van: drži [Skok]')) : 'Gledaj kamo kamen skreće.';
+      t = mojeBacanje ? `Bacaš ti: <b>${imeTezine(this.tezina)}</b>${s <= 15 ? ` · još ${s} s` : ''}<br>${tip ? 'Namjesti metlu, snagu i vrtnju.' : uputa('A i D metla · W i S snaga · 1 vrtnja · kreni: [Skok]', 'KRENI')}` : `Baca ${esc(this.u.natjecatelj(this.tkoBaca)?.ime)} (${this.imeEkipe(this.timBaca)})`;
+    } else if (I.faza === 'zalet') t = mojeBacanje ? (this.pustio ? '' : uputa('Pusti kamen kad je igla u zelenom: [Skok]', 'PUSTI')) : '';
+    else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? (this.prolazi ? 'Kamen ide jako i proći će kroz kuću. Ne treba mesti.' : this.dosta ? 'Dosta! Kamen stiže u kuću. Pusti ga da stane.' : uputa('Meti, da kamen ide dalje i ravnije: drži [Skok]', 'METI')) : uputa('Kamen je iza sredine! Izmeti ga van: drži [Skok]', 'METI')) : 'Gledaj kamo kamen skreće.';
     else if (I.faza === 'pauza' || I.faza === 'end') {
       const e = I.bodovi();
       t = I.krugovi ? `U kući sada: ${this.imeEkipe(0)} ${e.red[0]} : ${e.red[1]} ${this.imeEkipe(1)}` : e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
     }
-    if (this.smijeBrze && !(this.poruka && g.time < this.porukaDo)) t += `${t ? '<br>' : ''}${this.zuri ? '⏩' : keyText('Ne čeka ti se? Drži [Skok] za brže.')}`;
+    if (this.smijeBrze && !(this.poruka && g.time < this.porukaDo)) t += `${t ? '<br>' : ''}${this.zuri ? '⏩' : uputa('Ne čeka ti se? Drži [Skok] za brže.', '⏩')}`;
     this.html('curlTekst', t);
     H.curlCilj.dataset.f = I.faza === 'cilj' && mojeBacanje ? 'cilj' : I.faza === 'zalet' && mojeBacanje && !this.pustio ? 'pusti' : I.faza === 'klizi' && this.smijem() ? 'meti' : this.smijeBrze ? 'brze' : 'nista';
     this.html('glavni', this.smijeBrze ? '⏩' : I.faza === 'cilj' ? 'KRENI' : I.faza === 'zalet' ? 'PUSTI' : 'METI');

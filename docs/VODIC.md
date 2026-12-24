@@ -74,8 +74,8 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 ### Gamepad (Xbox, PlayStation, Steam Deck)
 
 Uključi kontroler i pritisni bilo koju tipku. Lijeva palica: kretanje. Desna palica: kamera. **RT** ili klik lijeve palice: trk.
-**A** skok (u razgovoru: odaberi), **B** laj (u izborniku: natrag), **X** radnja E, **Y** njuh, **LB** sljedeći quest koji pratiš, **RB** ljubimica,
-**Back** karta, **Start** postavke, križ: dnevnik, torba, skillovi, osobine. **LT** izrada i gradnja u Divljini, **R3** sruši dio u gradnji.
+**A** skok (u razgovoru: odaberi odgovor, a palica ili križ mijenjaju odabir), **B** laj (u izborniku: natrag), **X** radnja E, **Y** njuh, **LB** sljedeći quest koji pratiš, **RB** ljubimica,
+**Back** karta (u sportu: izlaz), **Start** postavke, križ: dnevnik, torba, skillovi, osobine. **LT** izrada i gradnja u Divljini, **R3** sruši dio u gradnji.
 
 ### Mobitel, tablet, cijeli zaslon i instalacija
 

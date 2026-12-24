@@ -157,7 +157,10 @@ export class Ekipe {
     const t = e.vrsta === 'duboka' ? cistaTocka(msg.tocka) : null;
     e.tocka = t && t.mjesto === e.mjesto ? t : null;
     if (Number.isInteger(msg.izazov)) e.izazov = Math.max(0, Math.min(IZAZOV_MAX, msg.izazov));
-    if (Number.isInteger(msg.zeli)) e.zeli = msg.zeli;
+    if (Number.isInteger(msg.zeli)) {
+      e.zeli = msg.zeli;
+      e.igrali = false;
+    }
     if (e.tocka) e.izazov = e.tocka.izazov;
     e.zeli = Math.max(najmanjePasa(e.vrsta, e.mjesto), e.clanovi.size, Math.min(NAJVISE, e.zeli));
   }
@@ -183,6 +186,9 @@ export class Ekipe {
     this.botovi.delete(pid);
     for (const [id, b] of this.botovi) if (b.vlasnik === pid && e.clanovi.delete(id)) this.botovi.delete(id);
     this.prekini(e);
+    // ekipa koja je već igrala ne čeka zamjenu za psa koji je otišao: ostali kreću čim su spremni.
+    // Tko ostane sam, sam i odlučuje (inače bi mu duboka tamnica krenula bez pitanja).
+    if (e.igrali && e.clanovi.size > 1) e.zeli = Math.max(najmanjePasa(e.vrsta, e.mjesto), e.clanovi.size);
     if (!e.clanovi.size) this.map.delete(e.id);
     else if (e.vodja === pid) {
       e.vodja = [...e.clanovi.keys()].find((id) => !this.botovi.has(id));
@@ -227,6 +233,7 @@ export class Ekipe {
 
   pokreni(e, now) {
     e.stanje = 'igra';
+    e.igrali = true;
     e.kad = 0;
     e.inst = `${e.id}-${++this.br}`;
     const t = e.tocka;

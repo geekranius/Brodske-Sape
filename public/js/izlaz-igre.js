@@ -2,6 +2,9 @@
 // Igra ispod se ne zaustavlja jer u njoj mogu biti i drugi igrači.
 import { nacinIgre } from './upute.js';
 
+// čime se otvara izbor, čime se izlazi i čime se igra nastavlja
+const ZNAK = { tipke: ['Esc', 'Enter', 'Esc'], pad: ['View', 'View', 'B'], dodir: ['', '', ''] };
+
 export class IzlazIgre {
   constructor(game) {
     this.g = game;
@@ -11,11 +14,11 @@ export class IzlazIgre {
     this.gumb.type = 'button';
     this.gumb.id = 'sportIzlaz';
     this.gumb.className = 'hidden';
-    this.gumb.innerHTML = '✕ <span>Izađi</span> <kbd>Esc</kbd>';
+    this.gumb.innerHTML = '✕ <span>Izađi</span> <kbd></kbd>';
     this.el = document.createElement('div');
     this.el.id = 'izlazIgre';
     this.el.className = 'hidden';
-    this.el.innerHTML = '<b>Izaći iz igre?</b><div><button type="button" class="dogGumb" data-izlaz="ne">Nastavi igrati</button><button type="button" class="dogGumb spSivo" data-izlaz="da">Izađi</button></div>';
+    this.el.innerHTML = '<b>Izaći iz igre?</b><div><button type="button" class="dogGumb" data-izlaz="ne">Nastavi igrati <kbd></kbd></button><button type="button" class="dogGumb spSivo" data-izlaz="da">Izađi <kbd></kbd></button></div>';
     (document.getElementById('hud') || document.body).append(this.gumb, this.el);
     this.gumb.addEventListener('click', () => {
       this.gumb.blur(); // inače bi ga razmaknica u igri ponovno pritisnula
@@ -72,6 +75,23 @@ export class IzlazIgre {
     else return false;
     return true;
   }
+  /** Kontroler: View otvori izbor, View opet izlazi, B nastavlja. A ostaje igri (skok), da nitko ne izađe slučajno. */
+  naGumb(i, dolje) {
+    if (!this.prekid || (i !== 8 && !(i === 1 && this.otvoreno))) return false;
+    if (dolje) i === 8 ? this.pitaj() : this.nastavi();
+    return true;
+  }
+  znakovi() {
+    const nacin = nacinIgre(this.g.platform);
+    if (nacin === this.nacin) return;
+    this.nacin = nacin;
+    const [otvori, da, ne] = ZNAK[nacin];
+    for (const [q, z] of [[this.gumb, otvori], [this.el.querySelector('[data-izlaz="da"]'), da], [this.el.querySelector('[data-izlaz="ne"]'), ne]]) {
+      const k = q.querySelector('kbd');
+      k.textContent = z;
+      k.hidden = !z;
+    }
+  }
   postavi(da) {
     this.otvoreno = da;
     this.el.classList.toggle('hidden', !da);
@@ -83,6 +103,7 @@ export class IzlazIgre {
       this.gumb.classList.toggle('hidden', !ima);
     }
     if (!ima && this.otvoreno) this.postavi(false);
+    if (ima) this.znakovi();
   }
   dispose() {
     this.gumb.remove();

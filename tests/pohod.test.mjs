@@ -189,6 +189,32 @@ test('ekipa: sam ne može krenuti, vođa odlazi, izbacivanje, najviše šest', a
   }
 });
 
+test('kad treći ode nakon pohoda, ekipa ne čeka zamjenu; prije prvog pohoda i dalje čeka', async () => {
+  const { host, ig } = await server(3);
+  try {
+    const e = () => [...host.ekipe.map.values()][0];
+    const spremni = (...l) => l.forEach((q) => q.salji({ t: 'ekipa', a: 'spreman', v: true }));
+    const [a, b, c] = ig;
+    a.salji({ t: 'ekipa', a: 'stvori', zeli: 3 });
+    for (const q of [b, c]) q.salji({ t: 'ekipa', a: 'udi', id: e().id });
+    c.salji({ t: 'ekipa', a: 'izadi' });
+    spremni(b);
+    host.ekipe.tik();
+    assert.equal(e().stanje, 'ceka', 'vođa je tražio tri psa');
+    c.salji({ t: 'ekipa', a: 'udi', id: e().id });
+    spremni(c);
+    host.ekipe.tik();
+    host.ekipe.tik(Date.now() + ODBROJ_MS + 10);
+    assert.equal(e().stanje, 'igra');
+    c.salji({ t: 'ekipa', a: 'izadi' });
+    assert.equal(e().zeli, 2);
+    b.salji({ t: 'ekipa', a: 'izadi' });
+    assert.equal(e().zeli, 2, 'zadnji pas ne kreće sam od sebe');
+  } finally {
+    host.stop();
+  }
+});
+
 test('pukla veza: pas ostaje u ekipi i vraća se u istu tamnicu', async () => {
   const { host, ig } = await server(2);
   try {

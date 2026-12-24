@@ -123,3 +123,21 @@ test('Esc i 9 uvijek nude izlaz, a drugi pritisak na 9 ili Enter izlazi', () => 
   x.g.sportovi.run = null;
   assert.equal(x.naTipku('Digit9'), false, 'izvan igre 9 je obična tipka');
 });
+
+test('kontroler: View pita pa izlazi, B nastavlja, a A ostaje igri', () => {
+  let van = 0;
+  const x = Object.create(IzlazIgre.prototype);
+  Object.assign(x, { otvoreno: false, g: { zima: { imaPoteze: true, odustani: () => van++ } }, el: { classList: { toggle() {} } }, uhvatiMis() {} });
+  assert.equal(x.naGumb(1, true), false, 'dok izbor nije otvoren, B je potez');
+  assert.equal(x.naGumb(8, true), true);
+  assert.equal(x.naGumb(8, false), true);
+  assert.equal(x.otvoreno, true);
+  assert.equal(x.naGumb(0, true), false);
+  assert.equal(x.naGumb(1, true), true);
+  assert.deepEqual([x.otvoreno, van], [false, 0]);
+  x.naGumb(8, true);
+  x.naGumb(8, true);
+  assert.equal(van, 1);
+  x.g.zima = null;
+  assert.equal(x.naGumb(8, true), false, 'izvan igre View otvara kartu');
+});
