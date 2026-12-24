@@ -128,3 +128,13 @@ test('povratak vrijedi jednom i samo nekoliko minuta', () => {
   assert.equal(uzmiPovratak(s, 6 * 60_000), null);
   assert.equal(zapamtiPovratak({}, { setItem() { throw new Error('ne'); } }), false);
 });
+
+test('stranica starog servera iz konzole ne sazna za novu verziju, a host.mjs, igrači i nova stranica saznaju', async () => {
+  const { verzijaZa } = await import('../cloudflare/src/serveri.js');
+  const pitaj = (upit, origin) => verzijaZa(new Request('https://igra/api/status' + upit, { headers: origin ? { origin } : {} }), new URL('https://igra/api/status' + upit), '1.80.0');
+  const ziva = pitaj('');
+  assert.equal(ziva, '1.80.0');
+  assert.equal(pitaj('', 'http://127.0.0.1:3077'), '1.76.1');
+  assert.equal(pitaj('?ceka=1', 'http://127.0.0.1:3077'), ziva);
+  assert.equal(pitaj('', 'https://igra'), ziva);
+});
