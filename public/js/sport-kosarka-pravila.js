@@ -23,14 +23,14 @@ export const TRENING = 60;
 /** Mjera šuta: puni se 1 s; zeleno polje je oko ove točke. */
 export const MJERA = 0.72;
 /** Pola širine zelenog polja: precizan pas i bliži šut imaju šire. */
-export const zeleno = (preciznost, d) => steg(0.115 * uz(preciznost, 0.4) - Math.max(0, d - 3) * 0.006, 0.03, 0.14);
+export const zeleno = (preciznost, d, sire = 1) => steg(0.115 * uz(preciznost, 0.4) - Math.max(0, d - 3) * 0.006, 0.03, 0.14) * sire;
 export const BRZI_SUT = 0.2;
 /** Vjerojatnost pogotka za puštenu mjeru k s udaljenosti d. U zelenom uvijek pogodi. */
-export function sansaSuta(k, d, preciznost) {
+export function sansaSuta(k, d, preciznost, sire = 1) {
   // kratak dodir je brzi šut: bez mjere, pa odlučuju preciznost psa i udaljenost
-  const van = k < BRZI_SUT ? 0.08 : Math.abs(k - MJERA) - zeleno(preciznost, d);
+  const van = k < BRZI_SUT ? 0.08 : Math.abs(k - MJERA) - zeleno(preciznost, d, sire);
   if (van <= 0) return 1;
-  return steg(0.62 * uz(preciznost, 0.4) - van * 1.9 - Math.max(0, d - 4) * 0.035, 0.04, 0.75);
+  return steg(0.62 * uz(preciznost, 0.4) * (0.6 + 0.4 * sire) - van * 1.9 - Math.max(0, d - 4) * 0.035, 0.04, 0.75);
 }
 
 export class KosarkaIgra extends EkipnaIgra {
@@ -38,7 +38,15 @@ export class KosarkaIgra extends EkipnaIgra {
     const sam = !!o.trening;
     super({ teren: TEREN, trajanje: sam ? TRENING : TRAJE, polumjer: 0.24, ...o });
     this.sam = sam;
+    this.niz = { e: -1, n: 0 }; // „Vrući niz”: koliko je koševa ista ekipa dala zaredom
     this.postava();
+  }
+  get bijeg() {
+    return 5;
+  }
+  /** Koliko blizu koša pas zakucava; na Mjesecu doleti izdaleka. */
+  get zakucaj() {
+    return this.v === 'mjesec' ? 4.6 : ZAKUCAJ;
   }
   get odskok() {
     return 0.72;
@@ -109,7 +117,7 @@ export class KosarkaIgra extends EkipnaIgra {
     const d = razmak(p, K);
     p.ry = kutDo(p, K);
     const blizu = this.igraci.filter((o) => o.ekipa !== p.ekipa && razmak(o, p) < 2.3);
-    const zak = d < ZAKUCAJ;
+    const zak = d < this.zakucaj;
     // blok: branič koji je skočio na vrijeme
     for (const o of blizu) {
       if (this.t >= (o.blokDo || 0) || this.r() > (zak ? 0.5 : 0.8) * uz(o.s.skok, 0.4) * uz(1 - p.s.skok, 0.4)) continue;
@@ -121,20 +129,20 @@ export class KosarkaIgra extends EkipnaIgra {
       return true;
     }
     const smeta = blizu.length ? 0.12 * Math.max(...blizu.map((o) => 2.3 - razmak(o, p))) : 0;
-    const sansa = zak ? 0.96 - smeta * 1.6 : sansaSuta(k, d, p.s.preciznost) - smeta;
+    const sansa = zak ? 0.96 - smeta * 1.6 : sansaSuta(k, d, p.s.preciznost, this.sire(p)) - smeta;
     const ide = this.r() < sansa;
     const poena = d > TRICA ? 3 : 2;
     // let do obruča (ili do njegova ruba kad promaši)
     const a = this.r() * 6.28;
     const cilj = ide ? K : { x: K.x + Math.cos(a) * (KOS.r + 0.12), z: K.z + Math.sin(a) * (KOS.r + 0.12), y: K.y };
     const y0 = this.teren.y + (zak ? 2.3 : 1.3 + Math.min(1, p.dy));
-    const T = zak ? 0.3 : 0.62 + d * 0.052;
+    const T = zak ? 0.3 + Math.max(0, d - ZAKUCAJ) * 0.09 : 0.62 + d * 0.052;
     this.pusti(p, 0, 0, 0);
     Object.assign(this.lopta, { x: p.x + Math.sin(p.ry) * 0.5, y: y0, z: p.z + Math.cos(p.ry) * 0.5 });
     Object.assign(this.lopta, { vx: (cilj.x - this.lopta.x) / T, vz: (cilj.z - this.lopta.z) / T, vy: (cilj.y - y0) / T + 7 * T });
     this.let = { do: this.t + T, ide, poena, p, K, zak };
     p.primaOd = this.t + T;
-    this.javi(zak ? 'zakucava' : 'sut', { id: p.id, z: !zak && Math.abs(k - MJERA) <= zeleno(p.s.preciznost, d) ? 1 : 0, b: k < BRZI_SUT ? 1 : 0, d: Math.round(d * 10) / 10 });
+    this.javi(zak ? 'zakucava' : 'sut', { id: p.id, z: !zak && Math.abs(k - MJERA) <= zeleno(p.s.preciznost, d, this.sire(p)) ? 1 : 0, b: k < BRZI_SUT ? 1 : 0, d: Math.round(d * 10) / 10 });
     return true;
   }
   blok(p) {
@@ -167,10 +175,14 @@ export class KosarkaIgra extends EkipnaIgra {
       return;
     }
     const e = L.p.ekipa;
-    this.rez[e] += L.poena;
-    L.p.golovi += L.poena;
+    this.niz = { e, n: this.niz.e === e ? this.niz.n + 1 : 1 };
+    const vatra = this.v === 'vatra' ? Math.min(2, this.niz.n - 1) : 0;
+    const poena = L.poena + vatra;
+    this.rez[e] += poena;
+    L.p.golovi += poena;
     Object.assign(B, { x: L.K.x, z: L.K.z, y: L.K.y, vx: 0, vz: 0, vy: L.zak ? -6 : -2 });
-    this.javi('kos', { e, id: L.p.id, n: L.poena, zak: L.zak ? 1 : 0 });
+    this.javi('kos', { e, id: L.p.id, n: poena, tri: L.poena === 3 ? 1 : 0, vatra, zak: L.zak ? 1 : 0 });
+    if (this.v === 'prvi11') this.doKraja(e, 11);
     // loptu ima ekipa koja je primila koš
     this.samoEkipa = this.sam ? null : 1 - e;
     this.samoDo = this.t + 4;
@@ -255,7 +267,7 @@ export class KosarkaIgra extends EkipnaIgra {
     this.idi(p, K.x - this.smjer(p.ekipa) * 0.9, cz, dt);
     if (this.t < p.misliAt) return;
     p.misliAt = this.t + 0.2 + (1 - this.um) * 0.5 * (0.5 + this.r());
-    if (d < ZAKUCAJ) return this.potez(p.id, 'sut', MJERA, kutDo(p, K));
+    if (d < this.zakucaj) return this.potez(p.id, 'sut', MJERA, kutDo(p, K));
     const dugo = this.t - p.uzeoAt;
     if (d < 8.8 && (bd > 1.9 || dugo > 2.5) && this.r() < 0.42 + (d < 5 ? 0.2 : 0)) {
       p.sutAt = this.t + 0.55;

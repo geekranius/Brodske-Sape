@@ -3,12 +3,14 @@
 // izračunaju jednako iz sjemena (olimp-logika.js), pa ih nitko ne šalje. Poruke: { k: 'r', l, g } pokušaji i je
 // li gotov, { k: 'o', s, v, y } okreti u skoku u vodu.
 import * as THREE from 'three';
-import { odigraj, DT, PREPONA, PREPONE, TRCANJE_STAZE, s2 } from './olimp-logika.js';
-import { DISCIPLINE, MJESTO, PAUZA, ukupno, poredak } from './sport-olimp-pravila.js';
+import { odigraj, DT, PREPONA, PREPONE, TRCANJE_STAZE, KOST, kostiStaze, s2 } from './olimp-logika.js';
+import { DISCIPLINE, MJESTO, PAUZA, ukupno, poredak, metaKoplja } from './sport-olimp-pravila.js';
 import { camacMesh, kopljeMesh } from './sport-olimp-svijet.js';
 import { SportKamera } from './sport-kamera.js';
 import { rng } from './sport-logika.js';
 import { ZAREZ } from './jezik.js';
+import { pomocZa } from './sport-lakse.js';
+import { jedinicaSporta } from './sport-varijante.js';
 
 const br = (n, d = 2) => (n == null ? '–' : n.toFixed(d).replace('.', ZAREZ));
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -26,11 +28,14 @@ export class Olimpijska {
     this.mojRed = Math.max(0, this.red.indexOf(u.jaId));
     this.l = new Map(u.sastav.map((n) => [n.id, { l: [], g: false }])); // rezultati pokušaja
     this.stvari = new Map(); // čamci i koplja
+    this.meta = this.id === 'koplje' && u.p.varijanta === 'meta'; // sjeme mete je svima isto
+    this.jed = jedinicaSporta(u.def, u.p);
     this.botovi = [];
     u.sastav.forEach((n, i) => n.bot && this.botovi.push(this.bot(n, i)));
     this.pokusaj = 0;
     this.novi();
     if (this.id === 'trcanje' && u.p.staza === 'prepone') this.postaviPrepone();
+    if (this.n.kosti?.length) this.postaviKosti();
     this.crtaj(0);
   }
   /** Prepone stoje samo dok traje utrka s preponama. */
@@ -58,12 +63,53 @@ export class Olimpijska {
     }));
     this.g.scene.add(this.prepone);
   }
+  /** „U metu”: krugovi na travnjaku, svako bacanje drugdje. */
+  postaviMetu() {
+    if (!this.meta) return;
+    if (!this.metaMesh) {
+      this.metaMesh = new THREE.Group();
+      this.metaMesh.userData.razmakIgnore = true;
+      [[7, 0xf6f6f0], [4.6, 0x3f8cff], [2.6, 0xffd23f], [1, 0xe0483c]].forEach(([r, color], i) => {
+        const k = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false }));
+        k.rotation.x = -Math.PI / 2;
+        k.position.y = 0.05 + i * 0.015;
+        k.renderOrder = 2 + i;
+        this.metaMesh.add(k);
+      });
+      this.g.scene.add(this.metaMesh);
+    }
+    const p = this.mjesto(this.mojRed, this.n.Z.zalet + metaKoplja(this.u.sjeme, this.pokusaj), 0);
+    this.metaMesh.position.set(p.x, p.y, p.z);
+  }
+  /** „Turbo kosti”: iznad moje i svake druge staze visi po jedna kost na istim mjestima. */
+  postaviKosti() {
+    const S = TRCANJE_STAZE[this.u.p.staza];
+    this.kosti = new THREE.Group();
+    this.kosti.userData.razmakIgnore = true;
+    const mat = new THREE.MeshLambertMaterial({ color: 0xfff1c9, emissive: 0x6b4a10 });
+    const drska = new THREE.CylinderGeometry(0.07, 0.07, 0.42, 8).rotateZ(Math.PI / 2);
+    const kugla = new THREE.SphereGeometry(0.12, 8, 6);
+    this.red.forEach((id, i) => kostiStaze(S.m).forEach((x, j) => {
+      const p = MJESTO.trcanje(i, this.red.length, x, 0, S);
+      const h = new THREE.Group();
+      h.add(new THREE.Mesh(drska, mat));
+      for (const a of [-0.22, 0.22]) for (const b of [-0.08, 0.08]) {
+        const k = new THREE.Mesh(kugla, mat);
+        k.position.set(a, b, 0);
+        h.add(k);
+      }
+      h.position.set(p.x, p.y + 1.35, p.z);
+      h.name = `${i}:${j}`;
+      this.kosti.add(h);
+    }));
+    this.g.scene.add(this.kosti);
+  }
   bot(n, i) {
     const p = [];
     let od = 0;
     for (let j = 0; j < this.D.pokusaja; j++) {
       const r = rng(this.u.sjeme + i * 971 + j * 77);
-      const o = odigraj(this.D.ruka, this.D.novi(n.s, this.u.p.staza, this.u.sjeme + i), this.u.p.tezina, r);
+      const o = odigraj(this.D.ruka, this.D.novi(n.s, this.u.p.staza, this.u.sjeme + (this.meta ? 0 : i), this.u.p.varijanta, j), this.u.p.tezina, r);
       if (o.n.ocijeni) o.rezultat = o.n.ocijeni(r);
       p.push({ ...o, od, do: od + o.traje });
       od += o.traje + PAUZA;
@@ -71,7 +117,9 @@ export class Olimpijska {
     return { n, i, p };
   }
   novi() {
-    this.n = this.D.novi(this.u.ja.s, this.u.p.staza, this.u.sjeme + this.mojRed);
+    this.n = this.D.novi(this.u.ja.s, this.u.p.staza, this.u.sjeme + (this.meta ? 0 : this.mojRed), this.u.p.varijanta, this.pokusaj);
+    this.n.pomoc = pomocZa(this.u.p);
+    this.postaviMetu();
     this.gotovAt = null;
     this.pustio = false;
     this.rez = `${this.pokusaj}`;
@@ -132,9 +180,10 @@ export class Olimpijska {
       const tuseva = 0.12 + n.prskanje * 0.3;
       a.noise?.(tuseva, 0.3, 700);
       this.pljus(n.prskanje);
-      this.ispis = `${this.imeSkoka(n)} · ×${br(n.dd, 1)} · ${n.prskanje < 0.25 ? 'Savršen ulaz!' : n.nagib > 1 ? 'Au, trbuhom!' : 'Dobar ulaz.'}`;
+      this.ispis = `${this.imeSkoka(n)} · ×${br(n.dd, 1)} · ${n.bomba ? (n.prskanje > 0.75 ? 'KAKVA BOMBA!' : n.prskanje > 0.45 ? 'Dobar pljusak!' : 'Premalo pljuska: padni na trbuh.') : n.prskanje < 0.25 ? 'Savršen ulaz!' : n.nagib > 1 ? 'Au, trbuhom!' : 'Dobar ulaz.'}`;
     } else if (n.prijestup) this.ispis = this.id === 'koplje' ? 'Prijestup! Preko crte.' : 'Prijestup! Preko crte odraza.';
-    else if (this.D.pokusaja > 1) this.ispis = `${br(n.rezultat)} m · kut ${Math.round(n.kut)}°`;
+    else if (this.meta) this.ispis = n.rezultat >= 95 ? 'Točno u sredinu!' : `Meta je bila na ${n.meta} m, a koplje je palo na ${br(n.odraz + n.duljina - n.Z.zalet, 1)} m.`;
+    else if (this.D.pokusaja > 1) this.ispis = n.zaboravio ? 'Sljedeći put drži [Skok] pred crtom i pusti u zelenom: letjet ćeš dalje.' : `${br(n.rezultat)} m · kut ${Math.round(n.kut)}°`;
     if (n.rezultat && !n.prijestup) a.success?.();
     else a.ui?.();
   }
@@ -195,7 +244,8 @@ export class Olimpijska {
     }
   }
   ocjena(q) {
-    this.bljesak = { t: this.g.time, x: q === 1 ? 'Savršeno!' : q > 0.5 ? 'Dobro' : 'Prerano' };
+    const niz = this.n.ritam && this.n.zaredom > 1 ? `Savršeno! ×${this.n.zaredom} 🥁` : 'Savršeno!';
+    this.bljesak = { t: this.g.time, x: q === 1 ? niz : q > 0.5 ? 'Dobro' : 'Prerano' };
   }
   skok() {
     this.tipkaDolje = true;
@@ -206,7 +256,7 @@ export class Olimpijska {
     const n = this.n;
     const L = { id: 'l', icon: '🐾', name: 'Lijeva' };
     const R = { id: 'd', icon: '🐾', name: 'Desna' };
-    if (this.id === 'trcanje') return this.u.p.staza === 'prepone' ? [L, R, { id: 'g', icon: '⬆️', name: 'Skoči' }] : [L, R];
+    if (this.id === 'trcanje') return this.u.p.staza === 'prepone' || this.n.kosti.length ? [L, R, { id: 'g', icon: '⬆️', name: 'Skoči' }] : [L, R];
     if (this.id === 'dalj') return [L, R, { id: 'g', icon: '🦘', name: 'Odraz' }];
     if (this.id === 'koplje') return [L, R, { id: 'g', icon: '🎯', name: 'Baci' }];
     if (this.id === 'plivanje') return [{ id: 'g', icon: '🏊', name: n.faza === 'blok' ? 'Skoči' : n.trebaOkret ? 'Okret' : 'Zaveslaj' }, { id: 'b', icon: '💨', name: 'Udahni', ugasen: n.zrak > 0.85 }];
@@ -240,6 +290,11 @@ export class Olimpijska {
     if (u.faza === 'igra') {
       if (!n.gotov) {
         n.korak(Math.min(dt, 0.05), this.ix || 0);
+        if (n.uzeo && n.uzeo !== this.bioUzeo) {
+          this.bioUzeo = n.uzeo;
+          this.g.audio.tone?.(660, 0.18, 'triangle', 0.14, 0, 520);
+          this.g.effects?.burst?.(this.g.pos.clone().setY(this.g.pos.y + 1), 0xffd76a, 12, 2);
+        }
         if (n.srusio && n.srusio !== this.bioSrusio) {
           this.bioSrusio = n.srusio;
           this.g.audio.noise?.(0.12, 0.25, 500);
@@ -383,6 +438,12 @@ export class Olimpijska {
         q.mesh.rotation.x = b.S.faza === 'let' && !b.S.gotov ? b.S.salto : 0;
       }
     }
+    if (this.kosti) for (const h of this.kosti.children) {
+      const [i, j] = h.name.split(':').map(Number);
+      const b = i === this.mojRed ? null : this.botovi.find((q) => q.i === i);
+      h.visible = i === this.mojRed ? !this.n.uzete.includes(j) : !(b && b.p[0].n.uzete.includes(j) && b.S?.x > KOST.prva + j * KOST.razmak);
+      h.rotation.y = g.time * 2.4 + j;
+    }
     if (this.prepone) for (const h of this.prepone.children) {
       const [i, j] = h.name.split(':').map(Number);
       const srusena = i === this.mojRed ? this.n.srusene.includes(j) : this.botovi.some((b) => b.i === i && b.p[0].n.srusene.includes(j) && b.S?.x > PREPONE[j]);
@@ -453,6 +514,11 @@ export class Olimpijska {
     }
     return m;
   }
+  /** Mjera ritma šapa: zeleno je tempo pune brzine, a uz pomoć je bliži. */
+  mjeraTempa(umor = false) {
+    const puno = this.n.pomoc.tempo * 1.2;
+    return { k: steg(this.n.tempo / puno), od: umor ? 0.66 : 0.76, do: umor ? 0.82 : 1, sad: false };
+  }
   hud() {
     const u = this.u;
     const n = this.n;
@@ -460,21 +526,21 @@ export class Olimpijska {
     const mojL = this.l.get(u.jaId).l;
     if (n.gotov) {
       if (this.D.pokusaja === 1) return { b: `${br(n.rezultat)} s`, m: 'Cilj! Čekamo ostale.' };
-      return { b: this.id === 'skokovi' ? `${br(n.rezultat, 1)} bodova` : n.prijestup ? 'Ne vrijedi' : `${br(n.rezultat)} m`, m: `${this.ispis}${n.ocjene ? ` · Suci: ${n.ocjene.map((x) => br(x, 1)).join('  ')}` : ''}` };
+      return { b: this.id === 'skokovi' ? `${br(n.rezultat, 1)} bodova` : this.meta && !n.prijestup ? `${n.rezultat} bodova` : n.prijestup ? 'Ne vrijedi' : `${br(n.rezultat)} m`, m: `${this.ispis}${n.ocjene ? ` · Suci: ${n.ocjene.map((x) => br(x, 1)).join('  ')}` : ''}` };
     }
     const bl = this.bljesak && this.g.time - this.bljesak.t < 0.5 ? this.bljesak.x : '';
     if (this.id === 'trcanje') {
-      const m = this.kriviTekst() || (n.S.prepone ? 'Lijeva pa desna šapa, preko prepone: [Skok]' : 'Lijeva pa desna šapa, što ravnomjernije!');
-      return { b: `${br(u.t, 1)} s · ${this.mojeMjesto()}. mjesto`, m, k: n.x / n.S.m, mjera: { k: steg(n.tempo / 6), od: n.umor ? 0.66 : 0.76, do: n.umor ? 0.82 : 1 } };
+      const m = this.kriviTekst() || (n.turbo > 0 ? 'Turbo kost!' : n.kosti.length ? 'Lijeva pa desna šapa, a ispod kosti: [Skok]' : n.S.prepone ? 'Lijeva pa desna šapa, preko prepone: [Skok]' : 'Lijeva pa desna šapa, što ravnomjernije!');
+      return { b: `${br(u.t, 1)} s · ${this.mojeMjesto()}. mjesto`, m, k: n.x / n.S.m, mjera: this.mjeraTempa(n.umor) };
     }
     if (this.id === 'dalj' || this.id === 'koplje') {
-      const [a, b] = n.Z.dobar;
+      const [a, b] = n.zeleno;
       const kut = n.faza !== 'zalet';
       const naj = ukupno(this.id, mojL);
       return {
-        b: `Pokušaj ${this.pokusaj + 1}/${this.D.pokusaja}${naj ? ` · ${br(naj)} m` : ''}`,
+        b: `Pokušaj ${this.pokusaj + 1}/${this.D.pokusaja}${this.meta ? ` · meta ${n.meta} m` : ''}${naj ? ` · ${this.meta ? `${naj} bodova` : `${br(naj)} m`}` : ''}`,
         m: kut ? `Kut ${Math.round(n.kut)}°, pusti u zelenom!` : n.doCrte > 9 ? 'Zalet: lijeva pa desna šapa' : `Do crte ${Math.max(0, n.doCrte).toFixed(0)} m. Drži [Skok]!`,
-        mjera: kut ? { k: n.kut / n.Z.najKut, od: a / n.Z.najKut, do: b / n.Z.najKut } : { k: steg(n.tempo / 6), od: 0.76, do: 1 },
+        mjera: kut ? { k: n.kut / n.Z.najKut, od: a / n.Z.najKut, do: b / n.Z.najKut } : this.mjeraTempa(),
       };
     }
     if (this.id === 'plivanje') {
@@ -489,10 +555,13 @@ export class Olimpijska {
     }
     const [a, b] = n.zeleno;
     const zbroj = ukupno(this.id, mojL);
+    // kako bi pas ušao u vodu da sada pusti salto: sredina mjere je ravno, a krajevi su na trbuh ili leđa
+    const ulaz = n.faza === 'daska' ? 0 : (((n.ulazAko / Math.PI + 0.5) % 1) + 1) % 1;
+    const pusti = ulaz > 0.4 && ulaz < 0.6;
     return {
       b: `Skok ${this.pokusaj + 1}/${this.D.pokusaja}${zbroj ? ` · ${br(zbroj, 1)}` : ''}`,
-      m: n.faza === 'daska' ? 'Odraz u zelenom: [Skok]' : `Salto: drži [Skok] · vijak: drži 🌀`,
-      mjera: n.faza === 'daska' ? { k: n.mjera, od: a, do: b } : { k: (n.salto % Math.PI) / Math.PI, od: 0.88, do: 1 },
+      m: n.faza === 'daska' ? 'Odraz u zelenom: [Skok]' : n.bomba ? 'Bomba! Vrti salto pa padni na trbuh.' : n.drziSalto && pusti ? 'Pusti sada!' : `Salto: drži [Skok] · vijak: drži 🌀`,
+      mjera: n.faza === 'daska' ? { k: n.mjera, od: a, do: b } : { k: ulaz, od: n.bomba ? 0.86 : 0.4, do: n.bomba ? 1 : 0.6 },
     };
   }
   kriviTekst() {
@@ -502,10 +571,10 @@ export class Olimpijska {
     const r = rez.r || {};
     const moj = r[this.u.jaId] ?? null;
     const l = poredak(this.u.def, r);
-    const jed = this.u.def.jed;
-    const ispis = (v) => (v == null ? 'bez rezultata' : `${br(v)} ${jed}`);
+    const jed = this.jed;
+    const ispis = (v) => (v == null ? 'bez rezultata' : `${this.meta ? v : br(v)} ${jed}`);
     if (this.u.p.nacin === 'sam') {
-      const M = this.D.medalje[this.u.p.staza] || Object.values(this.D.medalje)[0];
+      const M = this.D.medalje[this.u.p.varijanta] || this.D.medalje[this.u.p.staza] || Object.values(this.D.medalje)[0];
       const z = moj ? M.filter((x) => (this.u.def.manje ? moj <= x : moj >= x)).length : 0;
       return { zvjezdice: z, ...(moj ? { rezultat: moj } : {}), opis: `Rezultat: ${ispis(moj)}.` };
     }
@@ -516,7 +585,7 @@ export class Olimpijska {
   }
   ugasi() {
     for (const o of this.stvari.values()) this.g.scene.remove(o);
-    if (this.prepone) this.g.scene.remove(this.prepone);
+    for (const o of [this.prepone, this.kosti, this.metaMesh]) if (o) this.g.scene.remove(o);
     const okrenuti = [this.g.dog, ...[...this.g.remotes.values()].map((r) => r.mesh)];
     for (const m of okrenuti) m.rotation.set(0, m.rotation.y, 0, 'XYZ');
     if (this.g.region === 'divljina') this.u.naPrijavu();

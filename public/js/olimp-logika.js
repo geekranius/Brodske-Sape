@@ -3,7 +3,8 @@
 //   n = new Nastup(statsi, staza)   n.korak(dt)   radnje su metode (noga, skok, zaveslaj…)
 //   n.gotov, n.rezultat             s = sekunde ili metri ili bodovi
 // Bot je „ruka” koja zove iste radnje, pa ne može ništa što ne može i igrač.
-import { uz, umBota, rng } from './sport-logika.js';
+import { uz, rng } from './sport-logika.js';
+import { BEZ_POMOCI } from './sport-lakse.js';
 
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const G = 9.81;
@@ -20,6 +21,7 @@ export const TRK = {
 export class Trk {
   constructor(s, { umor = 0 } = {}) {
     this.s = s;
+    this.pomoc = BEZ_POMOCI; // igraču je upiše sport-olimp.js, bot je nema
     this.umor = umor; // koliko dah pada u sekundi pri punom tempu
     this.x = 0;
     this.v = 0;
@@ -32,36 +34,39 @@ export class Trk {
   /** noga: -1 lijeva, 1 desna. Vraća false kad pas posrne. */
   noga(noga) {
     const dt = this.t - this.kad;
-    if (noga === this.zadnja) {
+    if (noga === this.zadnja && !this.pomoc.ista) {
       this.tempo *= TRK.posrtaj;
       this.v *= 0.94;
       this.kad = this.t;
       return false;
     }
-    const novi = Math.min(1 / Math.max(dt, 0.08), TRK.tempo * 1.25);
+    const novi = Math.min(1 / Math.max(dt, 0.08), this.pomoc.tempo * 1.25);
     this.tempo = this.zadnja ? this.tempo + (novi - this.tempo) * 0.38 : 2.2;
     this.zadnja = noga;
     this.kad = this.t;
     return true;
   }
   get cilj() {
-    const f = steg(this.tempo / TRK.tempo) ** 0.75;
+    const f = steg(this.tempo / this.pomoc.tempo) ** 0.75;
     const umoran = this.dah < 0.2 ? 0.72 + this.dah * 1.4 : 1;
     return TRK.v * uz(this.s.brzina) * f * umoran;
   }
   korak(dt) {
     this.t += dt;
     const ceka = this.t - this.kad;
-    if (ceka > 0.3) this.tempo *= Math.exp(-dt * 3);
+    if (ceka > 1.5 / this.pomoc.tempo) this.tempo *= Math.exp(-dt * 3);
     const c = this.cilj;
     this.v += (c - this.v) * (1 - Math.exp(-dt * (c > this.v ? TRK.a * uz(this.s.ubrzanje, 0.4) : 1.6)));
-    if (this.umor) this.dah = steg(this.dah - dt * this.umor * (steg(this.tempo / TRK.tempo) ** 3 * 1.5 - 0.35) / uz(this.s.izdrzljivost, 0.4));
+    if (this.umor) this.dah = steg(this.dah - dt * this.umor * (steg(this.tempo / this.pomoc.tempo) ** 3 * 1.5 - 0.35) / uz(this.s.izdrzljivost, 0.4));
     this.x += this.v * dt;
   }
 }
 
 // ------------------------------------------------------------------ utrke na stazi
 export const PREPONA = { prva: 13.72, razmak: 9.14, broj: 10, visina: 0.6 };
+/** „Turbo kosti”: iznad staze visi kost na svakih 16 m; tko je u skoku ispod nje, na tren ubrza. */
+export const KOST = { prva: 18, razmak: 16, visina: 0.45, traje: 1.3, mul: 1.28 };
+export const kostiStaze = (m) => Array.from({ length: Math.floor((m - KOST.prva - 4) / KOST.razmak) + 1 }, (_, i) => KOST.prva + i * KOST.razmak);
 export const PREPONE = Array.from({ length: PREPONA.broj }, (_, i) => PREPONA.prva + i * PREPONA.razmak);
 export const TRCANJE_STAZE = {
   m100: { m: 100 },
@@ -70,10 +75,13 @@ export const TRCANJE_STAZE = {
 };
 const LET = 0.52; // trajanje skoka preko prepone
 export class Trcanje extends Trk {
-  constructor(s, staza = 'm100') {
+  constructor(s, staza = 'm100', varijanta = '') {
     const S = TRCANJE_STAZE[staza] || TRCANJE_STAZE.m100;
     super(s, S);
     this.S = S;
+    this.kosti = varijanta === 'kosti' && !S.prepone ? kostiStaze(S.m) : [];
+    this.uzete = []; // redni brojevi uhvaćenih kostiju
+    this.turbo = 0;
     this.cilj_m = S.m;
     this.let = 0; // koliko još leti
     this.iduca = 0;
@@ -110,8 +118,17 @@ export class Trcanje extends Trk {
       this.kad = this.t; // tempo se u zraku ne gubi
     }
     super.korak(dt);
+    if (this.turbo > 0) {
+      this.turbo -= dt;
+      this.x += this.v * (KOST.mul - 1) * dt;
+    }
+    for (const [i, k] of this.kosti.entries()) if (Math.abs(this.x - k) < 0.7 * this.pomoc.sire && !this.uzete.includes(i) && this.visina > KOST.visina) {
+      this.uzete.push(i);
+      this.turbo = KOST.traje;
+      this.uzeo = this.t;
+    }
     if (this.S.prepone) while (this.iduca < PREPONA.broj && this.x >= PREPONE[this.iduca]) {
-      if (this.visina < PREPONA.visina * 0.85) {
+      if (this.visina < (PREPONA.visina * 0.85) / this.pomoc.sire ** 2) {
         this.srusene.push(this.iduca);
         this.v *= 0.55 * uz(this.s.okretnost);
         this.srusio = this.t;
@@ -139,13 +156,35 @@ export const duljinaBacanja = (v, kut, s) => {
   const u = (15.5 * uz(s.snaga, 0.4) + v * 1.05) * (1 - 0.235 * a * a); // najdalje leti oko 36 stupnjeva
   return Math.max(2, ((u * u * Math.sin(2 * a)) / G) * 1.16 * uz(s.preciznost, 0.12) + 1.4 * Math.cos(a));
 };
+/** „U metu”: sredina nosi 100 bodova, a svaki metar promašaja odnese 7. */
+export const bodoviMete = (promasaj) => Math.max(0, Math.round(100 - Math.max(0, Math.abs(promasaj) - 0.5) * 7));
 export class Zalet extends Trk {
-  constructor(s, vrsta = 'dalj') {
+  constructor(s, vrsta = 'dalj', varijanta = '', meta = 0) {
     super(s);
     this.vrsta = vrsta;
+    this.mjesec = varijanta === 'mjesec' ? 1.8 : 1; // slaba teža: dulji skok i dulji let
+    this.meta = varijanta === 'meta' ? meta || 30 : 0; // koliko je metara od crte do mete
     this.Z = vrsta === 'koplje' ? KOPLJE : DALJ;
     this.kut = 0;
     this.faza = 'zalet'; // zalet → kut (gumb se drži) → let → gotov
+  }
+  /** Dobar kut: za najdulji let, a kad se gađa meta onaj koji pri ovoj brzini doleti do nje. */
+  get dobar() {
+    if (!this.meta) return this.Z.dobar;
+    const treba = this.meta + this.Z.zalet - (this.faza === 'let' ? this.odraz : this.x);
+    let naj = 5;
+    let nd = 1e9;
+    for (let k = 5; k <= 38; k++) {
+      const d = Math.abs(duljinaBacanja(this.v, k, this.s) - treba);
+      if (d < nd) [naj, nd] = [k, d];
+    }
+    return [naj - 3, naj + 3];
+  }
+  /** Zeleno polje kuta: uz pomoć šire na obje strane. */
+  get zeleno() {
+    const [a, b] = this.dobar;
+    const d = ((b - a) / 2) * (this.pomoc.sire - 1) * 0.6;
+    return [a - d, b + d];
   }
   get doCrte() {
     return this.Z.zalet - this.x;
@@ -162,10 +201,16 @@ export class Zalet extends Trk {
     this.tLet = 0;
     this.prijestup = this.x > this.Z.zalet;
     const f = this.vrsta === 'koplje' ? duljinaBacanja : duljinaSkoka;
-    this.duljina = f(this.v, this.kut, this.s);
+    // tko pusti u zelenom, dobije najbolji kut
+    const [a, b] = this.zeleno;
+    const sredina = (this.dobar[0] + this.dobar[1]) / 2;
+    // kod mete se gleda svaki stupanj, a pomoć ga samo povuče prema sredini
+    const kut = this.kut < a || this.kut > b ? this.kut : this.meta ? this.kut + (sredina - this.kut) * this.pomoc.ravna * 0.7 : sredina;
+    this.duljina = f(this.v, kut, this.s) * this.mjesec;
     // mjeri se od crte, pa se prerani odraz ne isplati
     this.mjera = this.prijestup ? 0 : s2(Math.max(0, this.duljina - (this.Z.zalet - this.x)));
-    this.trajeLet = this.vrsta === 'koplje' ? 0.9 + this.duljina / 38 : 0.55 + this.duljina * 0.055;
+    if (this.meta) this.mjera = this.prijestup ? 0 : bodoviMete(this.mjera - this.meta);
+    this.trajeLet = this.vrsta === 'koplje' ? 0.9 + this.duljina / 38 : 0.55 + this.duljina * 0.055 * this.mjesec;
     return true;
   }
   /** Visina psa (dalj) ili koplja u letu, k = 0–1. */
@@ -186,7 +231,16 @@ export class Zalet extends Trk {
     super.korak(dt);
     if (this.faza === 'kut') {
       this.kad = this.t;
-      this.kut = Math.min(this.Z.najKut, this.kut + this.Z.kutBrzina * dt);
+      this.kut = Math.min(this.Z.najKut, this.kut + this.Z.kutBrzina * this.pomoc.kut * dt);
+      // uz pomoć se pas na crti odrazi sam, pa nitko ne ostane bez skoka
+      if (this.pomoc.crta && this.x + this.v * dt >= this.Z.zalet) this.pusti();
+    }
+    if (this.pomoc.crta && this.faza === 'zalet' && this.x + this.v * dt >= this.Z.zalet) {
+      this.zaboravio = true;
+      this.faza = 'kut';
+      this.kut = this.dobar[0] * 0.5;
+      this.pusti();
+      return;
     }
     // protrčao crtu bez odraza, ili uopće ne kreće
     if (this.x > this.Z.zalet + 1.2 || this.t > 25) {
@@ -201,10 +255,19 @@ export class Zalet extends Trk {
 
 // ------------------------------------------------------------------ plivanje: zaveslaj u ritmu, zrak, okret
 export const PLIV = { bazen: 50, period: 0.86, od: 0.7, do: 0.95, v: 1.02, otpor: 0.62, zrak: 13, okret: 3 };
+/** „Čisti ritam”: svaki savršen zaveslaj zaredom gura jače, najviše za trećinu. Broji i niz. */
+function nizRitma(n, q) {
+  const k = n.ritam ? 1 + Math.min(6, n.zaredom) * 0.055 : 1;
+  n.zaredom = q === 1 ? n.zaredom + 1 : 0;
+  return n.zaredom ? k : 1;
+}
 export const PLIVANJE_STAZE = { m50: { m: 50 }, m100: { m: 100 } };
 export class Plivanje {
-  constructor(s, staza = 'm50') {
+  constructor(s, staza = 'm50', varijanta = '') {
     this.s = s;
+    this.ritam = varijanta === 'ritam';
+    this.zaredom = 0;
+    this.pomoc = BEZ_POMOCI;
     this.S = PLIVANJE_STAZE[staza] || PLIVANJE_STAZE.m50;
     this.x = 0;
     this.v = 0;
@@ -222,7 +285,8 @@ export class Plivanje {
   /** Širina zelenog polja raste s okretnošću. */
   get zeleno() {
     const sire = (uz(this.s.okretnost, 0.4) - 1) * 0.25;
-    return [PLIV.od - sire, PLIV.do + sire * 0.2];
+    const vise = (PLIV.do - PLIV.od) * (this.pomoc.sire - 1);
+    return [PLIV.od - sire - vise * 0.5, PLIV.do + sire * 0.2 + vise * 0.35];
   }
   get duzina() {
     return Math.floor(Math.min(this.x, this.S.m - 0.01) / PLIV.bazen);
@@ -250,7 +314,7 @@ export class Plivanje {
     }
     const [a, b] = this.zeleno;
     const q = this.fi >= a && this.fi <= b ? 1 : this.fi < a ? steg(this.fi / a) * 0.55 : 0.6;
-    this.v += PLIV.v * uz(this.s.brzina) * q * (this.zrak < 0.12 ? 0.5 : 1) * (0.25 + 0.75 * Math.min(1, this.fi / a));
+    this.v += PLIV.v * uz(this.s.brzina) * q * (this.zrak < 0.12 ? 0.5 : 1) * (0.25 + 0.75 * Math.min(1, this.fi / a)) * nizRitma(this, q);
     this.fi = 0;
     this.zaveslaja++;
     if (q === 1) this.dobrih++;
@@ -301,8 +365,11 @@ export class Plivanje {
 export const VES = { puni: 0.95, od: 0.74, do: 0.92, vrati: 0.55, snaga: 1.85, otpor: 0.28, pola: 3.1 };
 export const VESLANJE_STAZE = { m120: { m: 120 }, m240: { m: 240 } };
 export class Veslanje {
-  constructor(s, staza = 'm120', sjeme = 1) {
+  constructor(s, staza = 'm120', sjeme = 1, varijanta = '') {
     this.s = s;
+    this.ritam = varijanta === 'ritam';
+    this.zaredom = 0;
+    this.pomoc = BEZ_POMOCI;
     this.S = VESLANJE_STAZE[staza] || VESLANJE_STAZE.m120;
     this.r = rng(sjeme);
     this.x = 0;
@@ -324,7 +391,8 @@ export class Veslanje {
   }
   get zeleno() {
     const sire = (uz(this.s.preciznost, 0.4) - 1) * 0.2;
-    return [VES.od - sire, VES.do + sire * 0.3];
+    const vise = (VES.do - VES.od) * (this.pomoc.sire - 1);
+    return [VES.od - sire - vise * 0.7, VES.do + sire * 0.3 + vise * 0.6];
   }
   povuci() {
     if (this.gotov || this.vuce || this.odmor > 0 || this.kazna > 0) return false;
@@ -337,7 +405,7 @@ export class Veslanje {
     this.vuce = false;
     const [a, b] = this.zeleno;
     const q = this.k >= a && this.k <= b ? 1 : this.k < a ? steg(this.k / a) ** 1.5 * 0.7 : 0.45;
-    this.v += VES.snaga * uz(this.s.snaga, 0.4) * q * (this.dah < 0.15 ? 0.6 : 1);
+    this.v += VES.snaga * uz(this.s.snaga, 0.4) * q * (this.dah < 0.15 ? 0.6 : 1) * nizRitma(this, q);
     this.dah = steg(this.dah - 0.05 / uz(this.s.izdrzljivost, 0.4));
     this.odmor = VES.vrati;
     this.zaveslaja++;
@@ -393,8 +461,10 @@ const PUNI = Math.PI * 2;
 /** Težina skoka kao na natjecanju: više okreta i vijaka nosi veći faktor (najmanje 1,2). */
 export const faktor = (polaSalta, polaVijaka) => Math.round((1.2 + polaSalta * 0.32 + polaVijaka * 0.18 + Math.max(0, polaSalta - 3) * 0.08) * 10) / 10;
 export class SkokUVodu {
-  constructor(s, staza = 'daska') {
+  constructor(s, staza = 'daska', varijanta = '') {
     this.s = s;
+    this.bomba = varijanta === 'bomba';
+    this.pomoc = BEZ_POMOCI;
     this.T = TORANJ[staza] || TORANJ.daska;
     this.faza = 'daska'; // daska → let → gotov
     this.t = 0;
@@ -410,7 +480,7 @@ export class SkokUVodu {
     return 0.5 - 0.5 * Math.cos(this.t * 2.6);
   }
   get zeleno() {
-    const p = 0.09 * uz(this.s.preciznost, 0.4);
+    const p = 0.09 * uz(this.s.preciznost, 0.4) * this.pomoc.sire;
     return [0.82 - p, Math.min(1, 0.82 + p)];
   }
   odraz() {
@@ -422,6 +492,16 @@ export class SkokUVodu {
     this.faza = 'let';
     this.tLet = 0;
     return true;
+  }
+  /** Koliko još ima do vode (u usporenom vremenu skoka). */
+  get doVode() {
+    return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * G * this.y))) / G;
+  }
+  /** Kut u trenutku ulaska ako igrač sada pusti salto. */
+  get ulazAko() {
+    const t = this.doVode;
+    const w0 = 0.16 * PUNI;
+    return this.salto + w0 * t + (((this.wS || 0) - w0) * (1 - Math.exp(-t * 14))) / 14;
   }
   korak(dt) {
     if (this.gotov) return;
@@ -436,7 +516,14 @@ export class SkokUVodu {
     this.y += this.vy * d;
     this.x += 1.35 * d;
     const w = uz(this.s.okretnost, 0.4);
-    this.wS = (this.wS || 0) + ((this.drziSalto ? 1.55 * PUNI * w : 0.16 * PUNI) - (this.wS || 0)) * (1 - Math.exp(-d * 14));
+    let mirno = 0.16 * PUNI;
+    if (this.pomoc.ravna && !this.bomba && !this.drziSalto && this.salto > 0.9) {
+      // pas se do vode sam ispravi prema najbližem ravnom položaju
+      const k = this.ulazAko;
+      const fali = Math.max(Math.PI, Math.round(k / Math.PI) * Math.PI) - k;
+      mirno += (this.pomoc.ravna * fali) / Math.max(0.12, this.doVode);
+    }
+    this.wS = (this.wS || 0) + ((this.drziSalto ? 1.55 * PUNI * w : mirno) - (this.wS || 0)) * (1 - Math.exp(-d * 14));
     this.wV = (this.wV || 0) + ((this.drziVijak ? 1.7 * PUNI * w : 0) - (this.wV || 0)) * (1 - Math.exp(-d * 14));
     this.salto += this.wS * d;
     this.vijak += this.wV * d;
@@ -453,6 +540,11 @@ export class SkokUVodu {
     this.prskanje = steg(prsak * 1.2 + 0.08);
     const tocno = 10 - prsak * 11 * (2 - uz(this.s.preciznost)) - (this.krivi / (Math.PI / 2)) * 2.5 - (1 - this.odrazQ) * 2.2;
     this.osnova = this.polaSalta + this.polaVijaka ? tocno : Math.min(tocno, 6);
+    if (this.bomba) {
+      // naopako: najviše vrijedi najveći pljusak, a okreti i odraz ga još pojačaju
+      this.osnova = 2 + 8 * steg(prsak * 1.15) - (1 - this.odrazQ) * 1.5;
+      this.prskanje = steg(0.25 + prsak);
+    }
     this.dd = faktor(this.polaSalta, this.polaVijaka);
     this.gotov = true;
   }
@@ -471,6 +563,8 @@ const RUKE = {
   trk(n, um, r) {
     let iduci = 0.12 + (1 - um) * 0.25 * r();
     let noga = -1;
+    const hvata = Array.from({ length: 14 }, () => r() < 0.3 + um * 0.6);
+    const propusta = (k) => !hvata[k];
     const promasaj = new Set(PREPONE.map((_, i) => i).filter(() => r() > 0.62 + um * 0.36));
     return () => {
       const daleko = n.umor && n.dah < 0.35 && (n.cilj_m || 0) - n.x > 50;
@@ -484,17 +578,21 @@ const RUKE = {
         const doNje = PREPONE[n.iduca] - n.x;
         if (doNje < n.v * LET * (promasaj.has(n.iduca) ? 0.05 : 0.5)) n.skok();
       }
+      const k = n.kosti?.findIndex((x) => x > n.x) ?? -1;
+      if (k >= 0 && n.let <= 0 && n.kosti[k] - n.x < n.v * LET * 0.5 && !propusta(k)) n.skok();
     };
   },
   zalet(n, um, r) {
     const trci = RUKE.trk(n, um, r);
     const Z = n.Z;
-    const zeljeni = (Z.dobar[0] + Z.dobar[1]) / 2 + (r() - 0.5) * (1 - um) * 34;
+    const greska = (r() - 0.5) * (1 - um) * (n.meta ? 30 : 34);
+    let zeljeni = (Z.dobar[0] + Z.dobar[1]) / 2 + greska;
     const prestup = r() > 0.84 + um * 0.12;
     const rezerva = 0.1 + (1 - um) * 1.3 * r();
     return () => {
       if (n.faza === 'zalet') {
         trci();
+        if (n.meta && n.doCrte < 12) zeljeni = Math.max(4, (n.dobar[0] + n.dobar[1]) / 2 + greska);
         if (n.doCrte < n.v * (zeljeni / Z.kutBrzina) + rezerva) n.drzi();
       } else if (n.faza === 'kut' && (n.kut >= zeljeni || n.doCrte < n.v * DT + 0.03) && !(prestup && n.doCrte > 0)) n.pusti();
     };
@@ -542,7 +640,7 @@ const RUKE = {
       if (!gleda) zeljeno = Math.min(zeljeno, Math.floor((1.55 * PUNI * uz(n.s.okretnost, 0.4) * (ost - 0.22)) / Math.PI));
       gleda = true;
       const kraj = (n.salto + 0.16 * PUNI * ost + (n.wS || 0) / 14);
-      n.drziSalto = kraj < zeljeno * Math.PI + greska;
+      n.drziSalto = kraj < (zeljeno - (n.bomba ? 0.5 : 0)) * Math.PI + greska;
       n.drziVijak = n.vijak + (n.wV || 0) / 14 < vijak * Math.PI;
       return 0;
     };
@@ -551,9 +649,12 @@ const RUKE = {
 export const ruka = (vrsta, n, um, r) => RUKE[vrsta](n, um, r);
 
 export const DT = 1 / 30;
+/** Koliko bot misli po disciplini i težini. Bot ne griješi kao dijete, pa je slabiji nego u igrama s loptom. */
+export const UM = { trk: [0.32, 0.42, 0.64], umor: [0.25, 0.3, 0.58], dalj: [0.16, 0.44, 0.62], koplje: [0.06, 0.33, 0.55], pliv: [0.32, 0.6, 0.74], ves: [0.36, 0.44, 0.62], skok: [0.04, 0.1, 0.38] };
+const umOvdje = (vrsta, n, tezina) => UM[vrsta === 'zalet' ? n.vrsta : vrsta === 'trk' && n.umor ? 'umor' : vrsta][tezina] ?? 0.5;
 /** Cijeli nastup bota unaprijed. Svi igrači iz istog sjemena dobiju isti nastup, pa ga nitko ne mora slati. */
 export function odigraj(vrsta, n, tezina, r, { sve = true } = {}) {
-  const um = steg(umBota(tezina) + (r() - 0.5) * 0.12, 0.1, 1);
+  const um = steg(umOvdje(vrsta, n, tezina) + (r() - 0.5) * 0.24, 0.02, 1);
   const f = ruka(vrsta, n, um, r);
   const put = [];
   for (let i = 0; i < 30 * 150 && !n.gotov; i++) {

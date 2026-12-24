@@ -33,6 +33,9 @@ export class NogometIgra extends EkipnaIgra {
     super({ teren: TEREN, trajanje: TRAJE, polumjer: 0.26, ...o });
     this.postava(0);
   }
+  get teza() {
+    return this.v === 'mjesec' ? 5 : 14;
+  }
   gol(ekipa) {
     return { x: this.teren.x + this.smjer(ekipa) * this.teren.hx, z: this.teren.z }; // gol koji ekipa napada
   }
@@ -89,6 +92,7 @@ export class NogometIgra extends EkipnaIgra {
     this.javi('gol', { e, id: tko?.id || '', auto: !!tko && tko.ekipa !== e });
     this.stankaDo = this.t + 3.2;
     this.kod = null;
+    if (this.v === 'prvi3' && this.doKraja(e, 3)) return true;
     if (this.t > TRAJE) {
       this.trajanje = Math.min(this.trajanje, this.t); // zlatni gol
       return true;
@@ -138,10 +142,10 @@ export class NogometIgra extends EkipnaIgra {
       const zz = steg(p.z + Math.tan(steg(razlikaKuta(p.ry, G.x > p.x ? Math.PI / 2 : -Math.PI / 2), -1.2, 1.2)) * d * (G.x > p.x ? -1 : 1), G.z - GOL.w / 2 + 0.55, G.z + GOL.w / 2 - 0.55);
       ry = kutDo(p, { x: G.x, z: zz });
     }
-    const greska = (1 - p.s.preciznost) * (0.09 + Math.max(0, k - 0.8) * 0.45);
+    const greska = ((1 - p.s.preciznost) * (0.09 + Math.max(0, k - 0.8) * 0.45)) / this.sire(p);
     ry += (this.r() - 0.5) * 2 * greska;
-    const v = (13 + 13 * k) * uz(p.s.snaga);
-    this.pusti(p, Math.sin(ry) * v, 1.2 + 3.6 * k, Math.cos(ry) * v);
+    const v = (13 + 13 * k) * uz(p.s.snaga) * (this.v === 'super' ? 1.35 : 1);
+    this.pusti(p, Math.sin(ry) * v, (1.2 + 3.6 * k) * (this.v === 'mjesec' ? 0.8 : 1), Math.cos(ry) * v);
     this.zaKoga = null;
     this.obranjen = null;
     this.sutAt = this.t;
@@ -282,7 +286,7 @@ export class NogometIgra extends EkipnaIgra {
     const dz = Math.abs(L.z - p.z);
     const doseg = 1.15 + 0.55 * p.s.okretnost;
     const brz = Math.hypot(L.vx, L.vz);
-    const sansa = dz > doseg || L.y - T.y > 2.3 ? 0 : steg(1.25 - brz / 48 - (dz / doseg) * 0.35 + (this.um - 0.65) * 0.35, 0.1, 0.96);
+    const sansa = dz > doseg || L.y - T.y > 2.3 ? 0 : steg(1.25 - brz / 48 - (dz / doseg) * 0.35 + (this.um - 0.65) * 0.35 - (this.v === 'super' ? 0.15 : 0), 0.1, 0.96);
     if (this.r() > sansa) return;
     this.javi('obrana', { id: p.id });
     if (brz < 19 || this.r() < 0.4) this.uzmi(p);

@@ -1,5 +1,6 @@
 // „Kako se igra”: tablica tipki na prozoru sporta i ploča uz igru koja traje. Tekstovi su u upute-podaci.js.
 // Ploča je otvorena prvih nekoliko igara, a poslije se otvara tipkom [H] ili dodirom na ❔.
+import { varijanta } from './sport-varijante.js';
 import { UPUTE, kljucUpute } from './upute-podaci.js';
 import { tipke } from './tipke.js';
 import { znakPoteza, znakKlika, klikJeSkok } from './igra-tipke.js';
@@ -44,12 +45,14 @@ export function nacinIgre(platform) {
 }
 
 /** Cilj, tipke i savjeti kao HTML. */
-export function uputeHtml(id, platform) {
+export function uputeHtml(id, platform, pravilo = null) {
   const U = UPUTE[id];
   if (!U) return '';
   const opcije = { nacin: nacinIgre(platform), pad: U.pad, id };
   const redak = (r) => `<li><span>${r[2]?.drzi ? '<em>drži</em>' : ''}${znakovi(r, opcije).map((z) => `<kbd>${z}</kbd>`).join('')}</span><b>${r[1]}</b></li>`;
-  return `<p class="upCilj">🎯 ${U.cilj}</p><ul class="upTipke">${U.tipke.map(redak).join('')}</ul>${U.savjeti ? `<ul class="upSavjeti">${U.savjeti.map((s) => `<li>💡 ${s}</li>`).join('')}</ul>` : ''}`;
+  // zabavno pravilo: samo dopuni cilj, ili ga zamijeni kad se pobjeđuje drukčije
+  const cilj = `${pravilo?.cilj ? '' : `<p class="upCilj">🎯 ${U.cilj}</p>`}${pravilo ? `<p class="upCilj upPravilo">${pravilo.icon} ${pravilo.opis}</p>` : ''}`;
+  return `${cilj}<ul class="upTipke">${U.tipke.map(redak).join('')}</ul>${U.savjeti && !pravilo?.cilj ? `<ul class="upSavjeti">${U.savjeti.map((s) => `<li>💡 ${s}</li>`).join('')}</ul>` : ''}`;
 }
 
 const ucitaj = () => {
@@ -103,7 +106,7 @@ export class UputeIgre {
   }
   crtaj() {
     const nacin = nacinIgre(this.g.platform);
-    const sig = this.id ? `${this.id}|${this.otvoreno}|${nacin}` : '';
+    const sig = this.id ? `${this.id}|${this.otvoreno}|${nacin}|${this.pravilo?.id || ''}` : '';
     if (sig === this.sig) return;
     this.sig = sig;
     this.el.classList.toggle('hidden', !this.id);
@@ -112,7 +115,12 @@ export class UputeIgre {
     if (!this.id) return;
     const [gumb, tijelo] = this.el.children;
     gumb.innerHTML = `❔ <span>Kako se igra</span>${nacin === 'tipke' ? ` <kbd>${tipke.naziv('KeyH')}</kbd>` : ''}<i>${this.otvoreno ? '▲' : '▼'}</i>`;
-    tijelo.innerHTML = this.otvoreno ? uputeHtml(this.id, this.g.platform) : '';
+    tijelo.innerHTML = this.otvoreno ? uputeHtml(this.id, this.g.platform, this.pravilo) : '';
+  }
+  /** Zabavno pravilo utakmice koja traje (sport-varijante.js). */
+  get pravilo() {
+    const r = this.g.sportovi?.run;
+    return r ? varijanta(r.def.id, r.p.varijanta, r.p.staza) : null;
   }
   /** [H] ili dodir na naslov. Vraća false kad nijedna igra s uputama ne traje. */
   prebaci() {

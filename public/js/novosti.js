@@ -22,6 +22,12 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'sport_pravila', od: '2026-12-24T12:40:00Z', icon: '🎲', ime: 'Zabavna pravila u sportu',
+    opis: 'Lopta s Mjeseca, turbo kosti, skok „bomba”… Svaki dan jedan sport nosi dvostruku nagradu!',
+    korak: 'Na ploči sportova klikni Sport dana', probao: (p) => Object.values(p.sport || {}).some((s) => s?.zn?.includes('v')),
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
+  },
+  {
     id: 'tenis', od: '2026-12-24T13:30:00Z', icon: '🎾', ime: 'Tenis',
     opis: 'Pravi teniski teren! Trči za lopticom, serviraj i gađaj u kut, sam ili u paru.',
     korak: 'Na ploči sportova odaberi Tenis', probao: (p) => !!p.sport?.tenis?.i,

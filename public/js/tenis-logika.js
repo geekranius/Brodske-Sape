@@ -4,6 +4,7 @@
 // Loptica: { tim, id, za, v, a, u, g, s, q, p: [[t, x, y, z] × 3] }: za = tko je dočekuje, a = sila teža s vrtnjom,
 // u = pada li unutra, g = 'mreza' kad ne prijeđe, s = servis. Točke u p su udarac, prvi i drugi odskok.
 import { uz, umBota, rng } from './sport-logika.js';
+import { pomocZa, popusti } from './sport-lakse.js';
 
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const r3 = (n) => Math.round(n * 1000) / 1000;
@@ -75,7 +76,11 @@ export function gdjeDocekati(l, x, z, brzina, od = 0) {
 }
 
 export class TenisIgra {
-  constructor({ sastav, format = 'brzo', sjeme = 1 }) {
+  /** p: postavke utakmice; po njima se zna koliko igra pomaže igraču i vrijedi li zabavno pravilo. */
+  constructor({ sastav, format = 'brzo', sjeme = 1, p = null }) {
+    this.p = p;
+    this.v = p?.varijanta || '';
+    this.ljudi = new Set(p ? sastav.filter((n) => !n.bot).map((n) => n.id) : []);
     this.f = FORMATI[format] || FORMATI.brzo;
     this.ekipe = [0, 1].map((e) => sastav.filter((n) => n.ekipa === e).map((n) => n.id));
     this.s = Object.fromEntries(sastav.map((n) => [n.id, n.s]));
@@ -90,6 +95,21 @@ export class TenisIgra {
     this.lopta = null;
     this.izmjena = 0;
     this.servisOd = 0;
+  }
+  /** Koliko je igraču sve šire i sigurnije; bot nema pomoći. */
+  sire(id) {
+    return this.ljudi.has(id) ? pomocZa(this.p).sire : 1;
+  }
+  dohvat(id) {
+    return dohvat(this.s[id]) * (0.5 + 0.5 * this.sire(id));
+  }
+  brzina(id) {
+    return brzinaPsa(this.s[id], this.umor(id)) * (0.75 + 0.25 * this.sire(id)) * (this.v === 'balon' ? 0.9 : 1);
+  }
+  /** Koliko misli bot: tko vodi, popusti. */
+  umZa(id, um, tezina) {
+    const tim = this.timOd(id);
+    return this.p?.nacin === 'botovi' ? popusti(um, tezina, (this.gem[tim] - this.gem[1 - tim]) * 3 + this.bod[tim] - this.bod[1 - tim]) : um;
   }
   timOd(id) {
     return this.ekipe[0].includes(id) ? 0 : 1;
@@ -169,7 +189,7 @@ export class TenisIgra {
     const s = this.s[id];
     const P = gdjeLopta(L, o.t);
     if (v === 'smec' || (v === 'dr' && P.y > 1.6)) v = P.y > 1.6 ? 'smec' : 'dr';
-    const d = Math.hypot(P.x - o.x, P.z - o.z) / dohvat(s);
+    const d = Math.hypot(P.x - o.x, P.z - o.z) / this.dohvat(id);
     const q = steg(1 - 0.36 * d * d - 0.3 * (1 - steg(o.naboj / 0.5)) - (P.y < 0.35 ? 0.1 : 0) - 0.3 * steg(o.trk || 0) - (L.v === 'smec' ? 0.14 : 0), 0.05);
     return this.let(id, v, { x: P.x, y: steg(P.y, 0.3, 2.4), z: P.z }, q, o.cx, o.cz || 0, r);
   }
@@ -179,11 +199,11 @@ export class TenisIgra {
     const U = UDARCI[v];
     const smjer = tim ? -1 : 1;
     const g = () => r() + r() + r() - 1.5; // oko nule, najviše ±1,5
-    const promasuje = ((0.6 + 3.1 * (1 - q)) * (1 + this.umor(id) * 2.5)) / uz(s.preciznost, 0.4) ** 1.4;
+    const promasuje = ((0.6 + 3.1 * (1 - q)) * (1 + this.umor(id) * 2.5)) / uz(s.preciznost, 0.4) ** 1.4 / this.sire(id) ** 1.3;
     const bx = steg(cx, -1, 1) * (this.sir - 0.75) + g() * promasuje;
     const bz = smjer * Math.max(1.2, U.dub + (v === 'skr' ? 0 : steg(cz, -1, 1) * 1.5) + g() * promasuje * (v === 'skr' ? 0.5 : 1.15));
     const unutra = Math.abs(bx) <= this.sir + 0.06 && Math.abs(bz) <= TEREN.pol + 0.06;
-    const mreza = r() < (U.mreza + (1 - q) * 0.1) / uz(s.preciznost, 0.4) && v !== 'lob';
+    const mreza = r() < (U.mreza + (1 - q) * 0.1) / uz(s.preciznost, 0.4) / this.sire(id) && v !== 'lob';
     const brzina = U.v * uz(s.snaga, 0.3) * (0.78 + 0.22 * q) * (1 + Math.min(0.35, this.izmjena * 0.03));
     return this.put({ tim, id, v, q }, P, bx, bz, brzina, U, unutra, mreza);
   }
@@ -198,16 +218,17 @@ export class TenisIgra {
     const rez = v === 'rez' || this.drugi;
     const U = { ...UDARCI[rez ? 'rez' : 'dr'], a: 10.5, dalje: rez ? 0.55 : 0.6, od: 0.7 };
     const g = () => r() + r() + r() - 1.5;
-    const promasuje = ((0.22 + 1.9 * (1 - q)) * (rez ? 0.65 : 1)) / uz(s.preciznost, 0.4) ** 1.4;
+    const promasuje = ((0.22 + 1.9 * (1 - q)) * (rez ? 0.65 : 1)) / uz(s.preciznost, 0.4) ** 1.4 / this.sire(id) ** 1.3;
     const bx = strana * 2.06 + steg(cx, -1, 1) * 1.45 + g() * promasuje;
     const bz = smjer * (5.1 + g() * promasuje);
     const unutra = bx * strana >= -0.06 && Math.abs(bx) <= TEREN.sir1 + 0.06 && Math.abs(bz) <= TEREN.servis + 0.06;
-    const mreza = r() < (1 - q) * (rez ? 0.12 : 0.3);
+    const mreza = r() < ((1 - q) * (rez ? 0.12 : 0.3)) / this.sire(id) ** 2;
     const l = this.put({ tim, id, v: rez ? 'rez' : 'dr', q }, { x: M.x, y: 2.3, z: M.z }, bx, bz, (rez ? 17 : 23) * uz(s.snaga, 0.3), U, unutra, mreza);
     return { ...l, s: 1, za: this.prima };
   }
   /** Složi put: do odskoka preko mreže, pa do drugog odskoka. */
   put(o, P, bx, bz, brzina, U, unutra, mreza) {
+    if (this.v === 'balon') brzina *= 0.68;
     const smjer = o.tim ? -1 : 1;
     const dx = bx - P.x;
     const dz = bz - P.z;
@@ -252,7 +273,8 @@ export class TenisIgra {
     const duga = this.izmjena;
     const b = this.bod;
     const tb = this.tiebreak;
-    b[tim]++;
+    const zlatna = this.v === 'duga' && duga >= 6; // duga izmjena vrijedi dvostruko
+    b[tim] += zlatna ? 2 : 1;
     this.izmjena = 0;
     this.drugi = false;
     this.poslije(2.2);
@@ -263,7 +285,7 @@ export class TenisIgra {
       this.bod = [0, 0];
       this.gotovo = tb || (this.gem[tim] >= this.f.gem && this.gem[tim] - this.gem[1 - tim] >= this.f.razlika);
     }
-    return { t: 'bod', tim, zasto, gem, duga };
+    return { t: 'bod', tim, zasto, gem, duga, zlatna };
   }
   korak(dt) {
     this.t += dt;
@@ -311,7 +333,9 @@ export class TenisIgra {
 export class TenisBot {
   constructor(id, tezina, sjeme = 1) {
     this.id = id;
-    this.um = umBota(tezina);
+    this.tezina = tezina;
+    this.umOsnovni = [0.12, 0.5, 0.9][tezina] ?? umBota(tezina);
+    this.um = this.umOsnovni;
     this.r = rng(sjeme);
     this.x = null;
     this.plan = null;
@@ -321,11 +345,11 @@ export class TenisBot {
   }
   /** gdje(id) → mjesto drugog psa. Vraća lopticu kad udari, 'm' kad je promašio, inače null. */
   korak(I, dt, gdje = () => null) {
+    this.um = I.umZa(this.id, this.umOsnovni, this.tezina);
     const { id, um } = this;
-    const s = I.s[id];
     if (this.x == null) Object.assign(this, I.pocetno(id));
     let kamo = null;
-    let v = brzinaPsa(s, I.umor(id)) * (0.84 + 0.12 * um);
+    let v = I.brzina(id) * (0.84 + 0.12 * um);
     if (I.faza === 'let') {
       const l = I.lopta;
       const t = I.odUdarca;
@@ -342,7 +366,7 @@ export class TenisBot {
           Q.c ||= gdjeDocekati(l, this.x, this.z, v, t);
           kamo = { x: Q.c.x + Q.dx, z: Q.c.z + Q.dz };
         } else v = 0;
-        const kad = Q.pusti || Q.mimo ? null : trenutak(l, this.x, this.z, Math.max(0, t - dt), t, dohvat(s));
+        const kad = Q.pusti || Q.mimo ? null : trenutak(l, this.x, this.z, Math.max(0, t - dt), t, I.dohvat(id));
         if (kad != null) return this.udari(I, kad, Q.naboj, gdje);
         this.trk = 0;
       } else kamo = I.doma(id);
@@ -372,7 +396,7 @@ export class TenisBot {
     const px = drugi.reduce((n, p) => n + p.x, 0) / drugi.length;
     const pz = drugi.reduce((n, p) => n + Math.abs(p.z), 0) / drugi.length;
     const n = this.r();
-    const kasni = Math.hypot(P.x - this.x, P.z - this.z) > dohvat(I.s[id]) * 0.8;
+    const kasni = Math.hypot(P.x - this.x, P.z - this.z) > I.dohvat(id) * 0.8;
     const v = (kasni && n < 0.5) || (pz < 6 && n < 0.45) ? 'lob' : pz > 11 && Math.abs(P.z) < 9 && n < 0.05 + um * 0.13 ? 'skr' : n > 0.8 ? 'rez' : 'dr';
     // pametniji bot gađa praznu stranu, slabiji uglavnom sredinu
     const strana = this.r() < um ? -Math.sign(px || this.r() - 0.5) : Math.sign(this.r() - 0.5);

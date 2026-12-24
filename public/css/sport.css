@@ -9,6 +9,20 @@
 .spKartica b{font-size:16.5px}
 .spKartica small{font-size:12.5px; line-height:1.3; opacity:.85}
 .spKartica em{font-style:normal; font-size:12px; color:#ffd76a}
+.spBrzo{display:grid; grid-template-columns:1fr auto; gap:10px; margin-bottom:12px}
+.spBrzo button{display:grid; grid-template-columns:auto 1fr; gap:0 11px; align-items:center; padding:10px 14px; border:2px solid #ffd76a; border-radius:14px; background:rgba(255,215,106,.14); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.spBrzo button:hover,.spBrzo button:focus-visible{background:rgba(255,215,106,.28)}
+.spBrzo i{grid-row:1/3; font-style:normal; font-size:32px; line-height:1}
+.spBrzo b{font-size:16px}
+.spBrzo small{font-size:12.5px; line-height:1.3; opacity:.9}
+.spBrzo .spKocka{border-color:#8fe06a; background:rgba(120,210,90,.14)}
+.spBrzo .spKocka b{grid-row:1/3}
+.spZnacke span{opacity:.25; filter:grayscale(1)}
+.spZnacke span.ima{opacity:1; filter:none}
+.spCiljevi{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 6px}
+.spCiljevi span{padding:4px 10px; border:1px solid rgba(247,239,226,.18); border-radius:999px; font-size:12.5px; opacity:.8}
+.spCiljevi span.ima{border-color:#8fe06a; background:rgba(120,210,90,.16); opacity:1}
+.spCiljevi em{font-style:normal; color:#ffd76a}
 .spKako{margin:0 0 12px; padding-left:20px; font-size:14px; line-height:1.45}
 .spStatsi{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:6px 14px; margin-top:8px; font-size:13px}
 .spStatsi u{display:block; height:7px; margin-top:3px; border-radius:4px; background:rgba(255,255,255,.15); overflow:hidden; text-decoration:none}
@@ -67,6 +81,9 @@
 #sportMjera{position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 96px); transform:translateX(-50%); width:min(320px,60vw); height:20px; border:2px solid #fff; border-radius:11px; background:rgba(12,30,18,.85); overflow:hidden; pointer-events:none; zoom:var(--hud-scale,1); z-index:4}
 #sportMjera s{position:absolute; inset:5px auto 5px 0; border-radius:0 5px 5px 0; background:linear-gradient(90deg,#ffe27a,#ff8a3a)}
 #sportMjera u{position:absolute; top:0; bottom:0; background:#3ee06a}
+#sportMjera b{display:none; position:absolute; inset:0; font-size:15px; line-height:20px; font-weight:900; letter-spacing:.1em; text-align:center; color:#fff; text-shadow:0 1px 3px #000,0 0 3px #000}
+#sportMjera.zeleno{border-color:#3ee06a; box-shadow:0 0 14px 2px rgba(62,224,106,.8)}
+#sportMjera.sad b{display:block}
 #sportMjera.hidden,#sportHud.hidden,#sportTraka.hidden,#sportIzlaz.hidden{display:none}
 /* sličica miša s označenom lijevom ili desnom tipkom */
 .misZnak{display:inline-block; width:12px; height:17px; border:1.5px solid currentColor; border-radius:6px; vertical-align:-3px; background:linear-gradient(currentColor,currentColor) no-repeat 0 0/50% 42%}
@@ -98,6 +115,7 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
   #sportIzlaz{left:10px; top:88px}
 }
 @media (max-width:600px){
+  .spBrzo{grid-template-columns:1fr}
   .spRed{flex-wrap:wrap}
   .spRed>span{width:100%}
   .spDolje .dogGumb{flex:1 1 40%}
@@ -113,6 +131,7 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
 .spUpute{margin:0 0 12px; padding:10px 14px 12px; border:1px solid rgba(143,224,106,.45); border-radius:14px; background:rgba(120,210,90,.09)}
 .spUpute h3{margin:0 0 4px; font-size:16px}
 .upCilj{margin:0 0 8px; font-size:14px; line-height:1.35; font-weight:700}
+.upPravilo{color:#ffd76a}
 .upTipke,.upSavjeti{margin:0; padding:0; list-style:none}
 .upTipke li{display:flex; align-items:center; gap:10px; padding:3px 0; font-size:13.5px; line-height:1.3}
 .upTipke span{flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px; width:128px}

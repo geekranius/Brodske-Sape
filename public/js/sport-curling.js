@@ -4,12 +4,13 @@
 import * as THREE from 'three';
 import {
   STAZA, KAMEN, CurlingIgra, BOTOVI, CILJANJE, ZALET, bacac, razmisli, greskaBota, putKamena, rjesenje,
-  tezinaUBrzinu, imeTezine, snagaMetenja, bodoviEnda,
+  tezinaUBrzinu, imeTezine, snagaMetenja,
 } from './curling-logika.js';
 import { EKIPE, uSvijet, smjer, stazeMjesta, kamenMesh, metlaMesh, ciljMesh, putMesh, dodajCurling, sudariCurlinga, BOJE_KUCE, LED_Y } from './curling-svijet.js';
 import { BORILISTE, CURLING_SPORT } from './sport-curling-pravila.js';
 import { SportKamera } from './sport-kamera.js';
 import { uz } from './sport-logika.js';
+import { pomocZa } from './sport-lakse.js';
 import { textBoard } from './papuk.js';
 import { boxCollider } from './physics.js';
 import { createDog } from './models.js';
@@ -44,7 +45,10 @@ export class Curling {
     this.poza = 'stoji';
     this.st = stazeMjesta(BORILISTE[u.def.id])[0];
     this.y0 = this.g.world.groundHeight(this.st.x, this.st.z);
-    this.igra = new CurlingIgra({ format: u.p.staza, seed: u.sjeme });
+    this.igra = new CurlingIgra({ format: u.p.staza, seed: u.sjeme, varijanta: u.p.varijanta });
+    // čisto bacanje: koliko igla smije biti izvan sredine; na lakom je polje šire, a igla mirnija
+    this.pomoc = pomocZa(u.p);
+    this.cisto = 0.08 + (this.pomoc.sire - 1) * 0.35;
     this.metlaX = 0;
     this.tezina = 0.523;
     this.rot = 1;
@@ -148,8 +152,8 @@ export class Curling {
     this.potez(this.u.jaId, s);
     this.u.posalji({ vrsta: 'r', ...s });
   }
-  pusti(g, preciznost) {
-    const e = this.igra.pusti(g, preciznost);
+  pusti(g, preciznost, bot = false) {
+    const e = this.igra.pusti(g, preciznost, bot ? undefined : this.cisto);
     if (e) this.zabiljezi(e);
     this.mete.clear();
   }
@@ -272,7 +276,7 @@ export class Curling {
       }
     } else if (I.faza === 'zalet' && this.botBaca && I.t > this.botPusta) {
       this.botBaca = false;
-      this.pusti(greskaBota(bot), 0.5);
+      this.pusti(greskaBota(bot), 0.5, true);
     } else if (I.faza === 'klizi' && g.time - (this.gledao || 0) > 0.35) {
       // bot mete kad bi kamen stao prerano, a protivnički kamen iza sredine gura van
       this.gledao = g.time;
@@ -322,11 +326,11 @@ export class Curling {
       }
     } else if (I.faza === 'zalet' && this.mojRed && !this.botBaca) {
       // igla se njiše, a pas je mora pustiti kad je u sredini; spretan pas ima mirniju iglu
-      this.igla = Math.sin(I.t * (3.9 * (2 - uz(this.s.okretnost, 0.4))) + 1.2);
+      this.igla = Math.sin(I.t * (3.9 * this.pomoc.kut ** 0.5 * (2 - uz(this.s.okretnost, 0.4))) + 1.2);
       if (skok && I.t > 0.35 && !this.pustio) {
         this.pustio = true;
         this.puknuto = this.igla;
-        g.audio?.tone?.(Math.abs(this.igla) < 0.2 ? 880 : 420, 0.12, 'triangle', 0.12);
+        g.audio?.tone?.(Math.abs(this.igla) < Math.max(0.2, this.cisto) ? 880 : 420, 0.12, 'triangle', 0.12);
         this.radim({ a: 'p', g: r2(this.igla), p: this.s.preciznost });
       }
     }
@@ -622,8 +626,8 @@ export class Curling {
     } else if (I.faza === 'zalet') t = mojeBacanje ? (this.pustio ? '' : keyText('Pusti kamen kad je igla u zelenom: [Skok]')) : '';
     else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? (this.prolazi ? 'Kamen ide jako i proći će kroz kuću. Ne treba mesti.' : this.dosta ? 'Dosta! Kamen stiže u kuću. Pusti ga da stane.' : keyText('Meti, da kamen ide dalje i ravnije: drži [Skok]')) : keyText('Kamen je iza sredine! Izmeti ga van: drži [Skok]')) : 'Gledaj kamo kamen skreće.';
     else if (I.faza === 'pauza' || I.faza === 'end') {
-      const e = bodoviEnda(I.kamenje);
-      t = e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
+      const e = I.bodovi();
+      t = I.krugovi ? `U kući sada: ${this.imeEkipe(0)} ${e.red[0]} : ${e.red[1]} ${this.imeEkipe(1)}` : e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
     }
     if (this.smijeBrze && !(this.poruka && g.time < this.porukaDo)) t += `${t ? '<br>' : ''}${this.zuri ? '⏩' : keyText('Ne čeka ti se? Drži [Skok] za brže.')}`;
     this.html('curlTekst', t);

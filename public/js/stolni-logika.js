@@ -2,6 +2,7 @@
 // Stol je po dužini na osi z (ekipa 0 je na −z, ekipa 1 na +z), x je poprijeko. Mjere su 1,5 puta veće od pravih.
 // Udarac izračuna onaj tko udara (igrač kod sebe, botove voditelj) i svima pošalje gotovu lopticu, pa svi vide isto.
 import { uz, umBota, rng } from './sport-logika.js';
+import { pomocZa, popusti } from './sport-lakse.js';
 
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const r3 = (n) => Math.round(n * 1000) / 1000;
@@ -31,10 +32,13 @@ export function gdjeLopta(l, t) {
 }
 
 export class StolniIgra {
-  constructor({ sastav, format = 'brzo', sjeme = 1 }) {
+  constructor({ sastav, format = 'brzo', sjeme = 1, p = null }) {
     this.f = FORMATI[format] || FORMATI.brzo;
     this.ekipe = [0, 1].map((e) => sastav.filter((n) => n.ekipa === e).map((n) => n.id));
     this.s = Object.fromEntries(sastav.map((n) => [n.id, n.s]));
+    this.v = p?.varijanta || '';
+    this.p = p;
+    this.ljudi = new Set(p ? sastav.filter((n) => !n.bot).map((n) => n.id) : []);
     this.bod = [0, 0];
     this.set = [0, 0];
     this.prviServis = rng(sjeme)() < 0.5 ? 0 : 1;
@@ -65,7 +69,19 @@ export class StolniIgra {
     return this.ekipe[0].includes(id) ? 0 : 1;
   }
   prozor(id) {
-    return 0.24 * uz(this.s[id].okretnost, 0.4);
+    return 0.24 * uz(this.s[id].okretnost, 0.4) * this.sire(id);
+  }
+  /** Koliko je igraču sve šire i sigurnije; bot nema pomoći. */
+  sire(id) {
+    return this.ljudi.has(id) ? pomocZa(this.p).sire : 1;
+  }
+  doseg(id) {
+    return DOSEG * (0.4 + 0.6 * this.sire(id));
+  }
+  /** Koliko misli bot: tko vodi, popusti. */
+  umZa(id, um, tezina) {
+    const tim = this.timOd(id);
+    return this.p?.nacin === 'botovi' ? popusti(um, tezina, this.bod[tim] - this.bod[1 - tim]) : um;
   }
   /** Koliko sekundi do trenutka za udarac (negativno: kasni). */
   get doUdarca() {
@@ -93,18 +109,19 @@ export class StolniIgra {
       const dt = Math.abs(this.doUdarca);
       const dx = Math.abs(x - L.x);
       const w = this.prozor(id);
-      if (dt > w || dx > DOSEG) return null;
-      q = steg(1 - (dt / w) ** 1.6 * 0.6 - (dx / DOSEG) ** 2 * 0.4);
+      const D = this.doseg(id);
+      if (dt > w || dx > D) return null;
+      q = steg(1 - (dt / w) ** 1.6 * 0.6 - (dx / D) ** 2 * 0.4);
       const U = UDARCI[v];
       risk = v === 'smec' && this.visoka ? 0.05 : U.risk;
       risk += (1 - q) * U.k;
       if (L.v === 'smec' && v !== 'lob') risk += 0.12;
       if (L.v === 'rez' && v === 'dr') risk += (1 - q) * 0.2; // rezana loptica vuče u mrežu
-      risk = (risk + this.izmjena * 0.009) / uz(s.preciznost, 0.4) ** 1.4; // što je izmjena duža, to je teže
+      risk = (risk + this.izmjena * 0.009) / uz(s.preciznost, 0.4) ** 1.4 / this.sire(id) ** 1.5; // što je izmjena duža, to je teže
     }
     const U = UDARCI[v];
     const brzina = uz(s.snaga, 0.24) * (1 + Math.min(0.18, this.izmjena * 0.012));
-    const T = (servis ? 1.45 : U.T) / brzina;
+    const T = ((servis ? 1.45 : U.T) / brzina) * (this.v === 'balon' ? 1.45 : 1);
     const bx = steg(cilj * 0.86 + (r() - 0.5) * (1 - q) * 0.9, -1.05, 1.05);
     const z0 = -smjer * CRTA;
     const zk = smjer * CRTA;
@@ -142,7 +159,8 @@ export class StolniIgra {
     return null;
   }
   dajBod(tim, zasto) {
-    this.bod[tim]++;
+    const zlatna = this.v === 'duga' && this.izmjena >= 6; // duga izmjena vrijedi dvostruko
+    this.bod[tim] += zlatna ? 2 : 1;
     this.faza = 'poslije';
     this.doT = this.t + 1.7;
     this.duga = this.izmjena;
@@ -154,7 +172,7 @@ export class StolniIgra {
       this.novi = [0, 0];
       this.zadnjiSet = [a, b];
     }
-    return { t: 'bod', tim, zasto, set: !!this.novi, duga: this.duga };
+    return { t: 'bod', tim, zasto, set: !!this.novi, duga: this.duga, zlatna };
   }
   korak(dt) {
     this.t += dt;
@@ -190,7 +208,9 @@ export class StolniIgra {
 export class StolniBot {
   constructor(id, tezina, sjeme = 1) {
     this.id = id;
-    this.um = umBota(tezina);
+    this.tezina = tezina;
+    this.umOsnovni = [0.12, 0.6, 0.9][tezina] ?? umBota(tezina);
+    this.um = this.umOsnovni;
     this.r = rng(sjeme);
     this.x = 0;
     this.plan = null;
@@ -198,6 +218,7 @@ export class StolniBot {
   /** Vraća lopticu kad udari, 'm' kad je sigurno promašio, inače null. */
   korak(I, dt) {
     const s = I.s[this.id];
+    this.um = I.umZa(this.id, this.umOsnovni, this.tezina);
     const moj = I.naPotezu === this.id;
     const v = 3.1 * uz(s.brzina, 0.4);
     let kamo = 0;

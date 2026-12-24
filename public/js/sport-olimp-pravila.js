@@ -1,5 +1,6 @@
 // Olimpijski sportovi: zapisi za popis sportova i gdje je što u svijetu. Fizika je u olimp-logika.js. Bez Three.js.
 import { PROSTOR, SPORT_VODE, SPORT_Y } from './divljina-krajevi.js';
+import { rng } from './sport-logika.js';
 import { Trcanje, Zalet, Plivanje, Veslanje, SkokUVodu, DALJ, KOPLJE, TORANJ, SKOKOVA } from './olimp-logika.js';
 
 const A = PROSTOR.atletika;
@@ -133,14 +134,17 @@ export const MJESTO = {
   veslanje: (i, br, x, y, S) => ({ x: VES_MJESTO.cilj - S.m + x, y: VES_MJESTO.voda, z: VES_MJESTO.z + red(i, br, VES_MJESTO.razmak) - y, ry: Math.PI / 2 }),
 };
 
+/** „U metu”: koliko je meta daleko od crte. Ista je svima u istom bacanju, a svako bacanje druga. */
+export const metaKoplja = (sjeme, pokusaj) => 20 + Math.floor(rng((sjeme >>> 0) + pokusaj * 101)() * 17);
+
 /** Sve što zajednička klasa mora znati o disciplini. */
 export const DISCIPLINE = {
-  trcanje: { ruka: 'trk', novi: (s, staza) => new Trcanje(s, staza), pokusaja: 1, start: true, medalje: { m100: [12.4, 13.6, 15.5], prepone: [13.4, 15.2, 18], m200: [23.5, 26, 30] } },
-  dalj: { ruka: 'zalet', novi: (s) => new Zalet(s, 'dalj'), pokusaja: DALJ.pokusaja, medalje: { '': [6.4, 5, 3.5] } },
-  koplje: { ruka: 'zalet', novi: (s) => new Zalet(s, 'koplje'), pokusaja: KOPLJE.pokusaja, medalje: { '': [57, 47, 35] } },
-  plivanje: { ruka: 'pliv', novi: (s, staza) => new Plivanje(s, staza), pokusaja: 1, start: true, medalje: { m50: [24.5, 30, 38], m100: [52, 63, 80] } },
-  skokovi: { ruka: 'skok', novi: (s, staza) => new SkokUVodu(s, staza), pokusaja: SKOKOVA, zbroj: true, medalje: { daska: [215, 160, 100], toranj: [230, 175, 110] } },
-  veslanje: { ruka: 'ves', novi: (s, staza, sjeme) => new Veslanje(s, staza, sjeme), pokusaja: 1, start: true, medalje: { m120: [32, 39, 50], m240: [73, 90, 115] } },
+  trcanje: { ruka: 'trk', novi: (s, staza, sjeme, v) => new Trcanje(s, staza, v), pokusaja: 1, start: true, medalje: { m100: [12.4, 13.6, 15.5], prepone: [13.4, 15.2, 18], m200: [23.5, 26, 30] } },
+  dalj: { ruka: 'zalet', novi: (s, staza, sjeme, v) => new Zalet(s, 'dalj', v), pokusaja: DALJ.pokusaja, medalje: { '': [6.4, 5, 3.5], mjesec: [11.5, 9, 6.3] } },
+  koplje: { ruka: 'zalet', novi: (s, staza, sjeme, v, br = 0) => new Zalet(s, 'koplje', v, v === 'meta' ? metaKoplja(sjeme, br) : 0), pokusaja: KOPLJE.pokusaja, medalje: { '': [57, 47, 35], meta: [90, 72, 40] } },
+  plivanje: { ruka: 'pliv', novi: (s, staza, sjeme, v) => new Plivanje(s, staza, v), pokusaja: 1, start: true, medalje: { m50: [24.5, 30, 38], m100: [52, 63, 80] } },
+  skokovi: { ruka: 'skok', novi: (s, staza, sjeme, v) => new SkokUVodu(s, staza, v), pokusaja: SKOKOVA, zbroj: true, medalje: { daska: [215, 160, 100], toranj: [230, 175, 110], bomba: [170, 130, 80] } },
+  veslanje: { ruka: 'ves', novi: (s, staza, sjeme, v) => new Veslanje(s, staza, sjeme, v), pokusaja: 1, start: true, medalje: { m120: [32, 39, 50], m240: [73, 90, 115] } },
 };
 export const PAUZA = 2.6; // sekundi između pokušaja
 

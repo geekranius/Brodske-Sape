@@ -889,6 +889,8 @@
   "Trening": "Training"
  },
  "sport.js": {
+  "SAD!": "NOW!",
+  "Pravila": "Rules",
   "${0} na ${1}": "${0} v ${1}",
   "Uđi": "Join",
   "(ti)": "(you)",
@@ -963,6 +965,7 @@
   "BIBLIOBUS": "BOOKMOBILE"
  },
  "sport-olimp.js": {
+  "· meta ${0} m": "· target ${0} m",
   "salto": "somersault",
   "vijak": "twist",
   "Prerano": "Too early",

@@ -1,6 +1,6 @@
 // Košarka u Sportskom svijetu: ulično igralište i utakmica. Pravila su u sport-kosarka-pravila.js.
 import * as THREE from 'three';
-import { KosarkaIgra, TEREN, KOS, TRICA, MJERA, ZAKUCAJ, zeleno } from './sport-kosarka-pravila.js';
+import { KosarkaIgra, TEREN, KOS, TRICA, MJERA, zeleno } from './sport-kosarka-pravila.js';
 import { EkipniPrikaz } from './sport-ekipna-prikaz.js';
 import { BOJE, igraliste, podloga, tribina, reflektor } from './sport-modeli.js';
 import { razmak, kutDo, razlikaKuta } from './sport-ekipna.js';
@@ -69,11 +69,14 @@ export function kosarkaSvijet(W) {
 
 export class Kosarka extends EkipniPrikaz {
   constructor(u) {
-    super(u, new KosarkaIgra({ sastav: u.sastav, tezina: u.p.tezina, sjeme: rng(u.sjeme)() * 1e9, trening: u.p.nacin === 'sam' }), { polumjer: 0.24, boja: 0xe0762c, puni: 1 });
+    super(u, new KosarkaIgra({ sastav: u.sastav, tezina: u.p.tezina, sjeme: rng(u.sjeme)() * 1e9, trening: u.p.nacin === 'sam', p: u.p }), { polumjer: 0.24, boja: 0xe0762c, puni: 1 });
     this.tekstProduzetka = 'Neriješeno! Prvi koš odlučuje.';
   }
   get daljina() {
     return razmak(this.ja, this.sim.kos(this.ja.ekipa));
+  }
+  get skokNajvise() {
+    return super.skokNajvise * (this.sim.v === 'mjesec' ? 1.45 : 1);
   }
   /** Dok cilja i kad pusti loptu, pas se sam okrene prema košu. */
   premaKosu(k = 1) {
@@ -95,7 +98,7 @@ export class Kosarka extends EkipniPrikaz {
   }
   radnja(id, dolje) {
     // tik do koša nema mjere: pas odmah zakucava
-    if (id === 'sut' && dolje && this.imam && this.daljina < ZAKUCAJ && this.u.faza === 'igra') return this.potez('sut', MJERA);
+    if (id === 'sut' && dolje && this.imam && this.daljina < this.sim.zakucaj && this.u.faza === 'igra') return this.potez('sut', MJERA);
     super.radnja(id, dolje);
   }
   bezLopteSut() {
@@ -113,10 +116,10 @@ export class Kosarka extends EkipniPrikaz {
     const a = this.g.audio;
     if (d.v === 'kos') {
       const moji = d.e === this.ja?.ekipa;
-      this.pisi(S.sam ? `+${d.n}` : `${this.ime(d.id)} +${d.n}${d.zak ? ' ZAKUCAVANJE!' : d.n === 3 ? ' TRICA!' : ''}`, 2.2);
+      this.pisi(S.sam ? `+${d.n}` : `${this.ime(d.id)} +${d.n}${d.zak ? ' ZAKUCAVANJE!' : d.tri ? ' TRICA!' : ''}${d.vatra ? ' 🔥' : ''}`, 2.2);
       const K = S.kos(d.e);
       if (d.id === this.u.jaId && d.zak) this.g.setFlag('sp_zakucao');
-      if (d.n === 3 || d.zak) this.slavi(K.x, K.y, K.z, moji);
+      if (d.tri || d.zak) this.slavi(K.x, K.y, K.z, moji);
       else a.tone?.(moji ? 784 : 392, 0.18, 'triangle', 0.16);
       a.noise?.(0.16, 0.12, 2600);
     } else if (d.v === 'sut' || d.v === 'zakucava') {
@@ -134,7 +137,7 @@ export class Kosarka extends EkipniPrikaz {
     const h = super.hud();
     if (this.sim.sam) h.b = `🏀 ${this.sim.rez[0]}`;
     if (h.mjera) {
-      const z = zeleno(this.ja.s.preciznost, this.daljina);
+      const z = zeleno(this.ja.s.preciznost, this.daljina, this.sim.sire(this.ja));
       Object.assign(h.mjera, { od: Math.round((MJERA - z) * 100) / 100, do: Math.round((MJERA + z) * 100) / 100 });
     }
     return h;

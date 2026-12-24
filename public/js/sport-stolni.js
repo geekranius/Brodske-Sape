@@ -2,7 +2,7 @@
 // Poruke: { k: 'u', l, o } udarac (gotova loptica) i stanje, { k: 'm', o } promašaj, { k: 'x', x } gdje stojim,
 // { k: 'b', b } gdje su botovi (šalje voditelj).
 import * as THREE from 'three';
-import { StolniIgra, StolniBot, STOL, CRTA, RUB_X, DOSEG, gdjeLopta } from './stolni-logika.js';
+import { StolniIgra, StolniBot, STOL, CRTA, RUB_X, gdjeLopta } from './stolni-logika.js';
 import { STOL_MJESTO } from './sport-stolni-pravila.js';
 import { igraliste, podloga, tribina, reflektor, BOJE } from './sport-modeli.js';
 import { SportKamera } from './sport-kamera.js';
@@ -58,7 +58,7 @@ export class StolniTenis {
     this.g = u.g;
     this.vozi = true;
     this.kam = new SportKamera();
-    this.I = new StolniIgra({ sastav: u.sastav, format: u.p.staza, sjeme: u.sjeme });
+    this.I = new StolniIgra({ sastav: u.sastav, format: u.p.staza, sjeme: u.sjeme, p: u.p });
     this.x = 0;
     this.gdjeSu = new Map(u.sastav.map((n) => [n.id, { x: 0, z: 0 }]));
     this.botovi = new Map();
@@ -152,7 +152,7 @@ export class StolniTenis {
     if (e.t === 'bod') {
       const moj = e.tim === this.tim;
       const zasto = { mreza: 'Mreža!', van: 'Van stola!', as: 'Promašaj!' }[e.zasto];
-      this.pisi(`${zasto} Bod: ${moj ? 'vi' : 'protivnik'}${e.duga > 7 ? ` · izmjena ${e.duga}` : ''}${e.set ? ' · SET!' : ''}`);
+      this.pisi(`${zasto} Bod: ${moj ? 'vi' : 'protivnik'}${e.zlatna ? ' · ZLATNA, vrijedi 2!' : e.duga > 7 ? ` · izmjena ${e.duga}` : ''}${e.set ? ' · SET!' : ''}`);
       a.tone?.(moj ? 700 : 260, 0.16, 'triangle', 0.13);
     } else if (e.t === 'kraj') this.konac = true;
   }
@@ -164,6 +164,7 @@ export class StolniTenis {
     const b = new StolniBot(id, this.u.p.tezina, this.u.sjeme + 5);
     b.x = this.gdjeSu.get(id)?.x || 0;
     this.botovi.set(id, b);
+    this.I.ljudi.delete(id);
   }
 
   // ------------------------------------------------------------ upravljanje
@@ -202,7 +203,7 @@ export class StolniTenis {
     const moja = I.faza === 'let' && I.naPotezu === this.u.jaId && !I.lopta.g;
     if (!ix) {
       const d = (moja ? I.lopta.x : 0) - this.x;
-      v = Math.sign(d) * Math.min(Math.abs(d) * 6, 1.7 * uz(s.okretnost, 0.4));
+      v = Math.sign(d) * Math.min(Math.abs(d) * 6, 1.7 * uz(s.okretnost, 0.4) * I.sire(this.u.jaId));
     }
     this.v = v;
     this.x = steg(this.x + v * dt, -RUB_X, RUB_X);
@@ -292,7 +293,7 @@ export class StolniTenis {
     this.znak.visible = mojaL;
     if (mojaL) {
       this.znak.position.set(L.x, 0.09, (this.tim ? 1 : -1) * (CRTA + 0.35));
-      this.znak.material.color.setHex(Math.abs(L.x - this.x) < DOSEG ? 0x9cff7a : 0xffa33a);
+      this.znak.material.color.setHex(Math.abs(L.x - this.x) < I.doseg(this.u.jaId) ? 0x9cff7a : 0xffa33a);
     }
   }
   get kret() {

@@ -291,7 +291,7 @@ export const KOLUT_R = 7.5;
 export const VRIJEME_KOLUTOVA = { zlato: 31, srebro: 38, bronca: 60 };
 export const medalja = (t) => (t <= VRIJEME_KOLUTOVA.zlato ? 3 : t <= VRIJEME_KOLUTOVA.srebro ? 2 : t <= VRIJEME_KOLUTOVA.bronca ? 1 : 0);
 /** Je li avion upravo prošao kolut na (k.x, y, k.z). */
-export const krozKolut = (s, k, y) => Math.hypot(s.x - k.x, s.y + 1.2 - y, s.z - k.z) < KOLUT_R + 0.8;
+export const krozKolut = (s, k, y, puta = 1) => Math.hypot(s.x - k.x, s.y + 1.2 - y, s.z - k.z) < KOLUT_R * puta + 0.8;
 
 // ------------------------------------------------------------------ napredak
 export const CILJEVI_LETA = ['avion', 'kolutovi', 'zmaj', 'meta'];
