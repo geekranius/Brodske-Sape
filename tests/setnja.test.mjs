@@ -183,3 +183,40 @@ test('pas u šetnji s njegovateljem ne ostane sam na aleji kad mu priđe igrač'
   o.a.update(DT);
   assert.equal(o.a.zadatak, z);
 });
+
+test('šetnju vidi i drugi igrač: pas ide za svojim šetačem, a kad šetnja završi vrati se kući', () => {
+  const o = igra();
+  const { g, sk, a } = o;
+  const iva = { id: 'iva', name: 'Iva', region: 'sklonista', mesh: new THREE.Object3D() };
+  iva.mesh.position.set(a.x + 1, 0, a.z);
+  g.remotes = new Map([['iva', iva]]);
+  sk.primiSetnju('sks_iva', { p: a.pas.id, d: a.parcela.i, n: 0 });
+  for (const c of izlaz) for (let i = 0; i < 90; i++) {
+    iva.mesh.position.x += (c.x - iva.mesh.position.x) * 0.06;
+    iva.mesh.position.z += (c.z - iva.mesh.position.z) * 0.06;
+    g.time += DT;
+    sk.update(DT);
+  }
+  assert.ok(Math.hypot(a.x - iva.mesh.position.x, a.z - iva.mesh.position.z) < 3, 'pas je uz Ivu');
+  g.pos.set(a.x, 0, a.z);
+  sk.pokreni('setnja', a.pas.id, 'aleja');
+  assert.equal(sk.run, null, 'istog psa ne mogu voditi dvoje');
+  sk.primiSetnju('sks_iva', null);
+  for (let i = 0; i < 40; i++) { g.time += DT; sk.update(DT); }
+  assert.equal(a.nacin, 'dom');
+  assert.equal(a.vodi, null);
+});
+
+test('šetač ode iz doline ili s poslužitelja: pas ne ostane vezan za njega', () => {
+  const { g, sk, a } = igra();
+  const iva = { id: 'iva', name: 'Iva', region: 'sklonista', mesh: new THREE.Object3D() };
+  iva.mesh.position.set(a.x + 1, 0, a.z);
+  g.remotes = new Map([['iva', iva]]);
+  sk.primiSetnju('sks_iva', { p: a.pas.id, d: a.parcela.i, n: 0 });
+  sk.update(DT);
+  assert.equal(a.nacin, 'prati');
+  g.remotes.clear();
+  sk.update(DT);
+  assert.equal(a.nacin, 'dom');
+  assert.equal(sk.tudje.size, 0);
+});

@@ -50,7 +50,7 @@ const OBJ_OSOBNO = /^dv\d+$/; // izgrebeni izvori koje još šalju stare verzije
 const SJENE_MAX = 1600;
 const OBJ_ID_RE = /^[A-Za-z0-9:_-]{1,40}$/;
 // objekti koji pripadaju jednom igraču (njegov bob, avion, prijava): odlaze zajedno s njim
-const OBJ_IGRACA = /^(?:(?:zp|oi|bobu?|hok[lp]?):|(?:cu|le|utv)_)([A-Za-z0-9_-]{20,})$/;
+const OBJ_IGRACA = /^(?:(?:zp|oi|bobu?|hok[lp]?):|(?:cu|le|utv|sks)_)([A-Za-z0-9_-]{20,})$/;
 const ANIMS = ['idle', 'walk', 'run', 'jump', 'swim', 'ride', 'dig', ...POKRET_IDS];
 const PETS = ['mrvica'];
 const EMOTES = ['bark', 'jump', 'howl', 'wag'];

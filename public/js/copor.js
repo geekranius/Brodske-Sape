@@ -274,6 +274,7 @@ export class CoporIgraca {
         gradnja?.uskladi(this.popis);
         break;
       case 'moj':
+        this.novosti(m.c || null);
         this.moj = m.c || null;
         this.molbe = m.molbe || [];
         if (this.moj) this.poziv = null;
@@ -315,6 +316,18 @@ export class CoporIgraca {
     this.crtaj();
     this.crtajKarticu();
     return undefined;
+  }
+  /** Što se u čoporu promijenilo dok prozor nije otvoren: tko moli za ulaz i jesu li mene primili. */
+  novosti(c) {
+    const prije = this.moj;
+    if (c && !prije && this.tab === 'svi' && !this.stand) this.tab = 'copor';
+    if (c && this.molbe.includes(c.id)) this.reci('Primili su te u čopor!', 'Otvori ☰ i Moj čopor: vidiš tko je u njemu i gdje gradite.', '🐾');
+    const zna = new Set((prije?.id === c?.id ? prije?.molbe || [] : []).map((x) => x.n));
+    const nove = (c?.molbe || []).filter((x) => !zna.has(x.n));
+    if (nove.length) {
+      this.reci(`${nove.map((x) => x.ime).join(', ')}: molba za čopor`, 'Otvori ☰ i Moj čopor, pa odgovori.', '🙋');
+      this.g.audio.success();
+    }
   }
   naOkup(m) {
     if (m.kraj) {

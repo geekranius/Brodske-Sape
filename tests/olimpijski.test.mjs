@@ -57,12 +57,54 @@ test('curling: cijela utakmica botova završi, a stanje preko mreže je isto', (
   assert.notEqual(I.bod[0], I.bod[1], 'neriješeno se razrješava dodatnim endom');
 });
 
+test('curling: tko mete stalno, izgura kamen van; tko stane na znak, pogodi kuću', () => {
+  const baci = (stani) => {
+    const I = new C.CurlingIgra({ format: 'brza', seed: 1 });
+    const b = C.rjesenje(0, 0, 1);
+    I.kreni(b);
+    const tim = I.timKamena(0);
+    I.pusti(0, 0.5);
+    while (I.faza === 'klizi') {
+      I.mete[tim] = stani && I.predvidi()?.y > -0.35 ? 0 : 1;
+      I.korak(1 / 30);
+    }
+    return I.kamenje[0];
+  };
+  assert.equal(baci(false).van, true);
+  assert.equal(C.uKuci(baci(true)), true);
+});
+
+test('curling: bez ijednog boda utakmica svejedno završi, neriješeno', () => {
+  const I = new C.CurlingIgra({ format: 'brza', seed: 1 });
+  let endova = 0;
+  for (let i = 0; i < 40000 && I.faza !== 'kraj'; i++) {
+    if (I.faza === 'cilj') I.kreni({ cilj: 0, v: 1.2, rot: 1 });
+    else if (I.faza === 'zalet' && I.t > 1) I.pusti(null);
+    for (const e of I.korak(1 / 10)) if (e.t === 'end') endova++;
+  }
+  assert.equal(I.faza, 'kraj');
+  assert.equal(endova, 2 + C.DODATNIH);
+  assert.deepEqual(I.bod, [0, 0]);
+});
+
+test('curling: novi domaćin nastavi kamen približno do istog mjesta', () => {
+  const I = new C.CurlingIgra({ format: 'brza', seed: 1 });
+  I.kreni(C.rjesenje(0, 0, 1));
+  I.pusti(0, 0.5);
+  for (let i = 0; i < 120; i++) I.korak(1 / 30);
+  const p = I.predvidi();
+  Object.assign(I.moj, { vx: 0, vy: 0 });
+  I.nastavi(I.moj, p);
+  const q = I.predvidi();
+  assert.ok(Math.hypot(q.x - p.x, q.y - p.y) < 0.3, JSON.stringify([p, q]));
+});
+
 test('curling: poruka domaćina ne gazi polja stanja', () => {
   const kod = readFileSync(new URL('../public/js/sport-curling.js', import.meta.url), 'utf8');
   const omot = kod.match(/posalji\(\{ (\w+): 's', \.\.\.this\.igra\.stanje\(\), (.*)\}\);/);
-  const kljucevi = [omot[1], ...[...omot[2].matchAll(/(?:^|, )(\w): /g)].map((m) => m[1])];
+  const kljucevi = [omot[1], ...[...omot[2].matchAll(/(?:^|, )(\w+): /g)].map((m) => m[1])];
   const stanje = new C.CurlingIgra({ format: 'brza', seed: 1 }).stanje();
-  assert.deepEqual(kljucevi, ['vrsta', 'd', 'w', 'n']);
+  assert.deepEqual(kljucevi, ['vrsta', 'd', 'w', 'n', 'kr']);
   for (const k of kljucevi) assert.ok(!(k in stanje), `polje ${k} se gazi`);
 });
 test('curling je i na Papuku i u Sportskom svijetu', () => {

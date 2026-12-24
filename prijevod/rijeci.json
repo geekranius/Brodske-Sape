@@ -883,6 +883,8 @@
  "sport.js": {
   "${0} na ${1}": "${0} v ${1}",
   "Uđi": "Join",
+  "(ti)": "(you)",
+  "nitko": "nobody",
   "puno": "full",
   "Neriješeno": "Draw",
   "Botovi": "Bots",
