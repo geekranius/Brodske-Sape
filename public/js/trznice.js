@@ -182,7 +182,7 @@ export class Trznice {
     this.modal?.addEventListener('click', this.onClick);
     // razmaknica / E / Enter zaustavlja kazaljku prije nego tipku uzme igra
     this.onKey = (e) => {
-      if (!this.cj || this.cj.ishod || !this.otvoren || !['Space', 'KeyE', 'Enter'].includes(e.code)) return;
+      if (this.g.ui.prijavaOtvorena || !this.cj || this.cj.ishod || !this.otvoren || !['Space', 'KeyE', 'Enter'].includes(e.code)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       this.stani();

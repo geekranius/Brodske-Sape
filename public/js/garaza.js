@@ -55,7 +55,7 @@ export function prozorGaraze(g, vrsta, { naslov = '🛠️ Garaža', gumb = 'Kre
       else biraj(e.target.closest('[data-sp="vozilo"]')?.dataset.id);
     });
     window.addEventListener('keydown', (e) => {
-      if (e.repeat || modal.classList.contains('hidden')) return;
+      if (e.repeat || modal.classList.contains('hidden') || sad.g.ui.prijavaOtvorena) return;
       const n = /^Digit([1-9])$/.exec(e.code);
       if (n) biraj(GARAZA[sad.vrsta][n[1] - 1]?.id);
       else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') kreni();

@@ -22,7 +22,7 @@ import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './skl
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.84.2';
+const VERZIJA = '1.84.3';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -670,7 +670,7 @@ async function noviPrijedlog(req, env, ctx) {
   // prijava greške koju je igra zapamtila: naslov i opis nastaju sami, igrač može samo dodati što je radio
   const greska = b.greska ? procitajGresku(b.greska, ocisti) : null;
   const naslov = greska ? naslovGreske(greska) : ocisti(b.naslov, 90).replace(/\s+/g, ' ');
-  const opis = greska ? opisGreske(greska, ocisti(b.opis, 2000)) : ocisti(b.opis, 4000);
+  const opis = greska ? opisGreske(greska, ocisti(b.opis, 4000)) : ocisti(b.opis, 4000);
   if (naslov.length < 4) return json({ error: 'Napiši naslov (barem 4 slova).' }, 400);
   if (opis.length < 10) return json({ error: 'Opiši malo više (barem 10 znakova).' }, 400);
   const ime = ocisti(String(b.ime || '').replace(/[<>&\n\r\t`*_[\]]/g, ''), 16);
