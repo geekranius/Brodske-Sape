@@ -234,6 +234,16 @@ export function drawMinimap(ctx, W, H, opts) {
   poly(ctx, toScreen, [[b.minX, b.minZ], [b.maxX, b.minZ], [b.maxX, b.maxZ], [b.minX, b.maxZ]]);
   ctx.stroke();
 
+  // nanjušeni put (reflektirajući prsluk)
+  if (opts.put?.length) {
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    for (const [px, pz] of opts.put) ctx.lineTo(...toScreen(px, pz));
+    ctx.strokeStyle = '#3fe0d0';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   for (const bn of opts.bones || []) {
     if (bn.taken) continue;
     const [x, y] = toScreen(bn.x, bn.z);
@@ -260,6 +270,7 @@ export function drawMinimap(ctx, W, H, opts) {
       ctx.fillStyle = '#000';
       ctx.fillText(d.icon, x, y);
     } else if (d.kind === 'lost') dot(ctx, x, y, 3.4, '#ffd36b', '#5a3a10');
+    else if (d.kind === 'sjena') dot(ctx, x, y, 3.4, '#b06bff', '#1a0f2a');
     else dot(ctx, x, y, 2.6, '#b07a45', 'rgba(40,24,10,0.9)');
   }
   for (const c of opts.chests || []) {
@@ -595,7 +606,8 @@ export function drawFullMap(ctx, W, H, opts) {
       ctx.font = `15px ${EMOJI}`;
       ctx.fillStyle = '#000';
       ctx.fillText(znak, x, y);
-    } else dot(ctx, x, y, kind === 'lost' ? 4 : 3, kind === 'lost' ? '#ffd36b' : '#b07a45', '#5a3a10');
+    } else if (kind === 'sjena') dot(ctx, x, y, 4, '#b06bff', '#1a0f2a');
+    else dot(ctx, x, y, kind === 'lost' ? 4 : 3, kind === 'lost' ? '#ffd36b' : '#b07a45', '#5a3a10');
   }
   for (const [x, y, otkriveno] of tocke) dot(ctx, x, y, 3, otkriveno ? '#fff6e2' : 'rgba(255,244,220,0.55)', 'rgba(20,14,8,0.75)');
   for (const n of nazivi) {

@@ -70,7 +70,7 @@ export function smijeNositi(id, progress) {
 
 // ---------------------------------------------------------------- SNAGA PREDMETA
 // Jedan broj za brzu usporedbu (kao „item power”): koliko svaki postotak vrijedi psu.
-const TEZINA_STATA = { speed: 260, jump: 170, sniff: 110, swim: 70, bark: 60, xp: 200, bones: 170, dig: 80, see: 60, herd: 70, buff: 70, luck: 260, pow: 170, cdr: 260, pack: 90 };
+const TEZINA_STATA = { speed: 260, jump: 170, sniff: 110, energija: 110, reveal: 2, swim: 70, bark: 60, xp: 200, bones: 170, dig: 80, see: 60, herd: 70, buff: 70, luck: 260, pow: 170, cdr: 260, pack: 90 };
 const fxSnaga = (fx) => {
   let n = 0;
   for (const [k, v] of Object.entries(fx || {})) {

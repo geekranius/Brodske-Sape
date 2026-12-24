@@ -66,7 +66,7 @@ export function korakEnergije(s, dt, u) {
   const mnozi = u.lagano ? EN.lagano : 1;
   let trosak = 0;
   if (u.odmara) trosak = 0;
-  else if (u.pliva) trosak = u.giba && !s.iscrpljen ? EN.plivanje : 0;
+  else if (u.pliva) trosak = u.giba && !s.iscrpljen && !u.vodootporan ? EN.plivanje : 0;
   else if (u.trci && !s.iscrpljen) trosak = EN.trk;
   if (trosak) {
     s.e -= trosak * mnozi * dt;
@@ -206,6 +206,7 @@ export class Energija {
     u.trci = trci;
     u.giba = giba;
     u.pliva = g.swimming;
+    u.vodootporan = !!stats?.flags?.has('waterproof'); // plivanje ga ne umara
     u.sulja = !!g.suljanje;
     u.odmara = !!(g.mounted || g.vlak?.sjedim || g.cuda?.vozi || g.letenje?.vozi || (!giba && g.emote && ODMOR_POZE.has(g.emote.kind)));
     const prije = this.s.iscrpljen;
