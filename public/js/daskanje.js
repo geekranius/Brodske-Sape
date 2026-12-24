@@ -7,6 +7,7 @@ import { Voznja, kut } from './daska-fizika.js';
 import { POTEZI, SLOVA } from './trikovi.js';
 import { POKRET_BY_ID, PIVOT } from './pokreti.js';
 import { keyText } from './ui.js';
+import { brojPoteza } from './igra-tipke.js';
 import { daskaMesh, skateMesh } from './daska-svijet.js';
 import { ZAREZ } from './jezik.js';
 
@@ -124,14 +125,15 @@ export class Daskanje {
     this.v?.pusti(i + 1);
   }
   naTipku(code, ponovljena) {
-    const n = DESNA[code] || Number(/^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1]);
+    const n = DESNA[code] || brojPoteza(code, 'skate');
     if (!n || !this.slobodan) return false;
     if (!ponovljena) this.tipka(n - 1);
     return true;
   }
-  /** 1–5 pušta moci.js. */
+  /** Brojeve pušta moci.js. */
   tipkuPusti(code) {
-    if (DESNA[code]) this.tipkaGore(DESNA[code] - 1);
+    const n = /^(Digit|Numpad)/.test(code) ? 0 : DESNA[code] || brojPoteza(code, 'skate');
+    if (n) this.tipkaGore(n - 1);
   }
   /** Gumb kontrolera; true = potrošen. */
   gumb(i, dolje) {

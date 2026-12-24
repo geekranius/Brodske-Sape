@@ -70,6 +70,9 @@ import { CoporIgraca } from './copor.js';
 import { Pohod } from './pohod.js';
 import { POMOCNICI, pasPomocnik } from './pomocnici.js';
 import { Sportovi } from './sport.js';
+import { UputeIgre } from './upute.js';
+import { IzlazIgre } from './izlaz-igre.js';
+import { klikJeSkok } from './igra-tipke.js';
 import { Moci } from './moci.js';
 import { Energija, najvisaEnergija } from './energija.js';
 import { Napredak } from './napredak.js';
@@ -745,6 +748,8 @@ export class Game {
     this.trgovci = new Trgovci(this);
     // Sportski svijet: odabir sporta, ekipe, botovi i utakmica koja traje
     this.sportovi = new Sportovi(this);
+    this.upute = new UputeIgre(this); // ploča „Kako se igra” uz sport, zimske i mini igre
+    this.izlazIgre = new IzlazIgre(this);
     this.interactionProviders.push(() => this.sportovi.interactions());
     this.trackerProviders.push(() => this.sportovi.trackerItem());
     // Božić (24. 12. – 6. 1.): okićen grad, darovi, izgubljeni pokloni i bor na Vatrištu
@@ -889,14 +894,32 @@ export class Game {
         return;
       }
 
+      // izlaz iz sporta i hokeja radi uvijek, prije svega drugoga
+      if (!this.ui.modalOpen && this.izlazIgre?.naTipku(e.code)) {
+        e.preventDefault();
+        return;
+      }
+
       // na dasci su potezi i na J K L I O
       if (!this.ui.modalOpen && this.daska?.naTipku(e.code, e.repeat)) {
         e.preventDefault();
         return;
       }
 
+      // klizanje i hokej: potezi na mišu i oko WASD
+      if (!this.ui.modalOpen && this.zima?.naTipku(e.code, e.isTrusted)) {
+        e.preventDefault();
+        return;
+      }
+
       // u vlakiću tipke voze vlakić
       if (!this.ui.modalOpen && this.vlak?.onKey(e.code)) {
+        e.preventDefault();
+        return;
+      }
+
+      // dok traje sport, sve su tipke njegove: prije trake u Divljini, koja bi 1–9 potrošila na moći i pustila miš
+      if (!this.ui.modalOpen && this.sportovi?.naTipku(e.code)) {
         e.preventDefault();
         return;
       }
@@ -932,7 +955,6 @@ export class Game {
         return;
       }
 
-      if (this.sportovi?.run && (e.repeat ? /^(Digit|Numpad)/.test(e.code) : this.sportovi.tipka(e.code, true))) return;
       switch (e.code) {
         case 'KeyE':
           e.preventDefault();
@@ -968,7 +990,7 @@ export class Game {
           this.ui.toggleQuests(this.progress);
           break;
         case 'KeyH':
-          this.ui.toggleHelp();
+          if (!this.upute?.prebaci()) this.ui.toggleHelp();
           break;
         case 'KeyT':
         case 'KeyN':
@@ -1054,6 +1076,7 @@ export class Game {
       if (this.sportovi?.run) this.sportovi.tipka(e.code, false);
       if (e.code === 'KeyB') this.pokreti?.pusti();
       this.daska?.tipkuPusti(e.code);
+      if (!/^(Digit|Numpad)/.test(e.code)) this.zima?.tipkuPusti(e.code);
       if (/^(Digit|Numpad)[1-5]$/.test(e.code)) this.moci?.pusti(Number(e.code.slice(-1)) - 1);
     };
     // Alt+Tab, druga aplikacija ili prozor preglednika: keyup tada ne stigne, pa bi pas trčao sam
@@ -1088,6 +1111,8 @@ export class Game {
         else if (e.button === 2) this.gradnja.srusi();
         return;
       }
+      if (this.izlazIgre?.otvoreno) this.izlazIgre.postavi(false); // klik natrag u igru
+      else this.misPotez(e.button, true);
       this.mouseDown = true;
       this.lastMouse = { x: e.clientX, y: e.clientY };
       if (document.pointerLockElement !== this.canvas) {
@@ -1095,7 +1120,8 @@ export class Game {
       }
       this.audio.init();
     };
-    this.onMouseUp = () => {
+    this.onMouseUp = (e) => {
+      this.misPotez(e.button, false);
       this.gradnja?.kopanje.pustiMis();
       this.mouseDown = false;
     };
@@ -1109,7 +1135,8 @@ export class Game {
         this.everLocked = true;
         this.ui.setCamHint(false);
         if (this.camHintTimer) clearTimeout(this.camHintTimer);
-      } else if (this.everLocked) {
+      } else if (this.izlazIgre?.prekid) this.izlazIgre.misPusten();
+      else if (this.everLocked) {
         this.ui.setCamHint(true);
         if (this.camHintTimer) clearTimeout(this.camHintTimer);
         this.camHintTimer = setTimeout(() => this.ui.setCamHint(false), 3500);
@@ -1152,7 +1179,7 @@ export class Game {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
     window.addEventListener('mousedown', this.onMouseDown);
-    this.onContextMenu = (e) => e.target === this.canvas && this.gradnja?.uDivljini && e.preventDefault();
+    this.onContextMenu = (e) => e.target === this.canvas && (this.gradnja?.uDivljini || this.zima?.run) && e.preventDefault();
     window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('wheel', this.onWheel, { passive: true });
@@ -1169,6 +1196,26 @@ export class Game {
     this.ui.el.chatClose?.addEventListener('click', this.onChatCloseClick);
   }
 
+  /** Klik kao potez u sportu, na dasci i na ledu (igra-tipke.js). */
+  misPotez(gumb, dolje) {
+    const code = `Mouse${gumb}`;
+    if (!dolje) {
+      if (!this.misDrzi?.delete(code)) return;
+    } else {
+      if (this.ui.modalOpen || this.ui.dialogueOpen || this.ui.chatOpen || document.body.classList.contains('touchMode')) return;
+      (this.misDrzi ||= new Set()).add(code);
+    }
+    const sport = this.sportovi?.run;
+    if (this.daska?.vozi) {
+      if (dolje) this.daska.naTipku(code);
+      else this.daska.tipkuPusti(code);
+    } else if (sport) {
+      if (gumb === 0 && klikJeSkok(sport.def.id)) window.dispatchEvent(new KeyboardEvent(dolje ? 'keydown' : 'keyup', { code: 'Space', key: ' ' }));
+      else this.sportovi.tipka(code, dolje);
+    } else if (dolje) this.zima?.naTipku(code);
+    else this.zima?.tipkuPusti(code);
+  }
+
   // pusti sve tipke, kao da ih je igrač digao (šalje keyup, da to vide i drugi dijelovi igre)
   pustiSve() {
     this.pokreti?.prekini(); // otvoren kotačić se zatvori, a pas ne izvede nedovršen odabir
@@ -1178,6 +1225,7 @@ export class Game {
       window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code }));
       this.keys.delete(code);
     }
+    for (const code of [...(this.misDrzi || [])]) this.misPotez(Number(code.slice(5)), false);
     this.mouseDown = false;
     this.platform?.pustiPalicu();
   }
@@ -1288,6 +1336,8 @@ export class Game {
     this.cuda?.dispose();
     this.dogadanja?.dispose();
     this.sportovi?.dispose();
+    this.upute?.dispose();
+    this.izlazIgre?.dispose();
     this.trgovci?.dispose();
     this.bozic?.dispose();
     this.novosti?.dispose();
@@ -5723,7 +5773,7 @@ export class Game {
       const wantJump = !vozi && this.jumpQueued != null && this.time - this.jumpQueued < 0.15;
       const canJump = !blocked && (this.grounded || this.time - (this.lastGrounded || -1) < 0.12);
       // dvostruki skok (vještina Akrobat): drugi odraz u zraku
-      if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump') && !this.zima?.naLeduSada) {
+      if (wantJump && !canJump && !this.grounded && !this.doubleJumped && !this.vault && !this.mounted && stats.flags.has('doublejump') && !this.zima?.naLeduSada && !this.sportovi?.run) {
         this.vy = Math.max(this.vy, 6.0 * (stats.jump || 1) * en.skokMul);
         en.trosi('skok');
         this.doubleJumped = true;
@@ -5737,7 +5787,7 @@ export class Game {
         // ograda, živica ili niski zid ispred: skok je uvijek dovoljno visok i dug da se prijeđe
         const fdx = moving ? dx : Math.sin(this.ry);
         const fdz = moving ? dz : Math.cos(this.ry);
-        const v = w.vaultTarget && !this.zima?.imaPoteze && (this.mounted || en.smijeTrcati) ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
+        const v = w.vaultTarget && !this.zima?.imaPoteze && !this.sportovi?.run && (this.mounted || en.smijeTrcati) ? w.vaultTarget(this.pos.x, this.pos.z, fdx, fdz, colRadius, this.pos.y, this.mounted ? 2.1 : 1.8) : null;
         if (v) {
           const rise = (v.c.h ?? 1) - this.pos.y + 0.22;
           vy = Math.max(vy, Math.sqrt(2 * 19 * Math.max(0.3, rise)));
@@ -5748,6 +5798,7 @@ export class Game {
           if (this.progress.stats.vaults >= 10) this.unlock('preskakac');
         }
         this.vy = this.zima ? this.zima.skokNaLedu(vy, !!v) : vy;
+        if (this.sportovi) this.vy = this.sportovi.skokUIgri(this.vy);
         if (!this.mounted) en.trosi('skok');
         this.grounded = false;
         this.lastGrounded = -1;
@@ -6005,6 +6056,7 @@ export class Game {
     cuvar.korak('cuda', () => this.cuda?.update(dt));
     cuvar.korak('dogadanja', () => this.dogadanja?.update(dt));
     cuvar.korak('sportovi', () => this.sportovi?.update(dt));
+    cuvar.korak('upute', () => { this.upute?.update(); this.izlazIgre?.update(); });
     cuvar.korak('trgovci', () => this.trgovci?.update());
     cuvar.korak('bozic', () => this.bozic?.update(dt));
     cuvar.korak('novosti', () => this.novosti?.update(dt));

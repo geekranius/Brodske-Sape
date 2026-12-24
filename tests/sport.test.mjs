@@ -236,7 +236,7 @@ test('nogomet: lopta u gol je gol, a pored gola se odbije', () => {
 });
 test('košarka: zeleno polje uvijek pogađa, preciznost ga širi, a jači pas zabija više', () => {
   assert.equal(sansaSuta(MJERA, 6, 0.1), 1);
-  assert.ok(sansaSuta(0.1, 6, 0.9) < 0.2 && sansaSuta(1, 6, 0.9) < 0.75);
+  assert.ok(sansaSuta(0.25, 6, 0.9) < 0.2 && sansaSuta(1, 6, 0.9) < 0.75);
   assert.ok(zeleno(0.9, 5) > zeleno(0.1, 5) && zeleno(0.5, 3) > zeleno(0.5, 9));
   for (const tezina of [0, 1, 2]) {
     const [a, b] = odigraj(KosarkaIgra, KOSARKA, { tezina });

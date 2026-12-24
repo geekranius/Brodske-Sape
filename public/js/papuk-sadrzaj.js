@@ -102,7 +102,7 @@ export const ZIMSKI_SPORTOVI = {
     what: 'Na ledu se kliže! Skupi 10 zvjezdica što brže. Koči tako da se okreneš na drugu stranu.',
     times: [50, 34, 27.5], maxTime: 90, rewards: [{ bones: 60, xp: 80 }, { bones: 90, xp: 120 }, { bones: 140, xp: 180, skillPoint: 1 }] },
   daska: { id: 'daska', kind: 'daska', icon: '🏂', name: 'Snowboard: Snowpark', short: 'Snowpark', level: 7, more: true, jed: 'bod.', boja: 0x7a4ab0,
-    what: 'Kratki park za vježbu: pet rampi i četiri ograde. Na rubu pritisni Skok, a u zraku tipke 1 do 5.',
+    what: 'Kratki park za vježbu: pet rampi i četiri ograde. Na rubu pritisni Skok, a u zraku klikni za trik.',
     times: [600, 3000, 9000], maxTime: 90, rewards: [{ bones: 80, xp: 100 }, { bones: 120, xp: 150 }, { bones: 170, xp: 210, skillPoint: 1 }] },
   spust: { id: 'spust', kind: 'daska', staza: 'velika', icon: '🏂', name: 'Snowboard: Velika staza', short: 'Velika staza', level: 7, more: true, jed: 'bod.', boja: 0xff7a2f,
     what: 'Dugi spust s rampama, ogradama, snježnom cijevi i kolibom! Spajaj trikove i skupi slova Š, A, P, A.',

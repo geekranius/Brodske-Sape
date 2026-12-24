@@ -8,6 +8,8 @@
 //  • ZIMSKE IGRE: svake 4 minute nova disciplina, isti raspored za sve pse. Prijavljeni psi
 //    startaju istovremeno, rezultate dijele preko servera (poruke "obj", kao tamnice), a
 //    poredak svatko računa isto. Prva tri mjesta dobiju medalje igara.
+import { nacinIgre } from './upute.js';
+import { brojPoteza } from './igra-tipke.js';
 import * as THREE from 'three';
 import { PISTA_BY_ID, vratasca, ciljPiste, SKOK, ZICARA, ZAPREGA, LED, naLedu, distPolyline } from './papuk-teren.js';
 import { uzBobStazu } from './bob-staza.js';
@@ -397,11 +399,11 @@ export class Zima {
         if (du != null) out.push({ d: du, prompt: 'sjedni na žičaru ⬇ (dolina)', run: () => this.zicara(false) });
       }
     } else if (this.run.phase !== 'done') {
-      const odustani = () => this.stopRun(true, '{Odustao|Odustala} si. Vrati se u startni krug kad budeš {spreman|spremna}.');
       // usred poteza se [E] lako stisne slučajno, pa ovdje treba dvaput
       const r = this.run;
       const siguran = !this.imaPoteze || r.odustaje > g.time;
-      out.push({ d: 0.1, prompt: !this.imaPoteze ? 'odustani od utrke' : siguran ? 'još jednom za izlaz' : 'prekini igru', run: siguran ? odustani : () => { r.odustaje = g.time + 3; } });
+      // u hokeju je E na tipkovnici „uzmi pak”, a izlaz je Esc
+      if (r.d.kind !== 'hokej' || nacinIgre(g.platform) !== 'tipke') out.push({ d: 0.1, prompt: !this.imaPoteze ? 'odustani od utrke' : siguran ? 'još jednom za izlaz' : 'prekini igru', run: siguran ? () => this.odustani() : () => { r.odustaje = g.time + 3; } });
     }
     const dp = near(IGRE.ploca.x, IGRE.ploca.z, 2.8);
     if (dp != null) out.push({ d: dp, prompt: 'ploča Zimskih igara', run: () => this.igreDialogue(null) });
@@ -543,6 +545,20 @@ export class Zima {
     if (!this.imaPoteze) return false;
     if (this.run.phase === 'go') this.nove.tipka(this.run, i);
     return true;
+  }
+  odustani() {
+    this.stopRun(true, '{Odustao|Odustala} si. Vrati se u startni krug kad budeš {spreman|spremna}.');
+  }
+  /** Tipka ili gumb miša za potez. `prava`: s tipkovnice, a ne s gumba na zaslonu ili kontrolera. */
+  naTipku(code, prava = true) {
+    const n = this.imaPoteze ? brojPoteza(code, `z_${this.run.d.kind}`) : 0;
+    if (!n || (code === 'KeyE' && !prava)) return false;
+    this.game.moci?.koristi(n - 1);
+    return true;
+  }
+  tipkuPusti(code) {
+    const n = this.imaPoteze ? brojPoteza(code, `z_${this.run.d.kind}`) : 0;
+    if (n) this.game.moci?.pusti(n - 1);
   }
   tipkaGore(i) {
     if (this.imaPoteze && this.run.phase === 'go') this.nove.tipkaGore(this.run, i);

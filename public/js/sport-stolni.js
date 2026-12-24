@@ -176,7 +176,10 @@ export class StolniTenis {
     if (l) {
       this.pisi(l.q > 0.88 ? 'Savršeno!' : l.q > 0.6 ? 'Dobro!' : 'Jedva!', 0.7);
       this.salji(l);
-    } else if (this.I.faza === 'let' && prije < 0.7) this.zamah = { id: this.u.jaId, t: this.g.time };
+    } else if (this.I.faza === 'let') {
+      if (prije < 0.7) this.zamah = { id: this.u.jaId, t: this.g.time };
+      this.pisi(prije > 0 ? 'Prerano! Čekaj zeleno.' : 'Prekasno!', 0.7);
+    }
   }
   skok() {
     this.udari('dr');
@@ -308,9 +311,10 @@ export class StolniTenis {
     const [a, b] = [I.bod[this.tim], I.bod[1 - this.tim]];
     const setovi = I.f.setova > 1 ? ` (${I.set[this.tim]} : ${I.set[1 - this.tim]})` : '';
     const moj = I.naPotezu === this.u.jaId;
+    const sad = moj && I.faza === 'let' && !I.lopta.g && Math.abs(I.doUdarca) < I.prozor(this.u.jaId) * 0.5;
     const m = this.tekst && this.g.time < this.tekstDo ? this.tekst
       : I.faza === 'servis' ? (moj ? 'Tvoj servis: [Skok]' : `Servira ${this.u.natjecatelj(I.naPotezu)?.ime}`)
-        : I.visoka && moj ? 'Visoka loptica: smeč!' : moj ? 'Udari u zelenom!' : 'Vrati se u sredinu';
+        : I.visoka && moj && !sad ? 'Visoka loptica: spremi smeč!' : sad ? 'SAD! Udari!' : moj ? 'Čekaj da mjera dođe u zeleno…' : 'Vrati se u sredinu';
     let mjera = null;
     if (moj && I.faza === 'let' && !I.lopta.g) {
       const w = I.prozor(this.u.jaId);

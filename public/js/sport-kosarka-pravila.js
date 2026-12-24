@@ -24,9 +24,11 @@ export const TRENING = 60;
 export const MJERA = 0.72;
 /** Pola širine zelenog polja: precizan pas i bliži šut imaju šire. */
 export const zeleno = (preciznost, d) => steg(0.115 * uz(preciznost, 0.4) - Math.max(0, d - 3) * 0.006, 0.03, 0.14);
+export const BRZI_SUT = 0.2;
 /** Vjerojatnost pogotka za puštenu mjeru k s udaljenosti d. U zelenom uvijek pogodi. */
 export function sansaSuta(k, d, preciznost) {
-  const van = Math.abs(k - MJERA) - zeleno(preciznost, d);
+  // kratak dodir je brzi šut: bez mjere, pa odlučuju preciznost psa i udaljenost
+  const van = k < BRZI_SUT ? 0.08 : Math.abs(k - MJERA) - zeleno(preciznost, d);
   if (van <= 0) return 1;
   return steg(0.62 * uz(preciznost, 0.4) - van * 1.9 - Math.max(0, d - 4) * 0.035, 0.04, 0.75);
 }
@@ -65,12 +67,14 @@ export class KosarkaIgra extends EkipnaIgra {
   }
   mjestoVodenja(p) {
     // tapkanje: lopta skakuće pokraj psa
+    // u skoku je lopta u šapama i ide uvis s psom
+    if (p.dy > 0.12) return { x: p.x + Math.sin(p.ry) * 0.45, y: this.teren.y + p.dy + 0.95, z: p.z + Math.cos(p.ry) * 0.45 };
     const ry = p.ry - 0.5;
     const h = this.t < (p.drziDo || 0) ? 1.05 : 0.24 + Math.abs(Math.sin(this.t * 7.5)) * 0.62;
     return { x: p.x + Math.sin(ry) * 0.8, y: this.teren.y + h, z: p.z + Math.cos(ry) * 0.8 };
   }
   visinaPrimanja(p) {
-    return 1.35 + 0.8 * p.s.skok + (this.t < (p.blokDo || 0) ? 0.7 : 0);
+    return 1.35 + 0.8 * p.s.skok + Math.max(this.t < (p.blokDo || 0) ? 0.7 : 0, Math.min(1, p.dy) * 0.7);
   }
   smijeUzeti(p) {
     if (this.let) return false; // šut u zraku
@@ -123,14 +127,14 @@ export class KosarkaIgra extends EkipnaIgra {
     // let do obruča (ili do njegova ruba kad promaši)
     const a = this.r() * 6.28;
     const cilj = ide ? K : { x: K.x + Math.cos(a) * (KOS.r + 0.12), z: K.z + Math.sin(a) * (KOS.r + 0.12), y: K.y };
-    const y0 = this.teren.y + (zak ? 2.3 : 1.3);
+    const y0 = this.teren.y + (zak ? 2.3 : 1.3 + Math.min(1, p.dy));
     const T = zak ? 0.3 : 0.62 + d * 0.052;
     this.pusti(p, 0, 0, 0);
     Object.assign(this.lopta, { x: p.x + Math.sin(p.ry) * 0.5, y: y0, z: p.z + Math.cos(p.ry) * 0.5 });
     Object.assign(this.lopta, { vx: (cilj.x - this.lopta.x) / T, vz: (cilj.z - this.lopta.z) / T, vy: (cilj.y - y0) / T + 7 * T });
     this.let = { do: this.t + T, ide, poena, p, K, zak };
     p.primaOd = this.t + T;
-    this.javi(zak ? 'zakucava' : 'sut', { id: p.id, z: !zak && Math.abs(k - MJERA) <= zeleno(p.s.preciznost, d) ? 1 : 0, d: Math.round(d * 10) / 10 });
+    this.javi(zak ? 'zakucava' : 'sut', { id: p.id, z: !zak && Math.abs(k - MJERA) <= zeleno(p.s.preciznost, d) ? 1 : 0, b: k < BRZI_SUT ? 1 : 0, d: Math.round(d * 10) / 10 });
     return true;
   }
   blok(p) {

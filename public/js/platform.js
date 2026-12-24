@@ -798,6 +798,7 @@ export class Platform {
       const now = b(Number(i));
       const was = !!this.pad.prev[i];
       if (vozi && now !== was && game.daska.gumb(Number(i), now)) continue;
+      if (now !== was && !vozi && !busy && game.sportovi?.padGumb(Number(i), now)) continue;
       if (now && !was && rb && Number(i) <= 4) {
         this.pad.combo = true;
         game.moci?.koristi(Number(i));

@@ -491,7 +491,7 @@ export class Olimpijska {
     const zbroj = ukupno(this.id, mojL);
     return {
       b: `Skok ${this.pokusaj + 1}/${this.D.pokusaja}${zbroj ? ` · ${br(zbroj, 1)}` : ''}`,
-      m: n.faza === 'daska' ? 'Odraz u zelenom: [Skok]' : `Salto: drži [Skok] · vijak: tipka 2`,
+      m: n.faza === 'daska' ? 'Odraz u zelenom: [Skok]' : `Salto: drži [Skok] · vijak: drži 🌀`,
       mjera: n.faza === 'daska' ? { k: n.mjera, od: a, do: b } : { k: (n.salto % Math.PI) / Math.PI, od: 0.88, do: 1 },
     };
   }

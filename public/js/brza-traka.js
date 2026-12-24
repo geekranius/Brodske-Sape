@@ -172,6 +172,7 @@ export class BrzaTraka {
   // ------------------------------------------------------------ mali izbornik
   otvoriZa(m) {
     if (m === 'meni' || m === 'mijenja' || !this.d.uDivljini) return;
+    if (this.g.moci?.zauzet) return this.g.moci.prvoZavrsi(); // izbornik bi usred igre pustio miš
     this.d.prekiniGrebanje();
     if (m > 0) { // mjesto na traci za gradnju: biraju se samo dijelovi
       this.d.otvori('gradnja', m);

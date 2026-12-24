@@ -12,7 +12,7 @@ export const TRCANJE = {
   id: 'trcanje', name: 'Trčanje', icon: '🏃', prostor: 'atletika', prijava: { x: A.x - 24, z: A.z + 55 },
   opis: 'Sprint, prepone i zavoj na pravoj atletskoj stazi. Trči lijeva, desna, lijeva, desna!',
   kako: [
-    'Lijeva pa desna šapa, naizmjence: A i D, tipke 1 i 2 ili gumbi na zaslonu.',
+    'Lijeva pa desna šapa, naizmjence: A i D, lijevi i desni klik ili gumbi na zaslonu.',
     'Čekaj znak za start. Tko krene prerano, gubi vrijeme.',
     'Preko prepone skoči tik ispred nje: [Skok].',
     'Na 200 metara čuvaj dah za ravninu.',
@@ -25,7 +25,7 @@ export const SKOK_DALJ = {
   id: 'dalj', name: 'Skok u dalj', icon: '🦘', prostor: 'atletika', prijava: { x: A.x, z: A.z + 55 },
   opis: 'Zaleti se, odrazi se prije bijele crte i poleti u pijesak. Imaš tri pokušaja.',
   kako: [
-    'Zalet: naizmjence A i D, tipke 1 i 2 ili gumbi na zaslonu.',
+    'Zalet: naizmjence A i D, lijevi i desni klik ili gumbi na zaslonu.',
     'Pred crtom drži [Skok] i pusti kad je kut u zelenom polju.',
     'Mjeri se od crte. Tko je prijeđe, tom pokušaj ne vrijedi.',
   ],
@@ -35,7 +35,7 @@ export const BACANJE_KOPLJA = {
   id: 'koplje', name: 'Bacanje koplja', icon: '🎯', prostor: 'atletika', prijava: { x: A.x + 24, z: A.z + 55 },
   opis: 'Zalet, pravi kut i koplje leti preko travnjaka. Vrijedi najbolje od tri bacanja.',
   kako: [
-    'Zalet: naizmjence A i D, tipke 1 i 2 ili gumbi na zaslonu.',
+    'Zalet: naizmjence A i D, lijevi i desni klik ili gumbi na zaslonu.',
     'Pred crtom drži [Skok] i pusti kad je kut u zelenom polju.',
     'Bacanje preko crte ne vrijedi.',
   ],
@@ -47,7 +47,7 @@ export const PLIVANJE = {
   kako: [
     'Na znak skoči s bloka: [Skok].',
     'Zaveslaj kad je mjera u zelenom polju: [Skok].',
-    'Kad ponestane zraka, udahni: tipka 2.',
+    'Kad ponestane zraka, udahni: desni klik ili gumb 💨.',
     'Na 100 metara okreni se blizu zida: [Skok].',
   ],
   ...natjecanje,
@@ -59,7 +59,7 @@ export const SKOKOVI_VODA = {
   opis: 'Salta i vijci s daske ili s tornja od 10 metara. Ocjenjuje sedam sudaca.',
   kako: [
     'Odrazi se kad je mjera u zelenom polju: [Skok].',
-    'U zraku drži [Skok] za salto, a tipku 2 za vijak.',
+    'U zraku drži [Skok] za salto, a desni klik ili gumb 🌀 za vijak.',
     'Pusti na vrijeme: u vodu uđi ravno, na glavu ili na šape.',
     'Teži skok nosi veći faktor, ali samo ako ulaz uspije.',
   ],

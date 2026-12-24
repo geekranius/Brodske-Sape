@@ -999,7 +999,7 @@ export class NoveIgre {
   brojka(r) {
     const k = r.d.kind;
     if (k === 'hokej') return `${r.igra.gol[0]} : ${r.igra.gol[1]}`;
-    return `${tisuce(r.bodovi)} bod.`;
+    return `${tisuce(r.bodovi || 0)} bod.`;
   }
   stanje(r) {
     const k = r.d.kind;
@@ -1055,7 +1055,7 @@ export class NoveIgre {
   }
   poruka(d) {
     if (d.kind === 'bob') return keyText('Guraj! Brzo pritišći [Skok], pa skreći prema unutra.');
-    if (d.kind === 'daska') return keyText('Na rubu rampe pritisni [Skok], a u zraku tipke 1 do 5 za trikove!');
+    if (d.kind === 'daska') return keyText('Na rubu rampe pritisni [Skok], a u zraku klikom izvodi trikove!');
     if (d.kind === 'ples') return 'Kliži u krug pa pritišći gumbe koji svijetle!';
     return 'Uzmi pak, dodaj suigraču i drži Pucaj za jak udarac!';
   }
