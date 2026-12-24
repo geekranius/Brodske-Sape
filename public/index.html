@@ -75,6 +75,7 @@
 <link rel="stylesheet" href="css/dogadanja.css" />
 <link rel="stylesheet" href="css/tipke-hud.css" />
 <link rel="stylesheet" href="css/sport.css" />
+<link rel="stylesheet" href="css/instalacija.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -335,6 +336,13 @@
     <p class="muted">U igri te čeka <b id="statQuests">148</b> questova i <b id="statAch">127</b> postignuća.</p>
   </div>
 </div>
+<div id="instalModal" class="modal lobbyModal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><h2>Instaliraj igru</h2><button class="closeBtn" data-close="instalModal">✕</button></div>
+    <div id="instalBody"></div>
+  </div>
+</div>
+
 <div id="driveModal" class="modal lobbyModal hidden">
   <div class="modalCard narrow">
     <div class="modalHead"><h2>☁️ Google Drive</h2><button class="closeBtn" data-close="driveModal">✕</button></div>

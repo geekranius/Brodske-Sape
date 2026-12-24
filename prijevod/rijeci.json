@@ -510,6 +510,9 @@
  "trznice-sadrzaj.js": {
   "label:lampion": "lantern"
  },
+ "instalacija.js": {
+  "Dodaj": "Add"
+ },
  "izbornik.js": {
   "ime:Ukrasi": "Cosmetics"
  },
