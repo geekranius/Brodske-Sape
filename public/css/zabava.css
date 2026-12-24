@@ -27,3 +27,11 @@
   #zabHud .zhRed{gap:8px}
   #zabHud .zhUlov{width:100%}
 }
+/* štoperica izazova na istom mjestu, da ne pokrije strelicu popisa zadataka */
+@media (max-width:600px) and (orientation:portrait){
+  body.touchMode #chTimer{top:calc(206px / var(--hud-scale,1)); left:auto; right:8px; transform:none}
+}
+/* poruke dođu ispod štoperice i rezultata, ne preko njih */
+@media (orientation:landscape){
+  body.touchMode #hud:has(#chTimer:not(.hidden), #zabHud:not(.hidden)) #toasts{top:112px}
+}

@@ -172,10 +172,21 @@ export class Igrice {
     return this.game.progress.flags?.[IGRE[id].flag] ? Math.max(0, this.stanje(id).wins - 1) : -1;
   }
 
+  /** Zašto se sada ne može početi ('' = može): dvije igre odjednom ne idu. */
+  smeta() {
+    const g = this.game;
+    if (g.challenges?.run || g.zabava?.run || g.activity || g.training || g.golf?.active || g.convoy || g.zima?.run || g.sportovi?.run) return 'Prvo završi igru koju već igraš.';
+    return '';
+  }
+
   // ------------------------------------------------------------ start i kraj
   start(id) {
     const g = this.game;
     const def = IGRE[id];
+    if (this.smeta()) {
+      g.ui.toast({ icon: def.icon, title: def.name, text: this.smeta() });
+      return;
+    }
     this.clearRun();
     const run = { id, def, t: 0 };
     this.run = run;
@@ -487,7 +498,7 @@ export class Igrice {
     if (g.region === 'poloj' && !this.run && this.moze('kovanice')) {
       const s = IGRE.kovanice.start;
       const inside = Math.hypot(g.pos.x - s.x, g.pos.z - s.z) < 1.3;
-      if (inside && this.armed) {
+      if (inside && this.armed && !this.smeta()) {
         this.armed = false;
         this.start('kovanice');
       } else if (!inside) this.armed = true;
@@ -501,6 +512,7 @@ export class Igrice {
       this.stop('{Otišao|Otišla} si iz regije, pa je igra prekinuta.');
       return;
     }
+    if (g.stanka) return; // otvoren je prozor ili razgovor: vrijeme čeka
     r.t += dt;
     const gy = (x, z) => g.world.groundHeight(x, z);
     if (r.id === 'kovanice') {

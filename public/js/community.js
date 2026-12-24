@@ -3,6 +3,7 @@
 import { progressSummary } from './hostcore.js';
 import { DOGS as DOG_LIST } from './content.js';
 import { naMomJeziku } from './poruke.js';
+import { zapamtiUpisano } from './upisano.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'bs_zajednica';
@@ -111,6 +112,7 @@ export class Zajednica {
 
   render(note = '', bad = false) {
     const body = $('zajednicaBody');
+    const vrati = zapamtiUpisano(body); // poruka o grešci ne smije isprazniti obrazac
     const msg = note ? `<div class="tiny ${bad ? 'badText' : 'okText'}" style="margin-top:8px">${esc(note)}</div>` : '';
     const s = this.state;
     if (s) {
@@ -163,6 +165,7 @@ export class Zajednica {
       $('zjEmailLabel').textContent = adult ? 'Tvoj e-mail' : 'E-mail roditelja ili skrbnika';
       $('zjDijete').classList.toggle('hidden', adult);
     };
+    vrati();
     $('zjOdrasla').onchange = sync;
     sync();
     $('zjPrijava').onclick = async () => {

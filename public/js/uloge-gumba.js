@@ -47,6 +47,9 @@ export function ulogeGumba(g) {
   const z = g?.zima?.run;
   if (z && z.phase !== 'done') return { skok: gura(z) ? SKOK_U_IGRI[`z_${z.d.kind}`] || SKOK : null, trk: ZIMA_TRK.has(z.d.kind) ? TRK : null };
   if (g?.cuda?.vozi) return { skok: CUDA[g.cuda.v?.m] || null, trk: null };
+  if (g?.vlak?.sjedim) return { skok: { ikona: '📯', ime: 'Truba' }, trk: null };
+  if (g?.zabava?.run?.id === 'pecanje') return { skok: { ikona: '🎣', ime: 'Povuci' }, trk: null };
+  if (g?.swimming) return { skok: null, trk: null }; // u vodi pas samo pliva
   return { skok: SKOK, trk: TRK };
 }
 
@@ -76,7 +79,7 @@ export class UlogeGumba {
     upisi(document.querySelector('#touchUI .tRun'), u.trk, 'i');
     upisi(document.querySelector('#tipkeHud [data-tipka="gore"]'), u.skok, 'i');
     upisi(document.querySelector('#tipkeHud [data-tipka="brzo"]'), u.trk, 'i');
-    // trk koji se više ne vidi ne smije ostati uključen: igrač ga nema čime ugasiti
-    if (!u.trk && document.body.classList.contains('touchMode')) g?.keys.delete('ShiftLeft');
+    // trk koji se više ne vidi (osim kratko, u vodi) ne smije ostati uključen: igrač ga nema čime ugasiti
+    if (!u.trk && !g?.swimming && document.body.classList.contains('touchMode')) g?.keys.delete('ShiftLeft');
   }
 }

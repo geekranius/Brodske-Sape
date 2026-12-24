@@ -146,7 +146,7 @@ export class GolfGame {
       g.ui.toast({ icon: '⛳', title: 'Malo odmora', text: `Staza je spremna za ${Math.ceil((this.cooldownUntil - Date.now()) / 1000)} s.` });
       return;
     }
-    if (g.activity) {
+    if (g.activity || g.igrice?.run || g.zabava?.run) {
       g.ui.toast({ icon: '⛳', title: 'Prvo završi igru', text: 'Već igraš drugu igru.' });
       return;
     }

@@ -1,4 +1,5 @@
 // Stranica za skloništa: prijava novog skloništa i, s linkom iz maila (#k=…), uređivanje pasa.
+import { imaUpisano, zapamtiUpisano } from './upisano.js';
 import { CONFIG } from './config.js';
 import { MojPasPanel } from './mojpaspanel.js';
 import { ZADANI_IZGLED, cistiMojPas } from './mojpas.js';
@@ -99,8 +100,14 @@ async function ucitaj() {
   stanje = await api('moje');
   prikaz();
 }
+let podaciSklonista = null; // upisano u „Podaci skloništa”, a još nije spremljeno
+const zapamtiPodatke = () => {
+  const f = document.getElementById('s');
+  if (f) podaciSklonista = zapamtiUpisano(f);
+};
 function prikaz() {
   const { skloniste: s, psi, kodovi } = stanje;
+  zapamtiPodatke();
   const sv = svjeze(s.potvrdjeno);
   app.innerHTML = `<h1>🏠 ${esc(s.ime)}</h1>
     ${s.stanje === 'pauzirano' ? '<p class="kutija vazno">Sklonište je trenutno pauzirano i ne vidi se u igri.</p>' : ''}
@@ -115,10 +122,13 @@ function prikaz() {
     ${kodovi.map((k) => `<div class="kutija red"><code>${k.kod}</code><span class="siri">${k.vrsta === 'udomljen' ? `❤️ ${esc(k.ime_psa)}` : '🎁 zahvala'}</span><small>${k.iskoristeno ? 'iskorišten' : 'još nije iskorišten'}</small></div>`).join('')}
     <h2>Podaci skloništa</h2><form id="s" class="kutija">${poljaSklonista(s)}<div class="cijeli"><button class="miniBtn main">Spremi podatke</button></div></form>`;
   const f = document.getElementById('s');
+  podaciSklonista?.(f);
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     radi(e.submitter, async () => {
       await api('moje', procitaj(f));
+      f.id = ''; // spremljeno: nema se što prenositi u novi obrazac
+      podaciSklonista = null;
       poruka('Spremljeno.');
       await ucitaj();
     });
@@ -165,6 +175,9 @@ async function pripremi(file) {
 
 // isti uređivač kao „Moj pas” u igri, samo što vraća izgled ovoj stranici
 class Izgled extends MojPasPanel {
+  get pamti() {
+    return false;
+  }
   otvori(iz, slika, gotovo) {
     this.gotovo = gotovo;
     super.open();
@@ -187,6 +200,7 @@ class Izgled extends MojPasPanel {
 let panel = null;
 
 function uredi(p) {
+  zapamtiPodatke();
   let slika = null; // null = bez promjene, '' = makni, data URL = nova
   let datoteka = null;
   let izgled = p.izgled;
@@ -236,6 +250,10 @@ function uredi(p) {
     });
   });
 }
+
+addEventListener('beforeunload', (e) => {
+  if (imaUpisano(app)) e.preventDefault();
+});
 
 if (kljuc) {
   ucitaj().catch((e) => {

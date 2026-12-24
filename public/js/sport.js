@@ -897,7 +897,6 @@ export class Sportovi {
     for (const x of this.gledatelji) x.onRegion();
     this.hud.remove();
     this.traka.remove();
-    this.izlaz.remove();
     this.mjera.remove();
     this.modal?.removeEventListener('click', this.klik);
     this.modal?.classList.add('hidden');

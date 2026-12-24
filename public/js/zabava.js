@@ -164,6 +164,15 @@ export class Zabava {
     return true;
   }
 
+  /** Igrač je sam izašao (✕). */
+  prekini() {
+    if (this.run?.id === 'ploce') {
+      this.ploca.ja = null;
+      this.objavi();
+    }
+    this.stop('Igra je prekinuta.');
+  }
+
   stop(text) {
     const r = this.run;
     if (text && r) this.game.ui.toast({ icon: r.def.icon, title: r.def.name, text: keyText(text) });
@@ -238,8 +247,9 @@ export class Zabava {
       if (r.def.region !== g.region) this.stop('{Otišao|Otišla} si, pa je igra prekinuta.');
       else if (Math.hypot(g.pos.x - r.def.c.x, g.pos.z - r.def.c.z) > r.def.r + 12) this.stop('{Otišao|Otišla} si predaleko, pa je igra prekinuta.');
       else if (g.mounted) this.stop('Na konju se ovo ne igra.');
+      else if (g.stanka) { /* otvoren je prozor ili razgovor: vrijeme čeka */ }
       else if (r.faza === 'odbrojavanje') this.odbroji(r, dt);
-      else if (!g.ui.dialogueOpen && !g.ui.modalOpen) {
+      else {
         r.t += dt;
         this[`tick_${r.id}`](r, Math.min(dt, 0.1));
       }

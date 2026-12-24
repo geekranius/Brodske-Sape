@@ -162,4 +162,7 @@ test('gumbi za skok i trk pišu što stvarno rade, a bez uloge se ne vide', asyn
   assert.equal(bob(5), null, 'poslije zaleta se samo skreće');
   assert.equal(ulogeGumba({ letenje: { vozi: true, v: { m: 'zmaj' } } }).skok.ime, 'zamah');
   assert.deepEqual(ulogeGumba({ cuda: { vozi: true, v: { m: 'tobogan' } } }), { skok: null, trk: null });
+  assert.deepEqual(ulogeGumba({ vlak: { sjedim: true } }), { skok: { ikona: '📯', ime: 'Truba' }, trk: null });
+  assert.equal(ulogeGumba({ zabava: { run: { id: 'pecanje' } } }).skok.ime, 'Povuci');
+  assert.deepEqual(ulogeGumba({ swimming: true }), { skok: null, trk: null });
 });
