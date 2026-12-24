@@ -1,6 +1,6 @@
 /* curling: ploča s rezultatom, kuća odozgo, igla za puštanje i gumbi */
 /* dok igra traje, ostatak ekrana se skloni */
-body.sportPloca #hud>:not(#curlHud):not(#sportIzlaz):not(#toasts):not(#chatWrap):not(.keep){display:none!important}
+body.sportPloca #hud>:not(#curlHud):not(#sportIzlaz):not(#izlazIgre):not(#toasts):not(#chatWrap):not(.keep){display:none!important}
 body.sportPloca #touchUI,body.sportPloca #dvDno,body.sportPloca #dvTraka{display:none!important}
 #curlHud{position:absolute; inset:0; pointer-events:none; z-index:4; color:var(--cream); font-size:14px}
 .curlGore{position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); left:0; right:0; display:flex; justify-content:center; align-items:flex-start; gap:8px}

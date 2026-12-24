@@ -54,7 +54,7 @@ export class EkipniPrikaz {
     for (const p of S.igraci) {
       if (p.bot && u.voditelj) continue;
       const q = u.gdje(p.id);
-      if (q && !p.bot) Object.assign(p, { x: q.x, z: q.z, ry: q.ry, vx: q.vx, vz: q.vz });
+      if (q && !p.bot) Object.assign(p, { x: q.x, z: q.z, ry: q.ry, vx: q.vx, vz: q.vz, dy: Math.max(0, q.y - S.teren.y) });
     }
     if (u.faza === 'igra') {
       if (u.voditelj) {
@@ -80,6 +80,10 @@ export class EkipniPrikaz {
     // predugo držanje: lopta ode sama
     if (this.drzim && g.time - this.drzim > this.puni + 0.35) this.pustiSut();
     if (this.drzim && !this.imam) this.drzim = 0;
+  }
+  /** Odraz u igri s loptom: od 0,8 do 1,2 m, ovisno o statu skok, a ne o svim pojačanjima psa. */
+  get skokNajvise() {
+    return 5.6 + 1.2 * (this.ja?.s.skok ?? 0.5);
   }
   uGranicama() {
     const T = this.sim.teren;

@@ -1,10 +1,11 @@
 // Popis svih sportova Sportskog svijeta. Samo podaci i čista pravila (bez Three.js): čitaju ga i domaćin i igra.
 //
-// NOVI SPORT, tri koraka:
+// NOVI SPORT, četiri koraka:
 //  1. Pravila i podaci u svojoj datoteci (npr. sport-odbojka-pravila.js) s jednim zapisom kao dolje,
 //     i jedan red u SPORTOVI ovdje.
 //  2. Izgled i igra u svojoj datoteci (npr. sport-odbojka.js) i jedan red u sport-igre.js.
-//  3. Prijevod svakog teksta u prijevod/en/dodano.json.
+//  3. Upute s tipkama u upute-podaci.js.
+//  4. Prijevod svakog teksta u prijevod/en/dodano.json.
 //
 // Zapis sporta:
 //  id, name, icon      ime u igri
@@ -22,6 +23,8 @@
 //                      prikaz na prozoru i za jakost botova
 //  manje               true ako je manji rezultat bolji (vrijeme), inače je veći bolji
 //  jed                 jedinica rezultata za ispis ('s', 'm', 'bodova')
+import { PROSTOR } from './divljina-krajevi.js';
+import { naCurlingu } from './papuk-teren.js';
 import { NOGOMET } from './sport-nogomet-pravila.js';
 import { KOSARKA } from './sport-kosarka-pravila.js';
 import { CURLING, CURLING_P } from './sport-curling-pravila.js';
@@ -45,3 +48,15 @@ export const SPORTOVI = [
 ];
 export const SPORT = Object.fromEntries(SPORTOVI.map((s) => [s.id, s]));
 export const PLOCA = { x: 906, z: -8 }; // ploča sa svim sportovima na Trgu sporta
+
+/** Je li točka na terenu tog sporta: cijeli njegov prostor, ne samo mjesto prijave. */
+export function naTerenu(def, x, z) {
+  if (def.region === 'papuk') return naCurlingu(x, z, 3);
+  const P = PROSTOR[def.prostor];
+  return !!P && Math.abs(x - P.x) <= P.w / 2 && Math.abs(z - P.z) <= P.d / 2;
+}
+/** Sportovi koji se igraju ovdje gdje pas stoji; prvi je onaj čija je prijava najbliža. */
+export function sportoviOvdje(region, x, z) {
+  const d = (s) => Math.hypot(s.prijava.x - x, s.prijava.z - z);
+  return SPORTOVI.filter((s) => (s.region || 'divljina') === region && naTerenu(s, x, z)).sort((a, b) => d(a) - d(b));
+}

@@ -25,7 +25,7 @@ export class EkipnaIgra {
     this.igraci = sastav.map((n, i) => ({
       id: n.id, i, ekipa: n.ekipa, bot: n.bot, golman: !!n.golman, s: n.s,
       x: teren.x, z: teren.z, vx: 0, vz: 0, ry: 0, trci: false,
-      mirDo: 0, krajFinte: 0, oduzimaOd: 0, primaOd: 0, misliAt: 0, traziDo: 0, golovi: 0,
+      dy: 0, mirDo: 0, krajFinte: 0, oduzimaOd: 0, primaOd: 0, misliAt: 0, traziDo: 0, golovi: 0,
     }));
     this.poId = new Map(this.igraci.map((p) => [p.id, p]));
     this.lopta = { x: teren.x, y: teren.y + polumjer, z: teren.z, vx: 0, vy: 0, vz: 0 };

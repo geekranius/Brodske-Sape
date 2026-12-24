@@ -7,9 +7,10 @@
 //   primi(od, d)               poruka koju je drugi igrač poslao s u.posalji(d)
 //   otisao(id)                 igrač je izašao (voditelj mu može dati bota: u.uBota(id))
 //   postaoVoditelj()           stari voditelj je otišao, od sada ja računam botove, loptu i kraj
-//   gumbi()                    [{ id, icon, name, drzi, ugasen }] najviše četiri: tipke 1–4 i gumbi na dodir
+//   gumbi()                    [{ id, icon, name, drzi, ugasen }] najviše četiri; tipke su u igra-tipke.js, n je redni broj kad nije redom
 //   radnja(id, dolje)          gumb je pritisnut (true) ili pušten (false)
 //   tipka(code)                druge tipke; vrati true ako ih sport uzima (igra ih tada ne vidi)
+//   skokNajvise                najveća brzina odraza u ovom sportu (da jak skok ne pokvari igru)
 //   skok()                     [Skok]; vrati true ako ga sport troši (pas tada ne skoči)
 //   hud()                      { b: 'velik tekst', m: 'mali tekst', k: 0–1, mjera } ili null
 //                              mjera: { k: 0–1, od, do } velika mjera iznad gumba, od–do je zeleno polje
@@ -26,7 +27,7 @@
 //   ponovi(kome)               netko se vratio nakon pukle veze: pošalji opet ono što se šalje samo jednom
 //   ugasi()                    makni sve što si dodao
 import * as THREE from 'three';
-import { SPORT, SPORTOVI, PLOCA } from './sport-popis.js';
+import { SPORT, SPORTOVI, PLOCA, sportoviOvdje } from './sport-popis.js';
 import { SPORT_IGRE } from './sport-igre.js';
 import { SportHost } from './sport-host.js';
 import {
@@ -38,6 +39,8 @@ import { udioZaDanas, rastSRazinom, napomenaUdjela } from './nagrade.js';
 import { createDog } from './models.js';
 import { pasPomocnik, POMOCNICI } from './pomocnici.js';
 import { keyText } from './ui.js';
+import { uputeHtml, nacinIgre, PAD_BROJEVI } from './upute.js';
+import { brojPoteza, znakPoteza } from './igra-tipke.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const EKIPE = [{ name: 'Plavi', icon: '🔵', boja: 0x3f8cff }, { name: 'Crveni', icon: '🔴', boja: 0xff5648 }];
@@ -210,6 +213,7 @@ export class Utakmica {
 const KRUG = new THREE.RingGeometry(0.62, 0.8, 24);
 const KRUG_MAT = EKIPE.map((e) => new THREE.MeshBasicMaterial({ color: e.boja, transparent: true, opacity: 0.85, depthWrite: false }));
 
+const SMIJE_U_SPORTU = /^(Key[WASDBUOV]|Arrow\w+|Space|Shift\w+|Enter|Escape)$/;
 const CEKAM_SERVER = 2500; // ms: toliko server ima da odgovori na „Igraj”
 const SPORA_VEZA = 7500; // ms: toliko se još čeka kad server zna za sport, a veza samo kasni
 
@@ -236,13 +240,7 @@ export class Sportovi {
     this.mjera.id = 'sportMjera';
     this.mjera.className = 'hidden';
     this.mjera.innerHTML = '<u></u><s></s>';
-    this.izlaz = document.createElement('button');
-    this.izlaz.type = 'button';
-    this.izlaz.id = 'sportIzlaz';
-    this.izlaz.className = 'hidden';
-    this.izlaz.innerHTML = '✕ <span>Izađi</span> <kbd>9</kbd>';
-    this.izlaz.addEventListener('click', () => this.pitajIzlaz());
-    (document.getElementById('hud') || document.body).append(this.hud, this.traka, this.izlaz, this.mjera);
+    (document.getElementById('hud') || document.body).append(this.hud, this.traka, this.mjera);
     // neki sportovi pokažu nešto i onima koji samo gledaju
     this.gledatelji = Object.values(SPORT_IGRE).flatMap((s) => (s.gledatelji ? [new s.gledatelji(game)] : []));
     this.hudTxt = '';
@@ -435,8 +433,7 @@ export class Sportovi {
     this.run = u;
     document.body.classList.add('sportIgra');
     document.body.classList.toggle('sportPloca', !!u.igra.ploca);
-    this.izlaz.classList.remove('hidden');
-    if (!u.igra.ploca) this.toast(u.def.icon, u.def.name, u.def.kako.slice(0, 2).join(' '), { ms: 6500 });
+    this.g.izlazIgre?.uhvatiMis(); // klikovi su potezi, pa miš odmah pripada igri
     this.g.updateTracker();
   }
   /** Tko je dok čeka početak zajahao, sjeo u vlak ili počeo graditi, prvo to prekida. */
@@ -453,14 +450,11 @@ export class Sportovi {
     this.run.ugasi();
     this.run = null;
     document.body.classList.remove('sportIgra', 'sportPloca');
-    this.izlaz.classList.add('hidden');
     this.g.updateTracker();
   }
-  /** Izlaz usred igre traži dva pritiska, da se ne dogodi slučajno. */
+  /** Izlaz usred igre pita još jednom, da se ne dogodi slučajno (izlaz-igre.js). */
   pitajIzlaz() {
-    if (this.g.time - (this.izlazAt ?? -9) < 3) return this.izadi();
-    this.izlazAt = this.g.time;
-    this.toast('🚪', 'Izlaziš iz igre?', 'Pritisni još jednom za izlazak.');
+    this.g.izlazIgre?.pitaj();
   }
   izadi() {
     if (this.soba || this.run) this.salji({ a: 'izadi' });
@@ -562,7 +556,8 @@ export class Sportovi {
       }
     }
     const l = u && u.faza !== 'kraj' ? u.igra.gumbi?.() || [] : [];
-    const t = l.map((b, i) => `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${i + 1}</kbd></button>`).join('');
+    const znak = (n) => (nacinIgre(this.g.platform) === 'pad' ? PAD_BROJEVI.sport[n - 1] : znakPoteza(u.def.id, n));
+    const t = l.map((b, i) => `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${znak(b.n ?? i + 1)}</kbd></button>`).join('');
     if (t !== this.trakaTxt) {
       this.trakaTxt = t;
       this.traka.innerHTML = t;
@@ -578,19 +573,43 @@ export class Sportovi {
     else if (this.drzim === id) this.drzim = null;
     u.igra.radnja?.(id, dolje);
   }
-  /** Tipka 1–4 dok igra traje. Vraća true ako ju je sport uzeo. */
-  tipka(code, dolje) {
-    const u = this.run;
-    if (dolje && u?.igra.tipka?.(code)) return true;
-    const m = /^(?:Digit|Numpad)([1-9])$/.exec(code);
-    if (!u || !m) return false;
-    if (m[1] === '9') {
+  /** Tipka pritisnuta dok sport traje. Vraća true ako je potrošena, pa je ostatak igre ne vidi. */
+  naTipku(code) {
+    if (!this.run) return false;
+    if (code === 'KeyH') return this.g.upute?.prebaci() !== false;
+    if (this.tipka(code, true)) return true;
+    return !SMIJE_U_SPORTU.test(code); // torba, karta i slično usred igre samo bi pustili miš
+  }
+  /** Gumb kontrolera: X, Y, B i LB su potezi 1–4, View je izlaz. */
+  padGumb(i, dolje) {
+    if (!this.run) return false;
+    if (i === 8) {
       if (dolje) this.pitajIzlaz();
       return true;
     }
-    const b = u.igra.gumbi?.()[Number(m[1]) - 1];
+    const b = this.gumbBr([2, 3, 1, 4].indexOf(i) + 1);
     if (b) this.pritisni(b.id, dolje);
-    return true; // moći i emocije miruju dok traje sport
+    return !!b;
+  }
+  /** Skok u igri s loptom: jak pas skače malo više, ali ne preko cijelog terena. */
+  skokUIgri(vy) {
+    const m = this.run?.igra.skokNajvise;
+    return m ? Math.min(vy, m) : vy;
+  }
+  /** Gumb po rednom broju poteza. */
+  gumbBr(n) {
+    return this.run?.igra.gumbi?.().find((b, i) => (b.n ?? i + 1) === n);
+  }
+  /** Tipka ili gumb miša za potez (igra-tipke.js). Vraća true ako ju je sport uzeo. */
+  tipka(code, dolje) {
+    const u = this.run;
+    if (!u) return false;
+    const b = this.gumbBr(brojPoteza(code, u.def.id));
+    if (b) {
+      this.pritisni(b.id, dolje);
+      return true;
+    }
+    return (dolje && !!u.igra.tipka?.(code)) || /^(Digit|Numpad)\d$/.test(code); // moći i emocije miruju dok traje sport
   }
   skok() {
     return !!this.run?.igra.skok?.();
@@ -641,6 +660,9 @@ export class Sportovi {
       const d = Math.hypot(g.pos.x - s.prijava.x, g.pos.z - s.prijava.z);
       if (d < 2.6) out.push({ d, prompt: `igraj: ${s.name}`, run: () => this.otvori(s.id) });
     }
+    // i bilo gdje na terenu, ali iza svega drugoga što je psu na dohvat
+    const ovdje = out.length ? null : sportoviOvdje(g.region, g.pos.x, g.pos.z)[0];
+    if (ovdje) out.push({ d: 90, prompt: `igraj: ${ovdje.name}`, run: () => this.otvori(ovdje.id) });
     if (g.region === 'divljina') {
       const d = Math.hypot(g.pos.x - PLOCA.x, g.pos.z - PLOCA.z);
       if (d < 3) out.push({ d, prompt: 'ploča sportova', run: () => this.otvori() });
@@ -697,7 +719,10 @@ export class Sportovi {
     const redak = (naziv, sadrzaj) => `<div class="spRed"><span>${naziv}</span>${sadrzaj}</div>`;
     const brojevi = [];
     for (let i = def.po.min; i <= def.po.max; i++) brojevi.push({ id: i, name: def.ekipe === 2 ? `${i} na ${i}` : String(i) });
-    let h = `<p class="spUvod">${def.opis}</p><ul class="spKako">${def.kako.map((k) => `<li>${keyText(k)}</li>`).join('')}</ul>`;
+    // na istom terenu zna biti više sportova (atletika, bazeni, trkalište, aerodrom)
+    const susjedi = soba ? [] : SPORTOVI.filter((x) => x.prostor && x.prostor === def.prostor);
+    let h = susjedi.length > 1 ? `<div class="spIzbor spOvdje">${susjedi.map((x) => `<button type="button" data-sp="sport" data-id="${x.id}"${x === def ? ' class="on"' : ''}>${x.icon} ${x.name}</button>`).join('')}</div>` : '';
+    h += `<p class="spUvod">${def.opis}</p><div class="spUpute"><h3>Kako se igra</h3>${uputeHtml(def.id, g.platform)}</div>`;
     // statsi psa koji ovdje vrijede
     const vazni = SPORT_STATSI_IDS.filter((k) => def.statsi?.[k]).sort((a, b) => def.statsi[b] - def.statsi[a]);
     if (vazni.length) h += `<div class="spStatsi">${vazni.map((k) => `<span title="${SPORT_STATSI[k].opis}">${SPORT_STATSI[k].icon} ${SPORT_STATSI[k].name}<u><s style="width:${Math.round(s[k] * 100)}%"></s></u></span>`).join('')}</div><p class="spMalo">Tvoj pas ovdje vrijedi ${Math.round(ocjenaPsa(def, s) * 100)} od 100. Osobine, vještine i oprema to podižu.</p>`;

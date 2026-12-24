@@ -49,7 +49,20 @@
 #sportMjera s{position:absolute; inset:5px auto 5px 0; border-radius:0 5px 5px 0; background:linear-gradient(90deg,#ffe27a,#ff8a3a)}
 #sportMjera u{position:absolute; top:0; bottom:0; background:#3ee06a}
 #sportMjera.hidden,#sportHud.hidden,#sportTraka.hidden,#sportIzlaz.hidden{display:none}
+/* sličica miša s označenom lijevom ili desnom tipkom */
+.misZnak{display:inline-block; width:12px; height:17px; border:1.5px solid currentColor; border-radius:6px; vertical-align:-3px; background:linear-gradient(currentColor,currentColor) no-repeat 0 0/50% 42%}
+.misZnak.d{background-position:100% 0}
+#sportTraka .misZnak,.mocTipka .misZnak{font-size:inherit; width:10px; height:14px; vertical-align:-2px}
+#izlazIgre{position:absolute; top:34%; left:50%; transform:translate(-50%,-50%); padding:18px 22px; border:1px solid rgba(143,224,106,.7); border-radius:16px; background:rgba(12,30,18,.96); box-shadow:var(--shadow); color:#fff; text-align:center; pointer-events:auto; zoom:var(--hud-scale,1); z-index:80}
+#izlazIgre.hidden{display:none}
+#izlazIgre b{display:block; margin-bottom:12px; font-size:20px}
+#izlazIgre div{display:flex; flex-wrap:wrap; justify-content:center; gap:10px}
+#izlazIgre button{min-height:44px; padding:9px 18px; font-size:16px}
 body.touchMode #sportTraka kbd,body.touchMode #sportIzlaz kbd,body.touchMode #sportIzlaz span{display:none}
+
+/* na ledu i dasci tipke pokazuju potezi; ✕ stoji ispod trake s rezultatom */
+body.potezi #tipkeHud{display:none !important}
+body.potezi:not(.touchMode) #sportIzlaz{top:calc(var(--vrh-sredine,62px) + 52px)}
 
 /* dok traje utakmica, na zaslonu je samo ono što za nju treba */
 body.sportIgra #dvTraka,body.sportIgra #dvDno,body.sportIgra #dvSat,body.sportIgra #mociBar,body.sportIgra #questTracker,body.sportIgra #interactPrompt,body.sportIgra #helpHint,body.sportIgra #tipkeHud,body.sportIgra #dogHud{display:none !important}
@@ -75,3 +88,31 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
   .spKako{font-size:13px}
   .spStatsi{grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); font-size:12px}
 }
+
+/* „Kako se igra”: tipke na prozoru sporta i na ploči uz igru (upute.js) */
+.spOvdje{margin-bottom:10px}
+.spUpute{margin:0 0 12px; padding:10px 14px 12px; border:1px solid rgba(143,224,106,.45); border-radius:14px; background:rgba(120,210,90,.09)}
+.spUpute h3{margin:0 0 4px; font-size:16px}
+.upCilj{margin:0 0 8px; font-size:14px; line-height:1.35; font-weight:700}
+.upTipke,.upSavjeti{margin:0; padding:0; list-style:none}
+.upTipke li{display:flex; align-items:center; gap:10px; padding:3px 0; font-size:13.5px; line-height:1.3}
+.upTipke span{flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px; width:128px}
+.upTipke em{font-style:normal; font-size:11.5px; opacity:.8}
+.upTipke kbd{min-width:26px; padding:3px 7px; border:1px solid rgba(255,255,255,.4); border-bottom-width:3px; border-radius:7px; background:rgba(255,255,255,.14); color:#fff; font:inherit; font-size:12.5px; font-weight:800; line-height:1.2; text-align:center}
+.upTipke b{flex:1; min-width:0; font-weight:600}
+.upSavjeti{margin-top:7px; padding-top:7px; border-top:1px solid rgba(255,255,255,.14); font-size:13px; line-height:1.35; opacity:.92}
+.upSavjeti li{padding:2px 0}
+.spUpute .upTipke{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); column-gap:18px}
+
+#uputeIgre{position:absolute; left:16px; top:104px; width:auto; max-width:300px; border-radius:16px; background:rgba(12,30,18,.9); color:var(--cream); box-shadow:var(--shadow); pointer-events:auto; zoom:var(--hud-scale,1); z-index:4}
+#uputeIgre.hidden{display:none}
+@media (orientation:portrait) and (max-width:600px){ body.touchMode #uputeIgre{left:58px} } /* lijevo je ✕ za izlaz */
+#uputeIgre.otvoreno{width:300px}
+#uputeIgre .upGumb{display:flex; align-items:center; gap:6px; width:100%; min-height:38px; padding:7px 13px; border:0; background:none; color:#fff; font:inherit; font-size:14px; font-weight:800; cursor:pointer}
+#uputeIgre .upGumb kbd{padding:1px 6px; border-radius:5px; background:rgba(255,255,255,.2); font:inherit; font-size:11px}
+#uputeIgre .upGumb i{margin-left:auto; padding-left:6px; font-style:normal; font-size:10px; opacity:.8}
+#uputeIgre .upTijelo{padding:0 13px}
+#uputeIgre.otvoreno .upTijelo{padding-bottom:12px}
+#uputeIgre .upTipke span{width:96px; justify-content:flex-start}
+/* popis zadataka je na istom mjestu, a u igri vrijede samo njezina pravila */
+body.imaUpute #questTracker{display:none !important}

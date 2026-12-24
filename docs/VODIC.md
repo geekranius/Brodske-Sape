@@ -53,6 +53,7 @@ U odabiru psa klikni **📸 Moj pas**, dodaj 1 do 3 fotografije svog psa i igra 
 | **K** | skill stablo |
 | **Q** | dnevnik: glavna priča, dnevni zadaci, questovi po krajevima („Prati ovaj quest”) |
 | **1–5** | moći psa: četiri mjesta na traci i velika moć tvog psa (u Divljini su na donjoj traci, na mjestima 2–9) |
+| **Miš, E, Q, Esc u sportu** | lijevi klik: šut ili glavni udarac, desni klik: dodavanje ili drugi udarac, **E** uzmi loptu ili smeč, **Q** finta ili lob, **H** upute, **Esc** izlaz. Brojevi 1–4 i dalje rade. |
 | **Drži B** (🎭 na mobitelu) | kotačić pokreta: pozdravi, salto, ples, stani na dvije noge i još 17 (vide ih i drugi); **E** u kotačiću otvara sve pokrete i uređivanje |
 | **6–0** | prvih pet pokreta s kotačića |
 | **X** | **napredak**: staza nagrada, moći, majstorstva i slava, zvijezde |
@@ -222,7 +223,7 @@ Zimskim kombijem s Dilja vozi te spašavateljica Lana.
 - **Sanjkanje:** zelena, plava, crvena i crna staza. Promašena vratašca nose 3 sekunde kazne.
 - **Skijaški skok, utrka zaprega i bob** (300 m leda, posada do tri psa).
 - **Snowboard:** Snowpark i duga Velika staza s kombinacijama trikova.
-- **Ledena arena:** umjetničko klizanje i hokej s potezima na tipkama 1–5, i curling.
+- **Ledena arena:** umjetničko klizanje i hokej s potezima na mišu i tipkama oko WASD, i curling.
 - **Zimske igre:** svake 4 minute nova disciplina, ista za sve pse u kraju.
 - **Ledena špilja:** tamnica s klizavim blokovima, ledenim sviralama i smrznutim slapom.
 

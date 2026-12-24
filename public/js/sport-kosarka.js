@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { KosarkaIgra, TEREN, KOS, TRICA, MJERA, ZAKUCAJ, zeleno } from './sport-kosarka-pravila.js';
 import { EkipniPrikaz } from './sport-ekipna-prikaz.js';
 import { BOJE, igraliste, podloga, tribina, reflektor } from './sport-modeli.js';
-import { razmak } from './sport-ekipna.js';
+import { razmak, kutDo, razlikaKuta } from './sport-ekipna.js';
 import { rng } from './sport-logika.js';
 
 export function kosarkaSvijet(W) {
@@ -75,6 +75,24 @@ export class Kosarka extends EkipniPrikaz {
   get daljina() {
     return razmak(this.ja, this.sim.kos(this.ja.ekipa));
   }
+  /** Dok cilja i kad pusti loptu, pas se sam okrene prema košu. */
+  premaKosu(k = 1) {
+    this.g.ry += razlikaKuta(kutDo(this.g.pos, this.sim.kos(this.ja.ekipa)), this.g.ry) * k;
+  }
+  update(dt) {
+    super.update(dt);
+    if (this.drzim && this.imam) this.premaKosu(1 - Math.exp(-dt * 14));
+  }
+  potez(vrsta, k) {
+    if (vrsta === 'sut' && this.imam) this.premaKosu();
+    super.potez(vrsta, k);
+  }
+  /** Bez lopte je [Skok] isto što i Blok; s loptom pas skoči i loptu nosi sa sobom. */
+  skok() {
+    if (this.imam || this.sim.sam || this.u.faza !== 'igra') return false;
+    this.bezLopteSut();
+    return true;
+  }
   radnja(id, dolje) {
     // tik do koša nema mjere: pas odmah zakucava
     if (id === 'sut' && dolje && this.imam && this.daljina < ZAKUCAJ && this.u.faza === 'igra') return this.potez('sut', MJERA);
@@ -103,7 +121,7 @@ export class Kosarka extends EkipniPrikaz {
       a.noise?.(0.16, 0.12, 2600);
     } else if (d.v === 'sut' || d.v === 'zakucava') {
       this.odskoci(d.id, d.v === 'sut' ? 0.8 : 1.5);
-      if (d.id === this.u.jaId && d.v === 'sut') this.pisi(d.z ? 'Savršeno!' : 'Malo prerano ili prekasno', 1);
+      if (d.id === this.u.jaId && d.v === 'sut') this.pisi(d.z ? 'Savršeno!' : d.b ? 'Brzi šut! Drži za sigurniji.' : 'Malo prerano ili prekasno', 1);
     } else if (d.v === 'skok') {
       if (d.id !== this.u.jaId) this.skoci(d.id, 1.3);
     } else if (d.v === 'obruc') a.tone?.(330, 0.12, 'square', 0.07, 0, -60);
@@ -126,7 +144,7 @@ export class Kosarka extends EkipniPrikaz {
     const [uzmi, dodaj, sut, finta] = super.gumbi();
     Object.assign(sut, l ? {} : { icon: '✋', name: 'Blok', ugasen: false });
     finta.name = 'Lažnjak';
-    return this.sim.sam ? [{ ...sut, ugasen: !l, icon: '🏀', name: 'Pucaj' }] : [uzmi, dodaj, sut, finta];
+    return this.sim.sam ? [{ ...sut, n: 3, ugasen: !l, icon: '🏀', name: 'Pucaj' }] : [uzmi, dodaj, sut, finta];
   }
   cilj() {
     if (!this.imam) return super.cilj();

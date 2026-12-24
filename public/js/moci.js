@@ -2,6 +2,8 @@
 // jači lavež i njuh, magnet za kosti, Krtica, pjesma za cijeli čopor…
 // Podaci su u napredak-podaci.js. Napredak: progress.put.moci (rangovi) i progress.put.traka.
 
+import { nacinIgre, PAD_BROJEVI } from './upute.js';
+import { znakPoteza } from './igra-tipke.js';
 import * as THREE from 'three';
 import {
   VELIKE, MOC_BY_ID, VELIKA_RAZINE, velikaZa, velikaRang, mjesta, MJESTA, mocBrojke, smijeUciti, popraviPut, MOCI_NANOVO, tragZa,
@@ -110,6 +112,11 @@ export class Moci {
     return !!(g.challenges?.run || g.igrice?.run || g.zabava?.run || g.activity || g.convoy || g.training || g.zima?.run || g.daska?.vozi || g.sportovi?.run || g.golf?.active);
   }
 
+  /** Usred igre ili vožnje prazno mjesto ne smije otvoriti prozor ni pustiti miš. */
+  get zauzet() {
+    return this.natjecanje() || !!this.g.letenje?.vozi || !!this.g.cuda?.vozi;
+  }
+
   /** Tko je preuzeo tipke 1–5: daska, klizanje ili hokej. */
   get potezi() {
     return this.g.daska?.vozi ? this.g.daska : this.g.zima;
@@ -192,9 +199,14 @@ export class Moci {
   }
 
   praznoMjesto(i) {
+    if (this.zauzet) return this.prvoZavrsi();
     if (i === 4) this.poruka('🔒', 'Velika moć', `Otključava se na razini ${VELIKA_RAZINE[0]}.`);
     else if (i >= mjesta(this.razina)) this.poruka('🔒', 'Mjesto je zaključano', `Otključava se na razini ${MJESTA[i]}.`);
     else this.g.put?.otvori('moci');
+  }
+
+  prvoZavrsi() {
+    this.poruka('🎮', 'Igra još traje', 'Moći i hranu možeš složiti kad završiš.');
   }
 
   poruka(icon, title, text) {
@@ -593,15 +605,18 @@ export class Moci {
   crtajLed(T) {
     this.bar.classList.remove('hidden');
     document.body.classList.add('imaMoci');
+    const pad = nacinIgre(this.g.platform) === 'pad';
+    const daska = !!this.g.daska?.vozi;
+    const igra = daska ? 'skate' : `z_${this.g.zima?.run?.d.kind}`;
     this.gumbi.forEach((x, i) => {
       const p = T[i];
-      const sig = `${p.icon}|${p.ime}|${Math.ceil(p.sek)}|${Math.round(p.udio * 40)}|${p.sad}|${p.ne}|${Math.round(p.puni * 20)}`;
+      const sig = `${pad}|${p.icon}|${p.ime}|${Math.ceil(p.sek)}|${Math.round(p.udio * 40)}|${p.sad}|${p.ne}|${Math.round(p.puni * 20)}`;
       if (sig === x.sig) return;
       x.sig = sig;
       x.ikona.textContent = p.icon;
       x.ime.textContent = p.ime;
-      x.tipka.textContent = `${i + 1}`;
-      x.b.title = `${p.ime} (${i + 1})`;
+      x.tipka.innerHTML = pad ? PAD_BROJEVI[daska ? 'daska' : 'led'][i] : znakPoteza(igra, i + 1);
+      x.b.title = p.ime;
       x.b.className = `mocBtn${p.sad ? ' sad' : ''}${p.ne ? ' ne' : ''}`;
       x.sjena.style.setProperty('--p', `${Math.round(p.udio * 360)}deg`);
       x.sek.textContent = p.sek > 0 ? Math.ceil(p.sek) : '';
