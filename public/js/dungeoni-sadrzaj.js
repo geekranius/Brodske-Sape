@@ -95,7 +95,7 @@ export const DUB_QUESTS = [
     intro: ['Ostali su najdublji ulazi. Zatrpana palača i Dvorac oluje puštaju samo ekipu.', 'Povedi prijatelja ili psa pomoćnika koji zna ono što ti ne znaš.'],
     text: 'Razveseli svih sedam bosova dubokih tamnica. Za dvije trebaju barem dva psa.',
     steps: [
-      korak({ title: 'Prođi svih sedam dubokih tamnica', flag: 'dub_svi', how: 'Strelica vodi do sljedeće. U Zatrpanu palaču i Dvorac oluje ne može se {sam|sama}: pozovi prijatelja ili unajmi psa.' }),
+      korak({ title: 'Prođi svih sedam dubokih tamnica', flag: 'dub_svi', how: 'Strelica vodi do sljedeće. U Zatrpanu palaču i Dvorac oluje ne može se {sam|sama}: pozovi prijatelja ili unajmi psa. Dvorac oluje pušta pse od 30. razine.' }),
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],
     reward: { bones: 1500, xp: 2000, skillPoint: 2 },
