@@ -64,6 +64,7 @@ import { Najava, zapamtiPovratak, uzmiPovratak } from './nadogradnja.js';
 import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
 import { imeProbe, pripremiProbu } from './proba.js';
+import { uAplikaciji } from './instalacija.js';
 import { cuvajOdOsvjezavanja, dozvoliOdlazak } from './osvjezi.js';
 import { progressSummary } from './hostcore.js';
 
@@ -930,7 +931,7 @@ async function boot() {
   ui.renderDogs([]);
   ui.setServerState('', 'povezivanje…');
   // preglednik unutar Facebooka i sličnih aplikacija: nema cijelog zaslona, a prijava se pamti samo ondje
-  document.getElementById('uAplikaciji').classList.toggle('hidden', !/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly/i.test(navigator.userAgent));
+  document.getElementById('uAplikaciji').classList.toggle('hidden', !uAplikaciji(navigator.userAgent));
   requestAnimationFrame(animate);
 
   // Tko poslužuje igru? Node server, Cloudflare Worker ili obični statični hosting.
