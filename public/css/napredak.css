@@ -149,6 +149,7 @@ body.touchMode #mociBar.led .mocIme{font-size:10px; bottom:2px}
 #zimaTimer .ledNiz u{position:absolute; right:3px; top:1px; font-size:11px; line-height:12px; font-weight:900; text-decoration:none; color:var(--cream)}
 #zimaTimer .ledNiz i.ok{border-color:#8dff9a; background:rgba(47,160,90,.5)}
 #zimaTimer .ledNiz i.na{border-color:#ffd84a; background:rgba(255,216,74,.28); transform:scale(1.15)}
+#zimaTimer .ledNiz u .misZnak{width:9px; height:13px; border:1.5px solid currentColor; border-radius:5px}
 body.touchMode #zimaTimer .ledNiz u{display:none}
 /* mobitel: dok traje igra na ledu, zadaci ustupaju mjesto rezultatu i potezima */
 body.touchMode.potezi #questTracker{display:none !important}

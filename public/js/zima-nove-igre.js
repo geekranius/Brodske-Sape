@@ -17,6 +17,8 @@ import { bobMesh, hokejOprema, krugTima, figuraMesh } from './zima-nove-svijet.j
 import { createDog } from './models.js';
 import { POKRET_BY_ID } from './pokreti.js';
 import { keyText } from './ui.js';
+import { nacinIgre, PAD_BROJEVI } from './upute.js';
+import { znakPoteza } from './igra-tipke.js';
 import { ZAREZ } from './jezik.js';
 
 export const NOVE_VRSTE = new Set(['bob', 'daska', 'ples', 'hokej']);
@@ -1023,7 +1025,8 @@ export class NoveIgre {
     if (r.d.kind === 'ples') {
       const n = r.nastup;
       if (!n.f) return '';
-      return `<div class="ledNiz${n.u ? ' sad' : ''}">${n.f.niz.map((p, i) => `<i class="${i < n.ki ? 'ok' : n.u && i === n.ki ? 'na' : ''}">${POTEZI[p].icon}<u>${p + 1}</u></i>`).join('')}</div>`;
+      const pad = nacinIgre(this.g.platform) === 'pad';
+      return `<div class="ledNiz${n.u ? ' sad' : ''}">${n.f.niz.map((p, i) => `<i class="${i < n.ki ? 'ok' : n.u && i === n.ki ? 'na' : ''}">${POTEZI[p].icon}<u>${pad ? PAD_BROJEVI.led[p] : znakPoteza('z_ples', p + 1)}</u></i>`).join('')}</div>`;
     }
     if (r.d.kind === 'hokej' && r.puni) {
       const q = Math.round(this.snaga(r) * 20) * 5;
