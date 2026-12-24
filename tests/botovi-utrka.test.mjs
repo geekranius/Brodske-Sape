@@ -43,7 +43,7 @@ function utrka(vrsta, tezina, seme, { kasni, greska, vjestina }) {
 }
 const prosjek = (vrsta, tezina, tko, utrka_ = [1, 2, 3].map((s) => utrka(vrsta, tezina, s, IGRAC[tko]))) => ({ mjesto: utrka_.reduce((a, x) => a + x.mjesto, 0) / 3, pretekao: utrka_.reduce((a, x) => a + x.pretekao, 0) / 3 });
 
-for (const vrsta of ['auto', 'motor', 'bicikl']) test(`${vrsta}: na srednjem se botovi mogu prestići, lako je lako, a teško teško`, () => {
+for (const vrsta of ['auto', 'motor', 'bicikl', 'buggy']) test(`${vrsta}: na srednjem se botovi mogu prestići, lako je lako, a teško teško`, () => {
   const s = prosjek(vrsta, 1, 'prosjek');
   assert.ok(s.mjesto <= 5 && s.mjesto >= 2, `prosječan igrač na srednjem: ${s.mjesto}. mjesto`);
   assert.ok(s.pretekao >= 4, `prosječan igrač pretekne samo ${s.pretekao} puta`);

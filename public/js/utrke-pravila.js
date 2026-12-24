@@ -54,7 +54,7 @@ export const gumica = (B, ispred, mjesto = 0) => {
   return d > 0 ? -steg(d / 300, 0, B.ceka) : steg((-d - 20) / 900, 0, B.stize);
 };
 // trening bez protivnika: sekunde za tri, dvije i jednu zvjezdicu
-export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138], buggy: [124, 136, 160] }; // buggy: za jedan krug
+export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138], buggy: [130, 145, 175] }; // buggy: za jedan krug
 export const STVARI = {
   kost: { icon: '🍖', ime: 'Turbo kost', opis: 'kratko ubrzanje' },
   trokost: { icon: '🍖', ime: 'Tri turbo kosti', opis: 'tri kratka ubrzanja' },
