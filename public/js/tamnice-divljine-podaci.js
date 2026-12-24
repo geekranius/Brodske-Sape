@@ -192,11 +192,20 @@ export const DVT_NPCS = [
   },
 ];
 
+const DVORANE_Z = [-12, -38, -64]; // vrata prve i druge dvorane, škrinja
 /** Najbliža tamnica čija škrinja još nije otvorena (Srce tek kad ima ključ). */
 export function sljedecaTamnica(progress, pos = null) {
   const ima = (t) => progress.tamnice?.[t.id]?.firstDone || (t.id === 'dt_srce' && !progress.flags?.dt_kljuc);
   const d = (t) => (pos ? Math.hypot(t.entrance.x - pos.x, t.entrance.z - pos.z) : DVT.indexOf(t));
   return DVT.filter((t) => !ima(t)).sort((a, b) => d(a) - d(b))[0] || null;
+}
+
+/** Pas je u tamnici čija škrinja još čeka: sljedeća zatvorena vrata ili škrinja, umjesto puta natrag van. */
+export function daljeUTamnici(progress, regija, zatvorena) {
+  const t = DVT.find((x) => x.id === regija);
+  if (!t || progress.tamnice?.[t.id]?.firstDone) return null;
+  const k = zatvorena(t.flags.g1) ? 0 : zatvorena(t.flags.g2) ? 1 : 2;
+  return { x: 0, z: DVORANE_Z[k], label: t.koraci[k][0], region: t.id };
 }
 
 const quest = (t, i) => ({
@@ -208,7 +217,7 @@ const quest = (t, i) => ({
     : i ? `Na mojoj karti prvo je na redu tamnica „${DVT[i - 1].name}”.` : 'Prvo pomozi mlinaru Stipi i napravi šapice od pruća, pa se vrati.'],
   steps: [
     { type: 'flag', title: `Uđi: ${t.name}`, flag: t.flags.enter, region: 'divljina', x: t.entrance.out.x, z: t.entrance.out.z, how: `Ulaz je ${t.gdje}. Oznaka ${t.icon} lebdi iznad njega. Stani pred ulaz i pritisni [E].` },
-    ...t.koraci.map(([title, how], k) => ({ type: 'flag', title, how, flag: [t.flags.g1, t.flags.g2, t.flags.chest][k], region: t.id, x: 0, z: [-12, -38, -64][k] })),
+    ...t.koraci.map(([title, how], k) => ({ type: 'flag', title, how, flag: [t.flags.g1, t.flags.g2, t.flags.chest][k], region: t.id, x: 0, z: DVORANE_Z[k] })),
   ],
   reward: t.id === 'dt_srce' ? { bones: 400, xp: 500, skillPoint: 2 } : { bones: 120, xp: 150 },
   done: t.id === 'dt_srce' ? 'Mrak ima svoje svjetlo, a Divljina opet kuca.' : `Tamnica „${t.name}” je na Vidovoj karti!`,

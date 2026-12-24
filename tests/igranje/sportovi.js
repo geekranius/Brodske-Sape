@@ -64,12 +64,13 @@
     if (!u) { bot.nalaz('sport', `${id}: igra nije počela`); return false; }
     const od = G.time;
     if (LOPTA[id]) await LOPTA[id](u, dok);
-    for (let k = 0; G.sportovi.run === u && G.time - od < 1500; k++) {
+    for (let k = 0; G.sportovi.run === u && G.time - od < 700; k++) {
       if (u.faza === 'igra') IGRAJ[id]?.(u, k);
       await bot.tik(1);
       if (u.zavrseno || (u.faza !== 'kraj' && k % 90 === 0)) await cekaj(5); // kraj javlja server
       if (LOPTA[id] && dok()) { G.sportovi.pitajIzlaz(); G.sportovi.pitajIzlaz(); break; }
     }
+    if (G.sportovi.run === u) bot.nalaz('sport', `${id}: igra ne završava, faza ${u.faza}, ${JSON.stringify(u.igra.igra || u.igra.n || {}).slice(0, 700)}`);
     const o = G.progress.sport?.[id];
     bot.nalaz('sport', `${id}: ${(G.time - od).toFixed(0)} s, odigrano ${o?.i || 0}, pobjeda ${o?.w || 0}, zvjezdice ${o?.m || 0}`, { info: true });
     B.ui.closeAllModals();

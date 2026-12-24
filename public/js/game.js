@@ -87,7 +87,7 @@ import { spojiCovjeka, oslobodi } from './spoji.js';
 import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom, kostiZaKost, nagradaTreninga, POPUST_NAJVISE } from './nagrade.js';
-import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
+import { sljedecaTamnica, daljeUTamnici } from './tamnice-divljine-podaci.js';
 import { ucinakRazine } from './oprema-logika.js';
 import { sljedecaDuboka } from './dungeoni-sadrzaj.js';
 import { prijedlozi } from './vodic.js';
@@ -675,6 +675,7 @@ export class Game {
       this.ui.showLinkCode({ linked: false, unlinked: true });
     });
     if (rewards?.length) setTimeout(() => !this.disposed && this.applyRewards(rewards), 1500);
+    setTimeout(() => !this.disposed && this.checkFlagSteps(), 1500); // korak čija je zastavica već upisana ne smije ostati otvoren
     // co-op tamnica ispod Tvrđave (mehanizmi dijele svi psi u katakombama)
     if (this.worlds.katakombe) {
       this.dungeon = new Dungeon(this);
@@ -4804,7 +4805,9 @@ export class Game {
         t = step.x != null ? { x: step.x, z: step.z, label: step.title, flag: step.flag } : null;
         if (step.cilj === 'tamnica') {
           const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
-          if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
+          const tu = daljeUTamnici(this.progress, this.region, (f) => this.tamnice?.byId[this.region]?.vrataZatvorena(f));
+          if (tu) t = { ...tu, flag: step.flag };
+          else if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
         } else if (step.cilj === 'duboka') t = { ...t, ...sljedecaDuboka(this.progress, this.levelInfo.level, this.region, this.pos) };
         else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
         else if (step.cilj === 'igra') t = { ...t, ...sljedecaIgra(this.progress.zabava, this.region, this.pos, (r) => this.regionUnlocked(r)) };

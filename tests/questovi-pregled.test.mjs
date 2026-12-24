@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_QUESTS, QUEST_BY_ID, NPC_BY_ID } from '../public/js/content.js';
-import { DVT, DVT_QUESTS } from '../public/js/tamnice-divljine-podaci.js';
+import { DVT, DVT_QUESTS, daljeUTamnici } from '../public/js/tamnice-divljine-podaci.js';
 import { stoFali, meetsRequire } from '../public/js/ui.js';
 import { ZABAVA } from '../public/js/zabava-sadrzaj.js';
 import { jedinica } from '../public/js/zabava-logika.js';
@@ -60,4 +60,17 @@ test('strelica za ploču sportova staje ondje gdje [E] otvara ploču', () => {
     const s = QUEST_BY_ID[id].steps[0];
     assert.ok(Math.hypot(s.x - PLOCA.x, s.z - PLOCA.z) < 1.5, id);
   }
+});
+
+test('„Karta podzemlja” u tamnici vodi do sljedećih vrata, a ne van', () => {
+  const t = DVT[0];
+  const otvorena = new Set();
+  const kamo = (p = {}) => daljeUTamnici(p, t.id, (f) => !otvorena.has(f));
+  assert.deepEqual([kamo().region, kamo().z], [t.id, -12]);
+  otvorena.add(t.flags.g1);
+  assert.equal(kamo().z, -38);
+  otvorena.add(t.flags.g2);
+  assert.equal(kamo().z, -64);
+  assert.equal(kamo({ tamnice: { [t.id]: { firstDone: true } } }), null);
+  assert.equal(daljeUTamnici({}, 'divljina', () => true), null);
 });
