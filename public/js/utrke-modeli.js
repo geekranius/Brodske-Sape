@@ -7,6 +7,7 @@ import { circleCollider, boxCollider } from './physics.js';
 import { textBoard } from './papuk.js';
 import { spojiNepomicno } from './spoji.js';
 import { BOJE_VOZILA } from './vozila-modeli.js';
+import { prijavaBuggy } from './utrke-buggy-modeli.js';
 
 export { napraviVozilo, BOJE_VOZILA } from './vozila-modeli.js';
 
@@ -153,6 +154,7 @@ function mjestoTribine(S) {
 const prijavaS = (S) => (S.id === 'bicikl' ? 26 : -4);
 /** Mjesto za prijavu s druge strane staze od tribine (isto piše i u sport-utrke-pravila.js). Tu pas i siđe s vozila. */
 export function mjestoPrijave(S) {
+  if (S.id === 'buggy') return prijavaBuggy(S);
   const s = -stranaTribine(S);
   const p = tockaStaze(S, prijavaS(S), s * (S.w / 2 + 9), {});
   return { x: p.x, z: p.z, ry: p.h - (s * Math.PI) / 2 };

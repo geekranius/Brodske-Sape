@@ -22,6 +22,12 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'buggy', od: '2026-12-24T13:00:00Z', icon: '🏜️', ime: 'Buggy reli po dinama',
+    opis: 'Najveća staza u igri: skoči s Velike dine, projuri kroz kosti zmaja i pljusni u oazu!',
+    korak: 'Prijavi se kod starta', probao: (p) => !!p.sport?.buggy?.i,
+    treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => ({ tko: 'Buggy reli', kraj: 'divljina', x: 1357.1, z: 436.3 }),
+  },
+  {
     id: 'garaza', od: '2026-12-24T12:30:00Z', icon: '🏎️', ime: 'Odaberi svoje vozilo',
     opis: 'Svako se vozi drukčije! U auto stanu dvije moći, a bacaš ih naprijed ili iza sebe.',
     korak: 'Na karti Divljine odaberi Sportski svijet', probao: (p) => Object.keys(p.vozila || {}).length > 0,

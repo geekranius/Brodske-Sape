@@ -2,14 +2,16 @@
 // Dijele ih igra i testovi. Sve je lokalno oko sredine trkališta (utrke-staze.js).
 //  • auto     drži skok u zavoju za klizanje, pusti ga za turbo; kutije nose iznenađenja
 //  • motor    drži skok za turbo dok se motor ne zagrije; u zraku namjesti nagib za dobar doskok
+//  • buggy    leti s dina; let i dobar doskok pune nitro, a skok ga troši (utrke-buggy.js)
 //  • bicikl   drži skok za sprint dok ima snage; iza drugoga je zavjetrina i snaga se vraća brže
-// `nacin` kaže što radi [Skok] ('klizanje', 'turbo', 'sprint'), a `stvari` ima li vrsta moći iz kutija.
+// `nacin` kaže što radi [Skok] ('klizanje', 'turbo', 'sprint', 'nitro'), a `stvari` ima li vrsta moći iz kutija.
 // skok je ono što o toj radnji piše na ekranu, a kam udaljenost i visina kamere.
 // Vozila iste vrste razlikuju se po množiteljima iz vozila-podaci.js: brojke uvijek čitaj iz brojke(b).
 // Svatko računa samo svoje vozilo (domaćin i botove). O drugima zna mjesto i što su izveli.
 import { uz, umBota, rng } from './sport-logika.js';
 import { GARAZA, brojkeVozila, cistoVozilo } from './vozila-podaci.js';
 import { staza, tockaStaze, nadjiNaStazi, naKrug, razlika, mjestoNaStartu, kut } from './utrke-staze.js';
+import { korakBuggyja, botBuggyja } from './utrke-buggy.js';
 
 const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -17,6 +19,7 @@ export const VOZILA = {
   auto: { nacin: 'klizanje', stvari: true, skok: { icon: '💨', ime: 'Klizi, pa pusti' }, kam: [6, 2.7], icon: '🏎️', maks: 20.5, ubrz: 11, skret: 1.75, trava: 0.52, r: 1.15, g: 26 },
   motor: { nacin: 'turbo', skok: { icon: '🔥', ime: 'Drži za turbo' }, kam: [5.2, 2.9], icon: '🏍️', maks: 17.5, ubrz: 12, skret: 2.1, trava: 0.6, r: 0.85, g: 22 },
   bicikl: { nacin: 'sprint', skok: { icon: '💨', ime: 'Drži za sprint' }, kam: [5.2, 2.9], icon: '🚲', maks: 11.8, ubrz: 6, skret: 1.9, trava: 0.65, r: 0.7, g: 22 },
+  buggy: { nacin: 'nitro', stvari: true, skok: { icon: '🔥', ime: 'Drži za nitro' }, kam: [7.4, 3.4], icon: '🏜️', maks: 21.5, ubrz: 11, skret: 1.75, trava: 0.62, r: 1.2, g: 16.5, ovjes: 1 },
 };
 /** Brojke baš ovog vozila: osnova vrste puta množitelji odabranog vozila. */
 export const brojke = (b) => brojkeVozila(b.vrsta, b.vozilo, VOZILA[b.vrsta]);
@@ -51,7 +54,7 @@ export const gumica = (B, ispred, mjesto = 0) => {
   return d > 0 ? -steg(d / 300, 0, B.ceka) : steg((-d - 20) / 900, 0, B.stize);
 };
 // trening bez protivnika: sekunde za tri, dvije i jednu zvjezdicu
-export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138] };
+export const MEDALJE = { auto: [118, 132, 160], motor: [90, 102, 125], bicikl: [101, 113, 138], buggy: [130, 145, 175] }; // buggy: za jedan krug
 export const STVARI = {
   kost: { icon: '🍖', ime: 'Turbo kost', opis: 'kratko ubrzanje' },
   trokost: { icon: '🍖', ime: 'Tri turbo kosti', opis: 'tri kratka ubrzanja' },
@@ -96,6 +99,7 @@ export const razinaNaboja = (naboj) => PR.klizanje.filter((t) => naboj >= t).len
  */
 export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   const V = brojke(b);
+  if (V.nacin === 'nitro') return korakBuggyja(b, ulaz, dt, S, stat, brzina, V, PR.turbo);
   const ev = [];
   const { brzina: sB = 0.5, ubrzanje: sU = 0.5, okretnost: sO = 0.5, izdrzljivost: sI = 0.5 } = stat;
   const izdrzi = uz(sI, 0.4);
@@ -331,7 +335,7 @@ export function ulazBota(b, um, S, drugi = [], zamke = [], dt = 1 / 60) {
     const kraj = b.put > S.L * S.krugova - 130;
     o.skok = kMax < 0.07 && !b.umoran && (um.gura ? b.snaga > (kraj ? 0.02 : 0.45 - um.vjestina * 0.2) : b.snaga > (kraj ? 0.1 : 0.85));
     um.gura = o.skok;
-  }
+  } else if (V.nacin === 'nitro') botBuggyja(b, um, S, o, kMax, dt);
   um.ceka = b.stvari.length ? (um.ceka ?? 0.8 + um.r() * 4) - dt : undefined;
   if (um.ceka < 0) {
     const m = moc(b, S, drugi, kMax < 0.05, um.ceka);
@@ -346,12 +350,13 @@ export function ulazBota(b, um, S, drugi = [], zamke = [], dt = 1 / 60) {
 // ------------------------------------------------------------------ utrka
 export class Utrka {
   /**
-   * vrsta: 'auto' | 'motor' | 'bicikl'. vozaci: [{ id, ime, bot, moj, s, vozilo }] redom na startu, s = statsi psa.
+   * vrsta: 'auto' | 'motor' | 'bicikl' | 'buggy'. vozaci: [{ id, ime, bot, moj, s, vozilo }] redom na startu, s = statsi psa.
    * moj = ovo vozilo računa ovaj uređaj. Ostalima mjesto postavlja mreža.
    */
-  constructor(vrsta, vozaci, { seme = 1, tezina = 1, t = -4 } = {}) {
+  constructor(vrsta, vozaci, { seme = 1, tezina = 1, t = -4, krugova = 0 } = {}) {
     this.vrsta = vrsta;
     this.S = staza(vrsta);
+    if (krugova) this.S = { ...this.S, krugova };
     this.r = rng(seme);
     this.B = BOTOVI[tezina] || BOTOVI[1];
     this.t = t; // sekunde od starta, prije njega negativno

@@ -24,7 +24,7 @@ import { dodajLetenje } from './letenje-modeli.js';
 import { dodajCuda } from './cuda-modeli.js';
 import { dodajDogadanja } from './dogadanja-modeli.js';
 import { dodajSportove } from './sport-igre.js';
-import { nasipU, mostU } from './utrke-staze.js';
+import { nasipU, mostU, stazaDina } from './utrke-staze.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
 import { textBoard } from './papuk.js';
 import { dodajPrugu } from './vlak-svijet.js';
@@ -81,7 +81,7 @@ export function createDivljinaWorld(scene) {
     snijeg: B(0xf1f6fa), planina: B(0x86a070), litica: B(0x858b94), prasuma: B(0x3f7034), prasuma2: B(0x5a8a3a),
     kristal: B(0x9c93b8), kristal2: B(0xb9b2d0), kristalL: B(0x655d80), kanjon: B(0xd18a58), kanjon1: B(0xa94c2e), kanjon2: B(0xdf9a62),
     dine: B(0xecd592), dine2: B(0xd9b56a), more: B(0x86ba58), cvijet: B(0x8ecb55), cvijet2: B(0xaed468), gljive: B(0x5f7348), gljive2: B(0x74587a), mulj: B(0x4a4436),
-    sport: B(0x74bb52), sport2: B(0x93cc62),
+    trag: B(0xb07a42), sport: B(0x74bb52), sport2: B(0x93cc62),
   };
   const tmp = new THREE.Color();
   const tmp2 = new THREE.Color();
@@ -121,7 +121,13 @@ export function createDivljinaWorld(scene) {
   function bojaTla(x, z, y, str = 0, stara = staraBoja, k = novost(x, z)) {
     if (k < 1) stara(x, z, y, tmp);
     const sp = sportski(x, z);
-    if (sp >= 1) tmp.copy(C.sport).lerp(C.sport2, sum2(x * 0.03, z * 0.03));
+    if (sp >= 1) {
+      tmp.copy(C.sport).lerp(C.sport2, sum2(x * 0.03, z * 0.03));
+      // dine buggy staze; pustinja se nastavlja i uz rubna brda južno i istočno od nje
+      const naDinama = !!prostorNa(x, z)?.dine;
+      const pijeska = naDinama ? 1 : Math.min((x - 840) / 40, (z - 412) / 6, Math.max(z - 720, x - 1748) / 24 + 1) + 0.35 * sum2(x * 0.06, z * 0.06) - 0.17;
+      if (pijeska > 0) tmp.lerp(tmp2.copy(C.dine2).lerp(C.dine, Math.min(1, y / 11)).lerp(C.trag, naDinama ? 0.62 * stazaDina(x, z) : 0), Math.min(1, pijeska));
+    }
     else if (k > 0) {
       const w = udjeli(x, z);
       let r = 0;

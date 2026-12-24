@@ -81,6 +81,11 @@ export const UPUTE = {
     tipke: [['LR', 'skreći; pedale idu same'], ['SPACE', 'sprint dok imaš snage', { drzi: true }]],
     savjeti: ['Vozi odmah iza drugoga: tamo se snaga brže vraća.', 'Čuvaj snagu za uzbrdicu i cilj.'],
   },
+  buggy: {
+    cilj: 'Prođi veliki krug po dinama prije ostalih.', pad: 'sport',
+    tipke: [['LR', 'skreći; gas ide sam'], ['SPACE', 'nitro, dok ga ima u mjeraču', { drzi: true }], ['UD', 'u zraku poravnaj buggy s dinom'], ['1', 'baci moć naprijed (ili je upotrijebi)', { ik: '⬆️' }], ['2', 'baci moć iza sebe', { ik: '⬇️' }], ['3', 'zamijeni: odaberi drugu moć', { ik: '🔄' }]],
+    savjeti: ['Skokovi i dobar doskok pune nitro.', 'Preko mekog pijeska smiješ sjeći zavoj, ali sporije.', 'Stisni nitro tik prije „Kreni!” za brzi start.'],
+  },
   trcanje: {
     cilj: 'Stigni do cilja prije ostalih.', pad: 'sport',
     tipke: [['LR', 'lijeva pa desna šapa, naizmjence i brzo'], ['1 2', 'isto to: prva tipka lijeva, druga desna šapa', { ik: '🐾🐾' }], ['SPACE', 'skok preko prepone']],

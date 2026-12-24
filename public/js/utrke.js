@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { TRKALISTE, tockaStaze, nadjiNaStazi, kut, staza } from './utrke-staze.js';
 import { Utrka, VOZILA, STVARI, PR, MEDALJE, razinaNaboja, novoVozilo, brojke as brojkeVozila } from './utrke-pravila.js';
 import { napraviVozilo, napraviStvari, mjestoPrijave, BOJE_VOZILA } from './utrke-modeli.js';
+import { nagibTla } from './utrke-buggy.js';
+import { DIONICE, OKO } from './utrke-dine.js';
 import { rng } from './sport-logika.js';
 import { ZAREZ } from './jezik.js';
 
@@ -42,7 +44,7 @@ export class UtrkaIgra {
     const g = (this.g = u.g);
     this.vrsta = u.def.vozila;
     this.vise = u.sastav.some((i) => !i.bot && i.id !== u.jaId);
-    this.U = new Utrka(this.vrsta, startniRed(u.sastav, u.sjeme).map((i) => ({ id: i.id, ime: i.ime, bot: i.bot, s: i.s, vozilo: i.vozilo, moj: i.id === u.jaId })), { seme: u.sjeme, tezina: u.p.tezina, t: u.t });
+    this.U = new Utrka(this.vrsta, startniRed(u.sastav, u.sjeme).map((i) => ({ id: i.id, ime: i.ime, bot: i.bot, s: i.s, vozilo: i.vozilo, moj: i.id === u.jaId })), { seme: u.sjeme, tezina: u.p.tezina, t: u.t, krugova: u.p.staza === 'dva' ? 2 : 0 });
     this.v = this.U.vozac(u.jaId);
     this.nula = performance.now() - u.t * 1000; // trenutak starta po satu, isti za sve
     this.t = 0;
@@ -233,6 +235,12 @@ export class UtrkaIgra {
     tockaStaze(S, b.s, b.u, T);
     const cy = b.zrak ? y : T.y;
     b.y += (cy - b.y) * (daleko ? 1 : Math.min(1, dt * 14));
+    if (S.tlo) {
+      nagibTla(S, b.x, b.z, b.h, T);
+      T.nagib = T.uz;
+      T.h = b.h;
+      b.bok = b.zrak ? (b.bok || 0) * 0.97 : Math.atan(T.bok);
+    }
     b.nagib = b.zrak ? b.nagib * 0.97 : Math.atan(T.nagib) * Math.cos(b.h - T.h);
   }
 
@@ -259,7 +267,8 @@ export class UtrkaIgra {
       }
       if (!moj) continue;
       this.kod(v.b, 0.4);
-      if (e === 'raketa') {
+      if (e === 'nitro') this.ton(260, 0.5, 'sawtooth', 0.07, 0, 460);
+      else if (e === 'raketa') {
         g.ui.toast({ icon: '🚀', title: 'Odličan start!', text: 'Skok u pravom trenutku daje turbo.', usput: true });
         this.ton(300, 0.6, 'sawtooth', 0.08, 0, 500);
       } else if (e === 'turbo' || e === 'ploca') {
@@ -309,7 +318,7 @@ export class UtrkaIgra {
     this.prikaziPlocu();
     const vrijeme = this.v.cilj ? r2(this.v.cilj) : null;
     const opis = vrijeme ? `Vrijeme: ${vrijemeTekst(vrijeme)}.` : 'Do cilja je ostalo još malo.';
-    if (this.U.vozaci.length === 1) return { zvjezdice: vrijeme ? MEDALJE[this.vrsta].filter((m) => vrijeme <= m).length : 0, rezultat: vrijeme, opis };
+    if (this.U.vozaci.length === 1) return { zvjezdice: vrijeme ? MEDALJE[this.vrsta].filter((m) => vrijeme <= m * (this.U.S.krugova / staza(this.vrsta).krugova)).length : 0, rezultat: vrijeme, opis };
     const mjesto = red.findIndex((x) => x[0] === this.v.id) + 1 || red.length;
     return { mjesto, od: red.length, rezultat: vrijeme, opis };
   }
@@ -339,7 +348,7 @@ export class UtrkaIgra {
       const ime = v !== this.v && pas.userData.tag;
       if (ime) ime.visible = V.distanceTo(g.camera.position) > 11;
       pas.position.copy(V);
-      pas.rotation.set(-(v.b.nagib || 0), h, m.userData.tijelo.rotation.z * 0.8, 'YXZ');
+      pas.rotation.set(-(v.b.nagib || 0), h, m.userData.tijelo.rotation.z * 0.8 + (v.b.bok || 0), 'YXZ');
     }
     this.stvari.osvjezi(U, this.t);
     this.trag(this.v.b, dt);
@@ -384,6 +393,7 @@ export class UtrkaIgra {
     this.dim = (this.dim || 0) - dt;
     if (this.dim > 0 || b.v < 4) return;
     this.dim = 0.05;
+    if (nacinVoznje(b) === 'nitro') return this.pijesak(b);
     const n = razinaNaboja(b.naboj);
     this.kod(b, 0.15);
     V.x -= Math.sin(b.h) * 1.1;
@@ -391,6 +401,17 @@ export class UtrkaIgra {
     if (b.klizi && !b.zrak) this.g.effects?.burst?.(V, [0xe8e4da, 0x5ac8ff, 0xffa52e, 0xff6ad5][n], n ? 4 : 2, 2);
     else if (b.trava && !b.zrak) this.g.effects?.burst?.(V, 0x8fbf5a, 2, 2);
     else if (nacinVoznje(b) === 'turbo' && !b.zrak && Math.random() < 0.6) this.g.effects?.burst?.(V, 0xa87a4c, 2, 2);
+  }
+  /** Oblak pijeska iza kotača, a u oazi prskanje. */
+  pijesak(b) {
+    if (b.zrak) return;
+    const voda = Math.hypot(b.x - OKO.x, b.z - OKO.z) < OKO.r;
+    for (const s of [-0.9, 0.9]) {
+      this.kod(b, 0.2);
+      V.x += -Math.sin(b.h) * 1.2 + Math.cos(b.h) * s;
+      V.z += -Math.cos(b.h) * 1.2 - Math.sin(b.h) * s;
+      this.g.effects?.burst?.(V, voda ? 0xbfeaff : 0xe6c484, voda ? 5 : b.trava ? 3 : b.klizi ? 2 : 1, voda ? 4 : 2);
+    }
   }
   /** Kamera iza vozila; vraća true kad ju je namjestila. */
   kamera(cam, dt) {
@@ -407,6 +428,11 @@ export class UtrkaIgra {
     if (this.v.cilj) this.krugKam = (this.krugKam || 0) + dt * 0.5;
     const h = this.kamH + (this.krugKam || 0);
     cam.position.set(P.x - Math.sin(h) * d, this.kamY + vis, P.z - Math.cos(h) * d);
+    // iza vrha dine kamera ostane iznad pijeska
+    if (this.U.S.tlo) for (const k of [1, 0.6]) {
+      const tlo = this.U.S.tlo(b.x - Math.sin(h) * d * k, b.z - Math.cos(h) * d * k) + TRKALISTE.y + 1.1;
+      cam.position.y = Math.max(cam.position.y, P.y + (tlo - P.y) / k);
+    }
     cam.lookAt(P.x + Math.sin(h) * 3.4, this.kamY + 1.05, P.z + Math.cos(h) * 3.4);
     const fov = this.fov + (b.turbo > 0 ? 10 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) {
@@ -528,6 +554,14 @@ export class UtrkaIgra {
       puni = b.snaga;
       boja = b.umoran ? '#ff5a4a' : b.zavjetrina ? '#5ac8ff' : '#3ee06a';
       this.pisi('sto', b.umoran ? 'Odmori se…' : b.zavjetrina ? 'U zavjetrini!' : 'Snaga');
+    } else if (nacin === 'nitro') {
+      puni = b.nitro || 0;
+      boja = puni > 0.95 ? '#ff6ad5' : '#ffa52e';
+      this.pisi('sto', b.zrak && b.zrakS > 0.5 ? 'Letiš!' : puni > 0.95 ? 'Nitro je pun!' : 'Nitro');
+      // ime dionice kad pas uđe u nju
+      const D = DIONICE.findLast(([s]) => b.s >= s);
+      if (D && D !== this.dio && U.t > 0 && !v.cilj) this.veliko(D[1], 1.6);
+      if (D) this.dio = D;
     }
     const w = `${Math.round(puni * 100)}%`;
     if (this.zadnji.w !== w) this.el.puni.style.width = this.zadnji.w = w;
