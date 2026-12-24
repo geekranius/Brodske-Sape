@@ -137,6 +137,9 @@ export class BrowserHost {
     if (!this.host.accounts) this.bridge.start();
     this.onUnload = () => this.flush();
     window.addEventListener('pagehide', this.onUnload);
+    // zauzet preglednik zna preskočiti pagehide; prije toga još stigne zadnje što je igra poslala
+    this.onBeforeunload = () => setTimeout(this.onUnload);
+    window.addEventListener('beforeunload', this.onBeforeunload);
   }
 
   addPeer(link, peerId) {
@@ -228,6 +231,7 @@ export class BrowserHost {
 
   async stop() {
     window.removeEventListener('pagehide', this.onUnload);
+    window.removeEventListener('beforeunload', this.onBeforeunload);
     clearTimeout(this.javiTimer);
     this.room?.stop();
     this.room = null;

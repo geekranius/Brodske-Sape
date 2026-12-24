@@ -8,7 +8,7 @@ import {
   izId, rastaviId, slozi, noviPredmet, sanse, prekuj, podigniRazinu, kompletiNaPsu, izgledOpreme, citajIzgled, redRijetkosti,
 } from '../public/js/oprema-podaci.js';
 import {
-  popraviOpremu, smijeNositi, snagaPredmeta, cistiPredmet, jeVezan, noviBroj, baciPlijen, opremaFx, zaCiscenje, razinaPredmeta, jeZasluzen, ucinakRazine, oslabi, cijenaRazineKataloga,
+  popraviOpremu, smijeNositi, snagaPredmeta, cistiPredmet, jeVezan, noviBroj, baciPlijen, opremaFx, zaCiscenje, razinaPredmeta, jeZasluzen, ucinakRazine, oslabi, cijenaRazineKataloga, jaceIzTorbe,
 } from '../public/js/oprema-logika.js';
 import { socketCount, itemValue, sellPrice, salvageYield, validGift } from '../public/js/zanat.js';
 
@@ -282,4 +282,16 @@ test('starenje: podizanje u kovačnici plaća se više što je predmet stariji',
   const a = cijenaRazineKataloga('hat_helmet', 1, 20);
   const b = cijenaRazineKataloga('hat_helmet', 1, 40);
   assert.ok(b.bones > a.bones && b.mats.metal >= a.mats.metal && a.bones > 0);
+});
+
+test('„Obuci najjače”: samo jače i dozvoljeno, a komplet i stvari s draguljem ostaju', () => {
+  const kapa = (razina, rarity) => noviPredmet({ razina, rarity, slot: 'hat', rng: rng(razina) });
+  const slaba = kapa(5, 'common');
+  const jaka = kapa(20, 'epic');
+  const previsoka = kapa(48, 'legendary');
+  const p = { xp: LEVELS[24].xp, quests: {}, inventory: { equipment: [slaba, jaka, previsoka] }, equipped: { hat: slaba }, itemMods: {} };
+  assert.deepEqual(jaceIzTorbe(p, 25), { hat: jaka });
+  assert.deepEqual(jaceIzTorbe({ ...p, equipped: {} }, 25), { hat: jaka });
+  assert.deepEqual(jaceIzTorbe({ ...p, equipped: { hat: jaka } }, 25), {});
+  assert.deepEqual(jaceIzTorbe({ ...p, itemMods: { [slaba]: { g: ['rubin'] } } }, 25), {});
 });

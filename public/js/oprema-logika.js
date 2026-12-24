@@ -214,6 +214,26 @@ export function najboljePoUtoru(progress) {
   return out;
 }
 
+/**
+ * Što iz torbe je jače od onoga što pas nosi: { utor: id }. Samo ono što smije nositi.
+ * Ne dira dijelove kompleta koji već radi ni stvari u koje je igrač ulagao (dragulji, rune, kovačnica).
+ */
+export function jaceIzTorbe(progress, razina = 1) {
+  const mods = progress.itemMods || {};
+  const vrijedi = (id) => snagaPredmeta(id) * ucinakRazine(id, mods[id], razina);
+  const uKompletu = new Set(kompletiNaPsu(progress.equipped || {}).map((k) => k.komplet.id));
+  const out = {};
+  for (const id of progress.inventory?.equipment || []) {
+    const slot = ITEMS[id]?.slot;
+    if (!UTORI.includes(slot)) continue;
+    const na = progress.equipped?.[slot];
+    if (na && (na === id || Object.keys(mods[na] || {}).length || uKompletu.has(ITEMS[na]?.komplet))) continue;
+    const prije = out[slot] || na;
+    if ((!prije || vrijedi(id) > vrijedi(prije)) && smijeNositi(id, progress).ok) out[slot] = id;
+  }
+  return out;
+}
+
 /** Pametan plijen: u pola slučajeva cilja utor za koji pas ima najslabiju opremu (ili nikakvu). */
 export function pametanUtor(equipped, rng = Math.random) {
   if (rng() < 0.5) return null;

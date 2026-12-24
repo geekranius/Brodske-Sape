@@ -127,7 +127,7 @@ export const AVIONI = {
   kako: ['Drži naprijed: avion ubrza i poleti. U zraku je naprijed gore, a natrag dolje.', 'Prati zlatni kolut. Trk ([Shift]) je turbo, a sam se puni.', 'Pobjeđuje tko prvi prođe zadnji kolut iznad piste.'],
   prijava: NA(10, 14),
   ekipe: 0, po: { min: 2, max: 6, zadano: 4 }, sam: true,
-  staze: [{ id: 'krug', name: 'Krug oko igrališta', icon: '🏟️' }, { id: 'divljina', name: 'Preko brda i kanjona', icon: '🏔️' }],
+  staze: [{ id: 'krug', name: 'Krug oko igrališta', icon: '🏟️' }, { id: 'divljina', name: 'Preko brda i kanjona', icon: '🏔️', duljina: 1.4 }],
   statsi: { brzina: 3, okretnost: 2, ubrzanje: 1, izdrzljivost: 1 },
   manje: true, jed: 's',
 };

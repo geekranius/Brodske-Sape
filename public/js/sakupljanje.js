@@ -300,7 +300,7 @@ export class Sakupljanje {
       if (Math.hypot(it.x - pos.x, it.z - pos.z) > doseg || Math.abs(it.y - pos.y) > 1.8) continue;
       const n = dodaj(this.d.st, it.id, it.n);
       if (!n) {
-        if (time - this.toastT > 8) {
+        if (time - this.toastT > 120) { // puna torba je dugo puna: podsjeti, ne zatrpavaj
           this.toastT = time;
           this.g.ui.toast({ icon: '🎒', title: 'Torba je puna', text: 'Na svojoj parceli otvori 🎒 → Torba → Spremi sve u sanduke, ili nešto izradi.' });
         }

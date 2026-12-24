@@ -83,7 +83,7 @@
 .phSkupo{opacity:.65}
 .phKl{font-size:15px}
 
-#pohodHud{position:absolute; top:62px; left:50%; transform:translateX(-50%); width:min(480px,46vw); text-align:center; background:rgba(22,16,38,.86); border:1px solid rgba(180,140,255,.45); border-radius:14px; padding:8px 14px 9px; box-shadow:var(--shadow)}
+#pohodHud{position:absolute; top:var(--vrh-sredine,62px); left:50%; transform:translateX(-50%); width:min(480px,46vw); text-align:center; background:rgba(22,16,38,.86); border:1px solid rgba(180,140,255,.45); border-radius:14px; padding:8px 14px 9px; box-shadow:var(--shadow)}
 .phH1{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .phH1 b{font-size:15.5px; flex:1}
 .phSobe,.phVrijeme{font-size:13px; font-variant-numeric:tabular-nums; min-width:52px; color:rgba(247,239,226,.85)}

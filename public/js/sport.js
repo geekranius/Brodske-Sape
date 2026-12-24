@@ -30,7 +30,7 @@ import { SPORT, SPORTOVI, PLOCA } from './sport-popis.js';
 import { SPORT_IGRE } from './sport-igre.js';
 import { SportHost } from './sport-host.js';
 import {
-  sportStatsi, SPORT_STATSI, SPORT_STATSI_IDS, NACINI, naciniZa, TEZINE, cistiPostavke, mjestaZaIgrace, zapreka, ocjenaPsa, statsiBota, rng, uz, zvjezdice, nagradaSporta,
+  sportStatsi, SPORT_STATSI, SPORT_STATSI_IDS, NACINI, naciniZa, TEZINE, cistiPostavke, mjestaZaIgrace, zapreka, ocjenaPsa, statsiBota, rng, uz, zvjezdice, nagradaSporta, duljinaStaze,
 } from './sport-logika.js';
 import { ATTRS } from './content.js';
 import { PROSTOR } from './divljina-krajevi.js';
@@ -487,7 +487,7 @@ export class Sportovi {
       }
     }
     const udio = n ? udioZaDanas(g.progress, `sp_${u.def.id}`) : 1;
-    const N = nagradaSporta(n, u.p);
+    const N = nagradaSporta(n, u.p, u.def);
     const naslov = 'pobjeda' in o ? (o.pobjeda ? 'Pobjeda!' : o.pobjeda === null ? 'Neriješeno' : 'Poraz') : o.mjesto ? `${o.mjesto}. mjesto` : u.def.name;
     g.rewardSimple({
       bones: Math.round(N.bones * udio), xp: Math.round(N.xp * udio * rastSRazinom(g.levelInfo.level)), icon: u.def.icon, title: `${naslov} ${zv(n)}`,
@@ -704,7 +704,7 @@ export class Sportovi {
     const druge = soba ? [] : this.sobe.filter((x) => x.sport === def.id);
     if (druge.length) h += `<h3 class="dogH">Otvorene igre</h3>${druge.map((x) => `<div class="dogRed"><span class="dogTxt"><b>${esc(x.igraci[0]?.ime)}</b><small>${NACINI[x.p.nacin].name} · igrača: ${x.igraci.length}/${x.max}</small></span>${x.faza === 'ceka' && x.igraci.length < x.max ? `<button type="button" class="dogGumb" data-sp="udji" data-id="${x.id}">Uđi</button>` : `<small>${x.faza === 'ceka' ? 'puno' : 'u tijeku'}</small>`}</div>`).join('')}`;
     h += redak('Kako', izbor('nacin', naciniZa(def).map((id) => ({ id, ...NACINI[id] })), p.nacin)) + `<p class="spMalo">${NACINI[p.nacin].opis}</p>`;
-    if (def.staze?.length > 1) h += redak('Staza', izbor('staza', def.staze, p.staza));
+    if (def.staze?.length > 1) h += redak('Staza', izbor('staza', def.staze, p.staza)) + (duljinaStaze(def, p.staza) > 1 ? `<p class="spMalo">Traje dulje, pa je i nagrada veća: ×${String(duljinaStaze(def, p.staza)).replace('.', ',')}</p>` : '');
     if (p.nacin !== 'sam') {
       if (brojevi.length > 1) h += redak(def.ekipe === 2 ? 'Veličina ekipa' : 'Natjecatelja', izbor('po', brojevi, p.po));
       if (p.nacin === 'igraci') h += redak('Prazna mjesta', izbor('popuni', [{ id: 'true', name: 'Popune botovi' }, { id: 'false', name: 'Ostaju prazna' }], p.popuni));
