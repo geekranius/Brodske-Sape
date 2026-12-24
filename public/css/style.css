@@ -885,6 +885,8 @@ body.hudEdit #touchUI{display:none}
 #resumeBanner{position:absolute; left:50%; top:110px; transform:translateX(-50%); z-index:5; display:flex; gap:8px; align-items:center;
   background:rgba(11,22,39,.92); border:1px solid rgba(111,195,255,.6); border-radius:12px; padding:8px 14px; font-size:13px; box-shadow:var(--shadow); width:max-content; max-width:min(92vw,640px); box-sizing:border-box; flex-wrap:wrap; justify-content:center; text-align:center; animation:resumePulse 1.6s ease-in-out infinite}
 #resumeBanner.hidden{display:none}
+#povratakZaslon{position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; padding:24px; text-align:center; font-size:16px; background:rgba(9,20,37,.94)}
+#povratakZaslon b{font-size:24px; color:var(--amber2)}
 @keyframes resumePulse{50%{border-color:rgba(111,195,255,.15)}}
 /* mobitel: manje i prozračnije po zadanom */
 body.touchMode #questTracker{padding:8px 10px; top:62px}

@@ -111,3 +111,10 @@ export function samoRelej(data) {
   }
   return null;
 }
+
+/**
+ * Server iz konzole s verzijom 1.75.0–1.76.1 prelazi na novu i usred utakmice. Njegovoj stranici zato
+ * kažemo da nove nema: host.mjs (bez zaglavlja Origin) novu vidi i prijeđe na nju kad nitko ne igra.
+ * Od 1.76.2 stranica sama pričeka kraj igre i javi se s ?ceka=1.
+ */
+export const verzijaZa = (req, url, ziva) => (/^http:\/\/127\.0\.0\.1:\d+$/.test(req.headers.get('origin') || '') && !url.searchParams.has('ceka') ? '1.76.1' : ziva);
