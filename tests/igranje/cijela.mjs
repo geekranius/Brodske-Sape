@@ -64,6 +64,7 @@ await ctx.addInitScript((j) => localStorage.setItem('bs_jezik', j), JEZIK);
 let p;
 const stranica = async () => {
   p = await ctx.newPage();
+  p.setDefaultNavigationTimeout(120000); // kad je stroj zauzet, učitavanje traje
   p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
   await p.goto(ADRESA + KORIJEN);
 };
