@@ -2495,7 +2495,7 @@
  "🦮 U šetnji: ${0}": "🦮 On a walk with: ${0}",
  "Dosta! Kamen stiže u kuću. Pusti ga da stane.": "Enough! The stone will reach the house. Let it stop.",
  "Dok kamen klizi, meti da ide dalje i ravnije: drži [Skok]. Kad je kružić na karti zelen, stani.": "While the stone slides, sweep to carry it farther and straighter: hold [Skok]. When the ring on the map turns green, stop.",
- "Kamen je prebrz i ide iza kuće. Nemoj mesti.": "The stone is too fast and will slide past the house. Don't sweep.",
+ "Kamen ide jako i proći će kroz kuću. Ne treba mesti.": "The stone is moving fast and will slide through the house. No need to sweep.",
  "Primili su te u čopor!": "You're in the pack!",
  "Otvori ☰ i Moj čopor: vidiš tko je u njemu i gdje gradite.": "Open ☰ and My pack to see who is in it and where you're building.",
  "${0}: molba za čopor": "${0} wants to join your pack",

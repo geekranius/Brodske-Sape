@@ -359,8 +359,8 @@ export class Curling {
   get dosta() {
     return this.igra.faza === 'klizi' && this.timBaca === this.mojTim && !!this.stane && this.stane.y > -0.35;
   }
-  /** Kamen je bačen prejako: i bez metenja prelazi stražnju crtu. */
-  get prejako() {
+  /** Jak kamen, npr. za izbijanje: i bez metenja prelazi stražnju crtu. */
+  get prolazi() {
     return this.dosta && this.stane.y - KAMEN.r > STAZA.straznja;
   }
   okreni() {
@@ -620,7 +620,7 @@ export class Curling {
       const s = Math.ceil(CILJANJE - I.t);
       t = mojeBacanje ? `Bacaš ti: <b>${imeTezine(this.tezina)}</b>${s <= 15 ? ` · još ${s} s` : ''}<br>${tip ? 'Namjesti metlu, snagu i vrtnju.' : keyText('A i D metla · W i S snaga · 1 vrtnja · kreni: [Skok]')}` : `Baca ${esc(this.u.natjecatelj(this.tkoBaca)?.ime)} (${this.imeEkipe(this.timBaca)})`;
     } else if (I.faza === 'zalet') t = mojeBacanje ? (this.pustio ? '' : keyText('Pusti kamen kad je igla u zelenom: [Skok]')) : '';
-    else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? (this.prejako ? 'Kamen je prebrz i ide iza kuće. Nemoj mesti.' : this.dosta ? 'Dosta! Kamen stiže u kuću. Pusti ga da stane.' : keyText('Meti, da kamen ide dalje i ravnije: drži [Skok]')) : keyText('Kamen je iza sredine! Izmeti ga van: drži [Skok]')) : 'Gledaj kamo kamen skreće.';
+    else if (I.faza === 'klizi') t = this.smijem() ? (this.timBaca === this.mojTim ? (this.prolazi ? 'Kamen ide jako i proći će kroz kuću. Ne treba mesti.' : this.dosta ? 'Dosta! Kamen stiže u kuću. Pusti ga da stane.' : keyText('Meti, da kamen ide dalje i ravnije: drži [Skok]')) : keyText('Kamen je iza sredine! Izmeti ga van: drži [Skok]')) : 'Gledaj kamo kamen skreće.';
     else if (I.faza === 'pauza' || I.faza === 'end') {
       const e = bodoviEnda(I.kamenje);
       t = e.tim == null ? 'U kući nema kamenja.' : `Najbliži su ${this.imeEkipe(e.tim)}: ${e.bodova}`;
