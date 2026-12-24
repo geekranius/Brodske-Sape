@@ -21,7 +21,7 @@ test('svaki sport, zimska igra i mini igra ima cilj i tipke', () => {
     const U = UPUTE[id];
     assert.ok(U?.cilj && U.tipke.length, `${id} nema uputa`);
     for (const [oznake, sto, o] of U.tipke) {
-      assert.ok(sto && oznake.split(' ').every((t) => /^(LR|UD|MOVE|SPACE|SHIFT|[EFB1-5])$/.test(t)), `${id}: ${oznake}`);
+      assert.ok(sto && oznake.split(' ').every((t) => /^(LR|UD|MOVE|SPACE|SHIFT|GAS|KOCI|NOS|TURBO|[EFB1-5])$/.test(t)), `${id}: ${oznake}`);
       if (/\d/.test(oznake)) assert.ok(o?.ik && U.pad, `${id}: broj na mobitelu treba sliku gumba, a na kontroleru njegov gumb`);
     }
   }

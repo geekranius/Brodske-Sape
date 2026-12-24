@@ -74,7 +74,7 @@ export class Platform {
     this.automatika = new Automatika(koraciKvalitete(this.settings.gfx, window.devicePixelRatio || 1));
     this.installEvt = null;
     this.padProzor = new PadProzor();
-    this.pad = { index: null, prev: [], sprint: false, toast: false };
+    this.pad = { index: null, prev: [], sprint: false, toast: false, gas: 0 };
     this.touch = { stick: null, look: null, active: false };
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -559,6 +559,8 @@ export class Platform {
         <button type="button" class="tBtn tBark" data-code="KeyB">📣<small>laj</small></button>
         <button type="button" class="tBtn tPokret" data-pokreti title="Pokreti psa">🎭<small>pokreti</small></button>
         <button type="button" class="tBtn tRun" data-code="ShiftLeft" data-toggle="1">🏃<small>trk</small></button>
+        <button type="button" class="tBtn tGas" data-code="KeyW" data-hold="1">⏫<small>gas</small></button>
+        <button type="button" class="tBtn tKoci" data-code="KeyS" data-hold="1">⏬<small>koči</small></button>
         <button type="button" class="tBtn tSulj" data-code="CapsLock">🐢<small>šuljaj</small></button>
       </div>
       <div class="tMenu">
@@ -814,6 +816,9 @@ export class Platform {
     const busy = game.ui.dialogueOpen || game.ui.modalOpen || game.ui.chatOpen || kotac;
     // držan B: bilo koja palica bira pokret na kotačiću
     if (kotac && (lx || ly || rx || ry)) game.pokreti.smjer(rx || ry ? rx : lx, rx || ry ? ry : ly, 0.3);
+    // u letu su okidači gas i kočnica, a turbo je L3
+    const leti = !!game.letenje?.vozi;
+    this.pad.gas = leti && !busy ? (pad.buttons[7]?.value || 0) - (pad.buttons[6]?.value || 0) : 0;
     if (!busy && m > 0) game.analog = { x: lx, z: -ly, run: rt || this.pad.sprint, pad: true };
     else if (game.analog?.pad) game.analog = null;
     if (!busy && (rx || ry)) {
@@ -830,7 +835,8 @@ export class Platform {
     }
     // L3 mijenja hod → trk → šuljanje → hod
     if (b(10) && !this.pad.prev[10]) {
-      if (game.suljanje) game.toggleSuljanje(false);
+      if (leti) this.pad.sprint = !this.pad.sprint;
+      else if (game.suljanje) game.toggleSuljanje(false);
       else if (this.pad.sprint) {
         this.pad.sprint = false;
         game.toggleSuljanje(true);
@@ -846,6 +852,7 @@ export class Platform {
     for (const [i, map] of Object.entries(PAD_BUTTONS)) {
       const now = b(Number(i));
       const was = !!this.pad.prev[i];
+      if (leti && Number(i) === 6) continue;
       if (vozi && now !== was && game.daska.gumb(Number(i), now)) continue;
       if (now !== was && !vozi && !busy && game.sportovi?.padGumb(Number(i), now)) continue;
       if (now && !was && rb && Number(i) <= 4) {

@@ -5,7 +5,7 @@
   const bot = window.__bot;
   const g = () => B.game;
   const da = (x, z) => Math.hypot(x - g().pos.x, z - g().pos.z);
-  const TIPKE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space'];
+  const TIPKE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space', 'ArrowUp', 'ArrowDown'];
   const pusti = () => { for (const k of TIPKE) g().keys.delete(k); };
   const drzi = (k, da_) => (da_ ? g().keys.add(k) : g().keys.delete(k));
   const prema = (x, z, trk = true) => {
@@ -53,7 +53,7 @@
     const e0 = Math.atan2(c.x - s.x, c.z - s.z) - s.ry;
     const e = Math.atan2(Math.sin(e0), Math.cos(e0));
     pusti();
-    for (const t of (s.naTlu ? ['KeyW'] : [...(e > 0.06 ? ['KeyA'] : e < -0.06 ? ['KeyD'] : []), ...(c.y > s.y + 2 ? ['KeyW'] : c.y < s.y - 0.6 ? ['KeyS'] : [])])) drzi(t, true);
+    for (const t of (s.naTlu ? ['KeyW'] : [...(e > 0.06 ? ['KeyA'] : e < -0.06 ? ['KeyD'] : []), ...(c.y > s.y + 2 ? ['ArrowUp'] : c.y < s.y - 0.6 ? ['ArrowDown'] : []), ...(g().letenje.v.m === 'avion' ? ['KeyW'] : [])])) drzi(t, true);
   };
   const letZadatak = (izraz, dx, dz, cilj) => async (q, s, gotov) => {
     const L = await import('/js/letenje-podaci.js');

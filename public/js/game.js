@@ -5891,7 +5891,7 @@ export class Game {
     }
 
     if (this.cuda?.vozi) this.cuda.vodi(dt, ix, iz, dx, dz);
-    else if (this.letenje?.vozi) this.letenje.vodi(dt, ix, iz, runKey);
+    else if (this.letenje?.vozi) this.letenje.vodi(dt, blocked);
     else if (this.daska?.vozi) this.daska.vodi(dt, ix, iz);
     else if (this.sportovi?.vozi) this.sportovi.vodi(dt, ix, iz);
     else if (vozi) this.zima.vodi(dt, ix);
