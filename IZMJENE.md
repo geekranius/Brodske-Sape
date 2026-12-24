@@ -6,6 +6,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ## 24. prosinca 2026.
 
+- **1.76.2 Nova verzija ne prekida igru:** server prelazi na novu verziju tek kad nitko nije usred sporta, izazova, pohoda ili tamnice. Ako netko zaigra dok traje odbrojavanje, prijelaz se odgađa. Odbrojavanje se sada vidi i u curlingu. [#183](https://github.com/geekranius/Brodske-Sape/pull/183)
 - **1.76.1 Klase pasa u najtežim tamnicama:** Mudracu se prva pogreška u sobi stvarno ne broji, ni kad pas padne, ni kad ga zahvati valjak, a kod čuvara ne odnosi srce. Skakaču most i zavjesa stoje dulje i kad je u dubokoj tamnici bez ekipe. [#182](https://github.com/geekranius/Brodske-Sape/pull/182)
 - **1.76.0 Sport s mišem i uobičajenim tipkama:** lijevi klik je glavni udarac ili šut, desni dodavanje, E uzima loptu, Q je finta, a Esc izlazi. Brojevi više ne troše moći i hranu usred igre. Svaka igra ima ploču „Kako se igra”, sport se pokreće bilo gdje na njegovu terenu, a u košarci lopta ostaje kod psa u skoku i šut sam cilja prema košu. [#181](https://github.com/geekranius/Brodske-Sape/pull/181)
 - **1.75.1 Instalacija na svakom uređaju:** gumb „Instaliraj igru” stoji istaknut na početnom ekranu dok igra nije instalirana. Gdje preglednik to ne može jednim klikom, pokaže kratke upute sa slikama baš za taj uređaj, a iz Facebooka i sličnih aplikacija prvo otvori pravi preglednik. [#180](https://github.com/geekranius/Brodske-Sape/pull/180)

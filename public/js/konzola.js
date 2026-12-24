@@ -27,10 +27,10 @@ let nadogradnja = null;
 let igraci = [];
 
 // host.mjs prelazi na novu verziju kad je popis igrača prazan, i prije toga pozove konzolaStop() i čeka
-// ga. Zato se popis isprazni čim je nova verzija spremna, a najava i odbrojavanje idu u konzolaStop().
+// ga. Zato se popis isprazni kad je nova verzija spremna i nitko nije usred igre, a najava i odbrojavanje idu u konzolaStop().
 // Tako prijelaz s igračima radi i na računalima sa starijim host.mjs.
 function osvjeziPopis() {
-  const prelazi = !!nadogradnja?.spremna;
+  const prelazi = !!nadogradnja?.spremna && !nadogradnja.zauzeto;
   stanje.igraci = prelazi ? [] : igraci;
   if (prelazi) stanje.popis = `Nova verzija ${nadogradnja.nova} je spremna: server je najavi igračima i prelazi na nju.`;
 }
