@@ -84,9 +84,9 @@ export class Olimpijska {
   }
 
   // ------------------------------------------------------------ poruke i kraj
-  javi() {
+  javi(kome = '') {
     const m = this.l.get(this.u.jaId);
-    this.u.posalji({ k: 'r', l: m.l, g: m.g });
+    this.u.posalji({ k: 'r', l: m.l, g: m.g }, kome);
   }
   primi(od, d) {
     const m = this.l.get(od);
@@ -95,6 +95,9 @@ export class Olimpijska {
       m.l = (Array.isArray(d.l) ? d.l : []).slice(0, this.D.pokusaja).map(Number).filter((x) => Number.isFinite(x) && x >= 0);
       m.g = !!d.g;
     } else if (d.k === 'o') m.okret = { s: Number(d.s) || 0, v: Number(d.v) || 0 };
+  }
+  ponovi(kome) {
+    if (this.l.get(this.u.jaId)?.l.length) this.javi(kome);
   }
   otisao(id) {
     this.l.delete(id);
@@ -516,7 +519,6 @@ export class Olimpijska {
     if (this.prepone) this.g.scene.remove(this.prepone);
     const okrenuti = [this.g.dog, ...[...this.g.remotes.values()].map((r) => r.mesh)];
     for (const m of okrenuti) m.rotation.set(0, m.rotation.y, 0, 'XYZ');
-    const P = this.u.def.prijava;
-    if (this.g.region === 'divljina') this.u.postavi(P.x, P.z + 1.5, Math.PI);
+    if (this.g.region === 'divljina') this.u.naPrijavu();
   }
 }

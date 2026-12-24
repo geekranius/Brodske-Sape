@@ -1,6 +1,7 @@
 // Nove zimske igre na Papuku: bob staza, snowpark, umjetničko klizanje i hokej.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 import * as T from '../public/js/papuk-teren.js';
 import * as F from '../public/js/zima-fizika.js';
 import * as N from '../public/js/zima-nove.js';
@@ -265,4 +266,40 @@ test('nove igre: start, medalje i quest za svaku, a nova disciplina je i u Zimsk
   for (const id of ['daska', 'spust', 'bob', 'ples', 'hokej']) assert.equal(S.ZIMSKI_SPORTOVI[id].rewards.length, 3);
   for (const id of ['spust', 'bob', 'ples']) assert.ok(S.IGRE.discipline.includes(id));
   assert.ok(!S.IGRE.discipline.includes('hokej'), 'hokej je momčadski pa nije u Igrama');
+});
+
+test('hokej: kad domaćin ode, vodi sljedeći s popisa, a tko se vrati nastavlja kod njega', async () => {
+  register('./pomoc/three-hook.mjs', import.meta.url);
+  const { NoveIgre } = await import('../public/js/zima-nove-igre.js');
+  const psi = ['a', 'b', 'c'];
+  const svi = new Map(psi.map((id) => {
+    const O = Object.create(NoveIgre.prototype);
+    const poslano = [];
+    const g = { selfId: id, time: 10, region: 'papuk', ui: { toast() {} }, remotes: new Map(psi.filter((x) => x !== id).map((x) => [x, { region: 'papuk' }])), net: { send: (m) => poslano.push(m) } };
+    const run = { d: { kind: 'hokej' }, host: 'a', tim: 0, igraci: [['a', 0], ['b', 1], ['c', 0]], igra: new N.HokejIgra(1), udarci: new Map(), udarac: 4, dog: 3 };
+    run.igra.gol = [2, 1];
+    run.igra.ima = 'a';
+    run.igra.botovi = [{ id: 'b0', tim: 1, x: 70, z: 10 }];
+    Object.assign(O, { g, zima: { run, stopRun() { this.run = null; } }, utakmice: new Map([['a', { igraci: [] }]]) });
+    return [id, { O, run, poslano }];
+  }));
+  for (const id of ['b', 'c']) svi.get(id).O.primi('hok:a', null);
+  const [a, b, c] = psi.map((id) => svi.get(id));
+  assert.deepEqual([b.run.host, c.run.host], ['b', 'b']);
+  assert.deepEqual(b.run.igra.gol, [2, 1], 'rezultat ostaje');
+  assert.equal(b.run.igra.ima, null, 'pak nije kod psa kojeg više nema');
+  for (let i = 0; i < 200; i++) b.run.igra.korak(0.016, [{ id: 'b', tim: 1, x: 60, z: 10, vx: 0, vz: 0, ry: 0 }, { id: 'c', tim: 0, x: 80, z: 12, vx: 0, vz: 0, ry: 0 }]);
+  assert.ok(Object.values(b.run.igra.pak).every(Number.isFinite) && b.run.igra.botovi.every((x) => Number.isFinite(x.x)));
+  // prva radnja gosta nakon preuzimanja vrijedi
+  const radnje = [];
+  b.O.izvedi = (r, p, sto) => radnje.push(sto);
+  b.O.primi('hokp:c', { h: 'b', m: 0, u: 5, a: 'uzmi' });
+  assert.deepEqual(radnje, ['uzmi']);
+  // stari domaćin se vrati iz pozadine: ne vodi drugu utakmicu
+  const popis = b.poslano.find((m) => m.id.startsWith('hokl:'));
+  a.O.primi(popis.id, popis.s);
+  assert.equal(a.run.host, 'b');
+  const moj = a.poslano.at(-1);
+  b.O.primi(moj.id, moj.s);
+  assert.deepEqual(b.run.igraci.map(([id]) => id).sort(), psi);
 });

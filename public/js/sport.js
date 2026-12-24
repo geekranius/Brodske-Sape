@@ -23,6 +23,7 @@
 //   bezKrugova                 true: bez krugova u boji ekipe pod psima
 //   cilj()                     { x, z, label } za strelicu
 //   ishod(rez)                 što je rez iz u.zavrsi(rez) meni donio: { pobjeda | mjesto, od | zvjezdice, rezultat, opis }
+//   ponovi(kome)               netko se vratio nakon pukle veze: pošalji opet ono što se šalje samo jednom
 //   ugasi()                    makni sve što si dodao
 import * as THREE from 'three';
 import { SPORT, SPORTOVI, PLOCA } from './sport-popis.js';
@@ -49,6 +50,7 @@ export class Utakmica {
     this.s = sportovi;
     this.g = sportovi.g;
     this.id = m.id;
+    this.br = m.br;
     this.def = SPORT[m.sport];
     this.p = m.p; // { nacin, po, popuni, tezina, staza }
     this.prostor = PROSTOR[this.def.prostor] || null;
@@ -83,6 +85,16 @@ export class Utakmica {
     g.vault = null;
     g.ry = ry;
     g.yaw = ry + Math.PI;
+  }
+  /** Nakon igre psi stoje jedan pokraj drugoga ispred prijave, a ne svi na istom mjestu. */
+  naPrijavu(naprijed = 1.5, ry = Math.PI) {
+    const P = this.def.prijava;
+    this.postavi(P.x + this.uRedu, P.z + naprijed, ry);
+  }
+  /** Koliko sa strane stoji moj pas nakon igre: 0, 1,4, −1,4, 2,8… */
+  get uRedu() {
+    const i = Math.max(0, this.sastav.indexOf(this.ja));
+    return i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.4 : 0;
   }
   /** Brzina trčanja u svim sportovima ovisi samo o statu brzina (oprema je već u njemu). */
   brzinaMul() {
@@ -323,6 +335,7 @@ export class Sportovi {
       }
       this.prvi = false;
       this.sobe = nove;
+      this.uskladi();
       if (this.soba) this.cekam = null;
       else if (this.lokal && !nove.length) {
         this.lokal = null; // izašao iz sobe na uređaju: opet vrijedi server
@@ -336,10 +349,14 @@ export class Sportovi {
     }
     else if (m.a === 'pocni') this.pocni(m);
     else if (m.a === 'van') {
-      if (u?.id === m.id) this.prekini();
+      if (u?.id === m.id) this.ispao();
     } else if (!u) return;
-    else if (m.a === 'd') u.igra.primi?.(m.od, m.d);
-    else if (m.a === 'otisao') {
+    else if (m.a === 'd') {
+      if (m.d?.ponovi) u.igra.ponovi?.(m.od);
+      else u.igra.primi?.(m.od, m.d);
+    } else if (m.a === 'voditelj') {
+      if (u.id === m.id) this.noviVoditelj(m.voditelj);
+    } else if (m.a === 'otisao') {
       const prije = u.voditelj;
       const n = u.natjecatelj(m.id);
       u.voditeljId = m.voditelj;
@@ -347,6 +364,30 @@ export class Sportovi {
       u.igra.otisao?.(m.id);
       if (!prije && u.voditelj) u.igra.postaoVoditelj?.();
     } else if (m.a === 'kraj' && u.id === m.id) this.kraj(m.rez || {});
+  }
+
+  noviVoditelj(id) {
+    const u = this.run;
+    const prije = u.voditelj;
+    u.voditeljId = id;
+    if (!prije && u.voditelj) u.igra.postaoVoditelj?.();
+  }
+  /** Server je psa izbacio iz igre koja traje (predugo bez veze ili u pozadini). */
+  ispao() {
+    if (!this.run) return;
+    const gotova = this.run.faza === 'kraj';
+    this.prekini();
+    if (!gotova) this.toast('🚪', 'Igra je otišla dalje', 'Predugo te nije bilo, pa su ostali nastavili bez tebe. Otvori novu igru kad želiš.');
+  }
+  /** Popis soba kaže i što je možda propušteno dok veze nije bilo: početak, novi voditelj ili kraj. */
+  uskladi() {
+    const u = this.run;
+    const s = this.soba;
+    if (this.lokal || (u && u.br == null) || (s && s.br == null)) return; // stariji server
+    if (u && u.faza !== 'kraj' && s?.id !== u.id) return this.ispao();
+    if (!s) return;
+    if (s.faza === 'igra' ? !u || u.br !== s.br : u && u.faza !== 'kraj') return this.salji({ a: 'propusteno', br: u?.br || 0 });
+    if (s.faza === 'igra' && s.voditelj && s.voditelj !== u.voditeljId) this.noviVoditelj(s.voditelj);
   }
 
   // ------------------------------------------------------------ početak i kraj
@@ -365,6 +406,12 @@ export class Sportovi {
     if (!SPORT[m.sport] || !SPORT_IGRE[m.sport]) return;
     this.prekini();
     this.g.letenje?.prekini(); // tko je u međuvremenu poletio, vraća se na tlo
+    if (this.g.moci?.natjecanje?.() || this.g.koraci?.nosi) { // igra već nešto drugo i to ne smije izgubiti
+      this.salji({ a: 'izadi' });
+      this.toast(SPORT[m.sport].icon, 'Igra je počela bez tebe', 'Usred druge igre ili dostave ne možeš u sport.');
+      return;
+    }
+    this.oslobodi();
     this.g.ui.closeAllModals();
     if (this.g.suljanje) this.g.toggleSuljanje(false);
     const u = new Utakmica(this, m);
@@ -376,6 +423,14 @@ export class Sportovi {
     this.izlaz.classList.remove('hidden');
     if (!u.igra.ploca) this.toast(u.def.icon, u.def.name, u.def.kako.slice(0, 2).join(' '), { ms: 6500 });
     this.g.updateTracker();
+  }
+  /** Tko je dok čeka početak zajahao, sjeo u vlak ili počeo graditi, prvo to prekida. */
+  oslobodi() {
+    const g = this.g;
+    if (g.mounted) g.dismountHorse(true);
+    if (g.vlak?.sjedim) g.vlak.sidji(true);
+    g.gradnja?.izlazIzGradnje?.();
+    g.cuda?.prekini?.();
   }
   /** Makni igru bez rezultata (izlazak, prekid). */
   prekini() {
@@ -690,8 +745,12 @@ export class Sportovi {
   }
   /** Veza se vratila: server je u međuvremenu mogao izbaciti psa iz igre. */
   povratak() {
+    if (this.run && !this.run.ja) this.ispao(); // server se ponovno pokrenuo, pa pas ima novu oznaku
     this.bezServera.clear();
     this.pitaoAt = -1e9;
+    if (!this.run || this.lokal) return;
+    this.run.posalji({ ponovi: 1 }); // što su drugi javili dok me nije bilo
+    this.run.igra.ponovi?.('');
   }
   dispose() {
     this.prekini();

@@ -166,6 +166,10 @@ export class EkipniPrikaz {
     if (d.m) this.sim.primiStanje(d.m);
     for (const e of d.e || []) this.dogadaj(e);
   }
+  /** Stari voditelj je otišao, možda baš nakon pogotka: igra se nastavlja od centra. */
+  postaoVoditelj() {
+    this.sim.preuzmi?.();
+  }
   otisao(id) {
     this.u.uBota(id);
     const p = this.sim.poId.get(id);

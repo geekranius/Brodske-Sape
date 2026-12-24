@@ -179,8 +179,12 @@ export class Skate {
       u.zavrsi({ l: poredaj(u.sastav.map((n) => [n.id, this.bodovi.get(n.id) || 0])) });
     }
   }
+  ponovi(kome) {
+    if (this.gotovi.has(this.u.jaId)) this.u.posalji({ f: this.bodovi.get(this.u.jaId) }, kome);
+  }
   primi(od, d) {
     const u = this.u;
+    if (!u.voditelj && this.botovi.size) this.botovi.clear(); // vođenje je preuzeo netko drugi, pa i botove
     if (Number.isFinite(d?.f)) {
       this.bodovi.set(od, d.f);
       this.gotovi.add(od);
@@ -224,7 +228,7 @@ export class Skate {
     this.g.daska.ugasi();
     this.grupa.removeFromParent();
     // pas ostane ispred ulaza, a ne usred rampe
-    const p = uSvijetParka(0, -24, 0);
+    const p = uSvijetParka(this.u.uRedu, -24, 0);
     this.g.pos.set(p.x, this.g.world.groundHeight?.(p.x, p.z) ?? p.y, p.z);
     this.g.snapCamera = true;
   }

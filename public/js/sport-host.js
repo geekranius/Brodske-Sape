@@ -1,13 +1,15 @@
 // Sportski svijet na serveru: sobe u kojima se skupljaju igrači, tko je u kojoj ekipi, početak i kraj.
 // Samu igru računa jedan igrač (voditelj), a server drugima samo prenosi njegove poruke. Ako voditelj
-// ode ili mu pukne veza, voditelj postane sljedeći igrač i igra ide dalje. Zato novi sport ovdje ne treba ništa.
+// ode, ode u pozadinu ili mu pukne veza, voditelj postane sljedeći igrač i igra ide dalje. Zato novi sport ovdje ne treba ništa.
 import { SPORT } from './sport-popis.js';
 import { cistiPostavke, cistiStatse, mjestaZaIgrace, sloziSastav, zapreka } from './sport-logika.js';
 
 const NAJVISE_SOBA = 40;
 const PORUKA_MAX = 1800; // znakova u jednoj poruci igre
 const ODBROJ = 4000; // ms od „Kreni” do početka
-const PRAZNO = 8000; // toliko dugo čekamo igrača kojem je pukla veza
+const PRAZNO = 15000; // toliko dugo čekamo igrača kojem je pukla veza
+const TIHO = 2500; // voditelj koji se toliko ne javlja (pozadina, pukla veza) predaje vođenje
+const PREDUGO = 25000; // tko toliko drži igru u pozadini, izlazi, da ostali ne čekaju
 
 export class SportHost {
   constructor(host, sat = () => Date.now()) {
@@ -33,7 +35,7 @@ export class SportHost {
   }
   /** Kako soba izgleda drugima (bez statsa). */
   opis(s) {
-    return { id: s.id, sport: s.sport, faza: s.faza, p: s.p, domacin: s.domacin, igraci: s.igraci.map((i) => ({ id: i.id, ime: i.ime, dogId: i.dogId, ekipa: i.ekipa })), max: mjestaZaIgrace(SPORT[s.sport], s.p) };
+    return { id: s.id, sport: s.sport, faza: s.faza, p: s.p, domacin: s.domacin, br: s.br || 0, voditelj: s.voditelj || '', igraci: s.igraci.map((i) => ({ id: i.id, ime: i.ime, dogId: i.dogId, ekipa: i.ekipa })), max: mjestaZaIgrace(SPORT[s.sport], s.p) };
   }
   /** Popis soba svima u istom kraju. */
   objavi(regija) {
@@ -94,8 +96,9 @@ export class SportHost {
         moja.sjeme = Math.floor(Math.random() * 1e9);
         moja.voditelj = p.id;
         moja.pocinje = this.sat() + ODBROJ;
+        moja.br = (moja.br || 0) + 1;
         moja.sastav = sloziSastav(def, moja.p, moja.igraci, moja.sjeme);
-        this.svima(moja, { t: 'sport', a: 'pocni', id: moja.id, sport: moja.sport, p: moja.p, sjeme: moja.sjeme, sastav: moja.sastav, voditelj: moja.voditelj, za: ODBROJ });
+        this.svima(moja, this.pocetak(moja));
         return this.objavi(p.region);
       }
       case 'd': {
@@ -110,10 +113,18 @@ export class SportHost {
         if (!moja || moja.faza !== 'igra' || moja.voditelj !== p.id) return;
         const rez = msg.rez && typeof msg.rez === 'object' && JSON.stringify(msg.rez).length <= PORUKA_MAX ? msg.rez : {};
         this.svima(moja, { t: 'sport', a: 'kraj', id: moja.id, rez });
+        moja.zadnja = { br: moja.br, rez };
         // ostaju zajedno: domaćin može odmah pokrenuti novu
         moja.faza = 'ceka';
         moja.sastav = null;
         return this.objavi(p.region);
+      }
+      case 'propusteno': {
+        // igraču je pukla veza baš na početku ili na kraju igre: pošalji mu što nije stiglo
+        if (!moja) return;
+        if (moja.faza === 'igra' && msg.br !== moja.br) return this.host.send(client, this.pocetak(moja));
+        if (moja.zadnja && moja.zadnja.br === msg.br) this.host.send(client, { t: 'sport', a: 'kraj', id: moja.id, rez: moja.zadnja.rez });
+        return;
       }
       case 'izadi':
         this.izasao(p.id);
@@ -122,6 +133,9 @@ export class SportHost {
     }
   }
 
+  pocetak(s) {
+    return { t: 'sport', a: 'pocni', id: s.id, br: s.br, sport: s.sport, p: s.p, sjeme: s.sjeme, sastav: s.sastav, voditelj: s.voditelj, za: s.pocinje - this.sat() };
+  }
   igrac(p, msg, ekipa) {
     return { id: p.id, ime: p.name, dogId: p.dogId, ekipa, s: cistiStatse(msg.s) };
   }
@@ -150,20 +164,50 @@ export class SportHost {
     else {
       if (s.domacin === id) s.domacin = s.igraci[0].id;
       if (s.faza === 'igra') {
-        if (s.voditelj === id) s.voditelj = s.igraci[0].id;
+        if (s.voditelj === id) s.voditelj = (s.igraci.find((i) => this.radi(i.id)) || s.igraci[0]).id;
         this.svima(s, { t: 'sport', a: 'otisao', id, voditelj: s.voditelj });
       }
     }
     this.objavi(this.regija(s));
   }
 
+  /** Javlja li se igra ovog igrača (nije u pozadini i veza mu radi). */
+  radi(id) {
+    const p = this.pas(id);
+    return !!p && !p.away && this.tisina(p) < TIHO;
+  }
+  pas(id) {
+    return [...this.host.players.values()].find((x) => x.id === id);
+  }
+  /** Koliko se ms igra ovog igrača ne javlja. */
+  tisina(p) {
+    return this.sat() - (p.vidjen || this.sat());
+  }
+  /** Igru uvijek vodi netko čija igra radi; onaj tko je predugo u pozadini izlazi. */
+  pazi(s) {
+    if (s.faza !== 'igra' || s.igraci.length < 2) return;
+    const zamjena = s.igraci.find((i) => this.radi(i.id));
+    if (!zamjena) return;
+    if (!this.radi(s.voditelj)) {
+      s.voditelj = zamjena.id;
+      this.svima(s, { t: 'sport', a: 'voditelj', id: s.id, voditelj: s.voditelj });
+      this.objavi(this.regija(s));
+    }
+    for (const i of [...s.igraci]) {
+      const p = this.pas(i.id);
+      // kome je pukla veza, tome vrijedi kraći rok u tik()
+      if (p && !p.away && this.tisina(p) > PREDUGO) this.izasao(i.id);
+    }
+  }
+
   tik() {
     const sad = this.sat();
     for (const s of [...this.sobe.values()]) {
       for (const i of [...s.igraci]) {
-        const p = [...this.host.players.values()].find((x) => x.id === i.id);
-        if (!p || p.region !== this.regija(s) || (p.away && sad - (p.awayFrom || sad) > PRAZNO)) this.izasao(i.id);
+        const p = this.pas(i.id);
+        if (!p || p.region !== this.regija(s) || (s.igraci.length > 1 && p.away && sad - (p.awayFrom || sad) > PRAZNO)) this.izasao(i.id);
       }
+      if (this.sobe.has(s.id)) this.pazi(s);
     }
   }
 }

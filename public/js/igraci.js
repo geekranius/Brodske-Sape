@@ -69,6 +69,33 @@ export function mjestoUz(world, p, radius = 0.5) {
   return null;
 }
 
+/**
+ * Mjesto dolaska u kraj: tko stiže za drugim psom ili zajedno s njim, stane pokraj njega, a ne u njega.
+ * tu = psi koji već stoje u tom kraju ({ x, z }), prije = koliko pasa kreće zajedno sa mnom, a ima prednost.
+ */
+export function mjestoDolaska(world, sp, tu, prije = 0, radius = 0.5) {
+  const zauzeto = (x, z) => tu.some((p) => Math.hypot(p.x - x, p.z - z) < 1.1);
+  if (!prije && !zauzeto(sp.x, sp.z)) return sp;
+  const y0 = world.groundHeight(sp.x, sp.z);
+  let red = Math.max(0, prije - 1); // koliko slobodnih mjesta prepustiti drugima
+  for (const r of [1.5, 2.8]) {
+    for (let i = 0; i < 8; i++) {
+      // redom desno, lijevo pa ukoso: nitko ne stoji drugome pred nosom
+      const a = (sp.ry ?? Math.PI) + (i % 2 ? -1 : 1) * (Math.PI / 2 + (i >> 1) * (Math.PI / 4));
+      const dx = Math.sin(a) * r;
+      const dz = Math.cos(a) * r;
+      const x = sp.x + dx;
+      const z = sp.z + dz;
+      const y = world.groundHeight(x, z);
+      if (Math.abs(y - y0) > 0.6 || world.isWater?.(x, z) || zauzeto(x, z)) continue;
+      if ([0.35, 0.7, 1].some((k) => world.isBlocked(sp.x + dx * k, sp.z + dz * k, radius, Math.max(y, y0)))) continue;
+      if (red-- > 0) continue;
+      return { ...sp, x, z };
+    }
+  }
+  return sp;
+}
+
 export class Igraci {
   constructor(game) {
     this.g = game;

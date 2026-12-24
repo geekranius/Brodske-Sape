@@ -125,6 +125,9 @@ export class Curling {
       }
     } else if (s.vrsta === 'r') this.potez(od, s);
   }
+  ponovi() {
+    this.objavi();
+  }
   /** Radnja jednog psa: moja ili s mreže. Pravila provjerava domaćin. */
   potez(id, s) {
     const I = this.igra;
@@ -661,9 +664,8 @@ export class Curling {
     window.removeEventListener('pointercancel', this.naGore);
     this.el.remove();
     this.root.removeFromParent();
-    const P = this.u.def.prijava;
     if ((this.u.def.region || 'divljina') === this.g.region) {
-      this.g.pos.set(P.x, this.g.world.groundHeight(P.x, P.z), P.z);
+      this.u.naPrijavu(0, this.g.ry);
       this.g.snapCamera = true;
     }
   }
