@@ -6,6 +6,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ## 24. prosinca 2026.
 
+- **1.79.0 Buggy reli po dinama:** najveća staza u igri, 2,8 km pijeska s deset skokova, kostima zmaja i oazom. S dina se stvarno leti, mekani pijesak koči, a dobar doskok puni nitro. Biraš jedan od četiri buggyja, na jedan ili dva kruga. [#186](https://github.com/geekranius/Brodske-Sape/pull/186)
 - **1.78.0 Izbor vozila i dvije moći:** u utrkama, letenju, sanjkanju i bobu biraš vozilo. Svako drukčije izgleda i vozi se, s prednostima i manama. U auto stanu dvije moći iz kutija: E baca naprijed, Q iza sebe, a F ih zamijeni, i sve to piše na ekranu. Karta, mjesto i krug u utrkama opet se vide. Botove se može prestići: svaki vozi svojim tempom i pričeka te kad pobjegne.
 - **1.77.0 Tipke umjesto klikova:** za laptop s touchpadom **J** je lijevi klik, a **K** desni: u sportu, na dasci, u hokeju, gradnji i kopanju. Strelice okreću kameru kad hodaš s WASD. Miš radi kao i prije. [#184](https://github.com/geekranius/Brodske-Sape/pull/184)
 - **1.76.2 Nova verzija ne prekida igru:** server prelazi na novu verziju tek kad nitko nije usred sporta, izazova, pohoda ili tamnice. Ako netko zaigra dok traje odbrojavanje, prijelaz se odgađa. Odbrojavanje se sada vidi i u curlingu. [#183](https://github.com/geekranius/Brodske-Sape/pull/183)

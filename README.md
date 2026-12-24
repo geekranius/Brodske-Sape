@@ -20,6 +20,7 @@ Igra radi u pregledniku, na računalu, tabletu i mobitelu, bez instalacije. Klik
 
 ## 🆕 Najnovije
 
+- **Buggy reli po dinama (1.79):** najveća staza u igri, 2,8 km pijeska, skokovi, nitro i četiri buggyja.
 - **Izbor vozila i dvije moći (1.78):** auti, motori, bicikli, avioni, zmajevi, sanjke i bobovi, svaki s prednostima i manama.
 - **Sport s mišem (1.76):** tipke kao u poznatim igrama, upute uz svaki sport i start bilo gdje na terenu.
 - **Olimpijski sportovi (1.74):** curling, atletika, plivanje, skokovi u vodu, veslanje i stolni tenis.
