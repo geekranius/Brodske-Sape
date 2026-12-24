@@ -6,9 +6,10 @@ import { Skup, ogradeU, slovaMesh } from './daska-svijet.js';
 import { tisuce } from './daskanje.js';
 import { statiSporta } from './trikovi.js';
 import { rng } from './sport-logika.js';
+import { pomocZa } from './sport-lakse.js';
 import { POKRET_IDS } from './pokreti.js';
 import {
-  SKATE_PARK, OBLICI, SINE, SLOVA_PARKA, HRBAT, BINA, PRED, TRAJANJE, visinaParka, uSvijetParka, startNa, zvjezdiceZa, poredaj, BotSkate,
+  SKATE_PARK, OBLICI, SINE, SLOVA_PARKA, HRBAT, BINA, PRED, TRAJANJE, visinaParka, uSvijetParka, startNa, zvjezdiceZa, poredaj, pravilaParka, BotSkate,
 } from './sport-skate-pravila.js';
 
 const BETON = [0xc3c8cd, 0xb7bdc4];
@@ -126,7 +127,7 @@ export class Skate {
     this.g.scene.add(this.grupa);
     this.slova = slovaMesh(this.grupa, SLOVA_PARKA, uSvijetParka);
     this.v = this.g.daska.kreni({
-      teren: { ...SKATE_PARK, start: this.start(i) },
+      teren: { ...SKATE_PARK, ...pravilaParka(u.p.varijanta), oprost: 0.6 + 0.4 * pomocZa(u.p).sire, start: this.start(i) },
       uSvijet: uSvijetParka,
       stati: statiSporta(u.ja.s),
       naDogadaj: (d) => {
@@ -140,7 +141,7 @@ export class Skate {
     if (!u.voditelj) return;
     u.sastav.forEach((n, i) => {
       if (!n.bot || this.botovi.has(n.id)) return;
-      const b = new BotSkate({ s: n.s, tezina: u.p.tezina, r: rng(u.sjeme + i * 7919), start: this.start(i) });
+      const b = new BotSkate({ s: n.s, tezina: u.p.tezina, r: rng(u.sjeme + i * 7919), start: this.start(i), varijanta: u.p.varijanta });
       b.v.b.ukupno = this.bodovi.get(n.id) || 0; // tko je zamijenio igrača nastavlja s njegovim bodovima
       this.botovi.set(n.id, b);
     });

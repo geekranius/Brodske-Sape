@@ -787,7 +787,7 @@ export class Sportovi {
     // na istom terenu zna biti više sportova (atletika, bazeni, trkalište, aerodrom)
     const susjedi = soba ? [] : SPORTOVI.filter((x) => x.prostor && x.prostor === def.prostor);
     let h = susjedi.length > 1 ? `<div class="spIzbor spOvdje">${susjedi.map((x) => `<button type="button" data-sp="sport" data-id="${x.id}"${x === def ? ' class="on"' : ''}>${x.icon} ${x.name}</button>`).join('')}</div>` : '';
-    h += `<p class="spUvod">${def.opis}</p><div class="spUpute"><h3>Kako se igra</h3>${uputeHtml(def.id, g.platform)}</div>`;
+    h += `<p class="spUvod">${def.opis}</p><div class="spUpute"><h3>Kako se igra</h3>${uputeHtml(def.id, g.platform, varijanta(def.id, p.varijanta, p.staza))}</div>`;
     // statsi psa koji ovdje vrijede
     const vazni = SPORT_STATSI_IDS.filter((k) => def.statsi?.[k]).sort((a, b) => def.statsi[b] - def.statsi[a]);
     if (vazni.length) h += `<div class="spStatsi">${vazni.map((k) => `<span title="${SPORT_STATSI[k].opis}">${SPORT_STATSI[k].icon} ${SPORT_STATSI[k].name}<u><s style="width:${Math.round(s[k] * 100)}%"></s></u></span>`).join('')}</div><p class="spMalo">Tvoj pas ovdje vrijedi ${Math.round(ocjenaPsa(def, s) * 100)} od 100. Osobine, vještine i oprema to podižu.</p>`;
@@ -796,7 +796,7 @@ export class Sportovi {
     if (druge.length) h += `<h3 class="dogH">Otvorene igre</h3>${druge.map((x) => `<div class="dogRed"><span class="dogTxt"><b>${esc(x.igraci[0]?.ime)}</b><small>${NACINI[x.p.nacin].name} · igrača: ${x.igraci.length}/${x.max}</small></span>${x.faza === 'ceka' && x.igraci.length < x.max ? `<button type="button" class="dogGumb" data-sp="udji" data-id="${x.id}">Uđi</button>` : `<small>${x.faza === 'ceka' ? 'puno' : 'u tijeku'}</small>`}</div>`).join('')}`;
     h += redak('Kako', izbor('nacin', naciniZa(def).map((id) => ({ id, ...NACINI[id] })), p.nacin)) + `<p class="spMalo">${NACINI[p.nacin].opis}</p>`;
     if (def.staze?.length > 1) h += redak('Staza', izbor('staza', def.staze, p.staza)) + (duljinaStaze(def, p.staza) > 1 ? `<p class="spMalo">Traje dulje, pa je i nagrada veća: ×${String(duljinaStaze(def, p.staza)).replace('.', ',')}</p>` : '');
-    const pravila = varijanteZa(def.id);
+    const pravila = varijanteZa(def.id, p.staza);
     if (pravila.length) h += redak('Pravila', izbor('varijanta', [{ id: '', name: 'Obična igra' }, ...pravila], p.varijanta || '')) + (p.varijanta ? `<p class="spMalo">${varijanta(def.id, p.varijanta).opis}${jeSportDana(g.progress, def.id, p, danas()) ? ' <b>Sport dana: dvostruka nagrada!</b>' : ''}</p>` : '');
     if (p.nacin !== 'sam') {
       if (brojevi.length > 1) h += redak(def.ekipe === 2 ? 'Veličina ekipa' : 'Natjecatelja', izbor('po', brojevi, p.po));
@@ -839,6 +839,7 @@ export class Sportovi {
       const D = sp === 'dana' ? sportDana(danas()) : iznenadi(SPORTOVI.filter((s) => (s.region || 'divljina') === g.region), this.sve, this.kocka);
       this.kocka = this.odabran = D.id;
       this.zeljene[D.id] = { ...this.zeljene[D.id], varijanta: D.varijanta };
+      if (this.postavke(SPORT[D.id]).varijanta !== D.varijanta) delete this.zeljene[D.id].staza; // pravilo ne vrijedi na zadnjoj stazi
     }
     else if (sp === 'p') {
       const novo = { [k]: k === 'popuni' ? v === 'true' : k === 'po' || k === 'tezina' ? Number(v) : v };

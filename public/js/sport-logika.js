@@ -115,13 +115,14 @@ export function mjestaZaIgrace(def, p) {
 export function cistiPostavke(def, p = {}) {
   const n = Math.round(Number(p.po));
   const staze = def.staze || [];
+  const staza = staze.some((s) => s.id === p.staza) ? p.staza : staze[0]?.id || '';
   return {
     nacin: naciniZa(def).includes(p.nacin) ? p.nacin : 'botovi',
     po: steg(Number.isFinite(n) ? n : def.po.zadano, def.po.min, def.po.max),
     popuni: p.popuni !== false,
     tezina: [0, 1, 2].includes(p.tezina) ? p.tezina : 1,
-    staza: staze.some((s) => s.id === p.staza) ? p.staza : staze[0]?.id || '',
-    varijanta: varijanta(def.id, p.varijanta)?.id || '',
+    staza,
+    varijanta: varijanta(def.id, p.varijanta, staza)?.id || '',
   };
 }
 

@@ -3,7 +3,7 @@
 import { PROSTOR, SPORT_Y } from './divljina-krajevi.js';
 import { umBota } from './sport-logika.js';
 import { statiSporta } from './trikovi.js';
-import { FIZ, Voznja, kut } from './daska-fizika.js';
+import { Voznja, kut } from './daska-fizika.js';
 
 const P = PROSTOR.skate;
 export const TRAJANJE = 120; // sekundi
@@ -135,11 +135,14 @@ export const poredaj = (l) => [...l].sort((a, b) => b[1] - a[1] || String(a[0]).
 const LINIJE = [[-3, -12], [0, 0], [0, 12], [2, 37], [8, 28], [26, 28], [47, 20], [36, 18], [12, 18], [-4, 20], [-28, 20], [-47, 14], [-38, 4], [-20, 4], [-10, -8], [-10, -28], [-30, -30], [-42, -17], [-28, -17], [-14, -17], [10, -28], [10, -10], [21, -15], [47, -15], [33, 3], [22, 9.5], [8, 9.5], [-8, 30], [-6, 37], [-2, 12], [-2, -12], [12, -15], [30, -15], [47, -4]];
 const SMJEROVI = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]];
 
+/** Zabavna pravila (sport-varijante.js) kao promjena parka. */
+export const pravilaParka = (varijanta) => (varijanta === 'mjesec' ? { teza: 0.55 } : varijanta === 'zvijezde' ? { zvijezda: 4 } : {});
+
 /** Bot vozi istu dasku i istu fiziku kao igrač; težina mu mijenja točnost i hrabrost. */
 export class BotSkate {
-  constructor({ s, tezina = 1, r = Math.random, start }) {
-    this.v = new Voznja(SKATE_PARK, { ...start, stati: statiSporta(s) });
-    this.um = umBota(tezina);
+  constructor({ s, tezina = 1, r = Math.random, start, varijanta = '' }) {
+    this.v = new Voznja({ ...SKATE_PARK, ...pravilaParka(varijanta) }, { ...start, stati: statiSporta(s) });
+    this.um = [0.14, 0.38, 0.88][tezina] ?? umBota(tezina);
     this.r = r;
     this.i = Math.floor(r() * LINIJE.length);
     this.cekaj = 0;
@@ -188,7 +191,7 @@ export class BotSkate {
   uZraku() {
     const { v, um, r } = this;
     const y = v.y - v.T.visina(v.x, v.z);
-    const ostalo = (v.vy + Math.sqrt(Math.max(0, v.vy * v.vy + 2 * FIZ.g * y))) / FIZ.g;
+    const ostalo = (v.vy + Math.sqrt(Math.max(0, v.vy * v.vy + 2 * v.teza * y))) / v.teza;
     if (!this.odluka) {
       this.odluka = { n: 0, bez: r() > um * 1.25, vrti: ostalo > 0.95 && r() < um * 0.6 ? (r() < 0.5 ? -1 : 1) : 0 };
       if (r() < um && (v.vy < 3.5 || this.prilika())) v.potez(3, ...SMJEROVI[Math.floor(r() * 5)]);

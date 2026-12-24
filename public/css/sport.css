@@ -131,6 +131,7 @@ body.touchMode #sportMjera{bottom:calc((env(safe-area-inset-bottom) + 172px) / v
 .spUpute{margin:0 0 12px; padding:10px 14px 12px; border:1px solid rgba(143,224,106,.45); border-radius:14px; background:rgba(120,210,90,.09)}
 .spUpute h3{margin:0 0 4px; font-size:16px}
 .upCilj{margin:0 0 8px; font-size:14px; line-height:1.35; font-weight:700}
+.upPravilo{color:#ffd76a}
 .upTipke,.upSavjeti{margin:0; padding:0; list-style:none}
 .upTipke li{display:flex; align-items:center; gap:10px; padding:3px 0; font-size:13.5px; line-height:1.3}
 .upTipke span{flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px; width:128px}

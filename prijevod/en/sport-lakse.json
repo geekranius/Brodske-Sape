@@ -67,5 +67,16 @@
  "Obična igra": "Normal game",
  "<b>Sport dana: dvostruka nagrada!</b>": "<b>Sport of the day: double reward!</b>",
  "Odigrano: ${0} · pobjeda: ${1} · ${2}${3}": "Played: ${0} · wins: ${1} · ${2}${3}",
- "· tvoj rekord: ${0} ${1}": "· your record: ${0} ${1}"
+ "· tvoj rekord: ${0} ${1}": "· your record: ${0} ${1}",
+ "Park na Mjesecu": "Park on the Moon",
+ "Slaba teža: u zraku stigneš više trikova.": "Low gravity: you have time for more tricks in the air.",
+ "Kiša zvijezda": "Star shower",
+ "Zvijezda se puni četiri puta brže, pa stalno izvodiš posebne trikove.": "The star fills four times faster, so you can keep doing special tricks.",
+ "Golemi kolutovi": "Giant rings",
+ "Kolutovi su gotovo dvostruko veći. Juri punim gasom!": "The rings are almost twice as big. Go full throttle!",
+ "Zadnji let": "Final flight",
+ "Treći let vrijedi dvostruko, pa se sve može preokrenuti.": "The third flight counts double, so everything can still change.",
+ "Zabavna pravila u sportu": "Fun rules in sports",
+ "Lopta s Mjeseca, turbo kosti, skok „bomba”… Svaki dan jedan sport nosi dvostruku nagradu!": "Moon ball, turbo bones, the “bomb” dive… Every day one sport brings a double reward!",
+ "Na ploči sportova klikni Sport dana": "On the sports board click Sport of the day"
 }

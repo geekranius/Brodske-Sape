@@ -5,9 +5,10 @@ import { napraviAvion, napraviZmaj, napraviKolutove, SJEDALO } from './letenje-m
 import { noviAvion, noviZmaj, krozKolut, BOJE_UTRKE, ZMAJ } from './letenje-podaci.js';
 import {
   STAZE_LETA, startUtrke, putanja, botAviona, putBota, vrijemeBota, poredakUtrke, medaljaUtrke, sjemeBota,
-  KOLA, META_SPORT, startZmaja, bodoviSlijetanja, letoviBota, KOLO_S, LET_S, zvjezdiceZmaja, AVIONI, ZMAJEVI,
+  KOLA, META_SPORT, startZmaja, bodoviSlijetanja, letoviBota, KOLO_S, LET_S, zvjezdiceZmaja, zbrojLetova, velicinaKoluta, AVIONI, ZMAJEVI,
 } from './sport-letenje-pravila.js';
 import { voziloBota } from './vozila-podaci.js';
+import { pomocZa } from './sport-lakse.js';
 import { ZAREZ } from './jezik.js';
 
 const sek = (t) => t.toFixed(1).replace('.', ZAREZ);
@@ -105,6 +106,8 @@ export class UtrkaAviona extends Let {
     this.kolutova = {}; // drugi igrači: koliko su ih prošli
     this.kol = napraviKolutove(this.tlo, this.staza.kolutovi);
     this.kol.visible = true;
+    this.puta = velicinaKoluta(pomocZa(u.p).sire, u.p.varijanta);
+    for (const o of this.kol.children) o.scale.setScalar(this.puta);
     this.w.root.add(this.kol);
     this.boje();
     this.moja = putanja(this.staza, this.ja, this.tlo);
@@ -160,8 +163,8 @@ export class UtrkaAviona extends Let {
     if (this.k >= l.length || !this.L.v) return;
     const o = this.kol.children[this.k];
     const { s } = this.L.v;
-    o.scale.setScalar(1 + Math.sin(g.time * 5) * 0.035);
-    if (s.naTlu || !krozKolut(s, l[this.k], o.position.y)) return;
+    o.scale.setScalar(this.puta * (1 + Math.sin(g.time * 5) * 0.035));
+    if (s.naTlu || !krozKolut(s, l[this.k], o.position.y, this.puta)) return;
     this.k++;
     this.boje();
     this.L.ton(440 * 2 ** ((this.k % 12) / 12), 0.25, 'triangle', 0.16);
@@ -300,7 +303,7 @@ export class ZmajNaMetu extends Let {
   sletio(sto, s) {
     const { g, u } = this;
     const d = Math.hypot(s.x - META_SPORT.x, s.z - META_SPORT.z);
-    const b = bodoviSlijetanja(d, this.L.pilot().preciznost);
+    const b = bodoviSlijetanja(d, this.L.pilot().preciznost, pomocZa(u.p).sire);
     g.pos.y = this.tlo(g.pos.x, g.pos.z);
     g.grounded = true;
     if (u.faza !== 'igra') return;
@@ -315,7 +318,7 @@ export class ZmajNaMetu extends Let {
     } else this.gotov({ b: this.zbroj, n: KOLA });
   }
   get zbroj() {
-    return this.bodovi.reduce((a, b) => a + b, 0);
+    return zbrojLetova(this.bodovi, this.u.p.varijanta);
   }
   gotovJe(r) {
     return r?.n >= KOLA;
@@ -353,7 +356,7 @@ export class ZmajNaMetu extends Let {
   /** Bodovi koje je bot do sada skupio. */
   bodoviBota(b, svi = false) {
     const n = svi ? KOLA : Math.max(0, Math.min(KOLA, Math.floor((this.u.t - b.i * 0.8 - LET_S) / KOLO_S) + 1));
-    return b.letovi.slice(0, n).reduce((a, l) => a + l.b, 0);
+    return zbrojLetova(b.letovi.slice(0, n).map((l) => l.b), this.u.p.varijanta);
   }
   stanje() {
     return `🎯 ${Math.min(KOLA, this.bodovi.length + 1)}/${KOLA} · ${this.zbroj}`;
@@ -375,7 +378,7 @@ export class ZmajNaMetu extends Let {
   ishod(rez) {
     const svi = rez.svi || {};
     const b = svi[this.u.jaId]?.b || 0;
-    const o = { rezultat: b, opis: `Ukupno ${b} od ${KOLA * 100} bodova.` };
+    const o = { rezultat: b, opis: `Ukupno ${b} od ${zbrojLetova(Array(KOLA).fill(100), this.u.p.varijanta)} bodova.` };
     if (this.u.p.nacin === 'sam') return { ...o, zvjezdice: zvjezdiceZmaja(b) };
     const l = Object.values(svi);
     return { ...o, mjesto: 1 + l.filter((r) => (r.b || 0) > b).length, od: l.length };

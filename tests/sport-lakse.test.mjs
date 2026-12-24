@@ -128,6 +128,7 @@ test('zabavna pravila: svako ima potpun zapis, a postavke propuštaju samo ona t
     }
     assert.equal(S.cistiPostavke(SPORT[id], { varijanta: 'nema_me' }).varijanta, '');
   }
+  assert.equal(S.cistiPostavke(SPORT.trcanje, { staza: 'prepone', varijanta: 'kosti' }).varijanta, '', 'uz prepone kosti ne vise');
   assert.equal(V.kljucRekorda({ staza: 'm100' }), 'm100');
   assert.equal(V.kljucRekorda({}), '_');
   assert.notEqual(V.kljucRekorda({ varijanta: 'mjesec' }), '_');

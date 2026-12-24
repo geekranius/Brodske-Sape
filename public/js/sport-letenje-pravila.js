@@ -82,7 +82,7 @@ export function putanja(staza, i, tlo) {
 
 // Bot leti točno po sredini kolutova i nikad ne griješi, pa je sporiji od aviona igrača. Među sobom se razlikuju
 // do 12 %, da ih igrač jednog po jednog stiže.
-const TEMPO_AVIONA = [0.79, 0.92, 1.05];
+const TEMPO_AVIONA = [0.7, 0.87, 1.05];
 /** Kako bot leti utrku: najveća brzina i ubrzanje. */
 export function botAviona(s, tezina, r) {
   return { v: AVION.krstari * uz(s.brzina, 0.26) * TEMPO_AVIONA[tezina in TEMPO_AVIONA ? tezina : 1] * (0.94 + r() * 0.12), a: AVION.ubrzaj * uz(s.ubrzanje, 0.4) };
@@ -110,15 +110,19 @@ export const startZmaja = (i) => {
   return { ...p, ry: Math.atan2(META_SPORT.x - p.x, META_SPORT.z - p.z) };
 };
 /** Bodovi za slijetanje d metara od sredine: 100 u samu sredinu, 0 od 25 m. Precizan pas zadnji korak napravi bliže sredini. */
-export const bodoviSlijetanja = (d, preciznost = 0.5) => Math.max(0, Math.round(100 - Math.max(0, d / uz(preciznost) - 0.6) * 4.1));
+export const bodoviSlijetanja = (d, preciznost = 0.5, sire = 1) => Math.max(0, Math.round(100 - Math.max(0, d / uz(preciznost) / sire - 0.6) * 4.1));
 /** Sva slijetanja jednog bota: [{ x, z, d, b }]. */
 export function letoviBota(s, tezina, r) {
   return Array.from({ length: KOLA }, () => {
-    const d = Math.min(24, (9 - 6.2 * umBota(tezina)) * Math.sqrt(-2 * Math.log(Math.max(0.02, r()))));
+    const d = Math.min(24, ([13, 7, 3.3][tezina] ?? 9 - 6.2 * umBota(tezina)) * Math.sqrt(-2 * Math.log(Math.max(0.02, r()))));
     const a = r() * Math.PI * 2;
     return { x: META_SPORT.x + Math.sin(a) * d, z: META_SPORT.z + Math.cos(a) * d, d, b: bodoviSlijetanja(d, s.preciznost) };
   });
 }
+/** Zbroj letova; uz pravilo „Zadnji let” treći vrijedi dvostruko. */
+export const zbrojLetova = (l, varijanta = '') => l.reduce((a, b, i) => a + b * (varijanta === 'zadnji' && i === KOLA - 1 ? 2 : 1), 0);
+/** Koliko su puta kolutovi veći: uz pomoć početniku i uz pravilo „Golemi kolutovi”. */
+export const velicinaKoluta = (sire, varijanta = '') => (1 + (sire - 1) * 0.6) * (varijanta === 'golemi' ? 1.7 : 1);
 export const KOLO_S = 16; // bot kreće u novi let svakih toliko sekundi
 export const LET_S = 12.5; // i toliko leti
 export const zvjezdiceZmaja = (b) => (b >= 255 ? 3 : b >= 195 ? 2 : b >= 100 ? 1 : 0);

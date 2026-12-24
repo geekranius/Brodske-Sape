@@ -35,9 +35,11 @@ export class Voznja {
   /** teren: { vrsta, visina(x,z), sine, rubovi?(x,z), granice, slova, prijelazi, snjegovici } */
   constructor(teren, { x, z, h = 0, v = 0, atributi, stati } = {}) {
     this.T = teren;
+    this.teza = FIZ.g * (teren.teza ?? 1); // zabavno pravilo može oslabiti težu
+    this.krivo = FIZ.krivo * (teren.oprost ?? 1); // koliko doskok smije biti kriv (lakša igra oprašta više)
     this.V = VRSTE[teren.vrsta];
     this.st = stati || statiDaske(atributi);
-    this.b = new Bodovi(this.st);
+    this.b = new Bodovi(teren.zvijezda ? { ...this.st, mjerac: this.st.mjerac * teren.zvijezda } : this.st);
     Object.assign(this, { x, z, h, v, y: teren.visina(x, z), vy: 0, vyTla: 0, vx: 0, vz: 0, t: 0 });
     this.na = 'tlo'; // tlo | zrak | sina | pad
     this.rot = 0; // vrtnja u zraku (ide u trik)
@@ -135,7 +137,7 @@ export class Voznja {
   /** Koliko sekundi do doskoka, ako je tlo ispod psa ravno. */
   doTla() {
     const y = Math.max(0, this.y - this.T.visina(this.x, this.z));
-    return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * FIZ.g * y))) / FIZ.g;
+    return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * this.teza * y))) / this.teza;
   }
   /** Ograda ispred psa na koju stigne skočiti. */
   ogradaIspred() {
@@ -366,7 +368,7 @@ export class Voznja {
     const { T } = this;
     const ix = u.ix || 0;
     this.zrakT += dt;
-    this.vy -= FIZ.g * dt;
+    this.vy -= this.teza * dt;
     let nx = this.x + this.vx * dt;
     let nz = this.z + this.vz * dt;
     const ny = this.y + this.vy * dt;
@@ -411,7 +413,7 @@ export class Voznja {
     if (this.trik?.tipka === 2) this.krajHvata();
     const nedovrsen = this.trik && (this.t - this.trik.od) / this.trik.def.traje < FIZ.dosta;
     this.trik = null;
-    if (krivo > FIZ.krivo || nedovrsen) return this.padni(nedovrsen ? 'trik' : 'krivo');
+    if (krivo > this.krivo || nedovrsen) return this.padni(nedovrsen ? 'trik' : 'krivo');
     const y = this.zrakT;
     this.prijelaz();
     if (pola) {

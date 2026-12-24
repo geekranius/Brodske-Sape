@@ -355,6 +355,8 @@ Nova tamnica je opis u `tamnice-divljine.js` složen od mehanika iz `tamnica-meh
 
 S karte otputuješ odmah. Na trgu je ploča sa svim sportovima. Biraš igraš li protiv botova ili prijatelja, veličinu ekipe i koliko su botovi jaki.
 
+Prvi put igraš na težini Lako: zelena polja su šira, a botovi griješe i pričekaju te kad pobjegnu. Nakon dvije pobjede zaredom igra predloži jače botove, a nakon dva poraza lakše. Pod **Pravila** možeš umjesto obične igre odabrati zabavno pravilo, npr. Lopta s Mjeseca, Turbo kosti ili Bomba! Na vrhu ploče je **Sport dana**, čija prva igra nosi dvostruku nagradu, i **🎲 Iznenadi me** za one koji ne znaju što bi igrali. U svakom sportu skupljaš značke: pobjeda protiv lakih, srednjih i teških botova te isprobano zabavno pravilo.
+
 | Sport | Kako se igra |
 |---|---|
 | ⚽ Nogomet | od 1 na 1 do 5 na 5, s golmanima |
