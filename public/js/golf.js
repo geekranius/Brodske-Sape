@@ -86,7 +86,7 @@ export function buildGolfCourse(root, { x0 = 27, z0 = -9.5, spacing = 3.6 } = {}
   c.textAlign = 'center';
   c.fillText('PAS-GOLF', 128, 52);
   c.font = '22px system-ui, sans-serif';
-  c.fillText('gurni lopticu njuškom', 128, 92);
+  c.fillText('gurni lopticu njuškom', 128, 92, 240);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshLambertMaterial({ map: tex }));
