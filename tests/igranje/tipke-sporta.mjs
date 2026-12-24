@@ -88,10 +88,10 @@ try {
     const o = await p.evaluate(() => {
       return { stiglo: window.stiglo, poruke: window.poruke, mis: window.pustenMis, meni: document.body.classList.contains('dvMeniOtv'), prozor: window.__brod.ui.modalOpen, igra: !!window.__brod.game.sportovi.run };
     });
-    // isto bez miša: J i K umjesto klikova, L i I za ostalo (O otvara postavke)
+    // isto bez miša: J i K umjesto klikova, L i I za ostalo, a u utrkama je treća moć na F (O otvara postavke)
     const bezMisa = await (async () => {
       await p.evaluate(() => { window.stiglo.length = 0; });
-      for (const k of ['k', 'j', 'l', 'i']) {
+      for (const k of ['k', 'j', 'l', 'i', 'f']) {
         await p.keyboard.press(k, { delay: 40 });
         await p.evaluate(() => window.tik(2));
       }
