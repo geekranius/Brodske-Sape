@@ -478,7 +478,7 @@
  "Duboko ispod Divljine": "Deep Below the Wilds",
  "Nera je našla ulaz u dugu tamnicu koja se svaki put složi drukčije. Prođi sva tri dijela i razveseli bosa na kraju.": "Nera found the entrance to a long dungeon that's put together differently every time. Get through all three parts and cheer up the boss at the end.",
  "Uđi u duboku tamnicu": "Enter a Deep Dungeon",
- "Ulaz je pokraj Nere. Pritisni [E], pa odaberi „Uđi sam” ili povedi psa pomoćnika.": "The entrance is next to Nera. Press [E], then choose “Go in alone” or bring a helper dog.",
+ "Jedan ulaz je pokraj Nere, a strelica vodi do najbližeg. Pritisni [E], pa odaberi „Uđi sam” ili povedi psa pomoćnika.": "One entrance is next to Nera, and the arrow leads to the nearest one. Press [E], then choose “Go in alone” or bring a helper dog.",
  "Razveseli bosa na kraju": "Cheer up the boss at the end",
  "Tri dijela, dva odmorišta i bos. Na odmorištu se put spremi, pa možeš nastaviti poslije.": "Three parts, two rest stops and a boss. Your progress is saved at each rest stop, so you can carry on later.",
  "Javi se Neri": "Talk to Nera",
@@ -2409,7 +2409,7 @@
  "Ritam u vodi": "Rhythm in the water",
  "Otplivaj jednu utrku u olimpijskom bazenu.": "Swim one race in the Olympic pool.",
  "Otplivaj utrku": "Swim a race",
- "Zaveslaj na [Skok] kad je mjera u zelenom i udahni prije nego što ti ponestane zraka.": "Stroke with [Skok] when the gauge is in the green and breathe before you run out of air.",
+ "Pritisni [Skok] kad je mjera u zelenom i udahni prije nego što ti ponestane zraka.": "Press [Skok] when the gauge is in the green and breathe before you run out of air.",
  "Vlado stoji kod prijave za plivanje, uz bazen.": "Vlado is by the swimming sign-up, next to the pool.",
  "Vlado je tvoje vrijeme zapisao na ploču uz bazen.": "Vlado wrote your time on the board by the pool.",
  "Šah na ledu": "Chess on ice",
@@ -2487,5 +2487,8 @@
  "Nemaš slobodnih bodova. Dobivaš ih novom razinom, questovima i prvim treninzima kod Borisa.": "You have no free points. You get them from new levels, quests and your first trainings with Boris.",
  "Ojačanje: postoci predmeta +12% po razini, na +3, +5 i +7 još +1 na osobine koje predmet već ima. Začaravanje daje nasumičan dodatak (npr. „vjetra” = brzina).": "Upgrade: the item's percentages +12% per level, plus +1 to the attributes it already has at +3, +5 and +7. Enchanting gives a random bonus (e.g. “of the wind” = speed).",
  "R: kopaj": "R: dig",
- "R: dodaj": "R: add"
+ "R: dodaj": "R: add",
+ "PJESME": "SONGS",
+ "⚽ NOGOMET ⚽": "⚽ FOOTBALL ⚽",
+ "🐾 DIVLJINA 🐾": "🐾 THE WILDS 🐾"
 }

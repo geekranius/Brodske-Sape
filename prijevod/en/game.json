@@ -413,5 +413,6 @@
  "Znaš li? ${0}": "Did you know? ${0}",
  "Nova zona otkrivena (${0}/${1}).": "New zone discovered (${0}/${1}).",
  "+${0} kost${1}": "+${0} 🦴",
- "Ukupno kostiju: ${0}": "Total bones: ${0}"
+ "Ukupno kostiju: ${0}": "Total bones: ${0}",
+ "Imam i posao za tebe, ali ne još. ${0}": "I also have a job for you, but not yet. ${0}"
 }

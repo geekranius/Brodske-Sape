@@ -64,6 +64,7 @@ await ctx.addInitScript((j) => localStorage.setItem('bs_jezik', j), JEZIK);
 let p;
 const stranica = async () => {
   p = await ctx.newPage();
+  p.setDefaultNavigationTimeout(120000); // kad je stroj zauzet, učitavanje traje
   p.on('pageerror', (e) => greske.add(String(e.stack || e).slice(0, 400)));
   await p.goto(ADRESA + KORIJEN);
 };
@@ -84,7 +85,7 @@ const udi = async () => {
     if (Date.now() - od > 90000) throw new Error('ne mogu ući u igru: ' + (await p.evaluate(() => document.body.innerText.slice(0, 500))));
   }
   if (JEZIK === 'en') await p.evaluate(hrvatskiIzrazi, natrag());
-  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js']) await p.addScriptTag({ content: skripta(f) });
+  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js', 'sportovi.js']) await p.addScriptTag({ content: skripta(f) });
   await p.evaluate(async () => { window.__uvjet = (await import(new URL('js/ui.js', location.href))).meetsRequire; });
 };
 // tekstovi u kojima je ostalo hrvatskog

@@ -3,6 +3,7 @@ import { NOGOMET } from './sport-nogomet-pravila.js';
 import { KOSARKA } from './sport-kosarka-pravila.js';
 import { SKOK_DALJ, PLIVANJE } from './sport-olimp-pravila.js';
 import { CURLING } from './sport-curling-pravila.js';
+import { PLOCA } from './sport-popis.js';
 
 const izgled = (shirt, pants, skin, hair, extra = {}) => ({ shirt, pants, skin, hair, ...extra });
 const kod = (s, dx) => ({ x: s.prijava.x + dx, z: s.prijava.z - 0.6 });
@@ -60,13 +61,13 @@ export const SPORT_NPCS = [
     thanks: ['Lijepo! Još malo pa te zovem u svoju ekipu.'],
   },
 ];
-const PLOCA = { x: 906, z: -5 };
+const PRED_PLOCOM = { x: PLOCA.x, z: PLOCA.z + 0.8 }; // strelica staje ondje gdje [E] otvara ploču
 const vrati = (npc, ime, how) => ({ type: 'talk', title: `Vrati se: ${ime}`, npc, how });
 export const SPORT_QUESTS = [
   {
     id: 'sp_prvi', region: 'divljina', title: 'Prvi trening', giver: 'sp_tena', text: 'Odigraj jednu igru u Sportskom svijetu.',
     steps: [
-      korak('Odigraj bilo koji sport', 'sp_igra', PLOCA, 'Priđi ploči na Trgu sporta i pritisni [E]. Odaberi sport i protivnike, pa pritisni Igraj!'),
+      korak('Odigraj bilo koji sport', 'sp_igra', PRED_PLOCOM, 'Priđi ploči na Trgu sporta i pritisni [E]. Odaberi sport i protivnike, pa pritisni Igraj!'),
       vrati('sp_tena', 'Trenerica Tena', 'Tena stoji na Trgu sporta, odmah iza velikih vrata.'),
     ],
     reward: { bones: 70, xp: 90 }, done: 'Prvi trening je gotov. Sada znaš kako se bira sport!',
@@ -74,7 +75,7 @@ export const SPORT_QUESTS = [
   {
     id: 'sp_pobjednik', region: 'divljina', title: 'Okus pobjede', giver: 'sp_tena', require: { allQuests: ['sp_prvi'] }, text: 'Pobijedi u bilo kojem sportu.',
     steps: [
-      korak('Pobijedi u jednoj igri', 'sp_pobjeda', PLOCA, 'Vrijedi svaki sport, protiv botova ili protiv igrača. Za početak odaberi lagane botove.'),
+      korak('Pobijedi u jednoj igri', 'sp_pobjeda', PRED_PLOCOM, 'Vrijedi svaki sport, protiv botova ili protiv igrača. Za početak odaberi lagane botove.'),
       vrati('sp_tena', 'Trenerica Tena', 'Tena stoji na Trgu sporta, odmah iza velikih vrata.'),
     ],
     thanks: ['Znala sam! Pobjednik se vidi već po repu.', 'Teški botovi te čekaju kad god poželiš novi izazov.'],
@@ -107,7 +108,7 @@ export const SPORT_QUESTS = [
   {
     id: 'sp_bazen', region: 'divljina', title: 'Ritam u vodi', giver: 'sp_vlado', text: 'Otplivaj jednu utrku u olimpijskom bazenu.',
     steps: [
-      korak('Otplivaj utrku', 'sp_plivanje', PLIVANJE.prijava, 'Zaveslaj na [Skok] kad je mjera u zelenom i udahni prije nego što ti ponestane zraka.'),
+      korak('Otplivaj utrku', 'sp_plivanje', PLIVANJE.prijava, 'Pritisni [Skok] kad je mjera u zelenom i udahni prije nego što ti ponestane zraka.'),
       vrati('sp_vlado', 'Spasilac Vlado', 'Vlado stoji kod prijave za plivanje, uz bazen.'),
     ],
     reward: { bones: 110, xp: 130 }, done: 'Vlado je tvoje vrijeme zapisao na ploču uz bazen.',

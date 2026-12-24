@@ -372,7 +372,7 @@ export const PAPUK_NPCS = [
     intro: [
       'Bok! Ja sam Nina, speleologinja. Iza mene je Ledena špilja.',
       'Unutra su ledeni blokovi, ledene svirale i topli izvori. Na dnu je smrznuti slap, a iza njega škrinja.',
-      'Nema tu ničeg opasnog, samo zagonetke. S prijateljem je lakše, ali i sam to možeš.',
+      'Nema tu ničeg opasnog, samo zagonetke. S prijateljem je lakše, ali i {sam|sama} to možeš.',
     ],
     thanks: ['{Prošao|Prošla} si cijelu Ledenu špilju! Ovaj ledeni kristal je tvoj.'],
     busy: ['Ulaz u špilju je iza mene, u stijeni.'],

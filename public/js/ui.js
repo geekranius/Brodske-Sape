@@ -8,7 +8,7 @@ import { tipke } from './tipke.js';
 import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { FRAZE } from './javno.js';
-import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, BS_ZONES, ST_ZONES } from './content.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, QUEST_BY_ID, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, BS_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { povecaj, skupineKrajeva, kraceKartice, skupineMjesta } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
@@ -1533,6 +1533,7 @@ export class UI {
         tag = 'Zaključano';
         cls = 'locked';
       }
+      const zasto = cls === 'locked' && !q.story ? stoFali(q, progress) : '';
       const showSteps = st?.status === 'active' || (q.story && st?.status === 'done');
       const steps = showSteps
         ? q.steps
@@ -1552,7 +1553,8 @@ export class UI {
             <div class="qTitle">${q.story || q.lanac || q.zv ? `<span class="qChapter">${q.story || q.lanac || q.zv}</span>` : ''}${escapeHtml(q.title)} <span class="qRegion">${regionTag(q.region)}</span></div>
             <div class="qTag ${st?.status === 'active' ? 'active' : st?.status === 'done' ? 'done' : ''}">${tag}</div>
           </div>
-          ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(keyText(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text))}</div>`}
+          ${cls === 'done' && !q.story ? '' : `<div class="qDesc">${escapeHtml(keyText(this.rod(cls === 'locked' && q.story ? 'Otključava se kad dovršiš prethodno poglavlje.' : st?.status === 'done' ? q.done : q.text)))}</div>`}
+          ${zasto ? `<div class="qDesc">🔒 ${escapeHtml(zasto)}</div>` : ''}
           ${steps ? `<div class="qSteps">${steps}</div>` : ''}
           ${cls === 'done' ? '' : `<div class="qReward">Nagrada: ${reward} · ${npc ? escapeHtml(npc.name) : '—'}</div>`}
           ${st ? `<button type="button" class="qFollow qDetailBtn" data-detail="${q.id}">📋 Detalji</button>` : ''}
@@ -1996,6 +1998,17 @@ export function meetsRequire(quest, progress) {
     if (lv < req.level) return false;
   }
   return true;
+}
+
+/** Zašto je quest još zaključan, jednom rečenicom: prvo quest koji treba dovršiti, pa razina ('' ako se ne da kratko reći). */
+export function stoFali(quest, progress) {
+  const req = quest.require || {};
+  const gotov = (id) => progress.quests?.[id]?.status === 'done';
+  const prije = QUEST_BY_ID[[req.quest, ...(req.allQuests || [])].find((id) => id && !gotov(id))];
+  if (prije) return prije.giver === quest.giver ? `Prvo dovrši „${prije.title}”.` : `Prvo dovrši „${prije.title}” (${npcName(prije.giver)}).`;
+  if (req.level && !meetsRequire({ require: { level: req.level } }, progress)) return `Otključava se na ${req.level}. razini.`;
+  if (req.quests && !meetsRequire({ require: { quests: req.quests } }, progress)) return `Prvo dovrši barem ${req.quests} questova.`;
+  return '';
 }
 
 export function stepText(quest, index, state) {

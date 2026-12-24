@@ -327,12 +327,12 @@ export const NPCS = [
       'Sava miriše najbolje pred kišu. Ne propusti to.',
     ],
     intro: [
-      'Ej, mladi! Noću se po parku šuljaju tri sjene. Mačke nisu, psi nisu... nešto između.',
+      'Ej, {mladi|mlada}! Noću se po parku šuljaju tri sjene. Mačke nisu, psi nisu... nešto između.',
       'Zalaj na njih — glasno, iz trbuha! Sjene ne podnose lavež dobrog psa.',
       'Kad ih otjeraš, park će opet biti naš.',
     ],
     thanks: [
-      'Vidiš kako park diše kad nema sjenki? To je mir. Zapamti ga.',
+      'Vidiš kako park diše kad se nitko ne boji? To je mir. Zapamti ga.',
       'Sjedni sa mnom. Ne moraš ništa. Samo budi tu.',
     ],
     deliver: ['Buhtle! Stjepan zna da djed u parku zaboravi doručkovati. Hvala ti, mladi.'],
@@ -487,7 +487,7 @@ export const QUESTS = [
       { type: 'talk', title: 'Javi djedu Luki', npc: 'luka' },
     ],
     reward: { bones: 130, xp: 120 },
-    done: 'Park je tih. Samo lišće i Sava. Sjene su otišle.',
+    done: 'Park je tih. Samo lišće i Sava. Sjena se više nitko ne boji.',
   },
   {
     id: 'brodska_noc', title: 'Brod dolazi', giver: 'luka',
@@ -501,7 +501,7 @@ export const QUESTS = [
     reward: { bones: 600, xp: 500, skillPoint: 1 },
     done: 'Brod je pristao uz most. Put do Poloja je otvoren!',
     intro: [
-      'Ej, mladi! Osjetio sam te — cijeli Brod je tvoj prijatelj. Ali ovo zadnje ne ide sam.',
+      'Ej, {mladi|mlada}! Osjetio sam te — cijeli Brod je tvoj prijatelj. Ali ovo zadnje ne ide sam.',
       'Stara priča kaže: kad dva psa stanu na dvije daske mosta, zalaju na dva zvona i sretnu se na sredini — brod dolazi.',
       'Pozovi prijatelja. Ako nikoga nema, moj stari Bundaš će stati uz tebe — on zna svaku dasku tog mosta.',
     ],
@@ -935,7 +935,7 @@ export const POLOJ_QUESTS = [
       { type: 'talk', title: 'Javi Roki', npc: 'roko' },
     ],
     reward: { bones: 260, xp: 240, treat: 'riblja', qty: 3 },
-    done: 'Splav je spreman. Roko ga je nazvao "Pas".',
+    done: 'Splav je spreman, a ime mu piše velikim slovima na boku.',
   },
   {
     id: 'mocvarne_sjenke', region: 'poloj', title: 'Sjene oko tornja', giver: 'zoran',
@@ -1166,7 +1166,7 @@ export const RAMARIN_QUESTS = [
     ],
     thanks: ['Tri od tri! Upisujem te u pilotsku knjigu.', 'Od danas si službeno {moj kopilot|moja kopilotkinja}. Rep ostaje izvan komandi.'],
     reward: { bones: 360, xp: 340, skillPoint: 1 },
-    done: 'Letački ispit položen. Luka te službeno zove kopilotom.',
+    done: 'Letački ispit položen. Luka te službeno zove {kopilotom|kopiloticom}.',
   },
   {
     id: 'ramarin_tur', region: 'ramarin', title: 'Upoznaj Ramarin', giver: 'anja',
@@ -1191,7 +1191,7 @@ export const POLOJ_EXTRA_NPCS = [
     dogId: 'koda',
     idle: ['Loptica! Loptica! ...Oprosti. Profesionalna deformacija.', 'Trči, skači, plivaj. Pas je stvoren za sve tri.', 'Arena je spremna. Samo se zagrij.'],
     intro: [
-      'Hej, kolega! Ja sam Rudi, trener Polojskih igara.',
+      'Hej, {kolega|kolegice}! Ja sam Rudi, trener Polojskih igara.',
       'Imamo lopticu, utrku s kozom, plivanje i arenu. Pobijedi u loptici, utrci i plivanju i postaješ Polojska zvijezda. Arena je za vježbu.',
       'Ako želiš samo vježbati — samo reci. Igra se ne plaća kostima, ali se plaća znojem.',
     ],
@@ -1794,7 +1794,7 @@ export const KATAKOMBE_NPCS = [
     intro: [
       'Pas! Našla sam ulaz u stare katakombe ispod Tvrđave. Pet dvorana, svaka s mehanizmom.',
       'Nema tu čudovišta, samo ploče, sanduci, urne koje mirišu i kanal s jakom strujom. I na kraju škrinja.',
-      'Sam možeš proći ako je tvoj pas jak, spretan i pametan. S prijateljem je lakše: dva psa vide više od jednog.',
+      'Možeš proći i bez društva ako je tvoj pas jak, spretan i pametan. S prijateljem je lakše: dva psa vide više od jednog.',
     ],
     thanks: ['{Otvorio|Otvorila} si škrinju Tvrđave! Ovo ću upisati u knjigu Broda.', 'Ključ je tvoj. Katakombe se svaki dan malo promijene, pa navrati opet.'],
     busy: ['Stube dolje su iza mene. Pazi na ploče, sanduke i struju.'],
@@ -1805,7 +1805,7 @@ export const KATAKOMBE_NPCS = [
     x: -5.2, z: 19.5, ry: Math.PI / 2, region: 'katakombe', travel: 'brod',
     look: { shirt: 0xb8864a, pants: 0x4a4436, skin: 0xe0b28a, hair: 0x7a4a2a, hat: 0xd9c08a },
     idle: [
-      'Dvorana ploča: obje ploče moraju biti pritisnute. Sam? Gurni sanduk na jednu.',
+      'Dvorana ploča: obje ploče moraju biti pritisnute. Nemaš društva? Gurni sanduk na jednu.',
       'Težak sanduk ide polako. Pas sa Snagom 8 ili dva psa zajedno guraju ga brže.',
       'Urne: njuškaj (F) da vidiš redoslijed. Natpis na kamenu čita pas s Pameti 7.',
       'Kanal: struja je jaka. Spusti most pločom ili plivaj ako imaš Izdržljivost 8.',
@@ -2011,7 +2011,7 @@ export const LABIRINT_NPCS = [
     idle: [
       '{Izgubio|Izgubila} si se? Pritisni [F]: njuh pokaže nekoliko polja pravog puta. Što bolji Njuh, to dalje vidiš.',
       'Pas na vidikovcu vidi cijeli labirint. Dok stoji gore, suncokreti svijetle na pravom putu za sve pse.',
-      'Gumno: obje ploče moraju biti pritisnute. Sam? Gurni balu sijena na jednu. Jači pas je gura brže.',
+      'Gumno: obje ploče moraju biti pritisnute. Nemaš društva? Gurni balu sijena na jednu. Jači pas je gura brže.',
       'Strašila pjevaju kad pozvoniš zvonom. Zalaj (B) kod svakog strašila istim redom. Pametan pas vidi i brojeve.',
       'Sa zlatnog klipa vodi prečac natrag do mene.',
     ],
@@ -2133,10 +2133,10 @@ export const TAMNICE_NPCS = [
     look: { shirt: 0x2f4a6a, pants: 0x26313a, skin: 0xd9a97e, hair: 0x6b6b6b, hat: 0x1f2a3a, scarf: 0xc4553f },
     idle: ['Ovdje su nekad spavale lokomotive. Danas spava samo jedna: moja stara iz 1922.', 'Brod je grad vlakova! Tvornica je radila vagone, lokomotive i mostove.'],
     intro: [
-      'Ej, mali! Ja sam Tomo, strojovođa u mirovini. Iza mene je stara ložionica tvornice Đuro Đaković.',
+      'Ej, {mali|mala}! Ja sam Tomo, strojovođa u mirovini. Iza mene je stara ložionica tvornice Đuro Đaković.',
       'Tvornica je otvorena 1921., a prvi vagoni su iz nje izašli 1922. Unutra je još jedna stara lokomotiva.',
       'Mehanizmi su zapeli: vagoneti na tračnicama, okretnica, parni ventili. Nema tu ničeg opasnog, samo zagonetke za pametan nos.',
-      'Probudi lokomotivu i spremište je tvoje. S prijateljem je lakše, ali i sam to možeš.',
+      'Probudi lokomotivu i spremište je tvoje. S prijateljem je lakše, ali i {sam|sama} to možeš.',
     ],
     thanks: ['Čuo sam zviždaljku sve do Korza! {Probudio|Probudila} si moju staru.', 'Kapa strojovođe je tvoja. Nosi je s ponosom.'],
     busy: ['Vrata ložionice su iza mene. Pazi na tračnice!'],
@@ -2167,7 +2167,7 @@ export const TAMNICE_NPCS = [
     ],
     thanks: ['Rimsko blago! Ovo ide ravno u muzej. A novčić je tvoj, da ga nosiš za sreću.'],
     busy: ['Ulaz u iskop je iza mene, između dva stupa.'],
-    lockedLines: ['Iskop je dubok i blatan. Dođi kad budeš malo iskusniji (razina 7).'],
+    lockedLines: ['Iskop je dubok i blatan. Dođi kad budeš malo {iskusniji|iskusnija} (razina 7).'],
   },
   {
     id: 'marin_mar', name: 'Arheolog Marin', role: 'čeka na ulazu', kind: 'human', emoji: '🏛️',
@@ -2334,7 +2334,7 @@ export const TAMNICE_QUESTS = [
     ],
     text: 'Ornitologinja Nada traži četiri ptičja pera oko Ramarina. Vide se samo kad njuškaš ([F]). Zatim odgovori na tri pitanja o pticama.',
     steps: [
-      { type: 'hiddenSpots', title: 'Nanjuši četiri ptičja pera', how: 'Pera su oko jezera i na rubu sjeverne livade. Pritisni [F]: plave iskrice pokažu pero, priđi i pritisni [E].', spots: [
+      { type: 'hiddenSpots', title: 'Nanjuši četiri ptičja pera', how: 'Pera su oko jezera i na rubu južne livade. Pritisni [F]: plave iskrice pokažu pero, priđi i pritisni [E].', spots: [
         { x: -12, z: 66, label: 'pero čaplje' }, { x: 26, z: 64, label: 'pero rode' }, { x: -42, z: 78, label: 'pero žličarke' }, { x: 6, z: 82, label: 'pero ždrala' },
       ], count: 4 },
       { type: 'riddle', title: 'Odgovori Nadi o pticama', how: 'Razgovaraj s Nadom ([E]) i odgovori na tri pitanja.', riddles: [
@@ -2353,7 +2353,7 @@ export const TAMNICE_QUESTS = [
     require: { quest: 'ptice_ramarina', level: 8 },
     text: 'Pomozi ornitologinji Nadi na Ribnjacima Jelas: ispusti vodu s nasipa, tiho prođi kolonijom čaplji, prebroji ptice i popni se na promatračnicu.',
     steps: [
-      { type: 'flag', title: 'Kreni na Jelas', how: 'Drvena kapija s natpisom RIBNJACI JELAS je na sjeveru Ramarina, iza Nade. Stani pred nju i pritisni [E].', flag: 'jel_usao', region: 'ramarin', x: -30, z: 81.5 },
+      { type: 'flag', title: 'Kreni na Jelas', how: 'Drvena kapija s natpisom RIBNJACI JELAS je na jugu Ramarina, iza Nade. Stani pred nju i pritisni [E].', flag: 'jel_usao', region: 'ramarin', x: -30, z: 81.5 },
       { type: 'flag', title: 'Ispusti vodu s nasipa', how: 'Okreni kotače ustava ([E]): ZATVORI one koje pune ribnjak, a OTVORI onu koja ga prazni u kanal. Zelena lampica = otvoreno.', flag: 'jel_g1', region: 'jelas', x: 0, z: -4 },
       { type: 'flag', title: 'Prođi tiho kroz koloniju čaplji', how: 'Hodaj po drvenoj stazi POLAKO: ne trči i ne laj. Usput prebroji čaplje koje sjede na gnijezdima.', flag: 'jel_tiho', region: 'jelas', x: 0, z: -30 },
       { type: 'flag', title: 'Javi broj čaplji', how: 'Na brojilu ([E]) namjesti broj čaplji koje si {vidio|vidjela} na gnijezdima, pa povuci polugu. Prazna gnijezda se ne broje!', flag: 'jel_g3', region: 'jelas', x: 0, z: -52 },
@@ -2373,7 +2373,7 @@ export const TAMNICE_QUESTS = [
     ],
     text: 'Štene posavskog goniča Žuje se izgubilo na Ramarinu. Prati trag malih šapica i dovedi ga natrag.',
     steps: [
-      { type: 'trail', title: 'Prati male šapice', how: 'Trag kreće kod Mate na jugu ranča. Idi od otiska do otiska, [F] ih jače osvijetli.', label: 'male šapice', count: 10, points: [
+      { type: 'trail', title: 'Prati male šapice', how: 'Trag kreće kod Mate na sjeveru ranča. Idi od otiska do otiska, [F] ih jače osvijetli.', label: 'male šapice', count: 10, points: [
         { x: 60, z: -62 }, { x: 54, z: -58 }, { x: 46, z: -60 }, { x: 38, z: -64 }, { x: 30, z: -68 },
         { x: 22, z: -72 }, { x: 14, z: -70 }, { x: 6, z: -66 }, { x: -2, z: -70 }, { x: -10, z: -74 },
       ] },

@@ -48,7 +48,7 @@ export const ZV_QUESTS = [
   },
   {
     id: 'zv_adhara', zv: 2, region: 'dilj', title: 'Zvijezda koja se bojala mraka', giver: 'dilj_cuk', require: { level: 31, quest: 'zv_mirzam' },
-    intro: ['Huuu. Dvjesto godina spavam danju. A sad mi nešto svijetli u šumi i ne mogu oka sklopiti.', 'Drhti kad joj priđem. Zvijezda koja se boji mraka, jesi li ikad čuo takvo što?', 'Pitaj Leu i lugara Stanka jesu li je vidjeli. Ali tiho. Huuu.'],
+    intro: ['Huuu. Dvjesto godina spavam danju. A sad mi nešto svijetli u šumi i ne mogu oka sklopiti.', 'Drhti kad joj priđem. Zvijezda koja se boji mraka, jesi li ikad {čuo|čula} takvo što?', 'Pitaj Leu i lugara Stanka jesu li je vidjeli. Ali tiho. Huuu.'],
     text: 'Po Dilju luta preplašena zvijezda. Pronađi je i obrani od sjena.',
     steps: [
       { type: 'talkMany', title: 'Pitaj Leu i Stanka za svjetlo', targets: ['dilj_lea', 'dilj_stanko'], count: 2, how: 'Lea je na čistini na jugoistoku Dilja, a lugar Stanko na zapadu. Kod svakog pritisni [E].',
@@ -145,7 +145,7 @@ export const ZV_QUESTS = [
           { q: 'Raste u redovima, a jesen ga nosi u košarama. Što je to?', options: ['Grožđe', 'Snijeg', 'Riba'], answer: 0, hint: 'Ondje se Sirius skriva: u Vinogorju.' },
           { q: 'Čemu nijedan pas ne može odoljeti, pa ni nebeski?', options: ['Kosti', 'Kišobranu', 'Domaćoj zadaći'], answer: 0, hint: 'I ti je možda imaš zakopanu.' },
         ] },
-      { type: 'zvijezda', igra: 'crta', region: 'vinogorje', title: 'Nacrtaj Siriusu veliku kost', zvijezda: 'sirius', ...M.crta7, how: 'Otputuj u Vinogorje. Južno od tartufarke Mare nosi svjetlo od zvijezde do zvijezde dok ne nastane kost.' },
+      { type: 'zvijezda', igra: 'crta', region: 'vinogorje', title: 'Nacrtaj Siriusu veliku kost', zvijezda: 'sirius', ...M.crta7, how: 'Otputuj u Vinogorje. Sjeverno od tartufarke Mare nosi svjetlo od zvijezde do zvijezde dok ne nastane kost.' },
       { type: 'zvijezda', igra: 'pratnja', region: 'vinogorje', title: 'Vodi Siriusa kroz vinograde', zvijezda: 'sirius', ...M.pratnja7, setFlag: 'zv_sirius', how: 'Došao je na kost! Hodaj uz njega kroz vinograde, a sjene otjeraj lavežom ([B]).' },
       { type: 'talk', region: 'vinogorje', title: 'Reci Mari što je zasvijetlilo', npc: 'mara', how: 'Tartufarka Mara je u zapadnom dijelu Vinogorja. Pritisni [E].',
         lines: { mara: ['Tražila sam tartufe bez svjetiljke, toliko je sjalo! To je bio Sirius?', 'Znaš, i moj stari pas bio je takav. Najbolji nos u kraju, a uvijek je čekao da ga netko pozove.', 'Dobro da si ga {pozvao|pozvala}.'] } },
@@ -158,7 +158,7 @@ export const ZV_QUESTS = [
     intro: ['Sjedni malo. Vidiš, svake večeri gledam nebo, jer televizora nemam. Svih sedam je gore, ali ne miču se.', 'Moj djed je govorio: Velikog Psa može probuditi samo pas. Zapleše, zalaje i nacrta ga na tlu, usred grada.', '{Prešao|Prešla} si pola svijeta za te zvijezde. Tko će ako ne ti? Zovi i društvo, neka svi vide!'],
     text: 'Sve su zvijezde na nebu, ali Veliki Pas spava. Probudi ga usred Broda.',
     steps: [
-      { type: 'talkMany', title: 'Pozovi Brod na veliku noć', targets: ['ruza', 'marko', 'ivan'], count: 3, how: 'Ruža je na klupi na Korzu, Marko u starom gradu, a Ivan u Tvrđavi. Kod svakog pritisni [E].',
+      { type: 'talkMany', title: 'Pozovi Brod na veliku noć', targets: ['ruza', 'marko', 'ivan'], count: 3, how: 'Ruža je na klupi na Trgu pobjede, Marko u starom gradu, a Ivan u Tvrđavi. Kod svakog pritisni [E].',
         lines: { ruza: ['Zvijezde, dušo? Dolazim! Samo da nađem naočale.'], marko: ['Ovo je najvažnija poruka koju sam ikad nosio. Za deset minuta zna cijeli grad!'], ivan: ['Gasim svjetla na Tvrđavi, da se nebo bolje vidi. To nisam učinio trideset godina.'] } },
       { type: 'zvijezda', igra: 'ples', title: 'Otpleši pjesmu svih zvijezda', zvijezda: 'sirius', kola: [5, 6, 7], kamenja: 7, ...M.ples8, how: 'Sedam kamenova, sedam zvijezda. Zapamti red i ponovi ga šapama. U društvu svatko može pamtiti svoj dio.' },
       { type: 'zvijezda', igra: 'straza', title: 'Obrani svjetlo Broda', zvijezda: 'sirius', valovi: [5, 7, 8, 10], ...M.straza8, how: 'Sve preostale sjene dolaze odjednom, u četiri vala. Priđi im i zalaj ([B]). Ako se svjetlo ugasi, isti val kreće ispočetka.' },

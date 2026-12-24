@@ -82,7 +82,7 @@ export const POHOD_QUESTS = [
     id: 'copor_zov', region: 'brod', title: 'Zov čopora', giver: 'bura', coop: true, require: { level: 2 },
     text: 'Bura čuva portal u Predvorje čopora. Povedi prijatelja ili psa pomoćnika i prijeđite zajedno tamnicu koja se svaki put složi drukčije.',
     steps: [
-      { type: 'flag', title: 'Uđi u Predvorje čopora', how: 'Portal je odmah do Bure, zapadno od Trga pobjede. Stani pred njega i pritisni [E].', flag: 'poh_predvorje', region: 'brod', x: POHOD_ULAZ.x + 1.6, z: POHOD_ULAZ.z },
+      { type: 'flag', title: 'Uđi u Predvorje čopora', how: 'Portal je odmah do Bure, na zapadnoj strani Trga pobjede. Stani pred njega i pritisni [E].', flag: 'poh_predvorje', region: 'brod', x: POHOD_ULAZ.x + 1.6, z: POHOD_ULAZ.z },
       { type: 'flag', title: 'Budi u ekipi s još jednim psom', how: 'Priđi ploči nasred trga i pritisni [E]. Pridruži se nečijoj ekipi ili dodirni „Unajmi” kod psa pomoćnika. Prijatelj mora biti na istom serveru.', flag: 'poh_ekipa', ...PRED, x: PREDVORJE_PLOCA.x, z: PREDVORJE_PLOCA.z + 2.4 },
       { type: 'flag', title: 'Prijeđite promjenjivu tamnicu', how: 'U prozoru ekipe odaberi 🌀 Promjenjive tamnice. Kad svi pritisnu „Spremno”, krećete zajedno. Na kraju razveselite čuvara.', flag: 'poh_tamnica', ...PRED, x: 0, z: -15.5 },
       { type: 'talk', title: 'Javi se Buri', npc: 'bura_p', alt: ['bura'] },

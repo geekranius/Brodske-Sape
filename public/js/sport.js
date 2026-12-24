@@ -530,7 +530,10 @@ export class Sportovi {
       if (u.faza === 'kraj' && g.time - u.krajAt > 4) {
         this.prekini();
         const s = this.soba;
-        if (s) this.otvori(s.sport);
+        if (s) {
+          this.odigrana = s.id;
+          this.otvori(s.sport);
+        }
       }
     }
     for (const x of this.gledatelji) x.update(dt);
@@ -650,10 +653,18 @@ export class Sportovi {
     const z = this.smeta();
     if (z) return this.toast('🏅', 'Još malo', z);
     this.odabran = id;
+    this.napustiOdigranu(id);
     this.salji({ a: 'stanje' });
     this.g.ui.closeAllModals();
     this.crtajProzor();
     this.g.ui.showModal('sportModal');
+  }
+  /** Poslije igre pas ostaje u sobi radi nove runde. Kad na drugom mjestu otvori drugi sport, ta soba više ne vrijedi. */
+  napustiOdigranu(id) {
+    const s = this.soba;
+    if (!s || s.id !== this.odigrana || s.sport === id || s.faza !== 'ceka' || s.igraci.length > 1) return;
+    this.salji({ a: 'izadi' });
+    this.sobe = this.sobe.filter((x) => x.id !== s.id);
   }
   osvjeziProzor() {
     if (this.modal && !this.modal.classList.contains('hidden')) this.crtajProzor();

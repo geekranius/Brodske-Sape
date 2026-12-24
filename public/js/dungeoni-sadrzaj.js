@@ -3,6 +3,8 @@
 import { DUBOKE, DUBOKE_IDS } from './dungeoni.js';
 
 const PRVA = DUBOKE.led.ulaz;
+/** Kamo vodi strelica: u domet [E]. Mjesto dolaska (out) je dalje od ulaza. */
+const predUlazom = (u) => ({ x: u.x + (u.out.x - u.x) * 0.6, z: u.z + (u.out.z - u.z) * 0.6 });
 const DV = Object.values(DUBOKE).filter((D) => D.ulaz.region === 'divljina');
 
 const ZANIMLJIVO = {
@@ -23,7 +25,7 @@ export function sljedecaDuboka(progress, razina = 1, region = '', pos = null) {
   const gotove = progress.pohodi?.dub || {};
   const d = (D) => (D.ulaz.region === region && pos ? Math.hypot(D.ulaz.x - pos.x, D.ulaz.z - pos.z) : 5000 + D.od);
   const D = DUBOKE_IDS.map((id) => DUBOKE[id]).filter((x) => !gotove[x.id]).sort((a, b) => (a.od > razina) - (b.od > razina) || d(a) - d(b))[0];
-  return D ? { region: D.ulaz.region, x: D.ulaz.out.x, z: D.ulaz.out.z } : null;
+  return D ? { region: D.ulaz.region, ...predUlazom(D.ulaz) } : null;
 }
 
 export const DUB_NPCS = [
@@ -50,13 +52,13 @@ export const DUB_NPCS = [
   },
 ];
 
-const korak = (o) => ({ type: 'flag', cilj: 'duboka', region: 'divljina', x: PRVA.out.x, z: PRVA.out.z, ...o });
+const korak = (o) => ({ type: 'flag', cilj: 'duboka', region: 'divljina', ...predUlazom(PRVA), ...o });
 export const DUB_QUESTS = [
   {
     id: 'dub_prvi', region: 'divljina', title: 'Duboko ispod Divljine', giver: 'dv_nera', coop: true, soloOk: true, require: { level: 6 },
     text: 'Nera je našla ulaz u dugu tamnicu koja se svaki put složi drukčije. Prođi sva tri dijela i razveseli bosa na kraju.',
     steps: [
-      korak({ title: 'Uđi u duboku tamnicu', flag: 'dub_usao', how: 'Ulaz je pokraj Nere. Pritisni [E], pa odaberi „Uđi sam” ili povedi psa pomoćnika.' }),
+      korak({ title: 'Uđi u duboku tamnicu', flag: 'dub_usao', how: 'Jedan ulaz je pokraj Nere, a strelica vodi do najbližeg. Pritisni [E], pa odaberi „Uđi sam” ili povedi psa pomoćnika.' }),
       korak({ title: 'Razveseli bosa na kraju', flag: 'dub_prvi', how: 'Tri dijela, dva odmorišta i bos. Na odmorištu se put spremi, pa možeš nastaviti poslije.' }),
       { type: 'talk', title: 'Javi se Neri', npc: 'dv_nera' },
     ],

@@ -34,7 +34,7 @@ try {
   if (process.env.UZIVO) p.on('console', (m) => { if (m.text().startsWith('BOT ')) console.log(m.text()); });
   server.on('exit', (kod, znak) => { if (!gasim) console.log(`server je stao: ${kod} ${znak}`); });
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) greske.push(m.text().slice(0, 300)); });
-  await p.addInitScript(() => { localStorage.setItem('bs_gfx', 'low'); });
+  await p.addInitScript(() => { localStorage.setItem('bs_gfx', 'low'); window.__brodPause = true; }); // bez crtanja od početka: spor stroj inače propusti odgovor servera
   await p.goto(`http://localhost:${PORT}/`);
   await p.waitForFunction(() => window.__brod?.net?.connected, null, { timeout: 120000 });
   await p.evaluate(() => { window.__brodPause = true; });
@@ -46,7 +46,7 @@ try {
   }
   // slike moraju postojati prije bota
   if (process.env.SLIKE) mkdirSync(process.env.SLIKE, { recursive: true });
-  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js']) if (existsSync(join(ovdje, f))) await p.addScriptTag({ path: join(ovdje, f) });
+  for (const f of ['bot.js', 'posebno.js', 'igre.js', 'gradnja.js', 'skloniste.js', 'tamnice.js', 'divljina.js', 'zvijezde.js', 'sportovi.js']) if (existsSync(join(ovdje, f))) await p.addScriptTag({ path: join(ovdje, f) });
   if (process.env.DOG) await p.evaluate((l) => { window.__dogRed = l.split(','); }, process.env.DOG);
   if (process.env.PRESKOCI) await p.evaluate(() => { window.__preskoci = true; });
   if (process.env.SLIKE) {

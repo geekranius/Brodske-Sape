@@ -170,7 +170,7 @@ export class Curling {
     else if (e.t === 'end') {
       a?.[e.tim === this.mojTim ? 'success' : 'ui']?.();
       this.reci(e.tim == null ? 'Prazan end: nema bodova, čekić ostaje.' : `${ime} uzimaju ${e.bodova} ${e.bodova === 1 ? 'bod' : 'boda'}!`, 5);
-    } else if (e.t === 'kraj') this.u.zavrsi({ b: this.igra.bod });
+    }
   }
   reci(t, s = 3.2) {
     this.poruka = t;
@@ -214,6 +214,7 @@ export class Curling {
       const faza = I.faza;
       for (const e of I.korak(dt)) if (e.t !== 'van' && e.t !== 'stao') this.zabiljezi(e);
       if (I.faza === 'zalet' && I.t > ZALET + (this.mojRed ? 0.02 : 1.2)) this.pusti(null, 0);
+      if (I.faza === 'kraj') this.u.zavrsi({ b: I.bod }); // ponavlja se dok server ne potvrdi
       if (I.faza !== faza || g.time - this.slao > (I.faza === 'klizi' ? 0.11 : 2)) this.objavi();
     } else {
       I.t += dt;

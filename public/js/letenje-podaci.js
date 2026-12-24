@@ -278,7 +278,8 @@ export function popraviLetenje(s) {
   const zv = {};
   for (const z of ZMAJISTA) if (Number.isInteger(o.zv?.[z.id]) && o.zv[z.id] > 0) zv[z.id] = Math.min(3, o.zv[z.id]);
   return {
-    gotovo: [...new Set(Array.isArray(o.gotovo) ? o.gotovo : [])].filter((x) => CILJEVI_LETA.includes(x)),
+    // do 1.74.4 je engleska igra slijetanje na metu upisivala kao „target”
+    gotovo: [...new Set((Array.isArray(o.gotovo) ? o.gotovo : []).map((x) => (x === 'target' ? 'meta' : x)))].filter((x) => CILJEVI_LETA.includes(x)),
     najbolje: Number.isFinite(o.najbolje) && o.najbolje > 5 ? o.najbolje : null, zv,
   };
 }

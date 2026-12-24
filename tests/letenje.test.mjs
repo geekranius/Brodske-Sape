@@ -147,6 +147,7 @@ test('aerodrom je ravan, prazan i dalje od parcela; mete su na suhom i gotovo ra
 test('stari i pokvareni napredak dobije prazna polja', () => {
   for (const s of [undefined, null, 5, 'x', []]) assert.deepEqual(L.popraviLetenje(s), { gotovo: [], najbolje: null, zv: {} });
   assert.deepEqual(L.popraviLetenje({ gotovo: ['zmaj', 'zmaj', 'x'], najbolje: 44.2, zv: { vid: 9, x: 2 } }), { gotovo: ['zmaj'], najbolje: 44.2, zv: { vid: 3 } });
+  assert.deepEqual(L.popraviLetenje({ gotovo: ['avion', 'target'] }).gotovo, ['avion', 'meta'], 'stari engleski zapis');
 });
 
 test('statsi psa: bolji pas nigdje nije lošiji', () => {

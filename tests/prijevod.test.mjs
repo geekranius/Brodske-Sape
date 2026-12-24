@@ -109,3 +109,28 @@ test('i jedna riječ koju kod umetne između oznaka ima prijevod', () => {
   }
   assert.deepEqual([...new Set(fali)], [], 'Dodaj riječ u prijevod/rijeci.json pod ime datoteke.');
 });
+
+test('oznake u kodu ostaju iste na engleskom', () => {
+  // takva riječ nije tekst: šalje se funkciji koja je uspoređuje, poslužitelju ili u CSS
+  const OZNAKE = [
+    ['letenje.js', 'zavrsi', 'meta'], ['letenje-podaci.js', '', 'meta'], ['tamnica-mehanike.js', 'vrsta', 'meta'],
+    ['gradnja.js', 'umjesto', 'postavi'], ['gradnja.js', 'toggle', 'odozgo'], ['gradnja.js', '', 'prazno'],
+    ['racunpanel.js', 'setMode', 'prijava'], ['browserhost.js', 'onStatus', 'prijava'],
+    ['sklonista.js', 'otvoriInfo', 'prijava'], ['skloniste-portal.js', 'api', 'prijava'],
+  ];
+  for (const [ime, polje, rijec] of OZNAKE) {
+    const p = zaDatoteku(ime)(rijec, { kljuc: polje });
+    assert.ok(p === undefined || p === rijec, `${ime}: ${rijec} → ${p}`);
+  }
+  const krivo = [];
+  for (const [ime, src] of skripte()) {
+    if (SAMO_HRVATSKI.test(ime) || DOMACIN.test(ime)) continue;
+    const nadji = zaDatoteku(ime);
+    for (const { tekst, niz } of tekstoviSkripte(src)) {
+      const klasa = /\bclassList\.(add|remove|toggle|contains)\($/.test(src.slice(Math.max(0, niz.od - 40), niz.od));
+      const p = klasa ? nadji(tekst, niz) : undefined;
+      if (p !== undefined && p !== tekst) krivo.push(`${ime}: ${tekst} → ${p}`);
+    }
+  }
+  assert.deepEqual(krivo, [], 'Ime CSS klase upiši u prijevod/rijeci.json kao samo sebe.');
+});

@@ -82,13 +82,13 @@ import { PCT_STATS } from './fx.js';
 import { WATER_TIME } from './water.js';
 import { POKRET_BY_ID, TIPKE_POKRETA } from './pokreti.js';
 import { Pokreti } from './pokretiui.js';
-import { stepText, stepHow, keyText, meetsRequire } from './ui.js';
+import { stepText, stepHow, keyText, meetsRequire, stoFali } from './ui.js';
 import { cuvar } from './sigurno.js';
 import { spojiCovjeka, oslobodi } from './spoji.js';
 import { oslobodiKraj } from './memorija.js';
 import { Trenuci } from './trenuci.js';
 import { udioZaDanas, napomenaUdjela, rastSRazinom, kostiZaKost, nagradaTreninga, POPUST_NAJVISE } from './nagrade.js';
-import { sljedecaTamnica } from './tamnice-divljine-podaci.js';
+import { sljedecaTamnica, daljeUTamnici } from './tamnice-divljine-podaci.js';
 import { ucinakRazine } from './oprema-logika.js';
 import { sljedecaDuboka } from './dungeoni-sadrzaj.js';
 import { prijedlozi } from './vodic.js';
@@ -676,6 +676,7 @@ export class Game {
       this.ui.showLinkCode({ linked: false, unlinked: true });
     });
     if (rewards?.length) setTimeout(() => !this.disposed && this.applyRewards(rewards), 1500);
+    setTimeout(() => !this.disposed && this.checkFlagSteps(), 1500); // korak čija je zastavica već upisana ne smije ostati otvoren
     // co-op tamnica ispod Tvrđave (mehanizmi dijele svi psi u katakombama)
     if (this.worlds.katakombe) {
       this.dungeon = new Dungeon(this);
@@ -2505,7 +2506,7 @@ export class Game {
       title: q.title,
       story: q.story || 0,
       status: st?.status || 'new',
-      text: st?.status === 'done' ? q.done : q.text,
+      text: this.ui.rod(st?.status === 'done' ? q.done : q.text),
       giver: giver ? { name: giver.name, region: REGION_INFO[giverRegion]?.short || giverRegion, zone: zoneIn(giverRegion, giver.x, giver.z) } : null,
       steps,
       how: active ? stepHow(q, st.step) : '',
@@ -2838,6 +2839,9 @@ export class Game {
     const idle = npc.idle || ['...'];
     const lines = [this.koraci.sjecanje(npc), idle[Math.floor(Math.random() * idle.length)]].filter(Boolean);
     if (npc.story) lines.push(npc.story);
+    // quest koji je tek na korak daleko: reci što još treba, da lik ne ostane nijem (daleke razine ne spominje)
+    const zasto = locked && (locked.require.level || 0) <= this.levelInfo.level + 3 ? stoFali(locked, this.progress) : '';
+    if (zasto) lines.push(`Imam i posao za tebe, ali ne još. ${zasto}`);
     if (this.tajne?.idleTalk(npc, lines)) return; // lik zna glasinu o skrivenoj tajni
     this.ui.openDialogue({ npc, lines });
   }
@@ -4809,7 +4813,9 @@ export class Game {
         t = step.x != null ? { x: step.x, z: step.z, label: step.title, flag: step.flag } : null;
         if (step.cilj === 'tamnica') {
           const d = sljedecaTamnica(this.progress, region === this.region ? this.pos : null);
-          if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
+          const tu = daljeUTamnici(this.progress, this.region, (f) => this.tamnice?.byId[this.region]?.vrataZatvorena(f));
+          if (tu) t = { ...tu, flag: step.flag };
+          else if (d) t = { x: d.entrance.out.x, z: d.entrance.out.z, label: d.name, flag: step.flag };
         } else if (step.cilj === 'duboka') t = { ...t, ...sljedecaDuboka(this.progress, this.levelInfo.level, this.region, this.pos) };
         else if (step.cilj === 'tabor') t = { ...t, ...sljedeciTabor(this.progress, region === this.region ? this.pos : null) };
         else if (step.cilj === 'igra') t = { ...t, ...sljedecaIgra(this.progress.zabava, this.region, this.pos, (r) => this.regionUnlocked(r)) };

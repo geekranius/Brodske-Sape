@@ -285,5 +285,9 @@
  "Koze bježe od psa. Obiđi kozu pa hodaj prema njoj tako da je guraš kroz otvorena vrata u tor.": "Goats run away from dogs. Go around a goat, then walk towards it so you push it through the open gate into the pen.",
  "Kokoši bježe od psa. Obiđi kokoš pa hodaj prema njoj tako da je guraš kroz vrata u kokošinjac.": "Hens run away from dogs. Go around a hen, then walk towards it so you push it through the gate into the henhouse.",
  "Priđi konju i pritisni [E] da ga uzjašeš. Zatim projaši kroz sve svjetleće točke.": "Go up to a horse and press [E] to mount it. Then ride through all the glowing points.",
- "Trči odmah iza motora. Ako zaostaneš, bikeri te pričekaju.": "Run right behind the motorbikes. If you fall behind, the bikers wait for you."
+ "Trči odmah iza motora. Ako zaostaneš, bikeri te pričekaju.": "Run right behind the motorbikes. If you fall behind, the bikers wait for you.",
+ "Prvo dovrši „${0}”.": "First finish “${0}”.",
+ "Prvo dovrši „${0}” (${1}).": "First finish “${0}” (${1}).",
+ "Otključava se na ${0}. razini.": "Unlocks at level ${0}.",
+ "Prvo dovrši barem ${0} questova.": "First finish at least ${0} quests."
 }

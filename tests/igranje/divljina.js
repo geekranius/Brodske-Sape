@@ -418,7 +418,7 @@
       if (lik) {
         if (!(await doE(lik.x, lik.z, new RegExp(lik.name), 1.9))) return false;
         await bot.razgovor((q) => q.options.findIndex((o) => o.label.includes(lik.pocni)));
-      } else if (!(await doE(pl.x + (reg === 'brod' ? Math.sin(pl.ry) * 1.6 : 0), pl.z + (reg === 'brod' ? Math.cos(pl.ry) : 1) * 1.6, /ploču događanja/, 0.8))) return false;
+      } else if (!(await doE(pl.x + (reg === 'brod' ? Math.sin(pl.ry) * 1.6 : 0), pl.z + (reg === 'brod' ? Math.cos(pl.ry) : 1) * 1.6, /ploču događanja|events board/, 0.8))) return false;
       const b = lik ? { click() {} } : document.querySelector(`#dogModal [data-dog="zovi"][data-v="${v}"]`);
       if (!b || b.disabled) { bot.nalaz('ploča', `ne mogu pozvati ${v}`); G.ui.closeAllModals(); return false; }
       b.click();
