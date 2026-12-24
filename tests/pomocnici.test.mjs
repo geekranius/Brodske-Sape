@@ -40,6 +40,61 @@ test('svaka klasa olakšava pohod, a viši rang barem jednako', () => {
   }
 });
 
+// jedna soba duboke tamnice sa samim psom zadane klase
+function samUSobi(tip, kl, r = 1) {
+  const sim = new P.PohodSim({ seed: 5, vrsta: 'duboka', mjesto: 'led', razina: 50, izazov: 15 }, 1e6);
+  const soba = sim.L.sobe[1];
+  soba.tip = tip;
+  soba.m = P.ZAGONETKE[tip].gen(P.slucajni(3), sim.L.P, 13.5);
+  const pas = { id: 'p', kl, r, y: soba.y, anim: 'idle', ry: 0, ...P.globalno(soba, 0, 8) };
+  sim.i = 1;
+  sim.s = P.ZAGONETKE[tip].pocetak(sim.pravila([pas]));
+  let now = 1e6;
+  const tik = (ms = 60) => { sim.tik((now += ms), [pas]); return sim.fx.map((f) => f.v); };
+  return { sim, soba, pas, tik, sad: () => now };
+}
+
+test('Mudrac: prva pogreška u sobi se ne broji, ni pad, ni valjak, ni srce kod čuvara', () => {
+  for (const v of ['pad', 'valjak']) {
+    const { sim, tik } = samUSobi('straza', 'mudrac');
+    sim.udarac(v);
+    assert.ok(tik().includes('oprost'), 'ekipa vidi da je oprošteno');
+    assert.equal(sim.greske, 0);
+    sim.udarac(v);
+    tik();
+    assert.equal(sim.greske, 1, 'druga se broji');
+    const bez = samUSobi('straza', 'srce');
+    bez.sim.udarac(v);
+    bez.tik();
+    assert.equal(bez.sim.greske, 1);
+  }
+  for (const [kl, manje] of [['mudrac', 0], ['srce', 1]]) {
+    const { sim, tik, sad } = samUSobi('cuvar', kl);
+    tik();
+    Object.assign(sim.s, { f: 1, e: { v: 'val', od: sad(), do: sad() + 100, hit: 0 } });
+    const h = sim.s.h;
+    sim.udarac('val');
+    tik();
+    tik(200);
+    assert.equal(sim.s.e, null);
+    assert.equal(h - sim.s.h, manje, kl);
+  }
+});
+
+test('Skakač: most stoji dulje i kad je pas sam', () => {
+  const stoji = (kl, r) => {
+    const { soba, pas, tik, sad, sim } = samUSobi('most', kl, r);
+    Object.assign(pas, P.globalno(soba, soba.m.blizu[0].x, soba.m.blizu[0].z));
+    tik();
+    Object.assign(pas, P.globalno(soba, 0, 11));
+    const od = sad();
+    while (tik() && sim.s.o);
+    return sad() - od;
+  };
+  assert.ok(stoji('skakac', 1) > stoji('srce', 1) + 500);
+  assert.ok(stoji('skakac', 5) > stoji('skakac', 1) + 300);
+});
+
 test('jedan igrač s jednim ili dva pomoćnika prijeđe svaki pohod', () => {
   const vidjeno = new Set();
   for (let i = 0; i < 72; i++) {
