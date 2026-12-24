@@ -883,7 +883,7 @@ body.hudEdit #touchUI{display:none}
 .hudChip.on{background:rgba(122,199,125,.18); border-color:rgba(122,199,125,.6); color:var(--cream)}
 /* povratak nakon pukle veze */
 #resumeBanner{position:absolute; left:50%; top:110px; transform:translateX(-50%); z-index:5; display:flex; gap:8px; align-items:center;
-  background:rgba(11,22,39,.92); border:1px solid rgba(111,195,255,.6); border-radius:12px; padding:8px 14px; font-size:13px; box-shadow:var(--shadow); white-space:nowrap; animation:resumePulse 1.6s ease-in-out infinite}
+  background:rgba(11,22,39,.92); border:1px solid rgba(111,195,255,.6); border-radius:12px; padding:8px 14px; font-size:13px; box-shadow:var(--shadow); width:max-content; max-width:min(92vw,640px); box-sizing:border-box; flex-wrap:wrap; justify-content:center; text-align:center; animation:resumePulse 1.6s ease-in-out infinite}
 #resumeBanner.hidden{display:none}
 @keyframes resumePulse{50%{border-color:rgba(111,195,255,.15)}}
 /* mobitel: manje i prozračnije po zadanom */
