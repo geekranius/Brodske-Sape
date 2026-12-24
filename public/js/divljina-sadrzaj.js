@@ -13,7 +13,8 @@ import { DOG_ZONE, DOG_FAST_TRAVEL, DOG_NPCS, DOG_QUESTS, DOG_ACHIEVEMENTS } fro
 
 export { DV_SPAWN };
 // ulaz iz Broda: vodič Tin na Livadi
-export const DV_ULAZ_BROD = { x: 88, z: 46 };
+// podalje od Vesne: početnik koji prati prve šapice ne smije [E] umjesto na nju potrošiti na odlazak iz grada
+export const DV_ULAZ_BROD = { x: 100, z: 39 };
 export const DV_POVRATAK_BROD = { x: 86, z: 42, ry: Math.PI };
 
 // novi krajevi i mjesta u njima: zona = krug oko mjesta (divljina-svijet.js), `rect` služi natpisu na karti

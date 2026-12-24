@@ -365,7 +365,7 @@
  "Stara prijateljica Velikog Psa. Mudra je i vesela, a zna i smiriti cijeli čopor.": "An old friend of the Great Dog. She's wise and cheerful, and she can calm a whole pack.",
  "Svaka tama ima svoju zoru. Hajdemo je pronaći.": "Every darkness has its dawn. Let's go and find it.",
  "↺ Preraspodijeli bodove ${9}": "↺ Redistribute points ${9}",
- "Klasu mijenjaš u prozoru pohoda (Z).": "You change your class in the expedition window (Z).",
+ "Klasu mijenjaš u prozoru pohoda.": "You change your class in the expedition window.",
  "pohodi čopora: s prijateljem ili psom pomoćnikom (portal je kod Bure u Brodu)": "pack expeditions: with a friend or a helper dog (the portal is by Bura in Brod)",
  "Uđi u Predvorje, povedi prijatelja ili psa pomoćnika i prijeđite zajedno prvu tamnicu.": "Go into the Pack Lobby, bring a friend or a helper dog, and get through your first dungeon together.",
  "Prijatelj ti treba biti na istom serveru. Nemaš s kim? U Predvorju sjede psi pomoćnici, za nešto kostiju idu s tobom cijeli dan.": "Your friend needs to be on the same server. No one to go with? Helper dogs are sitting in the Pack Lobby. For a few bones they'll go with you all day.",
@@ -2490,6 +2490,11 @@
  "PJESME": "SONGS",
  "⚽ NOGOMET ⚽": "⚽ FOOTBALL ⚽",
  "🐾 DIVLJINA 🐾": "🐾 THE WILDS 🐾",
+ "Prvo ću pomoći Vesni 🧡": "I'll help Vesna first 🧡",
+ "Iza Livade je Divljina: tamo psi grebu drvo i kamen i grade svoje domove.": "Beyond the Meadow are the Wilds: that's where dogs scratch wood and stone and build their own homes.",
+ "Ali Vesna traži psa s dobrim nosom. Pomozi prvo njoj, a ja te čekam ovdje.": "But Vesna is looking for a dog with a good nose. Help her first, and I'll wait for you here.",
+ "sjaši s ${0}${1}": "dismount ${0}${1}",
+ "📊 Lik psa i svi bonusi${16}${17}": "📊 Dog sheet and all bonuses${16}${17}",
  "${0} je u šetnji": "${0} is out on a walk",
  "Šeće ga ${0}. Pridruži im se ili odaberi drugog psa.": "${0} is walking this dog. Join them or choose another dog.",
  "🦮 U šetnji: ${0}": "🦮 On a walk with: ${0}",
@@ -2507,5 +2512,6 @@
   "· bodova za stablo (K): <b>${0}</b>": "· skill tree points (K): <b>${0}</b>",
   "Pas nosi najjaču opremu": "Your dog is wearing the strongest gear",
   "Obuci najjače što pas smije nositi. Kompleti i stvari s draguljima, runama ili nadogradnjom ostaju na psu.": "Put on the strongest gear your dog may wear. Sets and items with gems, runes or upgrades stay on.",
-  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})"
+  "⚡ Obuci najjače (${11})": "⚡ Wear strongest (${11})",
+  "Pozovi brod s mosta: zadatak „Brod dolazi”.": "Call the ship from the bridge: the quest \"The ship is coming\"."
 }

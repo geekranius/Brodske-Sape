@@ -865,7 +865,7 @@ export class Divljina {
     if (ev.kind === 'krijesnice') step = `Krijesnice ${ev.flies.filter((f) => !f.visible).length}/5 · ${d} m · još ${left}`;
     if (ev.kind === 'baloni') step = `Uhvaćeno ${ev.balloons.filter((b) => !b.visible).length}/3 · ${d} m · još ${left}`;
     if (ev.kind === 'srna' && ev.fled) step = 'Srna je pobjegla. Sljedeći put hodaj polako!';
-    return { usput: d > 25, title: `🌟 ${ev.def.icon} ${ev.def.name}`, step, progress: Math.max(0, Math.min(1, (Date.now() - ev.start) / (ev.end - ev.start))) };
+    return { usput: true, title: `🌟 ${ev.def.icon} ${ev.def.name}`, step, progress: Math.max(0, Math.min(1, (Date.now() - ev.start) / (ev.end - ev.start))) };
   }
 
   // točke za minimapu (zlatne): događaj ili područje traženja zvijezde

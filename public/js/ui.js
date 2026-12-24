@@ -995,7 +995,7 @@ export class UI {
           <span>⛏️ Kopanje <b class="${cls(st.dig)}">${p(st.dig)}</b></span>
         </div>
         <div class="isAttrs">${(data.attrs || []).map((a) => `<span title="${a.name}">${a.icon} ${a.short} ${a.total}</span>`).join('')}</div>
-        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi (C)${data.attrPoints ? ` · slobodnih bodova: ${data.attrPoints}` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
+        <button class="ghostBtn isMore">📊 Lik psa i svi bonusi${this.dodir('', ' (C)')}${data.attrPoints ? ` · slobodni bodovi: ${data.attrPoints}` : ''}</button>${data.oprema?.kompletiHtml() || ''}`;
       this.el.invStats.querySelector('.isMore').addEventListener('click', () => data.onOpenChar?.());
     }
 
@@ -1004,7 +1004,8 @@ export class UI {
     const alati = document.getElementById('invTools');
     if (alati && data.oprema) data.oprema.alatna(alati, osvjezi);
     const slobodna = data.equipment.filter((id) => !Object.values(data.equipped).includes(id));
-    const owned = data.oprema ? data.oprema.poredaj(slobodna) : slobodna;
+    const owned = data.oprema ? data.oprema.poredaj(slobodna).sort((a, b) => data.oprema.smije(b).ok - data.oprema.smije(a).ok) : slobodna;
+    // ^ prvo ono što pas sada može nositi, a oprema za više razine iza
     let shown = 0;
     for (const id of owned) {
       const item = ITEMS[id];
@@ -1148,8 +1149,8 @@ export class UI {
     this.el.charBody.innerHTML = `
       <div class="charHead">
         <div class="charName">${escapeHtml(data.name)} · ${escapeHtml(data.dog.name)}</div>
-        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · bodova za stablo (K): <b>${data.skillPoints}</b>` : ''}</div>
-        ${data.klasa ? `<div class="charKlasa" style="--k:${data.klasa.boja}"><b>${data.klasa.icon} ${data.klasa.ime} · rang ${data.klasa.rang}</b> ${data.klasa.opis} <small>Klasu mijenjaš u prozoru pohoda (Z).</small></div>` : ''}
+        <div class="charSub">${escapeHtml(data.dog.breed || '')} · Razina ${data.level.level} · ${escapeHtml(data.level.name)}${data.skillPoints ? ` · bodovi vještina: <b>${data.skillPoints}</b>` : ''}</div>
+        ${data.klasa ? `<div class="charKlasa" style="--k:${data.klasa.boja}"><b>${data.klasa.icon} ${data.klasa.ime} · rang ${data.klasa.rang}</b> ${data.klasa.opis} <small>Klasu mijenjaš u prozoru pohoda.</small></div>` : ''}
       </div>
       <div class="charGrid">
         <div class="charCol">

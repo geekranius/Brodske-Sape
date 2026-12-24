@@ -176,7 +176,7 @@ export class Dogadanja {
 
   najava(e, D) {
     if (this.g.traveling || this.najavljeno === e.id) return;
-    if (this.uGradu && this.g.novak) return; // prvo prvi zadatak, a na ploči ionako piše što traje
+    if (this.uGradu && this.g.pocetnik) return; // prvo prva tri zadatka, a na ploči ionako piše što traje
     this.najavljeno = e.id; // skok na igralište ponovno traži stanje, a truba se čuje samo jednom
     this.truba();
     this.toast(D.icon, uzvik(D.name), `${D.poziv} Počinje za ${Math.ceil((e.do - Date.now()) / 1000)} s ${this.naIgralistu(10) ? 'baš ovdje' : `${D.gdje}. ${this.naDodir() ? 'Dodirni „Kreni” na vrhu ekrana' : 'Pritisni N'} i odmah si tamo`}.`, 8000);
@@ -661,8 +661,9 @@ export class Dogadanja {
   trackerItem() {
     if (!this.ovdje || !this.e || this.e.faza === 'kraj' || (!this.uDivljini && !this.naIgralistu(10))) return null;
     const D = DOGADANJA[this.e.v];
-    if (this.e.faza === 'najava') return { title: `📯 ${D.name}`, step: `Počinje za ${mmss(this.e.do - Date.now())} ${D.gdje}`, progress: 0 };
-    return { title: `${D.icon} ${D.name}`, step: `Zajedno ${this.e.n}/${this.e.cilj} · ti ${this.moje} · još ${mmss(this.e.do - Date.now())}`, progress: Math.min(1, this.e.n / this.e.cilj) };
+    if (this.e.faza === 'najava') return { usput: true, title: `📯 ${D.name}`, step: `Počinje za ${mmss(this.e.do - Date.now())} ${D.gdje}`, progress: 0 };
+    // tko samo protrči kroz krug ne gubi svoj zadatak s vrha popisa
+    return { usput: this.moje < 3, title: `${D.icon} ${D.name}`, step: `Zajedno ${this.e.n}/${this.e.cilj} · ti ${this.moje} · još ${mmss(this.e.do - Date.now())}`, progress: Math.min(1, this.e.n / this.e.cilj) };
   }
 
   // ------------------------------------------------------------ svaka slika
@@ -1068,7 +1069,7 @@ export class Dogadanja {
     const jos = mmss(e.do - Date.now());
     if (e.faza === 'kraj') return this.st.ceka?.id === e.id ? { b: '🎁 Otvori svoju škrinju', m: `[E] · još ${jos}` } : null;
     // u gradu ima i drugog posla: poziv stoji dok se skuplja društvo, a poslije ga pamti ploča
-    if (!tu && !this.uDivljini && (g.novak || g.moci?.natjecanje() || (e.faza === 'traje' && this.t > 30))) return null;
+    if (!tu && !this.uDivljini && (g.pocetnik || g.moci?.natjecanje() || (e.faza === 'traje' && this.t > 30))) return null;
     if (!tu && !this.pozivVidljiv(e.id)) return null;
     if (!tu) return { b: `${D.icon} ${D.name}`, m: e.faza === 'najava' ? `počinje za ${jos}` : `traje još ${jos} · ${e.n}/${e.cilj}`, gumb: true };
     if (e.faza === 'najava') return { b: `${D.icon} ${D.name}`, m: `Počinje za ${jos}. ${D.kako}`, k: (Date.now() - this.najavaOd) / Math.max(1, e.do - this.najavaOd) };

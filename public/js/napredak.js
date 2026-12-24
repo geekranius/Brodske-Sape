@@ -312,8 +312,8 @@ export class Napredak {
         ${ceka ? `<button type="button" class="tvAlloc" data-akc="uzmi:r${r}">Preuzmi</button>` : `<div class="stStanje">${ima ? '✓ preuzeto' : `🔒 ${br(LEVELS[r - 1].xp)} XP`}</div>`}</div>`);
     }
     const bod = [];
-    if (this.p.skillPoints > 0) bod.push(`<button type="button" class="ghostBtn" data-akc="stablo">🌟 ${this.p.skillPoints} bodova vještina čeka (K)</button>`);
-    if (this.p.attrPoints > 0) bod.push(`<button type="button" class="ghostBtn" data-akc="lik">🎲 ${this.p.attrPoints} bodova osobina čeka (C)</button>`);
+    if (this.p.skillPoints > 0) bod.push(`<button type="button" class="ghostBtn" data-akc="stablo">🌟 Bodovi vještina: <b>${this.p.skillPoints}</b> · odaberi vještinu</button>`);
+    if (this.p.attrPoints > 0) bod.push(`<button type="button" class="ghostBtn" data-akc="lik">🎲 Bodovi osobina: <b>${this.p.attrPoints}</b> · ojačaj psa</button>`);
     return `<div class="staza">${kartice.join('')}</div>${bod.length ? `<div class="putBodovi">${bod.join('')}</div>` : ''}
       <div class="zNote">XP dobivaš questovima, izazovima, tamnicama, kopanjem, dnevnim zadacima i majstorstvima. Uz prijatelja u blizini sve daje 10 % više, a odmoran pas dobiva 50 % više.</div>`;
   }
@@ -340,12 +340,13 @@ export class Napredak {
     }).join('');
     const vb = m.brojke(v, Math.max(1, vr));
     const dalje = VELIKA_RAZINE[vr];
+    // dok je velika moć zaključana (do 25. razine) stoji na dnu: prvo ono što se sada može naučiti
+    const velika = `<div class="mocKart velikaK ${vr ? 'ima' : 'zaklj'}"><div class="mocGore"><i>${v.icon}</i><div><b>${esc(v.name)}</b><small>velika moć tvog psa · mjesto 5</small></div><span class="mocPip">${[1, 2, 3].map((k) => `<u class="${k <= vr ? 'on' : ''}"></u>`).join('')}</span></div>
+        <p>${esc(v.desc)}</p><div class="mocBroj">${mocRedci(vb).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+        ${dalje ? `<div class="mocDalje">${vr ? 'Jača' : 'Otključava se'} na ${dalje}. razini</div>` : ''}</div>`;
     return `<div class="mocVrh"><div>Slobodni bodovi moći: <b>${slob}</b> · mjesta na traci: <b>${mjesta(lv.level)}/${MJESTA.length}</b></div>
         <button type="button" class="ghostBtn small" data-akc="nanovo" ${Object.keys(put.moci).length ? '' : 'disabled'}>↺ Rasporedi nanovo (${MOCI_NANOVO} 🦴)</button></div>
-      <div class="mocKart velikaK ${vr ? 'ima' : 'zaklj'}"><div class="mocGore"><i>${v.icon}</i><div><b>${esc(v.name)}</b><small>velika moć tvog psa · mjesto 5</small></div><span class="mocPip">${[1, 2, 3].map((k) => `<u class="${k <= vr ? 'on' : ''}"></u>`).join('')}</span></div>
-        <p>${esc(v.desc)}</p><div class="mocBroj">${mocRedci(vb).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
-        ${dalje ? `<div class="mocDalje">${vr ? 'Jača' : 'Otključava se'} na ${dalje}. razini</div>` : ''}</div>
-      <div class="mocMreza">${kart}</div>
+      ${vr ? velika : ''}<div class="mocMreza">${kart}</div>${vr ? '' : velika}
       <div class="zNote">Moći koristiš tipkama 1–5 ili dodirom na traku (u Divljini su na donjoj traci na mjestima 2–9, na kontroleru RB + gumb). U izazovima, igrama i tamnicama sa zagonetkama moći kretanja ne rade. Vanjski čvorovi stabla vještina (K) jačaju moći i skraćuju čekanje.</div>`;
   }
 

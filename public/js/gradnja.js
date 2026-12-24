@@ -263,11 +263,18 @@ export class Gradnja {
       { label: u ? 'Vodi me u Divljinu 🌲' : 'Natrag u Brod 🏙️', primary: true, action: () => { g.ui.closeDialogue(); u ? g.travelTo('divljina', { x: 0, z: 22, ry: Math.PI, text: 'Kroz kamena vrata u Divljinu…', icon: '🌲' }) : g.travelTo('brod', { x: 86, z: 42, ry: Math.PI, text: 'Natrag na Livadu u Brodu…', icon: '🏙️' }); } },
     ];
     if (!u) options.push({ label: 'Savjet 💡', action: () => { g.ui.closeDialogue(); g.ui.toast({ icon: '💡', title: 'Tin savjetuje', text: this.savjet(), ms: 9000 }); } });
-    options.push({ label: 'Kasnije', action: () => g.ui.closeDialogue() });
+    // tko još nije riješio nijedan zadatak, prvo neka upozna grad: [E] ga ne vodi u Divljinu, ali smije i on
+    const prvoVesna = u && g.novak;
+    if (prvoVesna) {
+      options[0].primary = false;
+      options.unshift({ label: 'Prvo ću pomoći Vesni 🧡', primary: true, action: () => g.ui.closeDialogue() });
+    } else options.push({ label: 'Kasnije', action: () => g.ui.closeDialogue() });
     g.ui.openDialogue({
       npc,
       questTag: 'DIVLJINA',
-      lines: u
+      lines: prvoVesna
+        ? ['Iza Livade je Divljina: tamo psi grebu drvo i kamen i grade svoje domove.', 'Ali Vesna traži psa s dobrim nosom. Pomozi prvo njoj, a ja te čekam ovdje.']
+        : u
         ? ['Iza Livade je Divljina: Hrastova šuma, Kameni brijeg, Jezero Zrcalo i Maglene močvare.', 'Tamo psi grebu drvo i kamen, rade šapice i grade svoje domove. Ulaz je otvoren svakom psu!']
         : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš natrag u Brod? Kamena vrata su odmah tu.'],
       options,
