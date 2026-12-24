@@ -2,21 +2,30 @@
 // botova i zapis stanja za mrežu. Čista logika bez Three.js; računa je samo voditelj utakmice.
 // Pojedini sport nasljeđuje EkipnaIgra i doda svoje: pogodak, golmana, šut na koš…
 import { uz, umBota, rng } from './sport-logika.js';
+import { pomocZa, popusti } from './sport-lakse.js';
 
 export const steg = (v, a, b) => Math.max(a, Math.min(b, v));
 export const razmak = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const kutDo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 export const razlikaKuta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+// koliko misle protivnici kad se igra protiv botova: bot vidi cijeli teren i ne okreće se krivo, pa mora misliti sporije
+const UM_PROTIVNIKA = [0.18, 0.44, 0.84];
 const z2 = (n) => Math.round(n * 100) / 100;
 
 export class EkipnaIgra {
   /**
    * teren: { x, z, hx, hz, y } sredina, pola duljine (po x), pola širine i visina tla
    * sastav: [{ id, ekipa, s, bot, golman }], tezina 0–2, sjeme, trajanje u sekundama
+   * p: postavke utakmice; po njima se zna koliko igra pomaže igraču i vrijedi li zabavno pravilo (sport-varijante.js)
    */
-  constructor({ teren, sastav, tezina = 1, sjeme = 1, trajanje = 180, polumjer = 0.24 }) {
+  constructor({ teren, sastav, tezina = 1, sjeme = 1, trajanje = 180, polumjer = 0.24, p = null }) {
     this.teren = teren;
-    this.um = umBota(tezina);
+    this.tezina = tezina;
+    this.protivBotova = p?.nacin === 'botovi';
+    this.pomoc = pomocZa(p || { tezina });
+    this.v = p?.varijanta || '';
+    this.umOsnovni = umBota(tezina);
+    this.um = this.umOsnovni;
     this.r = rng(sjeme);
     this.trajanje = trajanje;
     this.t = 0;
@@ -66,7 +75,12 @@ export class EkipnaIgra {
       this.ceka = null;
       f();
     }
-    for (const p of this.igraci) if (p.bot) stoji ? this.stani(p, dt) : this.bot(p, dt);
+    for (const p of this.igraci) {
+      if (!p.bot) continue;
+      this.um = this.umPsa(p);
+      stoji ? this.stani(p, dt) : this.bot(p, dt);
+    }
+    this.um = this.umOsnovni;
     this.razmakni();
     this.loptaKorak(dt, stoji);
     if (!stoji) {
@@ -76,6 +90,27 @@ export class EkipnaIgra {
     if (this.t >= this.trajanje && !this.ceka) this.istek();
   }
   pravila() {}
+  /** Koliko pogodaka prednosti znači da ekipa botova bježi. */
+  get bijeg() {
+    return 2;
+  }
+  /** Botovi koji vode popuste, a suigrači igrača uvijek igraju pristojno. */
+  umPsa(p) {
+    if (!this.protivBotova) return this.umOsnovni;
+    if (p.ekipa === 0) return Math.max(0.6, this.umOsnovni);
+    const jedan = this.igraci.filter((q) => q.ekipa === 1 && !q.golman).length === 1 ? 0.72 : 1; // jedan na jedan nema tko pomoći
+    return popusti((UM_PROTIVNIKA[this.tezina] ?? this.umOsnovni) * jedan, this.tezina, this.rez[1] - this.rez[0], this.bijeg);
+  }
+  /** Koliko je igraču sve malo šire i sigurnije; bot nema pomoći. */
+  sire(p) {
+    return p.bot ? 1 : this.pomoc.sire;
+  }
+  /** Igra do određenog rezultata: pogodak koji ga dosegne završava utakmicu. */
+  doKraja(e, koliko) {
+    if (this.rez[e] < koliko) return false;
+    this.trajanje = Math.min(this.trajanje, this.t);
+    return true;
+  }
   istek() {
     this.gotovo = true;
   }
@@ -145,7 +180,7 @@ export class EkipnaIgra {
     const n = Math.max(1, Math.ceil((Math.hypot(L.vx, L.vy, L.vz) * dt) / 0.2));
     const h = dt / n;
     for (let i = 0; i < n; i++) {
-      L.vy -= 14 * h;
+      L.vy -= this.teza * h;
       L.x += L.vx * h;
       L.y += L.vy * h;
       L.z += L.vz * h;
@@ -171,6 +206,10 @@ export class EkipnaIgra {
         L.vz *= -0.62;
       }
     }
+  }
+  /** Koliko brzo lopta pada. */
+  get teza() {
+    return 14;
   }
   get odskok() {
     return 0.55;
@@ -260,14 +299,14 @@ export class EkipnaIgra {
     if (this.t < p.oduzimaOd) return false;
     p.oduzimaOd = this.t + 1.1;
     const o = this.kod;
-    if (!o || o.ekipa === p.ekipa || o.golman || razmak(p, o) > this.dosegOduzimanja) return false;
+    if (!o || o.ekipa === p.ekipa || o.golman || razmak(p, o) > this.dosegOduzimanja * (0.6 + 0.4 * this.sire(p))) return false;
     // finta: protivnik proleti pokraj psa i na trenutak stane
     if (this.t < o.krajFinte) {
       p.mirDo = this.t + 0.9;
       this.javi('prosao', { id: o.id, od: p.id });
       return false;
     }
-    const snaga = this.sansaOduzimanja * uz(p.s.snaga, 0.4) * uz(1 - o.s.okretnost, 0.4) * (p.bot ? 0.55 + this.um * 0.45 : 1);
+    const snaga = this.sansaOduzimanja * uz(p.s.snaga, 0.4) * uz(1 - o.s.okretnost, 0.4) * (p.bot ? 0.55 + this.um * 0.45 : this.sire(p));
     if (this.r() > snaga) {
       p.mirDo = this.t + 0.3;
       this.javi('promasio', { id: p.id });
@@ -327,7 +366,7 @@ export class EkipnaIgra {
     const d0 = razmak(p, q);
     const v = this.brzinaDodavanja(d0);
     const tt = d0 / v;
-    const greska = (1 - p.s.preciznost) * 0.09 * (this.r() - 0.5) * 2 * (p.bot ? 1.6 - this.um * 0.6 : 1);
+    const greska = (1 - p.s.preciznost) * 0.09 * (this.r() - 0.5) * 2 * (p.bot ? 1.6 - this.um * 0.6 : 1 / this.sire(p));
     const ry = kutDo(p, { x: q.x + q.vx * tt * 0.8, z: q.z + q.vz * tt * 0.8 }) + greska;
     this.pusti(p, Math.sin(ry) * v, this.lukDodavanja(d0, v), Math.cos(ry) * v);
     this.zaKoga = q;

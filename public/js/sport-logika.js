@@ -2,6 +2,7 @@
 // je nagrada. Jedino mjesto za te odluke; nijedan sport ih ne računa po svome. Bez Three.js, za igru, domaćina i testove.
 import { cistoVozilo, voziloBota } from './vozila-podaci.js';
 import { POMOCNICI, POMOCNICI_IDS } from './pomocnici.js';
+import { varijanta } from './sport-varijante.js';
 
 const steg = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -120,6 +121,7 @@ export function cistiPostavke(def, p = {}) {
     popuni: p.popuni !== false,
     tezina: [0, 1, 2].includes(p.tezina) ? p.tezina : 1,
     staza: staze.some((s) => s.id === p.staza) ? p.staza : staze[0]?.id || '',
+    varijanta: varijanta(def.id, p.varijanta)?.id || '',
   };
 }
 

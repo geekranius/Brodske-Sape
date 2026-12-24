@@ -208,7 +208,7 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   const penje = T.nagib * uzStazu;
   if (b.zrak) {
     b.zrakS += dt;
-    b.vy -= V.g * dt;
+    b.vy -= V.g * (b.teza ?? 1) * dt;
     b.y += b.vy * dt;
     if (V.nacin === 'turbo') b.nagib = Math.abs(u.nagni) > 0.2 ? steg(b.nagib - u.nagni * 2.4 * dt, -1, 1) : b.nagib + (Math.atan(penje) - b.nagib) * Math.min(1, dt * 1.6);
     if (b.y <= T.y) {
@@ -230,12 +230,12 @@ export function korakVozila(b, ulaz, dt, S, stat = {}, brzina = 1) {
   } else {
     const vy = penje * b.v;
     // brzina prema gore iz prošlog koraka: ako tlo pada brže nego teža, vozilo je u zraku
-    const slobodno = b.y + (b.vy - V.g * dt) * dt;
+    const slobodno = b.y + (b.vy - V.g * (b.teza ?? 1) * dt) * dt;
     if (b.vy > 1.2 && slobodno > T.y + 0.004 && b.v > 6) {
       b.zrak = true;
       b.zrakS = 0;
       b.y = slobodno;
-      b.vy -= V.g * dt;
+      b.vy -= V.g * (b.teza ?? 1) * dt;
       ev.push('skok');
     } else {
       b.y = T.y;
@@ -353,7 +353,9 @@ export class Utrka {
    * vrsta: 'auto' | 'motor' | 'bicikl' | 'buggy'. vozaci: [{ id, ime, bot, moj, s, vozilo }] redom na startu, s = statsi psa.
    * moj = ovo vozilo računa ovaj uređaj. Ostalima mjesto postavlja mreža.
    */
-  constructor(vrsta, vozaci, { seme = 1, tezina = 1, t = -4, krugova = 0 } = {}) {
+  constructor(vrsta, vozaci, { seme = 1, tezina = 1, t = -4, krugova = 0, varijanta = '' } = {}) {
+    this.brze = varijanta === 'turbo_v' ? 1.2 : 1; // zabavna pravila: sport-varijante.js
+    this.kisa = varijanta === 'kutije';
     this.vrsta = vrsta;
     this.S = staza(vrsta);
     if (krugova) this.S = { ...this.S, krugova };
@@ -370,7 +372,7 @@ export class Utrka {
     this.vozaci = vozaci.map((v, i) => {
       const w = rng(seme * 31 + i * 977);
       return {
-        ...v, b: novoVozilo(vrsta, this.S, i, v.vozilo), cilj: 0,
+        ...v, b: Object.assign(novoVozilo(vrsta, this.S, i, v.vozilo), varijanta === 'mjesec' ? { teza: 0.45 } : null), cilj: 0,
         um: v.bot ? { r: w, linija: w() * 2 - 1, vjestina: steg(umBota(tezina) * 1.25 - 0.2 + (w() - 0.5) * 0.25, 0, 1), mjesto: mjesto(v.id), brzina: this.B.tempo * (1 + this.B.razmak * mjesto(v.id)) } : null,
       };
     });
@@ -434,7 +436,7 @@ export class Utrka {
         brzina = v.um.brzina * (v.bot && !v.cilj ? (vodeci.bot ? 1 : 1 + gumica(this.B, b.put - vodeci.b.put, v.um.mjesto)) : 0.8);
       }
       if (VOZILA[this.vrsta].nacin === 'sprint') b.zavjetrina = this.vozaci.some((q) => q !== v && !q.otisao && razlika(this.S, b.s, q.b.s) > 1.2 && razlika(this.S, b.s, q.b.s) < 6.5 && Math.abs(q.b.u - b.u) < 1.3);
-      for (const e of korakVozila(b, ulaz, dt, this.S, v.s, brzina)) ev.push([e, v]);
+      for (const e of korakVozila(b, ulaz, dt, this.S, v.s, brzina * this.brze)) ev.push([e, v]);
       if (v.cilj) continue;
       if (ulaz.zamijeni) this.zamijeni(v, ev);
       if (ulaz.baci && b.stvari.length) this.baci(v, Math.sign(ulaz.baci), red, ev);
@@ -454,9 +456,9 @@ export class Utrka {
     const b = v.b;
     if (b.zrak && b.zrakS > 0.5) return;
     for (const k of this.kutije) {
-      if (this.t - k.od < PR.kutijaS || Math.abs(razlika(this.S, k.s, b.s)) > 1.5 || Math.abs(k.u - b.u) > 1.6) continue;
+      if (this.t - k.od < (this.kisa ? 1.2 : PR.kutijaS) || Math.abs(razlika(this.S, k.s, b.s)) > 1.5 || Math.abs(k.u - b.u) > 1.6) continue;
       k.od = this.t;
-      if (b.stvari.length < PR.stvari) {
+      for (let i = this.kisa ? 2 : 1; i > 0 && b.stvari.length < PR.stvari; i--) {
         const id = red.length > 1 ? izKutije(red.indexOf(v) / (red.length - 1), this.r()) : 'kost'; // sam na stazi: samo turbo
         b.stvari.push({ id, n: id === 'trokost' ? 3 : 1 });
         ev.push(['kutija', v, id]);

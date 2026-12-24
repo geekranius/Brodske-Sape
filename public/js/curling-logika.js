@@ -118,6 +118,9 @@ export const uZoni = (k) => !uKuci(k) && k.y < 0 && k.y - KAMEN.r > STAZA.hog;
 const naSredini = (k) => Math.abs(k.x) <= KAMEN.r;
 
 /** Bodovi enda: ekipa s najbližim kamenom dobiva bod za svaki kamen bliži od najboljeg protivničkog. */
+/** Pravilo „Svaki kamen vrijedi”: svaki kamen u kući boduje svojoj ekipi, bliže sredini više. */
+export const vrijediKamen = (k) => (k.van ? 0 : [STAZA.krugovi[2], STAZA.krugovi[1], STAZA.krugovi[0]].filter((r) => Math.hypot(k.x, k.y) - KAMEN.r <= r).length);
+export const bodoviKrugova = (kamenje) => kamenje.reduce((b, k) => ((b[k.tim] += vrijediKamen(k)), b), [0, 0]);
 export function bodoviEnda(kamenje) {
   const u = kamenje.filter((k) => !k.van && uKuci(k)).map((k) => ({ tim: k.tim, d: Math.hypot(k.x, k.y), k })).sort((a, b) => a.d - b.d);
   if (!u.length) return { tim: null, bodova: 0, broje: [] };
@@ -204,10 +207,10 @@ export function imeTezine(t) {
 }
 
 /** Ruka i statsi: g je pogreška igle (-1 rano … 1 kasno), preciznost 0…1 je smanjuje. */
-export function primijeniGresku(b, g, preciznost = 0) {
+export function primijeniGresku(b, g, preciznost = 0, cisto = 0.08) {
   const k = 1 - 0.65 * steg(preciznost, 0, 1);
-  // mala pogreška se ne kažnjava: sredina igle je čisto bacanje
-  const e = Math.sign(g) * Math.max(0, Math.abs(g) - 0.08);
+  // mala pogreška se ne kažnjava: sredina igle (cisto) je čisto bacanje
+  const e = Math.sign(g) * Math.max(0, Math.abs(g) - cisto);
   return { ...b, v: b.v * (1 + e * 0.05 * k), cilj: b.cilj + e * 0.5 * k };
 }
 /** Koliko ekipa mete: jedan ili dva psa, jači i izdržljiviji bolje. */
@@ -296,7 +299,8 @@ export function provjeriZonu(prije, poslije, tim, vrijedi) {
  * korak() vraća popis događaja: { t: 'pusten'|'udar'|'van'|'zona'|'sredina'|'hog'|'stao'|'end'|'kraj', … }
  */
 export class CurlingIgra {
-  constructor({ format = 'brza', seed = 1 } = {}) {
+  constructor({ format = 'brza', seed = 1, varijanta = '' } = {}) {
+    this.krugovi = varijanta === 'krugovi';
     this.f = FORMATI[format] || FORMATI.brza;
     this.r = slucajno(seed);
     this.bod = [0, 0];
@@ -339,7 +343,7 @@ export class CurlingIgra {
     return true;
   }
   /** g = pogreška igle, null = kamen nije pušten prije crte. */
-  pusti(g, preciznost = 0) {
+  pusti(g, preciznost = 0, cisto = 0.08) {
     if (this.faza !== 'zalet') return null;
     this.prije = this.kamenje.map((k) => ({ ...k }));
     for (const k of this.kamenje) k.dirnut = false;
@@ -349,7 +353,7 @@ export class CurlingIgra {
       this.moj = null;
       return { t: 'hog', tim: this.timKamena(id) };
     }
-    this.moj = pusti(this.timKamena(id), primijeniGresku(this.namjera, g, preciznost), id);
+    this.moj = pusti(this.timKamena(id), primijeniGresku(this.namjera, g, preciznost, cisto), id);
     this.kamenje.push(this.moj);
     this.uFazu('klizi');
     return { t: 'pusten', tim: this.moj.tim };
@@ -431,11 +435,10 @@ export class CurlingIgra {
     return out;
   }
   zavrsiEnd() {
-    const b = bodoviEnda(this.kamenje);
-    const red = [0, 0];
+    const b = this.bodovi();
+    const red = b.red;
+    this.bod = [this.bod[0] + red[0], this.bod[1] + red[1]];
     if (b.tim != null) {
-      red[b.tim] = b.bodova;
-      this.bod[b.tim] += b.bodova;
       this.cekic = 1 - b.tim; // tko je bodovao, u idućem endu počinje
     }
     this.endovi.push(red);
@@ -445,11 +448,21 @@ export class CurlingIgra {
     this.uFazu('end');
     return { t: 'end', tim: b.tim, bodova: b.bodova };
   }
+  /** Bodovi kamenja koje sada leži: red = po ekipama, tim i bodova = tko je bolji i s koliko. */
+  bodovi() {
+    if (this.krugovi) {
+      const red = bodoviKrugova(this.kamenje);
+      const tim = red[0] === red[1] ? null : red[0] > red[1] ? 0 : 1;
+      return { red, tim, bodova: tim == null ? 0 : red[tim] };
+    }
+    const b = bodoviEnda(this.kamenje);
+    return { ...b, red: [0, 1].map((t) => (t === b.tim ? b.bodova : 0)) };
+  }
 
   // ---------------------------------------------------------------- stanje za druge pse (kratke poruke)
   /** Sve što se rijetko mijenja. */
   stanje() {
-    return { f: this.f.id, e: this.end, c: this.cekic, h: this.zadnjiBaca, b: this.bacenih, z: this.faza, o: this.endovi.map((x) => (x[0] ? x[0] : -x[1])), k: this.zapisKamenja() };
+    return { f: this.f.id, e: this.end, c: this.cekic, h: this.zadnjiBaca, b: this.bacenih, z: this.faza, o: this.endovi.map((x) => (x[0] && x[1] ? x : x[0] ? x[0] : -x[1])), k: this.zapisKamenja() };
   }
   zapisKamenja() {
     return this.kamenje.map((k) => (k.van ? '' : `${Math.round(k.x * 100)},${Math.round(k.y * 100)}`)).join(';');
@@ -461,7 +474,7 @@ export class CurlingIgra {
     this.cekic = s.c ? 1 : 0;
     this.zadnjiBaca = s.h ? 1 : 0;
     this.bacenih = s.b;
-    this.endovi = (s.o || []).map((x) => (x > 0 ? [x, 0] : [0, -x]));
+    this.endovi = (s.o || []).map((x) => (Array.isArray(x) ? [Number(x[0]) || 0, Number(x[1]) || 0] : x > 0 ? [x, 0] : [0, -x]));
     this.bod = this.endovi.reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]);
     if (noviE) this.kamenje = [];
     if (s.z !== this.faza) this.uFazu(s.z);

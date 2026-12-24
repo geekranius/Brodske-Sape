@@ -78,7 +78,7 @@ export function nogometSvijet(W) {
 export class Nogomet extends EkipniPrikaz {
   constructor(u) {
     u.sastav.push(...golmani(u.p.tezina, u.sjeme));
-    super(u, new NogometIgra({ sastav: u.sastav, tezina: u.p.tezina, sjeme: rng(u.sjeme)() * 1e9 }), { polumjer: 0.26 });
+    super(u, new NogometIgra({ sastav: u.sastav, tezina: u.p.tezina, sjeme: rng(u.sjeme)() * 1e9, p: u.p }), { polumjer: 0.26 });
     this.tekstProduzetka = 'Neriješeno! Tko prvi zabije, pobjeđuje.';
   }
   svoje(d) {

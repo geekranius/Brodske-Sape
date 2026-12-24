@@ -2,7 +2,7 @@
 // Poruke: { k: 'u', l, o } udarac (gotova loptica) i stanje, { k: 'm', o } nije vraćena, { k: 'b', b } gdje su
 // botovi (šalje voditelj). Udarac i promašaj nose redni broj b.
 import * as THREE from 'three';
-import { TenisIgra, TenisBot, TEREN, RUB, TLO, gdjeLopta, krajLopte, najboljeMjesto, gdjeDocekati, trenutak, dohvat, brzinaPsa } from './tenis-logika.js';
+import { TenisIgra, TenisBot, TEREN, RUB, TLO, gdjeLopta, krajLopte, najboljeMjesto, gdjeDocekati, trenutak } from './tenis-logika.js';
 import { TENIS_MJESTO } from './sport-tenis-pravila.js';
 import { igraliste, podloga, tribina, reflektor, zastava, BOJE } from './sport-modeli.js';
 import { SportKamera } from './sport-kamera.js';
@@ -111,7 +111,7 @@ export class Tenis {
     this.g = u.g;
     this.vozi = true;
     this.kam = new SportKamera();
-    this.I = new TenisIgra({ sastav: u.sastav, format: u.p.staza, sjeme: u.sjeme });
+    this.I = new TenisIgra({ sastav: u.sastav, format: u.p.staza, sjeme: u.sjeme, p: u.p });
     this.mjesta = new Map(u.sastav.map((n) => [n.id, this.I.pocetno(n.id)]));
     this.ry = this.tim ? Math.PI : 0;
     this.vx = this.vz = 0;
@@ -227,7 +227,7 @@ export class Tenis {
     if (e.t === 'bod') {
       const moj = e.tim === this.tim;
       const zasto = { mreza: 'Mreža!', van: 'Van!', as: 'As!', dvostruka: 'Dvostruka pogreška!', bod: 'Loptica nije vraćena!' }[e.zasto];
-      this.pisi(`${zasto} ${e.gem ? 'Gem' : 'Bod'}: ${moj ? 'vi' : 'protivnik'}${e.duga > 9 ? ` · izmjena ${e.duga}` : ''}`);
+      this.pisi(`${zasto} ${e.gem ? 'Gem' : 'Bod'}: ${moj ? 'vi' : 'protivnik'}${e.zlatna ? ' · ZLATNA, vrijedi 2!' : e.duga > 9 ? ` · izmjena ${e.duga}` : ''}`);
       a.tone?.(moj ? 700 : 260, e.gem ? 0.35 : 0.16, 'triangle', 0.13);
     } else if (e.t === 'servis') this.pisi(e.zasto === 'mreza' ? 'Mreža! Drugi servis.' : 'Van! Drugi servis.', 1.6);
     else if (e.t === 'kraj') this.konac = true;
@@ -290,7 +290,7 @@ export class Tenis {
     const P = this.ja;
     this.ix = ix;
     this.iz = iz;
-    let brzina = brzinaPsa(this.u.ja.s, I.umor(id));
+    let brzina = I.brzina(id);
     let vx = ix * this.strana * brzina;
     let vz = -iz * this.strana * brzina;
     const servira = I.faza === 'servis' && I.server === id;
@@ -329,15 +329,14 @@ export class Tenis {
     const g = this.g;
     if (I.istekla) return this.promasio();
     if (!this.sprema || !I.lopta.u) return; // lopticu koja ide van pas pusti
-    const s = this.u.ja.s;
     const t = I.odUdarca;
-    const kad = trenutak(I.lopta, this.ja.x, this.ja.z, Math.max(0, t - dt), t, dohvat(s));
+    const kad = trenutak(I.lopta, this.ja.x, this.ja.z, Math.max(0, t - dt), t, I.dohvat(this.u.jaId));
     if (kad == null) return;
     // bez smjera loptica ide malo prema slobodnoj strani
     const drugi = I.ekipe[1 - this.tim].map((e) => this.gdjeJe(e).x);
     const slobodno = -Math.sign(drugi.reduce((n, x) => n + x, 0)) * 0.3;
     const cx = Math.abs(this.ix || 0) > 0.3 ? this.ix * this.strana * 0.9 : slobodno;
-    const trk = steg(Math.hypot(this.vx, this.vz) / brzinaPsa(s));
+    const trk = steg(Math.hypot(this.vx, this.vz) / this.I.brzina(this.u.jaId));
     const l = I.udarac(this.u.jaId, this.sprema.v, { ...this.ja, t: kad, naboj: g.time - this.sprema.od, trk: trk * 0.8, cx, cz: this.iz || 0 });
     this.sprema = null;
     if (!l) return;
@@ -441,7 +440,7 @@ export class Tenis {
     this.znak.visible = this.moja && L.u;
     if (this.znak.visible) {
       const N = najboljeMjesto(L);
-      const blizu = Math.hypot(N.x - this.ja.x, N.z - this.ja.z) < dohvat(this.u.ja.s) * 0.8;
+      const blizu = Math.hypot(N.x - this.ja.x, N.z - this.ja.z) < I.dohvat(this.u.jaId) * 0.8;
       this.znak.position.set(steg(N.x, -RUB.x, RUB.x), 0.1, steg(N.z, -RUB.z, RUB.z));
       this.znak.material.color.setHex(blizu ? (this.sprema ? 0xffe14a : 0x9cff7a) : 0xffa33a);
     }

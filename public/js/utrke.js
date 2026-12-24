@@ -44,7 +44,7 @@ export class UtrkaIgra {
     const g = (this.g = u.g);
     this.vrsta = u.def.vozila;
     this.vise = u.sastav.some((i) => !i.bot && i.id !== u.jaId);
-    this.U = new Utrka(this.vrsta, startniRed(u.sastav, u.sjeme).map((i) => ({ id: i.id, ime: i.ime, bot: i.bot, s: i.s, vozilo: i.vozilo, moj: i.id === u.jaId })), { seme: u.sjeme, tezina: u.p.tezina, t: u.t, krugova: u.p.staza === 'dva' ? 2 : 0 });
+    this.U = new Utrka(this.vrsta, startniRed(u.sastav, u.sjeme).map((i) => ({ id: i.id, ime: i.ime, bot: i.bot, s: i.s, vozilo: i.vozilo, moj: i.id === u.jaId })), { seme: u.sjeme, tezina: u.p.tezina, t: u.t, krugova: u.p.staza === 'dva' ? 2 : 0, varijanta: u.p.varijanta });
     this.v = this.U.vozac(u.jaId);
     this.nula = performance.now() - u.t * 1000; // trenutak starta po satu, isti za sve
     this.t = 0;
