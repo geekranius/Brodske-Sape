@@ -212,16 +212,8 @@ export class Letenje {
     vidiVozilo(true);
     document.body.classList.add('uLetu');
     document.body.classList.toggle('uZmaju', m === 'zmaj');
-    this.natpisi(m);
     this.postavi();
     this.javi();
-  }
-  /** U letu gumbi za skok i trk rade nešto drugo, pa im se promijeni i ime. */
-  natpisi(m) {
-    const skok = m === 'avion' ? 'gore' : m ? 'zamah' : 'skok';
-    const trk = m ? 'turbo' : 'trk';
-    for (const e of document.querySelectorAll('.tJump small, [data-tipka="gore"] small')) e.textContent = skok;
-    for (const e of document.querySelectorAll('.tRun small, [data-tipka="brzo"] small')) e.textContent = trk;
   }
   makni() {
     this.mesh?.removeFromParent();
@@ -236,7 +228,6 @@ export class Letenje {
     this.krug = null;
     vidiVozilo(false);
     document.body.classList.remove('uLetu', 'uZmaju');
-    this.natpisi(null);
     g.dog.rotation.set(0, g.ry, 0, 'XYZ');
     g.vy = 0;
     if (this.w?.letenje?.kolutovi) this.w.letenje.kolutovi.visible = false;

@@ -214,6 +214,7 @@ export class Olimpijska {
   /** Glavni gumb: [Skok] ili gumb na ekranu. */
   glavni(dolje) {
     const n = this.n;
+    this.drzi = dolje;
     if (this.u.faza === 'start') return dolje && this.prerano();
     if (this.u.faza !== 'igra' || n.gotov) return;
     const a = this.g.audio;
@@ -229,13 +230,7 @@ export class Olimpijska {
       if (n.zadnji != null) this.ocjena(q);
     } else if (this.id === 'veslanje') {
       if (dolje) n.povuci();
-      else {
-        const q = n.pusti();
-        if (q) {
-          a.noise?.(0.16, 0.08 + q * 0.12, 600);
-          this.ocjena(q);
-        }
-      }
+      else n.pusti();
     } else if (dolje && n.faza === 'daska') {
       n.odraz();
       a.tone?.(240, 0.16, 'triangle', 0.14, 0, 160);
@@ -246,9 +241,9 @@ export class Olimpijska {
       this.cekaPustanje = false;
     }
   }
-  ocjena(q) {
+  ocjena(q, kasno = false) {
     const niz = this.n.ritam && this.n.zaredom > 1 ? `Savršeno! ×${this.n.zaredom} 🥁` : 'Savršeno!';
-    this.bljesak = { t: this.g.time, x: q === 1 ? niz : q > 0.5 ? 'Dobro' : 'Prerano' };
+    this.bljesak = { t: this.g.time, x: q === 1 ? niz : kasno ? 'Prekasno: pusti u zelenom' : q > 0.5 ? 'Dobro' : 'Prerano' };
   }
   skok() {
     this.tipkaDolje = true;
@@ -259,12 +254,12 @@ export class Olimpijska {
     const n = this.n;
     const L = { id: 'l', icon: '🐾', name: 'Lijeva' };
     const R = { id: 'd', icon: '🐾', name: 'Desna' };
-    if (this.id === 'trcanje') return this.u.p.staza === 'prepone' || this.n.kosti.length ? [L, R, { id: 'g', icon: '⬆️', name: 'Skoči' }] : [L, R];
-    if (this.id === 'dalj') return [L, R, { id: 'g', icon: '🦘', name: 'Odraz' }];
-    if (this.id === 'koplje') return [L, R, { id: 'g', icon: '🎯', name: 'Baci' }];
-    if (this.id === 'plivanje') return [{ id: 'g', icon: '🏊', name: n.faza === 'blok' ? 'Skoči' : n.trebaOkret ? 'Okret' : 'Zaveslaj' }, { id: 'b', icon: '💨', name: 'Udahni', ugasen: n.zrak > 0.85 }];
-    if (this.id === 'veslanje') return [{ id: 'g', icon: '🚣', name: 'Vuci', drzi: true }];
-    return [{ id: 'g', icon: '🤸', name: n.faza === 'daska' ? 'Odraz' : 'Salto', drzi: true }, { id: 'b', icon: '🌀', name: 'Vijak', drzi: true, ugasen: n.faza === 'daska' }];
+    if (this.id === 'trcanje') return this.u.p.staza === 'prepone' || this.n.kosti.length ? [L, R, { id: 'g', naSkok: true, icon: '⬆️', name: 'Skoči' }] : [L, R];
+    if (this.id === 'dalj') return [L, R, { id: 'g', naSkok: true, icon: '🦘', name: 'Odraz' }];
+    if (this.id === 'koplje') return [L, R, { id: 'g', naSkok: true, icon: '🎯', name: 'Baci' }];
+    if (this.id === 'plivanje') return [{ id: 'g', naSkok: true, icon: '🏊', name: n.faza === 'blok' ? 'Skoči' : n.trebaOkret ? 'Okret' : 'Zaveslaj' }, { id: 'b', icon: '💨', name: 'Udahni', ugasen: n.zrak > 0.85 }];
+    if (this.id === 'veslanje') return [{ id: 'g', naSkok: true, icon: '🚣', name: 'Vuci', drzi: true }];
+    return [{ id: 'g', naSkok: true, icon: '🤸', name: n.faza === 'daska' ? 'Odraz' : 'Salto', drzi: true }, { id: 'b', icon: '🌀', name: 'Vijak', drzi: true, ugasen: n.faza === 'daska' }];
   }
   radnja(id, dolje) {
     if (id === 'g') this.glavni(dolje);
@@ -275,6 +270,7 @@ export class Olimpijska {
   }
   kreni() {
     if (this.krivi) this.n.prerano?.();
+    if (this.drzi && this.id === 'veslanje') this.n.povuci(); // tko je gumb držao već prije znaka, vuče odmah
   }
   vodi(dt, ix) {
     // palica ili A/D: svaki novi smjer je jedan korak
@@ -299,6 +295,12 @@ export class Olimpijska {
           jos = dt;
         }
         for (; jos > 1e-4 && !n.gotov; jos -= 0.05) n.korak(Math.min(jos, 0.05), this.ix || 0);
+        // zaveslaj je gotov kad igrač pusti, ali i sam od sebe kad predugo vuče
+        if (this.id === 'veslanje' && n.zaveslaja > (this.bioZaveslaj || 0)) {
+          this.bioZaveslaj = n.zaveslaja;
+          this.g.audio.noise?.(0.16, 0.08 + n.zadnji * 0.12, 600);
+          this.ocjena(n.zadnji, n.kasno);
+        }
         if (n.uzeo && n.uzeo !== this.bioUzeo) {
           this.bioUzeo = n.uzeo;
           this.g.audio.tone?.(660, 0.18, 'triangle', 0.14, 0, 520);
@@ -560,7 +562,7 @@ export class Olimpijska {
     }
     if (this.id === 'veslanje') {
       const [a, b] = n.zeleno;
-      const m = this.kriviTekst() || (n.udario && n.t - n.udario < 1.2 ? 'Bova! Kormilari lijevo i desno' : bl || (n.dah < 0.2 ? 'Umor! Veslaj polako.' : n.vuce ? 'Pusti u zelenom!' : 'Drži [Skok] i povuci'));
+      const m = this.kriviTekst() || (n.udario && n.t - n.udario < 1.2 ? 'Bova! Kormilari lijevo i desno' : bl || (n.dah < 0.2 ? 'Umor! Veslaj polako.' : n.vuce ? 'Pusti u zelenom!' : n.odmor > 0 ? 'Vesla se vraćaju…' : 'Drži [Skok] i povuci'));
       return { b: `${br(u.t, 1)} s · ${this.mojeMjesto()}. mjesto`, m, k: n.x / n.S.m, mjera: { k: steg(n.k / 1.15), od: a / 1.15, do: b / 1.15 } };
     }
     const [a, b] = n.zeleno;

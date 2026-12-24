@@ -8,7 +8,8 @@
 //   otisao(id)                 igrač je izašao (voditelj mu može dati bota: u.uBota(id))
 //   postaoVoditelj()           stari voditelj je otišao, od sada ja računam botove, loptu i kraj
 //   gumbi()                    [{ id, icon, name, drzi, ugasen }] najviše četiri; tipke su u igra-tipke.js, n je redni broj kad nije redom
-//                              skok: true je podsjetnik što radi [Skok] (na dodir ga nema, ondje je gumb za skok)
+//                              skok: true je podsjetnik što radi [Skok]; naSkok: true je potez koji radi i [Skok].
+//                              Na dodir ih nema na traci: to ime i sliku dobije veliki gumb za skok (uloge-gumba.js)
 //   radnja(id, dolje)          gumb je pritisnut (true) ili pušten (false)
 //   tipka(code)                druge tipke; vrati true ako ih sport uzima (igra ih tada ne vidi)
 //   skokNajvise                najveća brzina odraza u ovom sportu (da jak skok ne pokvari igru)
@@ -275,16 +276,21 @@ export class Sportovi {
       const b = e.target.closest('[data-radnja]');
       if (!b) return;
       e.preventDefault();
+      this.prsti.set(e.pointerId, b.dataset.radnja);
       this.pritisni(b.dataset.radnja, true);
       b.setPointerCapture?.(e.pointerId);
     };
+    // traka se usred pritiska zna ponovno nacrtati, pa se pušta ono što je taj prst pritisnuo, ma gdje se digao
+    this.prsti = new Map();
     this.gore = (e) => {
-      const b = e.target.closest('[data-radnja]');
-      if (b) this.pritisni(b.dataset.radnja, false);
+      const id = this.prsti.get(e.pointerId);
+      if (id == null) return;
+      this.prsti.delete(e.pointerId);
+      this.pritisni(id, false);
     };
     this.traka.addEventListener('pointerdown', this.dolje);
-    this.traka.addEventListener('pointerup', this.gore);
-    this.traka.addEventListener('pointercancel', this.gore);
+    window.addEventListener('pointerup', this.gore);
+    window.addEventListener('pointercancel', this.gore);
   }
 
   // ------------------------------------------------------------ stanje
@@ -619,7 +625,7 @@ export class Sportovi {
     const l = u && u.faza !== 'kraj' ? u.igra.gumbi?.() || [] : [];
     const nacin = nacinIgre(this.g.platform);
     const znak = (n) => (nacin === 'pad' ? PAD_BROJEVI.sport[n - 1] : znakPoteza(u.def.id, n));
-    const t = l.map((b, i) => (b.skok ? (nacin === 'dodir' ? '' : `<span class="spSkok"><kbd>${nacin === 'pad' ? 'A' : znakSkoka(u.def.id)}</kbd><i>${b.icon}</i><span>${esc(b.name)}</span></span>`) : `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${znak(b.n ?? i + 1)}</kbd></button>`)).join('');
+    const t = l.map((b, i) => (nacin === 'dodir' && (b.skok || b.naSkok) ? '' : b.skok ? `<span class="spSkok"><kbd>${nacin === 'pad' ? 'A' : znakSkoka(u.def.id)}</kbd><i>${b.icon}</i><span>${esc(b.name)}</span></span>` : `<button type="button" data-radnja="${b.id}"${b.ugasen ? ' class="ugasen"' : ''}><i>${b.icon}</i><span>${esc(b.name)}</span><kbd>${znak(b.n ?? i + 1)}</kbd></button>`)).join('');
     if (t !== this.trakaTxt) {
       this.trakaTxt = t;
       this.traka.innerHTML = t;
@@ -886,6 +892,8 @@ export class Sportovi {
   }
   dispose() {
     this.prekini();
+    window.removeEventListener('pointerup', this.gore);
+    window.removeEventListener('pointercancel', this.gore);
     for (const x of this.gledatelji) x.onRegion();
     this.hud.remove();
     this.traka.remove();

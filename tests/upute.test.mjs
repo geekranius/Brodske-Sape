@@ -141,3 +141,21 @@ test('kontroler: View pita pa izlazi, B nastavlja, a A ostaje igri', () => {
   x.g.zima = null;
   assert.equal(x.naGumb(8, true), false, 'izvan igre View otvara kartu');
 });
+
+test('gumbi za skok i trk pišu što stvarno rade, a bez uloge se ne vide', async () => {
+  const { ulogeGumba, SKOK_U_IGRI, SKOK, TRK } = await import('../public/js/uloge-gumba.js');
+  const { UPUTE: U } = await import('../public/js/upute-podaci.js');
+  for (const id of Object.keys(SKOK_U_IGRI)) assert.ok(U[id], `${id} nema upute`);
+  const sport = (id, vozi, gumbi = []) => ulogeGumba({ sportovi: { run: { faza: 'igra', def: { id }, igra: { vozi, gumbi: () => gumbi } } } });
+  assert.deepEqual(ulogeGumba({}), { skok: SKOK, trk: TRK });
+  assert.deepEqual(sport('nogomet', false), { skok: SKOK, trk: TRK });
+  assert.deepEqual(sport('trcanje', true), { skok: null, trk: null });
+  assert.deepEqual(sport('veslanje', true, [{ id: 'g', naSkok: true, icon: '🚣', name: 'Vuci' }]), { skok: { ikona: '🚣', ime: 'Vuci' }, trk: null });
+  for (const id of ['auti', 'motori', 'bicikli', 'buggy']) assert.deepEqual(sport(id, true, [{ skok: true }]), { skok: SKOK_U_IGRI[id], trk: null });
+  const zima = (kind) => ulogeGumba({ zima: { run: { phase: 'go', d: { kind } } } });
+  assert.equal(zima('pista').skok.ime, 'koči');
+  assert.equal(zima('hokej').trk, null);
+  assert.equal(zima('zaprega').trk, TRK);
+  assert.equal(ulogeGumba({ letenje: { vozi: true, v: { m: 'zmaj' } } }).skok.ime, 'zamah');
+  assert.deepEqual(ulogeGumba({ cuda: { vozi: true, v: { m: 'tobogan' } } }), { skok: null, trk: null });
+});

@@ -602,6 +602,9 @@ body.touchMode .chatFraze{background:rgba(9,20,37,.96)}
   position:absolute; pointer-events:auto; border-radius:50%; border:2px solid rgba(255,255,255,.25); background:rgba(15,29,49,.62);
   color:var(--cream); font-size:20px; font-weight:900; display:flex; flex-direction:column; align-items:center; justify-content:center; backdrop-filter:blur(6px)
 }
+.tBtn i{font-style:normal; line-height:1.15}
+.tJump small,.tRun small,.tipka:is([data-tipka="gore"],[data-tipka="brzo"]) small{text-transform:lowercase}
+.tBtn.bezUloge,.tipka.bezUloge{display:none !important}
 .tBtn small{font-size:9px; font-weight:700; opacity:.75; margin-top:1px}
 .tBtn.down,.tBtn.on{background:rgba(242,165,65,.75); color:#241505}
 .tJump{width:84px; height:84px; right:0; bottom:0; font-size:28px}

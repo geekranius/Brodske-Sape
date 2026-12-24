@@ -5,6 +5,7 @@ import { fxLines } from './fx.js';
 import { POSEBNE, KOMPLETI } from './oprema-podaci.js';
 import { snagaPredmeta, razinaPredmeta } from './oprema-logika.js';
 import { tipke } from './tipke.js';
+import { gumbSkoka } from './uloge-gumba.js';
 import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { FRAZE } from './javno.js';
@@ -2065,7 +2066,7 @@ export function keyText(text) {
       const ime = KEY_CODES[k] ? tipke.naziv(KEY_CODES[k]) : KEY_NAMES[k][0];
       return ime === 'razmaknica' && /(drži|pritisni|stisni|pritišći|pritisneš) $/i.test(sve.slice(0, i)) ? 'razmaknicu' : ime;
     }
-    const ime = KEY_NAMES[k][1];
+    const ime = k === 'Skok' ? gumbSkoka() : KEY_NAMES[k][1];
     return m.length < sve.length && /(^|[.!?] )$/.test(sve.slice(0, i)) ? ime[0].toUpperCase() + ime.slice(1) : ime; // „Gumb 👃 …” na početku rečenice
   });
   if (pad) return t.replace(/\(F (\p{L}+) E\)/gu, '(Y $1 X)').replace(/\((E|F|B|M|T|I|C|X|K|O)\)/g, (_, k) => `(${NA_PADU[k]})`);
