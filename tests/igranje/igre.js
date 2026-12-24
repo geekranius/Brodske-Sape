@@ -288,6 +288,9 @@
       await doMjesta(q, 1.2);
       await bot.kadar(`papuk-${id}-start`);
       if ((await bot.e(/start/)) !== true) { bot.nalaz('E ne radi', `${id}: ${JSON.stringify(G.interactionCandidates().map((x) => x.prompt))}`); return; }
+      // sanjke i skakaonica prvo otvore garažu: ostavi odabrano vozilo i kreni
+      const garaza = document.getElementById('garazaModal');
+      if (garaza && !garaza.classList.contains('hidden')) { garaza.querySelector('[data-garaza="kreni"]').click(); await bot.tik(2); }
       const r = Z.run;
       if (!r) { bot.nalaz('zaključano', `${id}: ${Z.zakljucano((await import('/js/papuk-sadrzaj.js')).ZIMSKI_SPORTOVI[id])}`); return; }
       await vozi(Z, r);

@@ -22,7 +22,7 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
-    id: 'sport_pravila', od: '2026-12-24T14:30:00Z', icon: '🎲', ime: 'Zabavna pravila u sportu',
+    id: 'sport_pravila', od: '2026-12-24T12:40:00Z', icon: '🎲', ime: 'Zabavna pravila u sportu',
     opis: 'Lopta s Mjeseca, turbo kosti, skok „bomba”… Svaki dan jedan sport nosi dvostruku nagradu!',
     korak: 'Na ploči sportova klikni Sport dana', probao: (p) => Object.values(p.sport || {}).some((s) => s?.zn?.includes('v')),
     treba: (p) => !!p.flags?.visitedDivljina, prije: 'kad prvi put odeš u Divljinu', kamo: () => lik('sp_tena'),
@@ -86,6 +86,12 @@ export const NOVO = [
     opis: 'Grad je okićen! Pod velikim borom svaki dan te čeka dar.',
     korak: 'Pod borom uzmi današnji dar', probao: (p) => !!p.bozic?.dar || !!p.bozic?.zvj,
     kamo: () => ({ tko: 'Veliki bor', kraj: 'brod', x: BOR_BROD.x, z: BOR_BROD.z + BOR_BROD.r + 1.5 }),
+  },
+  {
+    id: 'raznovrsnost', od: '2026-12-24T12:50:00Z', icon: '🎩', ime: 'Skrivača na novim mjestima',
+    opis: 'Nova skrovišta, nove staze i pjesme. A uz svjetlosne stupove čekaju pačići, šeširi i tamburaš!',
+    korak: 'Mali Ivo na Trgu pobjede opet broji do deset', probao: (p) => (p.igrice?.skrivaca?.wins || 0) > 1 || ima(p.events?.v),
+    kamo: () => lik('ig_ivo'),
   },
   {
     id: 'basne', od: '2026-12-24T00:30:00Z', icon: '🦊', ime: 'Dolina basni',

@@ -61,6 +61,7 @@
     if (g().region !== 'divljina') await bot.kraj('divljina', L.naAerodromu(dx, dz));
     for (let k = 0; k < 6 && !gotov(); k++) {
       if (!g().letenje.vozi && !(await doE(L.AERO.x + dx, L.AERO.z + dz, izraz, 1.6))) return;
+      if (!g().letenje.vozi) { document.querySelector('[data-garaza="kreni"]')?.click(); await bot.tik(2); } // zmaj se prvo bira u garaži
       await dok(() => g().letenje.vozi && !gotov(), 200, () => leti((l) => cilj(L, tlo, l)));
       await bot.kadar(`let_${s.flag}`);
     }

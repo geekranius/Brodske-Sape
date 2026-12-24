@@ -66,7 +66,10 @@ export function staticEntities() {
   for (const [id, g] of Object.entries(IGRE)) {
     add(g.region, 'igra', `${id}:start`, g.start, id === 'kovanice' ? 1.45 : 0.4);
     (g.djeca || []).forEach((p, i) => add(g.region, 'lik', `${id}:dijete${i}`, p, 0.35));
+    (g.skrovista || []).forEach((p, i) => add(g.region, 'lik', `${id}:skroviste${i}`, p, 0.35));
+    (g.rasporedi || []).forEach((l, k) => l.t.forEach(([x, z], i) => add(g.region, 'igra', `${id}:raspored${k}.${i}`, { x, z }, 0.4, { soft: true })));
     (g.kovanice || []).forEach((p, i) => add(g.region, 'igra', `${id}:kovanica${i}`, p, 0.4, { soft: true }));
+    (g.staze || []).forEach((l, k) => l.t.forEach(([x, z], i) => add(g.region, 'igra', `${id}:staza${k}.${i}`, { x, z }, 1.5, { soft: true })));
     (g.obruci || []).forEach((p, i) => add(g.region, 'igra', `${id}:obruc${i}`, p, 1.5, { soft: true }));
     (g.lopoci || []).forEach((p, i) => add(g.region, 'igra', `${id}:lopoc${i}`, p, 0.9));
     (g.panjevi || []).forEach((p, i) => add(g.region, 'igra', `${id}:panj${i}`, p, p.r, { soft: true }));

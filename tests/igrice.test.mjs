@@ -111,3 +111,66 @@ test('zec Brzić je sporiji od psa u trku, ali brži od hoda', () => {
   assert.ok(trk < zec * 0.85 && hod > zec, `zec ${zec.toFixed(1)} s, trk ${trk.toFixed(1)} s, hod ${hod.toFixed(1)} s`);
   ig.dispose();
 });
+
+test('revanš: skrovišta, rasporedi i staze su dostupni, a svaki revanš je drukčiji i može se dobiti', () => {
+  const lose = [];
+  const tocke = {
+    skrivaca: IGRE.skrivaca.skrovista,
+    kovanice: IGRE.kovanice.rasporedi.flatMap((l) => l.t.map(([x, z]) => ({ x, z }))),
+    utrka: IGRE.utrka.staze.flatMap((l) => l.t.map(([x, z]) => ({ x, z }))),
+  };
+  for (const [id, pts] of Object.entries(tocke)) {
+    const w = worlds[IGRE[id].region];
+    const sp = SP[IGRE[id].region];
+    const nav = new NavGrid(w);
+    for (const p of pts) {
+      if (w.isWater(p.x, p.z) || w.isBlocked(p.x, p.z, 0.4, w.groundHeight(p.x, p.z))) lose.push(`${id} ${p.x},${p.z}: voda ili prepreka`);
+      const end = nav.findPath(sp.x, sp.z, p.x, p.z)?.at(-1);
+      if (!end || Math.hypot(end[0] - p.x, end[1] - p.z) > 2) lose.push(`${id} ${p.x},${p.z}: nedostupno`);
+    }
+  }
+  assert.deepEqual(lose, []);
+
+  for (const id of ['skrivaca', 'kovanice', 'zabe', 'utrka']) {
+    const { game, toasts } = lazna(IGRE[id].region);
+    game.levelInfo = { level: 10 };
+    game.progress.quests[`ig_q_${id}`] = { status: 'done' };
+    game.progress.flags[IGRE[id].flag] = true;
+    game.progress.igrice = { [id]: { wins: 1, best: null } };
+    const ig = new Igrice(game);
+    const go = (p) => { game.pos.x = p.x; game.pos.z = p.z; };
+    const vidjeno = [];
+    for (let k = 0; k < 4; k++) {
+      ig.start(id);
+      const r = ig.run;
+      if (id === 'skrivaca') {
+        vidjeno.push(JSON.stringify(r.kids.map((x) => [x.x, x.z])));
+        const bjezi = !!r.bjezi;
+        while (ig.run) { go(r.kids.find((x) => !x.found)); ig.interactions().find((x) => /pronađi/.test(x.prompt)).run(); }
+        assert.equal(toasts.some((t) => /mijenja skrovište/.test(t.title)), bjezi);
+        toasts.length = 0;
+      }
+      if (id === 'kovanice') { vidjeno.push(r.lik.ime); assert.equal(r.coins.length, 8); for (const c of r.coins) { go(c); ig.update(0.05); } }
+      if (id === 'utrka') {
+        vidjeno.push(JSON.stringify(r.obruci));
+        assert.ok(r.brzina > IGRE.utrka.zecBrzina && r.brzina <= IGRE.utrka.zecNajbrzi);
+        assert.ok(r.len / 8.4 < (r.len / r.brzina) * 0.86, 'pas u trku mora moći pobijediti');
+        ig.update(3.1);
+        for (const o of r.obruci) { go(o); ig.update(0.05); }
+      }
+      if (id === 'zabe') {
+        vidjeno.push(r.pjesma?.ime || 'obična');
+        for (let c = 0; c < 9000 && ig.run; c++) {
+          if (r.phase === 'show') { ig.update(0.1); continue; }
+          const n = r.input.length;
+          const want = r.pjesma?.unatrag ? r.seq[r.seq.length - 1 - n] : r.seq[n];
+          go({ x: 0, z: 0 }); ig.update(0.05);
+          go(IGRE.zabe.lopoci[want]); ig.update(0.05);
+        }
+      }
+      assert.ok(!ig.run, `${id}: revanš ${k} nije dobiven`);
+    }
+    assert.equal(new Set(vidjeno).size, 4, `${id}: revanši se ponavljaju ${vidjeno}`);
+    ig.dispose();
+  }
+});

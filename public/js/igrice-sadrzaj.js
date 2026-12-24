@@ -11,6 +11,13 @@ export const IGRE = {
       { x: -41.2, z: -18.5, ime: 'Lana' }, { x: 41.6, z: -21.2, ime: 'Toni' }, { x: -66, z: 50, ime: 'Mia' },
       { x: 78, z: 36, ime: 'Fran' }, { x: -14, z: -64, ime: 'Ema' },
     ],
+    // revanš: druga skrovišta i drugo društvo (tests/igrice.test.mjs provjerava da su sva dostupna)
+    skrovista: [
+      { x: -62.1, z: 7.1 }, { x: 29, z: 54.9 }, { x: -18.1, z: -24.1 }, { x: -83.6, z: 57.8 },
+      { x: 5.2, z: -23.9 }, { x: -10.7, z: 52.1 }, { x: 71.8, z: -24.1 }, { x: 88.1, z: 3 }, { x: 72.6, z: 14.5 },
+      { x: 26.2, z: -48.9 }, { x: 87.3, z: 69.4 }, { x: 46.9, z: 50.6 },
+    ],
+    imena: ['Lana', 'Toni', 'Mia', 'Fran', 'Ema', 'Luka', 'Nika', 'Jakov', 'Sara', 'Borna'],
   },
   kovanice: {
     region: 'poloj', icon: '🔴', name: 'Crvene kovanice', giver: 'ig_petra', flag: 'ig_kovanice',
@@ -19,6 +26,13 @@ export const IGRE = {
       { x: -26, z: -18 }, { x: -12, z: -24 }, { x: 4, z: -20 }, { x: 14, z: -8 },
       { x: 7.2, z: 3.6 }, { x: -6, z: 10 }, { x: -24.4, z: 7.6 }, { x: -34, z: -4 },
     ],
+    // revanš: svaki put drugi lik od kovanica
+    rasporedi: [
+      { ime: 'u krug', vrijeme: 30, t: [[-4, -6], [-7.5, 2.5], [-16, 6], [-24.5, 2.5], [-28, -6], [-24.5, -14.5], [-16, -18], [-7.5, -14.5]] },
+      { ime: 'kao zmija', vrijeme: 38, t: [[-37, -11], [-31, -1], [-25, -11], [-19, -1], [-13, -11], [-7, -1], [-1, -11], [5, -1]] },
+      { ime: 'kao zvijezda', vrijeme: 42, t: [[2, -6], [-11.1, -1.1], [-16, 12], [-20.9, -1], [-34, -6], [-21.4, -10.7], [-16, -24], [-11.1, -11]] },
+      { ime: 'kao osmica', vrijeme: 32, t: [[-16, -2.5], [-4, 2.3], [1, -9.5], [-4, -14.3], [-12, -2.5], [-28, 2.3], [-33, -9.5], [-28, -14.3]] },
+    ],
   },
   utrka: {
     region: 'ramarin', icon: '🐇', name: 'Utrka sa zecom Brzićem', giver: 'ig_zec', flag: 'ig_utrka',
@@ -26,6 +40,13 @@ export const IGRE = {
     // obruči redom; posljednji je cilj
     obruci: [
       { x: -46, z: 74 }, { x: -56, z: 90 }, { x: -79.5, z: 90.7 }, { x: -94, z: 80 }, { x: -84, z: 62 }, { x: -66, z: 66 },
+    ],
+    // revanš: druge staze, a Brzić je nakon svakog poraza malo brži (do zecNajbrzi)
+    zecNajbrzi: 7.1,
+    staze: [
+      { ime: 'uz ogradu', t: [[-60.2, 83], [-48.1, 85.2], [-33.2, 79], [-21.6, 69.1], [-21.5, 56.4], [-22.4, 41.2], [-35.6, 36.2], [-50.1, 34.9]] },
+      { ime: 'prema stajama', t: [[-64, 61.4], [-52.8, 48.9], [-48.2, 34.8], [-30.2, 37.1], [-20.3, 50.5], [-21.8, 69.7]] },
+      { ime: 'cik-cak', t: [[-57.9, 83.1], [-73.4, 81.3], [-88.7, 70.1], [-93, 56.7], [-78.3, 67.6], [-62.7, 59.2], [-49.6, 58.8], [-39.5, 69.5]] },
     ],
   },
   zabe: {
@@ -37,6 +58,12 @@ export const IGRE = {
       { x: 50.8, z: -51, boja: 0x6fc3ff, ime: 'plavi' }, { x: 56, z: -50, boja: 0x9be36a, ime: 'zeleni' },
     ],
     runde: [3, 4, 5],
+    // revanš: zbor svaki put pjeva drukčije
+    pjesme: [
+      { ime: 'Pjesma unatrag', runde: [2, 3, 4], unatrag: true, text: 'Ponovi kreket po kreket, ali od zadnjeg prema prvom!' },
+      { ime: 'Brza pjesma', runde: [3, 4, 5], korak: 0.48, text: 'Žabe danas pjevaju brzo. Dobro gledaj!' },
+      { ime: 'Duga pjesma', runde: [4, 5, 6], text: 'Danas je pjesma dulja nego inače.' },
+    ],
   },
   panjevi: {
     region: 'dilj', icon: '⭐', name: 'Panjevi do zvijezde', giver: 'ig_tena', flag: 'ig_panjevi',

@@ -8,10 +8,12 @@
 import * as THREE from 'three';
 import { DILJ_KAMENJE, DILJ_SKRINJA, DILJ_PLOCE, DILJ_ZONES, DILJ_ULAZ_VINOGORJE, DILJ_POVRATAK_VINOGORJE, DILJ_SPAWN } from './dilj-sadrzaj.js';
 import { STAZE } from './dilj-teren.js';
-import { ALL_NPCS, TREATS, REGION_INFO } from './content.js';
+import { ALL_NPCS, TREATS, REGION_INFO, GJ_ZONES, ST_ZONES, PAPUK_ZONES, BS_ZONES } from './content.js';
 import { createNPC } from './models.js';
 import { keyText } from './ui.js';
 import { zauzetaMjesta } from './razmak.js';
+import { NOVI, NOVI_OPISI, rng } from './dogadaji-novi.js';
+import { rastSRazinom } from './nagrade.js';
 
 // ------------------------------------------------------------------ ulaz u Dilj iz Vinogorja
 export function addDiljEntrance(world) {
@@ -66,11 +68,17 @@ export function addDiljEntrance(world) {
 
 // ------------------------------------------------------------------ događaji u svijetu
 const SLOT_MS = 5 * 60 * 1000; // u svakoj regiji najviše jedan događaj u 5 minuta
-export const EVENT_REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj'];
+const PRVI = ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj']; // krajevi s događajima od početka
+export const EVENT_REGIONS = [...PRVI, 'gajna', 'stribor', 'papuk', 'basne'];
+// u ovim krajevima događaj dolazi blizu poznatih mjesta, da se do njega stigne na vrijeme (na Papuku samo u dolini)
+const DOLINA = ['papuk_dolazak', 'papuk_dom', 'papuk_djeca', 'papuk_stenara', 'papuk_suma'];
+const SIDRA = Object.fromEntries(Object.entries({ gajna: GJ_ZONES, stribor: ST_ZONES, papuk: PAPUK_ZONES.filter((z) => DOLINA.includes(z.id)), basne: BS_ZONES })
+  .map(([id, zone]) => [id, zone.filter((z) => z.rect[2] - z.rect[0] < 60).map((z) => z.rect)]));
+SIDRA.papuk[0] = [-46, 108, -18, 126]; // istočni rub doline je iza prepreke
 export const EVENTS = {
-  leptiri: { icon: '🦋', name: 'Ples zlatnih leptira', color: 0xffd84a, regions: EVENT_REGIONS,
+  leptiri: { icon: '🦋', name: 'Ples zlatnih leptira', color: 0xffd84a, regions: [...PRVI, 'gajna', 'stribor', 'basne'],
     text: 'Roj zlatnih leptira pleše iznad trave.', how: 'Uđi u roj leptira i stoj mirno 3 sekunde.', reward: { bones: 40, xp: 60 } },
-  duga: { icon: '🌈', name: 'Kraj duge', color: 0xffe08a, regions: EVENT_REGIONS,
+  duga: { icon: '🌈', name: 'Kraj duge', color: 0xffe08a, regions: [...PRVI, 'gajna', 'basne'],
     text: 'Pojavila se duga! Tamo gdje dodiruje tlo nešto svjetluca.', how: 'Prati dugu do mjesta gdje dodiruje tlo i pritisni [E] kod lonca.', reward: { bones: 90, xp: 70, treat: true } },
   torbar: { icon: '🎒', name: 'Putujući torbar', color: 0xd9a441, regions: EVENT_REGIONS,
     text: 'Putujući torbar prodaje poslastice upola cijene, a svakom psu daje mali poklon.', how: 'Nađi torbara (svjetlosni stup) i pritisni [E] kod njega.', reward: { bones: 0, xp: 40 } },
@@ -78,14 +86,15 @@ export const EVENTS = {
     text: 'Janje je pobjeglo od stada i zalutalo.', how: 'Priđi janjetu i zalaj ([B]) da otrči natrag stadu.', reward: { bones: 60, xp: 70 } },
   zvijezda: { icon: '🌠', name: 'Pala zvijezda', color: 0x9fd8ff, regions: EVENT_REGIONS,
     text: 'Nešto je palo s neba i svijetli negdje u travi!', how: 'Idi do označenog područja i njuši ([F]). Zvjezdani kamen zasvijetli, priđi i pritisni [E].', reward: { bones: 70, xp: 90, treat: 'zvjezdica' } },
-  srna: { icon: '🦌', name: 'Srna u posjetu', color: 0xc98a4a, regions: ['vinogorje', 'dilj', 'ramarin'],
+  srna: { icon: '🦌', name: 'Srna u posjetu', color: 0xc98a4a, regions: ['vinogorje', 'dilj', 'ramarin', 'stribor'],
     text: 'Srna je izašla iz šume. Plaha je!', how: 'Hodaj do srne polako (bez trčanja) i pritisni [E] kad si blizu.', reward: { bones: 60, xp: 100 } },
   baloni: { icon: '🎈', name: 'Odbjegli baloni', color: 0xff7a8a, regions: ['brod', 'poloj', 'ramarin'],
     text: 'Baloni s dječjeg rođendana zapeli su nisko iznad trave.', how: 'Stani ispod balona i skoči ([Skok]) da ga uhvatiš. Ima ih tri.', reward: { bones: 60, xp: 60 } },
-  pljusak: { icon: '🌧️', name: 'Ljetni pljusak', color: 0x7fb6e8, regions: EVENT_REGIONS,
+  pljusak: { icon: '🌧️', name: 'Ljetni pljusak', color: 0x7fb6e8, regions: PRVI,
     text: 'Pada topla ljetna kiša i stvorile su se lokve. Psi obožavaju lokve!', how: 'Idi do plavog stupa i ugazi u sve tri lokve.', reward: { bones: 50, xp: 60 } },
-  krijesnice: { icon: '✨', name: 'Ples krijesnica', color: 0xd8ff7a, regions: ['poloj', 'ramarin', 'vinogorje', 'dilj'],
+  krijesnice: { icon: '✨', name: 'Ples krijesnica', color: 0xd8ff7a, regions: ['poloj', 'ramarin', 'vinogorje', 'dilj', 'gajna', 'stribor'],
     text: 'Krijesnice su izašle ranije nego inače i svijetle iznad trave.', how: 'Idi do zelenkastog stupa i protrči kroz svih pet krijesnica.', reward: { bones: 60, xp: 70 } },
+  ...NOVI_OPISI,
 };
 const RARE = new Set(['duga', 'zvijezda', 'torbar']);
 
@@ -97,23 +106,28 @@ function hashStr(s) {
   }
   return h >>> 0;
 }
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+
+/** Vrsta za odsječak n: sve vrste kraja dođu jednom, promiješane, pa ispočetka. Nikad ista dvaput zaredom. */
+function vrstaZa(region, n) {
+  const kinds = Object.keys(EVENTS).filter((k) => EVENTS[k].regions.includes(region));
+  const krug = (b) => {
+    const r = rng(hashStr(`redoslijed:${region}:${b}`));
+    const k = [...kinds];
+    for (let i = k.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [k[i], k[j]] = [k[j], k[i]]; }
+    return k;
   };
+  const b = Math.floor(n / kinds.length);
+  const red = krug(b);
+  // zadnja vrsta prošlog kruga ne smije otvoriti novi (zamjena dira samo prva dva mjesta, pa zadnje ostaje)
+  if (red[0] === krug(b - 1).at(-1)) [red[0], red[1]] = [red[1], red[0]];
+  return red[n - b * kinds.length];
 }
 
 /** Događaj u regiji za vremenski odsječak n (isti za sve igrače), ili null. */
 export function eventFor(region, n) {
   const r = rng(hashStr(`dogadaj:${region}:${n}`));
   if (r() > 0.8) return null; // ponekad je mirno
-  const kinds = Object.keys(EVENTS).filter((k) => EVENTS[k].regions.includes(region));
-  const kind = kinds[Math.floor(r() * kinds.length)];
+  const kind = vrstaZa(region, n);
   const start = n * SLOT_MS + Math.floor(r() * 60) * 1000;
   const dur = (150 + Math.floor(r() * 60)) * 1000;
   return { key: `${region}:${n}`, region, kind, start, end: start + dur, seed: Math.floor(r() * 1e9) };
@@ -127,14 +141,15 @@ export function currentEvent(region, now = Date.now()) {
 }
 
 // slobodno, ravno mjesto za događaj (isti izračun za sve igrače)
-function eventSpot(world, region, seed, npcs, avoid = []) {
+function eventSpot(world, region, seed, npcs, avoid = [], prostor = 2.2) {
   const r = rng(seed);
   const b = world.bounds;
   const ok = (x, z) => {
     if (x < b.minX + 6 || x > b.maxX - 6 || z < b.minZ + 6 || z > b.maxZ - 6) return false;
     const gy = world.groundHeight(x, z);
     if (world.isWater(x, z) || world.isWater(x + 2, z) || world.isWater(x, z + 2) || world.isWater(x - 2, z) || world.isWater(x, z - 2)) return false;
-    if (world.isBlocked(x, z, 2.2, gy) || world.isBlocked(x, z, 2.2, gy + 0.4)) return false;
+    for (let k = 0; prostor > 2.2 && k < 8; k++) if (world.isWater(x + Math.cos(k * 0.785) * prostor, z + Math.sin(k * 0.785) * prostor)) return false;
+    if (world.isBlocked(x, z, prostor, gy) || world.isBlocked(x, z, prostor, gy + 0.4)) return false;
     if (Math.abs(world.groundHeight(x + 1.5, z) - gy) > 0.6 || Math.abs(world.groundHeight(x, z + 1.5) - gy) > 0.6) return false;
     if (!world.hilly && Math.abs(gy) > 0.3) return false;
     if (world.isMud?.(x, z)) return false;
@@ -142,7 +157,7 @@ function eventSpot(world, region, seed, npcs, avoid = []) {
     for (const o of avoid) if (Math.hypot(o.x - x, o.z - z) < o.r + 2.8) return false;
     return true;
   };
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 160; i++) {
     let x;
     let z;
     if (region === 'dilj') {
@@ -157,6 +172,10 @@ function eventSpot(world, region, seed, npcs, avoid = []) {
       const off = s.w / 2 + 3 + r() * 4;
       x = ax + (bx - ax) * t + (-(bz - az) / L) * off * side;
       z = az + (bz - az) * t + ((bx - ax) / L) * off * side;
+    } else if (SIDRA[region]) {
+      const [x1, z1, x2, z2] = SIDRA[region][Math.floor(r() * SIDRA[region].length)];
+      x = x1 + r() * (x2 - x1);
+      z = z1 + r() * (z2 - z1);
     } else {
       x = b.minX + (0.1 + r() * 0.8) * (b.maxX - b.minX);
       z = b.minZ + (0.1 + r() * 0.8) * (b.maxZ - b.minZ);
@@ -260,6 +279,7 @@ export class Divljina {
     }
     const e = this.ev;
     if (e && !this.isDone(e) && e.spot) {
+      out.push(...(NOVI[e.kind]?.akcije?.(e, this) || []));
       const d = near(e.spot.x, e.spot.z, e.kind === 'torbar' ? 3 : 2.6);
       if (d != null) {
         if (e.kind === 'duga') out.push({ d, prompt: 'otvori lonac na kraju duge', run: () => this.complete(e, 'Lonac je pun kostiju i slatkiša!') });
@@ -393,7 +413,7 @@ export class Divljina {
         if (!e || !RARE.has(e.kind) || this.lastKeys[r] === e.key || this.isDone(e)) continue;
         this.lastKeys[r] = e.key;
         const def = EVENTS[e.kind];
-        g.ui.addChat({ sys: true, text: `${def.icon} ${REGION_INFO[r]?.loc ? `${r === 'poloj' || r === 'ramarin' || r === 'dilj' ? 'Na' : 'U'} ${REGION_INFO[r].loc}` : r}: ${def.name}! Još ${fmtTime(e.end - now)}.` });
+        g.ui.addChat({ sys: true, text: `${def.icon} ${REGION_INFO[r]?.loc ? `${['poloj', 'ramarin', 'dilj', 'gajna', 'papuk'].includes(r) ? 'Na' : 'U'} ${REGION_INFO[r].loc}` : r}: ${def.name}! Još ${fmtTime(e.end - now)}.` });
       }
     }
   }
@@ -405,7 +425,7 @@ export class Divljina {
     const npcs = ALL_NPCS.filter((n) => (n.region || 'brod') === e.region);
     // ne na škrinji, kosti, cilju questa ni rupi s blagom (sve je isto za sve igrače)
     const avoid = [...zauzetaMjesta(e.region, 0.3), ...(g.explore?.spots?.[e.region] || []).map((d) => ({ x: d.x, z: d.z, r: 1 }))];
-    const spot = eventSpot(world, e.region, e.seed, npcs, avoid);
+    const spot = eventSpot(world, e.region, e.seed, npcs, avoid, NOVI[e.kind]?.r);
     if (!spot) return;
     const def = EVENTS[e.kind];
     const ev = { ...e, def, spot, group: new THREE.Group(), t: 0, revealed: false, fled: false, hold: 0, balloons: [] };
@@ -438,6 +458,7 @@ export class Divljina {
       ev.pillar = pillar;
     }
     const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
+    NOVI[ev.kind]?.gradi(ev, world);
     if (ev.kind === 'leptiri') {
       const ring = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.6, 32), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2;
@@ -630,7 +651,10 @@ export class Divljina {
     const dx = g.pos.x - ev.spot.x;
     const dz = g.pos.z - ev.spot.z;
     const d = Math.hypot(dx, dz);
-    if (ev.kind === 'leptiri' && ev.flies) {
+    if (ev.pillar && NOVI[ev.kind]) ev.pillar.material.opacity *= Math.min(1, Math.max(0, (d - 6) / 8)); // izbliza stup ne smije zaklanjati igru
+    if (NOVI[ev.kind]) {
+      if (!done) NOVI[ev.kind].kadar(ev, this, dt, t, d);
+    } else if (ev.kind === 'leptiri' && ev.flies) {
       for (const b of ev.flies) {
         const u = b.userData;
         u.a += dt * (0.8 + u.r * 0.2);
@@ -735,7 +759,7 @@ export class Divljina {
             g.effects.burst(new THREE.Vector3(g.pos.x, g.pos.y + 0.2, g.pos.z), 0x9fd0ff, 14, 2);
           } else left++;
         }
-        if (left === 0) this.complete(ev, 'Pljus, pljus, pljus! Sav si mokar i presretan.');
+        if (left === 0) this.complete(ev, 'Pljus, pljus, pljus! {Sav si mokar i presretan|Sva si mokra i presretna}.');
       }
     } else if (ev.kind === 'krijesnice' && ev.flies && !done) {
       let left = 0;
@@ -767,8 +791,11 @@ export class Divljina {
     p.events = p.events || { n: 0, done: [] };
     p.events.done = [...(p.events.done || []), ev.key].slice(-40);
     p.events.n = (p.events.n || 0) + 1;
+    p.events.v = { ...p.events.v, [ev.kind]: (p.events.v?.[ev.kind] || 0) + 1 };
+    if (Object.keys(p.events.v).length >= 12) g.unlock('svi_dogadaji');
     const r = ev.def.reward || {};
-    g.rewardSimple({ bones: r.bones || 0, xp: r.xp || 0, icon: ev.def.icon, title: ev.def.name, text });
+    g.dailyEvent?.('dogadaj');
+    g.rewardSimple({ bones: r.bones || 0, xp: Math.round((r.xp || 0) * rastSRazinom(g.levelInfo?.level || 1)), icon: ev.def.icon, title: ev.def.name, text });
     if (r.treat) {
       const ids = Object.keys(TREATS).filter((id) => id !== 'sapica');
       const id = typeof r.treat === 'string' ? r.treat : ids[Math.floor(Math.random() * ids.length)];
@@ -819,6 +846,7 @@ export class Divljina {
   onBark() {
     const g = this.game;
     const ev = this.ev;
+    if (ev && !this.isDone(ev)) NOVI[ev.kind]?.lavez?.(ev, this);
     if (!ev || ev.kind !== 'janje' || this.isDone(ev)) return;
     const lp = ev.lamb ? { x: ev.spot.x + ev.lamb.position.x, z: ev.spot.z + ev.lamb.position.z } : ev.spot;
     if (Math.hypot(g.pos.x - lp.x, g.pos.z - lp.z) < 7) this.complete(ev, 'Janje je veselo otrčalo natrag stadu. Pastir ti maše!');
@@ -842,8 +870,9 @@ export class Divljina {
       }
       return false;
     }
-    if (d < 70 && d > 3) {
-      g.sniff = { x: ev.spot.x, z: ev.spot.z, fx: ev.spot.x, fz: ev.spot.z, until: g.time + 12, label: ev.def.name };
+    const m = this.meta(ev);
+    if (d < 70 && (d > 3 || m !== ev.spot)) {
+      g.sniff = { x: m.x, z: m.z, fx: m.x, fz: m.z, until: g.time + 12, label: ev.def.name };
       g.sniffRouteAt = 0;
       g.audio.tone?.(880, 0.1, 'sine', 0.1);
       g.ui.toast({ icon: ev.def.icon, title: `Trag: ${ev.def.name}`, text: `${Math.round(d)} m odavde. ${keyText(ev.def.how)}` });
@@ -864,15 +893,22 @@ export class Divljina {
     if (ev.kind === 'pljusak') step = `Lokve ${ev.puddles.filter((p) => p.userData.got).length}/3 · ${d} m · još ${left}`;
     if (ev.kind === 'krijesnice') step = `Krijesnice ${ev.flies.filter((f) => !f.visible).length}/5 · ${d} m · još ${left}`;
     if (ev.kind === 'baloni') step = `Uhvaćeno ${ev.balloons.filter((b) => !b.visible).length}/3 · ${d} m · još ${left}`;
+    if (NOVI[ev.kind] && d < 30) step = `${NOVI[ev.kind].korak(ev)} · još ${left}`;
     if (ev.kind === 'srna' && ev.fled) step = 'Srna je pobjegla. Sljedeći put hodaj polako!';
     return { usput: true, title: `🌟 ${ev.def.icon} ${ev.def.name}`, step, progress: Math.max(0, Math.min(1, (Date.now() - ev.start) / (ev.end - ev.start))) };
+  }
+
+  /** Kamo sada: kad je pas blizu, sljedeći dio igre (pačić, broj…), inače mjesto događaja. */
+  meta(ev) {
+    const g = this.game;
+    return (Math.hypot(g.pos.x - ev.spot.x, g.pos.z - ev.spot.z) < 30 && NOVI[ev.kind]?.cilj?.(ev, g)) || ev.spot;
   }
 
   // točke za minimapu (zlatne): događaj ili područje traženja zvijezde
   minimapDots() {
     const ev = this.ev;
     if (!ev || this.isDone(ev) || ev.region !== this.game.region) return [];
-    const p = ev.kind === 'zvijezda' && !ev.revealed ? ev.area : ev.spot;
+    const p = ev.kind === 'zvijezda' && !ev.revealed ? ev.area : this.meta(ev);
     return [{ x: p.x, z: p.z, kind: 'lost' }];
   }
 }

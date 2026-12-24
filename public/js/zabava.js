@@ -203,6 +203,7 @@ export class Zabava {
       g.rewardSimple({ bones, xp, icon: def.icon, title: `${def.name}: ${ZV(n)}`, text: `${opis}${rekord && prije != null ? ' Novi rekord!' : ''}${dalje}${napomenaUdjela(udio)}` });
       g.oprema?.nagradi(novih ? 'medalja' : 'igra', { min: novih && n === 3 ? 'rare' : null });
       this.igraDanaNagrada(id);
+      g.dailyEvent?.('mini');
       if (!g.progress.flags?.[def.flag]) g.setFlag(def.flag);
       g.unlock('igrac');
       if (zvjezdiceUkupno(this.sve) >= PRVAK_TREBA && !g.progress.flags?.zb_prvak) {
