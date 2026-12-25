@@ -6,7 +6,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ## 25. prosinca 2026.
 
-- **1.86.0 Mjesto za zahvale pokroviteljima:** pripremljena je ploča na Trgu i redak na ekranu učitavanja, s oznakom „Sponzorirano”. Zasad je sve isključeno i u igri se ništa ne vidi.
+- **1.86.0 Mjesto za zahvale pokroviteljima:** pripremljena je ploča na Trgu i redak na ekranu učitavanja, s oznakom „Sponzorirano”. Zasad je sve isključeno i u igri se ništa ne vidi. [#202](https://github.com/geekranius/Brodske-Sape/pull/202)
 - **1.85.0 Svatko može imati svoj server:** nova [licenca](LICENSE.md) dopušta vlastiti server sa službenom igrom, a za njega postoji i Docker. Prijava na račun radi samo na službenoj adresi igre, pa lozinku ne može vidjeti nitko tko vodi server. Kućni server (`server.mjs`) zato igra bez računa i napredak čuva na tom računalu. Na račun više ne može nemoguće velik XP ili broj kostiju. Usred igre opet stižu poruke računa: da se s istim psom igra na drugom mjestu, kod za Šapu po šapa i nagrade iz aplikacije. [#201](https://github.com/geekranius/Brodske-Sape/pull/201)
 
 ## 24. prosinca 2026.
