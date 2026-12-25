@@ -61,7 +61,7 @@ export async function ocistiServere(env, sada = Date.now()) {
   await env.DB.prepare('DELETE FROM javni_serveri WHERE stalno = 0 AND skriven = 0 AND vidjeno < ?').bind(sada - DAN).run();
 }
 
-/** GET /api/serveri i, uz ADMIN_KLJUC, /api/admin/serveri (GET popis, POST { kod, naziv, stalno, skriven }). */
+/** GET /api/serveri i, uz ADMIN_KLJUC, /api/admin/serveri (GET popis, POST { kod, naziv, stalno, skriven, blokiran }). */
 export async function serveri(req, env, url, { json, sameStr, readJson }, KOD_RE) {
   if (!env.DB) return json({ serveri: [] });
   if (url.pathname === '/api/serveri') return json({ serveri: await popisServera(env) });
@@ -72,9 +72,11 @@ export async function serveri(req, env, url, { json, sameStr, readJson }, KOD_RE
     const kod = String(b.kod || '').toUpperCase();
     if (!KOD_RE.test(kod)) return json({ error: 'Neispravan kod sobe.' }, 400);
     const stari = (await redServera(env, kod)) || { naziv: null, stalno: 0, skriven: 0 };
+    // blokada: soba se više ne može otvoriti (kršenje licence); server usput nestaje i s popisa
+    if ('blokiran' in b) await env.SOBE.get(env.SOBE.idFromName(kod)).fetch('https://soba/blokada', { method: 'POST', body: JSON.stringify({ blokirano: !!b.blokiran }) });
     const naziv = 'naziv' in b ? cistoImeServera(b.naziv) || null : stari.naziv;
     const stalno = 'stalno' in b ? +!!b.stalno : stari.stalno;
-    const skriven = 'skriven' in b ? +!!b.skriven : stari.skriven;
+    const skriven = 'skriven' in b ? +!!b.skriven : 'blokiran' in b ? +!!b.blokiran : stari.skriven;
     await env.DB.prepare(
       `INSERT INTO javni_serveri (kod, ime, naziv, stalno, skriven, kreirano) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
        ON CONFLICT(kod) DO UPDATE SET naziv = ?3, stalno = ?4, skriven = ?5, online = CASE WHEN ?5 = 1 THEN 0 ELSE online END`

@@ -1,4 +1,5 @@
 services:
+  # kućni server: docker compose up -d --build
   brodske-sape:
     build: .
     container_name: brodske-sape
@@ -10,3 +11,20 @@ services:
     volumes:
       - ./data:/app/data
     restart: unless-stopped
+
+  # server s računima i kodom sobe, sam se nadograđuje: docker compose --profile host up -d --build host
+  host:
+    profiles: ["host"]
+    build:
+      context: .
+      dockerfile: Dockerfile.host
+    container_name: brodske-sape-host
+    environment:
+      - SVIJET=${SVIJET:-Moj svijet}
+    volumes:
+      - host-data:/app/data
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  host-data:

@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { GameHost, DOG_IDS, progressSummary as summarize, provjeriUlaznicu } from './public/js/hostcore.js';
+import { GameHost, DOG_IDS, progressSummary as summarize } from './public/js/hostcore.js';
 import { engleski, OTISAK_PRIJEVODA } from './prijevod/rjecnik.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,10 +23,8 @@ const HOST = process.env.HOST || '0.0.0.0';
 const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
 // Opcionalna lozinka servera (za igru preko interneta). Prazno = bez lozinke (LAN).
 const GAME_PASSWORD = String(process.env.GAME_PASSWORD || '');
-// Korisnički računi igrača (napredak na računu, isti na svakom serveru). Provjera prijave ide
-// preko Cloudflarea, pa server treba internet. RACUNI=0 = stari način bez računa (LAN bez interneta).
-const RACUNI = process.env.RACUNI !== '0';
-const RACUN_URL = String(process.env.RACUN_URL || 'https://brodske-sape.paw-to-paw.com').replace(/\/$/, '');
+// Korisničkih računa ovdje nema: stranicu poslužuje ovo računalo, a lozinka računa smije se upisati samo
+// na službenoj adresi igre. Napredak je na ovom serveru. Server s računima pokreće host.mjs.
 // Odakle Šapa po šapa (Paw to Paw) smije zvati API igre. Zarezom odvojeni origini.
 const BRIDGE_ORIGINS = String(process.env.BRIDGE_ORIGINS || 'https://paw-to-paw.com,https://www.paw-to-paw.com')
   .split(',')
@@ -315,7 +313,6 @@ async function handleApi(req, res, url) {
       dogs: DOG_IDS,
       password: !!GAME_PASSWORD,
       mode: 'node',
-      racunUrl: RACUNI ? RACUN_URL : '',
     });
   }
   // greške iz igre: onaj tko drži server vidi ih u konzoli i u data/greske.log (jedan JSON po retku)
@@ -518,7 +515,6 @@ const host = new GameHost({
   onSvijet: () => spremiSvijet(),
   log: (t) => console.log(t),
   lobbyExtra: () => ({ serverName: os.hostname(), lan: lanUrls(), mode: 'node' }),
-  verifyTicket: RACUNI ? (u) => provjeriUlaznicu(RACUN_URL, u, '') : null,
   checkPassword: GAME_PASSWORD
     ? (given, client) => {
         if (rateLimited('join:' + client.ip, 12, 5 * 60 * 1000)) return 'Previše pokušaja. Pričekaj par minuta.';
@@ -714,7 +710,7 @@ server.listen(PORT, HOST, () => {
   for (const a of addrs) console.log(`   U lokalnoj mreži:  http://${a}:${PORT}`);
   console.log('');
   console.log(`   Igre spremljene u: ${PROGRESS_FILE}`);
-  console.log(RACUNI ? `   Računi igrača:     ${RACUN_URL} (napredak je na računu igrača)` : '   Računi igrača:     isključeni (RACUNI=0), napredak je na ovom serveru');
+  console.log('   Napredak igrača je na ovom serveru. Za igru s računom pokreni: node host.mjs');
   console.log(GAME_PASSWORD ? '   Lozinka servera: UKLJUČENA' : '   Lozinka servera: nema (za internet postavi GAME_PASSWORD)');
   console.log('   Za kraj pritisni Ctrl+C.');
   console.log('');

@@ -41,9 +41,13 @@ if (opt.help) {
 const CLOUD = String(opt.cloud || process.env.CLOUD_URL || 'https://brodske-sape.paw-to-paw.com').replace(/\/$/, '');
 const SVIJET = String(opt.svijet || process.env.SVIJET || 'Moj svijet').slice(0, 40);
 // Stalni port: IndexedDB (napredak) je vezan uz adresu stranice, pa se mora ponavljati.
+// Broj raste kad se promijeni ova datoteka, a ne samo igra (KONZOLA u cloudflare/src/worker.js): igru
+// server skida sam, a host.mjs mora skinuti onaj tko ga je pokrenuo.
+const KONZOLA = 2;
 const PORT = Number(opt.port || process.env.KONZOLA_PORT || 3077);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const PROFILE = path.join(DATA_DIR, 'konzola', 'preglednik');
+const DOCKER = process.env.KONZOLA_DOCKER === '1'; // Dockerfile.host
 const BACKUP_DIR = path.join(DATA_DIR, 'konzola', 'svjetovi');
 const safeName = SVIJET.replace(/[^\p{L}\p{N}_-]+/gu, '_');
 
@@ -111,10 +115,28 @@ async function izOblaka(pathname) {
     return null;
   }
 }
+const REPO = 'https://github.com/geekranius/Brodske-Sape';
+const LICENCA_FILE = path.join(DATA_DIR, 'konzola', 'licenca.txt');
+let javljenaKonzola = 0;
+// Ono što domaćin mora znati, a igra ne može sama riješiti: novi host.mjs i nova licenca.
+async function obavijestiDomacina(s) {
+  if (s.konzola > KONZOLA && s.konzola !== javljenaKonzola) {
+    javljenaKonzola = s.konzola;
+    console.log(`Izašao je novi host.mjs. Skini ga (git pull, ili ${REPO}) i ponovno pokreni server.`);
+  }
+  if (!/^[\d-]{10}$/.test(s.licenca || '')) return;
+  const vidio = (await fsp.readFile(LICENCA_FILE, 'utf8').catch(() => '')).trim();
+  if (vidio === s.licenca) return;
+  console.log(`${vidio ? 'Licenca igre se promijenila' : 'Za svoj server vrijede pravila iz licence igre'} (${s.licenca}): ${REPO}/blob/main/LICENSE.md`);
+  console.log('Ukratko: samo službena igra, automatska nadogradnja, besplatan ulaz i bez diranja reklama. Ako se ne slažeš, ugasi server (Ctrl+C).');
+  await fsp.writeFile(LICENCA_FILE, s.licenca + '\n').catch(() => {});
+}
 async function verzijaOblaka() {
   try {
     const r = await fetch(CLOUD + '/api/status', { signal: AbortSignal.timeout(10000), cache: 'no-store' });
-    return (await r.json()).version || null;
+    const s = await r.json();
+    await obavijestiDomacina(s);
+    return s.version || null;
   } catch {
     return null;
   }
@@ -209,6 +231,8 @@ async function main() {
   await fsp.mkdir(PROFILE, { recursive: true });
   await fsp.mkdir(BACKUP_DIR, { recursive: true });
   await fsp.rm(path.join(PROFILE, 'DevToolsActivePort'), { force: true });
+  // brava preglednika iz prošlog spremnika nosi njegovo ime, pa bi novi mislio da je profil zauzet
+  if (DOCKER) for (const f of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) await fsp.rm(path.join(PROFILE, f), { force: true });
   const uvozText = opt.uvoz ? await fsp.readFile(path.resolve(String(opt.uvoz)), 'utf8') : null;
 
   const server = await serveStatic();
@@ -238,6 +262,8 @@ async function main() {
       '--disable-renderer-backgrounding',
       '--disable-backgrounding-occluded-windows',
       '--disable-extensions',
+      // u Dockeru preglednik ne može napraviti vlastitu izolaciju: ondje ga odvaja sam spremnik
+      ...(DOCKER ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
       pageUrl,
     ],
     { stdio: ['ignore', 'ignore', 'pipe'] }
