@@ -16,7 +16,7 @@ import {
 } from './content.js';
 import { DUBOKE } from './dungeoni.js';
 import { TAJNE } from './tajne-sadrzaj.js';
-import { PLOCA_BROD } from './gradska-podaci.js';
+import { PLOCA_BROD, PLOCA_ZAHVALA } from './gradska-podaci.js';
 import { IGRE } from './igrice-sadrzaj.js';
 import { ZABAVA } from './zabava-sadrzaj.js';
 import { rupe, hrpe } from './zabava-logika.js';
@@ -85,6 +85,7 @@ export function staticEntities() {
     if (id === 'rukavice') hrpe(g).forEach((p, i) => add(g.region, 'igra', `${id}:hrpa${i}`, p, 0.7));
   }
   add('brod', 'dolazak', 'ploca_dogadanja', { x: PLOCA_BROD.x - 1.6, z: PLOCA_BROD.z + 1.6 }, 0.42); // mjesto s kojeg se čita ploča
+  add('brod', 'ploca', 'ploca_zahvala', PLOCA_ZAHVALA, 1.4); // mjesto ostaje slobodno i dok ploče nema
   for (const f of FAST_TRAVEL) add(f.region, 'dolazak', `putovanje:${f.id}`, f, 0.42);
   for (const [from, t] of Object.entries(TRAVEL)) add(from, 'dolazak', `brod za ${t.region}`, t, 0.42); // mjesto ukrcaja u regiji `from`
   for (const q of ALL_QUESTS) {

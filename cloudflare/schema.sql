@@ -280,3 +280,21 @@ CREATE TABLE IF NOT EXISTS javni_serveri (
   stalno INTEGER NOT NULL DEFAULT 0, -- 1 = uvijek na naslovnici, i dok je ugašen
   skriven INTEGER NOT NULL DEFAULT 0 -- 1 = autor igre ga je maknuo s popisa
 );
+
+-- Zahvale pokroviteljima (src/zahvale.js); prikazi su samo dnevni zbroj, bez podataka o igraču
+CREATE TABLE IF NOT EXISTS zahvale (
+  id TEXT PRIMARY KEY,
+  ime TEXT NOT NULL,
+  tekst TEXT NOT NULL,
+  tekst_en TEXT,
+  od TEXT NOT NULL,                 -- prvi i zadnji dan, npr. 2027-01-31
+  do_dana TEXT NOT NULL,
+  kreirano INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS zahvale_prikazi (
+  zahvala TEXT NOT NULL,
+  dan TEXT NOT NULL,
+  mjesto TEXT NOT NULL,             -- grad ili ucitavanje
+  broj INTEGER NOT NULL,
+  PRIMARY KEY (zahvala, dan, mjesto)
+);

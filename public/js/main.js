@@ -66,6 +66,7 @@ import { PORUKE, pratiVerziju, usporedi } from './verzija.js';
 import { PORUKE_BEZ, pitajKojiNapredak, stanjePosluzitelja } from './posluzitelj.js';
 import { imeProbe, pripremiProbu } from './proba.js';
 import { uAplikaciji } from './instalacija.js';
+import { Zahvale } from './zahvale.js';
 import { cuvajOdOsvjezavanja, dozvoliOdlazak } from './osvjezi.js';
 import { progressSummary } from './hostcore.js';
 
@@ -1016,6 +1017,9 @@ async function boot() {
     ucitajMojPasSRacuna();
   }
   refreshLobby();
+
+  // i na tuđem serveru zahvale dolaze sa službene adrese
+  new Zahvale({ base: racunBase || CONFIG.racunUrl, sluzbena: mode === 'cloud', world, getGame: () => game }).ucitaj();
 
   Object.assign(platform.report, { base: cloudBase || CONFIG.reportUrl, version, mode });
   // autoru igre, a kod Node servera i onome tko ga je pokrenuo (data/greske.log)

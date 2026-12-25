@@ -23,6 +23,8 @@ export const IGRALISTA_GRADA = [
 ];
 // ploča na Trgu, desno od mjesta na kojem igra počinje; ry = kamo gleda lice ploče
 export const PLOCA_BROD = { x: 6.5, z: 21.5, ry: -Math.PI / 4 };
+/** Ploča sa zahvalama pokroviteljima: stoji samo dok ima koga pokazati (zahvale.js). */
+export const PLOCA_ZAHVALA = { x: -6, z: 17, ry: Math.PI / 4 };
 
 /** Kamo pas stigne na „Kreni” i gdje ga čeka škrinja (prema sredini igrališta). */
 export const DOLAZAK_GRAD = {

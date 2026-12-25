@@ -56,6 +56,23 @@
     if (document.readyState === 'complete') provjeriStilove();
     else window.addEventListener('load', provjeriStilove);
   }
+  // Zahvala pokrovitelju ispod „Njuškam po Brodu…”. Službena adresa kaže što se prikazuje; bez odgovora nema ničega.
+  if (window.fetch && location.protocol !== 'file:') {
+    window.__bsZahvale = fetch('/api/zahvale').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var popis = (j && j.zahvale) || [];
+      var l = ucitava();
+      var z = popis[new Date().getDate() % (popis.length || 1)]; // svaki dan druga, svima ista
+      if (z && l) {
+        var d = document.createElement('div');
+        d.className = 'zahvala';
+        d.appendChild(document.createElement('small')).textContent = 'Sponzorirano';
+        d.appendChild(document.createElement('span')).textContent = 'Hvala: ' + z.ime;
+        l.appendChild(d);
+        window.__bsZahvalaUcitavanje = z.id;
+      }
+      return popis;
+    }).catch(function () { return []; });
+  }
   setTimeout(function () {
     if (ucitava()) ponudi('Učitavanje traje neobično dugo.');
   }, 45000);
