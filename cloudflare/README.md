@@ -162,6 +162,20 @@ Ukrasi iz `PODRSKA_IDS` (`public/js/ukrasi-podaci.js`) su samo izgled. Dok tajne
 
 Uplata bez koda iz igre: kupac na mail dobije kod `DAR-…` i u igri bira ukras te cijene. Popis uplata i kodova je na `GET /api/admin/podrska` (`ADMIN_KLJUC`). Povrat: vrati novac na Ko-fiju, pa pošalji `POST /api/admin/podrska` s `{"vrati":"OZNAKA_UPLATE"}` i ukras se miče s računa.
 
+## 11. Zahvale pokroviteljima (v1.86, zadano isključeno)
+
+Ploča „Hvala pokroviteljima!” na Trgu i redak na ekranu učitavanja, oba s oznakom „Sponzorirano”. Popis dolazi s ove adrese, pa se promjena vidi na svim serverima bez nove verzije igre, kad igrač sljedeći put otvori igru. Bez aktivne zahvale nema ni ploče ni retka.
+
+Prekidač je `ZAHVALE` u `wrangler.jsonc` i `wrangler.ugradeno.jsonc` (`"0"` ili `"1"`). Prije uključivanja promijeni „Bez oglasa” i „no ads” u glavnom `README.md` te `public/privatnost.html`.
+
+Upis radi i dok je isključeno. Najviše tri zahvale prikazuju se istodobno, a tekst s adresom, kontaktom, cijenom ili pozivom na kupnju se odbija:
+
+```bash
+curl -X POST https://brodske-sape.paw-to-paw.com/api/admin/zahvale -H "authorization: Bearer ADMIN_KLJUC" -H "content-type: application/json" -d '{"ime":"Ime","tekst":"Pomaže psima iz skloništa.","tekstEn":"Helps shelter dogs.","od":"2027-01-01","do":"2027-01-31"}'
+```
+
+Isti zahtjev bez `-X POST` i `-d` vraća popis s dnevnim brojem prikaza. Broj je okviran i ne sadrži ništa o igračima. Brisanje: `{"radnja":"obrisi","id":"…"}`.
+
 ## Lokalno testiranje
 
 ```powershell

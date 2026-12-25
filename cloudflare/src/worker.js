@@ -18,13 +18,14 @@ import { SLIKA_PRIJAVE_MAX, cistiSliku } from '../../public/js/sklonista-podaci.
 import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
 import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { ocistiServere, redServera, samoRelej, serveri, ugasiServer, upisiServer, verzijaZa, UPIS_RAZMAK } from './serveri.js';
+import { zahvale } from './zahvale.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
 import { usporedi } from '../../public/js/verzija.js';
 import { prijenosMoguc, stanjeNapretka, tablicaGranica, unutarGranice, zapisiPocetak } from './granice.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.85.0';
+const VERZIJA = '1.86.0';
 // Domaćin sa starijom igrom ne može otvoriti sobu. Licenca domaćinu daje 14 dana za nadogradnju, pa se
 // ovdje upisuje verzija koja je vani barem toliko. Prije 1.85.0 igra nije slala svoju verziju.
 const NAJMANJI_SERVER = '1.84.6';
@@ -152,6 +153,7 @@ export default {
       if ((p === '/api/serveri' && req.method === 'GET') || p === '/api/admin/serveri') return await serveri(req, env, url, POMOC, KOD_RE);
       if (p === '/api/ice' && req.method === 'GET') return json({ iceServers: await iceServers(env) });
 
+      if (p.startsWith('/api/zahvale') || p === '/api/admin/zahvale') return await zahvale(req, env, url, POMOC, () => bezKljuca(req, env));
       if (p.startsWith('/api/zajednica')) return await zajednica(req, env, url);
       if (p === '/potvrda') return stranica(await potvrda(req, env, url));
       if (p === '/odjava') return stranica(await odjava(req, env, url));

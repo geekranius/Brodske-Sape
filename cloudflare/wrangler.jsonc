@@ -35,7 +35,9 @@
     // Google OAuth Client ID za spremanje svijeta na Google Drive (nije tajna). Prazno = gumb skriven.
     "GOOGLE_CLIENT_ID": "53875327454-oqv6qfe7p858ho017ibq70pdnjjkb6c9.apps.googleusercontent.com",
     // Ime pošiljatelja i adresa za Resend (samo ako koristiš Resend umjesto Apps Scripta).
-    "MAIL_OD": "Brodske šape <noreply@example.com>"
+    "MAIL_OD": "Brodske šape <noreply@example.com>",
+    // Zahvale pokroviteljima u igri: "0" isključeno, "1" uključeno. Prije uključivanja vidi README.md, 11. dio.
+    "ZAHVALE": "0"
   }
   // Tajne (ne pišu se ovdje, nego "npx wrangler secret put IME"):
   //   TAJNA              dugi nasumični niz za potpise linkova (obavezno za zajednicu)
