@@ -67,6 +67,9 @@ function uredaj() {
   return `${br} · ${os}`;
 }
 
+/** Na adresi koja nije službena računa nema, pa ni prijava iz starije verzije ne smije ostati. */
+export const zaboraviPrijavu = () => store(KEY, null);
+
 export class Racun {
   constructor(base) {
     this.base = (base || '').replace(/\/$/, '');
@@ -379,11 +382,12 @@ export class Racun {
     // za svaki slučaj ostavi kopiju dok server ne potvrdi
     this.ostaviKopiju(g, true);
     const broj = (g.poslano = (g.poslano || 0) + 1);
-    const body = { dogId: g.dogId, igra: g.igra, data, sazetak: progressSummary(g.dogId, { name: this.ime, data, updated: Date.now() }) };
+    const body = { dogId: g.dogId, igra: g.igra, data, sazetak: progressSummary(g.dogId, { name: this.ime, data, updated: Date.now() }), ...(g.prijenos ? { prijenos: true } : {}) };
     const small = JSON.stringify(body).length < 60000;
     const slanje = this.api('/api/racun/napredak', body, 'POST', { keepalive: closing && small })
       .then((r) => {
         g.osnova = r?.azurirano || g.osnova;
+        g.prijenos = false;
         // samo je potvrda zadnjeg slanja potvrda kopije (pri zatvaranju dva slanja mogu ići usporedno)
         if (!g.dirty && broj === g.poslano) this.ostaviKopiju(g, false);
         const bilo = this.neuspjeha > 0;
@@ -404,7 +408,11 @@ export class Racun {
         // (i kad je igra samo otišla u pozadinu: po povratku se šalje opet)
         if (!this.firstDirty) this.firstDirty = Date.now();
         this.nijeUspjelo();
-        if (this.neuspjeha >= 2 && !this.javljeno) {
+        if (err.data?.granica) {
+          // napredak ostaje na uređaju i šalje se opet: granica raste s vremenom
+          if (!this.javljeno) this.net?.emit('racun_granica', { text: err.message });
+          this.javljeno = true;
+        } else if (this.neuspjeha >= 2 && !this.javljeno) {
           this.javljeno = true;
           this.net?.emit('racun_ceka', {});
         }

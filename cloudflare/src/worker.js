@@ -19,10 +19,20 @@ import { naslovGreske, opisGreske, potpis, procitajGresku } from './greske.js';
 import { cistiPodrsku, podrska, podrskaBezRacuna } from './podrska.js';
 import { ocistiServere, redServera, samoRelej, serveri, ugasiServer, upisiServer, verzijaZa, UPIS_RAZMAK } from './serveri.js';
 import { cistiZapise, ostaviBezRacuna, osvjeziSklonista, sklonista } from './sklonista.js';
+import { usporedi } from '../../public/js/verzija.js';
+import { prijenosMoguc, stanjeNapretka, tablicaGranica, unutarGranice, zapisiPocetak } from './granice.js';
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.84.6';
+const VERZIJA = '1.85.0';
+// Domaćin sa starijom igrom ne može otvoriti sobu. Licenca domaćinu daje 14 dana za nadogradnju, pa se
+// ovdje upisuje verzija koja je vani barem toliko. Prije 1.85.0 igra nije slala svoju verziju.
+const NAJMANJI_SERVER = '1.84.6';
+const BEZ_VERZIJE = '1.84.6';
+// host.mjs se ne nadograđuje sam: kad ovdje broj naraste, domaćinu javi da ga skine ponovno.
+const KONZOLA = 2;
+// Datum zadnje promjene LICENSE.md: host.mjs je domaćinu javi kad se promijeni.
+const LICENCA = '2026-12-25';
 const PRISTANAK_VERZIJA = '2026-12-18';
 const DOG_IDS = ['roxy', 'mo', 'koda', 'rexe', 'balto', 'moj'];
 const KOD_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -128,6 +138,8 @@ export default {
           game: 'brodske-sape',
           mode: 'cloud',
           version: verzijaZa(req, url, VERZIJA),
+          konzola: KONZOLA,
+          licenca: LICENCA,
           zajednica: !!(env.DB && env.TAJNA),
           prijedlozi: !!env.DB,
           github: !!env.GITHUB_TOKEN,
@@ -151,7 +163,7 @@ export default {
       if (p === '/api/admin/prijedlozi.json') return await adminPrijedlozi(req, env, url);
       if (p.startsWith('/api/sklonista') || p === '/api/admin/sklonista' || p === '/api/admin/partneri') return stranica(await sklonista(req, env, url, ctx, POMOC));
       if (p.startsWith('/api/podrska') || p.startsWith('/api/racun/podrska') || p === '/api/admin/podrska') return await podrska(req, env, url, POMOC);
-      if (p.startsWith('/api/racun')) return await racun(req, env, url, ctx);
+      if (p.startsWith('/api/racun')) return p === '/api/racun/provjeri' || naSluzbenojAdresi(req, env, url) ? await racun(req, env, url, ctx) : json({ error: `Prijava na račun radi samo na ${new URL(baseUrl(req, env)).host}. Ovaj server igraj bez računa.` }, 403);
       if (p === '/nova-lozinka') return stranica(await novaLozinkaStranica(req, env, url));
       if (p === '/makni-mail') return stranica(await makniMail(req, env, url));
       if (p === '/bez-tjednog') return stranica(await bezTjednog(req, env, url));
@@ -243,6 +255,8 @@ export class Soba extends DurableObject {
     if (url.pathname === '/info') {
       return Response.json({ online: !!this.hostSocket(), gosti: this.ctx.getWebSockets('gost').length });
     }
+    // autor igre blokira ili opet pušta sobu (serveri.js); izvana se ovamo ne može doći
+    if (url.pathname === '/blokada') return this.blokada(await req.json());
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const uloga = url.searchParams.get('uloga');
@@ -250,6 +264,8 @@ export class Soba extends DurableObject {
     if (uloga === 'host') {
       const kljuc = url.searchParams.get('kljuc') || '';
       if (kljuc.length < 16 || kljuc.length > 128) return this.odbij(server, client, 'Neispravan ključ sobe.');
+      if (usporedi(url.searchParams.get('v') || BEZ_VERZIJE, NAJMANJI_SERVER) < 0) return this.odbij(server, client, 'Ovaj server ima prestaru verziju igre. Osvježi stranicu ili ponovno pokreni server, pa će se nadograditi.');
+      if (await this.ctx.storage.get('blokirano')) return this.odbij(server, client, 'Autor igre je blokirao ovaj server jer krši licencu igre.');
       const hash = await sha256(kljuc);
       const vlasnik = await this.ctx.storage.get('vlasnik');
       // Soba pripada svijetu koji ju je prvi otvorio. Nakon 60 dana neaktivnosti kod se oslobađa.
@@ -290,6 +306,18 @@ export class Soba extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     return new Response('Nepoznata uloga.', { status: 400 });
+  }
+
+  async blokada({ blokirano }) {
+    if (!blokirano) await this.ctx.storage.delete('blokirano');
+    else {
+      await this.ctx.storage.put('blokirano', Date.now());
+      for (const ws of this.ctx.getWebSockets('host')) {
+        ws.send(JSON.stringify({ t: 'greska', razlog: 'Autor igre je blokirao ovaj server jer krši licencu igre.' }));
+        ws.close(4003, 'blokiran');
+      }
+    }
+    return Response.json({ ok: true, blokirano: !!blokirano });
   }
 
   odbij(server, client, razlog, t = 'greska') {
@@ -1667,6 +1695,15 @@ async function bezTjednog(req, env, url) {
   return html('<h1>✅ Isključeno</h1><p>Više nećemo slati tjedni pregled. Uključiti ga možeš u igri: ⚙️ Račun.</p>');
 }
 
+/**
+ * Lozinka računa upisuje se samo na stranici koju poslužuje ovaj Worker. Preglednik uz zahtjev s druge
+ * stranice (npr. s tuđeg Node servera) uvijek šalje Origin, a stranica ga ne može promijeniti.
+ */
+function naSluzbenojAdresi(req, env, url) {
+  const o = req.headers.get('origin');
+  return !o || o === url.origin || o === baseUrl(req, env) || env.DEV === '1';
+}
+
 async function racun(req, env, url, ctx) {
   if (!env.DB || !env.TAJNA) return json({ error: 'Računi još nisu uključeni na ovom serveru.' }, 503);
   const p = url.pathname;
@@ -1818,6 +1855,8 @@ async function racun(req, env, url, ctx) {
       st.push(env.DB.prepare('DELETE FROM most_veze WHERE id = ?').bind(r.most_veza));
     }
     st.push(env.DB.prepare('DELETE FROM racun_psi WHERE racun = ?').bind(ja.id));
+    await tablicaGranica(env);
+    st.push(env.DB.prepare('DELETE FROM racun_granica WHERE racun = ?').bind(ja.id));
     st.push(env.DB.prepare('DELETE FROM racun_sesije WHERE racun = ?').bind(ja.id));
     st.push(env.DB.prepare('DELETE FROM racuni WHERE id = ?').bind(ja.id));
     await env.DB.batch(st);
@@ -1883,12 +1922,17 @@ async function racun(req, env, url, ctx) {
     if (b.uvoz) {
       // prijenos starog napretka iz datoteke ili sa starog servera
       if (await ograniceno(env, 'uvoz:' + ja.id, 20, 60 * 60 * 1000)) return json({ error: 'Previše uvoza. Pokušaj kasnije.' }, 429);
+      if (!prijenosMoguc(data)) return json({ error: 'Taj napredak nije moguć u igri, pa ga račun ne prima.' }, 422);
       await env.DB.prepare('INSERT INTO racun_psi (racun, dog_id, data, sazetak, azurirano) VALUES (?, ?, ?, ?, ?) ON CONFLICT (racun, dog_id) DO UPDATE SET data = excluded.data, sazetak = excluded.sazetak, azurirano = excluded.azurirano, igra = NULL')
         .bind(ja.id, dogId, txt, sz, now)
         .run();
+      await zapisiPocetak(env, ja.id, dogId, stanjeNapretka(data), now);
     } else {
       const igra = String(b.igra || '');
       if (!IGRA_RE.test(igra)) return json({ error: 'Neispravna igra.' }, 400);
+      // stari napredak sa svijeta u koji je igrač upravo ušao (b.prijenos) prima se kao uvoz
+      if (b.prijenos && prijenosMoguc(data) && !(await ograniceno(env, 'uvoz:' + ja.id, 20, 60 * 60 * 1000))) await zapisiPocetak(env, ja.id, dogId, stanjeNapretka(data), now);
+      else if (!(await unutarGranice(env, ja.id, dogId, data, now))) return json({ error: 'Pas je u kratko vrijeme dobio previše XP-a ili kostiju. Napredak je sačuvan na ovom uređaju, a na račun će se spremiti kasnije.', granica: true }, 422);
       const r = await env.DB.prepare('UPDATE racun_psi SET data = ?, sazetak = COALESCE(?, sazetak), azurirano = ? WHERE racun = ? AND dog_id = ? AND igra = ?').bind(txt, sz, now, ja.id, dogId, igra).run();
       if (!r.meta?.changes) return json({ error: 'S ovim psom tvog računa sada se igra na drugom mjestu. Napredak odavde se više ne sprema.', drugdje: true }, 409);
     }

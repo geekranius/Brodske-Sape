@@ -1,6 +1,8 @@
 # Brodske šape na Cloudflareu (besplatno)
 
-Ovdje je sve što treba da igra radi s interneta, **bez plaćanja i bez licenci**:
+> Ove upute su za autora igre. [Licenca](../LICENSE.md) ne dopušta vlastitu objavu cijele igre. Za svoj server vidi [Postavljanje](../docs/POSTAVLJANJE.md#koji-server-odabrati).
+
+Ovdje je sve što treba da igra radi s interneta, **bez plaćanja**:
 
 | Dio | Gdje radi | Cijena |
 |---|---|---|
@@ -15,7 +17,7 @@ Ovdje je sve što treba da igra radi s interneta, **bez plaćanja i bez licenci*
 > Zašto Workers, a ne Pages? Cloudflare danas preporučuje Workers sa statičnim datotekama umjesto Pagesa. Hosting je jednako besplatan, a Durable Object i D1 žive u istom projektu, pa je sve na jednoj adresi.
 > Ako ipak želiš Pages: objavi mapu `public` na Pages, ovaj Worker objavi posebno i u `public/js/config.js` upiši njegovu adresu u `cloudUrl`.
 
-Node server (`start.bat`, `server.mjs`) i dalje radi kao prije, za LAN i stalni server. Obje verzije dijele istu jezgru igre (`public/js/hostcore.js`).
+Node server (`start.bat`, `server.mjs`) je za kućnu igru bez računa. Obje verzije dijele istu jezgru igre (`public/js/hostcore.js`).
 
 ---
 
@@ -123,7 +125,7 @@ npx wrangler secret put TURN_KEY_API_TOKEN
 
 ## 8. Korisnički računi igrača (v1.7)
 
-Svaki igrač ima račun (korisničko ime + lozinka, bez maila). Napredak svakog psa sprema se na račun u D1, pa igrač ima svoj napredak na kojem god serveru igra: u svojoj kartici, kod prijatelja preko koda sobe ili na Node serveru. Isti pas može igrati više igrača, svatko sa svojim napretkom.
+Svaki igrač ima račun (korisničko ime + lozinka, bez maila). Napredak svakog psa sprema se na račun u D1, pa igrač ima svoj napredak na kojem god serveru igra: u svojoj kartici, kod prijatelja preko koda sobe ili na javnom serveru. Isti pas može igrati više igrača, svatko sa svojim napretkom.
 
 - Tablice `racuni`, `racun_sesije`, `racun_psi` su u `schema.sql` (`npm run baza` ih doda, postojeće tablice ostaju).
 - Treba tajna `TAJNA` (njome se potpisuju ulaznice i „papri” lozinke). Ako se `TAJNA` promijeni, sve lozinke prestaju vrijediti.
@@ -135,7 +137,9 @@ Svaki igrač ima račun (korisničko ime + lozinka, bez maila). Napredak svakog 
 curl -X POST https://brodske-sape.paw-to-paw.com/api/admin/racun/lozinka -H "authorization: Bearer ADMIN_KLJUC" -H "content-type: application/json" -d "{\"ime\":\"Ana\",\"nova\":\"nova-lozinka\"}"
 ```
 
-Node server (`server.mjs`) provjerava prijave preko `RACUN_URL` (zadano javna adresa igre). Za LAN bez interneta pokreni ga s `RACUNI=0` (stari način: upiše se ime, napredak je na serveru).
+Prijava radi samo na stranici koju poslužuje ovaj Worker (`naSluzbenojAdresi` u `worker.js`), jer bi stranica s tuđeg računala mogla pročitati lozinku. Node server zato nema račune.
+
+Napredak računa preglednik igrača, pa Worker odbija ono što nije moguće: više od 30 000 XP ili 100 000 kostiju odjednom, uz 10 000 XP i 20 000 kostiju po satu (`src/granice.js`). Odbijeno ostaje na uređaju i šalje se opet kasnije, a ono što je na računu ne mijenja se. Tablica `racun_granica` nastaje sama. Kad nova stvar u igri donosi više, povećaj granicu. Prijenos starog napretka ima samo gornju granicu, a oprema i questovi se ne provjeravaju.
 
 ## 9. Skloništa i stvarni psi (v1.28)
 
@@ -181,6 +185,9 @@ Popis je na `https://<adresa>/greske.html`. Upiši `ADMIN_KLJUC`; iz popisa se g
 Popis na naslovnici je u tablici `javni_serveri`. Prije objave jednom: `npx wrangler d1 execute brodske-sape --remote --file=migracije/2026-12-23-javni-serveri.sql`. Treba i TURN (7. korak): veza s javnim serverom ide samo preko releja, da se ne vide IP adrese. Bez TURN-a server ne može biti javan. Promet releja je besplatan do 1000 GB mjesečno, poslije 0,05 $ po GB.
 
 - Domaćin se javlja svake 2 minute, a tko utihne 5 minuta nestaje s popisa. Najviše 3 javna servera s iste mreže i 20 ukupno (`src/serveri.js`).
+- `NAJMANJI_SERVER` u `worker.js`: domaćin sa starijom igrom ne može otvoriti sobu. Licenca mu daje 14 dana, pa ovdje upiši verziju koja je vani barem toliko.
+- `KONZOLA` u `worker.js` i `host.mjs` povećaj zajedno kad se promijeni `host.mjs`, a `LICENCA` kad se promijeni `LICENSE.md`. Server to javi domaćinu.
+- `{"kod":"ABC234","blokiran":true}` na istu adresu kao dolje zatvara sobu i ne da joj da se opet otvori (`false` je pusti). Tko je već spojen, ostaje dok ne izađe, a domaćin može otvoriti novi svijet s drugim kodom.
 - Autor igre može server staviti stalno na naslovnicu (`stalno`), zadati mu ime (`naziv`) ili ga maknuti (`skriven`):
 
 ```powershell

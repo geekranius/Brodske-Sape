@@ -139,7 +139,8 @@ Three.js i običan JavaScript, bez okvira i bez npm paketa u samoj igri. Svijet,
 ```bash
 git clone https://github.com/geekranius/Brodske-Sape.git
 cd Brodske-Sape
-node server.mjs     # otvori http://localhost:3000
+node server.mjs     # kućna igra bez računa: http://localhost:3000
+node host.mjs       # server s računima i kodom sobe, sam se nadograđuje
 npm test            # testovi
 ```
 
@@ -157,7 +158,7 @@ Najlakše je iz igre: tipka **F2** ili gumb **🐞**, bez GitHub računa. Može�
 
 ## 📄 Licenca
 
-Igra je besplatna za igranje i hostanje za vlastitu zabavu. Komercijalna ili bilo koja druga upotreba i forkanje nisu dopušteni bez pitanja autora. Vidi [LICENSE.md](LICENSE.md).
+Igra je besplatna za igranje, a svatko smije pokrenuti i svoj server, ako vrti službenu verziju, redovito se nadograđuje i ne naplaćuje ništa. Komercijalna upotreba i objava izmijenjene igre nisu dopuštene bez pisanog dopuštenja autora. Sva pravila su u [LICENSE.md](LICENSE.md).
 
 Ovo je stilizirana posveta Slavonskom Brodu, Poloju i Ramarinu, a ne točna karta.
 
@@ -167,4 +168,4 @@ Ovo je stilizirana posveta Slavonskom Brodu, Poloju i Ramarinu, a ne točna kart
 
 **Brodske šape** (Paws of Brod) is a free 3D browser game for children and families. You are a dog exploring Slavonski Brod, Croatia, and the country around it: quests, puzzle dungeons, building, sports, flying and little trains, alone or with friends. No install, no ads, and you can start without an account. [**Play in English**](https://brodske-sape.paw-to-paw.com/en/)
 
-Free to play and host for fun. Commercial use and forks need the author's permission, see the [license](LICENSE.md#license-english-summary).
+Free to play, and anyone may run a server with the official, up-to-date version, free of charge. Commercial use and modified copies need the author's written permission, see the [license](LICENSE.md#license-english-summary).

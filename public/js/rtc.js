@@ -144,7 +144,8 @@ function dcLink(dc, pc) {
 // ---------------------------------------------------------------- host
 // Drži sobu otvorenom dok je kartica otvorena i za svakog gosta otvara WebRTC vezu.
 export class RoomHost {
-  constructor({ base, kod, kljuc, onPeer, onStatus, onPoruka }) {
+  constructor({ base, kod, kljuc, verzija, onPeer, onStatus, onPoruka }) {
+    this.verzija = verzija || ''; // sobu ne otvara prestara igra (Worker, NAJMANJI_SERVER)
     this.onPoruka = onPoruka || (() => {}); // popis javnih servera: 'spreman', 'javno_ok', 'javno_ne', 'javno_kasnije'
     this.base = base;
     this.kod = kod;
@@ -167,7 +168,7 @@ export class RoomHost {
 
   open() {
     if (this.stopped) return;
-    const ws = new WebSocket(wsUrl(this.base, `/signal/${this.kod}?uloga=host&kljuc=${encodeURIComponent(this.kljuc)}`));
+    const ws = new WebSocket(wsUrl(this.base, `/signal/${this.kod}?uloga=host&kljuc=${encodeURIComponent(this.kljuc)}&v=${encodeURIComponent(this.verzija)}`));
     this.ws = ws;
     ws.onopen = () => {
       this.retry = 0;

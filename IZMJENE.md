@@ -4,6 +4,10 @@
 
 Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su i detalji. Mali popravci skupljeni su uz veću verziju kojoj pripadaju.
 
+## 25. prosinca 2026.
+
+- **1.85.0 Svatko može imati svoj server:** nova [licenca](LICENSE.md) dopušta vlastiti server sa službenom igrom, a za njega postoji i Docker. Prijava na račun radi samo na službenoj adresi igre, pa lozinku ne može vidjeti nitko tko vodi server. Kućni server (`server.mjs`) zato igra bez računa i napredak čuva na tom računalu. Na račun više ne može nemoguće velik XP ili broj kostiju. Usred igre opet stižu poruke računa: da se s istim psom igra na drugom mjestu, kod za Šapu po šapa i nagrade iz aplikacije.
+
 ## 24. prosinca 2026.
 
 - **1.84.6 Ništa se ne gubi i uvijek ima izlaza:** „Na početnu” opet radi. Mini igre, izazovi, treninzi, pas-golf i kolona imaju gumb ✕, a vrijeme u mini igrama, izazovima i treninzima čeka dok je otvoren prozor, razgovor ili chat. Nedovršeni „Moj pas”, isprobani ukrasi i upisano u Zajednici, Računu i na stranici skloništa ostaju. Poklon ide igraču kojeg si odabrao, a brisanje stabla traži potvrdu. Gumbi u vodi, vlakiću i na pecanju pišu što rade. [#198](https://github.com/geekranius/Brodske-Sape/pull/198)

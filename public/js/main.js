@@ -56,7 +56,7 @@ import { Zajednica } from './community.js';
 import { Platform } from './platform.js';
 import { Report } from './report.js';
 import { snimi } from './snimka.js';
-import { Racun } from './racun.js';
+import { Racun, zaboraviPrijavu } from './racun.js';
 import { RacunPanel } from './racunpanel.js';
 import { devMax, devUlaz } from './developer.js';
 import { postaviDevPanel } from './devpanel.js';
@@ -295,7 +295,7 @@ async function ucitajMojPasSRacuna(odaberi = false) {
 net.on('mojpas_nov', (iz) => primijeniMojPas(iz));
 
 function refreshLobby() {
-  // server bez računa (Node s RACUNI=0) → staro upisivanje imena
+  // server bez računa (Node, za kućnu igru) → staro upisivanje imena
   const acc = accounts && lobbyInfo.racuni !== false;
   ui.accountMode = acc;
   // Zajednica je uz račun (⚙️ Račun); stari zaseban gumb samo bez računa
@@ -481,6 +481,7 @@ net.on('racun_drugdje', (m) => {
 });
 
 net.on('racun_ceka', () => ui.toast({ icon: '💤', title: 'Poslužitelj se odmara', text: PORUKE_BEZ.ceka, ms: 12000 }));
+net.on('racun_granica', (m) => ui.toast({ icon: '⏳', title: 'Napredak čeka provjeru', text: m.text, ms: 12000 }));
 net.on('racun_opet', () => ui.toast({ icon: '✅', title: 'Napredak je na računu', text: PORUKE_BEZ.opet, ms: 6000 }));
 
 net.on('joined', (m) => {
@@ -508,6 +509,7 @@ net.on('joined', (m) => {
     if (ok) {
       progress = m.stari.data;
       racun.game.data = progress;
+      racun.game.prijenos = true;
       net.send({ t: 'stari_preuzet' });
     }
   }
@@ -985,8 +987,10 @@ async function boot() {
     });
   }
 
-  // korisnički računi: na Cloudflareu isti Worker, inače adresa iz Node servera ili config.js
-  let racunBase = mode === 'cloud' ? location.origin : mode === 'node' ? status?.racunUrl || '' : CONFIG.racunUrl || '';
+  // Korisnički računi samo na službenoj adresi: stranicu s druge adrese poslužuje tuđe računalo, pa se
+  // na njoj ne traži lozinka i ne ostaje stara prijava. Isto pravilo ima i Worker (naSluzbenojAdresi).
+  let racunBase = mode === 'cloud' ? location.origin : '';
+  if (!racunBase) zaboraviPrijavu();
   if (racunBase) racun = new Racun(racunBase);
   // Poslužitelj ne odgovara, a igrač nije prijavljen: igra bez računa. Napredak ostaje u svijetu na
   // uređaju, a nakon prijave igra ponudi da ga prenese na račun.
@@ -999,6 +1003,7 @@ async function boot() {
   if (accounts) {
     racun.pitaj = pitajKojiNapredak;
     net.racun = racun;
+    racun.net = net; // poruke računa (igra se drugdje, kod za aplikaciju, nove nagrade) idu kroz igru
     racunPanel = new RacunPanel({ racun, ui, onChange: () => refreshLobby(), googleClientId: status?.googleClientId || CONFIG.googleClientId, onMojPas: () => ucitajMojPasSRacuna(true), onBezRacuna: () => igrajBezRacuna(), onProba: mode === 'cloud' ? isprobaj : null });
     racunPanel.init();
     mojPanel.racun = racun;

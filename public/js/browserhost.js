@@ -125,6 +125,7 @@ export class BrowserHost {
         base: this.base,
         kod: this.world.room,
         kljuc: this.world.hostKey,
+        verzija: this.host.version,
         onPeer: (link, peerId) => this.addPeer(link, peerId),
         onStatus: (s, text) => this.onStatus(s, text),
         onPoruka: (m) => this.porukaPopisa(m),

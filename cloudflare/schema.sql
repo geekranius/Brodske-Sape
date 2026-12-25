@@ -151,6 +151,16 @@ CREATE TABLE IF NOT EXISTS racun_psi (
   PRIMARY KEY (racun, dog_id)
 );
 
+-- Početno stanje za granice napretka (v1.85, src/granice.js; Worker je napravi i sam).
+CREATE TABLE IF NOT EXISTS racun_granica (
+  racun TEXT NOT NULL,
+  dog_id TEXT NOT NULL,
+  xp REAL NOT NULL,
+  kosti REAL NOT NULL,
+  od INTEGER NOT NULL,              -- kad je pas imao toliko
+  PRIMARY KEY (racun, dog_id)
+);
+
 -- Greške koje je igra dobila kod igrača (v1.27). Ista greška je jedan red s brojačem.
 -- Bez imena, računa i IP adrese. Briše se 90 dana nakon zadnjeg pojavljivanja.
 CREATE TABLE IF NOT EXISTS greske (

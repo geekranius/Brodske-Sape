@@ -3,7 +3,8 @@
 [← Natrag na početak](../README.md)
 
 - [Iz preglednika](#najlakše-iz-preglednika-bez-instalacije)
-- [Svoj server](#host-pokreni-server-jedno-računalo) i [ulazak s drugih računala](#klijent-uđi-u-igru-svako-drugo-računalo-tablet-s-tipkovnicom)
+- [Koji server odabrati](#koji-server-odabrati)
+- [Kućni server](#kućni-server-jedno-računalo) i [ulazak s drugih računala](#klijent-uđi-u-igru-svako-drugo-računalo-tablet-s-tipkovnicom)
 - [Igra preko interneta](#igra-preko-interneta)
 - [Šapa po šapa](#šapa-po-šapa-paw-to-paw)
 - [Jezici](#jezici), [spremanje](#spremanje-i-napredak) i [struktura koda](#struktura)
@@ -12,8 +13,7 @@
 
 ## Najlakše: iz preglednika, bez instalacije
 
-Otvori <https://brodske-sape.paw-to-paw.com>. Vlastitu objavu na Cloudflareu opisuje [cloudflare/README.md](../cloudflare/README.md).
-
+Otvori <https://brodske-sape.paw-to-paw.com>. 
 1. **Upiši ime, odaberi psa i klikni „Uđi u Brod”.** Igra sama pokrene server ako ga još nema (ručno: **🏠 Moj server → ▶ Pokreni server**). Tvoja kartica postaje server. Svijet se sprema u preglednik ovog računala.
 2. **📋 Kopiraj link za prijatelje** i pošalji ga. Prijatelji ga otvore (ili upišu 6-znamenkasti kod u **🔗 Kod prijatelja**) i igrate zajedno preko interneta.
 3. Server radi dok ti je kartica otvorena. Sljedeći put odabereš isti svijet i kod sobe ostaje isti.
@@ -23,7 +23,20 @@ Otvori <https://brodske-sape.paw-to-paw.com>. Vlastitu objavu na Cloudflareu opi
 
 U **🏠 Moj server** biraš **Tko smije ući** (samo s kodom ili svi) i **Najviše igrača**. „Automatski” procijeni broj iz snage računala, a kad server počne kasniti, novi igrači pričekaju dok se ne oporavi. Javni server vide svi pod **🌍 Javni**. Na njemu su u chatu samo gotove poruke, a veza ide preko releja pa se IP adrese ne vide. Domaćin u popisu igrača (**Y**) može izbaciti igrača.
 
-### Isti javni server iz konzole (Linux, macOS, Windows)
+## Koji server odabrati
+
+| | Iz preglednika | `host.mjs` | `server.mjs` |
+|---|---|---|---|
+| Za koga | igra s prijateljima odmah | server koji radi stalno | kućna mreža, i bez interneta |
+| Računi igrača | da | da | ne, napredak je na serveru |
+| Nadogradnja | sama | sama | ručno |
+| Popis javnih servera | da | da | ne |
+
+Za svaki vlastiti server vrijede [pravila iz licence](../LICENSE.md): samo službena verzija igre, server na internetu nadograđen najkasnije 14 dana nakon objave, besplatan ulaz i bez diranja reklama.
+
+Prijava na račun radi samo na službenoj adresi igre. Stranicu s `server.mjs` poslužuje tuđe računalo, pa ondje lozinku računa nikad ne upisuj.
+
+### Server iz konzole: `host.mjs` (Linux, macOS, Windows)
 
 Za računalo koje samo drži server (bez otvorene kartice) postoji `host.mjs`. Treba Node 22+ i instaliran Chrome, Chromium, Edge ili Brave. Ne treba tunel ni otvaranje portova.
 
@@ -37,13 +50,17 @@ node host.mjs --najvise 10             # najviše igrača; bez toga prema snazi 
 
 Ispiše **kod sobe** i poveznicu `https://brodske-sape.paw-to-paw.com/?soba=KOD`, a prijatelji se spajaju izvana kao i na kartičin server. Kod se zapiše i u `data/konzola/kod.txt`. Napredak se sprema u `data/konzola/preglednik/` (profil headless Chromea), a kopija svijeta svakih 5 minuta i pri gašenju (Ctrl+C) u `data/konzola/svjetovi/`. Svijet ostaje vezan uz port (zadano 3077, `--port`). Drugi preglednik: `CHROME=/put/do/chrome node host.mjs`. Drugi Worker: `--cloud https://…`.
 
-Kod igre server uzima s javne stranice (`--cloud`), pa uvijek vrti istu verziju kao igrači (novi psi, „Moj pas” i sl.). Svakih 5 minuta provjeri ima li nove verzije i sam se prebaci na nju, bez restarta. Ako netko igra, prvo pričeka da nitko nije usred igre, pohoda ili tamnice, pa minutu prije prijelaza svima pokaže odbrojavanje. Igrači se zatim automatski vrate u igru. Lokalne datoteke iz `public/` koristi samo kad javna stranica nije dostupna ili uz `--lokalno`.
+Kod igre server uzima s javne stranice (`--cloud`), pa uvijek vrti istu verziju kao igrači (novi psi, „Moj pas” i sl.). Svakih 5 minuta provjeri ima li nove verzije i sam se prebaci na nju, bez restarta. Ako netko igra, prvo pričeka da nitko nije usred igre, pohoda ili tamnice, pa minutu prije prijelaza svima pokaže odbrojavanje. Igrači se zatim automatski vrate u igru. Lokalne datoteke iz `public/` koristi samo kad javna stranica nije dostupna ili uz `--lokalno`. Sam `host.mjs` se ne nadograđuje: kad treba novi, piše u konzoli. Ondje se javi i promjena licence. Server s prestarom igrom ne može otvoriti sobu.
+
+**Docker:** `docker compose --profile host up -d --build host`, a kod sobe je u `docker compose logs host`. Ime svijeta zadaje varijabla `SVIJET`. Za javni server u `docker-compose.yml` pod `host` dodaj `command: ["--javno", "--ime", "Naš Brod"]`.
 
 Po želji se možeš prijaviti u **📬 Zajednicu Brodskih šapa** (novosti, nagrade, bonovi). Prijava traži potvrdu maila, za mlađe od 16 godina potvrđuje roditelj, a odjava briše sve podatke. Vidi [pravila privatnosti](../public/privatnost.html).
 
 Sve radi na besplatnim razinama Cloudflarea i Googlea.
 
-## Host: pokreni server (jedno računalo)
+## Kućni server (jedno računalo)
+
+Za igru u kućnoj mreži, i bez interneta. Upiše se samo ime, a napredak ostaje na tom računalu.
 
 Treba samo **Node.js 18 ili noviji** → <https://nodejs.org> (LTS).
 
@@ -52,7 +69,7 @@ Treba samo **Node.js 18 ili noviji** → <https://nodejs.org> (LTS).
 | Windows | dvoklik na **`start.bat`** |
 | Linux / macOS | `./start.sh` |
 | Bilo gdje | `node server.mjs` |
-| Docker / NAS / VPS | `docker compose up -d --build` |
+| Docker / NAS | `docker compose up -d --build` |
 
 Server ispiše adrese, npr.:
 
@@ -69,11 +86,13 @@ Na Windowsu prvi put pokreni **`firewall.bat` kao administrator** (desni klik �
 2. Upiši ime, odaberi psa i uđi. Ime i pas se pamte za idući put.
 3. Isti pas može igrati više igrača, svatko sa svojim napretkom. Broj igrača ograničava `NAJVISE_IGRACA` (zadano bez granice).
 
-Napredak se sprema na račun igrača, pa te isti pas čeka na svakom serveru, na mjestu gdje si stao. Za kućnu mrežu bez interneta pokreni server s `RACUNI=0`: napredak se tada sprema na hostu, u `data/progress.json`.
+Napredak se sprema na hostu, u `data/progress.json`. Na račun ga preneseš na službenoj adresi: **⚙️ Račun → Prenesi stari napredak**. Do verzije 1.84.6 ovaj je server mogao koristiti i račune; taj je napredak i dalje na računu.
 
 ## Igra preko interneta
 
-Najlakše, bez otvaranja portova, je Cloudflare Tunnel:
+Za igru preko interneta koristi server iz preglednika ili `host.mjs`: rade bez otvaranja portova, s računima i automatskom nadogradnjom.
+
+I kućni server može na internet, preko Cloudflare Tunnela. Tada ga nadograđuj ručno, najkasnije 14 dana nakon nove verzije:
 
 ```powershell
 winget install Cloudflare.cloudflared
@@ -136,7 +155,7 @@ Tekstovi se pišu na hrvatskom u kodu, a engleski stoji u mapi `prijevod/`. Kad 
 
 ## Spremanje i napredak
 
-Napredak svakog psa sprema se na račun, uključujući zadnji kraj i mjesto. Na serveru s `RACUNI=0` sprema se u `data/progress.json` na hostu. Stariji saveovi se automatski nadograđuju. Reset: obriši `data/progress.json` dok server ne radi. Prije nadogradnje igre napravi kopiju mape `data/`.
+Napredak svakog psa sprema se na račun, uključujući zadnji kraj i mjesto. Na kućnom serveru sprema se u `data/progress.json` na hostu. Stariji saveovi se automatski nadograđuju. Reset: obriši `data/progress.json` dok server ne radi. Prije nadogradnje igre napravi kopiju mape `data/`.
 
 ## Struktura
 
@@ -144,7 +163,8 @@ Napredak svakog psa sprema se na račun, uključujući zadnji kraj i mjesto. Na 
 Brodske-Sape/
 ├─ start.bat / start.sh / firewall.bat
 ├─ server.mjs              Node server + WebSocket + API za Šapa po šapa (bez npm paketa)
-├─ Dockerfile / docker-compose.yml
+├─ host.mjs                server s računima, sam se nadograđuje (treba Chrome)
+├─ Dockerfile / Dockerfile.host / docker-compose.yml
 ├─ data/                   napredak i veze (ne ide u git)
 └─ public/
    ├─ index.html / css / vendor/three.module.js
