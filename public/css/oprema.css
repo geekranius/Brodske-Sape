@@ -10,13 +10,13 @@
 .toast.r_mythic{border-left-color:#ff7a9c; box-shadow:0 0 26px rgba(255,122,156,.5)} .toast.r_mythic b{color:#ff7a9c}
 .toast.r_ancient{border-left-color:#5ff0e0; box-shadow:0 0 30px rgba(95,240,224,.55)} .toast.r_ancient b{color:#5ff0e0}
 
-.invTools{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-bottom:8px; font-size:11.5px; color:rgba(247,239,226,.7)}
+.invTools{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-bottom:8px; font-size:11.5px; color:rgba(255,253,247,.7)}
 .invTools select,.opKov select{font:inherit; font-size:12px; color:var(--cream); background:#142640; border:1px solid var(--line); border-radius:8px; padding:5px 6px}
 .invTools .ghostBtn{padding:5px 10px; font-size:11.5px}
 .invTools .ghostBtn:disabled{opacity:.4}
 .opSpremnik{margin-left:auto; font-variant-numeric:tabular-nums}
 .invItem.equip.imaR{border-color:var(--r); position:relative}
-.invItem .opVrh{display:flex; justify-content:space-between; gap:4px; font-size:10px; font-weight:800; color:rgba(247,239,226,.75); font-variant-numeric:tabular-nums}
+.invItem .opVrh{display:flex; justify-content:space-between; gap:4px; font-size:10px; font-weight:800; color:rgba(255,253,247,.75); font-variant-numeric:tabular-nums}
 .invItem.nemoze{opacity:.62}
 .opTreba{font-size:10px; font-weight:800; color:#ff9a8a; margin-top:3px}
 .equipSlot.imaR{border-color:var(--r)}
@@ -26,12 +26,12 @@
 .opKomplet{border:1px solid var(--r); border-radius:12px; padding:8px 10px; margin-top:8px; font-size:11.5px}
 .opKomplet>b{color:var(--r); font-size:12.5px}
 .opKomplet ul{list-style:none; margin:4px 0 0; padding:0; line-height:1.5}
-.opKomplet li{color:rgba(247,239,226,.45)} .opKomplet li.on{color:var(--good); font-weight:700}
+.opKomplet li{color:rgba(255,253,247,.45)} .opKomplet li.on{color:var(--good); font-weight:700}
 
 .opKov{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px}
 .opPopis{max-height:232px; overflow:auto; display:flex; flex-direction:column; gap:4px; margin-bottom:10px}
 .opPopis .zItemRow{flex:none}
-.opRaz{margin-left:auto; font-size:11px; color:rgba(247,239,226,.65); white-space:nowrap; font-variant-numeric:tabular-nums}
+.opRaz{margin-left:auto; font-size:11px; color:rgba(255,253,247,.65); white-space:nowrap; font-variant-numeric:tabular-nums}
 .opGrupa{font-size:11px; font-weight:800; margin-top:4px}
 .opDetalj{border:1px solid var(--line); border-radius:14px; padding:12px; background:rgba(255,255,255,.025)}
 .opDod{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 0; font-size:13px}
@@ -43,7 +43,7 @@
 .opRijetkosti{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; margin:8px 0 14px}
 .opRij{border:1px solid var(--line); border-top:4px solid var(--r); border-radius:12px; padding:9px 11px; display:flex; flex-direction:column; gap:3px; font-size:12px; line-height:1.4}
 .opRij b{color:var(--r); font-size:14px}
-.opRij small{color:rgba(247,239,226,.6)}
+.opRij small{color:rgba(255,253,247,.6)}
 .opTabWrap{overflow-x:auto}
 .opTab{border-collapse:collapse; width:100%; font-size:12px; font-variant-numeric:tabular-nums}
 .opTab th,.opTab td{padding:5px 7px; text-align:right; white-space:nowrap; border-top:1px solid rgba(255,255,255,.06)}

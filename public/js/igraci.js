@@ -136,7 +136,7 @@ export class Igraci {
     this.g.ui.toast({
       icon: '👥',
       title: `Na serveru: ${tko}${drugi.length > 4 ? ` i još ${drugi.length - 4}` : ''}`,
-      text: `${this.g.isTouch() ? 'Dodirni 👥' : 'Pritisni Y'} za popis igrača i teleport do njih.`,
+      text: `${this.g.isTouch() ? 'Dodirni ☰ pa Igrači' : 'Pritisni Y'} za popis igrača i teleport do njih.`,
       ms: 8000,
     });
   }

@@ -1,5 +1,5 @@
 /* Instalacija igre: istaknut gumb na početnom ekranu i upute sa slikama (instalacija.js) */
-.lobbyTools .insGumb{display:inline-flex; align-items:center; gap:7px; border:0; color:#3b1d00; background:linear-gradient(#ffdc93,#f7ad3c); box-shadow:0 3px 0 #b8691a, 0 6px 16px rgba(6,13,25,.35); font-weight:900}
+.lobbyTools .insGumb{display:inline-flex; align-items:center; gap:7px; border:0; color:#3b1d00; background:linear-gradient(#fcc06c,#f7a63a); box-shadow:0 3px 0 #c94f2e, 0 6px 16px rgba(6,13,25,.35); font-weight:900}
 .lobbyTools .insGumb svg{width:16px; height:16px; flex:none}
 .lobbyTools .insGumb:hover{filter:brightness(1.06)}
 .lobbyTools .insGumb.hidden{display:none}

@@ -6,44 +6,44 @@
 .phVrsta{display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; font:inherit; color:var(--cream); border:2px solid var(--line); border-radius:14px; padding:12px; cursor:pointer; background:linear-gradient(160deg,rgba(150,110,255,.22),rgba(30,22,54,.5))}
 .phVrsta.v-oblaci{background:linear-gradient(160deg,rgba(120,200,255,.24),rgba(24,40,66,.5))}
 .phVrsta.v-vrt{background:linear-gradient(160deg,rgba(130,220,100,.2),rgba(26,48,22,.5))}
-.phVrsta.sel{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,206,122,.16)}
+.phVrsta.sel{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,196,107,.16)}
 .phVrsta:disabled{cursor:default}
 .phVrsta:disabled:not(.sel){opacity:.4}
 .phVrsta .phIk{font-size:28px; line-height:1}
 .phVrsta b{font-size:15px}
-.phOpis{font-size:12.5px; line-height:1.4; color:rgba(247,239,226,.82)}
-.phVrsta small{font-size:11.5px; color:rgba(255,206,122,.9); margin-top:auto}
+.phOpis{font-size:12.5px; line-height:1.4; color:rgba(255,253,247,.82)}
+.phVrsta small{font-size:11.5px; color:rgba(255,196,107,.9); margin-top:auto}
 .phPravila{display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:10px; margin:10px 0}
 .phPolje{display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04)}
-.phPolje > span{font-size:12.5px; color:rgba(247,239,226,.72)}
+.phPolje > span{font-size:12.5px; color:rgba(255,253,247,.72)}
 .phPolje > b{font-size:18px; line-height:34px}
-.phPolje small{font-size:11.5px; line-height:1.35; color:rgba(247,239,226,.62)}
+.phPolje small{font-size:11.5px; line-height:1.35; color:rgba(255,253,247,.62)}
 .phKorak{display:flex; align-items:center; gap:6px}
 .phKorak b{min-width:30px; text-align:center; font-size:20px}
 .phKorak button{width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--cream); font:700 16px/1 inherit; font-family:inherit; cursor:pointer}
 .phKorak button.sel{background:var(--amber2); color:#241505; border-color:transparent}
 .phKorak button:disabled{opacity:.3; cursor:not-allowed}
 .phVeliki{font-size:16px !important; padding:13px 22px !important}
-.phMalo{font-size:12.5px; line-height:1.45; color:rgba(247,239,226,.72); margin:10px 0}
+.phMalo{font-size:12.5px; line-height:1.45; color:rgba(255,253,247,.72); margin:10px 0}
 .phPrazno{text-align:center; padding:26px 12px; line-height:1.7}
 .phEkipa{display:flex; align-items:center; gap:12px; padding:10px 12px; margin-bottom:8px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.05)}
 .phEkipa .phIk{font-size:24px}
 .phTko{flex:1; min-width:0; font-size:14px}
-.phTko small{color:rgba(247,239,226,.65)}
+.phTko small{color:rgba(255,253,247,.65)}
 .phCip{display:inline-block; margin:4px 5px 0 0; padding:2px 9px; border-radius:999px; font-size:12px; color:#1b1430; background:var(--b)}
 .phBroj{font-weight:800; font-variant-numeric:tabular-nums}
 .phClanovi{display:grid; grid-template-columns:1fr 1fr; gap:8px}
 .phClan{display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-height:48px; padding:8px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.05); font-size:14px}
 .phClan.ok{border-color:rgba(127,220,106,.55); background:rgba(127,220,106,.1)}
-.phClan.prazno{border-style:dashed; color:rgba(247,239,226,.55); font-size:13px}
-.phClan small{color:rgba(247,239,226,.65)}
+.phClan.prazno{border-style:dashed; color:rgba(255,253,247,.55); font-size:13px}
+.phClan small{color:rgba(255,253,247,.65)}
 .phBoja{width:14px; height:14px; border-radius:50%; background:var(--b,rgba(255,255,255,.15)); flex:0 0 auto}
-.phSt{margin-left:auto; font-size:12.5px; color:rgba(247,239,226,.8)}
+.phSt{margin-left:auto; font-size:12.5px; color:rgba(255,253,247,.8)}
 .phClan.ok .phSt{color:#a8eb95}
 .phX{width:30px; height:30px; border-radius:8px; border:1px solid var(--line); background:none; color:var(--cream); cursor:pointer}
 .phStatus{margin:12px 0 0; font-size:14px}
 .phGumbi{display:flex; flex-wrap:wrap; gap:9px; margin:12px 0 4px; align-items:center}
-.phRez{text-align:center; padding:12px; margin-bottom:14px; border-radius:16px; border:1px solid rgba(255,206,122,.35); background:radial-gradient(circle at 50% 0,rgba(255,206,122,.2),rgba(255,206,122,.03) 70%)}
+.phRez{text-align:center; padding:12px; margin-bottom:14px; border-radius:16px; border:1px solid rgba(255,196,107,.35); background:radial-gradient(circle at 50% 0,rgba(255,196,107,.2),rgba(255,196,107,.03) 70%)}
 .phRez > b{font-size:18px}
 .phZvj{font-size:44px; line-height:1.1; color:rgba(255,255,255,.14)}
 .phZvj .da{color:#ffd23f; text-shadow:0 0 16px rgba(255,210,63,.6); display:inline-block; animation:phZv .5s ease-out both}
@@ -51,7 +51,7 @@
 .phZvj .da:nth-child(3){animation-delay:.36s}
 @keyframes phZv{from{transform:scale(2.2) rotate(-25deg); opacity:0}}
 .phRezRed{display:flex; justify-content:center; flex-wrap:wrap; gap:6px 20px; margin:8px 0; font-size:15px}
-.phRezRed small{color:rgba(247,239,226,.62)}
+.phRezRed small{color:rgba(255,253,247,.62)}
 .phNagrada{font-size:18px; font-weight:800; color:var(--amber2)}
 .phNovo{margin-top:6px; color:#a8eb95; font-weight:700}
 
@@ -62,31 +62,31 @@
 .phKlase button.sel{border-color:var(--k); background:rgba(255,255,255,.12)}
 .phKlasaOpis{margin:8px 0 4px; padding:9px 12px; border-left:4px solid var(--k); border-radius:10px; background:rgba(255,255,255,.05); font-size:13.5px; line-height:1.45}
 .phKlasaOpis b{color:var(--k)}
-.phKlasaOpis small{display:block; margin-top:3px; color:rgba(247,239,226,.66)}
+.phKlasaOpis small{display:block; margin-top:3px; color:rgba(255,253,247,.66)}
 .phKosti{margin-left:6px; font-weight:600; color:var(--amber2)}
 .phPomocnici{display:grid; grid-template-columns:1fr 1fr; gap:8px}
 .phPom{display:grid; grid-template-columns:72px 1fr; gap:4px 10px; padding:9px 11px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.05)}
 .phPom.tu{border-color:rgba(127,220,106,.6); background:rgba(127,220,106,.1)}
-.phPom.ist{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,206,122,.16)}
+.phPom.ist{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,196,107,.16)}
 .phPom.zaklj .phPomSl,.phPom.zaklj .phPomTx{opacity:.55}
 .phPomSl{display:grid; place-items:center; width:72px; height:72px; border-radius:14px; background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.2),rgba(255,255,255,.04)); border-bottom:3px solid var(--k); font-size:32px}
 .phPomSl img{width:100%; height:100%; object-fit:contain}
 .phPomTx{min-width:0; font-size:14px}
 .phPomTx b{font-size:15.5px}
-.phPomTx small{color:rgba(247,239,226,.62)}
-.phPomTx p{margin:4px 0 0; font-size:12.5px; line-height:1.4; color:rgba(247,239,226,.82)}
+.phPomTx small{color:rgba(255,253,247,.62)}
+.phPomTx p{margin:4px 0 0; font-size:12.5px; line-height:1.4; color:rgba(255,253,247,.82)}
 .phPomKl{display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:3px; font-size:12.5px; font-weight:700}
 .phPomKl span{color:var(--k)}
 .phPomKl em{font-style:normal; font-weight:600; color:#a8eb95}
 .phPomGumb{grid-column:1 / -1; display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:2px}
-.phPomGumb small{color:rgba(247,239,226,.7); font-size:12px}
+.phPomGumb small{color:rgba(255,253,247,.7); font-size:12px}
 .phSkupo{opacity:.65}
 .phKl{font-size:15px}
 
 #pohodHud{position:absolute; top:var(--vrh-sredine,62px); left:50%; transform:translateX(-50%); width:min(480px,46vw); text-align:center; background:rgba(22,16,38,.86); border:1px solid rgba(180,140,255,.45); border-radius:14px; padding:8px 14px 9px; box-shadow:var(--shadow)}
 .phH1{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .phH1 b{font-size:15.5px; flex:1}
-.phSobe,.phVrijeme{font-size:13px; font-variant-numeric:tabular-nums; min-width:52px; color:rgba(247,239,226,.85)}
+.phSobe,.phVrijeme{font-size:13px; font-variant-numeric:tabular-nums; min-width:52px; color:rgba(255,253,247,.85)}
 .phSobe{text-align:left}
 .phVrijeme{text-align:right}
 .phVrijeme.kasno{color:#ff9d8a}
@@ -119,7 +119,7 @@ body.touchMode .phH1 b{font-size:13.5px}
 /* duboke tamnice: kartica mjesta */
 .phMjesto{border:2px solid var(--k,#ffd23f); border-radius:14px; padding:10px 12px; margin:10px 0; background:rgba(0,0,0,.22)}
 .phMjesto p{margin:6px 0; font-size:14px; line-height:1.4}
-.phMjesto small{color:rgba(247,239,226,.72)}
+.phMjesto small{color:rgba(255,253,247,.72)}
 .phRel{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; font-size:13px}
 .phRel span{padding:3px 8px; border-radius:9px; background:rgba(255,255,255,.1)}
 .phRel em{font-style:normal; font-weight:700; color:#ffd86b}

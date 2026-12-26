@@ -79,7 +79,7 @@ const ZIDNI = {
       sat.rotation.z = -(((d.getHours() % 12) + d.getMinutes() / 60) / 12) * Math.PI * 2;
     };
     namjesti();
-    dodaj(v, S(0.025), mat(0xd9452b), 0, 0, 0.12).onBeforeRender = namjesti;
+    dodaj(v, S(0.025), mat(0xc94f2e), 0, 0, 0.12).onBeforeRender = namjesti;
   },
   u_lampice(v) {
     for (let i = 0; i < 9; i++) {
@@ -144,7 +144,7 @@ const DOM = {
     for (const y of [0.78, 0.9, 1.02]) dodaj(g, S(0.026), c, 0, oy + y, 0.275 - Math.abs(y - 0.9) * 0.15);
     dodaj(g, C(0.27, 0.27, 0.03, 18), c, 0, oy + 1.47, 0);
     dodaj(g, C(0.17, 0.18, 0.25, 18), c, 0, oy + 1.6, 0);
-    dodaj(g, T(0.19, 0.05), mat(0xd9452b), 0, oy + 1.12, 0, Math.PI / 2);
+    dodaj(g, T(0.19, 0.05), mat(0xc94f2e), 0, oy + 1.12, 0, Math.PI / 2);
     for (const s of [-1, 1]) dodaj(g, C(0.015, 0.022, 0.5, 6), mat(0x6b4a2e), s * 0.46, oy + 1.0, 0, 0, 0, -s * 1.1);
     return { krug: 0.4, h: 1.6 };
   },

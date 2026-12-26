@@ -25,7 +25,7 @@ import { prijenosMoguc, stanjeNapretka, tablicaGranica, unutarGranice, zapisiPoc
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.86.0';
+const VERZIJA = '1.87.0';
 // Domaćin sa starijom igrom ne može otvoriti sobu. Licenca domaćinu daje 14 dana za nadogradnju, pa se
 // ovdje upisuje verzija koja je vani barem toliko. Prije 1.85.0 igra nije slala svoju verziju.
 const NAJMANJI_SERVER = '1.84.6';
@@ -59,7 +59,7 @@ function html(body, status = 200) {
 <title>Brodske šape</title><link rel="icon" href="/favicon.svg">
 <style>body{font-family:system-ui,sans-serif;background:#16324a;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0}
 .k{background:#fff;color:#1c2b36;max-width:520px;margin:20px;padding:28px;border-radius:18px;box-shadow:0 10px 40px #0005}
-h1{margin-top:0;font-size:24px}a{color:#1d6fb8}button{font:inherit;padding:10px 18px;border-radius:10px;border:0;background:#d9452b;color:#fff;cursor:pointer}</style>
+h1{margin-top:0;font-size:24px}a{color:#1d6fb8}button{font:inherit;padding:10px 18px;border-radius:10px;border:0;background:#c94f2e;color:#fff;cursor:pointer}</style>
 </head><body><div class="k">${body}</div></body></html>`;
   return new Response(page, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
@@ -512,7 +512,7 @@ function mailPotvrde({ email, ime, pas, odrasla, potvrdaLink, odjavaLink, base }
     : `<p>Poštovani,</p><p>igrač <b>${esc(ime)}</b> (pas: ${esc(DOG_NAMES[pas])}) mlađi je od 16 godina i želi se pridružiti zajednici igre <b>Brodske šape</b>. Za to je potreban vaš pristanak kao roditelja ili skrbnika.</p>`;
   const htmlBody = `${uvod}
 <p>Ako potvrdite, spremamo: ovu e-mail adresu, ime iz igre, odabranog psa i napredak u igri (razina, kosti, questovi, postignuća, posjećeni krajevi). Koristimo ih samo za popis igrača, nagrade i bonove te obavijesti o igri, popustima, azilima i psima za udomljavanje. Ne prodajemo ih i ne dijelimo s drugima.</p>
-<p><a href="${potvrdaLink}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Potvrđujem prijavu</a></p>
+<p><a href="${potvrdaLink}" style="display:inline-block;padding:12px 20px;background:#c94f2e;color:#fff;border-radius:10px;text-decoration:none">Potvrđujem prijavu</a></p>
 <p>Ako ovo niste bili vi, samo zanemarite poruku. Nepotvrđene prijave brišu se za 7 dana.</p>
 <p style="color:#666;font-size:13px">Odjava i brisanje svih podataka u bilo kojem trenutku: <a href="${odjavaLink}">${odjavaLink}</a><br>Pravila privatnosti: <a href="${base}/privatnost.html">${base}/privatnost.html</a></p>`;
   const text = `${odrasla ? `Bok ${ime}!` : `Igrač ${ime} (mlađi od 16) traži pristanak roditelja za zajednicu Brodskih šapa.`}
@@ -1495,7 +1495,7 @@ async function mailDobrodoslice(req, env, { id, ime, email }, promjena = false) 
   const subject = promjena ? `Mail za račun ${ime} u Brodskim šapama` : `Dobrodošli u Brodske šape, ${ime}!`;
   const html = mailOkvir(`<p>${promjena ? `Ova adresa je upisana kao mail za račun <b>${esc(ime)}</b> u igri <b>Brodske šape</b>.` : `Napravljen je račun <b>${esc(ime)}</b> u igri <b>Brodske šape</b>. Napredak svih pasa sprema se na taj račun.`}</p>
 <p>Na ovu adresu šaljemo link za novu lozinku kad je igrač zaboravi i, ako je uključeno, kratki tjedni pregled napretka. Ne šaljemo reklame.</p>
-<p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Igraj Brodske šape</a></p>
+<p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#c94f2e;color:#fff;border-radius:10px;text-decoration:none">Igraj Brodske šape</a></p>
 <p style="color:#666;font-size:13px">Ako ovo niste bili vi ili ne želite da je adresa na računu: <a href="${makni}">ukloni moj mail s računa</a>.<br>Pravila privatnosti: <a href="${base}/privatnost.html">${base}/privatnost.html</a></p>`);
   const text = `${promjena ? `Ova adresa je upisana kao mail za račun ${ime} u igri Brodske šape.` : `Napravljen je račun ${ime} u igri Brodske šape.`}
 Adresu koristimo za link za novu lozinku i tjedni pregled napretka (može se isključiti).
@@ -1516,7 +1516,7 @@ async function mailNoveLozinke(req, env, racuni) {
   const linkovi = [];
   for (const r of racuni) linkovi.push({ ime: r.ime, link: await linkNoveLozinke(env, base, r) });
   const html = mailOkvir(`<p>Netko je zatražio novu lozinku za ${linkovi.length > 1 ? 'račune' : 'račun'} u igri <b>Brodske šape</b>.</p>
-${linkovi.map((l) => `<p><a href="${l.link}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Nova lozinka za ${esc(l.ime)}</a></p>`).join('')}
+${linkovi.map((l) => `<p><a href="${l.link}" style="display:inline-block;padding:12px 20px;background:#c94f2e;color:#fff;border-radius:10px;text-decoration:none">Nova lozinka za ${esc(l.ime)}</a></p>`).join('')}
 <p>Link vrijedi sat vremena i može se iskoristiti samo jednom. Ako niste tražili novu lozinku, samo zanemarite ovaj mail. Stara lozinka i dalje vrijedi.</p>`);
   const text = `Nova lozinka za Brodske šape:\n${linkovi.map((l) => `${l.ime}: ${l.link}`).join('\n')}\nLink vrijedi sat vremena. Ako niste tražili novu lozinku, zanemarite ovaj mail.`;
   return { to: racuni[0].email, subject: 'Nova lozinka za Brodske šape', html, text };
@@ -1588,7 +1588,7 @@ async function mailZajednice(req, env, { id, ime, email, odrasla }) {
     : `<p>Poštovani,</p><p>igrač <b>${esc(ime)}</b> mlađi je od 16 godina, napravio je račun u igri <b>Brodske šape</b> i želi se pridružiti Zajednici Brodskih šapa. Za to je potreban vaš pristanak kao roditelja ili skrbnika.</p>`;
   const html = mailOkvir(`${uvod}
 <p>Ako potvrdite, uz račun koristimo: ovu e-mail adresu, ime iz igre i napredak pasa u igri (razina, kosti, questovi, postignuća, posjećeni krajevi). Koristimo ih samo za popis igrača, nagrade i bonove te obavijesti o igri, popustima, azilima i psima za udomljavanje. Ne prodajemo ih i ne dijelimo s drugima.</p>
-<p><a href="${potvrdaLink}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Potvrđujem</a></p>
+<p><a href="${potvrdaLink}" style="display:inline-block;padding:12px 20px;background:#c94f2e;color:#fff;border-radius:10px;text-decoration:none">Potvrđujem</a></p>
 <p>Na ovu adresu stiže i link za novu lozinku kad zatreba, te tjedni pregled napretka (može se isključiti u igri).</p>
 <p style="color:#666;font-size:13px">Ako ovo niste bili vi, zanemarite poruku. Izlazak iz Zajednice u bilo kojem trenutku: <a href="${odjavaLink}">${odjavaLink}</a><br>Pravila privatnosti: <a href="${base}/privatnost.html">${base}/privatnost.html</a></p>`);
   const text = `${odrasla ? `Bok ${ime}!` : `Igrač ${ime} (mlađi od 16) traži pristanak roditelja za Zajednicu Brodskih šapa.`}
@@ -1676,7 +1676,7 @@ async function tjedniMailovi(env) {
         .join('');
       const uvod = igrao ? `Evo što su psi računa <b>${esc(r.ime)}</b> napravili ovaj tjedan u igri <b>Brodske šape</b>:` : `Psi računa <b>${esc(r.ime)}</b> ovaj tjedan su odmarali. Ovo je stanje u igri <b>Brodske šape</b>:`;
       const html = mailOkvir(`<p>${uvod}</p><ul>${lista}</ul>
-<p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Nastavi igrati</a></p>
+<p><a href="${base}" style="display:inline-block;padding:12px 20px;background:#c94f2e;color:#fff;border-radius:10px;text-decoration:none">Nastavi igrati</a></p>
 <p style="color:#666;font-size:13px">Ne želiš ove mailove? <a href="${bez}">Isključi tjedni pregled</a> (ili u igri: ⚙️ Račun).</p>`);
       const text = `${igrao ? 'Napredak ovaj tjedan' : 'Stanje'} za račun ${r.ime} (Brodske šape):\n${redovi.map((x) => `- ${x.pas}: razina ${x.s.level}, ${x.s.questsDone}/${x.s.questsTotal} questova, ${x.s.bones} kostiju${x.razlika.length ? ` (ovaj tjedan: ${x.razlika.join(', ')})` : ''}`).join('\n')}\nIgra: ${base}\nIsključi tjedni pregled: ${bez}`;
       const ok = await posaljiMail({ ...env, JEZIK: r.tjedno === TJEDNO_EN ? 'en' : 'hr' }, { to: r.email, subject: igrao ? `Tjedan u Brodskim šapama: ${r.ime}` : `Psi te čekaju u Brodskim šapama, ${r.ime}`, html, text });

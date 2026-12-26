@@ -16,7 +16,7 @@
 .rzPotvrda{display:flex; align-items:center; justify-content:space-between; gap:10px; flex:none; flex-wrap:wrap}
 .rzGumbi{display:flex; align-items:center; gap:8px; margin-left:auto}
 .rzGumbi .dlgBtn:disabled{opacity:.45; cursor:not-allowed}
-.rzUpoz{color:#ffce7a; font-size:13px; font-weight:700}
+.rzUpoz{color:#ffc46b; font-size:13px; font-weight:700}
 .rzCeka{font-size:13px; font-weight:700; opacity:.85}
 .rzVrste{display:flex; gap:6px; flex:none; overflow-x:auto}
 .rzVrste .zTab{white-space:nowrap; padding:7px 11px; font-size:12.5px}

@@ -1710,7 +1710,7 @@ export class UI {
     if (this.mapView !== viewRegion) this.mapPogled = null;
     this.mapView = viewRegion;
     const info = data.regions.find((r) => r.id === viewRegion);
-    this.el.mapTitle.textContent = `🗺️ ${info?.name || viewRegion}`;
+    this.el.mapTitle.textContent = info?.name || viewRegion;
     // kartice regija
     const kartica = (r) => `<button type="button" class="regionTab${r.id === viewRegion ? ' sel' : ''}${r.unlocked ? '' : ' locked'}" data-region="${r.id}" ${r.unlocked ? '' : `title="${escapeHtml(r.lockHint)}"`}>${r.unlocked ? r.icon : '🔒'} ${escapeHtml(r.short)}${r.id === data.region ? ' · ovdje si' : ''}</button>`;
     const vrste = skupineKrajeva(data.regions, TAMNICE_NA_KARTI);

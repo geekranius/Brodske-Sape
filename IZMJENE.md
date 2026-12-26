@@ -4,6 +4,10 @@
 
 Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su i detalji. Mali popravci skupljeni su uz veću verziju kojoj pripadaju.
 
+## 26. prosinca 2026.
+
+- **1.87.0 Novi izgled marke:** igra ima novi logotip, ikonu i maskotu, haskija plavih očiju. Haski čeka na ekranu učitavanja i u dobrodošlici, a gumbi, rubovi prozora i ikone karte, igrača, krajeva i skloništa nose nove boje. Nova je i slika koja se vidi kad netko podijeli link.
+
 ## 25. prosinca 2026.
 
 - **1.86.0 Mjesto za zahvale pokroviteljima:** pripremljena je ploča na Trgu i redak na ekranu učitavanja, s oznakom „Sponzorirano”. Zasad je sve isključeno i u igri se ništa ne vidi. [#202](https://github.com/geekranius/Brodske-Sape/pull/202)

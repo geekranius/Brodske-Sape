@@ -25,7 +25,7 @@
 #dvTraka button b.nula{color:#ff9d84}
 #dvTraka button b.lock{color:var(--cream)}
 #dvTraka .dvMatCrta{position:absolute; left:8px; right:8px; bottom:1px; height:2px; border-radius:2px}
-#dvTraka .dvTMeni{background:rgba(242,165,65,.28); border-color:var(--amber)}
+#dvTraka .dvTMeni{background:rgba(247,166,58,.28); border-color:var(--amber)}
 #dvTraka button:active{transform:scale(.94)}
 
 #dvAkcije{display:flex; gap:6px}
@@ -87,7 +87,7 @@ body.gradim #touchUI .tMenu,body.gradim #helpHint,body.gradim #chatWrap{display:
 .dvXp b{display:block; height:100%; background:var(--good)}
 .dvTabs{display:flex; gap:5px; flex-wrap:wrap}
 .dvTabs button,.dvBtns button,.dvMat button,.dvVj button,.dvSprRow button{font:inherit; font-size:13px; color:var(--cream); background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:10px; padding:5px 10px; cursor:pointer}
-.dvTabs button.sel,.dvMat button.sel{background:rgba(242,165,65,.28); border-color:var(--amber)}
+.dvTabs button.sel,.dvMat button.sel{background:rgba(247,166,58,.28); border-color:var(--amber)}
 .dvTabs button:disabled,.dvBtns button:disabled,.dvMat button:disabled,.dvVj button:disabled,.dvSprRow button:disabled{opacity:.4; cursor:default}
 .dvBody{overflow-y:auto; max-height:min(62vh, 640px); padding-right:4px}
 .dvBody h3{margin:12px 0 6px; font-size:15px}
@@ -183,14 +183,14 @@ body.grebem #interactPrompt{visibility:hidden}
   max-width:min(430px, calc(100vw - 24px)); padding:7px 14px 7px 10px; border-radius:14px; color:var(--cream); pointer-events:none;
   background:rgba(70,26,16,.9); border:2px solid #ff8a5e; box-shadow:0 8px 22px rgba(0,0,0,.4)}
 #dvNapad.hidden{display:none}
-#dvNapad .nSm{font-style:normal; font-size:18px; line-height:1; color:#ffce7a; flex:0 0 auto; transition:transform .12s linear}
+#dvNapad .nSm{font-style:normal; font-size:18px; line-height:1; color:#ffc46b; flex:0 0 auto; transition:transform .12s linear}
 #dvNapad .nIk{font-size:26px; line-height:1; flex:0 0 auto}
 #dvNapad .nTx{display:flex; flex-direction:column; gap:2px; min-width:0}
 #dvNapad b{font-size:14px}
 #dvNapad small{font-size:13px; line-height:1.3}
 #dvNapad em{display:block; height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; margin-top:2px}
 #dvNapad u{display:block; height:100%; background:#9be38f; transition:width .15s linear}
-#dvNapad button{pointer-events:auto; font:inherit; font-weight:800; color:#1b1712; background:#ffce7a; border:0; border-radius:10px; padding:6px 12px; margin-left:8px}
+#dvNapad button{pointer-events:auto; font:inherit; font-weight:800; color:#1b1712; background:#ffc46b; border:0; border-radius:10px; padding:6px 12px; margin-left:8px}
 #dvNapad{width:max-content}
 body.touchMode.napad #toasts{top:calc(env(safe-area-inset-top) + 172px)}
 /* uspravni mobitel: uputa ide preko cijele širine ispod karte, a popis zadataka se dotad skloni */
@@ -256,7 +256,7 @@ body.touchMode #dvDno #dvIzlaz.malen small{display:none}
 @media (orientation:landscape) and (max-height:500px){ body.touchMode #dvKopaj{padding:4px 14px; font-size:14px} body.touchMode #dvKopaj small{display:none} }
 
 /* moći na običnoj traci i gumb koji na gradilištu mijenja trake */
-#dvTraka .dvMoc{--p:0deg; border-color:rgba(255,206,122,.55); overflow:hidden}
+#dvTraka .dvMoc{--p:0deg; border-color:rgba(255,196,107,.55); overflow:hidden}
 #dvTraka .dvMoc.velika{border-color:#cf8bff; box-shadow:0 0 12px rgba(207,139,255,.35)}
 #dvTraka .dvMoc::after{content:''; position:absolute; inset:0; background:conic-gradient(rgba(6,13,25,.5) var(--p),transparent 0); pointer-events:none}
 #dvTraka .dvSek{position:absolute; inset:0; z-index:1; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:900; text-shadow:0 1px 4px #000}

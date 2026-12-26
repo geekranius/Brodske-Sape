@@ -4,7 +4,7 @@ body.sportPloca #hud>:not(#curlHud):not(#resumeBanner):not(#sportIzlaz):not(#izl
 body.sportPloca #touchUI,body.sportPloca #dvDno,body.sportPloca #dvTraka{display:none!important}
 #curlHud{position:absolute; inset:0; pointer-events:none; z-index:4; color:var(--cream); font-size:14px}
 .curlGore{position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); left:0; right:0; display:flex; justify-content:center; align-items:flex-start; gap:8px}
-.curlBod{display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:12px; padding:6px 16px; background:rgba(11,22,39,.88); border:1px solid rgba(242,165,65,.5); border-radius:14px; text-align:center}
+.curlBod{display:grid; grid-template-columns:auto auto auto; align-items:center; column-gap:12px; padding:6px 16px; background:rgba(11,22,39,.88); border:1px solid rgba(247,166,58,.5); border-radius:14px; text-align:center}
 .curlBod strong{font-size:25px; line-height:1.1; color:#fff; font-variant-numeric:tabular-nums}
 .curlBod small{grid-column:1/-1; font-size:12.5px}
 .curlKuca{position:absolute; left:calc(12px + env(safe-area-inset-left,0px)); top:50%; transform:translateY(-50%); height:min(46vh,330px); border:2px solid rgba(11,22,39,.7); border-radius:10px; box-shadow:var(--shadow)}
@@ -20,7 +20,7 @@ body.sportPloca #touchUI,body.sportPloca #dvDno,body.sportPloca #dvTraka{display
 .curlDah.umor s{background:#ff7a6b}
 .curlGumbi{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; pointer-events:auto}
 .curlGumb{min-width:54px; height:54px; padding:0 14px; border-radius:15px; border:1px solid rgba(255,255,255,.4); background:rgba(15,29,49,.85); color:#fff; font:700 21px/1 inherit; font-family:inherit; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none}
-.curlGumb:active,.curlGumb.pritisnut{background:rgba(242,165,65,.8); color:#241505}
+.curlGumb:active,.curlGumb.pritisnut{background:rgba(247,166,58,.8); color:#241505}
 .curlGumb.glavni{min-width:120px; font-size:17px; background:var(--amber2); color:#241505}
 .curlCilj[data-f="pusti"] .curlGumb:not(.glavni),.curlCilj[data-f="meti"] .curlGumb:not(.glavni),.curlCilj[data-f="brze"] .curlGumb:not(.glavni){display:none}
 .curlCilj[data-f="nista"]{display:none}

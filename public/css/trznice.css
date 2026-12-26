@@ -2,18 +2,18 @@
 .trzCard{width:min(980px,96vw)}
 .trzGlava{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:14px; align-items:center; margin-bottom:12px}
 .trzLik{display:flex; gap:12px; align-items:center; min-width:0}
-.trzLik p{margin:2px 0 0; font-size:12.5px; line-height:1.4; color:rgba(247,239,226,.75)}
+.trzLik p{margin:2px 0 0; font-size:12.5px; line-height:1.4; color:rgba(255,253,247,.75)}
 .trzEmoji{font-size:34px}
 .trzUgled{font-size:12px; min-width:170px}
 .trzUgled .zBar{width:100%; margin:5px 0 3px}
-.trzUgled small,.trzJos{font-size:10.5px; color:rgba(247,239,226,.6)}
+.trzUgled small,.trzJos{font-size:10.5px; color:rgba(255,253,247,.6)}
 .trzJos{margin-top:2px; color:#b9e8ba}
 .trzStupci{display:grid; grid-template-columns:1fr 1fr; gap:16px}
 .trzStupci .shopItem{margin-bottom:8px}
 .trzCard .siName{font-size:13.5px}
 .trzCard .siDesc{font-size:11.5px}
 .trzCard .buyBtn{font-size:12.5px; padding:9px 12px}
-.trzPrazno,.trzNapomena{font-size:12.5px; line-height:1.5; color:rgba(247,239,226,.7)}
+.trzPrazno,.trzNapomena{font-size:12.5px; line-height:1.5; color:rgba(255,253,247,.7)}
 .trzNapomena{margin:12px 0 0; display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center}
 .trzTrazi{border-color:#ff9a4a; background:rgba(255,140,60,.1)}
 .trzAkcija{background:rgba(122,199,125,.09)}
@@ -38,7 +38,7 @@
 .trzTablica .imam td:first-child{color:var(--amber2)}
 .cjBox{text-align:center; padding:18px 8px 8px}
 .cjBox h3{margin:0 0 6px}
-.cjBox small{display:block; margin-top:10px; color:rgba(247,239,226,.6)}
+.cjBox small{display:block; margin-top:10px; color:rgba(255,253,247,.6)}
 .cjTraka{position:relative; height:46px; max-width:560px; margin:18px auto; border-radius:14px; background:#7a3528; overflow:hidden}
 .cjTraka i{position:absolute; top:0; bottom:0}
 .cjTraka .zel{background:#4fa356}
