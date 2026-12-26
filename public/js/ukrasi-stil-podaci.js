@@ -177,4 +177,4 @@ export const STIL_RANIJIH = {
   z: 'g_cvijece g_jednorog g_kruna g_ledena o_srca v_biseri v_hawaii v_licitar l_leptir l_vila r_masna r_cvijet r_balon t_srca t_latice a_srca s_zlato s_cizme'.split(' '),
   m: 'g_gusar g_viking g_kauboj g_samuraj g_vitez g_vatrogasac g_kapetan g_sokac g_cilindar o_monokl o_pilot o_vizir v_masna v_kravata v_lanac l_plast l_raketa l_zmaj s_vatra r_plamen t_vatra t_munje'.split(' '),
 };
-export const BOJA_RANIJIH = { g_kapica: 0x4fb0ff, v_masna: 0x6a3fd0, v_sal: 0xc94f2e, r_masna: 0xff5f9a };
+export const BOJA_RANIJIH = { g_kapica: 0x4fb0ff, v_masna: 0x6a3fd0, v_sal: 0xd9452b, r_masna: 0xff5f9a };
