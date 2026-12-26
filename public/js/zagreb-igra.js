@@ -10,6 +10,7 @@ import { REKVIZITI, ADVENT_IDS } from './advent-podaci.js';
 import { danasnjiDan } from './nagrade.js';
 import { energijaPoslastice } from './energija.js';
 import { ponoc, jos } from './docek-podaci.js';
+import { tocnoSada } from './tocan-sat.js';
 
 const SUMRAK = 0.5; // za blagdane je u gradu uvijek plavi sat: tada lampice najljepše svijetle
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -135,12 +136,12 @@ export class Zagreb {
     if (!npc.advent || !jeBozic()) return false;
     if (npc.docek) {
       const s = g.docek?.sl;
-      const do0 = ponoc() - Date.now();
+      const do0 = ponoc(tocnoSada()) - tocnoSada();
       g.ui.openDialogue({
         npc, questTag: 'DOČEK',
         lines: [
           g.novaRecenica(npc.id, npc.idle),
-          g.docek?.pr ? 'Upravo lete! Digni glavu i pritisni gumb za pogled u nebo.' : s ? `Sljedeći let dronova je za ${jos(s.od - Date.now())}.${do0 > 0 ? ` Do ponoći u staroj godini ostalo je još ${jos(do0)}.` : ''}` : 'Dronovi su se vratili kući na punjenje. Vidimo se iduće zime!',
+          g.docek?.pr ? 'Upravo lete! Digni glavu i pritisni gumb za pogled u nebo.' : s ? `Sljedeći let dronova je za ${jos(s.od - tocnoSada())}.${do0 > 0 ? ` Do ponoći u staroj godini ostalo je još ${jos(do0)}.` : ''}` : 'Dronovi su se vratili kući na punjenje. Vidimo se iduće zime!',
         ],
         options: [
           { label: '🎉 Pokaži što prodaješ', primary: true, action: () => { g.ui.closeDialogue(); this.otvori(npc); } },

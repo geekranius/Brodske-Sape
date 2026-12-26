@@ -310,6 +310,7 @@ async function handleApi(req, res, url) {
       ok: true,
       game: 'brodske-sape',
       version: VERSION,
+      sada: Date.now(),
       players: [...players.values()].map((pl) => ({ name: pl.name, dogId: pl.dogId })),
       dogs: DOG_IDS,
       password: !!GAME_PASSWORD,

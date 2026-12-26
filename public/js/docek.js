@@ -5,6 +5,8 @@ import { jeBozic } from './bozic-podaci.js';
 import { predstava, sljedeca, slikaNeba, ponoc, novaGodina, dijeliPaket, popraviDocek, jos } from './docek-podaci.js';
 import { REKVIZITI, POKLON_DOCEKA, cistiRekviziti } from './advent-podaci.js';
 import { Dronovi, KOLIKO, SIRINA } from './dronovi.js';
+import { osvjeziSat, tocnoSada } from './tocan-sat.js';
+import { vidljivoTijelo } from './guzva.js';
 import { rastSRazinom } from './nagrade.js';
 import { keyText } from './ui.js';
 
@@ -62,7 +64,7 @@ export class Docek {
   // ------------------------------------------------------------ paket za slavlje
   podijeli() {
     const g = this.g;
-    if (this.st.dobio || !dijeliPaket() || !g.started || g.traveling || g.ui.dialogueOpen || g.ui.modalOpen) return;
+    if (this.st.dobio || !dijeliPaket(tocnoSada()) || !g.started || g.traveling || g.ui.dialogueOpen || g.ui.modalOpen) return;
     // novom igraču prvo mala stanka, da pročita dobrodošlicu
     if (g.novak && g.time < 25) return;
     this.st.dobio = true;
@@ -73,11 +75,11 @@ export class Docek {
     this.trake(g.dog, 1);
     if (this.sada) {
       // predstava već traje: paket stiže bez razgovora, da ne prekrije nebo
-      g.ui.toast({ icon: '🎁', kind: 'quest', ms: 9000, title: `Paket za doček ${novaGodina()}.`, text: 'Šeširić i svjetleća ogrlica su pod Ukrasi, a štapić, mjehurići, trake i trubica pod Pokreti (🎭).' });
+      g.ui.toast({ icon: '🎁', kind: 'quest', ms: 9000, title: `Paket za doček ${novaGodina(tocnoSada())}.`, text: 'Šeširić i svjetleća ogrlica su pod Ukrasi, a štapić, mjehurići, trake i trubica pod Pokreti (🎭).' });
       return;
     }
     g.ui.openDialogue({
-      npc: { name: `Paket za doček ${novaGodina()}.`, emoji: '🎁' }, questTag: 'POKLON ZA TEBE',
+      npc: { name: `Paket za doček ${novaGodina(tocnoSada())}.`, emoji: '🎁' }, questTag: 'POKLON ZA TEBE',
       lines: [
         `Sretna Nova godina uskoro stiže! U paketu su novogodišnji šeširić i svjetleća ogrlica. Obuci ih pod Ukrasi.`,
         `Tu su i rekviziti za slavlje: ${POKLON_DOCEKA.map((id) => `${REKVIZITI[id].icon} ${REKVIZITI[id].ime}`).join(', ')}. Nađeš ih pod Pokreti (🎭) i koristiš koliko god puta želiš.`,
@@ -148,7 +150,8 @@ export class Docek {
       s.add(o);
       s.position.set(0, -0.055, 0.29);
       s.userData.boja = m;
-      (mesh.userData.parts?.head || mesh).add(s);
+      const tijelo = vidljivoTijelo([...g.remotes.values()].find((q) => q.mesh === mesh)) || mesh;
+      (tijelo.userData.parts?.head || tijelo).add(s);
       r.stvar = s;
       if (glas > 0) g.audio.tone?.(1200, 0.12, 'sine', 0.05 * glas, 0, 600);
     }
@@ -268,7 +271,7 @@ export class Docek {
   // ------------------------------------------------------------ popis i traka
   trackerItem() {
     if (!this.mjesto || !this.sl || this.pr) return null;
-    const do0 = this.sl.od - Date.now();
+    const do0 = this.sl.od - tocnoSada();
     if (this.sl.vrsta === 'velika' ? do0 > 6 * 3600000 : do0 > 15 * 60000) return null;
     return { usput: true, title: this.sl.vrsta === 'velika' ? '🎆 Veliki doček na Trgu' : '✨ Dronovi nad Trgom', step: `Počinje za ${jos(do0)}`, progress: 0 };
   }
@@ -291,12 +294,13 @@ export class Docek {
     const g = this.g;
     this.vodiRekvizite(dt);
     this.sat -= dt;
-    const ms = Date.now();
+    const ms = tocnoSada();
     if (this.sat <= 0) {
       this.sat = 0.5;
       this.blagdan = jeBozic(ms);
       this.pr = this.blagdan ? predstava(ms) : null;
       this.sl = this.blagdan ? sljedeca(ms) : null;
+      if (this.blagdan) osvjeziSat();
       if (this.blagdan) this.podijeli();
       this.najavi(ms);
       const kraj = ponoc(ms);
