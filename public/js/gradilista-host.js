@@ -6,6 +6,7 @@
 // Gradnju mijenja samo vlasnik; vlastita kopija mu je i u napretku psa.
 import { NAJVISE_GRADILISTA, REZERVA_ZA_PRVE, NAPUSTENO_MS } from './gradilista-podaci.js';
 import { pristojno } from './javno.js';
+import { imeUredu } from './filter.js';
 
 export const PARCELA_BROJ = 48;
 const GRADNJA_MAX = 48000;
@@ -118,7 +119,7 @@ export class GradilistaHost {
 
   poruka(plot) {
     const z = this.svi[plot];
-    const ime = this.host.javno && !pristojno(z.ime || '') ? 'Igrač' : z.ime;
+    const ime = !(this.host.javno ? pristojno : imeUredu)(z.ime || '') ? 'Igrač' : z.ime;
     return { t: 'gradnja', id: z.id || '', name: ime, plot, k: z.k, g: z.g, ...(z.cop ? { cop: z.cop } : {}) };
   }
   /** Sve novom igraču. Popis ide prvi: po njemu igra zna da server drži više gradilišta po psu. */

@@ -6,6 +6,7 @@ Najnovije je na vrhu. Uz verziju stoji poveznica na izmjenu na GitHubu, gdje su 
 
 ## 26. prosinca 2026.
 
+- **1.87.1 Chat i imena bez psovki i linkova:** poruka sa psovkom, uvredom, linkom ili mail adresom se ne pošalje, a igra kaže zašto i ostavi je u polju da se popravi. Isto vrijedi za ime igrača, ime psa i pasminu. Prepoznaju se i prerušene riječi (brojke umjesto slova, razmaci, zvjezdice, ćirilica). Provjerava i server i igra koja poruku prima, pa štiti i na tuđim serverima. [#204](https://github.com/geekranius/Brodske-Sape/pull/204)
 - **1.87.0 Novi izgled marke:** igra ima novi logotip, ikonu i maskotu, haskija plavih očiju. Haski čeka na ekranu učitavanja i u dobrodošlici, a gumbi, rubovi prozora i ikone karte, igrača, krajeva i skloništa nose nove boje. Nova je i slika koja se vidi kad netko podijeli link.
 
 ## 25. prosinca 2026.

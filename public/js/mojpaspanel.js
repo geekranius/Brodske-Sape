@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createDog } from './models.js';
 import { DOG_BY_ID } from './content.js';
 import { mozeNaUredaju, modelSpremljen, prepoznajNaUredaju, VELICINA_MB } from './mojpasuredaj.js';
+import { imeUredu } from './filter.js';
 import { cistiMojPas, mojPasDef, paletaSlike, spojiPalete, izPalete, izAnalize, rgbBroj, ZADANI_IZGLED, UZORCI, USI, REPOVI } from './mojpas.js';
 
 const KEY = 'bs_moj_pas';
@@ -521,6 +522,10 @@ export class MojPasPanel {
   }
 
   async spremi() {
+    if (['ime', 'pasmina'].some((f) => !imeUredu(this.el.querySelector(`[data-f="${f}"]`).value))) {
+      this.status('Odaberi drugo ime i pasminu, bez ružnih riječi i linkova.', true);
+      return;
+    }
     this.readForm();
     const iz = this.iz;
     if (!iz.ime || iz.ime === ZADANI_IZGLED.ime) {

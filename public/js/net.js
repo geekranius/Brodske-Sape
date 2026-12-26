@@ -4,6 +4,7 @@
 //  • WebRTC kanal do prijateljevog preglednika (spajanje kodom sobe)
 import { cuvar } from './sigurno.js';
 import { naMomJeziku } from './poruke.js';
+import { imaPsovku, imeUredu, ocistiImena, zabranjeno } from './filter.js';
 import { devSpremi } from './developer.js';
 
 /** Poruke domaćina stižu na hrvatskom; `izvorno` ostaje za prepoznavanje razloga. */
@@ -14,6 +15,19 @@ function prevediPoruku(msg) {
     msg[k] = naMomJeziku(msg[k]);
   }
   return msg;
+}
+
+/** Zadnja provjera kod primatelja: stariji ili tuđi server možda ne provjerava ništa. */
+function smijeSePokazati(msg) {
+  if (msg.t === 'chat') {
+    if (!imeUredu(msg.name)) msg.name = 'Igrač';
+    return !zabranjeno(msg.text);
+  }
+  if (msg.t === 'sys') return !imaPsovku(msg.text);
+  // napredak je igračev vlastiti i velik
+  for (const k in msg) if (k !== 'progress' && k !== 'stari') ocistiImena(msg[k], 1, k === 'moj' ? 'Pas' : 'Igrač');
+  if (typeof msg.name === 'string' && !imeUredu(msg.name)) msg.name = 'Igrač';
+  return true;
 }
 
 export class Net {
@@ -56,7 +70,7 @@ export class Net {
     this.kind = kind;
     this.connected = true;
     link.onmessage = (msg) => {
-      if (this.link === link && msg && typeof msg.t === 'string') this.emit(msg.t, msg.t === 'chat' && !msg.poziv ? msg : prevediPoruku(msg));
+      if (this.link === link && msg && typeof msg.t === 'string' && smijeSePokazati(msg)) this.emit(msg.t, msg.t === 'chat' && !msg.poziv ? msg : prevediPoruku(msg));
     };
     link.onclose = () => {
       if (this.link !== link) return;

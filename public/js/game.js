@@ -21,6 +21,7 @@ import {
   createGoat, createBiker, createDuck, createHorse, createPawTrail, createRaceFlag, createChicken, createBirdFlock,
 } from './models.js';
 import { FRAZE } from './javno.js';
+import { zabranjeno, ZABRANA_LINK, ZABRANA_PSOVKA } from './filter.js';
 import { Effects } from './effects.js';
 import { STEP_UP, DOG_HEAD, BEZ_ZEMLJE } from './physics.js';
 import { shareMaterials } from './optimize.js';
@@ -1293,6 +1294,12 @@ export class Game {
     if (this.javno) return this.ui.closeChat();
     const text = this.ui.getChatText();
     if (text) {
+      const lose = zabranjeno(text);
+      if (lose) {
+        // tekst ostaje u polju da ga igrač može popraviti
+        this.ui.addChat({ sys: true, text: naMomJeziku(lose === 'link' ? ZABRANA_LINK : ZABRANA_PSOVKA) });
+        return;
+      }
       this.net.chat(text);
       this.ui.clearChat();
     }
