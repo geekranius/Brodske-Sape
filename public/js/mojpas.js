@@ -3,6 +3,8 @@
 // provjera opisa psa, pretvaranje opisa u lika za createDog, analiza boja s fotografije
 // i spajanje odgovora umjetne inteligencije s bojama s fotografije.
 
+import { imeUredu } from './filter.js';
+
 export const MOJ_ID = 'moj';
 
 export const UZORCI = {
@@ -49,8 +51,9 @@ export function cistiMojPas(raw) {
   const z = ZADANI_IZGLED;
   const b = raw.boje && typeof raw.boje === 'object' ? raw.boje : {};
   let ime = String(raw.ime || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
-  if (!IME_RE.test(ime)) ime = z.ime;
-  const pasmina = String(raw.pasmina || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30) || z.pasmina;
+  if (!IME_RE.test(ime) || !imeUredu(ime)) ime = z.ime;
+  let pasmina = String(raw.pasmina || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30) || z.pasmina;
+  if (!imeUredu(pasmina)) pasmina = z.pasmina;
   return {
     v: 1,
     ime,

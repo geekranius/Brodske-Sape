@@ -15,6 +15,7 @@ import { otkucaj } from './otkucaj.js';
 import { POKRET_IDS } from './pokreti.js';
 import { MOJ_ID, cistiMojPas, ZADANI_IZGLED } from './mojpas.js';
 import { FRAZE, pristojno } from './javno.js';
+import { imeUredu, ocistiImena, zabranjeno, ZABRANA_IME, ZABRANA_LINK, ZABRANA_PSOVKA } from './filter.js';
 import { VRSTE } from './pohod-logika.js';
 import { izvorno } from './jezik.js';
 import { ISTOK } from './divljina-teren.js';
@@ -395,6 +396,8 @@ export class GameHost {
         }
         const txt = String(msg.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 180);
         if (!txt) return;
+        const lose = zabranjeno(txt);
+        if (lose) return this.send(client, { t: 'sys', text: lose === 'link' ? ZABRANA_LINK : ZABRANA_PSOVKA });
         this.broadcast({ t: 'chat', id: p.id, name: p.name, dogId: p.dogId, text: txt });
         break;
       }
@@ -450,6 +453,7 @@ export class GameHost {
         if (!p || msg.region !== p.region || !OBJ_ID_RE.test(String(msg.id || ''))) return;
         const s = msg.s == null ? null : msg.s;
         if (s !== null && (typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300)) return;
+        ocistiImena(s);
         if (p.region === 'divljina' && OBJ_OSOBNO.test(msg.id)) return;
         let objs = this.objs.get(p.region);
         if (!objs) this.objs.set(p.region, (objs = new Map()));
@@ -570,7 +574,7 @@ export class GameHost {
     v = !!v;
     if (v === this.javno) return;
     this.javno = v;
-    if (v) for (const p of this.players.values()) this.zaNepoznate(p);
+    if (v) for (const p of this.players.values()) this.urediImena(p);
     this.broadcast({ t: 'javno', v });
     this.broadcastLobby();
   }
@@ -581,9 +585,11 @@ export class GameHost {
     this.broadcastLobby();
   }
 
-  zaNepoznate(p) {
-    if (!pristojno(p.name)) p.name = `Igrač ${100 + Math.floor(Math.random() * 900)}`;
-    if (p.moj && !pristojno(p.moj.ime)) p.moj = { ...p.moj, ime: 'Pas' };
+  // ružno ime se ne pokazuje nigdje, a na javnom serveru ni ono s podacima za kontakt
+  urediImena(p) {
+    const smije = this.javno ? pristojno : imeUredu;
+    if (!smije(p.name)) p.name = `Igrač ${100 + Math.floor(Math.random() * 900)}`;
+    if (p.moj && !smije(p.moj.ime)) p.moj = { ...p.moj, ime: 'Pas' };
   }
 
   // domaćin za ovim računalom izbacuje igrača; ne može se vratiti dok se server ne pokrene ponovno
@@ -685,6 +691,8 @@ export class GameHost {
       if (taken) return this.send(client, { t: 'join_error', reason: `${taken.name} već igra s tim psom. Odaberi drugog psa.` });
     }
     if (!name) return this.send(client, { t: 'join_error', reason: 'Upiši svoje ime.' });
+    // bez računa se ime samo promijeni; s računom igrač uđe, a ostali umjesto ružnog vide „Igrač 123”
+    if (!this.accounts && !imeUredu(name)) return this.send(client, { t: 'join_error', reason: ZABRANA_IME });
     const p = {
       id: client.id,
       name,
@@ -705,7 +713,7 @@ export class GameHost {
       darovi: new Map(),
     };
     p.kljuc = kljucIgraca(p);
-    if (this.javno) this.zaNepoznate(p);
+    this.urediImena(p);
     name = p.name;
     this.players.set(client.id, p);
     client.player = p;

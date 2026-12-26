@@ -12,6 +12,7 @@
 //  • /api/podrska*    „Podrži igru”: ukrasi kupljeni na Ko-fiju, isključeno bez KOFI_TOKEN (podrska.js)
 //  • /api/racun/*     korisnički računi igrača: prijava i napredak svakog psa na računu (D1)
 import { DurableObject } from 'cloudflare:workers';
+import { imeUredu, ZABRANA_IME } from '../../public/js/filter.js';
 import { AI_UPIT, cistiMojPas, izgledIzAplikacije, procitajAi, spojiAi } from '../../public/js/mojpas.js';
 import { jeKljucDevelopera } from '../../public/js/dev-provjera.js';
 import { SLIKA_PRIJAVE_MAX, cistiSliku } from '../../public/js/sklonista-podaci.js';
@@ -25,7 +26,7 @@ import { prijenosMoguc, stanjeNapretka, tablicaGranica, unutarGranice, zapisiPoc
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.87.0';
+const VERZIJA = '1.87.1';
 // Domaćin sa starijom igrom ne može otvoriti sobu. Licenca domaćinu daje 14 dana za nadogradnju, pa se
 // ovdje upisuje verzija koja je vani barem toliko. Prije 1.85.0 igra nije slala svoju verziju.
 const NAJMANJI_SERVER = '1.84.6';
@@ -432,6 +433,7 @@ async function zajednica(req, env, url) {
     const odrasla = b.odrasla === true;
     if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: 'Upiši ispravnu e-mail adresu.' }, 400);
     if (!ime) return json({ error: 'Upiši ime iz igre.' }, 400);
+    if (!imeUredu(ime)) return json({ error: ZABRANA_IME }, 400);
     if (!DOG_IDS.includes(pas)) return json({ error: 'Odaberi psa.' }, 400);
     if (b.pristanak !== true) return json({ error: 'Bez pristanka se ne možeš prijaviti.' }, 400);
 
@@ -1724,6 +1726,7 @@ async function racun(req, env, url, ctx) {
     if (!IME_RE.test(ime)) return json({ error: 'Korisničko ime ima 3 do 16 znakova: slova, brojke, razmak, točka, crtica.' }, 400);
     const kljuc = kljucImena(ime);
     if (kljuc.length < 3) return json({ error: 'Korisničko ime je prekratko.' }, 400);
+    if (!imeUredu(ime)) return json({ error: ZABRANA_IME }, 400);
     const lose = losaLozinka(b.lozinka);
     if (lose) return json({ error: lose }, 400);
     const email = cistiEmail(b.email);

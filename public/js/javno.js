@@ -2,6 +2,8 @@
 // Na javnom serveru sreću se nepoznati igrači, i djeca: zato se ondje pišu samo gotove poruke,
 // a imena s psovkama ili podacima za kontakt se ne prikazuju.
 
+import { imeUredu } from './filter.js';
+
 /** Gotove poruke za chat. Preko mreže ide oznaka, pa svatko poruku vidi na svom jeziku. */
 export const FRAZE = {
   bok: '👋 Bok!',
@@ -31,6 +33,7 @@ const ZNAKOVI = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: '
 
 /** Smije li se ime pokazati nepoznatima (bez psovki, brojeva telefona i adresa). */
 export function pristojno(ime) {
+  if (!imeUredu(ime)) return false;
   const s = String(ime || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   if (/\d{6,}/.test(s.replace(/[\s./()+-]/g, ''))) return false;
   if (/\S@\S+\.\S|\.(com|net|org|hr|gg|me|io)\b/.test(s)) return false;
