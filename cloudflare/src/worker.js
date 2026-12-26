@@ -26,7 +26,7 @@ import { prijenosMoguc, stanjeNapretka, tablicaGranica, unutarGranice, zapisiPoc
 import { RAZLOZI, STROP, dan as danOd, nagrada as nagradaAktivnosti, niz as nizDana, noviNizovi, procitaj as procitajAktivnost, stanjeDana, upisi as upisiAktivnost } from './knjiga.js';
 import { engleskiMail, jezikZahtjeva, stranicaNaEngleskom } from './jezik.js';
 
-const VERZIJA = '1.87.1';
+const VERZIJA = '1.88.0';
 // Domaćin sa starijom igrom ne može otvoriti sobu. Licenca domaćinu daje 14 dana za nadogradnju, pa se
 // ovdje upisuje verzija koja je vani barem toliko. Prije 1.85.0 igra nije slala svoju verziju.
 const NAJMANJI_SERVER = '1.84.6';
