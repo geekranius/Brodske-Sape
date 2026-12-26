@@ -124,3 +124,9 @@ test('Zagreb je prvi u otvorenom svijetu, kojim god redom krajevi došli', async
   const o = skupineKrajeva([{ id: 'divljina' }, { id: 'brod' }, { id: 'zagreb' }]).find((v) => v.id === 'otvoreni');
   assert.deepEqual(o.krajevi.map((r) => r.id), ['zagreb', 'divljina']);
 });
+
+test('Worker i package.json nose istu verziju, inače igrači ne dobiju poruku o novoj', async () => {
+  const { readFileSync } = await import('node:fs');
+  const c = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.equal(c('cloudflare/src/worker.js').match(/const VERZIJA = '([^']+)'/)[1], JSON.parse(c('package.json')).version);
+});
