@@ -281,7 +281,7 @@ test('nijedan tekst nema ćirilična slova umjesto latinice', () => {
   const dir = new URL('../public/js/', import.meta.url);
   const lose = [];
   for (const f of readdirSync(dir)) {
-    if (!f.endsWith('.js')) continue;
+    if (!f.endsWith('.js') || f === 'filter.js') continue; // filter čita i ćirilicu
     readFileSync(new URL(f, dir), 'utf8').split('\n').forEach((l, i) => {
       if (/[\u0400-\u04FF]/.test(l)) lose.push(`${f}:${i + 1}`);
     });
