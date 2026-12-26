@@ -89,6 +89,66 @@ function peciStedljivo(lista, baza) {
 }
 
 /**
+ * Rjeđa mreža: vrhovi iste boje u istoj kockici stranice `celija` postanu jedan, a trokuti koji se
+ * pritom stisnu otpadnu. Za lika koji je na zaslonu malen, pa se razlika ne vidi.
+ */
+function prorijedi(geo, celija) {
+  const { position: P, normal: N, color: C } = geo.attributes;
+  const novi = new Map();
+  const kamo = new Uint32Array(P.count);
+  const pos = [];
+  const nor = [];
+  const col = [];
+  const broj = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = i * 3;
+    const [x, y, z] = [P.array[k], P.array[k + 1], P.array[k + 2]];
+    // pas je manji od 4 m, pa osam bitova po osi i dvanaest za boju stanu u jedan broj
+    const mjesto = ((Math.round(x / celija) & 255) * 65536 + (Math.round(y / celija) & 255) * 256 + (Math.round(z / celija) & 255)) * 4096;
+    const kljuc = mjesto + ((C.array[k] >> 4) << 8 | (C.array[k + 1] >> 4) << 4 | C.array[k + 2] >> 4);
+    let j = novi.get(kljuc);
+    if (j === undefined) {
+      novi.set(kljuc, (j = broj.length));
+      broj.push(0);
+      pos.push(0, 0, 0);
+      nor.push(0, 0, 0);
+      col.push(C.array[k], C.array[k + 1], C.array[k + 2]);
+    }
+    kamo[i] = j;
+    broj[j]++;
+    for (let q = 0; q < 3; q++) {
+      pos[j * 3 + q] += P.array[k + q];
+      nor[j * 3 + q] += N.array[k + q];
+    }
+  }
+  broj.forEach((b, j) => {
+    let d = Math.hypot(nor[j * 3], nor[j * 3 + 1], nor[j * 3 + 2]);
+    // stisnuta ploča: normale su se poništile, a normala bez smjera crta se kao crna mrlja
+    if (d < 13) {
+      nor[j * 3 + 1] += 127;
+      d = Math.hypot(nor[j * 3], nor[j * 3 + 1], nor[j * 3 + 2]) || 1;
+    }
+    for (let q = 0; q < 3; q++) {
+      pos[j * 3 + q] /= b;
+      nor[j * 3 + q] = Math.round((nor[j * 3 + q] / d) * 127);
+    }
+  });
+  const idx = [];
+  const I = geo.index.array;
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, b, c] = [kamo[I[i]], kamo[I[i + 1]], kamo[I[i + 2]]];
+    if (a !== b && b !== c && a !== c) idx.push(a, b, c);
+  }
+  geo.dispose();
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 3, true));
+  out.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 3, true));
+  out.setIndex(broj.length > 65535 ? new THREE.BufferAttribute(new Uint32Array(idx), 1) : new THREE.BufferAttribute(new Uint16Array(idx), 1));
+  return out;
+}
+
+/**
  * Čovjek iz likovi.js: tridesetak dijelova postane sedam, po jedan za svaki zglob i oko.
  * Glava, ruke, treptaj i sjena rade isto kao prije. Lik u ultra tijelu (ljudi.js) se preskače.
  */
@@ -192,7 +252,7 @@ export function sazmiStrane(grupa) {
 }
 
 /** Lik (pas, čovjek): dijelovi istog zgloba postanu jedna mreža. zglobovi = grupe koje se miču. */
-export function spojiLik(root, zglobovi) {
+export function spojiLik(root, zglobovi, celija = 0) {
   root.updateMatrixWorld(true);
   const po = new Map(zglobovi.filter(Boolean).map((z) => [z, []]));
   root.traverse((o) => {
@@ -203,18 +263,20 @@ export function spojiLik(root, zglobovi) {
   });
   for (const [z, l] of po) {
     if (!l.length) continue;
-    const m = peci(l, z);
+    const m = (celija ? peciStedljivo : peci)(l, z);
+    if (celija) m.geometry = prorijedi(m.geometry, celija);
     for (const x of l) x.removeFromParent();
     m.castShadow = z === zglobovi[0]; // sjenu baca samo trup, dovoljno za cijelog psa
     z.add(m);
   }
 }
-export function spojiPsa(root) {
+/** celija > 0: još i rjeđa mreža, za psa u gužvi ili daljini (vidi guzva.js). */
+export function spojiPsa(root, celija = 0) {
   const p = root.userData.parts;
   p.kruto = true; // cijela noga je jedna mreža, bez koljena
   const rep = [];
   p.tail.traverse((o) => o.isGroup && rep.push(o));
-  spojiLik(root, [p.body, p.head, p.earL, p.earR, ...rep, ...p.legs.map((l) => l.pivot)]);
+  spojiLik(root, [p.body, p.head, p.earL, p.earR, ...rep, ...p.legs.map((l) => l.pivot)], celija);
 }
 export function oslobodi(root) {
   root.traverse((o) => {

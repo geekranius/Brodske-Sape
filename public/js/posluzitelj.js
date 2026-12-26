@@ -1,5 +1,6 @@
 // Kad poslužitelj ne odgovara (nema interneta, kvar, potrošena dnevna kvota): igra ide dalje na uređaju.
 import { DOG_BY_ID, LEVELS } from './content.js';
+import { uskladi } from './tocan-sat.js';
 
 export const PORUKE_BEZ = {
   ceka: 'Igraj dalje. Napredak čuvamo na ovom uređaju i sam će otići na račun kad se poslužitelj vrati.',
@@ -20,15 +21,19 @@ export async function stanjePosluzitelja({ cekajMs = 900, dohvati = (o) => fetch
   const prekid = new AbortController();
   const rok = setTimeout(() => prekid.abort(), ROK_MS);
   let odbija = false;
+  let poslano = Date.now();
   try {
     // Veza zna puknuti baš na prvom upitu. Bez odgovora početni ekran ne bi imao „Isprobaj odmah”, zato još jednom.
     const r = await dohvati({ signal: prekid.signal }).catch(async (err) => {
       if (prekid.signal.aborted) throw err;
       await new Promise((ok) => setTimeout(ok, cekajMs));
+      poslano = Date.now();
       return dohvati({ signal: prekid.signal });
     });
+    const primljeno = Date.now();
     if (r.ok) {
       const status = await r.json();
+      uskladi(status?.sada, poslano, primljeno);
       try {
         if (status?.mode === 'cloud') spremnik?.setItem(ZADNJI, JSON.stringify(status));
         else spremnik?.removeItem(ZADNJI);

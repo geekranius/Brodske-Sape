@@ -83,6 +83,7 @@ import { Energija, najvisaEnergija } from './energija.js';
 import { Napredak } from './napredak.js';
 import { Ukrasi } from './ukrasi.js';
 import { obuciPsa } from './ukrasi-modeli.js';
+import { Guzva } from './guzva.js';
 import { izgledPsa, nosiIzTeksta, popraviUkrase } from './ukrasi-podaci.js';
 import { bodoviOsobina, bodoviOsobinaZa, popraviPut, xpSBonusima, zvijezdeFx, zvijezdeIzXp, ZVIJEZDA_XP } from './napredak-podaci.js';
 import { BrojacVremena } from './vrijeme.js';
@@ -438,6 +439,7 @@ export class Game {
 
     // ---- ostali igrači
     this.remotes = new Map();
+    this.guzva = new Guzva();
     this.serverPlayers = [];
     for (const p of players || []) this.addRemote(p);
 
@@ -1522,6 +1524,7 @@ export class Game {
   removeRemote(id) {
     const r = this.remotes.get(id);
     if (!r) return;
+    this.guzva.makni(r);
     obuciPsa(r.mesh); // odjeća je krojena po psu, pa ide s njim iz memorije
     oslobodi(r.mesh);
     this.scene.remove(r.mesh);
@@ -6027,6 +6030,7 @@ export class Game {
     }
 
     // ---- remote igrači
+    this.guzva.update(dt, this.remotes, this.pos, this.platform?.gfx, (r) => ({ kljuc: `${r.eq}|${r.uk}`, def: remoteDef(r, this.mojiPsi.get(r.id)), eq: parseEq(r.eq), nosi: nosiIzTeksta(r.uk) }));
     for (const r of this.remotes.values()) {
       const tr = r.target;
       const k = 1 - Math.exp(-dt * 10);
@@ -6053,7 +6057,7 @@ export class Game {
       }
       if (!r.mesh.visible) continue;
       const spd = Math.hypot(r.mesh.position.x - tr.x, r.mesh.position.z - tr.z);
-      r.mesh.userData.update(dt, {
+      (r.skriven ? r.dvojnik.mesh : r.mesh).userData.update(dt, {
         moving: !riding && (tr.anim === 'walk' || tr.anim === 'run' || (tr.anim === 'swim' && spd > 0.05)),
         swimming: tr.anim === 'swim',
         running: tr.anim === 'run',
