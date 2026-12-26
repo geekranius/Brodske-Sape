@@ -287,7 +287,7 @@ Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena sl
 
 ![Trg bana Jelačića](slike/zagreb.jpg)
 
-**Vodič Tin** s Livade u Brodu vodi na **Trg bana Jelačića**, a možeš i izravno preko karte (**M**), od prvog ulaska u igru. Središte grada složeno je prema pravoj karti, u mjerilu 1 : 2.
+**Vodič Tin** s Livade u Brodu vodi na **Trg bana Jelačića**, a možeš i izravno preko karte (**M**), od prvog ulaska u igru. Zagreb je zadani dolazak u otvoreni svijet i prvi na popisu mjesta. Središte grada složeno je prema pravoj karti, u mjerilu 1 : 2.
 
 - **Kamo:** Europski trg, Kaptol s katedralom, Dolac, Tkalčićeva, Kamenita vrata, Markov trg, Strossmayerovo šetalište i Lotrščak, Ilica, Cvjetni trg, Zrinjevac, Tomislavac i Glavni kolodvor.
 - **Vrata u Divljinu:** na Europskom trgu je niz teleportera, po jedan za svaki kraj.

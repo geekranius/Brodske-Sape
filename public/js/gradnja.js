@@ -263,9 +263,10 @@ export class Gradnja {
       ...(u ? [{ label: 'Vodi me na glavni trg, u Zagreb 🏰', primary: !g.novak, action: () => { g.ui.closeDialogue(); g.travelTo('zagreb', { ...ZG_SPAWN, text: 'Kroz kamena vrata, pa ravno na glavni trg otvorenog svijeta…', icon: '🏰' }); } }] : []),
       { label: u ? 'Ravno u Divljinu, na Vatrište 🌲' : 'Natrag u Brod 🏙️', primary: true, action: () => { g.ui.closeDialogue(); u ? g.travelTo('divljina', { x: 0, z: 22, ry: Math.PI, text: 'Kroz kamena vrata u Divljinu…', icon: '🌲' }) : g.travelTo('brod', { x: 86, z: 42, ry: Math.PI, text: 'Natrag na Livadu u Brodu…', icon: '🏙️' }); } },
     ];
-    if (u && !g.novak) options[1].primary = false;
-    if (!u) options.push({ label: 'U Zagreb, na glavni trg 🏰', action: () => { g.ui.closeDialogue(); g.travelTo('zagreb', { ...ZG_SPAWN, text: 'Kroz teleporter ravno na Trg bana Jelačića…', icon: '🏰' }); } });
+    // glavni trg je uvijek prvi i zadan, i na putu natrag
+    if (!u) options.unshift({ label: 'U Zagreb, na glavni trg 🏰', primary: true, action: () => { g.ui.closeDialogue(); g.travelTo('zagreb', { ...ZG_SPAWN, text: 'Kroz teleporter ravno na Trg bana Jelačića…', icon: '🏰' }); } });
     if (!u) options.push({ label: 'Savjet 💡', action: () => { g.ui.closeDialogue(); g.ui.toast({ icon: '💡', title: 'Tin savjetuje', text: this.savjet(), ms: 9000 }); } });
+    options[1].primary = false;
     // tko još nije riješio nijedan zadatak, prvo neka upozna grad: [E] ga ne vodi u Divljinu, ali smije i on
     const prvoVesna = u && g.novak;
     if (prvoVesna) {
@@ -278,7 +279,7 @@ export class Gradnja {
       lines: prvoVesna
         ? ['Iza Livade je Divljina: tamo psi grebu drvo i kamen i grade svoje domove.', 'Ali Vesna traži psa s dobrim nosom. Pomozi prvo njoj, a ja te čekam ovdje.']
         : u
-        ? ['Iza Livade je Divljina: Hrastova šuma, Kameni brijeg, Jezero Zrcalo i Maglene močvare.', 'Tamo psi grebu drvo i kamen, rade šapice i grade svoje domove. Ulaz je otvoren svakom psu!']
+        ? ['Otvoreni svijet počinje u Zagrebu, na glavnom trgu. Ondje su veseli psi i teleporteri u sve krajeve Divljine.', 'U Divljini psi grebu drvo i kamen, rade šapice i grade svoje domove. Ulaz je otvoren svakom psu!']
         : [npc.idle[Math.floor(Math.random() * npc.idle.length)], 'Želiš natrag u Brod? Kamena vrata su odmah tu.'],
       options,
     });

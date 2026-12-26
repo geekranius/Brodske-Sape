@@ -1723,7 +1723,8 @@ export class UI {
       this.el.mapRegions.querySelectorAll('[data-vrsta]').forEach((b) =>
         b.addEventListener('click', () => {
           const v = vrste.find((x) => x.id === b.dataset.vrsta);
-          if (v.krajevi.length === 1 && v.krajevi[0].unlocked) this.renderMap(v.krajevi[0].id);
+          // otvoreni svijet uvijek počinje glavnim trgom, Zagrebom
+          if ((v.krajevi.length === 1 || v.id === 'otvoreni') && v.krajevi[0].unlocked) this.renderMap(v.krajevi[0].id);
           else crtajKrajeve(v.id);
           this.el.mapRegions.querySelector('.mapVrsta.sel')?.focus({ preventScroll: true });
           this.crtajKartuUskoro();
@@ -1749,6 +1750,9 @@ export class UI {
     this.crtajGumbCilja(); // prije karte: ispod gumba se ne piše
     this.drawMapCanvas();
     const points = data.points.filter((p) => p.region === viewRegion);
+    // glavni trg je na vrhu popisa i kad se gleda Divljina
+    const trg = viewRegion === 'divljina' && data.points.find((p) => p.id === 'zg_trg');
+    if (trg) points.unshift({ ...trg, name: 'Zagreb, glavni trg', icon: '🏰' });
     // popis točaka: gore kamo pas već može, a neotkriveno je sklopljeno
     const otvorena = points.filter((p) => p.unlocked);
     const zatvorena = points.filter((p) => !p.unlocked);

@@ -12,6 +12,7 @@
 .regionTab{flex:none; min-height:40px}
 .mapKartice .regionTab:not(.locked){order:-1}
 .mapKartice .regionTab.sel:not(.locked){order:-2}
+.mapKartice .regionTab[data-region="zagreb"]{order:-3} /* glavni trg je uvijek prvi */
 .mapPodnaslov{margin-top:6px; font-size:12px; font-weight:800; color:var(--cream); opacity:.75}
 .mapLayout{flex:1; min-height:0; display:flex; gap:14px}
 .mapOkvir{position:relative; flex:1; min-width:0; min-height:0; border-radius:14px; overflow:hidden; background:#0b1626}

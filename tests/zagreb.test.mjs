@@ -118,3 +118,9 @@ test('štandovi prodaju postojeću robu, a Brod ima svoje prodavače', () => {
   assert.ok(A.ADVENT_IDS.length >= 10);
   assert.ok(NPC_BY_ID.zg_brod_ivo && (NPC_BY_ID.zg_brod_ivo.region || 'brod') === 'brod');
 });
+
+test('Zagreb je prvi u otvorenom svijetu, kojim god redom krajevi došli', async () => {
+  const { skupineKrajeva } = await js('karta-raspored.js');
+  const o = skupineKrajeva([{ id: 'divljina' }, { id: 'brod' }, { id: 'zagreb' }]).find((v) => v.id === 'otvoreni');
+  assert.deepEqual(o.krajevi.map((r) => r.id), ['zagreb', 'divljina']);
+});

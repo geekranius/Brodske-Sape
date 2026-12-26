@@ -136,7 +136,7 @@ export const VRSTE_KRAJEVA = [
 ];
 export const skupineKrajeva = (krajevi, tamnice = []) => {
   const vrsta = (id) => (id === 'sklonista' ? 'sklonista' : id === 'divljina' || id === 'zagreb' ? 'otvoreni' : tamnice.includes(id) ? 'tamnice' : 'krajevi');
-  return VRSTE_KRAJEVA.map((v) => ({ ...v, krajevi: krajevi.filter((r) => vrsta(r.id) === v.id) })).filter((v) => v.krajevi.length);
+  return VRSTE_KRAJEVA.map((v) => ({ ...v, krajevi: krajevi.filter((r) => vrsta(r.id) === v.id).sort((a, b) => UVIJEK_DOSTUPNI.indexOf(a.id) - UVIJEK_DOSTUPNI.indexOf(b.id)) })).filter((v) => v.krajevi.length);
 };
 
 /** Kartice krajeva: otvoreni krajevi (i onaj koji se gleda), a zaključani čekaju iza jednog gumba. */
