@@ -223,7 +223,7 @@ export function dodajAdvent(G) {
       if (!po.has(k)) po.set(k, []);
       po.get(k).push([x, z, kv === 'zrinjevac' ? 1.35 : 1]);
     }
-    const geo = new THREE.IcosahedronGeometry(0.075, 0);
+    const geo = new THREE.OctahedronGeometry(0.085, 0);
     for (const [k, l] of po) {
       const [i, j] = k.split(',').map(Number);
       const N = 26;

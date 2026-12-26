@@ -48,6 +48,21 @@ const luk = (w, h, d) => {
 };
 
 const BRONCA = 0x4f6a5c;
+// kip se gleda izdaleka: isti oblici s trećinom trokuta
+const jeftini = new Map();
+function jeftino(o) {
+  const g = o.geometry;
+  const p = g.parameters || {};
+  const k = `${g.type}${JSON.stringify(p)}`;
+  if (!jeftini.has(k)) {
+    let n = g;
+    if (g.type === 'SphereGeometry') n = new THREE.SphereGeometry(p.radius, 9, 6, p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
+    else if (g.type === 'CapsuleGeometry') n = new THREE.CapsuleGeometry(p.radius, p.length, 2, 7);
+    else if (g.type === 'TorusGeometry') n = new THREE.TorusGeometry(p.radius, p.tube, 4, 9, p.arc);
+    jeftini.set(k, n);
+  }
+  o.geometry = jeftini.get(k);
+}
 /** Kip: lik iz igre u jednoj boji (bronca, zlato, kamen). */
 function kip(look, boja = BRONCA, visina = 1, id = 'kip') {
   const h = createHuman({ id, look });
@@ -55,6 +70,7 @@ function kip(look, boja = BRONCA, visina = 1, id = 'kip') {
   h.traverse((o) => {
     if (o.isMesh) {
       o.material = m;
+      jeftino(o);
       delete o.userData.giba;
     }
   });
@@ -66,7 +82,11 @@ function kip(look, boja = BRONCA, visina = 1, id = 'kip') {
 function konjanik(G, g, y, { boja = BRONCA, s = 1.25, sablja = true } = {}) {
   const k = createHorse({ look: {} });
   const m = lam(boja);
-  k.traverse((o) => o.isMesh && (o.material = m));
+  k.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = m;
+    jeftino(o);
+  });
   delete k.userData.update;
   k.position.y = y;
   k.scale.setScalar(s);
@@ -744,9 +764,10 @@ export function dodajMjesta(G) {
   // ================================================================ stabla i svjetiljke, po komadima
   const zauzeto = (x, z) => Object.values(STANDOVI_ZG).some((q) => Math.hypot(x - q.x - Math.sin(q.ry) * 2, z - q.z - Math.cos(q.ry) * 2) < 4.6)
     || KUCICE.some((q) => Math.hypot(x - q.x, z - q.z) < 4.2) || (x > 56 && x < 116 && z < -5 && z > -21) || Math.hypot(x - GRADIC.x, z - GRADIC.z) < 6
+    || (Math.hypot(x - GRADIC.x, z - GRADIC.z) < 42 && Math.abs(Math.round(x * 7 + z * 13)) % 5 < 3) // u psećem gradiću drveće je rjeđe, da se vide kućice
     || ZG_FAST_TRAVEL.some((q) => Math.hypot(x - q.x, z - q.z) < 3) || ZG_NPCS.some((q) => Math.hypot(x - q.x, z - q.z) < 2.6) || Math.hypot(x - ZG.bor.x, z - ZG.bor.z) < 6;
   const stabla = zgStabla().filter(([x, z]) => Math.hypot(x - ZG.zrinjevac.x, z - ZG.zrinjevac.z) > 7 && Math.hypot(x - ZG.gljiva.x, z - ZG.gljiva.z) > 4 && ((x - ZG.led.x) / (ZG.led.rx + 2)) ** 2 + ((z - ZG.led.z) / (ZG.led.rz + 2)) ** 2 > 1
-    && Math.hypot(x - ZG.tomislav.x, z - ZG.tomislav.z) > 6 && odCrte(PRUGE.ilica, x, z) > 1.8 && odCrte(PRUGE.zrinjevac, x, z) > 1.8 && !zauzeto(x, z));
+    && Math.hypot(x - ZG.tomislav.x, z - ZG.tomislav.z) > 6 && odCrte(PRUGE.ilica, x, z) > 3 && odCrte(PRUGE.zrinjevac, x, z) > 3 && !zauzeto(x, z));
   van.stabla = stabla;
   for (const [x, z] of stabla) G.krug(x, z, 0.36, 6, { kind: 'tree' });
   const poK = new Map();
@@ -765,7 +786,7 @@ export function dodajMjesta(G) {
     for (let t = 3; t < L; t += 6) {
       const x = ax + ((bx - ax) * t) / L - ((bz - az) / L) * 1.15;
       const z = az + ((bz - az) * t) / L + ((bx - ax) / L) * 1.15;
-      if (blizu(x, z, 17) || odCrte(PRUGE.ilica, x, z) < 1.8 || odCrte(PRUGE.zrinjevac, x, z) < 1.8) continue;
+      if (blizu(x, z, 17) || odCrte(PRUGE.ilica, x, z) < 2.9 || odCrte(PRUGE.zrinjevac, x, z) < 2.9) continue;
       if (x < ZG_BOUNDS.minX + 2 || x > ZG_BOUNDS.maxX - 2 || z < ZG_BOUNDS.minZ + 2 || z > ZG_BOUNDS.maxZ - 2) continue;
       if (zauzeto(x, z)) continue;
       if (Math.hypot(x - ZG.kamenita.x, z - ZG.kamenita.z) < 9) continue;

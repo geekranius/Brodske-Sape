@@ -85,8 +85,8 @@ export class Zagreb {
     }
     for (const T of this.w.zivot.tramvaji) {
       if (!T.vidljiv || !T.stoji) continue;
-      const d = Math.hypot(x - T.x, z - T.z) - 5;
-      if (d < 4.4) out.push({ d: Math.max(1.2, d), prompt: 'uđi u tramvaj', run: () => this.vozi() });
+      const d = Math.min(...T.clanci.filter((c) => c.visible).map((c) => Math.hypot(x - c.position.x, z - c.position.z)));
+      if (d < 3.6) out.push({ d: Math.max(1.2, d), prompt: 'uđi u tramvaj', run: () => this.vozi() });
     }
     return out;
   }

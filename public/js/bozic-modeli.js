@@ -197,7 +197,7 @@ export function napraviLampice(nizovi, razmak = 0.95) {
   const zg = new THREE.BufferGeometry();
   zg.setAttribute('position', new THREE.Float32BufferAttribute(zica, 3));
   root.add(tiho(new THREE.LineSegments(zg, new THREE.LineBasicMaterial({ color: 0x24402c }))));
-  const geo = new THREE.IcosahedronGeometry(0.085, 1);
+  const geo = new THREE.OctahedronGeometry(0.095, 1);
   const c = new THREE.Color();
   const grupe = [0, 1].map((s) => {
     const l = tocke.filter((_, i) => i % 2 === s);

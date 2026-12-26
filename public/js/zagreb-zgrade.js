@@ -426,7 +426,6 @@ c = mix( c, mix( trava, snijeg, uZgBlagdan * smoothstep( 0.1, 0.32, n1 * 0.6 + n
 // ostaci snijega uz rubove i u kutovima
 float ostaci = smoothstep( 0.68, 0.8, n1 * 0.65 + n2 * 0.35 ) * ( 1.0 - smoothstep( 0.3, 0.5, zm.g ) ) * ( 1.0 - 0.75 * trg );
 c = mix( c, snijeg, ostaci * uZgBlagdan * 0.8 );
-c = mix( c, vec3( 0.5, 0.52, 0.55 ), smoothstep( 0.3, 0.7, zm.b ) );
 diffuseColor.rgb = c;`);
   };
   tloM.customProgramCacheKey = () => 'zgTlo';

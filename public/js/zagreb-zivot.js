@@ -3,7 +3,7 @@
 // igrači vide iste prolaznike na istom mjestu.
 import * as THREE from 'three';
 import { boxCollider, hits } from './physics.js';
-import { spojiNepomicno } from './spoji.js';
+import { spojiNepomicno, spojiPoMaterijalu } from './spoji.js';
 import { textBoard } from './papuk.js';
 import { zgTlo, zgPutevi, PRUGE, kvartAt, odCrte } from './zagreb-teren.js';
 
@@ -190,6 +190,7 @@ const mjesaj = (i) => {
   h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
 };
+const odjeca = (id) => [KAPUTI[Math.floor(mjesaj(id + 41) * 10)], KAPE[Math.floor(mjesaj(id + 42) * 8)], HLACE[Math.floor(mjesaj(id + 43) * 4)]];
 class Put {
   constructor(pts) {
     this.p = pts;
@@ -215,49 +216,202 @@ class Put {
   }
 }
 
-/** Tramvaj ZET-a, plav i okićen, dug 16 m, u tri članka. */
-function tramvaj() {
-  const PLAVA = new THREE.MeshLambertMaterial({ color: 0x1f5fb8 });
-  const STAKLO = new THREE.MeshLambertMaterial({ color: 0x2c3a48, emissive: 0x5a4418 });
-  const BIJ = new THREE.MeshLambertMaterial({ color: 0xe8eef4 });
-  const SIVA = new THREE.MeshLambertMaterial({ color: 0x4a5058 });
-  const lampice = new THREE.MeshBasicMaterial({ color: 0xffdf90 });
-  return [0, 1, 2].map((i) => {
+// ------------------------------------------------------------------ tramvaj
+// Niskopodni plavi tramvaj u pet članaka, kakav vozi Zagrebom: zaobljeno čelo s velikim staklom, tamna
+// traka prozora, harmonike između članaka, oprema i pantograf na krovu. Kotači su pod oplatom.
+// Presjek: [polovica širine, visina, boja plohe do sljedeće točke]
+const PL = 0x1668bd;
+const PRESJEK = [[0.86, 0.16, 0x23282e], [0.98, 0.42, PL], [1.06, 0.62, PL], [1.06, 1.18, -1], [1.03, 2.18, PL], [0.98, 2.5, PL], [0.8, 2.72, 0xc8ced4], [0.4, 2.8, 0xc8ced4]];
+/** Ljuska članka: presjeci duž z; k(y) ga na čelu suzi i zakosi. Vraća [oplata, staklo]. */
+function ljuska(presjeci, zatvori) {
+  const M = [{ p: [], c: [] }, { p: [], c: [] }];
+  const b = new THREE.Color();
+  const T = ({ z, s = 1, kosi = 0, dno = 0 }, [w, y], strana) => [strana * w * s, y + dno * (1 - y / 2.8), z - kosi * Math.max(0, y - 0.9) ** 1.35];
+  const ploha = (q, boja) => {
+    const o = M[boja === -1 ? 1 : 0];
+    b.setHex(boja === -1 ? 0xffffff : boja);
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      o.p.push(...q[i]);
+      o.c.push(b.r, b.g, b.b);
+    }
+  };
+  for (let i = 1; i < presjeci.length; i++) {
+    const A = presjeci[i - 1];
+    const Z = presjeci[i];
+    for (let k = 0; k < PRESJEK.length; k++) {
+      const n = PRESJEK[k + 1];
+      if (n) {
+        ploha([T(A, PRESJEK[k], 1), T(A, n, 1), T(Z, n, 1), T(Z, PRESJEK[k], 1)], PRESJEK[k][2]);
+        ploha([T(A, PRESJEK[k], -1), T(Z, PRESJEK[k], -1), T(Z, n, -1), T(A, n, -1)], PRESJEK[k][2]);
+      } else ploha([T(A, PRESJEK[k], 1), T(A, PRESJEK[k], -1), T(Z, PRESJEK[k], -1), T(Z, PRESJEK[k], 1)], PRESJEK[k][2]);
+    }
+  }
+  for (const [S, sm] of zatvori) for (let k = 0; k < PRESJEK.length - 1; k++) {
+    const q = [T(S, PRESJEK[k], -1), T(S, PRESJEK[k], 1), T(S, PRESJEK[k + 1], 1), T(S, PRESJEK[k + 1], -1)];
+    ploha(sm > 0 ? q : q.reverse(), PRESJEK[k][2]);
+  }
+  return M.map(({ p, c }) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+const CLANCI = [4.9, 3.3, 4, 3.3, 4.9];
+const HARMONIKA = 0.36;
+const MJ = CLANCI.map((L, i) => CLANCI.slice(0, i).reduce((a, b) => a + b + HARMONIKA, 0) + L / 2); // sredina članka od čela
+export const TRAMVAJ_L = CLANCI.reduce((a, b) => a + b, 0) + 4 * HARMONIKA;
+let matTram = null;
+function tramvaj(linija, smjerIme) {
+  matTram ||= {
+    oplata: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    staklo: new THREE.MeshLambertMaterial({ color: 0x22303c, emissive: 0x1c1a16 }),
+    lampice: new THREE.MeshBasicMaterial({ color: 0xffdf90 }),
+    crvena: new THREE.MeshBasicMaterial({ color: 0xff3a2a }),
+  };
+  const { oplata, staklo, lampice, crvena } = matTram;
+  return CLANCI.map((L, i) => {
     const g = new THREE.Group();
-    const L = i === 1 ? 4.6 : 5;
-    const d = (geo, m, x, y, z, rx = 0) => {
-      const o = new THREE.Mesh(geo, m);
+    const d = (geo, m, x, y, z, rx = 0, ry = 0) => {
+      const o = new THREE.Mesh(geo, typeof m === 'number' ? new THREE.MeshLambertMaterial({ color: m }) : m);
       o.position.set(x, y, z);
-      o.rotation.x = rx;
+      o.rotation.set(rx, ry, 0);
       o.castShadow = true;
       g.add(o);
       return o;
     };
-    d(B(1.3, 0.75, L), PLAVA, 0, 0.62, 0);
-    d(B(1.27, 0.85, L - 0.06), STAKLO, 0, 1.4, 0);
-    d(B(1.3, 0.28, L), PLAVA, 0, 1.94, 0);
-    d(B(1.05, 0.22, L * 0.7), BIJ, 0, 2.18, 0);
-    for (let k = -2; k <= 2; k++) for (const s of [-1, 1]) d(B(0.04, 0.9, 0.09), PLAVA, s * 0.64, 1.4, (k * L) / 4.6);
-    for (const z of [-L * 0.3, L * 0.3]) for (const s of [-1, 1]) d(V(0.24, 0.24, 0.12, 10), SIVA, s * 0.45, 0.24, z).rotation.z = PI / 2;
-    if (i !== 1) {
-      const n = i === 0 ? 1 : -1;
-      d(B(1.2, 0.8, 0.5), STAKLO, 0, 1.36, n * (L / 2 + 0.1), n * -0.25);
-      d(B(1.26, 0.7, 0.45), PLAVA, 0, 0.62, n * (L / 2 + 0.14));
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.26), textBoard(i === 0 ? '6 · SRETAN BOŽIĆ' : '2027', { w: 1, h: 0.26, bg: '#1a1408', color: '#ffb02e', size: 90 }));
-      pl.position.set(0, 1.92, n * (L / 2 + 0.24));
-      if (n < 0) pl.rotation.y = PI;
-      g.add(pl);
-      for (const s of [-1, 1]) d(K(0.08, 7, 5), lampice, s * 0.42, 0.66, n * (L / 2 + 0.37));
+    const celo = i === 0 ? 1 : i === 4 ? -1 : 0;
+    const h = L / 2;
+    // čelni članak se prema naprijed suzi, a staklo se nagne unatrag
+    const N = [{ z: h - 1.5 }, { z: h - 0.75, s: 0.98, kosi: 0.03 }, { z: h - 0.2, s: 0.88, kosi: 0.16 }, { z: h + 0.1, s: 0.7, kosi: 0.27, dno: 0.12 }];
+    const pr = celo ? [{ z: -h }, ...N] : [{ z: -h }, { z: h }];
+    const [o, s] = ljuska(pr, celo ? [[N[3], 1]] : []);
+    const lj = new THREE.Group();
+    if (celo < 0) lj.rotation.y = PI;
+    g.add(lj);
+    for (const [geo, m] of [[o, oplata], [s, staklo]]) {
+      const x = new THREE.Mesh(geo, m);
+      x.castShadow = true;
+      x.name = 'ljuska';
+      lj.add(x);
     }
-    for (let k = 0; k < 9; k++) for (const s of [-1, 1]) d(K(0.04, 5, 4), lampice, s * 0.68, 2.05 + Math.abs(((k * 7) % 3) - 1) * 0.05, -L / 2 + (k + 0.5) * (L / 9)).castShadow = false;
+    // stupići prozora i dvokrilna vrata do poda
+    for (const q of [-1, 1]) {
+      const n = Math.round(L / 1.15);
+      for (let k = 0; k <= n; k++) {
+        const z = -h + 0.05 + (k * (L - 0.1 - (celo ? 1.2 : 0))) / n;
+        d(B(0.03, 1.04, 0.07), 0x0f151c, q * 1.055, 1.68, celo < 0 ? -z : z).castShadow = false;
+      }
+      for (const z of celo ? [-0.55] : L > 3.5 ? [-0.95, 0.95] : [0]) {
+        const zz = celo < 0 ? -z : z;
+        d(B(0.05, 1.86, 1.24), 0x10161d, q * 1.055, 1.3, zz).castShadow = false;
+        for (const w of [-0.3, 0.3]) d(B(0.05, 1.6, 0.5), staklo, q * 1.07, 1.34, zz + w).castShadow = false;
+        d(B(0.06, 0.05, 1.3), 0xe8c23a, q * 1.06, 0.36, zz).castShadow = false;
+      }
+    }
+    // krovna oprema
+    d(B(1.15, 0.24, L * 0.5), 0x9aa4ae, 0, 2.92, celo * -0.3);
+    d(B(0.9, 0.16, L * 0.26), 0x7a848e, 0, 3.1, celo * -0.3);
+    if (i === 2) {
+      // pantograf dodiruje žicu
+      for (const q of [-0.35, 0.35]) {
+        d(B(0.05, 0.05, 1.25), 0x2c3036, q, 3.42, -0.42, 0.62);
+        d(B(0.05, 0.05, 1.2), 0x2c3036, q, 4.02, -0.42, -0.72);
+      }
+      d(B(1.5, 0.06, 0.1), 0x2c3036, 0, 4.42, 0.03);
+    }
+    if (i < 4) for (const q of [0, 1, 2]) d(B(1.9 - (q % 2) * 0.14, 2.3 - (q % 2) * 0.12, HARMONIKA / 3), 0x2a2e34, 0, 1.5, -h - HARMONIKA * ((q + 0.5) / 3));
+    if (celo) {
+      const z = celo * (h + 0.06);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.27), textBoard(`${linija}  ${smjerIme}`, { w: 1.24, h: 0.27, bg: '#14100a', color: '#ffb02e', size: 92 }));
+      pl.position.set(0, 2.3, celo * (h - 0.2));
+      pl.rotation.set(celo > 0 ? -0.42 : 0.42, celo > 0 ? 0 : PI, 0);
+      pl.rotation.order = 'YXZ';
+      if (celo < 0) pl.rotation.x = -0.42;
+      g.add(pl);
+      const svj = i === 0 ? lampice : crvena;
+      for (const q of [-1, 1]) {
+        d(K(0.11, 9, 6), svj, q * 0.52, 0.78, z).castShadow = false;
+        d(B(0.06, 0.3, 0.14), 0x14181d, q * 1.13, 1.75, celo * (h - 0.75));
+      }
+      d(B(0.3, 0.1, 0.05), 0xf2f4f6, 0, 0.72, z + celo * 0.02);
+      // vijenac i mašna na čelu
+      const v = d(new THREE.TorusGeometry(0.2, 0.07, 6, 14), 0x2f7a46, 0, 1.0, z);
+      v.castShadow = false;
+      d(B(0.18, 0.1, 0.06), 0xd8302c, 0, 0.84, z + celo * 0.05).castShadow = false;
+    }
+    for (let k = 0; k < Math.round(L * 1.6); k++) for (const q of [-1, 1]) d(K(0.045, 5, 4), lampice, q * 1.0, 2.53 + (k % 2) * 0.05, -h + 0.2 + (k * (L - 0.4 - (celo ? 0.9 : 0))) / Math.round(L * 1.6) + (celo < 0 ? 0.9 : 0)).castShadow = false;
     spojiNepomicno(g);
+    spojiPoMaterijalu(g);
     g.userData.razmakIgnore = true;
     return g;
   });
 }
 
+/** Tračnice u pločniku, vozni vod i poprečne žice sa stupovima, po dionicama od 40 m. */
+export function dodajPruge(G) {
+  const celik = new THREE.MeshLambertMaterial({ color: 0x9aa2aa });
+  const zlijeb = new THREE.MeshLambertMaterial({ color: 0x2a2a2c });
+  const zica = new THREE.LineBasicMaterial({ color: 0x15181c });
+  const q = [];
+  for (const pts of Object.values(PRUGE)) {
+    const p = new Put(pts);
+    for (let od = 0; od < p.L; od += 40) {
+      const dok = Math.min(p.L, od + 40);
+      const [cx, cz] = p.na((od + dok) / 2, 0, []);
+      G.mjesto(cx, cz, 24, (g) => {
+        g.position.y = 0;
+        const traka = (o, w, dy, m) => {
+          const v = [];
+          const id = [];
+          let k = 0;
+          for (let s = od; s <= dok + 0.01; s += 2) {
+            const a = p.na(Math.min(s, p.L), o - w / 2, []);
+            const b = p.na(Math.min(s, p.L), o + w / 2, []);
+            for (const t of [a, b]) v.push(t[0] - cx, zgTlo(t[0], t[1]) + dy, t[1] - cz);
+            if (k) id.push(k - 2, k - 1, k, k - 1, k + 1, k);
+            k += 2;
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+          geo.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+          geo.setIndex(id);
+          const o2 = new THREE.Mesh(geo, m);
+          o2.receiveShadow = true;
+          g.add(o2);
+        };
+        for (const kol of [-RAZMAK_PRUGA, RAZMAK_PRUGA]) for (const s of [-0.55, 0.55]) {
+          traka(kol + s, 0.2, 0.025, zlijeb);
+          traka(kol + s, 0.09, 0.035, celik);
+        }
+        const l = [];
+        const T = (s, o, y) => {
+          const a = p.na(Math.min(s, p.L), o, []);
+          return [a[0] - cx, zgTlo(a[0], a[1]) + y, a[1] - cz];
+        };
+        for (const kol of [-RAZMAK_PRUGA, RAZMAK_PRUGA]) for (let s = od; s < dok; s += 4) {
+          l.push(...T(s, kol, 4.46), ...T(Math.min(dok, s + 4), kol, 4.46));
+          // nosivo uže se između ovjesa malo spusti
+          const h = (x) => 4.95 - Math.sin((((x - od) % 20) / 20) * PI) * 0.3;
+          l.push(...T(s, kol, h(s)), ...T(Math.min(dok, s + 4), kol, h(Math.min(dok, s + 4) === od + 20 || Math.min(dok, s + 4) === od + 40 ? od : s + 4)));
+        }
+        for (let s = od + 0.01; s < dok; s += 20) l.push(...T(s, -4.4, 5.6), ...T(s, -RAZMAK_PRUGA, 4.96), ...T(s, -RAZMAK_PRUGA, 4.96), ...T(s, RAZMAK_PRUGA, 4.96), ...T(s, RAZMAK_PRUGA, 4.96), ...T(s, 4.4, 5.6));
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(l, 3));
+        g.add(new THREE.LineSegments(geo, zica));
+      }, { spoji: false, doseg: 170 });
+      q.push([cx, cz]);
+    }
+  }
+  return q;
+}
+/** Razmak osi kolosijeka od sredine ulice. */
+export const RAZMAK_PRUGA = 1.25;
+
 export function dodajZivot(G) {
   const { root } = G;
+  dodajPruge(G);
   // putevi po kojima se hoda: samo dijelovi na kojima ništa ne stoji
   const blokirano = (x, z, r) => {
     for (const c of G.oko(x, z, r)) if (c.kind !== 'tram' && !c.top && hits(c, x, z, r)) return true;
@@ -281,7 +435,7 @@ export function dodajZivot(G) {
       for (let s = 0; s <= p.L; s += 1.5) {
         p.na(s, 0, p4);
         const [x, z] = p4;
-        if (blokirano(x, z, 0.95) || odCrte(PRUGE.ilica, x, z) < 1.5 || odCrte(PRUGE.zrinjevac, x, z) < 1.5) zavrsi();
+        if (blokirano(x, z, 0.95) || odCrte(PRUGE.ilica, x, z) < 2.7 || odCrte(PRUGE.zrinjevac, x, z) < 2.7) zavrsi();
         else dio.push([x, z]);
       }
       zavrsi();
@@ -297,7 +451,7 @@ export function dodajZivot(G) {
       for (let k = 0; k < n; k++) {
         const h = mjesaj(i * 97 + k * 13);
         const id = i * 1000 + k;
-        ljudi.push({ id, p, od: h * p.L * 2, v: 0.95 + mjesaj(id + 5) * 0.6, o: (mjesaj(id + 9) - 0.5) * 1, s: 0.9 + mjesaj(id + 3) * 0.14, dijete: mjesaj(id + 31) < 0.16, boje: [KAPUTI[(id * 7) % 10], KAPE[(id * 3) % 8], HLACE[id % 4]], cx: x, cz: z, r: p.L / 2 });
+        ljudi.push({ id, p, od: h * p.L * 2, v: 0.95 + mjesaj(id + 5) * 0.6, o: (mjesaj(id + 9) - 0.5) * 1, s: 0.9 + mjesaj(id + 3) * 0.14, dijete: mjesaj(id + 31) < 0.16, boje: odjeca(id), cx: x, cz: z, r: p.L / 2 });
         if (mjesaj(id + 71) < 0.3) psi.push({ id, p, od: h * p.L * 2 + 1.6, v: 0.95 + mjesaj(id + 5) * 0.6, o: (mjesaj(id + 9) - 0.5) * 1 + 0.75, s: 0.62 + mjesaj(id + 8) * 0.3, boje: bojePsa(id), cx: x, cz: z, r: p.L / 2 });
       }
     });
@@ -308,8 +462,8 @@ export function dodajZivot(G) {
     }
   }
   const bojePsa = (id) => {
-    const k = KRZNA[Math.abs(id * 5) % KRZNA.length];
-    return [k[0], KAPE[Math.abs(id) % 8], k[1]];
+    const k = KRZNA[Math.floor(mjesaj(id + 11) * KRZNA.length)];
+    return [k[0], KAPE[Math.floor(mjesaj(id + 12) * 8)], k[1]];
   };
   // stajaći: grupe uz štandove i oko događanja, puni ih zagreb-advent.js
   const stoje = [];
@@ -317,8 +471,9 @@ export function dodajZivot(G) {
   function skupina(x, z, gx, gz, n, r = 1.3) {
     for (let k = 0; k < n; k++) {
       const id = 500000 + stoje.length;
-      const a = mjesaj(id) * PI * 2;
-      const q = Math.sqrt(mjesaj(id + 1)) * r;
+      // svatko ima svoje mjesto u krugu, da ne stoje jedan u drugome
+      const a = ((k + mjesaj(id) * 0.5) / n) * PI * 2 + x;
+      const q = r * (n > 5 && k % 2 ? 0.55 : 0.95 + mjesaj(id + 1) * 0.15);
       const px = x + Math.cos(a) * q;
       const pz = z + Math.sin(a) * q;
       stoje.push({ id, x: px, z: pz, ry: Math.atan2(gx - px, gz - pz) + (mjesaj(id + 2) - 0.5) * 0.9, s: 0.9 + mjesaj(id + 3) * 0.14, pas: mjesaj(id + 6) < 0.2, dijete: mjesaj(id + 7) < 0.2 });
@@ -384,7 +539,7 @@ export function dodajZivot(G) {
       p4[0] = l.x;
       p4[1] = l.z;
       odmakni(p4);
-      l.boje ||= l.pas ? bojePsa(l.id) : [KAPUTI[(l.id * 7) % 10], KAPE[(l.id * 3) % 8], HLACE[l.id % 4]];
+      l.boje ||= l.pas ? bojePsa(l.id) : odjeca(l.id);
       (l.pas ? gP : gL).stavi(l.id, p4[0], zgTlo(l.x, l.z), p4[1], l.ry + Math.sin(t * 0.4 + l.id) * 0.25, l.pas ? l.s * 0.8 : l.dijete ? 0.68 : l.s, t * 1.6 + l.id, 0.07, l.boje);
     }
     for (const l of psi) {
@@ -408,8 +563,23 @@ export function dodajZivot(G) {
   }
 
   // ---------------------------------------------------------------- tramvaji
+  // stajalište na Trgu: nadstrešnica s klupom i znakom
+  for (const [x, z, ry, ime] of [[-17, 9.6, PI + 0.12, 'TRG BANA JELAČIĆA'], [5.6, 112, PI / 2, 'ZRINJEVAC']]) {
+    G.mjesto(x, z, 4, (g) => {
+      const plava = 0x1f4f8f;
+      for (const q of [-1.9, 1.9]) G.dio(g, B(0.1, 2.5, 0.1), 0x4a5058, q, 1.25, -0.6);
+      G.dio(g, B(4.4, 0.1, 1.7), plava, 0, 2.55, 0);
+      G.dio(g, B(4.4, 0.08, 1.6), 0xf4f8fc, 0, 2.64, 0);
+      G.dio(g, B(3.8, 1.5, 0.05), new THREE.MeshLambertMaterial({ color: 0xbfd8e8, transparent: true, opacity: 0.4 }), 0, 1.4, -0.62).castShadow = false;
+      G.dio(g, B(2.6, 0.08, 0.45), 0x8a5f3a, 0, 0.5, -0.3);
+      for (const q of [-1, 1]) G.dio(g, B(0.08, 0.5, 0.4), 0x4a5058, q, 0.25, -0.3);
+      const t = G.dio(g, new THREE.PlaneGeometry(3.6, 0.36), textBoard(`🚋 ${ime}`, { w: 3.6, h: 0.36, bg: '#1f4f8f', color: '#ffffff', size: 60 }), 0, 2.36, 0.86);
+      t.castShadow = false;
+    }, { ry, doseg: 130 });
+    G.box(x - Math.sin(ry) * 0.5, z - Math.cos(ry) * 0.5, 4.2, 0.7, ry, 2.6);
+  }
   const linije = [];
-  for (const [ime, pts, stajalista] of [['ilica', PRUGE.ilica, [[-1, 8], [-168, -6]]], ['zrinjevac', PRUGE.zrinjevac, [[11, 120], [23, 240]]]]) {
+  for (const [ime, pts, stajalista, tamo, ovamo] of [['ilica', PRUGE.ilica, [[-1, 8], [-168, -6]], ['6', 'ČRNOMEREC'], ['11', 'DUBEC']], ['zrinjevac', PRUGE.zrinjevac, [[11, 120], [23, 240]], ['13', 'ŽITNJAK'], ['14', 'MIHALJEVAC']]]) {
     const p = new Put(pts);
     const st = stajalista.map(([x, z]) => {
       let naj = [1e9, 0];
@@ -419,18 +589,18 @@ export function dodajZivot(G) {
       }
       return naj[1];
     });
-    for (const smjer of [1, -1]) linije.push({ ime, p, smjer, st, o: 0.8, v: 5.2, pomak: smjer > 0 ? 0 : 31 });
+    for (const smjer of [1, -1]) linije.push({ ime, p, smjer, st, natpis: smjer > 0 ? ovamo : tamo, o: RAZMAK_PRUGA, v: 5.2, pomak: smjer > 0 ? 0 : 31 });
   }
   const CEKA = 9;
   const tramvaji = linije.map((l) => {
-    const duz = l.p.L + 20;
+    const duz = l.p.L + 32;
     const krug = duz / l.v + l.st.length * CEKA + 14;
     return { ...l, krug, duz, s: null, kasni: 0, clanci: null, kol: null, stoji: false };
   });
   /** Gdje bi tramvaj trebao biti po satu: udaljenost od početka pruge u svom smjeru. */
   function poSatu(T, t) {
     let u = (t + T.pomak) % T.krug;
-    const st = T.st.map((s) => (T.smjer > 0 ? s : T.p.L - s) + 10 + 7).sort((a, b) => a - b);
+    const st = T.st.map((s) => (T.smjer > 0 ? s : T.p.L - s) + 10 + TRAMVAJ_L / 2).sort((a, b) => a - b);
     let s = 0;
     for (const x of st) {
       const d = (x - s) / T.v;
@@ -446,12 +616,12 @@ export function dodajZivot(G) {
     const t = Date.now() / 1000;
     for (const T of tramvaji) {
       if (!T.clanci) {
-        T.clanci = tramvaj();
+        T.clanci = tramvaj(...T.natpis);
         for (const c of T.clanci) {
           c.visible = false;
           root.add(c);
         }
-        T.kol = Object.assign(boxCollider(9999, 9999, 1.5, 15.6, 0, 3, { kind: 'tram' }), { base: -5 });
+        T.kol = Object.assign(boxCollider(9999, 9999, 2.1, TRAMVAJ_L, 0, 3, { kind: 'tram' }), { base: -5 });
         G.colliders.push(T.kol);
       }
       const [cilj, stoji] = poSatu(T, t);
@@ -462,7 +632,7 @@ export function dodajZivot(G) {
         const dx = p.x - celo[0];
         const dz = p.z - celo[1];
         const n = dx * celo[2] + dz * celo[3];
-        return n > -1.5 && n < 5.5 && Math.abs(dx * celo[3] - dz * celo[2]) < 1.5;
+        return n > -1.5 && n < 6.5 && Math.abs(dx * celo[3] - dz * celo[2]) < 1.7;
       });
       if (pas) {
         if (!T.ceka) van.zvoni?.(celo[0], celo[1]);
@@ -475,11 +645,10 @@ export function dodajZivot(G) {
       T.stoji = (stoji && Math.abs(cilj - T.s) < 0.3) || pas;
       T.naStanici = stoji && Math.abs(cilj - T.s) < 0.3;
       let vidi = false;
-      const mj = [2.5, 7.6, 12.7];
       T.clanci.forEach((c, i) => {
-        const [x, z, dx, dz] = tocka(T, T.s - mj[i]);
-        const u = T.s - mj[i];
-        c.visible = u > 0 && u < T.duz;
+        const [x, z, dx, dz] = tocka(T, T.s - MJ[i]);
+        const u = T.s - MJ[i];
+        c.visible = u > 1 && u < T.duz - 9;
         if (!c.visible) return;
         vidi = true;
         c.position.set(x, zgTlo(x, z) + 0.02, z);
@@ -487,8 +656,8 @@ export function dodajZivot(G) {
         c.rotation.order = 'YXZ';
         c.rotation.x = -Math.atan2(zgTlo(x + dx * 2, z + dz * 2) - zgTlo(x - dx * 2, z - dz * 2), 4);
       });
-      const [x, z, dx, dz] = tocka(T, T.s - 7.6);
-      Object.assign(T.kol, vidi ? boxCollider(x, z, 1.5, 15.4, Math.atan2(dx, dz), zgTlo(x, z) + 3, { kind: 'tram' }) : { minX: 9e3, maxX: 9e3, minZ: 9e3, maxZ: 9e3 });
+      const [x, z, dx, dz] = tocka(T, T.s - TRAMVAJ_L / 2);
+      Object.assign(T.kol, vidi ? boxCollider(x, z, 2.1, TRAMVAJ_L, Math.atan2(dx, dz), zgTlo(x, z) + 3, { kind: 'tram' }) : { minX: 9e3, maxX: 9e3, minZ: 9e3, maxZ: 9e3 });
       T.x = x;
       T.z = z;
       T.vidljiv = vidi;

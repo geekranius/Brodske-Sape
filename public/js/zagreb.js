@@ -122,8 +122,8 @@ export function createZagrebWorld(scene) {
   const advent = dodajAdvent(G);
   advent.okitiStabla(poznata.stabla);
   const zivot = dodajZivot(G);
-  for (const [x, z] of advent.stolici) zivot.skupina(x, z, x, z, 3, 1.15);
-  for (const s of Object.values(STANDOVI_ZG)) zivot.skupina(s.x + Math.sin(s.ry) * 4.4, s.z + Math.cos(s.ry) * 4.4, s.x, s.z, 4, 1.5);
+  for (const [x, z] of advent.stolici) zivot.skupina(x, z, x, z, 3, 1.05);
+  for (const s of Object.values(STANDOVI_ZG)) zivot.skupina(s.x + Math.sin(s.ry) * 4.4, s.z + Math.cos(s.ry) * 4.4, s.x, s.z, 4, 1.35);
   zivot.skupina(42, 141, 38.2, 147.5, 9, 2.6);
   zivot.skupina(31.6, 150, 38.2, 147.5, 7, 2);
   zivot.skupina(-22, -1.5, -27, -9, 6, 1.8);
@@ -151,7 +151,7 @@ export function createZagrebWorld(scene) {
         const y = gy(x, z);
         for (const h of [0.45, 0.85]) G.dio(g, new THREE.BoxGeometry(L / n, 0.13, 0.07), drvo, x, y + h, z, 0, ry);
         G.dio(g, new THREE.BoxGeometry(0.14, 1.1, 0.14), drvo, x, y + 0.5, z, 0, ry);
-        if (i % 2 === 0) for (const [r, h, o] of [[1.1, 1.7, 1.2], [0.75, 1.5, 2.2]]) G.dio(g, new THREE.ConeGeometry(r, h, 8), jela, x + ((bz - az) / L) * 1.6, y + o, z - ((bx - ax) / L) * 1.6);
+        if (i % 2 === 0) for (const [r, h, o] of [[1.1, 1.7, 1.2], [0.75, 1.5, 2.2]]) G.dio(g, new THREE.ConeGeometry(r, h, 6, 1, true), jela, x + ((bz - az) / L) * 1.6, y + o, z - ((bx - ax) / L) * 1.6);
       }
     }
   });
