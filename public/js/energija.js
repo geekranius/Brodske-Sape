@@ -37,6 +37,7 @@ export const EN = {
 // koliki dio pune energije vrati hrana: t: poslastice iz torbe, r: hrana iz Divljine
 export const HRANA = {
   't:kolacic': 0.4, 't:riblja': 0.5, 't:medenjak': 0.5, 't:buhtla': 0.6, 't:suseno': 0.7, 't:zvjezdica': 1, 't:sapica': 1,
+  't:fritule': 0.35, 't:germknedla': 0.55, 't:cokolada': 0.4, 't:medenjacic': 0.3, 't:kesteni': 0.35, 't:jabuka': 0.35, 't:strukli': 0.55, 't:orahnjaca': 0.45, 't:purica': 0.7, 't:kiflice': 0.35, 't:kobasica': 0.55, 't:psecikolac': 0.5,
   'r:bobice': 0.1, 'r:mrkva': 0.2, 'r:klip': 0.25, 'r:jaje': 0.3, 'r:bundeva': 0.35, 'r:kolac': 0.8,
 };
 

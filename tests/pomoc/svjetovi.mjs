@@ -44,6 +44,7 @@ export async function sviSvjetovi() {
   const { createGajnaWorld } = await js('gajna.js');
   const { createStriborWorld } = await js('stribor.js');
   const { createBasneWorld } = await js('basne.js');
+  const { createZagrebWorld } = await js('zagreb.js');
   const { addKrajevi } = await js('krajevi-mjesta.js');
   const { createPredvorjeWorld, createPohodWorld, addPohodPortal, addDubokiUlazi } = await js('pohod-svijet.js');
   const scene = new THREE.Scene();
@@ -63,6 +64,7 @@ export async function sviSvjetovi() {
     gajna: createGajnaWorld(scene),
     stribor: createStriborWorld(scene),
     basne: createBasneWorld(scene),
+    zagreb: createZagrebWorld(scene),
     predvorje: createPredvorjeWorld(scene),
     pohod: createPohodWorld(scene),
   };

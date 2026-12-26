@@ -2,6 +2,7 @@
 // (dijelovi po mreži, katovi, zemlja u kockama, voda), farma, sanduci, noćne sjene i stablo Divljine.
 // Gradnja se sprema u napredak psa (progress.divljina) i ide svima preko hosta ('gradnja'),
 // pa se dom vidi na svakom serveru. Sjene računa vlasnik parcele i šalje ih drugima ('sjene').
+import { ZG_SPAWN } from './zagreb-sadrzaj.js';
 import * as THREE from 'three';
 import {
   STANICE, RESURSI, SAPICE, IZVORI, RECEPTI, DIJELOVI, MATERIJALI, MAT_IDS, DIO_IDS, GRUPE, KAT, MAX_KAT,
@@ -259,13 +260,16 @@ export class Gradnja {
     const g = this.g;
     const u = npc.id === 'dv_tin_brod';
     const options = [
-      { label: u ? 'Vodi me u Divljinu 🌲' : 'Natrag u Brod 🏙️', primary: true, action: () => { g.ui.closeDialogue(); u ? g.travelTo('divljina', { x: 0, z: 22, ry: Math.PI, text: 'Kroz kamena vrata u Divljinu…', icon: '🌲' }) : g.travelTo('brod', { x: 86, z: 42, ry: Math.PI, text: 'Natrag na Livadu u Brodu…', icon: '🏙️' }); } },
+      ...(u ? [{ label: 'Vodi me na glavni trg, u Zagreb 🏰', primary: !g.novak, action: () => { g.ui.closeDialogue(); g.travelTo('zagreb', { ...ZG_SPAWN, text: 'Kroz kamena vrata, pa ravno na glavni trg otvorenog svijeta…', icon: '🏰' }); } }] : []),
+      { label: u ? 'Ravno u Divljinu, na Vatrište 🌲' : 'Natrag u Brod 🏙️', primary: true, action: () => { g.ui.closeDialogue(); u ? g.travelTo('divljina', { x: 0, z: 22, ry: Math.PI, text: 'Kroz kamena vrata u Divljinu…', icon: '🌲' }) : g.travelTo('brod', { x: 86, z: 42, ry: Math.PI, text: 'Natrag na Livadu u Brodu…', icon: '🏙️' }); } },
     ];
+    if (u && !g.novak) options[1].primary = false;
+    if (!u) options.push({ label: 'U Zagreb, na glavni trg 🏰', action: () => { g.ui.closeDialogue(); g.travelTo('zagreb', { ...ZG_SPAWN, text: 'Kroz teleporter ravno na Trg bana Jelačića…', icon: '🏰' }); } });
     if (!u) options.push({ label: 'Savjet 💡', action: () => { g.ui.closeDialogue(); g.ui.toast({ icon: '💡', title: 'Tin savjetuje', text: this.savjet(), ms: 9000 }); } });
     // tko još nije riješio nijedan zadatak, prvo neka upozna grad: [E] ga ne vodi u Divljinu, ali smije i on
     const prvoVesna = u && g.novak;
     if (prvoVesna) {
-      options[0].primary = false;
+      for (const o of options) o.primary = false;
       options.unshift({ label: 'Prvo ću pomoći Vesni 🧡', primary: true, action: () => g.ui.closeDialogue() });
     } else options.push({ label: 'Kasnije', action: () => g.ui.closeDialogue() });
     g.ui.openDialogue({

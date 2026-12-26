@@ -11,7 +11,7 @@ import {
   LOZNICA_ZONES, LOZNICA_SPAWN, MARSONIJA_ZONES, MARSONIJA_SPAWN, JELAS_ZONES, JELAS_SPAWN, TAMNICE_FLAGS,
   DILJ_ZONES, DILJ_SPAWN, DILJ_BONES,
   PAPUK_ZONES, PAPUK_SPAWN, PAPUK_BONES, LEDENA_ZONES, LEDENA_SPAWN, DVT_ZONES, DVT_SPAWNS, TAMNICE_IDS,
-  DV_ZONES, DV_SPAWN, SK_ZONES, SK_SPAWN, GJ_ZONES, GJ_SPAWN, GJ_BONES, BS_ZONES, BS_SPAWN, BS_BONES, ST_ZONES, ST_SPAWN, ST_BONES,
+  DV_ZONES, DV_SPAWN, SK_ZONES, SK_SPAWN, GJ_ZONES, GJ_SPAWN, GJ_BONES, BS_ZONES, BS_SPAWN, BS_BONES, ZG_ZONES, ZG_SPAWN, ST_ZONES, ST_SPAWN, ST_BONES,
   PREDVORJE_ZONES, PREDVORJE_SPAWN, POHOD_ZONES, POHOD_SPAWN,
 } from './content.js';
 import {
@@ -55,7 +55,10 @@ import { Cuda } from './cuda.js';
 import { DOGADANJA } from './dogadanja-podaci.js';
 import { Dogadanja } from './dogadanja.js';
 import { Trgovci } from './trgovci.js';
-import { Bozic } from './bozic.js';
+import { Bozic, bozicnoRuho } from './bozic.js';
+import { jeBozic } from './bozic-podaci.js';
+import { Zagreb } from './zagreb-igra.js';
+import { Docek } from './docek.js';
 import { Novosti } from './novosti.js';
 import { Vlak } from './vlak.js';
 import { Letenje } from './letenje.js';
@@ -111,12 +114,12 @@ const INTERACT_CHEST = 2.9;
 const PICKUP_BONE = 1.9;
 const PICKUP_TREAT = 1.8;
 const BASE_BARK = 11;
-const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', ...Object.keys(DVT_ZONES), 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor', 'basne'];
+const REGIONS = ['brod', 'poloj', 'ramarin', 'vinogorje', 'katakombe', 'labirint', 'loznica', 'marsonija', 'jelas', 'ledena', ...Object.keys(DVT_ZONES), 'dilj', 'papuk', 'divljina', 'sklonista', 'predvorje', 'pohod', 'gajna', 'stribor', 'basne', 'zagreb'];
 // tipke koje se drže; sve ostale rade jednom po pritisku
 const KRETANJE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
-const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, ...DVT_SPAWNS, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN, pohod: POHOD_SPAWN, gajna: GJ_SPAWN, stribor: ST_SPAWN, basne: BS_SPAWN };
-const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES, basne: BS_ZONES };
-const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', ...Object.fromEntries(Object.keys(DVT_ZONES).map((id) => [id, REGION_INFO[id].name])), dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina', sklonista: 'Dolina skloništa', predvorje: 'Predvorje čopora', pohod: 'Pohod čopora', gajna: 'Gajna', stribor: 'Šuma Striborova', basne: 'Dolina basni' };
+const SPAWNS = { brod: SPAWN, poloj: POLOJ_SPAWN, ramarin: RAMARIN_SPAWN, vinogorje: VINOGORJE_SPAWN, katakombe: KATAKOMBE_SPAWN, labirint: LABIRINT_SPAWN, loznica: LOZNICA_SPAWN, marsonija: MARSONIJA_SPAWN, jelas: JELAS_SPAWN, ledena: LEDENA_SPAWN, ...DVT_SPAWNS, dilj: DILJ_SPAWN, papuk: PAPUK_SPAWN, divljina: DV_SPAWN, sklonista: SK_SPAWN, predvorje: PREDVORJE_SPAWN, pohod: POHOD_SPAWN, gajna: GJ_SPAWN, stribor: ST_SPAWN, basne: BS_SPAWN, zagreb: ZG_SPAWN };
+const ZONES_BY_REGION = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES, basne: BS_ZONES, zagreb: ZG_ZONES };
+const REGION_NAMES = { brod: 'Brod', poloj: 'Poloj', ramarin: 'Ramarin', vinogorje: 'Vinogorje', katakombe: 'Katakombe', labirint: 'Kukuruzni labirint', loznica: 'Stara ložionica', marsonija: 'Rimska Marsonija', jelas: 'Ribnjaci Jelas', ledena: 'Ledena špilja', ...Object.fromEntries(Object.keys(DVT_ZONES).map((id) => [id, REGION_INFO[id].name])), dilj: 'Dilj gora', papuk: 'Papuk', divljina: 'Divljina', sklonista: 'Dolina skloništa', predvorje: 'Predvorje čopora', pohod: 'Pohod čopora', gajna: 'Gajna', stribor: 'Šuma Striborova', basne: 'Dolina basni', zagreb: 'Zagreb' };
 const FAST_TRAVEL_COOLDOWN = 4;
 const SULJANJE_BRZINA = 1.6; // m/s
 
@@ -285,7 +288,7 @@ const tipkaUZagradi = () => (keyText('[E]') === 'E' ? '' : ` <span style="opacit
 /** Dijelovi koji se gase kad igrač izlazi iz igre. */
 const DIJELOVI_IGRE = [
   'dungeon', 'maze', 'tamnice', 'divljina', 'tajne', 'igrice', 'zabava', 'zima', 'daska', 'gradnja', 'cuda',
-  'dogadanja', 'sportovi', 'upute', 'izlazIgre', 'trgovci', 'bozic', 'novosti', 'vlak', 'letenje', 'sklonista',
+  'dogadanja', 'sportovi', 'upute', 'izlazIgre', 'trgovci', 'bozic', 'zagreb', 'docek', 'novosti', 'vlak', 'letenje', 'sklonista',
   'krajevi', 'trznice', 'igraci', 'razmjena', 'copori', 'pokreti', 'pohod', 'moci', 'izdrzljivost', 'trenuci',
   'put', 'ukrasi', 'challenges',
 ];
@@ -442,6 +445,7 @@ export class Game {
     if (worlds) razmakni(this.worlds);
 
     // ---- NPC-ovi (sve regije, vidljiva samo aktivna)
+    if (jeBozic()) ALL_NPCS.forEach(bozicnoRuho);
     this.npcs = ALL_NPCS.map((npc) => {
       const region = npc.region || 'brod';
       const mesh = createNPC(npc);
@@ -754,6 +758,13 @@ export class Game {
     this.bozic = new Bozic(this);
     this.interactionProviders.push(() => this.bozic.interactions());
     this.trackerProviders.push(() => this.bozic.trackerItem());
+    // Zagreb: teleporteri, adventski štandovi, tramvaj i uspinjača; doček Nove godine u Zagrebu i Brodu
+    this.zagreb = new Zagreb(this);
+    this.interactionProviders.push(() => this.zagreb.interactions());
+    this.docek = new Docek(this);
+    this.interactionProviders.push(() => this.docek.interactions());
+    this.trackerProviders.push(() => this.docek.trackerItem());
+    on('obj', (m) => this.docek.naMrezu(m));
     // „Što je novo” za psa koji se vratio nakon stanke
     this.novosti = new Novosti(this, { zadnjiPut, ulazi: TAMNICE_SPECS.filter((s) => s.entrance.region === 'divljina').map((s) => ({ id: s.id, ime: s.name, ...(s.entrance.out || s.entrance) })) });
     // Divljina: vlakići koji povezuju sve krajeve
@@ -1574,6 +1585,7 @@ export class Game {
     const f = this.progress.flags || {};
     if (npc.requiresFlag && !f[npc.requiresFlag]) return false;
     if (npc.hideIfFlag && f[npc.hideIfFlag]) return false;
+    if (npc.samoBlagdan && !jeBozic()) return false; // prodavači na Adventu
     const c = npc.showIf;
     if (c) {
       if (c.flag && !f[c.flag]) return false;
@@ -2879,6 +2891,7 @@ export class Game {
 
     // Divljina: štandovi u taborima, glasnica s pločom događanja i psi skitnice
     if (npc.trgovina && this.trgovci?.otvori(npc)) return;
+    if (this.zagreb?.razgovor(npc)) return;
     if (npc.skitnica != null && this.dogadanja?.skitnica(npc)) return;
     if (npc.zove && this.dogadanja) return this.dogadanja.razgovor(npc);
     if (npc.dogadanja && !actives.some((q) => q.giver === npc.id)) {
@@ -3450,6 +3463,8 @@ export class Game {
     this.dogadanja?.onRegion(prevRegion, region);
     this.sportovi?.onRegion();
     this.bozic?.onRegion();
+    this.zagreb?.onRegion(prevRegion, region);
+    this.docek?.onRegion(prevRegion, region);
     this.sklonista?.onRegion(prevRegion, region);
     this.krajevi?.onRegion(prevRegion, region);
     this.zvijezde?.onRegion();
@@ -3481,10 +3496,11 @@ export class Game {
       gajna: 'Poplavni pašnjak uz Savu: podolci, posavci, crne svinje i bare. Popni se na Čardak i razgledaj!',
       stribor: 'Svijet iz knjige. Baka, Regoč, Kosjenka i Stribor su stvarni, a natrag vodi knjiga na rubu šume.',
       basne: 'Davor, Satir i životinje koje govore. Obiđi ih kojim redom želiš: svaka ima svoju priču.',
+      zagreb: 'Glavni trg otvorenog svijeta. Teleporteri u sve krajeve Divljine su na Europskom trgu, a grad istraži kako želiš.',
       predvorje: 'Tri portala vode u pohode. Nasred trga je ploča: napravi ekipu ili se pridruži nečijoj.',
     };
     this.ui.toast({
-      icon: region === 'basne' ? '🦊' : region === 'gajna' ? '🌾' : region === 'stribor' ? '📖' : region === 'sklonista' ? '🏠' : region === 'predvorje' ? '🌀' : region === 'divljina' ? '🌲' : region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
+      icon: region === 'zagreb' ? '🏰' : region === 'basne' ? '🦊' : region === 'gajna' ? '🌾' : region === 'stribor' ? '📖' : region === 'sklonista' ? '🏠' : region === 'predvorje' ? '🌀' : region === 'divljina' ? '🌲' : region === 'papuk' ? '❄️' : region === 'dilj' ? '🥾' : REGION_INFO[region] && this.tamnice?.byId[region] ? REGION_INFO[region].icon : region === 'labirint' ? '🌽' : region === 'katakombe' ? '🏺' : region === 'vinogorje' ? '🍇' : region === 'ramarin' ? '🌾' : region === 'poloj' ? '⛵' : '🏙️',
       title: REGION_INFO[region]?.kamo ? `{Dobrodošao|Dobrodošla} u ${REGION_INFO[region].kamo}` : `{Dobrodošao|Dobrodošla} ${['poloj', 'ramarin', 'dilj', 'gajna'].includes(region) ? 'na' : 'u'} ${region === 'gajna' ? 'Gajnu' : region === 'stribor' ? 'Šumu Striborovu' : region === 'dilj' ? 'Dilj goru' : region === 'divljina' ? 'Divljinu' : region === 'sklonista' ? 'Dolinu skloništa' : names[region] || region}`,
       text: tips[region] || (DVT_ZONES[region] ? 'Tri dvorane sa zagonetkama i škrinja na kraju. Zapneš li, njuškaj ([F]).' : ''),
     });
@@ -4631,6 +4647,7 @@ export class Game {
     if (region === 'basne') return !!f.visitedBasne;
     if (region === 'sklonista') return true; // psima u posjet smije svatko, od prve razine
     if (region === 'predvorje') return !!f.poh_predvorje;
+    if (region === 'zagreb') return true; // glavni trg otvorenog svijeta
     if (region === 'divljina') return true; // otvorena svakom psu, od prve razine
     return false;
   }
@@ -4716,7 +4733,7 @@ export class Game {
     const visited = new Set(this.progress.visited || []);
     return [...(this.gradnja?.zaKartu() || []), ...FAST_TRAVEL.map((p) => {
       const regionOpen = this.regionUnlocked(p.region);
-      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste' || p.id === 'dv_sport');
+      const known = regionOpen && (visited.has(p.zone) || p.id === 'brod_trg' || (p.id === 'poloj_dock' && regionOpen) || (p.id === 'ramarin_ulaz' && regionOpen) || (p.id === 'vino_ulaz' && regionOpen) || (p.id === 'dilj_podnozje' && regionOpen) || (p.id === 'papuk_dolazak' && regionOpen) || ((p.id === 'gj_skela' || p.id === 'st_rub') && regionOpen) || p.id === 'sk_dolazak' || (p.id === 'pred_trg' && regionOpen) || p.id === 'dv_vatriste' || p.id === 'zg_trg' || p.id === 'zg_portali' || p.id === 'dv_sport');
       return { ...p, unlocked: known, here: p.region === this.region && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 6 };
     })];
   }
@@ -6117,6 +6134,8 @@ export class Game {
     cuvar.korak('upute', () => { this.upute?.update(); this.izlazIgre?.update(); });
     cuvar.korak('trgovci', () => this.trgovci?.update());
     cuvar.korak('bozic', () => this.bozic?.update(dt));
+    cuvar.korak('zagreb', () => this.zagreb?.update(dt));
+    cuvar.korak('docek', () => this.docek?.update(dt));
     cuvar.korak('novosti', () => this.novosti?.update(dt));
     cuvar.korak('vlak', () => this.vlak?.update(dt));
     cuvar.korak('letenje', () => this.letenje?.update(dt));
@@ -6290,7 +6309,7 @@ export class Game {
     return this._kamCilj.set(this.pos.x, (this.swimming ? this.swimSurf ?? this.pos.y : this.pos.y) + 1.15 + (this.mounted ? 1.35 : 0) + (this.cuda?.kamera || this.letenje?.kamera || 0), this.pos.z);
   }
   updateCamera(dt) {
-    if (this.vlak?.kamera(this.camera, dt) || this.sportovi?.kamera(this.camera, dt)) return;
+    if (this.vlak?.kamera(this.camera, dt) || this.sportovi?.kamera(this.camera, dt) || this.docek?.kamera(this.camera, dt)) return;
     // glatki prijelaz na zadani nagib (🔭 pogled odozgo) i povratak u granice nakon gradnje
     if (this.pitchCilj != null) {
       this.pitch = THREE.MathUtils.lerp(this.pitch, this.pitchCilj, 1 - Math.exp(-dt * 5));
@@ -6500,7 +6519,7 @@ export class Game {
 
   /** Sitna mjesta na objema kartama: rupe, izgubljene stvari, sajam, vlak, događanja, štandovi… */
   stvariNaKarti() {
-    return [...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? [...this.gradnja.nap.tockeNaKarti(), ...this.gradnja.sjeneNaKarti()] : [])];
+    return [...(this.zagreb?.minimapDots() || []), ...(this.explore ? this.explore.minimapDots() : []), ...(this.divljina ? this.divljina.minimapDots() : []), ...(this.tajne ? this.tajne.minimapDots() : []), ...(this.igrice ? this.igrice.minimapDots() : []), ...(this.zabava ? this.zabava.minimapDots() : []), ...(this.trznice ? this.trznice.minimapDots() : []), ...(this.istraga ? this.istraga.minimapDots() : []), ...(this.vlak ? this.vlak.minimapDots() : []), ...(this.dogadanja ? this.dogadanja.minimapDots() : []), ...(this.trgovci ? this.trgovci.minimapDots() : []), ...(this.bozic ? this.bozic.minimapDots() : []), ...(this.gradnja?.uDivljini ? [...this.gradnja.nap.tockeNaKarti(), ...this.gradnja.sjeneNaKarti()] : [])];
   }
 
   // staza izazova ili mini-igre na minimapi: start, brojevi i cilj, spojeni crtkano

@@ -62,6 +62,7 @@ function dio(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, sjena = true) {
 const trup = new THREE.LatheGeometry([[0, 0.72], [0.17, 0.725], [0.215, 0.78], [0.205, 0.92], [0.215, 1.1], [0.235, 1.24], [0.215, 1.34], [0.12, 1.41], [0, 1.42]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
 const pregaca = new THREE.CylinderGeometry(0.228, 0.24, 0.66, 14, 1, true, -0.85, 1.7);
 const sal = new THREE.TorusGeometry(0.135, 0.055, 8, 18);
+const rubKape = new THREE.TorusGeometry(0.205, 0.052, 8, 22);
 const DUGA_KOSA = /^(ruza|baka_jelka|rea|anja|vesna|mara|dragica|iva|ana|kata|nada|dilj_sanja|dilj_lea|dilj_bara|papuk_(lana|mia|marta|ena|dora|petra|ljilja|nina)|nina|ig_(petra|mira|tena))/;
 
 export function createHuman(npc) {
@@ -165,7 +166,19 @@ export function createHuman(npc) {
       }
     }
   }
-  if (l.hat) {
+  if (l.bozicna) {
+    // crvena (ili vilenjačka zelena) kapa s bijelim rubom i cofom koji pada u stranu
+    const c = mat(l.bozicna);
+    const b = mat(0xf8f6f0);
+    const rub = dio(rubKape, b, 0, 0.115, -0.012);
+    rub.rotation.x = Math.PI / 2 - 0.1;
+    head.add(rub);
+    head.add(dio(new THREE.ConeGeometry(0.222, 0.3, 18), c, 0, 0.26, -0.03));
+    const vrh = dio(new THREE.ConeGeometry(0.1, 0.24, 12), c, 0.1, 0.34, -0.04);
+    vrh.rotation.z = -1.9;
+    head.add(vrh);
+    head.add(dio(kugla, b, 0.215, 0.295, -0.04, 0.062, 0.062, 0.062));
+  } else if (l.hat) {
     const m = mat(l.hat);
     const obod = dio(new THREE.CylinderGeometry(0.3, 0.32, 0.026, 24), m, 0, 0.155, 0);
     obod.rotation.x = -0.07;

@@ -189,7 +189,7 @@ export class Pokreti {
     if (!this.body) return;
     const l = this.lista;
     const uredi = this.mjesto >= 0;
-    this.body.innerHTML = `
+    this.body.innerHTML = `${uredi ? '' : this.g.docek?.html() || ''}
       <p class="muted">${uredi ? `Odaberi pokret za ${this.mjesto + 1}. mjesto na kotačiću.` : 'Dodirni pokret i pas ga izvede. Za promjenu kotačića prvo dodirni mjesto u ovom redu.'}</p>
       <div class="pkRed">${l.map((id, i) => `<button type="button" class="${i === this.mjesto ? 'on' : ''}" data-mj="${i}" title="${POKRET_BY_ID[id].name}"><i>${POKRET_BY_ID[id].icon}</i><small>${TIPKE_POKRETA[i] || '·'}</small></button>`).join('')}</div>
       <div class="pkSvi">${POKRETI.filter((p) => !p.led).map((p) => `<button type="button" class="${l.includes(p.id) ? 'ima' : ''}" data-p="${p.id}"><i>${p.icon}</i><span>${p.name}</span></button>`).join('')}</div>`;
@@ -198,7 +198,10 @@ export class Pokreti {
   klikUProzoru(e) {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.mj) {
+    if (b.dataset.rek) {
+      this.g.ui.closeModal('pokretiModal');
+      this.g.docek?.upotrijebi(b.dataset.rek);
+    } else if (b.dataset.mj) {
       const i = Number(b.dataset.mj);
       this.mjesto = this.mjesto === i ? -1 : i;
       this.crtaj();

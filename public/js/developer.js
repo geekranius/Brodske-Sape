@@ -23,6 +23,7 @@ import { PREDVORJE_ZONES } from './pohod-sadrzaj.js';
 import { GJ_ZONES } from './gajna-sadrzaj.js';
 import { ST_ZONES } from './stribor-sadrzaj.js';
 import { BS_ZONES } from './basne-sadrzaj.js';
+import { ZG_ZONES } from './zagreb-sadrzaj.js';
 import { DV_ZONES } from './divljina-sadrzaj.js';
 import { TRZNICE_IDS, UGLED, KOLICA } from './trznice-sadrzaj.js';
 import { TREE_NODES, DOG_HOME, startNode } from './stablo.js';
@@ -112,13 +113,13 @@ export function devUlaz(dogId) {
 // ---------------------------------------------------------------- sve na maksimum
 const SVE_ZONE = [
   ZONES, POLOJ_ZONES, RAMARIN_ZONES, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES,
-  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, ...Object.values(DVT_ZONES), DILJ_ZONES, PAPUK_ZONES, DV_ZONES, PREDVORJE_ZONES, GJ_ZONES, ST_ZONES, BS_ZONES,
+  LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, LEDENA_ZONES, ...Object.values(DVT_ZONES), DILJ_ZONES, PAPUK_ZONES, DV_ZONES, PREDVORJE_ZONES, GJ_ZONES, ST_ZONES, BS_ZONES, ZG_ZONES,
 ];
 
 // zastavice koje se postavljaju u kodu, a ne u podacima questova
 const ZASTAVICE_U_KODU = [
   'ship', 'visitedPoloj', 'visitedRamarin', 'ramarinUnlocked', 'visitedVinogorje', 'visitedDilj', 'visitedPapuk',
-  'visitedDivljina', 'visitedSklonista', 'visitedGajna', 'visitedStribor', 'visitedBasne', 'trainingDone', 'mrvicaFound', 'mrvicaHome', 'mrvicaPet',
+  'visitedDivljina', 'visitedSklonista', 'visitedGajna', 'visitedStribor', 'visitedBasne', 'visitedZagreb', 'trainingDone', 'mrvicaFound', 'mrvicaHome', 'mrvicaPet',
   'kat_usao', 'kat_d1', 'kat_d3', 'kat_izbocina', 'kat_kanal', 'kat_skrinja',
   'lab_usao', 'lab_g1', 'lab_g2', 'lab_klip', 'lab_kroz', 'papuk_zicara', 'dilj_skrinja', 'zi_medalja', 'zi_sudjelovao',
   'dt_prva', 'dt_tri', 'dt_kljuc', 'sk_upoznao', 'sk_nahranio', 'sk_ohrabrio', 'sk_setao', 'sk_loptao', 'sk_srce',

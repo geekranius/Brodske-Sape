@@ -287,6 +287,20 @@ const crtaT = (c, boja, w, t) => {
 };
 const TRAG = {
   t_srca: [3, (c, i) => srce(c, 32, 34, 22, ['#ff5f8a', '#ff8fb1', '#ff3f6a'][i])],
+  t_licitari: [2, (c, i) => {
+    srce(c, 32, 34, 25, i ? '#c8161f' : '#e02a34');
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(32, 34, 8, 0, 7);
+    c.stroke();
+  }],
+  t_kuglice: [5, (c, i) => {
+    krugT(c, 32, 36, 22, ['#e8322e', '#ffc928', '#3a86ff', '#48d05a', '#ff7ac8'][i]);
+    krugT(c, 25, 28, 6, 'rgba(255,255,255,.75)');
+    c.fillStyle = '#e8c25a';
+    c.fillRect(27, 6, 10, 9);
+  }],
   t_zvijezde: [3, (c, i) => zvijezda(c, 32, 33, 28, ['#ffe14d', '#fff3b0', '#ffc13d'][i])],
   t_duga: [DUGA.length, (c, i) => krugT(c, 32, 32, 26, DUGA[i])],
   t_lisce: [3, (c, i) => {

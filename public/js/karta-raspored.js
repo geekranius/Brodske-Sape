@@ -125,7 +125,7 @@ export function rasporediNatpise(natpisi, zauzeto, W, H, mjeri) {
 }
 
 /** Krajevi otvoreni svakom psu od prve razine, ovim redom. Na karti stoje prvi i odvojeno od priče. */
-export const UVIJEK_DOSTUPNI = ['sklonista', 'divljina'];
+export const UVIJEK_DOSTUPNI = ['sklonista', 'zagreb', 'divljina'];
 
 /** Vrste krajeva na karti. Vrsta s jednim krajem otvara ga odmah, a ostale pokažu svoje krajeve. */
 export const VRSTE_KRAJEVA = [
@@ -135,7 +135,7 @@ export const VRSTE_KRAJEVA = [
   { id: 'tamnice', icon: '🗝️', naslov: 'Tamnice' },
 ];
 export const skupineKrajeva = (krajevi, tamnice = []) => {
-  const vrsta = (id) => (id === 'sklonista' ? 'sklonista' : id === 'divljina' ? 'otvoreni' : tamnice.includes(id) ? 'tamnice' : 'krajevi');
+  const vrsta = (id) => (id === 'sklonista' ? 'sklonista' : id === 'divljina' || id === 'zagreb' ? 'otvoreni' : tamnice.includes(id) ? 'tamnice' : 'krajevi');
   return VRSTE_KRAJEVA.map((v) => ({ ...v, krajevi: krajevi.filter((r) => vrsta(r.id) === v.id) })).filter((v) => v.krajevi.length);
 };
 

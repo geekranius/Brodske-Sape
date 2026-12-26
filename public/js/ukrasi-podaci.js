@@ -7,7 +7,8 @@
 //
 // Kako se dolazi do ukrasa (točno jedno polje):
 //   kosti  — kupuje se kostima iz igre
-//   uvjet  — osvaja se igrom: { razina }, { questovi } ili { bozic } (božićne zvjezdice)
+//   uvjet  — osvaja se igrom: { razina }, { questovi }, { bozic } (božićne zvjezdice) ili { docek } (paket za Novu godinu)
+//   uz kosti može stajati advent: true = prodaje se samo na adventskim štandovima
 //   eur    — „Podrži igru”: cijena u eurima, kupuje odrasla osoba izvan igre (Ko-fi)
 import { ZAREZ } from './jezik.js';
 import { BOJA_RANIJIH, PALETA, STIL_RANIJIH, UKRASI_STIL } from './ukrasi-stil-podaci.js';
@@ -29,6 +30,23 @@ export const UTORI = [
 export const UKRASI_PAS = {
   g_kapica: { utor: 'glava', name: 'Rođendanska kapica', icon: '🥳', kosti: 120, opis: 'šarena kapica s kićankom' },
   g_bozic: { utor: 'glava', name: 'Božićna kapa', icon: '🎅', kosti: 200, opis: 'crvena kapa s bijelim cofom' },
+  // Advent u Zagrebu i Brodu: kupuju se samo dok traju blagdani, a ostaju zauvijek
+  g_vilenjak: { utor: 'glava', stil: 's', name: 'Vilenjačka kapa', icon: '🧝', kosti: 40, advent: true, opis: 'zelena kapa sa zlatnim cofom' },
+  g_borak: { utor: 'glava', stil: 's', name: 'Kapa okićeni bor', icon: '🎄', kosti: 60, advent: true, opis: 'mali bor s kuglicama i zvijezdom' },
+  g_brojke: { utor: 'glava', stil: 's', name: 'Obruč 2027', icon: '🎆', kosti: 60, advent: true, opis: 'svijetle brojke nove godine' },
+  g_nazigac: { utor: 'glava', stil: 'm', name: 'Cilindar nažigača', icon: '🏮', kosti: 70, advent: true, opis: 'šešir gornjogradskog nažigača s plamičkom' },
+  o_godina: { utor: 'oci', stil: 's', name: 'Naočale 2027', icon: '🥽', kosti: 50, advent: true, opis: 'ružičaste brojke umjesto stakala' },
+  v_medeno: { utor: 'vrat', stil: 'z', name: 'Licitar na vrpci', icon: '💗', kosti: 45, advent: true, opis: 'malo crveno srce s bijelim ukrasom' },
+  v_zvonca: { utor: 'vrat', stil: 's', name: 'Ogrlica s praporcima', icon: '🔔', kosti: 45, advent: true, opis: 'sedam zlatnih praporaca' },
+  v_zimski: { utor: 'vrat', stil: 's', name: 'Šal s pahuljama', icon: '❄️', kosti: 45, advent: true, opis: 'plavo-bijeli šal za Ledeni park' },
+  l_saonice: { utor: 'leda', stil: 's', name: 'Saonice s poklonima', icon: '🛷', kosti: 90, advent: true, opis: 'tri poklona na malim saonicama' },
+  r_kuglica: { utor: 'rep', stil: 's', name: 'Kuglica na repu', icon: '🔴', kosti: 35, advent: true, opis: 'božićna kuglica koja maše s repom' },
+  t_licitari: { utor: 'trag', stil: 'z', name: 'Trag licitara', icon: '💝', kosti: 70, advent: true, opis: 'iza psa lebde licitarska srca' },
+  t_kuglice: { utor: 'trag', stil: 's', name: 'Trag kuglica', icon: '🟡', kosti: 80, advent: true, opis: 'iza psa ostaju šarene kuglice' },
+  // paket za doček: dobije ga svaki pas koji uđe u igru prije Nove godine
+  g_docek: { utor: 'glava', stil: 's', name: 'Novogodišnji šeširić', icon: '🎉', uvjet: { docek: true }, opis: 'plavi šeširić sa sjajnim točkicama' },
+  v_sjaj: { utor: 'vrat', stil: 's', name: 'Svjetleća ogrlica', icon: '🌈', uvjet: { docek: true }, opis: 'polako mijenja sve dugine boje' },
+
   g_cvijece: { utor: 'glava', name: 'Vjenčić od cvijeća', icon: '🌼', kosti: 250, opis: 'vjenčić s livade' },
   g_gusar: { utor: 'glava', name: 'Gusarski šešir', icon: '🏴‍☠️', kosti: 600, opis: 'za kapetana Save' },
   g_rogovi: { utor: 'glava', name: 'Sobovi rogovi', icon: '🦌', uvjet: { razina: 8 }, opis: 'rogovi za zimske dane' },
@@ -223,13 +241,13 @@ export function popraviUkrase(s) {
   return out;
 }
 
-/** ctx = { razina, questovi, bozic, kupljeno: Set, sve } */
+/** ctx = { razina, questovi, bozic, docek, kupljeno: Set, sve } */
 export function imaUkras(st, id, ctx = {}) {
   const u = UKRASI[id];
   if (!u) return false;
   if (ctx.sve) return true;
   if (u.eur) return !!ctx.kupljeno?.has(id);
-  if (u.uvjet) return (ctx.razina || 1) >= (u.uvjet.razina || 0) && (ctx.questovi || 0) >= (u.uvjet.questovi || 0) && (ctx.bozic || 0) >= (u.uvjet.bozic || 0);
+  if (u.uvjet) return (ctx.razina || 1) >= (u.uvjet.razina || 0) && (ctx.questovi || 0) >= (u.uvjet.questovi || 0) && (ctx.bozic || 0) >= (u.uvjet.bozic || 0) && (!u.uvjet.docek || !!ctx.docek);
   return !!st?.ima?.[id];
 }
 
@@ -240,13 +258,16 @@ export function kakoDo(id) {
   if (u.eur) return 'Ukras iz „Podrži igru”.';
   if (u.uvjet?.razina) return `Dobiješ ga na razini ${u.uvjet.razina}.`;
   if (u.uvjet?.bozic) return `Dobiješ ga za ${u.uvjet.bozic} ⭐ na Božić (od 24. 12. do 6. 1.).`;
+  if (u.uvjet?.docek) return 'Iz paketa za doček Nove godine.';
+  if (u.advent) return `Prodaje se na adventskim štandovima u Zagrebu i Brodu za ${u.kosti} kostiju, do 6. 1.`;
   if (u.uvjet?.questovi) return `Dobiješ ga kad završiš ${u.uvjet.questovi} questova.`;
   return `Cijena: ${u.kosti} kostiju.`;
 }
 
 /** Kupnja kostima: promijeni stanje i vrati null, ili razlog zašto ne može. */
-export function kupiKostima(st, progress, id) {
+export function kupiKostima(st, progress, id, advent = false) {
   const u = UKRASI[id];
+  if (u?.advent && !advent) return kakoDo(id);
   if (!u?.kosti) return 'Ovaj ukras se ne kupuje kostima.';
   if (st.ima[id]) return 'Već ga imaš.';
   if ((progress.bones || 0) < u.kosti) return `Fali ti još ${u.kosti - (progress.bones || 0)} kostiju.`;

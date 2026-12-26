@@ -797,7 +797,7 @@ export class Divljina {
     g.dailyEvent?.('dogadaj');
     g.rewardSimple({ bones: r.bones || 0, xp: Math.round((r.xp || 0) * rastSRazinom(g.levelInfo?.level || 1)), icon: ev.def.icon, title: ev.def.name, text });
     if (r.treat) {
-      const ids = Object.keys(TREATS).filter((id) => id !== 'sapica');
+      const ids = Object.keys(TREATS).filter((id) => id !== 'sapica' && !TREATS[id].advent);
       const id = typeof r.treat === 'string' ? r.treat : ids[Math.floor(Math.random() * ids.length)];
       g.addTreat(id, 1);
     }
@@ -814,7 +814,7 @@ export class Divljina {
   torbar(ev) {
     const g = this.game;
     const r = rng(ev.seed + 3);
-    const ids = Object.keys(TREATS).filter((id) => id !== 'sapica');
+    const ids = Object.keys(TREATS).filter((id) => id !== 'sapica' && !TREATS[id].advent);
     const offer = [ids[Math.floor(r() * ids.length)], ids[Math.floor(r() * ids.length)]].filter((v, i, a) => a.indexOf(v) === i);
     const price = 30;
     const npc = { name: 'Putujući torbar', emoji: '🎒' };

@@ -14,7 +14,7 @@ const L = await js('gradnja-logika.js');
 const imaSqlite = await import('node:sqlite').then(() => true, () => false);
 
 test('ukrasi: jedan način nabave, bez statsa, barem sto za podršku', () => {
-  const smije = new Set(['utor', 'name', 'icon', 'opis', 'kosti', 'uvjet', 'eur', 'zidni', 'tepih', 'stil', 'boja']);
+  const smije = new Set(['utor', 'name', 'icon', 'opis', 'kosti', 'uvjet', 'eur', 'zidni', 'tepih', 'stil', 'boja', 'advent']);
   for (const [id, u] of Object.entries(U.UKRASI)) {
     assert.equal(['kosti', 'uvjet', 'eur'].filter((k) => u[k]).length, 1, id);
     for (const k of Object.keys(u)) assert.ok(smije.has(k), `${id}: polje ${k}`);

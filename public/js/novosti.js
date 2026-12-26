@@ -214,7 +214,7 @@ export function zaPovratnika(progress, { zadnjiPut = 0, razina = 1, sad = Date.n
 /** Cijeli popis za izbornik. */
 export const sveNovosti = (sad = Date.now()) => NOVO.filter((n) => n.vrijedi?.(sad) ?? true);
 
-const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'divljina', 'sklonista']);
+const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'zagreb', 'divljina', 'sklonista']);
 const MIRNO_S = 2.5; // pas toliko stoji i ništa ne radi prije nego što se prozor pokaže
 const STIGAO_M = 6;
 

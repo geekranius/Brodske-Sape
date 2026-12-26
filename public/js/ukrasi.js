@@ -110,7 +110,7 @@ export class Ukrasi {
 
   // ------------------------------------------------------------ što igrač ima i nosi
   get ctx() {
-    return { razina: this.g.levelInfo.level, questovi: Object.values(this.g.progress.quests || {}).filter((q) => q.status === 'done').length, bozic: this.g.progress.bozic?.zvj || 0, kupljeno: this.kupljeno, sve: !!this.g.progress.dev };
+    return { razina: this.g.levelInfo.level, questovi: Object.values(this.g.progress.quests || {}).filter((q) => q.status === 'done').length, bozic: this.g.progress.bozic?.zvj || 0, docek: !!this.g.progress.docek?.paket, kupljeno: this.kupljeno, sve: !!this.g.progress.dev };
   }
   ima(id) {
     return imaUkras(this.st, id, this.ctx);
@@ -402,7 +402,7 @@ export class Ukrasi {
   gumbKupi(id) {
     const u = UKRASI[id];
     if (u.eur) return '<button type="button" class="dlgBtn small" data-u="tab" data-v="podrska">← 💛 Podrži igru</button>';
-    if (u.uvjet) return `<span class="ukZaklj">🔒 ${esc(kakoDo(id))}</span>`;
+    if (u.uvjet || u.advent) return `<span class="ukZaklj">🔒 ${esc(kakoDo(id))}</span>`;
     return `<button type="button" class="dlgBtn small" data-u="kupi" data-v="${id}" ${(this.g.progress.bones || 0) < u.kosti ? 'disabled' : ''}>🦴 ${u.kosti}</button>`;
   }
   htmlPas() {
