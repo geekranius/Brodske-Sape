@@ -3,7 +3,7 @@
 .spUvod{margin:0 0 10px; font-size:15.5px; line-height:1.4}
 .spMalo{margin:4px 0 10px; font-size:13px; line-height:1.35; opacity:.85}
 .spPopis{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px}
-.spKartica{display:grid; grid-template-columns:auto 1fr; gap:2px 11px; align-items:center; padding:12px; border:1px solid rgba(247,239,226,.18); border-radius:14px; background:rgba(255,255,255,.06); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.spKartica{display:grid; grid-template-columns:auto 1fr; gap:2px 11px; align-items:center; padding:12px; border:1px solid rgba(255,253,247,.18); border-radius:14px; background:rgba(255,255,255,.06); color:inherit; font:inherit; text-align:left; cursor:pointer}
 .spKartica:hover,.spKartica:focus-visible{border-color:#8fe06a; background:rgba(120,210,90,.16)}
 .spKartica i{grid-row:1/4; font-style:normal; font-size:34px; line-height:1}
 .spKartica b{font-size:16.5px}
@@ -20,7 +20,7 @@
 .spZnacke span{opacity:.25; filter:grayscale(1)}
 .spZnacke span.ima{opacity:1; filter:none}
 .spCiljevi{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 6px}
-.spCiljevi span{padding:4px 10px; border:1px solid rgba(247,239,226,.18); border-radius:999px; font-size:12.5px; opacity:.8}
+.spCiljevi span{padding:4px 10px; border:1px solid rgba(255,253,247,.18); border-radius:999px; font-size:12.5px; opacity:.8}
 .spCiljevi span.ima{border-color:#8fe06a; background:rgba(120,210,90,.16); opacity:1}
 .spCiljevi em{font-style:normal; color:#ffd76a}
 .spKako{margin:0 0 12px; padding-left:20px; font-size:14px; line-height:1.45}
@@ -30,12 +30,12 @@
 .spRed{display:flex; align-items:center; gap:8px 14px; margin:8px 0 2px}
 .spRed>span{flex:none; width:118px; font-weight:700; font-size:14px}
 .spIzbor{display:flex; flex-wrap:wrap; gap:6px}
-.spIzbor button{padding:8px 13px; min-height:40px; border:1px solid rgba(247,239,226,.22); border-radius:10px; background:rgba(255,255,255,.06); color:inherit; font:inherit; font-size:14px; cursor:pointer}
+.spIzbor button{padding:8px 13px; min-height:40px; border:1px solid rgba(255,253,247,.22); border-radius:10px; background:rgba(255,255,255,.06); color:inherit; font:inherit; font-size:14px; cursor:pointer}
 .spIzbor button.on{border-color:#8fe06a; background:#3f8a34; color:#fff; font-weight:800}
 .spIzbor button:disabled{cursor:default; opacity:.55}
 .spIzbor button.on:disabled{opacity:1}
 .spEkipe{display:flex; gap:10px; margin:12px 0 8px}
-.spEkipe>div{flex:1; min-width:0; padding:10px 12px; border:1px solid rgba(247,239,226,.18); border-radius:12px; background:rgba(255,255,255,.05)}
+.spEkipe>div{flex:1; min-width:0; padding:10px 12px; border:1px solid rgba(255,253,247,.18); border-radius:12px; background:rgba(255,255,255,.05)}
 .spEkipe .e0{border-color:#3f8cff}
 .spEkipe .e1{border-color:#ff5648}
 .spEkipe ul{margin:6px 0; padding:0; list-style:none; font-size:14px; line-height:1.5}
@@ -64,7 +64,7 @@
 #sportTraka .spSkok i{font-size:19px}
 /* izbor vozila (garaza.js) */
 .garaza{display:grid; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)); gap:9px; margin:6px 0 12px}
-.garaza button{display:flex; flex-direction:column; gap:3px; min-width:0; padding:8px 10px 10px; border:2px solid rgba(247,239,226,.2); border-radius:14px; background:rgba(255,255,255,.06); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.garaza button{display:flex; flex-direction:column; gap:3px; min-width:0; padding:8px 10px 10px; border:2px solid rgba(255,253,247,.2); border-radius:14px; background:rgba(255,255,255,.06); color:inherit; font:inherit; text-align:left; cursor:pointer}
 .garaza button.on{border-color:#8fe06a; background:rgba(95,194,74,.22)}
 .garaza button:disabled{cursor:default; opacity:.7}
 .garaza img{align-self:center; width:100%; max-width:150px; aspect-ratio:3/2; object-fit:contain}

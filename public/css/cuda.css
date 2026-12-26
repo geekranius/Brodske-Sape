@@ -8,7 +8,7 @@
 #cudaHud .cuTraka.ok s{background:#3ee06a}
 .cudaCard{width:min(620px,94vw)}
 .cudaUvod{margin:0 0 12px}
-.cudaRed{display:flex; align-items:center; gap:12px; width:100%; margin:0 0 8px; padding:9px 12px; border:1px solid rgba(247,239,226,.16); border-radius:12px; background:rgba(255,255,255,.05); color:inherit; font:inherit; text-align:left; cursor:pointer}
+.cudaRed{display:flex; align-items:center; gap:12px; width:100%; margin:0 0 8px; padding:9px 12px; border:1px solid rgba(255,253,247,.16); border-radius:12px; background:rgba(255,255,255,.05); color:inherit; font:inherit; text-align:left; cursor:pointer}
 .cudaRed:hover, .cudaRed:focus-visible{background:rgba(255,154,213,.16); border-color:rgba(255,154,213,.7)}
 .cudaRed.ima{border-color:rgba(62,224,106,.5)}
 .cudaIk{font-size:30px; line-height:1}

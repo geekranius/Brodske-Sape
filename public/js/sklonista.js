@@ -978,7 +978,7 @@ export class Sklonista {
   // ------------------------------------------------------------ prozori
   prikazi(naslov, html) {
     if (!this.body) return;
-    this.naslov.textContent = naslov;
+    this.naslov.textContent = naslov.replace(/^🏠 /, ''); // kućica je već u znaku ispred naslova
     this.body.innerHTML = html;
     this.body.scrollTop = 0;
     this.g.ui.showModal('sklonistaModal');

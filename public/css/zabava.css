@@ -1,5 +1,5 @@
 /* mini igre na otvorenom: rezultat i vrijeme ispod gornje trake */
-#zabHud{position:absolute; top:var(--vrh-sredine,62px); left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; min-width:190px; max-width:min(420px,72vw); padding:6px 16px 7px; background:rgba(11,22,39,.88); border:1px solid rgba(242,165,65,.5); border-radius:14px; box-shadow:var(--shadow); pointer-events:none; zoom:var(--hud-scale,1); z-index:3}
+#zabHud{position:absolute; top:var(--vrh-sredine,62px); left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; min-width:190px; max-width:min(420px,72vw); padding:6px 16px 7px; background:rgba(11,22,39,.88); border:1px solid rgba(247,166,58,.5); border-radius:14px; box-shadow:var(--shadow); pointer-events:none; zoom:var(--hud-scale,1); z-index:3}
 #zabHud.hidden, body.razgovor #zabHud{display:none}
 #zabHud .zhRed{display:flex; align-items:center; gap:12px; white-space:nowrap}
 #zabHud b{font-size:14px; color:var(--amber2); font-variant-numeric:tabular-nums}
@@ -11,7 +11,7 @@
 #zabHud .zhUlov{width:min(300px,56vw); height:14px; border-radius:7px}
 #zabHud .zhUlov s{background:#46c96a; border-radius:7px; transition:width .12s}
 .zabPopis .dailyN{letter-spacing:1px; color:#ffc83d; font-size:15px}
-.zabPopis .zabDana{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:9px; background:#f2a541; color:#241a0e; font-size:11px; font-weight:700}
+.zabPopis .zabDana{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:9px; background:#f7a63a; color:#241a0e; font-size:11px; font-weight:700}
 .zabRibe{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px}
 .zabRibe span{padding:2px 8px; border-radius:9px; background:rgba(255,255,255,.08); font-size:12px}
 .zabRibe span.ima{background:rgba(63,174,90,.3)}

@@ -190,7 +190,7 @@ function mailLinka(H, s, link, novo) {
     subject: novo ? `${d.ime}: dobrodošli u Brodske šape` : `Link za uređivanje: ${d.ime}`,
     html: H.mailOkvir(`<p>${novo ? `Sklonište <b>${H.esc(d.ime)}</b> je odobreno i ima svoje dvorište u igri Brodske šape.` : `Ovo je link za uređivanje skloništa <b>${H.esc(d.ime)}</b> u igri Brodske šape.`}</p>
 <p>Na svojoj stranici upisujete pse, fotografije i status. Što tamo piše, to se vidi i u igri.</p>
-<p><a href="${H.esc(link)}" style="display:inline-block;padding:12px 20px;background:#d9452b;color:#fff;border-radius:10px;text-decoration:none">Otvori stranicu skloništa</a></p>
+<p><a href="${H.esc(link)}" style="display:inline-block;padding:12px 20px;background:#c94f2e;color:#fff;border-radius:10px;text-decoration:none">Otvori stranicu skloništa</a></p>
 <p style="color:#666;font-size:13px">Tko ima ovaj link može uređivati podatke, zato ga dajte samo ljudima koji vode sklonište.</p>`),
     text: `Stranica skloništa ${d.ime} u igri Brodske šape: ${link}\nTko ima ovaj link može uređivati podatke, zato ga dajte samo ljudima koji vode sklonište.`,
   };

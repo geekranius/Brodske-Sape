@@ -56,7 +56,7 @@
 .mapVodi{flex:none}
 .mapVodi:not(.hidden){background:#2f7d42; color:#fff}
 .mapLegend .zad{color:#7ad67d}
-.mapLegend .novi{color:#ffce7a}
+.mapLegend .novi{color:#ffc46b}
 .mapCilj{min-width:0; min-height:44px; padding:8px 16px; border:0; border-radius:999px; background:#ffd75e; color:#241505; font:inherit; font-size:15px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; box-shadow:0 3px 12px rgba(4,9,18,.5)}
 .mapCilj.hidden{display:none}
 .mapCilj:focus-visible{outline:3px solid #fff; outline-offset:2px}

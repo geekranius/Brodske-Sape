@@ -22,7 +22,7 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0f1d31" />
+<meta name="theme-color" content="#c94f2e" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -46,6 +46,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="favicon.svg" />
+<link rel="preload" href="icons/haski.webp" as="image" type="image/webp" />
 <link rel="preload" href="fonts/titan-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="css/slova.css" />
 <link rel="stylesheet" href="css/style.css" />
@@ -160,7 +161,7 @@
 <div id="lobby">
   <div class="lobbyInner">
     <header class="lobbyLogo">
-      <h1 class="logo"><span class="logoMali">Brodske</span><span class="logoVeliki">Šape</span></h1>
+      <h1 class="logo"><img src="icons/logo.webp" width="900" height="346" alt="Brodske šape"></h1>
       <p class="tagline">Ti si pas. Cijeli Brod je tvoj.</p>
     </header>
 
@@ -326,7 +327,7 @@
 <!-- ======================= MODALI ======================= -->
 <div id="kakoModal" class="modal lobbyModal hidden">
   <div class="modalCard narrow">
-    <div class="modalHead"><h2>Kako se igra</h2><button class="closeBtn" data-close="kakoModal">✕</button></div>
+    <div class="modalHead"><h2 class="znakIgra">Kako se igra</h2><button class="closeBtn" data-close="kakoModal">✕</button></div>
     <ol class="kakoKoraci">
       <li>Prijavi se svojim računom i odaberi psa. Isti pas može igrati više igrača, svatko sa svojim napretkom.</li>
       <li>Novi igrači kreću s Trga pobjede. Tko se vraća, nastavlja točno gdje je stao.</li>
@@ -352,7 +353,8 @@
   </div>
 </div>
 
-<div id="dobrodosliModal" class="modal lobbyModal hidden">
+<div id="dobrodosliModal" class="modal lobbyModal saMaskotom hidden">
+  <img class="maskota" src="icons/haski-poprsje.webp" width="408" height="640" alt="" loading="lazy">
   <div class="modalCard narrow">
     <div class="modalHead"><h2>🎉 Dobrodošli u Brodske šape!</h2><button class="closeBtn" data-close="dobrodosliModal">✕</button></div>
     <div id="dobrodosliBody"></div>
@@ -607,7 +609,7 @@
 <div id="skInfo" class="hidden"></div>
 <div id="sklonistaModal" class="modal hidden">
   <div class="modalCard sklonistaCard">
-    <div class="modalHead"><h2 id="sklonistaNaslov">🏠 Skloništa</h2><button class="closeBtn" data-close="sklonistaModal">✕</button></div>
+    <div class="modalHead"><h2 id="sklonistaNaslov" class="znakSkloniste">Skloništa</h2><button class="closeBtn" data-close="sklonistaModal">✕</button></div>
     <div id="sklonistaBody"></div>
   </div>
 </div>
@@ -621,7 +623,7 @@
 
 <div id="igraciModal" class="modal hidden">
   <div class="modalCard igraciCard">
-    <div class="modalHead"><h2>👥 Igrači na serveru</h2><button class="closeBtn" data-close="igraciModal">✕</button></div>
+    <div class="modalHead"><h2 class="znakPrijatelji">Igrači na serveru</h2><button class="closeBtn" data-close="igraciModal">✕</button></div>
     <div id="igraciBody" class="igraciBody"></div>
     <div class="muted igSam">Teleport radi u svaki kraj koji je i tebi otključan. U tamnice i labirint stižeš na ulaz.</div>
     <label class="igTiho"><input type="checkbox" id="razmjenaTiho" /> Ne primaj pozive na razmjenu</label>
@@ -687,7 +689,7 @@
 
 <div id="mapModal" class="modal hidden">
   <div class="modalCard mapCard">
-    <div class="modalHead"><h2 id="mapTitle">🗺️ Karta</h2><button class="closeBtn" data-close="mapModal">✕</button></div>
+    <div class="modalHead"><h2 id="mapTitle" class="znakKarta">Karta</h2><button class="closeBtn" data-close="mapModal">✕</button></div>
     <div id="mapRegions" class="mapRegions"></div>
     <div class="mapLayout">
       <div class="mapOkvir">
@@ -715,7 +717,7 @@
           <div><span class="lg broj">3</span> više mjesta zajedno (dodirni za bliže)</div>
         </div>
         </details>
-        <button type="button" id="mapIgraci" class="dlgBtn small">👥 Igrači na serveru</button>
+        <button type="button" id="mapIgraci" class="dlgBtn small"><img class="znak" src="icons/prijatelji.svg" alt=""> Igrači na serveru</button>
         <button type="button" id="mapToggleNorth" class="dlgBtn small">Minimapa</button>
       </div>
     </div>
@@ -737,7 +739,8 @@
 <!-- ======================= LOADING ======================= -->
 <div id="prijelaz" aria-hidden="true"></div>
 <div id="loading" class="loading">
-  <div class="logo" aria-hidden="true"><span class="logoMali">Brodske</span><span class="logoVeliki">Šape</span></div>
+  <img class="maskota" src="icons/haski.webp" width="598" height="900" alt="">
+  <div class="logo" aria-hidden="true"><img src="icons/logo.webp" width="900" height="346" alt=""></div>
   <div class="tragSapa" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="loaderText">Njuškam po Brodu…</div>
 </div>

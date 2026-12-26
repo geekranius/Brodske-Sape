@@ -2,11 +2,11 @@
 #pokretiKotac{position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,rgba(8,17,31,.5),rgba(8,17,31,.12) 60%); touch-action:none; user-select:none; -webkit-user-select:none}
 #pokretiKotac.hidden{display:none}
 .pkKrug{--r:min(150px,33vh,36vw); position:relative; width:calc(var(--r)*2 + 76px); height:calc(var(--r)*2 + 76px); animation:pkUlaz .14s ease-out}
-.pkMj{position:absolute; left:50%; top:50%; width:74px; height:74px; margin:-37px; border-radius:50%; border:2px solid rgba(255,206,122,.45); background:rgba(15,29,49,.86); color:var(--cream); padding:0; cursor:pointer;
+.pkMj{position:absolute; left:50%; top:50%; width:74px; height:74px; margin:-37px; border-radius:50%; border:2px solid rgba(255,196,107,.45); background:rgba(15,29,49,.86); color:var(--cream); padding:0; cursor:pointer;
   transform:rotate(var(--k)) translateY(calc(var(--r)*-1)) rotate(calc(var(--k)*-1))}
 .pkMj i{font-style:normal; font-size:34px; line-height:70px}
 .pkMj small{position:absolute; right:2px; bottom:0; min-width:18px; font-size:11px; font-weight:900; color:var(--amber2)}
-.pkMj.on{background:var(--amber2); border-color:#fff; box-shadow:0 0 22px rgba(255,206,122,.8)}
+.pkMj.on{background:var(--amber2); border-color:#fff; box-shadow:0 0 22px rgba(255,196,107,.8)}
 .pkMj.on small{color:#241505}
 .pkSred{position:absolute; left:50%; top:50%; width:calc(var(--r)*2 - 96px); height:calc(var(--r)*2 - 96px); transform:translate(-50%,-50%); border-radius:50%; border:1px solid var(--line); background:rgba(15,29,49,.86); color:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:8px; cursor:pointer}
 .pkSred b{font-size:17px; line-height:1.15; text-align:center}
@@ -27,4 +27,4 @@ body.touchMode .pkMj small, body.touchMode .pkRed small{display:none}
 .pkSvi span{font-size:12.5px; font-weight:700}
 .pkRed button:hover,.pkSvi button:hover{border-color:var(--amber2)}
 .pkRed button.on{background:var(--amber2); border-color:#fff} .pkRed button.on small{color:#241505}
-.pkSvi button.ima{border-color:rgba(255,206,122,.5)}
+.pkSvi button.ima{border-color:rgba(255,196,107,.5)}

@@ -5,12 +5,12 @@
 .bigTree{display:block; height:min(62vh,640px); margin:0}
 .tvWrap{display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:10px; width:100%; height:100%}
 .tvStage{position:relative; min-height:0; border:1px solid var(--line); border-radius:16px; overflow:hidden;
-  background:radial-gradient(circle at 50% 50%,rgba(255,206,122,.08),rgba(0,0,0,0) 60%),#0a1526}
+  background:radial-gradient(circle at 50% 50%,rgba(255,196,107,.08),rgba(0,0,0,0) 60%),#0a1526}
 .tvSvg{width:100%; height:100%; display:block; touch-action:none; cursor:grab; outline:none}
 .tvSvg:active{cursor:grabbing}
 .tvLink{stroke:rgba(190,215,255,.13); stroke-width:4; stroke-linecap:round}
 .tvLink.avail{stroke:rgba(122,199,125,.55); stroke-dasharray:6 6}
-.tvLink.on{stroke:#ffce7a; stroke-width:6; filter:drop-shadow(0 0 4px rgba(255,206,122,.6))}
+.tvLink.on{stroke:#ffc46b; stroke-width:6; filter:drop-shadow(0 0 4px rgba(255,196,107,.6))}
 .tvNode{cursor:pointer}
 .tvShape{fill:#1a2f4a; stroke:var(--c); stroke-opacity:.35; stroke-width:3}
 .tvNode.k_notable .tvShape,.tvNode.k_start .tvShape,.tvNode.k_soul .tvShape{stroke-width:4}
@@ -33,15 +33,15 @@
 .tvZoom button{width:36px; height:36px; border-radius:10px; border:1px solid var(--line); background:rgba(15,29,49,.88); color:var(--cream); font-size:18px; cursor:pointer}
 .tvZoom button:hover{border-color:var(--amber)}
 .tvInfo{overflow:auto; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:14px; padding:12px; font-size:12.5px}
-.tvHint{color:rgba(247,239,226,.75); line-height:1.45}
+.tvHint{color:rgba(255,253,247,.75); line-height:1.45}
 .tvTitle{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-weight:800; font-size:15px; margin-bottom:4px}
-.tvTitle small{font-size:10px; letter-spacing:1px; text-transform:uppercase; color:rgba(255,206,122,.75)}
+.tvTitle small{font-size:10px; letter-spacing:1px; text-transform:uppercase; color:rgba(255,196,107,.75)}
 .tvTitle.k_keystone span{color:#ffb02e}
 .tvTitle.k_notable span{color:#6cc0ff}
 .tvTitle.k_soul span{color:#cf8bff}
 .tvFx{margin:4px 0 6px; padding-left:18px}
 .tvFx li{margin:2px 0}
-.tvNote{font-size:11.5px; color:rgba(247,239,226,.6); margin:4px 0}
+.tvNote{font-size:11.5px; color:rgba(255,253,247,.6); margin:4px 0}
 .tvBtns{display:flex; gap:8px; margin-top:6px}
 .tvAlloc{border:0; border-radius:999px; padding:8px 16px; font-weight:800; cursor:pointer; color:#241505; background:linear-gradient(135deg,var(--amber2),var(--amber))}
 .treeSum{margin-top:10px}
@@ -58,30 +58,30 @@
 .zPts{color:#7ac77d; font-weight:800}
 .zTabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
 .zTab{border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); border-radius:12px; padding:8px 13px; font:inherit; font-size:13px; font-weight:700; cursor:pointer}
-.zTab.on{border-color:var(--amber); background:rgba(242,165,65,.16); color:var(--amber2)}
+.zTab.on{border-color:var(--amber); background:rgba(247,166,58,.16); color:var(--amber2)}
 .zanatBody{min-height:300px}
-.zNote{font-size:12px; color:rgba(247,239,226,.62); margin:6px 0}
+.zNote{font-size:12px; color:rgba(255,253,247,.62); margin:6px 0}
 .zNote.small{font-size:11px; margin:2px 0}
 .zStash{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px}
 .zGroup{margin-bottom:12px}
 .zGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:7px}
 .zCell{position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 5px 7px; border-radius:12px; cursor:pointer;
   border:1px solid var(--line); border-bottom:3px solid var(--r); background:rgba(255,255,255,.035); color:var(--cream); font:inherit}
-.zCell:hover,.zCell.on{border-color:var(--amber); background:rgba(242,165,65,.12)}
+.zCell:hover,.zCell.on{border-color:var(--amber); background:rgba(247,166,58,.12)}
 .zIcon{font-size:24px; line-height:1; display:inline-flex; align-items:center; justify-content:center; min-height:26px}
 .zIcon.big{font-size:32px}
 .zQty{position:absolute; top:4px; right:6px; font-size:10.5px; font-weight:800; color:var(--amber2)}
 .zName{font-size:10.5px; text-align:center; line-height:1.2}
 .zTag{font-size:9px; text-transform:uppercase; letter-spacing:.8px; color:#7ac77d; border:1px solid rgba(122,199,125,.4); border-radius:999px; padding:1px 6px}
 .zSide{border:1px solid var(--line); border-radius:14px; padding:12px; background:rgba(255,255,255,.025); align-self:start; position:sticky; top:0}
-.zHelp{font-size:12.5px; line-height:1.6; color:rgba(247,239,226,.8)}
+.zHelp{font-size:12.5px; line-height:1.6; color:rgba(255,253,247,.8)}
 .zdHead{display:flex; align-items:center; gap:10px; margin-bottom:6px}
 .zdName{font-weight:800; font-size:16px}
-.zdSub{font-size:11px; color:rgba(247,239,226,.55)}
-.zdDesc{font-size:12.5px; color:rgba(247,239,226,.85); margin-bottom:6px; line-height:1.45}
+.zdSub{font-size:11px; color:rgba(255,253,247,.55)}
+.zdDesc{font-size:12.5px; color:rgba(255,253,247,.85); margin-bottom:6px; line-height:1.45}
 .zActs{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0}
 .zAct{border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--cream); border-radius:999px; padding:8px 13px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer}
-.zAct:hover:not(:disabled){border-color:var(--amber); background:rgba(242,165,65,.14)}
+.zAct:hover:not(:disabled){border-color:var(--amber); background:rgba(247,166,58,.14)}
 .zAct:disabled{opacity:.4; cursor:not-allowed}
 .zGift{margin-top:10px; padding-top:10px; border-top:1px solid var(--line)}
 .zGift select,.zChoose{width:100%; padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.35); color:var(--cream); border:1px solid var(--line); font:inherit; font-size:12.5px; margin-top:6px}
@@ -90,7 +90,7 @@
 .need{font-size:11px; border-radius:999px; padding:2px 8px; border:1px solid var(--line)}
 .need.ok{border-color:rgba(122,199,125,.5); color:#b9e8ba}
 .need.no{border-color:rgba(224,115,79,.6); color:#ffb39a}
-.need.lock{color:rgba(247,239,226,.6)}
+.need.lock{color:rgba(255,253,247,.6)}
 .zRecipes{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:8px}
 .zRecipe{display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-left:4px solid var(--r); border-radius:12px; padding:9px 10px; background:rgba(255,255,255,.03)}
 .zRecipe.ready{background:rgba(122,199,125,.07)}
@@ -98,7 +98,7 @@
 .zrIcon{font-size:28px; width:38px; text-align:center}
 .zrBody{flex:1; min-width:0}
 .zrName{font-weight:800; font-size:13.5px}
-.zrDesc{font-size:11.5px; color:rgba(247,239,226,.65)}
+.zrDesc{font-size:11.5px; color:rgba(255,253,247,.65)}
 
 /* dragulji i rune */
 .gem{display:inline-block; width:14px; height:14px; transform:rotate(45deg); border-radius:3px; vertical-align:middle;
@@ -115,9 +115,9 @@
 /* ukrasi opreme */
 .zSockLayout{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:14px}
 .zSlotGroup{margin-bottom:8px}
-.zSlotName{font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color:rgba(255,206,122,.75); margin:4px 0}
+.zSlotName{font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color:rgba(255,196,107,.75); margin:4px 0}
 .zItemRow{display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:7px 10px; margin-bottom:4px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--cream); font:inherit; font-size:12.5px; cursor:pointer}
-.zItemRow.on,.zItemRow:hover{border-color:var(--amber); background:rgba(242,165,65,.12)}
+.zItemRow.on,.zItemRow:hover{border-color:var(--amber); background:rgba(247,166,58,.12)}
 .zirName{flex:1; min-width:0; font-weight:700}
 .zSocks{display:flex; gap:3px}
 .sm{display:inline-block; width:9px; height:9px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.4)}
@@ -127,7 +127,7 @@
 .sockRow{display:flex; gap:10px; margin:6px 0 8px}
 .sock{width:52px; height:52px; border-radius:50%; border:2px dashed rgba(190,215,255,.35); background:radial-gradient(circle,#081221,#1a2f4a); cursor:pointer; display:flex; align-items:center; justify-content:center; color:rgba(190,215,255,.5); font-size:20px}
 .sock.full{border-style:solid; border-color:rgba(190,215,255,.6)}
-.sock.on{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,206,122,.25)}
+.sock.on{border-color:var(--amber2); box-shadow:0 0 0 3px rgba(255,196,107,.25)}
 .zWordOn{border:1px solid rgba(207,139,255,.5); background:rgba(207,139,255,.12); border-radius:10px; padding:6px 10px; font-size:12.5px; margin-bottom:6px}
 .zExtra{display:flex; flex-wrap:wrap; gap:5px; margin:6px 0}
 .zExtra .panelTitle{width:100%; margin-bottom:0}
@@ -136,14 +136,14 @@
 .zPick{display:flex; flex-direction:column; gap:5px; max-height:220px; overflow:auto}
 .zPickBtn{display:flex; flex-wrap:wrap; align-items:center; gap:7px; text-align:left; padding:7px 10px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--cream); font:inherit; font-size:12.5px; cursor:pointer}
 .zPickBtn:hover{border-color:var(--amber)}
-.zPickBtn small{width:100%; font-size:11px; color:rgba(247,239,226,.6)}
+.zPickBtn small{width:100%; font-size:11px; color:rgba(255,253,247,.6)}
 .zUpg{border-top:1px solid var(--line); margin-top:8px; padding-top:8px}
 .zUpgRow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px}
 .zWords{margin-top:8px; font-size:12.5px}
 .zWords summary{cursor:pointer; font-weight:700; color:var(--amber2)}
 .zWord{display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:5px 0; border-bottom:1px solid var(--line)}
 .zWord.on{color:#e6c8ff}
-.zWord small{width:100%; color:rgba(247,239,226,.6)}
+.zWord small{width:100%; color:rgba(255,253,247,.6)}
 .zWordRunes{display:inline-flex; gap:2px}
 .zCraftLayout{display:flex; flex-direction:column; gap:12px}
 .zCraftTree{height:min(56vh,520px)}
@@ -163,11 +163,11 @@
 /* Popis „Odaberi što pas uči” uz stablo vještina */
 .treeCard .modalHead{flex:none} /* uspravno ima dva reda, inače se naslov odreže */
 .tvIzbor{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px; margin-top:8px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.04)}
-.tvIzbor.jaci{border-color:rgba(255,206,122,.5)}
+.tvIzbor.jaci{border-color:rgba(255,196,107,.5)}
 .tvOvo{flex:1 1 130px; min-width:0; display:flex; align-items:center; gap:10px; min-height:44px; padding:0; border:0; background:none; color:var(--cream); font:inherit; text-align:left; cursor:pointer}
 .tvOvo i{flex:none; font-style:normal; font-size:24px}
 .tvOvo b{display:block; font-size:14px}
-.tvOvo small{display:block; font-size:12.5px; color:rgba(247,239,226,.8)}
+.tvOvo small{display:block; font-size:12.5px; color:rgba(255,253,247,.8)}
 .tvIzbor .tvAlloc{min-height:44px}
 .tvBtns{flex-wrap:wrap}
 @media (max-width:760px){

@@ -5,10 +5,11 @@ import { tipke } from './tipke.js';
 // dok = stoji i u donjoj traci na računalu · samo = klasa na body bez koje se stavka ne vidi
 // kratko = ime u donjoj traci, gdje je mjesta malo
 // kasnije = novom igraču (body.pocetnik, prva tri questa) stoji iza gumba „Pokaži sve”
+const ZNAK = (ime) => `<img class="znak" src="icons/${ime}.svg" alt="">`;
 const STAVKE = [
   { kod: 'KeyI', ikona: '🎒', ime: 'Torba', dok: true },
   { kod: 'KeyQ', ikona: '📜', ime: 'Questovi', dok: true },
-  { kod: 'KeyM', ikona: '🗺️', ime: 'Karta', dok: true },
+  { kod: 'KeyM', ikona: ZNAK('karta'), ime: 'Karta', dok: true },
   { kod: 'KeyC', ikona: '🐕', ime: 'Lik psa', kasnije: true, dok: true },
   { kod: 'KeyK', ikona: '🌟', ime: 'Vještine', kasnije: true, dok: true },
   { kod: 'KeyX', ikona: '⚡', ime: 'Napredak i moći', kratko: 'Napredak', dok: true },
@@ -16,7 +17,7 @@ const STAVKE = [
   { kod: 'Comma', ikona: '🎨', ime: 'Ukrasi', dok: true },
   { kod: 'KeyG', ikona: '🏗️', ime: 'Gradnja', samo: 'uDivljini' },
   { kod: 'Tab', ikona: '🏅', ime: 'Postignuća', kasnije: true },
-  { kod: 'KeyY', ikona: '👥', ime: 'Igrači', dok: true },
+  { kod: 'KeyY', ikona: ZNAK('prijatelji'), ime: 'Igrači', dok: true },
   { kod: 'Period', ikona: '🏘️', ime: 'Moj čopor', kasnije: true },
   { kod: 'KeyZ', ikona: '🐾', ime: 'Pohodi čopora', kasnije: true, samo: 'imaPohode' },
   { kod: 'Enter', ikona: '💬', ime: 'Chat', dok: true },

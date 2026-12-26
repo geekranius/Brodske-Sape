@@ -129,9 +129,9 @@ export const UVIJEK_DOSTUPNI = ['sklonista', 'divljina'];
 
 /** Vrste krajeva na karti. Vrsta s jednim krajem otvara ga odmah, a ostale pokažu svoje krajeve. */
 export const VRSTE_KRAJEVA = [
-  { id: 'sklonista', icon: '🏠', naslov: 'Skloništa' },
+  { id: 'sklonista', icon: '<img class="znak" src="icons/skloniste.svg" alt="">', naslov: 'Skloništa' },
   { id: 'otvoreni', icon: '🌲', naslov: 'Otvoreni svijet' },
-  { id: 'krajevi', icon: '🗺️', naslov: 'Krajevi' },
+  { id: 'krajevi', icon: '<img class="znak" src="icons/krajevi.svg" alt="">', naslov: 'Krajevi' },
   { id: 'tamnice', icon: '🗝️', naslov: 'Tamnice' },
 ];
 export const skupineKrajeva = (krajevi, tamnice = []) => {

@@ -23,7 +23,7 @@
 .skBriga i{font-style:normal; font-size:26px; line-height:1.2}
 .skBriga b{font-size:13px}
 .skBriga small{font-size:11px; opacity:.75}
-.skBriga:hover:not(:disabled){background:rgba(255,206,122,.18)}
+.skBriga:hover:not(:disabled){background:rgba(255,196,107,.18)}
 .skBriga.voli{border-color:rgba(255,176,46,.7)}
 .skBriga:disabled{opacity:.45}
 .skDno{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:14px}
@@ -33,7 +33,7 @@
 .skOzn.izm,.skOzn.staro{color:var(--amber2)}
 .skLista{display:flex; flex-direction:column; gap:7px}
 .skRed{display:flex; align-items:center; gap:12px; text-align:left; padding:8px 10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--cream); font:inherit; cursor:pointer}
-.skRed:hover{background:rgba(255,206,122,.12)}
+.skRed:hover{background:rgba(255,196,107,.12)}
 .skRed span{flex:1; min-width:0}
 .skRed small{opacity:.75}
 .skRed em{font-style:normal; font-size:12px}

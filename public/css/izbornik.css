@@ -33,10 +33,10 @@
 }
 
 /* gumbi: glavni je zlatan i ima tijelo, ostali su mirni */
-:is(.dlgBtn.primary,.miniBtn.main,.repSendBtn){background:linear-gradient(#ffdc93,#f7ad3c); color:#3b1d00; border:0; font-weight:900; box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #b8691a}
-:is(.dlgBtn.primary,.miniBtn.main,.repSendBtn):active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 1px 0 #b8691a}
+:is(.dlgBtn.primary,.miniBtn.main,.repSendBtn){background:linear-gradient(#fcc06c,#f7a63a); color:#3b1d00; border:0; font-weight:900; box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #c94f2e}
+:is(.dlgBtn.primary,.miniBtn.main,.repSendBtn):active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 1px 0 #c94f2e}
 .miniBtn.main:disabled{box-shadow:none}
-.miniBtn.main:hover:not(:disabled){background:linear-gradient(#ffe5ae,#fbb84f)}
+.miniBtn.main:hover:not(:disabled){background:linear-gradient(#ffd08c,#fbb450)}
 .playTab.sel{border-color:transparent; background:var(--cream); color:#10233c}
 .miniBtn{min-height:42px; font-size:14px}
 .playPanel,.racunBox{border:0; background:rgba(255,255,255,.05)}
@@ -55,9 +55,9 @@
 #dogBadgeIcon img{width:62px; height:62px; margin-top:6px; flex:none}
 #dogBadgeName{font-size:16.5px}
 #dogBadgeBreed{font-size:12.5px}
-#levelPill{border:0; font-size:12.5px; letter-spacing:0; font-weight:900; background:rgba(255,206,122,.16)}
+#levelPill{border:0; font-size:12.5px; letter-spacing:0; font-weight:900; background:rgba(255,196,107,.16)}
 #xpWrap{left:68px; right:14px; bottom:8px; height:7px; border-radius:4px; background:rgba(4,10,20,.6)}
-#xpFill{border-radius:4px; background:linear-gradient(90deg,#f7ad3c,#ffe29a)}
+#xpFill{border-radius:4px; background:linear-gradient(90deg,#f7a63a,#ffe29a)}
 .coin{border:0; border-radius:999px; padding:9px 14px; font-size:14.5px; font-weight:900}
 .hudBtn{border:0; border-radius:50%; width:40px; height:40px}
 .hudBtn:hover{background:var(--panel2)}
@@ -91,8 +91,10 @@
 .izbCard{width:min(720px,94vw)}
 .izbMreza{display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:10px}
 .izbKut{position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; padding:16px 6px 13px; border:0; border-radius:18px; background:rgba(255,255,255,.07); color:var(--cream); font:900 14.5px/1.15 Nunito,system-ui,sans-serif; text-align:center; cursor:pointer; transition:background .14s, transform .14s}
-.izbKut:hover{background:rgba(255,206,122,.2); transform:translateY(-3px)}
+.izbKut:hover{background:rgba(255,196,107,.2); transform:translateY(-3px)}
 .izbKut i{font-style:normal; font-size:34px; line-height:1.1}
+.znak{width:1.35em; height:1.35em; vertical-align:-.34em}
+:is(.izbKut,.dockBtn) .znak{display:block; width:1.1em; height:1.1em; margin:auto}
 .izbKut kbd{position:absolute; right:8px; top:8px; padding:1px 7px; border-radius:7px; background:rgba(4,10,20,.5); color:var(--amber2); font:800 11.5px/18px Nunito,system-ui,sans-serif}
 body.touchMode .izbKut kbd{display:none}
 .izbRacun{display:none; width:100%; min-height:44px; margin:4px 0 12px}
@@ -200,9 +202,9 @@ body.touchMode .naTipke, body:not(.touchMode) .naDodir{display:none}
 .qDio > summary{padding:0 14px; border-radius:14px; background:rgba(255,255,255,.05); font-size:14px; letter-spacing:0; text-transform:none}
 .qDio > summary span{margin-left:auto; font-size:13px}
 .qDio > :not(summary){margin-top:10px}
-.qDio .qDio > summary{background:none; color:rgba(247,239,226,.7)}
-.achItem.locked .achName{color:rgba(247,239,226,.75)}
-.izbSve{background:rgba(255,206,122,.12); color:var(--amber2)}
+.qDio .qDio > summary{background:none; color:rgba(255,253,247,.7)}
+.achItem.locked .achName{color:rgba(255,253,247,.75)}
+.izbSve{background:rgba(255,196,107,.12); color:var(--amber2)}
 body.pocetnik .dockBtn.kasnije{display:none}
 body.bezSuljanja .tSulj{display:none}
 body.touchMode .helpGrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
@@ -214,7 +216,7 @@ body.touchMode .trackTitle, body.touchMode .trackHow{font-size:15px}
 body.touchMode #questTracker{width:270px}
 body.touchMode .toast, body.touchMode.hudToastsCompact .toast{max-width:310px}
 body.touchMode .toast b{font-size:16px}
-body.touchMode .toast span, body.touchMode.hudToastsCompact .toast span{font-size:15px; color:rgba(247,239,226,.85)}
+body.touchMode .toast span, body.touchMode.hudToastsCompact .toast span{font-size:15px; color:rgba(255,253,247,.85)}
 /* početnik ne može slučajno zatvoriti jedinu uputu */
 body.touchMode.pocetnik .trkBtns [data-trk="sort"], body.touchMode.pocetnik .trkBtns [data-trk="hide"]{display:none}
 body.touchMode #trackerBody{max-height:42vh}

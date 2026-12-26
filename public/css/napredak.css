@@ -2,7 +2,7 @@
 /* traka moći */
 #mociBar{position:absolute; left:50%; bottom:64px; transform:translateX(-50%); display:flex; gap:7px; opacity:var(--hud-op,1); zoom:var(--hud-scale,1)}
 #mociBar.hidden, body.hudOff #mociBar, body.gradim #mociBar{display:none}
-.mocBtn{--p:0deg; position:relative; width:50px; height:50px; border-radius:14px; border:2px solid rgba(255,206,122,.5); background:linear-gradient(160deg,rgba(58,47,36,.95),rgba(20,16,12,.95));
+.mocBtn{--p:0deg; position:relative; width:50px; height:50px; border-radius:14px; border:2px solid rgba(255,196,107,.5); background:linear-gradient(160deg,rgba(58,47,36,.95),rgba(20,16,12,.95));
   color:var(--cream); padding:0; cursor:pointer; pointer-events:auto; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.4); touch-action:none; -webkit-tap-highlight-color:transparent}
 .mocBtn:hover{border-color:var(--amber2)}
 .mocBtn.velika{border-color:#cf8bff; margin-left:5px; box-shadow:0 0 12px rgba(207,139,255,.35)}
@@ -59,19 +59,19 @@ body.hudOff #xpPop{display:none}
 .putGlava{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px}
 .putKrug{flex:none; width:66px; height:66px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(#0f1d31 57%,transparent 58%),conic-gradient(var(--amber2) var(--p),rgba(255,255,255,.12) 0)}
 .putKrug b{font-size:25px; font-weight:900}
-.putOpis{display:flex; flex-direction:column; gap:2px; font-size:12px; color:rgba(247,239,226,.7)}
+.putOpis{display:flex; flex-direction:column; gap:2px; font-size:12px; color:rgba(255,253,247,.7)}
 .putOpis h3{margin:0; font-size:18px; color:var(--cream)}
 .putOdmor{color:#9fd0ff}
-.putLiga{display:flex; gap:9px; align-items:center; margin-left:auto; border:1px solid var(--line); border-radius:14px; padding:8px 13px; background:rgba(255,206,122,.07)}
+.putLiga{display:flex; gap:9px; align-items:center; margin-left:auto; border:1px solid var(--line); border-radius:14px; padding:8px 13px; background:rgba(255,196,107,.07)}
 .putLiga i{font-style:normal; font-size:27px}
 .putLiga b{display:block; font-size:14px; color:var(--amber2)}
-.putLiga span{font-size:11.5px; color:rgba(247,239,226,.65)}
+.putLiga span{font-size:11.5px; color:rgba(255,253,247,.65)}
 #putBody .zTab em{font-style:normal; background:#8dff9a; color:#12310f; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:900; margin-left:3px}
 .putSadrzaj{overflow:auto; min-height:0; flex:1; overscroll-behavior:contain; padding-right:4px}
 #putBody .tvAlloc:disabled{opacity:.35; cursor:not-allowed}
 .staza{display:flex; gap:9px; overflow-x:auto; padding:6px 2px 14px; position:relative}
 .stKart{flex:0 0 158px; display:flex; flex-direction:column; gap:5px; border:1px solid var(--line); border-radius:15px; padding:11px; background:rgba(255,255,255,.03); font-size:12px; min-height:236px}
-.stKart.velika{flex-basis:182px; background:linear-gradient(180deg,rgba(255,206,122,.13),rgba(255,255,255,.03))}
+.stKart.velika{flex-basis:182px; background:linear-gradient(180deg,rgba(255,196,107,.13),rgba(255,255,255,.03))}
 .stKart.ceka{border-color:#8dff9a; box-shadow:0 0 14px rgba(141,255,154,.25)}
 .stKart.sada{border-color:var(--amber2)}
 .stKart.uzeto{opacity:.55}
@@ -79,28 +79,28 @@ body.hudOff #xpPop{display:none}
 .stIme{font-weight:800; min-height:2.5em}
 .stKart ul{list-style:none; margin:0; padding:0; line-height:1.55}
 .stOtk{border-top:1px solid var(--line); padding-top:5px; color:#ffe2a8; font-weight:700}
-.stStanje{margin-top:auto; font-size:11.5px; color:rgba(247,239,226,.55)}
+.stStanje{margin-top:auto; font-size:11.5px; color:rgba(255,253,247,.55)}
 .stKart .tvAlloc{margin-top:auto}
 .putBodovi{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px}
 .mocVrh{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; margin-bottom:9px}
 .mocVrh b{color:var(--amber2)}
 .mocMreza{display:grid; grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); gap:10px; margin-top:10px}
 .mocKart{--c:#cf8bff; border:1px solid var(--line); border-left:4px solid var(--c); border-radius:14px; padding:11px 12px; background:rgba(255,255,255,.03); display:flex; flex-direction:column; gap:6px; font-size:12px}
-.mocKart.ima{background:rgba(255,206,122,.07)}
+.mocKart.ima{background:rgba(255,196,107,.07)}
 .mocKart.zaklj{opacity:.6}
 .mocGore,.majGore{display:flex; align-items:center; gap:10px}
 .mocGore i,.majGore i{font-style:normal; font-size:27px}
 .mocGore b,.majGore b{display:block; font-size:14.5px}
-.mocGore small,.majGore small{color:rgba(247,239,226,.6); font-size:11px}
+.mocGore small,.majGore small{color:rgba(255,253,247,.6); font-size:11px}
 .mocPip{margin-left:auto; display:flex; gap:4px}
 .mocPip u{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.14)}
 .mocPip u.on{background:var(--c); box-shadow:0 0 6px var(--c)}
-.mocKart p{margin:0; line-height:1.4; color:rgba(247,239,226,.85)}
+.mocKart p{margin:0; line-height:1.4; color:rgba(255,253,247,.85)}
 .mocBroj{display:flex; flex-wrap:wrap; gap:4px}
 .mocBroj span{border:1px solid var(--line); border-radius:999px; padding:2px 8px; font-size:11px}
 .mocDalje{font-size:11px; color:#9fe0a2}
 .mocDno{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto}
-.mocDno em{font-style:normal; color:rgba(247,239,226,.6)}
+.mocDno em{font-style:normal; color:rgba(255,253,247,.6)}
 .mocMj{display:flex; gap:4px}
 .mocMj button{width:32px; height:32px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--cream); font-weight:900; cursor:pointer; padding:0}
 .mocMj button.on{background:var(--amber); color:#241505}
@@ -114,7 +114,7 @@ body.hudOff #xpPop{display:none}
 .majKart.zaklj{opacity:.55}
 .majGore .tvAlloc{margin-left:auto}
 .majKart .zBar{width:100%; margin:8px 0 5px}
-.majKart > small{font-size:11px; color:rgba(247,239,226,.65)}
+.majKart > small{font-size:11px; color:rgba(255,253,247,.65)}
 @media (max-width:700px),(max-height:520px){
   .putCard{height:94vh} .putGlava{gap:8px; margin-bottom:7px} .putKrug{width:46px; height:46px} .putKrug b{font-size:18px}
   .putLiga{margin-left:0; padding:5px 9px} .putLiga i{font-size:20px} #putBody .zTabs{margin-bottom:7px; flex-wrap:nowrap; overflow-x:auto; flex:none} #putBody .zTab{padding:7px 10px; font-size:12px; white-space:nowrap}

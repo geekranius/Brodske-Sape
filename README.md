@@ -8,7 +8,7 @@
 
 [![Testovi](https://github.com/geekranius/Brodske-Sape/actions/workflows/test.yml/badge.svg)](https://github.com/geekranius/Brodske-Sape/actions/workflows/test.yml)
 
-<a href="https://brodske-sape.paw-to-paw.com"><img src="docs/slike/naslovna.jpg" alt="Brodske šape: psi ispred fontane na Trgu pobjede" width="100%"></a>
+<a href="https://brodske-sape.paw-to-paw.com"><img src="docs/slike/naslovna.jpg" alt="Brodske šape: haski, maskota igre" width="100%"></a>
 
 </div>
 
