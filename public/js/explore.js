@@ -481,7 +481,7 @@ export class Exploration {
     });
     g.rewardSimple({ bones: LOST.reward.bones, xp: LOST.reward.xp, icon: l.icon, title: `${l.name} je kod vlasnika`, text: 'Dobro djelo za danas.' });
     if (Math.random() < 0.5) {
-      const pool = Object.keys(TREATS);
+      const pool = Object.keys(TREATS).filter((id) => !TREATS[id].advent);
       g.addTreat(pool[Math.floor(Math.random() * pool.length)], 1);
     }
     g.dailyEvent('lost');

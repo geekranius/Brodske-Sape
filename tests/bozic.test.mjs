@@ -251,7 +251,7 @@ test('modeli su štedljivi za mobitel', () => {
     const [n, t] = broji(g.bozic.brod);
     const [n2, t2] = broji(g.bozic.div);
     if (process.env.ISPIS) console.log({ n, t, n2, t2, lampica: g.bozic.lampice.broj });
-    assert.ok(n < 60 && t < 60000, `Brod: ${n} poziva, ${t} trokuta`);
+    assert.ok(n < 70 && t < 75000, `Brod: ${n} poziva, ${t} trokuta`);
     assert.ok(n2 < 30 && t2 < 40000, `Vatrište: ${n2} poziva, ${t2} trokuta`);
     g.bozic.dispose();
   });

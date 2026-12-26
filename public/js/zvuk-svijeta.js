@@ -7,9 +7,11 @@ import {
 import { Glazba } from './glazba.js';
 import { HOD } from './zvuk-sinteza.js';
 import { citac } from './citanje.js';
+import { zamorBuffer } from './zamor.js';
+import { jeBozic } from './bozic-podaci.js';
 import { naDijelove, glasGovora, izgovorPlan } from './govor.js';
 
-const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa'];
+const PODLOGE = ['vjetar', 'grad', 'cvrcci', 'lisce', 'spilja', 'stroj', 'kukuruz', 'rijeka', 'jezero', 'kisa', 'zamor'];
 const GLASNOCA_GOVORA = 0.5; // potiho, ispod teksta
 const MAX_JEDNOKRATNIH = 7; // istovremeno, da se ništa ne nagomila
 
@@ -55,7 +57,8 @@ export class ZvukSvijeta {
       const zone = g.world.zoneAt?.(g.pos.x, g.pos.z);
       this.zoneId = zone?.id || '';
       this.kraj = g.world.predjelAt?.(g.pos.x, g.pos.z) || '';
-      this.mjesto = zvukMjesta(g.region, this.zoneId, noc, this.kraj);
+      this.blagdan = jeBozic() && (g.region === 'zagreb' || g.region === 'brod');
+      this.mjesto = zvukMjesta(g.region, this.zoneId, noc, this.kraj, this.blagdan);
       // glazba se mijenja tek kad je pas nekoliko sekundi u novom kraju (ne na samoj granici)
       if (this.region !== g.region) {
         this.region = g.region;
@@ -79,8 +82,8 @@ export class ZvukSvijeta {
 
     // glazba: izazov ili igra > mjesto i doba dana
     const akcija = !!(g.activity || g.training || g.convoy || g.golf?.active || g.challenges?.run?.phase === 'running');
-    const tema = odaberiTemu({ region: g.region, akcija, noc, kraj: this.glazbaKraj });
-    this.glazba.update(tema, akcija);
+    const tema = odaberiTemu({ region: g.region, akcija, noc, kraj: this.glazbaKraj, blagdan: this.blagdan, predstava: g.docek?.tema });
+    this.glazba.update(tema, akcija || !!g.docek?.tema, this.blagdan);
     // dok lik govori, glazba je tiša
     if ((g.ui.dialogueOpen || citac.cita) && t > (this._duckDo || 0)) {
       this._duckDo = t + 0.5;
@@ -153,6 +156,24 @@ export class ZvukSvijeta {
       lfo(0.6, 0.12, sw.gain);
       petlja(a.brownBuf, 1.6).connect(f).connect(f2).connect(sw).connect(o.g);
       p.grad = { ...o, max: 0.45 };
+    }
+    // žamor ljudi na Adventu: snimka se složi tek kad prvi put zatreba
+    {
+      const o = izlaz();
+      const f = filtar('lowpass', 1500, 0.4);
+      const f2 = filtar('highpass', 160, 0.4);
+      const sw = c.createGain();
+      sw.gain.value = 0.8;
+      lfo(0.11, 0.16, sw.gain);
+      f.connect(f2).connect(sw).connect(o.g);
+      p.zamor = {
+        ...o, max: 0.2,
+        kreni: () => {
+          const b = zamorBuffer(c);
+          petlja(b).connect(f);
+          petlja(b, 0.87).connect(f);
+        },
+      };
     }
     // cvrčci: visoki ton s brzim titrajem amplitude (cvrč-cvrč)
     {
@@ -289,6 +310,8 @@ export class ZvukSvijeta {
       // sloj koji se ne čuje odspoji se nakon stišavanja: ne troši procesor (mobitel)
       const izlaz = b.panNode || b.g;
       if (v > 0) {
+        b.kreni?.();
+        b.kreni = null;
         if (b.spava) izlaz.connect(this.a.svijet);
         b.spava = false;
         b.tihoOd = null;
@@ -490,6 +513,26 @@ export class ZvukSvijeta {
           const koliko = 1 + Math.floor(r() * 3);
           for (let i = 0; i < koliko; i++) a.bark(0.07, vel, { dest: out, delay: i * (0.34 + r() * 0.12), rez: 1300 });
         }
+        break;
+      case 'psiRazgovor':
+        // dva psa se tiho dozivaju s dviju strana trga: prvi pita, drugi odgovara
+        {
+          const lijevi = a.out('svijet', -0.7, glas * 0.8);
+          const desni = a.out('svijet', 0.7, glas * 0.8);
+          setTimeout(() => { lijevi.disconnect(); desni.disconnect(); }, 7000);
+          const [mali, veliki] = [0.55 + r() * 0.3, 1.15 + r() * 0.4];
+          let kad = 0;
+          for (let i = 0; i < 2 + Math.floor(r() * 3); i++) {
+            for (let k = 0; k < 1 + Math.floor(r() * 2); k++) {
+              a.bark(0.045, i % 2 ? veliki : mali, { dest: i % 2 ? desni : lijevi, delay: kad, rez: 1500 });
+              kad += 0.26 + r() * 0.1;
+            }
+            kad += 0.4 + r() * 0.45;
+          }
+        }
+        break;
+      case 'praporci':
+        for (let i = 0; i < 9; i++) T(2300 + (i % 3) * 420, 0.12, 'triangle', 0.012, i * 0.17);
         break;
       case 'bicikl':
         T(2300, 0.5, 'sine', 0.035);

@@ -2,6 +2,7 @@
 // i od čega je sastavljena glazba. Čisti podaci i matematika bez Web Audija,
 // pa ih dijele zvuk-svijeta.js, glazba.js i testovi.
 import { MELODIJE } from './melodije.js';
+import { MELODIJE_BOZIC, TEME_BOZIC, blagdanskaTema } from './melodije-bozic.js';
 
 // ------------------------------------------------------------------ ambijent
 // Podloge (beds) su stalni zvukovi 0..1: vjetar, grad (žamor), cvrcci, lisce, spilja,
@@ -28,6 +29,7 @@ export const ZVUK_REGIJA = {
   gajna: R({ vjetar: 0.3, cvrcci: 0.35 }, { ptica: 7, zaba: 2.5, caplja: 0.8, patka: 1, konjDaleko: 0.5 }),
   stribor: R({ lisce: 0.4, vjetar: 0.2, cvrcci: 0.3 }, { ptica: 3, kukavica: 1.2, djetlic: 0.6, zvono: 0.3 }),
   basne: R({ vjetar: 0.26, cvrcci: 0.3, lisce: 0.15 }, { ptica: 7, kokos: 0.5, zvono: 0.35, bumbar: 0.8 }),
+  zagreb: R({ grad: 0.3, vjetar: 0.14 }, { golub: 1.5, zvono: 0.35, pasDaleko: 0.8 }),
   predvorje: R({ vjetar: 0.3 }, { zvono: 0.6, ptica: 1.5 }),
   pohod: R({ spilja: 0.45, vjetar: 0.15 }, { kapljica: 2.5, kamencic: 0.8 }),
 };
@@ -123,6 +125,14 @@ export const ZVUK_ZONA = {
   bs_bara: R({}, { zaba: 7, caplja: 2, riba: 1.5 }),
   bs_hoda: R({ lisce: 0.65 }, { ptica: 6, djetlic: 1.5 }),
   bs_brdo: R({ vjetar: 0.8 }, { sokol: 1 }),
+  // Zagreb
+  zg_trg: R({ grad: 0.45 }, { golub: 3 }),
+  zg_kaptol: R({ grad: 0.15 }, { zvono: 1.6 }),
+  zg_dolac: R({ grad: 0.5 }, { golub: 3 }),
+  zg_gornji: R({ grad: 0.08, vjetar: 0.25 }, { zvono: 0.7 }),
+  zg_markov: R({ grad: 0.12, vjetar: 0.22 }, { zvono: 0.8, golub: 2 }),
+  zg_strossmayerovo: R({ grad: 0.1, vjetar: 0.32 }, { zvono: 0.6 }),
+  zg_ribnjak: R({ grad: 0.06, vjetar: 0.2 }, { pasDaleko: 3 }),
   // Labirint
   lab_strasila: R({}, { vrana: 3 }),
 };
@@ -135,9 +145,21 @@ export function jeNoc(sat) {
 const PODZEMLJE = new Set(['katakombe', 'loznica', 'marsonija', 'ledena', 'pohod']);
 export const jePodzemlje = (region) => PODZEMLJE.has(region) || String(region).startsWith('dt_');
 
+// koliko je gdje živo na Adventu (0–1)
+const ZAMOR_KVART = { trg: 0.8, europski: 0.55, tkalca: 0.7, zrinjevac: 0.75, dolac: 0.65, cvjetni: 0.6, ilica: 0.5, strossmayerov: 0.6, tomislavac: 0.55, strossmayerovo: 0.5, markov: 0.3, gornji: 0.2, radiceva: 0.35, kaptol: 0.3, ribnjak: 0.3 };
+const ZAMOR_BROD = { trg: 0.65, korzo: 0.6, riva: 0.3, samostan: 0.25, tvrdjava: 0.15 };
+
 // konačni recept za mjesto: regija + zona + doba dana
 // kraj = predjel Divljine ('snijeg'); vrijedi i u taborima i na znamenitostima koji nemaju svoj zapis
-export function zvukMjesta(region, zoneId, noc = false, kraj = '') {
+export function zvukMjesta(region, zoneId, noc = false, kraj = '', blagdan = false) {
+  if (blagdan) {
+    // Advent: tihi žamor ljudi i psi koji se dozivaju, i kasno navečer. Bez cvrčaka i sova.
+    const r = zvukMjesta(region, zoneId, false, kraj);
+    const zivo = region === 'zagreb' ? ZAMOR_KVART[kraj] ?? 0.4 : ZAMOR_BROD[zoneId] ?? 0.14;
+    delete r.podloge.cvrcci;
+    for (const v of ['bumbar', 'kukavica', 'ptica', 'zaba']) delete r.zvukovi[v];
+    return { podloge: { ...r.podloge, zamor: zivo }, zvukovi: { ...r.zvukovi, psiRazgovor: kraj === 'ribnjak' ? 4 : 1.1 + zivo * 1.6, praporci: 1.2 } };
+  }
   const reg = ZVUK_REGIJA[region] || ZVUK_REGIJA.brod;
   const zona = ZVUK_ZONA[zoneId] || ZVUK_ZONA[`dv_${kraj}`];
   const podloge = { ...reg.podloge, ...(zona?.podloge || {}) };
@@ -290,7 +312,11 @@ export const TEME = {
   predvorje: { ime: 'Čopor se okuplja', root: 50, ljestvica: DORSKI, tempo: 78, mjera: 4, akordi: [0, 6, 3, 0, 0, 6, 4, 0], vodi: 'zbor', pratnja: 'harfa', bas: 'dugi', gustoca: 0.4, drugi: 'frula', ritam: [[0, 'bubanj', 0.7], [2.5, 'bubanj', 0.4]] },
 };
 
+Object.assign(TEME, TEME_BOZIC);
+const SVE_MELODIJE = { ...MELODIJE, ...MELODIJE_BOZIC };
+
 export const TEMA_REGIJE = {
+  zagreb: 'zagreb',
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'divljina', sklonista: 'sklonista',
   katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'predvorje', pohod: 'podzemlje', gajna: 'gajna', stribor: 'stribor', basne: 'basne',
   dt_krijesnice: 'podzemlje', dt_medvjed: 'podzemlje', dt_hrast: 'dv_prasuma', dt_zrcala: 'dv_kristal', dt_rudnik: 'podzemlje',
@@ -298,8 +324,10 @@ export const TEMA_REGIJE = {
 };
 
 // koja glazba sada: izazov > tema regije; noću (stvarni sat) ista melodija, ali kao uspavanka
-export function odaberiTemu({ region, akcija = false, noc = false, kraj = '' }) {
+export function odaberiTemu({ region, akcija = false, noc = false, kraj = '', blagdan = false, predstava = null, ms = Date.now() }) {
   if (akcija) return 'akcija';
+  if (predstava) return predstava; // dronovi na nebu
+  if (blagdan && (region === 'zagreb' || region === 'brod')) return blagdanskaTema(region === 'brod' ? 'brod' : kraj, ms);
   // u Divljini svaki od osam krajeva ima svoju glazbu, stara dolina svoju
   const t = region === 'divljina' && TEME[`dv_${kraj}`] ? `dv_${kraj}` : TEMA_REGIJE[region] || 'brod';
   if (noc && !jePodzemlje(region) && region !== 'labirint') return `${t}@noc`;
@@ -365,7 +393,7 @@ const PENTA_PRESKOCI = new Set([3, 6]); // dur pentatonika: bez 4. i 7. stupnja
 export function fraza(temaId, broj = 0) {
   const tema = temaPo(temaId);
   const sid = String(temaId).split('@')[0]; // noćna inačica ima istu melodiju
-  if (MELODIJE[sid]) return napisana(tema, MELODIJE[sid], broj);
+  if (SVE_MELODIJE[sid]) return napisana(tema, SVE_MELODIJE[sid], broj);
   const mjera = tema.mjera;
   const motivRng = rng(hashStr(sid));
   const varRng = rng(hashStr(sid) ^ (broj * 2654435761));

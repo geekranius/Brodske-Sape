@@ -37,6 +37,7 @@ export function stvoriNebo(scene) {
     bottomColor: { value: B(0xd8e6ee) },
     uSunce: { value: new THREE.Vector3(0.5, 0.7, 0.4) },
     uMjesec: { value: new THREE.Vector3(-0.4, 0.6, -0.5) },
+    uMjesecJak: { value: 1 },
     uSunceBoja: { value: B(0xfff0d0) },
     uTama: { value: 0 },
     uVrijeme: { value: 0 },
@@ -56,7 +57,7 @@ export function stvoriNebo(scene) {
       vertexShader: 'varying vec3 vSmjer; void main(){ vSmjer = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
       uniform vec3 topColor; uniform vec3 midColor; uniform vec3 bottomColor;
-      uniform vec3 uSunce; uniform vec3 uMjesec; uniform vec3 uSunceBoja;
+      uniform vec3 uSunce; uniform vec3 uMjesec; uniform float uMjesecJak; uniform vec3 uSunceBoja;
       uniform float uTama; uniform float uVrijeme; uniform float uOblaci;
       uniform float uKisa; uniform float uDuga; uniform float uBrda;
       varying vec3 vSmjer;
@@ -91,8 +92,8 @@ export function stvoriNebo(scene) {
           float m = dot(d, uMjesec);
           float disk = smoothstep(0.9982, 0.9986, m);
           float sjena = smoothstep(0.9975, 0.9992, dot(d, normalize(uMjesec + vec3(0.022, 0.012, 0.0))));
-          c = mix(c, vec3(1.7, 1.75, 1.85) * (0.86 + 0.14 * bsSum(d.xy * 90.0)), disk * (1.0 - sjena * 0.82) * uTama);
-          c += vec3(0.35, 0.45, 0.75) * pow(max(0.0, m), 60.0) * 0.5 * uTama;
+          c = mix(c, vec3(1.7, 1.75, 1.85) * (0.86 + 0.14 * bsSum(d.xy * 90.0)), disk * (1.0 - sjena * 0.82) * uTama * uMjesecJak);
+          c += vec3(0.35, 0.45, 0.75) * pow(max(0.0, m), 60.0) * 0.5 * uTama * uMjesecJak;
         }
         // oblaci: ravnina visoko iznad svijeta, osvijetljeni sa sunčeve strane
         if (h > 0.015) {
@@ -274,6 +275,7 @@ export function stvoriNebo(scene) {
       const mt = D.faza === 'noc' ? 0.2 + D.t * 0.8 : D.faza === 'sumrak' ? D.t * 0.2 : D.t < 0.5 ? 1 : 0;
       const ma = 2.5 + mt * 1.9;
       const mv = 0.62 + Math.sin(mt * Math.PI) * 0.25;
+      uni.uMjesecJak.value = this.mjesec ?? 1;
       uni.uMjesec.value.set(Math.cos(ma) * Math.cos(mv), Math.sin(mv), Math.sin(ma) * Math.cos(mv)).normalize();
       if (tama > 0.5 * NOC_VANI) smjer.copy(uni.uMjesec.value);
       uni.topColor.value.copy(K.vrh).lerp(NOC.vrh, mrak);

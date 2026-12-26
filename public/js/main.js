@@ -16,6 +16,7 @@ import { createSklonistaWorld, addSklonistaEntrance } from './sklonista-svijet.j
 import { createGajnaWorld } from './gajna.js';
 import { createStriborWorld } from './stribor.js';
 import { createBasneWorld } from './basne.js';
+import { createZagrebWorld } from './zagreb.js';
 import { addKrajevi } from './krajevi-mjesta.js';
 import { addPapukEntrance } from './zima.js';
 import { createPohodWorld, createPredvorjeWorld, addPohodPortal, addDubokiUlazi } from './pohod-svijet.js';
@@ -130,6 +131,8 @@ const striborWorld = createStriborWorld(scene);
 striborWorld.root.visible = false;
 const basneWorld = createBasneWorld(scene);
 basneWorld.root.visible = false;
+const zagrebWorld = createZagrebWorld(scene);
+zagrebWorld.root.visible = false;
 addKrajevi({ brod: world, poloj: polojWorld, vinogorje: vinogorjeWorld });
 const predvorjeWorld = createPredvorjeWorld(scene);
 predvorjeWorld.root.visible = false;
@@ -522,7 +525,7 @@ net.on('joined', (m) => {
     camera,
     canvas,
     world,
-    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld, gajna: gajnaWorld, stribor: striborWorld, basne: basneWorld, predvorje: predvorjeWorld, pohod: pohodWorld },
+    worlds: { brod: world, poloj: polojWorld, ramarin: ramarinWorld, vinogorje: vinogorjeWorld, katakombe: katakombeWorld, labirint: labirintWorld, ...tamniceWorlds, dilj: diljWorld, papuk: papukWorld, divljina: divljinaWorld, sklonista: sklonistaWorld, gajna: gajnaWorld, stribor: striborWorld, basne: basneWorld, zagreb: zagrebWorld, predvorje: predvorjeWorld, pohod: pohodWorld },
     ui,
     audio,
     net,
@@ -739,7 +742,7 @@ window.addEventListener('pagehide', (e) => {
 
 // igra je mogla stati u bilo kojem kraju: iza početnog ekrana opet je Trg
 function svijetBroda() {
-  for (const w of [polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, basneWorld, predvorjeWorld, pohodWorld]) w.root.visible = false;
+  for (const w of [polojWorld, ramarinWorld, vinogorjeWorld, katakombeWorld, labirintWorld, ...Object.values(tamniceWorlds), diljWorld, papukWorld, divljinaWorld, sklonistaWorld, gajnaWorld, striborWorld, basneWorld, zagrebWorld, predvorjeWorld, pohodWorld]) w.root.visible = false;
   world.root.visible = true;
   scene.fog = new THREE.Fog(world.fog.color, world.fog.near, world.fog.far);
   world.skyRig.zadanaTama = null;

@@ -230,7 +230,7 @@ function osobine(npc) {
     suknja: z && !dijete && !snijeg && (star || !!l.apron),
     kosulja: !snijeg && !dijete && sl() < (z ? 0.45 : 0.7),
     kosa: !z ? 'kratka' : star ? 'pundja' : dijete || sl() < 0.35 ? 'rep' : 'duga',
-    kapa: !l.hat ? null : snijeg ? 'vunena' : star || l.apron || /duro|stipo|stipe|iva|kata|marin|ivo|pavo|evica|ljubica|cico|iskra/.test(id) ? 'sesir' : 'silterica',
+    kapa: l.bozicna ? 'vunena' : !l.hat ? null : snijeg ? 'vunena' : star || l.apron || /duro|stipo|stipe|iva|kata|marin|ivo|pavo|evica|ljubica|cico|iskra/.test(id) ? 'sesir' : 'silterica',
     mlad,
   };
 }
@@ -734,13 +734,16 @@ function remen(o) {
 
 function pokrivalo(o) {
   if (!o.kapa) return [];
-  const osn = new THREE.Color(o.l.hat);
+  const osn = new THREE.Color(o.l.bozicna || o.l.hat);
+  const bijela = new THREE.Color(0xfaf8f2);
   if (o.kapa === 'vunena') {
     const m = izlij([plus(elipsoid([0, 0.062, -0.018], [0.094, 0.108, 0.113]), 0.01, GLAVA), plus(obruc([0, 0.066, -0.016], 0.093, 0.111, 0.015, -0.16), 0.006, GLAVA), plus(elipsoid([0, 0.185, -0.03], [0.028, 0.027, 0.028]), 0.006, GLAVA)], 0.0075, {
       tanko: true,
       rub: (x, y, z) => 0.05 + (z + 0.016) * 0.16 - y,
       nabor: (x, y, z) => (y > 0.165 ? (sum3(x * 160, y * 160, z * 160) - 0.5) * 0.008 : Math.sin(Math.atan2(x, z + 0.018) * 46) * 0.0017),
     });
+    // božićna: bijeli rub i cof
+    if (o.l.bozicna) return [{ m, boja: (c, x, y, z) => c.copy(y > 0.163 || y - z * 0.16 < 0.092 ? bijela : osn), kapa: true }];
     return [{ m, boja: (c, x, y, z) => c.copy(osn).multiplyScalar(y > 0.163 ? 1.5 : Math.abs(y - 0.105) < 0.009 ? 1.6 : y - z * 0.16 < 0.088 ? 0.8 : 1), kapa: true }];
   }
   if (o.kapa === 'silterica') {

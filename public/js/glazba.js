@@ -32,7 +32,8 @@ export class Glazba {
   }
 
   // zove se svaki kadar; zeli = id teme, stalno = svira bez pauze (izazovi)
-  update(zeli, stalno = false) {
+  // blaga = blagdanska glazba: kratke stanke, pa trg nikad nije dugo tih
+  update(zeli, stalno = false, blaga = false) {
     const c = this.ctx;
     if (!c || c.state !== 'running') return;
     if (this.a.razina.glazba === 0 || this.a.muted) {
@@ -58,8 +59,8 @@ export class Glazba {
       const { id, kraj } = this.svira;
       this.fraza += 1;
       this.svira = null; // rep fraze odzvoni sam
-      const nastavi = stalno || this.fraza % 2 === 1; // istraživanje: dvije fraze pa tišina
-      if (!nastavi) this.tisinaDo = now + 14 + Math.random() * 18;
+      const nastavi = stalno || this.fraza % (blaga ? 4 : 2) !== 0; // istraživanje: dvije fraze pa tišina
+      if (!nastavi) this.tisinaDo = now + (blaga ? 3 + Math.random() * 4 : 14 + Math.random() * 18);
       else if (!this.kreni(id, Math.max(now, kraj))) this.tisinaDo = kraj;
     }
   }

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { createHuman } from './likovi.js';
 import { spojiCovjeka } from './spoji.js';
-import { circleCollider } from './physics.js';
+import { boxCollider, circleCollider } from './physics.js';
 import { rastSRazinom } from './nagrade.js';
 import { UKRASI } from './ukrasi-podaci.js';
 import { keyText } from './ui.js';
@@ -14,10 +14,25 @@ import {
 } from './bozic-podaci.js';
 import { napraviBor, napraviLampice, napraviSanduk, napraviIzgubljeni, Snijeg } from './bozic-modeli.js';
 import { jednina } from './jezik.js';
+import { STANDOVI_BROD } from './zagreb-sadrzaj.js';
+import { kucica } from './zagreb-advent.js';
+import { spojiNepomicno, spojiPoMaterijalu } from './spoji.js';
 
 const PAHULJA = { low: 160, medium: 280, high: 420, ultra: 520 };
 const zvjezdica = (n) => (jednina(n) ? 'zvjezdicu' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'zvjezdice' : 'zvjezdica');
 const V = new THREE.Vector3();
+const RUHO = [0xb8262c, 0x2f7a46, 0xf0ece0, 0x8a1f2a, 0x2f5a8a];
+/** Lik u božićnom ruhu: kapa s cofom, šal i svečane boje. Izvorni opis ostaje netaknut. */
+export function bozicnoRuho(npc) {
+  if (!npc.look || (npc.kind || 'human') !== 'human' || npc.id === VILKO.id || !(npc.bozicnaKapa || (npc.region || 'brod') === 'brod')) return npc;
+  let h = 7;
+  for (const c of npc.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const { hat, ...look } = npc.look;
+  const svoje = npc.region === 'zagreb';
+  npc.look = { ...look, bozicna: h % 5 === 2 ? 0x2f8a46 : 0xc8282c, shirt: svoje ? look.shirt : RUHO[h % 5], scarf: look.scarf || (h % 5 === 2 || RUHO[h % 5] === 0xb8262c ? 0xf4f0e6 : 0xc8282c) };
+  if (hat && svoje) npc.look.hatPrije = hat;
+  return npc;
+}
 
 export class Bozic {
   constructor(game) {
@@ -98,20 +113,93 @@ export class Bozic {
     this.vilko.scale.setScalar(VILKO.scale);
     g.add(this.vilko);
     this.sudar(w, VILKO.x, VILKO.z, 0.4, 1.6, 'lik');
+    this.zimskiBrod(w, g);
     w.root.add(g);
   }
 
+  /** Snijeg na krovovima i trgu, lampice pod svim krovovima, kućice, snjegovići i kape za životinje. */
+  zimskiBrod(w, g) {
+    const dio = (gr, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+      const o = new THREE.Mesh(geo, m?.isMaterial ? m : this.boja(m));
+      o.position.set(x, y, z);
+      o.rotation.set(rx, ry, rz);
+      o.castShadow = o.receiveShadow = true;
+      gr.add(o);
+      return o;
+    };
+    const snijeg = this.boja(0xf2f7fc);
+    const krovovi = new THREE.Group();
+    g.add(krovovi);
+    for (const k of w.kuce || []) {
+      const o = new THREE.Group();
+      o.position.set(k.x, k.h, k.z);
+      o.rotation.y = k.rotY || 0;
+      krovovi.add(o);
+      const pola = (k.d + 0.9) / 2;
+      const kosina = Math.hypot(pola, k.roofH);
+      const kut = Math.atan2(k.roofH, pola);
+      // gornje dvije trećine krova su bijele, a uz rub proviruje crijep
+      for (const s of [-1, 1]) dio(o, new THREE.BoxGeometry(k.w + 0.7, 0.12, kosina * 0.72), snijeg, 0, k.roofH * 0.64 + 0.07, s * pola * 0.36, s * kut).castShadow = false;
+    }
+    spojiNepomicno(krovovi);
+    // nanosi snijega po gradu
+    const nanosi = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xeef4fa }), 300);
+    const d = new THREE.Object3D();
+    let n = 0;
+    for (let i = 0; i < 1300 && n < 300; i++) {
+      const x = -84 + ((i * 47.31) % 172);
+      const z = -72 + ((i * 29.73) % 136);
+      if (w.isWater?.(x, z) || w.isBlocked(x, z, 1.1) || Math.abs(w.groundHeight(x, z)) > 0.3 || (w.roads || []).some((r) => Math.abs(x - r.x) < r.w / 2 + 0.6 && Math.abs(z - r.z) < r.d / 2 + 0.6)) continue;
+      d.position.set(x, w.groundHeight(x, z) - 0.02, z);
+      d.rotation.y = i;
+      d.scale.set(1.3 + (i % 5) * 0.55, 0.09 + (i % 3) * 0.04, 1.1 + (i % 4) * 0.5);
+      d.updateMatrix();
+      nanosi.setMatrixAt(n++, d.matrix);
+    }
+    nanosi.count = n;
+    nanosi.receiveShadow = true;
+    nanosi.name = 'nanosi';
+    g.add(nanosi);
+    // adventske kućice: iste kao u Zagrebu
+    for (const [id, s] of Object.entries(STANDOVI_BROD)) {
+      const o = new THREE.Group();
+      o.position.set(s.x, w.groundHeight(s.x, s.z), s.z);
+      o.rotation.y = s.ry;
+      kucica({ dio }, o, s, s.roba[0][1] === 'stapic' ? 'slavlje' : 'fritule');
+      spojiNepomicno(o);
+      spojiPoMaterijalu(o);
+      o.name = `advent_${id}`;
+      g.add(o);
+      const c = Object.assign(boxCollider(s.x, s.z, 3.6, 2.7, s.ry, w.groundHeight(s.x, s.z) + 3.4), { base: w.groundHeight(s.x, s.z) });
+      w.colliders.push(c);
+      this.kol.push([w, c]);
+    }
+    w._nav = null;
+    // životinje s kapicama
+    for (const [id, sirina] of [['mica', 0.75], ['zeko', 0.62]]) {
+      const e = this.g.npcs?.find((q) => q.npc.id === id);
+      const p = e?.mesh.userData.glava;
+      if (p) this.kapa(p, sirina, 0xc8282c);
+    }
+  }
+  boja(h) {
+    this.boje ||= new Map();
+    if (!this.boje.has(h)) this.boje.set(h, new THREE.MeshLambertMaterial({ color: h }));
+    return this.boje.get(h);
+  }
+
   /** Vilenjačka kapa: mjera glave se pročita iz modela, pa stoji i ako se lik kasnije promijeni. */
-  kapa(glava) {
+  kapa(glava, k = 1, boja = 0xc8282c) {
     glava.updateWorldMatrix(true, true);
     const b = new THREE.Box3().setFromObject(glava);
     glava.worldToLocal(V.set(0, b.max.y, 0));
-    const vrh = V.y;
-    const crvena = new THREE.MeshLambertMaterial({ color: 0xc8282c });
+    const vrh = k < 1 ? 0.15 : V.y; // životinji kapa sjedi među ušima
+    const crvena = new THREE.MeshLambertMaterial({ color: boja });
     const bijela = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const stavi = (geo, m, y, x = 0, rz = 0) => {
       const o = new THREE.Mesh(geo, m);
-      o.position.set(x, vrh + y, 0);
+      o.position.set(x * k, vrh + y * k, 0);
+      o.scale.setScalar(k);
       o.rotation.z = rz;
       o.castShadow = true;
       glava.add(o);
@@ -195,7 +283,7 @@ export class Bozic {
   get snijezi() {
     if (!this.traje) return false;
     const { region, pos } = this.g;
-    return region === 'brod' || (region === 'divljina' && Math.hypot(pos.x, pos.z) < 110);
+    return region === 'brod' || region === 'zagreb' || (region === 'divljina' && Math.hypot(pos.x, pos.z) < 110);
   }
   tekst(s) {
     const t = keyText(s);

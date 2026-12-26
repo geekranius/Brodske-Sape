@@ -9,7 +9,7 @@ import { gumbSkoka } from './uloge-gumba.js';
 import { energijaPoslastice } from './energija.js';
 import { ROBA } from './trznice-sadrzaj.js';
 import { FRAZE } from './javno.js';
-import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, QUEST_BY_ID, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, BS_ZONES, ST_ZONES } from './content.js';
+import { LEVELS, DOGS, DOG_BY_ID, ALL_QUESTS, QUEST_BY_ID, ACHIEVEMENTS, NPC_BY_ID, ITEMS, TREATS, EQUIP_SLOTS, SKILLS, BAG, ATTR_RULES, ZONES, POLOJ_ZONES, RAMARIN_ZONES, DAILY_TASKS, REGION_INFO, TAMNICE_NA_KARTI, RARITY, VINOGORJE_ZONES, KATAKOMBE_ZONES, LABIRINT_ZONES, LOZNICA_ZONES, MARSONIJA_ZONES, JELAS_ZONES, ZG_ZONES, DILJ_ZONES, LEDENA_ZONES, DVT_ZONES, PAPUK_ZONES, DV_ZONES, SK_ZONES, PREDVORJE_ZONES, POHOD_ZONES, GJ_ZONES, BS_ZONES, ST_ZONES } from './content.js';
 import { drawMinimap, drawFullMap } from './map.js';
 import { povecaj, skupineKrajeva, kraceKartice, skupineMjesta } from './karta-raspored.js';
 import { TAJNE } from './tajne-sadrzaj.js';
@@ -20,7 +20,7 @@ import { LOKALNO, ZAREZ } from './jezik.js';
 // aplikacija Šapa po šapa otvori se s kodom i sama ponudi povezivanje psa
 export const pawAppLink = (code, base) => `https://paw-to-paw.com/#igra&kod=${encodeURIComponent(code)}&igra=${encodeURIComponent(String(base || '').replace(/\/+$/, ''))}`;
 const MODALS = ['questModal', 'questDetailModal', 'achModal', 'helpModal', 'invModal', 'charModal', 'skillsModal', 'shopModal', 'memoryModal', 'mapModal', 'pawModal', 'settingsModal', 'reportModal', 'zanatModal', 'gradnjaModal', 'igraciModal', 'putModal', 'sklonistaModal', 'trzModal', 'pohodModal', 'ukrasiModal', 'pokretiModal', 'razmjenaModal', 'coporModal', 'izbornikModal', 'cudaModal', 'dogModal', 'sportModal', 'garazaModal', 'trgovciModal', 'novostiModal', 'osvjeziModal', 'instalModal'];
-const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES, basne: BS_ZONES };
+const REGION_ZONES = { brod: ZONES, poloj: POLOJ_ZONES, ramarin: RAMARIN_ZONES, vinogorje: VINOGORJE_ZONES, katakombe: KATAKOMBE_ZONES, labirint: LABIRINT_ZONES, loznica: LOZNICA_ZONES, marsonija: MARSONIJA_ZONES, jelas: JELAS_ZONES, ledena: LEDENA_ZONES, ...DVT_ZONES, dilj: DILJ_ZONES, papuk: PAPUK_ZONES, divljina: DV_ZONES, sklonista: SK_ZONES, predvorje: PREDVORJE_ZONES, pohod: POHOD_ZONES, gajna: GJ_ZONES, stribor: ST_ZONES, basne: BS_ZONES, zagreb: ZG_ZONES };
 
 // Oslobodi miš (pointer lock) da se mogu kliknuti gumbi u prozorima.
 function freeMouse() {
@@ -1624,7 +1624,7 @@ export class UI {
       html += '<div class="dailyFoot">Novi zadaci svaki dan u ponoć. Isti su za sve igrače — radite ih zajedno!</div></div></div>';
     }
     // sporedni questovi po regijama
-    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'divljina', 'sklonista', 'predvorje']) {
+    for (const region of ['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'zagreb', 'divljina', 'sklonista', 'predvorje']) {
       const list = ALL_QUESTS.filter((q) => !q.story && (q.region || 'brod') === region);
       const { slobodni, zakljucani, gotovi } = razvrstajQuestove(list, progress);
       let tijelo = slobodni.map(card).join('');
@@ -1723,7 +1723,8 @@ export class UI {
       this.el.mapRegions.querySelectorAll('[data-vrsta]').forEach((b) =>
         b.addEventListener('click', () => {
           const v = vrste.find((x) => x.id === b.dataset.vrsta);
-          if (v.krajevi.length === 1 && v.krajevi[0].unlocked) this.renderMap(v.krajevi[0].id);
+          // otvoreni svijet uvijek počinje glavnim trgom, Zagrebom
+          if ((v.krajevi.length === 1 || v.id === 'otvoreni') && v.krajevi[0].unlocked) this.renderMap(v.krajevi[0].id);
           else crtajKrajeve(v.id);
           this.el.mapRegions.querySelector('.mapVrsta.sel')?.focus({ preventScroll: true });
           this.crtajKartuUskoro();
@@ -1749,6 +1750,9 @@ export class UI {
     this.crtajGumbCilja(); // prije karte: ispod gumba se ne piše
     this.drawMapCanvas();
     const points = data.points.filter((p) => p.region === viewRegion);
+    // glavni trg je na vrhu popisa i kad se gleda Divljina
+    const trg = viewRegion === 'divljina' && data.points.find((p) => p.id === 'zg_trg');
+    if (trg) points.unshift({ ...trg, name: 'Zagreb, glavni trg', icon: '🏰' });
     // popis točaka: gore kamo pas već može, a neotkriveno je sklopljeno
     const otvorena = points.filter((p) => p.unlocked);
     const zatvorena = points.filter((p) => !p.unlocked);

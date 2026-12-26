@@ -22,6 +22,16 @@ const lik = (id) => ({ tko: NPC_BY_ID[id].name, kraj: NPC_BY_ID[id].region || 'b
  */
 export const NOVO = [
   {
+    id: 'zagreb', od: '2026-12-26T09:00:00Z', icon: '🏰', ime: 'Božićni Zagreb',
+    opis: 'Glavni trg otvorenog svijeta! Pravi zagrebački trgovi, Advent, uspinjača i vrata u sve krajeve Divljine.',
+    korak: 'Vodič Tin vodi te ravno na Trg bana Jelačića', probao: (p) => !!p.flags?.visitedZagreb, kamo: () => lik('dv_tin_brod'),
+  },
+  {
+    id: 'docek', od: '2026-12-26T09:00:00Z', icon: '🎆', ime: 'Doček s dronovima', vrijedi: (ms) => jeBozic(ms),
+    opis: 'Dronovi crtaju po nebu nad Zagrebom i Brodom, a paket za slavlje čeka svakog psa prije Nove godine.',
+    korak: 'Pitaj Meštra Zvonimira kad je sljedeći let', probao: (p) => !!p.docek?.docekao, kamo: () => lik('zg_brod_ivo'),
+  },
+  {
     id: 'sport_pravila', od: '2026-12-24T12:40:00Z', icon: '🎲', ime: 'Zabavna pravila u sportu',
     opis: 'Lopta s Mjeseca, turbo kosti, skok „bomba”… Svaki dan jedan sport nosi dvostruku nagradu!',
     korak: 'Na ploči sportova klikni Sport dana', probao: (p) => Object.values(p.sport || {}).some((s) => s?.zn?.includes('v')),
@@ -214,7 +224,7 @@ export function zaPovratnika(progress, { zadnjiPut = 0, razina = 1, sad = Date.n
 /** Cijeli popis za izbornik. */
 export const sveNovosti = (sad = Date.now()) => NOVO.filter((n) => n.vrijedi?.(sad) ?? true);
 
-const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'divljina', 'sklonista']);
+const OTVORENO = new Set(['brod', 'poloj', 'ramarin', 'vinogorje', 'dilj', 'papuk', 'gajna', 'stribor', 'basne', 'zagreb', 'divljina', 'sklonista']);
 const MIRNO_S = 2.5; // pas toliko stoji i ništa ne radi prije nego što se prozor pokaže
 const STIGAO_M = 6;
 

@@ -41,6 +41,10 @@ export { ST_ZONES, ST_SPAWN, ST_BONES } from './stribor-sadrzaj.js';
 // Dolina basni: Relkovićeve basne i priče nadahnute Vitezovim zavičajem
 import { BS_NPCS, BS_QUESTS, BS_ITEMS, BS_ACHIEVEMENTS, BS_REGION_INFO, BS_FAST_TRAVEL, BS_PAMTI } from './basne-sadrzaj.js';
 export { BS_ZONES, BS_SPAWN, BS_BONES } from './basne-sadrzaj.js';
+// Zagreb: glavni trg otvorenog svijeta
+import { ZG_NPCS, ZG_QUESTS, ZG_ACHIEVEMENTS, ZG_REGION_INFO, ZG_FAST_TRAVEL } from './zagreb-sadrzaj.js';
+import { ADVENT_TREATS } from './advent-podaci.js';
+export { ZG_ZONES, ZG_SPAWN } from './zagreb-sadrzaj.js';
 
 export const SPAWN = { x: 0, z: 20, ry: Math.PI };
 
@@ -568,7 +572,7 @@ ACHIEVEMENTS.push(...POHOD_ACHIEVEMENTS, ...DUB_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...IGRE_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...ZABAVA_ACHIEVEMENTS);
 ACHIEVEMENTS.push(...TRZ_ACHIEVEMENTS);
-ACHIEVEMENTS.push(...KN_ACHIEVEMENTS, ...ZV_ACHIEVEMENTS, ...BS_ACHIEVEMENTS);
+ACHIEVEMENTS.push(...KN_ACHIEVEMENTS, ...ZV_ACHIEVEMENTS, ...BS_ACHIEVEMENTS, ...ZG_ACHIEVEMENTS);
 
 export const BONES = [
   [-12, 8], [16, -3], [35, -2], [58, 4], [75, -7], [30, 40], [-6, 59], [-22, 62],
@@ -753,6 +757,7 @@ export const TREATS = {
   suseno: { id: 'suseno', name: 'Sušeno meso', icon: '🥩', desc: 'Lavež +30% (10 min)', duration: 600, stats: { bark: 1.3 } },
   zvjezdica: { id: 'zvjezdica', name: 'Zvjezdana kuglica', icon: '🌟', desc: 'Sve +10% (5 min)', duration: 300, stats: { speed: 1.1, jump: 1.1, sniff: 1.1, bark: 1.1, xp: 1.1 } },
   sapica: { id: 'sapica', name: 'Šapica energije', icon: '🐾', desc: 'Sve +15% (10 min). Samo iz radionice.', duration: 600, stats: { speed: 1.15, jump: 1.15, sniff: 1.15, bark: 1.15, xp: 1.15, bones: 1.15 } },
+  ...ADVENT_TREATS,
 };
 
 // ------------------------------------------------------------------ SKILLOVI
@@ -1350,6 +1355,7 @@ FAST_TRAVEL.push(
   { id: 'kn_vrt', region: 'brod', zone: 'ivanin_vrt', name: 'Kuća Brlić i Ivanin vrt', icon: '📖', x: KN_KNJIGA.x + 9, z: 23, ry: Math.PI },
   { id: 'kn_brlicevac', region: 'vinogorje', zone: 'vino_brlicevac', name: 'Brlićevac', icon: '🌹', x: 50, z: 69.6, ry: Math.PI },
   ...BS_FAST_TRAVEL,
+  ...ZG_FAST_TRAVEL,
   ...DV_FAST_TRAVEL,
   ...DVT_FAST_TRAVEL,
   ...DUB_FAST_TRAVEL,
@@ -1370,6 +1376,7 @@ REGION_INFO.gajna = { name: 'Gajna', short: 'Gajna', loc: 'Gajni', icon: '🌾',
 REGION_INFO.stribor = { name: 'Šuma Striborova', short: 'Striborova šuma', loc: 'Šumi Striborovoj', icon: '📖', lockHint: 'Skupi stranice stare knjige za knjižničarku Zlatu u Brodu, pa uđi u knjigu.' };
 REGION_INFO.papuk = { name: 'Papuk', short: 'Papuk', loc: 'Papuku', icon: '❄️', lockHint: 'Spašavateljica Lana kod planinarskog doma na Dilju vodi na Papuk (razina 6).' };
 REGION_INFO.basne = BS_REGION_INFO;
+REGION_INFO.zagreb = ZG_REGION_INFO;
 REGION_INFO.divljina = DV_REGION_INFO;
 Object.assign(REGION_INFO, DVT_REGION_INFO);
 REGION_INFO.sklonista = SK_REGION_INFO;
@@ -2432,8 +2439,8 @@ ALL_QUESTS.push(...ZABAVA_QUESTS);
 ALL_NPCS.push(...TRZ_NPCS);
 ALL_QUESTS.push(...TRZ_QUESTS);
 ALL_QUESTS.push(...POHOD_QUESTS, ...DUB_QUESTS);
-ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS, ...KRAJSKI_LIKOVI, ...BS_NPCS);
-ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS, ...BS_QUESTS);
+ALL_NPCS.push(...KN_NPCS, ...GJ_NPCS, ...ST_NPCS, ...KRAJSKI_LIKOVI, ...BS_NPCS, ...ZG_NPCS);
+ALL_QUESTS.push(...KN_QUESTS, ...GJ_QUESTS, ...ST_QUESTS, ...BS_QUESTS, ...ZG_QUESTS);
 ALL_QUESTS.push(...ZV_QUESTS);
 dodajPamti(KN_PAMTI);
 dodajPamti(ZV_PAMTI);

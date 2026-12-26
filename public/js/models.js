@@ -616,6 +616,7 @@ export function createCat(npc) {
     body.add(box(0.07, 0.24, 0.08, fur, x, 0.12, z));
   }
 
+  root.userData.glava = headG;
   root.userData.update = (dt, t) => {
     body.position.y = Math.sin(t * 1.6) * 0.008;
     headG.rotation.y = Math.sin(t * 0.5) * 0.2;
@@ -728,6 +729,7 @@ export function createRabbit(npc) {
   tail.position.set(0, 0.26, -0.22);
   body.add(tail);
 
+  root.userData.glava = headG;
   root.userData.update = (dt, t) => {
     body.position.y = Math.sin(t * 2.4) * 0.012;
     headG.rotation.y = Math.sin(t * 0.9) * 0.35;

@@ -28,3 +28,14 @@ body.touchMode .pkMj small, body.touchMode .pkRed small{display:none}
 .pkRed button:hover,.pkSvi button:hover{border-color:var(--amber2)}
 .pkRed button.on{background:var(--amber2); border-color:#fff} .pkRed button.on small{color:#241505}
 .pkSvi button.ima{border-color:rgba(255,196,107,.5)}
+
+/* ---------- rekviziti za slavlje i odbrojavanje do Nove godine ---------- */
+.pkNaslov{margin:4px 0 8px; font-size:16px; color:var(--amber2)}
+.pkSlavlje{margin-bottom:14px} .pkSlavlje button{border-color:rgba(255,196,107,.7); background:rgba(255,196,107,.12)}
+#docekTraka{position:fixed; left:50%; top:max(10px,env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; padding:7px 18px; border-radius:999px; border:1px solid rgba(255,210,120,.6); background:rgba(15,20,44,.82); color:#ffe9b0; font-weight:900; font-size:16px; white-space:nowrap; pointer-events:none; font-variant-numeric:tabular-nums}
+#docekTraka.hidden{display:none}
+@media (max-height:460px),(max-width:480px){#docekTraka{font-size:13px; padding:5px 12px}}
+/* pogled u nebo: sučelje se skloni, ostaje samo tipka za povratak */
+#hud>*{transition:opacity .6s}
+body.gledaNebo #hud>*:not(#interactPrompt):not(#toasts):not(#chatWrap){opacity:0; pointer-events:none}
+body.gledaNebo #chatWrap{opacity:.55}

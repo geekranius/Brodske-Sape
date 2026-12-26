@@ -16,10 +16,11 @@ Igra radi u pregledniku, na računalu, tabletu i mobitelu, bez instalacije. Klik
 
 | 🗺️ Krajevi | 📜 Questovi | 🧑‍🌾 Likovi | 🏛️ Tamnice | 🏅 Sportovi | 🎨 Ukrasi |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 11 | više od 190 | oko 200 | 23 | 18 | 264 |
+| 12 | više od 190 | više od 200 | 23 | 18 | 278 |
 
 ## 🆕 Najnovije
 
+- **Božićni Zagreb i doček s dronovima (1.88):** pravo središte Zagreba kao glavni trg otvorenog svijeta, Advent, plavi tramvaji i crteži dronova na nebu umjesto vatrometa.
 - **Raznovrsnija igra (1.83):** osam novih događaja u svijetu, drukčiji revanši u mini igrama, rekordi tamnica i novi dnevni zadaci.
 - **Veći skate park (1.81):** nove rampe i ograde, lakši trikovi i škola trikova na ekranu.
 - **Tenis (1.80):** pravi teren, servis, gemovi i parovi, protiv botova ili prijatelja.
@@ -32,6 +33,10 @@ Sve verzije su u [popisu izmjena](IZMJENE.md).
 ## 🗺️ Svijet
 
 <table>
+<tr>
+<td><img src="docs/slike/zagreb.jpg" alt="Trg bana Jelačića u božićnom ruhu"><br><b>Zagreb</b>: glavni trg otvorenog svijeta, Gornji grad, Zrinjevac i pseći gradić</td>
+<td><img src="docs/slike/docek.jpg" alt="Dronovi nad Trgom ispisuju Happy New Year"><br><b>Doček Nove godine</b>: dronovi crtaju po nebu nad Zagrebom i Brodom</td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/slike/brod.jpg" alt="Trg pobjede u Slavonskom Brodu"><br><b>Slavonski Brod</b>: Trg pobjede, Korzo, riva uz Savu i Vrt</td>
 <td width="50%"><img src="docs/slike/tvrdava.jpg" alt="Dvorište Tvrđave Brod"><br><b>Tvrđava Brod</b>: topovi na bedemima, a pod njom katakombe</td>
@@ -160,7 +165,7 @@ Najlakše je iz igre: tipka **F2** ili gumb **🐞**, bez GitHub računa. Može�
 
 Igra je besplatna za igranje, a svatko smije pokrenuti i svoj server, ako vrti službenu verziju, redovito se nadograđuje i ne naplaćuje ništa. Komercijalna upotreba i objava izmijenjene igre nisu dopuštene bez pisanog dopuštenja autora. Sva pravila su u [LICENSE.md](LICENSE.md).
 
-Ovo je stilizirana posveta Slavonskom Brodu, Poloju i Ramarinu, a ne točna karta.
+Ovo je stilizirana posveta Slavonskom Brodu, Poloju, Ramarinu i Zagrebu, a ne točna karta. Raspored središta Zagreba složen je iz podataka © suradnika [OpenStreetMapa](https://www.openstreetmap.org/copyright) (licenca ODbL).
 
 ---
 

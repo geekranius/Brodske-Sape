@@ -64,7 +64,7 @@ test('svaki kraj stoji u točno jednoj vrsti, a skloništa i otvoreni svijet su 
   const vrste = skupineKrajeva(krajevi, TAMNICE_NA_KARTI);
   assert.deepEqual(vrste.map((v) => v.id), ['sklonista', 'otvoreni', 'krajevi', 'tamnice']);
   const po = Object.fromEntries(vrste.map((v) => [v.id, v.krajevi.map((r) => r.id)]));
-  assert.deepEqual([po.sklonista, po.otvoreni], [['sklonista'], ['divljina']]);
+  assert.deepEqual([po.sklonista, po.otvoreni], [['sklonista'], ['zagreb', 'divljina']]);
   assert.deepEqual(po.krajevi.sort(), ['basne', 'brod', 'dilj', 'gajna', 'papuk', 'poloj', 'ramarin', 'stribor', 'vinogorje']);
   assert.equal(Object.values(po).flat().length, krajevi.length);
 });

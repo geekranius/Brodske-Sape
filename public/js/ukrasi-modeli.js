@@ -9,6 +9,7 @@ import { dodaj, geo, krila, kugla, kutija, masna, mat, matSlika, obruc, okoVrata
 import { GRADI_PODRSKA, USI_VAN } from './ukrasi-podrska.js';
 import { GRADI_STIL, USI_VAN_STIL, VRH_REPA } from './ukrasi-stil.js';
 import { GRADI_ODJECA } from './ukrasi-odjeca.js';
+import { GRADI_ADVENT } from './ukrasi-advent.js';
 import { UKRASI_PAS } from './ukrasi-podaci.js';
 import { PALETA } from './ukrasi-stil-podaci.js';
 
@@ -287,7 +288,7 @@ const GRADI = {
   },
 };
 
-Object.assign(GRADI, GRADI_PODRSKA, GRADI_STIL, GRADI_ODJECA);
+Object.assign(GRADI, GRADI_PODRSKA, GRADI_STIL, GRADI_ODJECA, GRADI_ADVENT);
 for (const id of USI_VAN_STIL) USI_VAN.add(id);
 
 const NA = { glava: (p) => [p.head], usi: (p) => [p.earL, p.earR], tijelo: (p) => [p.body, ...p.legs.map((l) => l.pivot)], oci: (p) => [p.head], vrat: (p) => [p.body], leda: (p) => [p.body], aura: (p) => [p.body], rep: (p) => [p.tail.children[0] || p.tail], sape: (p) => p.legs.map((l) => l.saka) };
