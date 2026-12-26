@@ -109,7 +109,7 @@ export class Oborine {
       o.material.dispose();
     }
     const rig = this.game.skyRig;
-    if (rig) Object.assign(rig, { kisa: 0, duga: 0, mokro: 0, oblaci: 0.5, brda: 1 });
+    if (rig) Object.assign(rig, { kisa: 0, duga: 0, mokro: 0, oblaci: 0.5, brda: 1, mjesec: 1 });
   }
 
   update(dt) {
@@ -132,8 +132,10 @@ export class Oborine {
     rig.kisa = this.jako;
     rig.duga = v.duga * this.pada;
     rig.mokro = v.mokro * this.pada;
-    // za predstavu dronova oblaci se razmaknu
-    rig.oblaci = (rig.nacin === 'dan' ? 0.4 : v.oblaci) * (1 - 2 * (this.g?.docek?.mrak || 0));
+    // za predstavu dronova oblaci se razmaknu, a mjesec se skloni
+    const predstava = g.docek?.mrak || 0;
+    rig.oblaci = (rig.nacin === 'dan' ? 0.4 : v.oblaci) * (1 - 2 * predstava);
+    rig.mjesec = 1 - predstava;
     rig.brda = w.brda ?? 1;
     const ima = this.jako > 0.02;
     this.kapi.visible = ima;

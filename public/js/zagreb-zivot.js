@@ -111,8 +111,9 @@ function materijal() {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float dio; attribute vec3 ud; attribute vec3 iA; attribute vec3 iB; attribute vec3 iC; attribute vec2 iHod;`)
-      .replace('#include <color_vertex>', `vColor = color;
-if ( dio > 2.5 ) vColor = iC; else if ( dio > 1.5 ) vColor = iB; else if ( dio > 0.5 ) vColor = iA;`)
+      .replace('#include <color_vertex>', `vec3 bojaDijela = color;
+if ( dio > 2.5 ) bojaDijela = iC; else if ( dio > 1.5 ) bojaDijela = iB; else if ( dio > 0.5 ) bojaDijela = iA;
+vColor = bojaDijela;`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
 if ( ud.x > 5.0 ) { float mh = sin( iHod.x * 2.3 ) * 0.3; transformed.x += mh * ( ud.z - position.z + position.y - ud.y ); }
 else if ( ud.x != 0.0 ) {

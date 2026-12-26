@@ -401,6 +401,7 @@ vec3 c = mix(uB * 0.55, vec3(1.0), s * s2 * 0.75) + uB * exp(-r * 2.2) * 0.8; gl
         const p = poklonPoRedu(i + k * 2, 0.6 + k * 0.15, 0.6 + k * 0.12);
         p.position.set((k - 1) * 0.75, 0, (k % 2) * 0.55);
         p.rotation.y = k;
+        p.userData.odvojeno = true; // već je spojen i ima svoje boje
         g.add(p);
       }
     }, { blagdan: true, doseg: 80 });

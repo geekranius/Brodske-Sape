@@ -283,6 +283,31 @@ Pravila su u `public/js/pohod-logika.js` (domaćin i klijent iz istog sjemena sl
 - **Osam pasa pomoćnika:** za kosti ih povedeš na 24 sata, najviše dva odjednom, pa u pohod možeš i bez prijatelja.
 - **Sedam dubokih tamnica:** Podzemlje Tvrđave, Ledene dubine, Korijenje svijeta, Vrt divova, Kristalne dubine, Zatrpana palača i Dvorac oluje. Svaka ima tri dijela, dva odmorišta i bosa koji čuva relikviju. Put se spremi i možeš ga nastaviti unutar 24 sata.
 
+### Zagreb (glavni trg otvorenog svijeta, od prve razine)
+
+![Trg bana Jelačića](slike/zagreb.jpg)
+
+**Vodič Tin** s Livade u Brodu vodi na **Trg bana Jelačića**, a možeš i izravno preko karte (**M**), od prvog ulaska u igru. Središte grada složeno je prema pravoj karti, u mjerilu 1 : 2.
+
+- **Kamo:** Europski trg, Kaptol s katedralom, Dolac, Tkalčićeva, Kamenita vrata, Markov trg, Strossmayerovo šetalište i Lotrščak, Ilica, Cvjetni trg, Zrinjevac, Tomislavac i Glavni kolodvor.
+- **Vrata u Divljinu:** na Europskom trgu je niz teleportera, po jedan za svaki kraj.
+- **Vožnja:** plavi tramvaj staje na Trgu, Zrinjevcu i Ilici, a uspinjača vozi na Gornji grad. Tramvaj stane i pozvoni ako je pas na tračnicama.
+- **Zadaci:** Dora vodi u šetnju gradom, baka Marica s Dolca šalje štrukle trubaču na Zrinjevac, a slastičarka Mila traži šest štenaca u psećem gradiću na Ribnjaku.
+
+#### Advent (24. 12. – 6. 1.)
+
+Štandovi u Zagrebu i na Trgu pobjede u Brodu za kosti prodaju poslastice kojih inače nema (fritule, štrukli, kesteni…), ukrase i rekvizite. Poslastice imaju dnevno ograničenje, a ukrasi i rekviziti ostaju zauvijek. Na Tomislavcu je klizalište: zatrči se i pas klizi. Svaki dio grada ima svoje blagdanske melodije, ukupno 28.
+
+#### Doček s dronovima
+
+![Dronovi nad Trgom](slike/docek.jpg)
+
+- **Probe:** svaki dan u 17, 18, 19, 20, 21 i 22 h po hrvatskom vremenu, po četiri i pol minute.
+- **Veliki doček:** 31. 12. od 23:50 do 00:15, s odbrojavanjem. Isto vide svi igrači, u Zagrebu i u Brodu. **E** (🐾 na mobitelu) diže pogled u nebo.
+- **Paket:** tko uđe u igru prije ponoći, dobiva novogodišnji šeširić, svjetleću ogrlicu, svjetleći štapić, mjehuriće, papirnate trake i trubicu. Rekviziti su pod Pokreti (🎭). Ničeg što puca nema, da se nijedan pas ne prestraši.
+
+Raspored je u `docek-podaci.js`, crteži u `dronovi.js`, a karta grada u `scripts/zagreb-karta`.
+
 ### Divljina (otvoreni svijet s gradnjom, od prve razine)
 
 ![Bazen, brdo i kućica na gradilištu](slike/kopanje.jpg)

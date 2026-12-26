@@ -52,6 +52,27 @@ class Slika {
   lik(tocke, boja, razmak = 0.85, zatvori = true) {
     for (let i = 0; i < tocke.length - (zatvori ? 0 : 1); i++) this.crta(...tocke[i], ...tocke[(i + 1) % tocke.length], boja, razmak);
   }
+  /** Glatka crta kroz točke (Catmull-Rom), s jednakim razmacima. */
+  luk(tocke, boja, razmak = 0.8, zatvori = false, dio = 0) {
+    const n = tocke.length;
+    const T = (i) => tocke[zatvori ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
+    let ost = 0;
+    let [px, py] = tocke[0];
+    this.t(px, py, boja, 0, dio);
+    for (let i = 0; i < (zatvori ? n : n - 1); i++) for (let q = 1; q <= 24; q++) {
+      const u = q / 24;
+      const [x, y] = [0, 1].map((k) => {
+        const [a, b, c, d] = [T(i - 1)[k], T(i)[k], T(i + 1)[k], T(i + 2)[k]];
+        return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
+      });
+      ost += Math.hypot(x - px, y - py);
+      [px, py] = [x, y];
+      if (ost >= razmak) {
+        this.t(x, y, boja, 0, dio);
+        ost = 0;
+      }
+    }
+  }
 }
 
 /** Natpis: točke ravnomjerno po slovima. Redci su odvojeni znakom |. */
@@ -99,15 +120,11 @@ const slike = {
     const s = new Slika();
     const Z = C(0xffb050);
     const S = C(0xffe6b8);
-    s.krug(0, 2, 13, 6.2, Z, 0.8);
-    s.puno(0, 2, 11.6, 4.9, Z, 1.5);
-    s.krug(15, 9.5, 5.6, 5, Z, 0.75, 0, PI2, 1);
-    s.puno(15, 9.5, 4, 3.5, S, 1.9, 1);
-    s.krug(21, 7.6, 3.2, 2.2, S, 0.7, 0, PI2, 1);
-    s.puno(23.6, 8.6, 1, 0.9, CRVENA, 0.6, 1);
-    s.puno(16.6, 11, 0.9, 1, PLAVA, 0.6, 1);
-    s.crta(12, 13.6, 9, 18, Z, 0.7, 2);
-    s.crta(9, 18, 8.6, 11.6, Z, 0.7, 2);
+    s.luk([[10, 8.4], [4, 7], [-5, 7.4], [-11.4, 6], [-13.6, 1.8], [-11.6, -2.6], [-6, -1.2], [0, -2.4], [6, -4], [11.4, -2.8], [13.8, 0.6], [15, 3.6]], Z, 0.6);
+    s.luk([[10, 8.4], [11.6, 12.2], [15, 14.2], [18.4, 13.2], [20, 10.8], [24, 9.8], [25.2, 7.8], [23.4, 6], [18.6, 5.2], [15, 3.6]], Z, 0.6, false, 1);
+    s.luk([[14.4, 13], [10.8, 13], [7.4, 10.4], [7, 7.6], [9.6, 7.4], [13.6, 10.2]], S, 0.6, true, 2);
+    s.puno(24.8, 8.8, 1.1, 1, CRVENA, 0.6, 1);
+    s.puno(17.4, 10.6, 0.9, 1.1, BIJELA, 0.6, 1);
     s.crta(20.6, 5.6, 21.6, 2.6, ROZA, 0.6, 1);
     s.crta(-12.5, 5, -20, 12, Z, 0.7, 3);
     s.crta(-12.5, 3.8, -20.6, 10.6, S, 0.8, 3);
@@ -116,8 +133,8 @@ const slike = {
       for (let q = 0; q <= 12; q++) for (const o of [-0.7, 0.7]) s.t(x + o, -2.4 - q * 0.86, i % 2 ? Z : S, 0, d);
     });
     // ogrlica s kuglicom
-    s.crta(11, 4.6, 14.6, 4.2, CRVENA, 0.6);
-    s.puno(12.6, 2.6, 1.1, 1.1, ZLATO, 0.7);
+    s.luk([[9.6, 6.6], [12.4, 3.6], [15.4, 3]], CRVENA, 0.6);
+    s.puno(14, 1.4, 1.1, 1.1, ZLATO, 0.7);
     const NOGE = { 4: [9, 0], 5: [6.4, 0.6], 6: [-8, Math.PI], 7: [-10.6, Math.PI + 0.6] };
     s.anim = (t, o) => {
       const f = t * 7.5;
@@ -140,8 +157,7 @@ const slike = {
           y = -2.4 - Math.cos(kut) * dolje - Math.cos(k2) * ost;
         } else if (d === 1) y += Math.sin(f) * 0.6;
         else if (d === 2) {
-          x -= Math.max(0, Math.sin(f)) * (y - 12) * 0.35;
-          y += Math.sin(f) * 0.6;
+          y += Math.sin(f) * 0.6 + (0.5 + 0.5 * Math.sin(f - 0.8)) * (14 - x) * 0.55;
         } else if (d === 3) y += Math.sin(t * 11) * (-12 - x) * 0.22;
         o[i * 3] = (x + put * strana) * strana;
         o[i * 3 + 1] = y + skok;
@@ -154,17 +170,16 @@ const slike = {
   dvapsa() {
     const s = new Slika();
     for (const [k, Z] of [[-1, C(0xffb050)], [1, C(0x8ec8ff)]]) {
-      const P = (x) => k * x;
-      s.krug(P(26), -6, 8, 12, Z, 0.85);
-      s.krug(P(17), 7, 7, 6.4, Z, 0.8);
-      s.krug(P(10.4), 5, 3.2, 2.4, BIJELA, 0.7);
-      s.puno(P(8), 6, 1, 1, CRVENA, 0.6);
-      s.puno(P(15), 9, 1, 1.1, BIJELA, 0.6);
-      s.crta(P(20), 12, P(24), 18, Z, 0.75);
-      s.crta(P(24), 18, P(24.4), 10, Z, 0.75);
-      for (const x of [20, 24, 29]) s.crta(P(x), -14, P(x - 0.6), -19, Z, 0.8);
-      s.crta(P(33), -12, P(41), -5, Z, 0.8, 0, k > 0 ? 1 : 2);
-      s.krug(P(21), 0.4, 4.6, 1.2, k < 0 ? CRVENA : ZELENA, 0.7);
+      const L = (...l) => l.map(([x, y]) => [k * x, y]);
+      // pas sjedi postrance: njuška, čelo, leđa, stražnjica, prednja noga i prsa
+      s.luk(L([8, 5.6], [11, 7.8], [14.4, 8.8], [16.6, 12.4], [20.4, 13.8], [24, 11.8], [26.6, 6.5], [30.4, -1], [34.6, -9], [35.6, -15], [33, -19], [25, -19], [24, -17], [26.4, -15.6], [23.2, -11.5], [21.4, -17], [20, -19], [16.4, -19], [16, -17.2], [17.8, -15.4], [18, -8], [16.6, -2.6], [17, 1.4], [12.6, 2], [8.8, 3.2]), Z, 0.8, true);
+      s.luk(L([26.4, -15.6], [26.6, -11], [30.4, -8.4]), Z, 0.9);
+      s.luk(L([21, 12.4], [24.4, 10.6], [26, 5.4], [24.8, 1.6], [22.4, 2.6], [20.8, 7.6]), BIJELA, 0.8, true);
+      s.luk(L([35.4, -15], [40, -13.6], [42.6, -9], [42, -4]), Z, 0.7, false, k > 0 ? 1 : 2);
+      s.puno(k * 8.6, 5.6, 1.2, 1.1, CRVENA, 0.6);
+      s.puno(k * 16.4, 8.6, 0.9, 1.1, BIJELA, 0.6);
+      s.luk(L([16.9, 0.2], [21, -1], [28.4, 2.4]), k < 0 ? CRVENA : ZELENA, 0.6);
+      s.puno(k * 19, -3, 1.2, 1.2, ZLATO, 0.7);
     }
     const od = s.d.length;
     for (let i = 0; i < 150; i++) {
@@ -182,7 +197,7 @@ const slike = {
         if (i >= od) {
           o[i * 3] *= b;
           o[i * 3 + 1] = 15 + (s.p[i * 3 + 1] - 15) * b;
-        } else if (s.d[i]) o[i * 3 + 1] += Math.sin(t * 9) * (Math.abs(s.p[i * 3]) - 33) * 0.25;
+        } else if (s.d[i]) o[i * 3 + 1] += Math.sin(t * 9) * (Math.abs(s.p[i * 3]) - 35) * 0.22;
       }
     };
     return s;
@@ -546,7 +561,7 @@ export class Dronovi {
       uniforms: { uVis: { value: 400 }, uVel: { value: 1.9 * Math.sqrt(1400 / n) ** 0.7 }, uOkvir: { value: 1 } },
       vertexShader: `attribute vec3 boja; attribute float jako; varying vec4 vB; uniform float uVis; uniform float uVel;
 void main() { vB = vec4( boja, jako ); vec4 m = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * m;
-gl_PointSize = max( 2.4, uVel * uVis * projectionMatrix[ 1 ][ 1 ] / -m.z ); }`,
+gl_PointSize = max( 2.2, uVel * length( modelViewMatrix[ 0 ].xyz ) * uVis * projectionMatrix[ 1 ][ 1 ] / -m.z ); }`,
       fragmentShader: `varying vec4 vB;
 void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; if ( r > 1.0 ) discard;
 float j = exp( -r * r * 5.0 ) * 0.75 + smoothstep( 0.42, 0.12, r );
@@ -554,6 +569,8 @@ gl_FragColor = vec4( mix( vB.rgb, vec3( 1.0 ), smoothstep( 0.26, 0.0, r ) * 0.45
 #include <colorspace_fragment>
 }`,
     });
+    // na malom zaslonu svjetla se dodiruju: uzmi jače umjesto zbroja, da boje ne pobijele
+    if (n <= KOLIKO.medium) Object.assign(this.mat, { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     const o = (this.tocke = new THREE.Points(g, this.mat));
     o.frustumCulled = false;
     o.renderOrder = 4;

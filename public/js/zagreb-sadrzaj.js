@@ -151,7 +151,7 @@ export const ZG_QUESTS = [
         { x: 92, z: -196, label: 'štene Bundica' }, { x: 121, z: -201, label: 'štene Žuja' }, { x: 118, z: -172, label: 'štene Kapica' },
         { x: 84, z: -214, label: 'štene Grudica' }, { x: 110, z: -138, label: 'štene Medo' }, { x: 132, z: -146, label: 'štene Zvončica' },
       ] },
-      { type: 'talk', title: 'Javi se Mili', npc: 'zg_mila', how: 'Mila je u svojoj pečenjarnici u sredini gradića.' },
+      { type: 'talk', title: 'Javi se Mili', npc: 'zg_mila', how: 'Mila je u svojoj slastičarnici u sredini gradića.' },
     ],
     reward: { bones: 130, xp: 180, treat: 'psecikolac', qty: 3 },
     done: 'Svi štenci su na večeri.',
