@@ -143,10 +143,10 @@ export class Bozic {
     }
     spojiNepomicno(krovovi);
     // nanosi snijega po gradu
-    const nanosi = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 11, 3, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xeef4fa }), 420);
+    const nanosi = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xeef4fa }), 300);
     const d = new THREE.Object3D();
     let n = 0;
-    for (let i = 0; i < 1500 && n < 420; i++) {
+    for (let i = 0; i < 1300 && n < 300; i++) {
       const x = -84 + ((i * 47.31) % 172);
       const z = -72 + ((i * 29.73) % 136);
       if (w.isWater?.(x, z) || w.isBlocked(x, z, 1.1) || Math.abs(w.groundHeight(x, z)) > 0.3 || (w.roads || []).some((r) => Math.abs(x - r.x) < r.w / 2 + 0.6 && Math.abs(z - r.z) < r.d / 2 + 0.6)) continue;

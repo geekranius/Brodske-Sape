@@ -82,7 +82,7 @@ function natpis(tekst, n) {
   const k = Math.max(2, Math.sqrt((puno * 5) / (n * 0.9)));
   const s = new Slika();
   const m = SIRINA / W;
-  const PAR = [[ZLATO, C(0xfff0b8)], [PLAVA, C(0xbfe6ff)], [ROZA, C(0xffd0e8)]];
+  const PAR = [[C(0xffb020), C(0xffe27a)], [C(0x3a8cff), C(0x7ad8ff)], [C(0xff4aa0), C(0xffa0d8)]];
   for (let y = k / 2, r = 0; y < H; y += k, r++) for (let q = (r % 2) * k * 0.5 + k / 2; q < W; q += k) {
     if (d[(Math.floor(y) * W + Math.floor(q)) * 4] <= 128) continue;
     const red = Math.min(redci.length - 1, Math.max(0, Math.floor((y - H / 2) / korakR + redci.length / 2)));
@@ -100,7 +100,7 @@ const slike = {
     const Z = C(0xffb050);
     const S = C(0xffe6b8);
     s.krug(0, 2, 13, 6.2, Z, 0.8);
-    s.puno(0, 2, 11, 4.6, Z, 2.3);
+    s.puno(0, 2, 11.6, 4.9, Z, 1.5);
     s.krug(15, 9.5, 5.6, 5, Z, 0.75, 0, PI2, 1);
     s.puno(15, 9.5, 4, 3.5, S, 1.9, 1);
     s.krug(21, 7.6, 3.2, 2.2, S, 0.7, 0, PI2, 1);
@@ -122,7 +122,7 @@ const slike = {
     s.anim = (t, o) => {
       const f = t * 7.5;
       const skok = Math.abs(Math.sin(f / 2)) * 2.6;
-      const put = Math.sin(t * 0.32) * 15;
+      const put = Math.sin(t * 0.32) * 8;
       const strana = Math.cos(t * 0.32) >= 0 ? 1 : -1;
       for (let i = 0; i < s.d.length; i++) {
         let x = s.p[i * 3];
@@ -480,6 +480,10 @@ const puls = (s, v, jak) => (t, o) => {
   for (let i = 0; i < s.d.length * 3; i++) o[i] = s.p[i] * k;
 };
 
+// koliko se koja slika poveća da ispuni nebo
+const VELICINA = { pas: 1.5, kost: 1.45, srce: 1.2, sapa: 1.3, bor: 1.15, pahulja: 1.15, zvono: 1.15, zvijezda: 1.15, tvrdava: 1.2, tramvaj: 1.3, djetelina: 1.1, kocke: 1.4 };
+const velicina = (ime) => (ime.startsWith('t:') ? (ime.length < 5 ? 1.7 : 1) : VELICINA[ime] || 1);
+
 const gotove = new Map();
 /** Slika po imenu, prilagođena broju dronova: { n, p, c, anim }. */
 export function napraviSliku(ime, n) {
@@ -505,8 +509,8 @@ export function napraviSliku(ime, n) {
       };
     }
     koliko = n;
-    gotove.set(kljuc, { n: koliko, p: r.p, c: r.c, anim: r.anim });
-  } else gotove.set(kljuc, { n: koliko, p: s.p, c: s.c, anim: s.anim });
+    gotove.set(kljuc, { k: velicina(ime), n: koliko, p: r.p, c: r.c, anim: r.anim });
+  } else gotove.set(kljuc, { k: velicina(ime), n: koliko, p: s.p, c: s.c, anim: s.anim });
   if (gotove.size > 14) gotove.delete(gotove.keys().next().value);
   return gotove.get(kljuc);
 }
@@ -546,7 +550,7 @@ gl_PointSize = max( 2.4, uVel * uVis * projectionMatrix[ 1 ][ 1 ] / -m.z ); }`,
       fragmentShader: `varying vec4 vB;
 void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; if ( r > 1.0 ) discard;
 float j = exp( -r * r * 5.0 ) * 0.75 + smoothstep( 0.42, 0.12, r );
-gl_FragColor = vec4( mix( vB.rgb, vec3( 1.0 ), smoothstep( 0.3, 0.0, r ) * 0.7 ) * vB.a * j * 1.15, 1.0 );
+gl_FragColor = vec4( mix( vB.rgb, vec3( 1.0 ), smoothstep( 0.26, 0.0, r ) * 0.45 ) * vB.a * j * 1.25, 1.0 );
 #include <colorspace_fragment>
 }`,
     });
@@ -579,15 +583,16 @@ gl_FragColor = vec4( mix( vB.rgb, vec3( 1.0 ), smoothstep( 0.3, 0.0, r ) * 0.7 )
     const p = (sat - this.pocetak) / prijelaz;
     if (s?.anim) s.anim(t, this.cilj);
     const c = s?.anim ? this.cilj : s?.p;
+    const k = s?.k || 1;
     for (let i = 0; i < n; i++) {
       const j = i * 3;
       const ima = s && i < s.n;
       const u = Math.max(0, Math.min(1, kratko ? p : p * 1.45 - f[i] * 0.45));
       const e = u * u * (3 - 2 * u);
       // dron koji ne treba tiho se spusti ispod slike i ugasi
-      const cx = ima ? c[j] : this.od[j] * 0.8;
-      const cy = ima ? c[j + 1] : -VISINA;
-      const cz = ima ? c[j + 2] || 0 : 0;
+      const cx = ima ? c[j] * k : this.od[j] * 0.8;
+      const cy = ima ? c[j + 1] * k : -VISINA;
+      const cz = ima ? (c[j + 2] || 0) * k : 0;
       const luk = Math.sin(e * Math.PI) * (kratko ? 0 : 5 * (f[i] - 0.5));
       poz[j] = this.od[j] + (cx - this.od[j]) * e + Math.sin(sat * 1.3 + i) * 0.07;
       poz[j + 1] = this.od[j + 1] + (cy - this.od[j + 1]) * e + Math.cos(sat * 1.1 + i * 1.7) * 0.07;

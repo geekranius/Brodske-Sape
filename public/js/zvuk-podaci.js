@@ -316,7 +316,7 @@ Object.assign(TEME, TEME_BOZIC);
 const SVE_MELODIJE = { ...MELODIJE, ...MELODIJE_BOZIC };
 
 export const TEMA_REGIJE = {
-  zagreb: 'brod',
+  zagreb: 'zagreb',
   brod: 'brod', poloj: 'poloj', ramarin: 'ramarin', vinogorje: 'vinogorje', dilj: 'dilj', jelas: 'jelas', papuk: 'papuk', ledena: 'podzemlje', divljina: 'divljina', sklonista: 'sklonista',
   katakombe: 'podzemlje', loznica: 'podzemlje', marsonija: 'podzemlje', labirint: 'labirint', predvorje: 'predvorje', pohod: 'podzemlje', gajna: 'gajna', stribor: 'stribor', basne: 'basne',
   dt_krijesnice: 'podzemlje', dt_medvjed: 'podzemlje', dt_hrast: 'dv_prasuma', dt_zrcala: 'dv_kristal', dt_rudnik: 'podzemlje',

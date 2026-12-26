@@ -35,3 +35,7 @@ body.touchMode .pkMj small, body.touchMode .pkRed small{display:none}
 #docekTraka{position:fixed; left:50%; top:max(10px,env(safe-area-inset-top)); transform:translateX(-50%); z-index:19; padding:7px 18px; border-radius:999px; border:1px solid rgba(255,210,120,.6); background:rgba(15,20,44,.82); color:#ffe9b0; font-weight:900; font-size:16px; white-space:nowrap; pointer-events:none; font-variant-numeric:tabular-nums}
 #docekTraka.hidden{display:none}
 @media (max-height:460px),(max-width:480px){#docekTraka{font-size:13px; padding:5px 12px}}
+/* pogled u nebo: sučelje se skloni, ostaje samo tipka za povratak */
+#hud>*{transition:opacity .6s}
+body.gledaNebo #hud>*:not(#interactPrompt):not(#toasts):not(#chatWrap){opacity:0; pointer-events:none}
+body.gledaNebo #chatWrap{opacity:.55}

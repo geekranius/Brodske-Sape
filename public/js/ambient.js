@@ -289,6 +289,13 @@ export class Ambient {
       this.points.visible = show;
       for (const b of this.butterflies) b.mesh.visible = show;
     }
+    // dok sniježi (Božić u Brodu i Zagrebu) nema leptira ni krijesnica
+    const toplo = show && !g.bozic?.snijezi;
+    if (toplo !== this.toplo) {
+      this.toplo = toplo;
+      this.points.visible = toplo;
+      for (const b of this.butterflies) b.mesh.visible = toplo;
+    }
     VJETAR.value += dt;
     if (!show) return;
     this.uTime.value += dt;

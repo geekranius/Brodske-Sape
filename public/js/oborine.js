@@ -132,7 +132,8 @@ export class Oborine {
     rig.kisa = this.jako;
     rig.duga = v.duga * this.pada;
     rig.mokro = v.mokro * this.pada;
-    rig.oblaci = rig.nacin === 'dan' ? 0.4 : v.oblaci;
+    // za predstavu dronova oblaci se razmaknu
+    rig.oblaci = (rig.nacin === 'dan' ? 0.4 : v.oblaci) * (1 - 2 * (this.g?.docek?.mrak || 0));
     rig.brda = w.brda ?? 1;
     const ima = this.jako > 0.02;
     this.kapi.visible = ima;

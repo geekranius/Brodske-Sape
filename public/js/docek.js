@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { jeBozic } from './bozic-podaci.js';
 import { predstava, sljedeca, slikaNeba, ponoc, novaGodina, dijeliPaket, popraviDocek, jos } from './docek-podaci.js';
 import { REKVIZITI, POKLON_DOCEKA, cistiRekviziti } from './advent-podaci.js';
-import { Dronovi, KOLIKO } from './dronovi.js';
+import { Dronovi, KOLIKO, SIRINA } from './dronovi.js';
 import { rastSRazinom } from './nagrade.js';
 import { keyText } from './ui.js';
 
 // gdje na nebu lete: iznad Trga u Zagrebu i iznad Trga pobjede u Brodu
-const NEBO = { zagreb: { x: -5, y: 84, z: -92 }, brod: { x: 0, y: 80, z: -76 } };
+const NEBO = { zagreb: { x: -5, y: 76, z: -74 }, brod: { x: 0, y: 70, z: -56 } };
+const SIRE = 1.45; // slike su na nebu toliko veće nego u dronovi.js
 const SARENO = [0xff5a4a, 0xffd23f, 0x5fd86a, 0x4fb0ff, 0xff8ad0, 0xb48cff];
 const V = new THREE.Vector3();
 const L = new THREE.Vector3();
@@ -35,6 +36,7 @@ export class Docek {
   }
 
   dispose() {
+    document.body.classList.remove('gledaNebo');
     this.ugasi();
     for (const r of this.u) mrtvo(r.stvar);
     this.u = [];
@@ -53,7 +55,7 @@ export class Docek {
     return this.sada ? (this.pr.vrsta === 'velika' ? 'bz_docek' : 'bz_nebo') : null;
   }
   onRegion() {
-    this.gleda = false;
+    this.pogledaj(false);
     this.ugasi();
   }
 
@@ -69,6 +71,11 @@ export class Docek {
     g.saveSoon();
     g.audio.achievement?.();
     this.trake(g.dog, 1);
+    if (this.sada) {
+      // predstava već traje: paket stiže bez razgovora, da ne prekrije nebo
+      g.ui.toast({ icon: '🎁', kind: 'quest', ms: 9000, title: `Paket za doček ${novaGodina()}.`, text: 'Šeširić i svjetleća ogrlica su pod Ukrasi, a štapić, mjehurići, trake i trubica pod Pokreti (🎭).' });
+      return;
+    }
     g.ui.openDialogue({
       npc: { name: `Paket za doček ${novaGodina()}.`, emoji: '🎁' }, questTag: 'POKLON ZA TEBE',
       lines: [
@@ -223,11 +230,12 @@ export class Docek {
   }
   pogledaj(da) {
     this.gleda = da;
+    document.body.classList.toggle('gledaNebo', da);
     this.stajao = this.g.pos.clone();
   }
   /** Kamera iza psa, nisko, s pogledom prema dronovima. */
   kamera(cam, dt) {
-    if (this.gleda && (!this.sada || this.g.ui.dialogueOpen || Math.hypot(this.g.pos.x - this.stajao.x, this.g.pos.z - this.stajao.z) > 0.5)) this.gleda = false;
+    if (this.gleda && (!this.sada || this.g.ui.dialogueOpen || Math.hypot(this.g.pos.x - this.stajao.x, this.g.pos.z - this.stajao.z) > 0.5)) this.pogledaj(false);
     this.kadarT = Math.max(0, Math.min(1, this.kadarT + (this.gleda ? dt : -dt) * 1.1));
     if (!this.gleda || !this.mjesto) {
       if (this.kadarT > 0) {
@@ -246,7 +254,7 @@ export class Docek {
     V.set(p.x - (dx / d) * nazad, 0, p.z - (dz / d) * nazad);
     V.y = Math.max(p.y + 0.75, this.g.world.groundHeight(V.x, V.z) + 0.55);
     // u kadru su i pas i nebo: gleda malo ispod sredine slike
-    const kut = Math.atan2(m.y - V.y, d + nazad) - 0.16;
+    const kut = Math.atan2(m.y - V.y, d + nazad) - 0.2;
     L.set(V.x + (dx / d) * 10, V.y + Math.tan(kut) * 10, V.z + (dz / d) * 10);
     const k = 1 - Math.exp(-dt * 3.2);
     cam.position.lerp(V, k);
@@ -322,6 +330,10 @@ export class Docek {
     const c = g.camera.position;
     const o = this.dron.grupa;
     o.rotation.y = Math.atan2(c.x - o.position.x, c.z - o.position.z);
+    // na uspravnom mobitelu nebo je usko, pa se natpis stisne da stane
+    const cam = g.camera;
+    const pola = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect * c.distanceTo(o.position);
+    o.scale.setScalar(Math.min(SIRE, (pola * 0.92) / (SIRINA / 2)));
     if (s.odbrojavanje && s.odbrojavanje <= 10 && s.odbrojavanje !== this.zadnjiBroj) {
       this.zadnjiBroj = s.odbrojavanje;
       g.audio.tone?.(s.odbrojavanje > 3 ? 660 : 880, 0.18, 'triangle', 0.1);
